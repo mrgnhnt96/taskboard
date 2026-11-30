@@ -259,7 +259,7 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     let raw = waves::cards(g);
     let all = waves::counts(&raw);
     let picked = view.show;
-    let show = picked.unwrap_or_else(|| waves::default_show(&all));
+    let show = picked.unwrap_or_else(|| if view.q.is_empty() { waves::default_show(&all) } else { waves::Show::All });
     let found = waves::search(raw, &view.q);
     let counts = waves::counts(&found);
     let cards = waves::shape(found, show, &view.folds, view.q.is_empty());
@@ -671,16 +671,17 @@ mod tests {
     }
 
     /// The Backlog is folded to its head until opened (or opened from a backlog link); a search
-    /// lists its matches and narrows the waves to matching tasks, with no fold hiding them.
+    /// lists its matches and narrows the waves to matching tasks, with no fold or default chip
+    /// (Not done, at 30+ tasks) hiding them.
     #[gpui_kit::test]
     fn the_backlog_folds_and_a_search_narrows_it_and_the_tasks(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = crate::parity::window(cx);
-        for wave in 1..=4 {
+        for wave in 1..=8 {
             for k in 0..4 {
                 let title = if wave == 1 && k == 2 { "Tablet header".to_string() } else { format!("Wave {wave} work {k}") };
                 let body = json!({"title": title, "detail": "Sample.", "project": "webapp", "goal_id": 1, "wave": wave, "pickup": {"mode": "manual"}});
                 let t = rec.board().post("tasks", body).unwrap();
-                if wave <= 3 {
+                if wave <= 7 {
                     taskboardd::board::update_task(rec.board().app(), t["id"].as_i64().unwrap(), taskboardd::fields!["status" => "done", "summary" => "Done."]).unwrap();
                 }
             }
@@ -728,7 +729,7 @@ mod tests {
         let (head, listed) = issues(cx);
         assert_eq!((head, listed), (Some((1, total)), vec!["Tablet rotation glitch".to_string()]), "the search lists the matching issues, folded or not");
         let rows = w.update(cx, |m, _, _| m.goal_page.lists.cards.iter().flat_map(|c| c.rows.iter().map(|r| r.title.clone())).collect::<Vec<_>>()).unwrap();
-        assert_eq!(rows, ["Tablet header"], "and the waves only the matching task, out of its done wave's fold");
+        assert_eq!(rows, ["Tablet header"], "and the waves only the matching task, out of its done wave's fold and past the Not done default");
 
         w.update(cx, |m, _, cx| m.goal_page.search.as_ref().unwrap().set_text("zzz", cx)).unwrap();
         draw(cx);

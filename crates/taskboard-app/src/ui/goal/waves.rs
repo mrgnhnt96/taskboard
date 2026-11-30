@@ -619,7 +619,7 @@ pub fn chips(m: &MainWindow, t: &Theme, window: &Window, cx: &mut Context<MainWi
         cx.notify();
     })));
     let search = m.goal_page.search.as_ref().map(|i| {
-        i.render(t, "goal-search", window).flex_none().w(px(220.)).on_key_down(cx.listener(|m, ev: &KeyDownEvent, _, cx| {
+        i.render(t, "goal-search", window).flex_1().min_w(px(160.)).on_key_down(cx.listener(|m, ev: &KeyDownEvent, _, cx| {
             let Some(i) = m.goal_page.search.as_ref() else { return };
             if matches!(i.on_key(ev, cx), kit::KeyOutcome::Cancel) {
                 i.clear(cx);
@@ -627,7 +627,7 @@ pub fn chips(m: &MainWindow, t: &Theme, window: &Window, cx: &mut Context<MainWi
             }
         }))
     });
-    Some(div().flex().flex_wrap().items_center().gap(px(12.)).pb(px(12.)).child(seg).children(jump).child(div().flex_1()).children(search))
+    Some(div().flex().flex_wrap().items_center().gap(px(12.)).pb(px(12.)).child(seg).children(jump).children(search))
 }
 
 /// The search field over the goal's tasks and backlog, made once per goal: what's typed narrows
