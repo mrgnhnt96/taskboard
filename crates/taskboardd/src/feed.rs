@@ -856,16 +856,30 @@ pub fn intake_from(app: &App, body: &Value, sources: &[&str], pr: Option<&Value>
     };
     if kind == "build" {
         out["builds"] = crate::prbuilds::on_build_event(app, &t, body)?;
+        if pr.is_none() && open_watched(&t) {
+            if let Some(_rec) = prflow::apply_build(app, t.id(), body)? {
+                crate::prpace::stirred(app, t.id())?;
+                out["applied"] = json!(true);
+                out["refreshed"] = json!(true);
+                out["phase"] = board::get_task(app, t.id())?.v("pr_phase");
+                return Ok(out);
+            }
+        }
     }
     read_pr(app, &t, pr, &mut out)?;
     Ok(out)
+}
+
+/// The task's PR is open and the board watches its host.
+fn open_watched(t: &Row) -> bool {
+    crate::prhost::watched(t.s("pr_host")) && t.i("pr_num").is_some() && !matches!(t.s("pr_phase"), Some("merged" | "declined"))
 }
 
 /// Brings a task's open, watched PR up to date after an event about it: applies a complete stream pr
 /// event when there is one, else reads the PR from its host. Says how in `out` (`applied`, `refreshed`,
 /// `phase` or `read_error`); a failed read marks the flow `event_unread_at` until a read lands.
 pub fn read_pr(app: &App, t: &Row, pr: Option<&Value>, out: &mut Value) -> Result<()> {
-    if crate::prhost::watched(t.s("pr_host")) && t.i("pr_num").is_some() && !matches!(t.s("pr_phase"), Some("merged" | "declined")) {
+    if open_watched(t) {
         crate::prpace::stirred(app, t.id())?;
         let applied = match pr {
             Some(ev) => prflow::apply_event(app, t.id(), ev)?,

@@ -250,6 +250,43 @@ pub fn azure_run(http: &dyn Http, base: &str, definition: i64, branch: &str, pr_
     Ok(None)
 }
 
+/// The most builds one ref's read asks Azure for: enough for every pipeline's recent runs of a PR.
+const PR_BUILDS: usize = 50;
+
+/// Every pipeline's newest build of the commit `head`, from one read of the recent builds on the PR's
+/// branch and one of its pull-request builds (`refs/pull/<n>/merge`, whose `pr.sourceSha` is the
+/// head), newest first. Each is named by `names` (the check name for a definition id, as
+/// `azure_pipelines` gives it), else by its pipeline's own name.
+pub fn azure_head_builds(http: &dyn Http, base: &str, branch: &str, pr_num: i64, head: &str, names: &[(String, i64)]) -> HostResult<Vec<(String, AzureRun)>> {
+    let mut refs = vec![];
+    if !branch.is_empty() {
+        refs.push(format!("refs/heads/{branch}"));
+    }
+    if pr_num > 0 {
+        refs.push(format!("refs/pull/{pr_num}/merge"));
+    }
+    let mut ours = vec![];
+    for r in refs {
+        let url = format!("{base}/_apis/build/builds?branchName={}&queryOrder=queueTimeDescending&$top={PR_BUILDS}&api-version=7.1", query_value(&r));
+        let v = http.call("GET", &url, None).map_err(|e| azure_error(e, "the PR's builds", "Build (read)"))?;
+        ours.extend(v["value"].as_array().cloned().unwrap_or_default().into_iter().filter(|b| {
+            same_commit(b["sourceVersion"].as_str().unwrap_or(""), head) || same_commit(b["triggerInfo"]["pr.sourceSha"].as_str().unwrap_or(""), head)
+        }));
+    }
+    ours.sort_by(|a, b| b["queueTime"].as_str().unwrap_or("").cmp(a["queueTime"].as_str().unwrap_or("")));
+    let mut seen = std::collections::HashSet::new();
+    let mut out = vec![];
+    for b in ours {
+        let Some(def) = b["definition"]["id"].as_i64() else { continue };
+        let Some(run) = AzureRun::of(&b) else { continue };
+        let name = names.iter().find(|(_, d)| *d == def).map(|(n, _)| n.clone()).or_else(|| b["definition"]["name"].as_str().map(str::to_string)).unwrap_or_default();
+        if !name.is_empty() && seen.insert(def) {
+            out.push((name, run));
+        }
+    }
+    Ok(out)
+}
+
 pub struct AzurePipelines {
     pub http: Box<dyn Http>,
 }
@@ -600,6 +637,36 @@ mod tests {
         let calls = calls.lock();
         assert!(calls[0].starts_with("https://dev.azure.com/o/p/_apis/build/builds?definitions=16&branchName=refs/heads/fix/RRD-1%20x&"), "{}", calls[0]);
         assert_eq!(calls.len(), 2);
+    }
+
+    #[test]
+    fn reads_every_pipeline_s_newest_build_of_the_head_from_both_refs() {
+        let calls = Arc::new(Mutex::new(vec![]));
+        let build = |id: i64, def: i64, name: &str, status: &str, result: &str, sha: &str, queued: &str| {
+            json!({"id": id, "status": status, "result": result, "sourceVersion": sha, "queueTime": queued, "definition": {"id": def, "name": name},
+                   "_links": {"web": {"href": format!("https://dev.azure.com/o/p/_build/results?buildId={id}")}}})
+        };
+        let http = Canned(
+            vec![
+                ("refs/heads/feat", json!({"value": [
+                    build(21, 16, "Roon Mobile", "completed", "failed", "abc123def456", "2026-11-30T10:00:00Z"),
+                    build(20, 7, "roon", "completed", "succeeded", "0ld0ld0ld0ld", "2026-11-30T09:00:00Z"),
+                ]})),
+                ("refs/pull/4/merge", json!({"value": [
+                    {"id": 23, "status": "inProgress", "sourceVersion": "merge1", "triggerInfo": {"pr.sourceSha": "abc123def456"}, "queueTime": "2026-11-30T10:05:00Z",
+                     "definition": {"id": 16, "name": "Roon Mobile"}},
+                    build(22, 7, "roon", "completed", "succeeded", "abc123", "2026-11-30T10:01:00Z"),
+                ]})),
+            ],
+            calls.clone(),
+        );
+        let got = azure_head_builds(&http, "https://dev.azure.com/o/p", "feat", 4, "abc123def456", &[("roon_mobile".into(), 16)]).unwrap();
+        let by: Vec<(&str, i64, &str)> = got.iter().map(|(n, r)| (n.as_str(), r.id, r.state.as_str())).collect();
+        assert_eq!(by, vec![("roon_mobile", 23, "running"), ("roon", 22, "passed")], "the newest build per pipeline, named by azure_pipelines else the pipeline");
+        assert_eq!(calls.lock().len(), 2, "one read per ref, whatever the number of pipelines");
+        assert!(calls.lock()[0].starts_with("https://dev.azure.com/o/p/_apis/build/builds?branchName=refs/heads/feat&"), "{}", calls.lock()[0]);
+        let none = Canned(vec![("builds?", json!({"value": []}))], Arc::new(Mutex::new(vec![])));
+        assert!(azure_head_builds(&none, "https://dev.azure.com/o/p", "feat", 4, "abcd", &[]).unwrap().is_empty());
     }
 
     #[test]

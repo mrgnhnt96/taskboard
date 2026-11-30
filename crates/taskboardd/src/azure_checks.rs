@@ -16,6 +16,17 @@
 //! expected wait runs out as before; a stacked PR (into a branch other than the repo's default) may
 //! wait less, `azure_stacked_wait_mins` ([`stacked_wait`]).
 //!
+//! # PR builds read from Azure
+//!
+//! A project with `azure_project` set (and the CI token) takes its PR builds from Azure, not from the
+//! host's commit statuses ([`head_checks`]): every read of its PRs (`prflow::read`, a stream event,
+//! the poll's kept records, a build event) reads the host without the statuses
+//! (`PrHost::read_without_checks`) and every pipeline's newest build of the head from Azure, in two
+//! calls whatever the number of pipelines (reader [`PR_BUILDS`]). The host's statuses are read too
+//! only when the project expects a check Azure doesn't post ([`needs_host_statuses`]). The record says
+//! so (`builds_from: "azure"`), and [`note`] then keeps which pipelines have no build without asking
+//! again. When Azure can't be read, the read takes the host's statuses as before, and [`note`] asks.
+//!
 //! The calls go through the Azure DevOps account's rate-limit gate (`prhost::limit`), as the CI reads
 //! do, so `tb pr limits` counts them; the reader is named "Azure expected checks". The token is the
 //! board's CI token (`accounts::ci_token`).
@@ -31,7 +42,7 @@ use serde_json::{json, Map, Value};
 
 use crate::app::App;
 use crate::prhost::bitbucket::{BasicHttp, Http};
-use crate::prhost::ci;
+use crate::prhost::{ci, Check, HostResult, PrHost, PrRef};
 use crate::prflow::{flow, merge_flow};
 use crate::util::*;
 
@@ -80,6 +91,9 @@ pub fn note(app: &App, t: &Row, rec: &Value) -> Result<()> {
     if head.is_empty() {
         return Ok(());
     }
+    if read_from_azure(rec) {
+        return note_read(app, t, rec, &pipes);
+    }
     let f = flow(t);
     let prior = entry(&f, rec).cloned().unwrap_or_else(|| json!({}));
     let wanted: Vec<&(String, i64)> = pipes.iter().filter(|(n, _)| !on_host(rec, n) && !finished(&prior["runs"][n.as_str()])).collect();
@@ -110,6 +124,21 @@ pub fn note(app: &App, t: &Row, rec: &Value) -> Result<()> {
     let stacked = stacked(app, t, rec);
     let mut all = Map::new();
     all.insert(head.to_string(), json!({"at": now_iso(), "runs": runs, "error": error, "stacked": stacked}));
+    merge_flow(app, t.id(), vec![("azure_runs", Value::Object(all))]).map(|_| ())
+}
+
+/// Keeps what a read from Azure ([`head_checks`]) said about the project's pipelines without asking
+/// again: a pipeline with no build for the head is `null`, as [`stacked_wait`] needs.
+fn note_read(app: &App, t: &Row, rec: &Value, pipes: &[(String, i64)]) -> Result<()> {
+    let head = rec["head"].as_str().unwrap_or("");
+    let runs: Map<String, Value> = pipes.iter().filter(|(n, _)| !on_host(rec, n)).map(|(n, _)| (n.clone(), Value::Null)).collect();
+    let f = flow(t);
+    let stacked = stacked(app, t, rec);
+    if entry(&f, rec).is_some_and(|e| e["runs"] == json!(runs) && e["stacked"] == stacked && e["error"].is_null()) {
+        return Ok(());
+    }
+    let mut all = Map::new();
+    all.insert(head.to_string(), json!({"at": now_iso(), "runs": runs, "error": null, "stacked": stacked}));
     merge_flow(app, t.id(), vec![("azure_runs", Value::Object(all))]).map(|_| ())
 }
 
@@ -162,4 +191,81 @@ pub fn stacked_wait(app: &App, t: &Row, rec: &Value, missing: &[String]) -> Opti
     let runs = e["runs"].as_object()?;
     let no_build = |m: &String| pipes.iter().any(|(n, _)| n.eq_ignore_ascii_case(m)) && runs.iter().any(|(n, r)| n.eq_ignore_ascii_case(m) && r.is_null());
     missing.iter().all(no_build).then_some(mins)
+}
+
+// PR builds read from Azure
+
+/// The reader `tb pr limits` counts these reads under, on the Azure DevOps account.
+pub const PR_BUILDS: &str = "Azure PR builds";
+
+/// Where a project's PR builds are read from Azure: its API base, its named pipelines and the reader,
+/// when it names an Azure DevOps project and the board has a CI token.
+fn builds_source(app: &App, t: &Row) -> Option<(String, Vec<(String, i64)>, Arc<dyn Http>)> {
+    let rules = crate::projects::pr_rules(app, t.s("project"));
+    let base = ci::azure_project_base(rules.azure_project.as_deref()?)?;
+    let pipes = rules.azure_pipelines.unwrap_or_default().into_iter().filter(|(n, _)| !n.trim().is_empty()).collect();
+    Some((base, pipes, http_for(app)?))
+}
+
+/// The task's PR builds are read from Azure DevOps ([`head_checks`]), not from the PR host's statuses.
+pub fn builds_from_azure(app: &App, t: &Row) -> bool {
+    builds_source(app, t).is_some()
+}
+
+/// The host's statuses are read too: the project expects (its `expected` list, or `expected_cmd`'s
+/// answer for this head) a check that's neither one of its Azure pipelines nor a build Azure has for
+/// the head, such as another bot's.
+pub fn needs_host_statuses(app: &App, t: &Row, rec: &Value, pipes: &[(String, i64)], azure: &[Check]) -> bool {
+    let want = crate::prflow::expected_for(app, t, rec);
+    if !matches!(want.source, Some("list" | "command")) {
+        return false;
+    }
+    let ours = |n: &String| pipes.iter().any(|(p, _)| p.eq_ignore_ascii_case(n)) || azure.iter().any(|c| c.name.eq_ignore_ascii_case(n));
+    want.checks.unwrap_or_default().iter().any(|n| !ours(n))
+}
+
+/// The checks on the PR's head for a project whose builds are read from Azure: every pipeline's build
+/// of the head, plus the host's statuses when the project expects a check Azure doesn't post
+/// ([`needs_host_statuses`]; Azure's build is the one that counts when both have a name). `Ok(None)`
+/// when the project's builds aren't read from Azure, or Azure couldn't be read (said in the log): the
+/// caller reads the host's checks as for any project. `rec` gives the head and branch.
+pub fn head_checks(app: &App, t: &Row, host: &dyn PrHost, pr: &PrRef, rec: &Value) -> HostResult<Option<Vec<Check>>> {
+    let Some((base, pipes, http)) = builds_source(app, t) else { return Ok(None) };
+    let head = rec["head"].as_str().unwrap_or("");
+    if head.is_empty() {
+        return Ok(None);
+    }
+    let branch = rec["branch"].as_str().unwrap_or("");
+    let builds = match crate::prhost::limit::reader(PR_BUILDS, || ci::azure_head_builds(http.as_ref(), &base, branch, pr.num, head, &pipes)) {
+        Ok(b) => b,
+        Err(e) => {
+            app.info(format!("prs: couldn't read {}'s builds from Azure DevOps, reading the host's checks: {e}", t.st("pr_url")));
+            return Ok(None);
+        }
+    };
+    let mut checks: Vec<Check> = builds.into_iter().map(|(name, r)| Check { name, state: r.state, url: r.url, at: r.at }).collect();
+    if needs_host_statuses(app, t, rec, &pipes, &checks) {
+        for c in host.checks(pr, head)?.unwrap_or_default() {
+            if !checks.iter().any(|a| a.name.eq_ignore_ascii_case(&c.name)) {
+                checks.push(c);
+            }
+        }
+    }
+    Ok(Some(checks))
+}
+
+/// `rec` with `checks` in place of its own, `running` and `failed` counted again, and marked as read
+/// from Azure (`builds_from`).
+pub fn with_checks(rec: &Value, checks: &[Check]) -> Value {
+    let mut out = rec.clone();
+    out["checks"] = json!(checks);
+    out["running"] = json!(checks.iter().filter(|c| c.state == "running").count());
+    out["failed"] = json!(checks.iter().filter(|c| c.state == "failed").map(|c| c.name.clone()).collect::<Vec<_>>());
+    out["builds_from"] = json!("azure");
+    out
+}
+
+/// The record's checks were read from Azure ([`with_checks`]).
+pub fn read_from_azure(rec: &Value) -> bool {
+    rec["builds_from"] == "azure"
 }

@@ -447,6 +447,11 @@ pub trait PrHost: Send + Sync {
         None
     }
     fn read(&self, pr: &PrRef) -> HostResult<Record>;
+    /// [`PrHost::read`] without the head's checks, for a project whose builds are read from its CI
+    /// instead (`azure_checks::head_checks`); a host that can't leave them out reads them anyway.
+    fn read_without_checks(&self, pr: &PrRef) -> HostResult<Record> {
+        self.read(pr)
+    }
     /// The checks on the PR's `head` commit alone, for a stream event that moved the head without
     /// them; `None` when the host can't read them apart from a whole [`PrHost::read`].
     fn checks(&self, _pr: &PrRef, _head: &str) -> HostResult<Option<Vec<Check>>> {
@@ -665,6 +670,12 @@ impl PrHost for FakeHost {
             return Err(format!("Bitbucket answered 404 for #{}", pr.num));
         }
         Ok(self.rec.lock().clone())
+    }
+    fn read_without_checks(&self, pr: &PrRef) -> HostResult<Record> {
+        let mut r = self.read(pr)?;
+        self.log("read without checks".into());
+        r.checks.clear();
+        Ok(r)
     }
     fn checks(&self, _pr: &PrRef, head: &str) -> HostResult<Option<Vec<Check>>> {
         self.log(format!("checks {head}"));

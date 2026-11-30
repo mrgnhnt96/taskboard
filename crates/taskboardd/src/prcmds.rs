@@ -1042,7 +1042,7 @@ fn merge_on_host(app: &App, pr: &PrRef, h: &dyn prhost::PrHost, opts: &MergeOpts
         if app.stopping() {
             return Err(e);
         }
-        match on_host(pr, "reading", || h.read(pr)) {
+        match on_host(pr, "reading", || h.read_without_checks(pr)) {
             Ok(rec) if rec.state.eq_ignore_ascii_case("MERGED") => {
                 progress::stage(&format!("{site} shows PR #{} merged", pr.num));
                 return Ok(());
