@@ -706,6 +706,11 @@ fn on_stop(r: &mut Report) -> Result<Value> {
         r.stalled = false;
         r.unshipped = None;
     }
+    // Asked for its checkpoint before an idle close: ending the turn is what the board asked for.
+    if crate::idle_close::asked_on(&t, r.sid()) {
+        r.stalled = false;
+        r.unshipped = None;
+    }
     let reply_end = { let end = r.b("last_message_end"); if end.trim().is_empty() { r.b("last_message") } else { end } };
     let waited = if parked { None } else { waits_in_reply(r, &t, &reply_end)? };
     // Its reply says it waits until a set time it never parked on: not a question for the owner either.
@@ -1819,6 +1824,8 @@ fn on_checkpoint(r: &mut Report) -> Result<Value> {
     let n = ctx.i("checkpoints").unwrap_or(0) + 1;
     ctx.insert("checkpoints".into(), json!(n));
     ctx.insert("saved_at".into(), json!(now_iso()));
+    // `saved_at` moves with every turn's end; this is when the agent itself last saved one.
+    ctx.insert(crate::idle_close::CHECKPOINT_AT.into(), json!(now_iso()));
     board::save_context(app, t.id(), &ctx, false)?;
     let list = |k: &str| str_list(ctx.get(k));
     let (done, next, dec) = (list("done"), list("next"), list("decisions"));

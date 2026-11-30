@@ -334,3 +334,62 @@ fn the_card_says_its_idle_terminal_is_closed() {
     b.close_idle(id);
     assert!(idle_close::card(&b.task(id)).is_string());
 }
+
+/// A task in a code review fixing round, waiting on the owner's push (#1197).
+fn fixing(b: &Board, id: i64) {
+    let stage = json!({"state": "fixing", "round": 2, "since": ago(3600.0)}).to_string();
+    b.app.db.x("UPDATE tasks SET code_review = ? WHERE id = ?", p![stage, id]).unwrap();
+}
+
+#[test]
+fn the_turn_that_saves_the_asked_checkpoint_ends_and_its_terminal_closes() {
+    let b = idle_board();
+    let id = b.new_task();
+    fixing(&b, id);
+    b.idle_for(31.0 * 60.0);
+    b.sweep();
+    let ask = b.jobs("deliver", idle_close::CHECKPOINT).pop().expect("asked for a checkpoint");
+    b.app.db.x("UPDATE jobs SET state = 'done' WHERE id = ?", p![ask.id()]).unwrap();
+    b.add_session("working");
+    b.report("hook.prompt", json!({"prompt": board::job_args(&ask).st("text")})).unwrap();
+    b.report("tb.checkpoint", json!({"done": ["Fixed round 2"], "next": ["Morgan pushes the branch"]})).unwrap();
+    let out = b.report("hook.stop", json!({"last_message": "Checkpoint saved. Waiting on Morgan to push the branch."})).unwrap();
+    // Ending the turn is what the board asked for: no carry-on nudge holds it open.
+    assert!(out["deliver"].is_null(), "{out}");
+    assert!(b.jobs("deliver", "carry_on").is_empty());
+    b.checkpoint_turn_over(id);
+    b.sweep();
+    assert_eq!(b.close_jobs().len(), 1);
+    assert_eq!(b.jobs("deliver", idle_close::CHECKPOINT).len(), 1, "asked once");
+}
+
+#[test]
+fn a_checkpoint_saved_in_the_last_turn_closes_the_idle_terminal_without_asking_again() {
+    let b = idle_board();
+    let id = b.new_task();
+    fixing(&b, id);
+    b.report("hook.prompt", json!({"prompt": "[task-board:T1] The board reopened this task."})).unwrap();
+    b.report("tb.checkpoint", json!({"done": ["Fixed round 2"], "next": ["Morgan pushes the branch"]})).unwrap();
+    b.report("hook.stop", json!({"last_message": "Still waiting on Morgan's push."})).unwrap();
+    b.app.db.x("UPDATE jobs SET state = 'done' WHERE kind = 'deliver'", p![]).unwrap();
+    b.idle_for(31.0 * 60.0);
+    b.sweep();
+    assert!(b.jobs("deliver", idle_close::CHECKPOINT).is_empty(), "its checkpoint still holds");
+    assert_eq!(b.close_jobs().len(), 1);
+}
+
+#[test]
+fn a_checkpoint_from_before_the_last_turn_is_asked_for_again() {
+    let b = idle_board();
+    let id = b.new_task();
+    b.report("tb.checkpoint", json!({"done": ["Started"], "next": ["Fix it"]})).unwrap();
+    let mut ctx = board::task_context(&b.task(id));
+    ctx["checkpoint_at"] = json!(ago(600.0));
+    board::save_context(&b.app, id, &ctx, false).unwrap();
+    b.report("hook.prompt", json!({"prompt": "Carry on with the fix."})).unwrap();
+    b.report("hook.stop", json!({"last_message": "Pushed a fix; waiting on CI."})).unwrap();
+    b.idle_for(31.0 * 60.0);
+    b.sweep();
+    assert_eq!(b.jobs("deliver", idle_close::CHECKPOINT).len(), 1);
+    assert!(b.close_jobs().is_empty());
+}
