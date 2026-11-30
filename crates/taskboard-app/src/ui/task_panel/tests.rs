@@ -2076,3 +2076,18 @@ fn a_shared_pr_names_the_anchor_on_a_member_and_the_members_on_the_anchor() {
     let text = panel_text(with_bar(json!({}), json!({"phase": "review", "label": "In review"}), "pending"), json!({}));
     assert!(!text.contains("Shares") && !text.contains("Shared with"), "{text}");
 }
+
+#[::core::prelude::v1::test]
+fn an_idle_closed_task_says_its_terminal_is_closed_not_working() {
+    let latest = "Closed its idle terminal to free memory. It carries on in a new terminal when the board has something for it.";
+    let task = json!({"ref": "T10", "id": 10, "status": "working", "idle_closed": "2026-11-25T18:13:30Z", "latest": latest,
+                      "started_at": "2026-11-25T17:04:21Z", "updated_at": "2026-11-25T18:13:30Z"});
+    let panel = tree(&json!({"state": {}, "task": task, "tab": "overview"}));
+    let text = json!(view::text(&panel)).to_string();
+    assert!(text.contains("Terminal closed") && !text.contains("\"Working\""), "{text}");
+    let row = crate::ui::status::row(&task);
+    assert_eq!((row.st, row.line.as_str()), (crate::ui::status::St::Waiting, latest));
+    // Picked up again: working as usual.
+    let task = json!({"ref": "T10", "id": 10, "status": "working", "idle_closed": null, "latest": "Running tests"});
+    assert_eq!(crate::ui::status::row(&task).st, crate::ui::status::St::Working);
+}

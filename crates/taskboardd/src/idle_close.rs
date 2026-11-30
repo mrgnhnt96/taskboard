@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::app::App;
 use crate::util::*;
-use crate::{board, deliver, fields, limits, runner};
+use crate::{board, deliver, fields, limits, p, runner};
 
 /// The board's ask for a checkpoint before it closes the idle terminal.
 pub const CHECKPOINT: &str = "idle_checkpoint";
@@ -70,7 +70,9 @@ pub fn sweep(app: &App) -> Result<()> {
             }
             None => false,
         };
-        if !ready && idle < mins as f64 * 60.0 {
+        // Asked already: its turn answers the ask, so the sweeps till then don't ask it again. The idle
+        // time still runs from before the ask, so without this every sweep would.
+        if !ready && (asked_at.is_some() || idle < mins as f64 * 60.0) {
             continue;
         }
         // A task waiting on the owner's answer isn't asked: checkpoint asks wait out a question, and its
@@ -89,6 +91,61 @@ pub fn sweep(app: &App) -> Result<()> {
         }
         let why = format!("It sat idle for over {}", limits::mins_text(mins));
         app.db.tx(|| runner::close_for(app, &s, &t, board::IDLE_CLOSE, &why).map(|_| ()))?;
+    }
+    nudge_quiet(app)?;
+    Ok(())
+}
+
+/// How long an idle-closed working task can go with nothing for it before the board reopens it.
+pub const NUDGE_AFTER_SECS: f64 = 2.0 * 3600.0;
+/// The context key for the last time the board reopened a task nothing came for: `{at}`.
+const NUDGED: &str = "idle_nudged";
+
+fn nudge_text(app: &App, closed_at: &str) -> String {
+    let since = parse_iso(closed_at).map(|at| local_dt(at).format("%b %-d, %-I:%M %p").to_string()).unwrap_or_else(|| "a while".into());
+    format!(
+        "Nothing has come for this task since the board closed its idle terminal ({since}), and it's still working. \
+         Carry on from your last checkpoint. If you're stuck on something only {} can do (a refused push, a sign-in, \
+         a decision), ask with {} question so the board waits on the answer instead of on you; if the work is done, submit it.",
+        app.cfg.owner,
+        board::tb_cmd(app)
+    )
+}
+
+/// A working task whose idle terminal was closed is only reopened by a message for it, so one whose
+/// agent ended its turn on its own move (it couldn't push, say) would wait for ever. After
+/// `NUDGE_AFTER_SECS` with nothing for it, inside its work hours, the board reopens it once a day to
+/// carry on or say what it's stuck on; the quiet alert tells the owner of one that still doesn't move.
+fn nudge_quiet(app: &App) -> Result<()> {
+    for t in app.db.q(
+        "SELECT * FROM tasks WHERE status = 'working' AND session_id IS NULL AND lost = 0 \
+         AND json_extract(context, '$.idle_closed') IS NOT NULL",
+        p![],
+    )? {
+        if !closed(&t) || crate::wait_until::waiting(&t) || crate::waitsfor::parked(&t).is_some() {
+            continue;
+        }
+        let ctx = board::task_context(&t);
+        let closed_at = ctx.get(CLOSED).and_then(|c| c.get("at")).and_then(|v| v.as_str()).unwrap_or_default().to_string();
+        if age_secs(Some(&closed_at)).unwrap_or(0.0) < NUDGE_AFTER_SECS {
+            continue;
+        }
+        let nudged = ctx.get(NUDGED).and_then(|n| n.get("at")).and_then(|v| v.as_str());
+        if nudged.is_some_and(|at| age_secs(Some(at)).unwrap_or(f64::MAX) < 24.0 * 3600.0) {
+            continue;
+        }
+        if open_deliveries(app, t.id())? > 0 || runner::starting(app, t.id())? || t.v("start_job").as_i64().is_some() {
+            continue;
+        }
+        let goal = board::find_goal(app, t.i("goal_id"))?;
+        if !crate::hours::goal_open(app, goal.as_ref()) || goal.as_ref().is_some_and(|g| g.b("paused") || g.b("deprioritized") || g.b("archived")) {
+            continue;
+        }
+        let mut ctx = ctx;
+        ctx.insert(NUDGED.into(), json!({"at": now_iso()}));
+        board::save_context(app, t.id(), &ctx, false)?;
+        let t = board::get_task(app, t.id())?;
+        reopen(app, &t, &nudge_text(app, &closed_at), "a nudge to carry on, as nothing came for it")?;
     }
     Ok(())
 }
@@ -115,6 +172,14 @@ pub fn detached(app: &App, t: &Row, name: &str) -> Result<()> {
 /// Whether `t`'s terminal was closed while it sat idle and nothing has picked it up since.
 pub fn closed(t: &Row) -> bool {
     board::task_context(t).contains_key(CLOSED) && !has(t.s("session_id")) && t.s("status") != Some("done") && !t.b("lost")
+}
+
+/// The card's `idle_closed`: when its idle terminal was closed, while nothing has picked it up.
+pub fn card(t: &Row) -> serde_json::Value {
+    if !closed(t) {
+        return serde_json::Value::Null;
+    }
+    board::task_context(t).get(CLOSED).and_then(|c| c.get("at")).cloned().unwrap_or(serde_json::Value::Null)
 }
 
 /// A new terminal took the task: it isn't waiting on a reopen any more.

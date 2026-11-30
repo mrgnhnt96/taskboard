@@ -111,6 +111,10 @@ pub fn row(c: &Value) -> Row {
         let age = if st == St::Needs { short(fmt::ago(when)) } else { String::new() };
         return Row { st, line, loud: st == St::Needs, lead: lead.len(), age };
     }
+    // Its idle terminal was closed: nothing runs until the board reopens it.
+    if s(c, "status") == "working" && !c["idle_closed"].is_null() && !b(c, "lost") {
+        return Row { st: St::Waiting, line: opt_s(c, "latest").unwrap_or("").to_string(), loud: false, lead: 0, age: short(fmt::ago(when)) };
+    }
     let tile = tile_vm(c);
     let run = fmt::running_for(c).trim_start_matches("running ").to_string();
     let (st, line, loud, age) = match tile.status.as_str() {

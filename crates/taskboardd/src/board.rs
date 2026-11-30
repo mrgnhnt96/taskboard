@@ -458,6 +458,8 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("wait_missed".into(), crate::wait_until::missed(t));
         // The terminal its start opened, while no agent has checked in from it (`startwatch.rs`).
         o.insert("start_terminal".into(), crate::startwatch::card(app, t)?);
+        // When the board closed its idle terminal, while it waits for something to reopen it (`idle_close.rs`).
+        o.insert("idle_closed".into(), crate::idle_close::card(t));
         o.insert("looks_finished".into(), crate::lost_done::card(t));
         o.insert("closed_by_hand".into(), json!(closed_by_hand(app, t)?));
         o.insert("ask".into(), crate::ask::card(t));
