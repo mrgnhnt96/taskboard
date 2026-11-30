@@ -2,12 +2,13 @@
 //!
 //! Midna runs the command the app's Info.plist names (`MidnaLinkPreview`) with the URL and reads one
 //! JSON object: {title, subtitle?, status?: {label, tone: ok|warn|err|busy|idle}, fields?: [[label,
-//! value]] (≤6), lines?: [str] (≤4), progress?: {done, total}, open_label?, actions?: [item]}. A
+//! value]] (≤6), lines?: [str] (≤4), progress?: {done, total}, open_label?, primary?: item, actions?: [item]}. A
 //! non-zero exit (unknown ref, board down) makes Midna fall back to "Opens in Taskboard". It only reads.
 //!
 //! `actions` is the link menu for this ref as it stands now, in place of the static one the board
 //! registers (`taskboardd::midna::link_menus`). Midna runs a `run` item only when its program is one
-//! the registered menus use, so `tb focus` names this tb exactly as the board does.
+//! the registered menus use, so `tb focus` names this tb exactly as the board does. `primary` is
+//! the card's main button in place of Open: the ref's Start, Stop, Pause or Resume when it has one.
 
 use chrono::{DateTime, TimeZone};
 use serde_json::{json, Value};
@@ -78,6 +79,9 @@ pub fn run(url: &str, port: Option<u16>) -> Result<i32, String> {
         Target::Goal(_) => (goal_preview(&v), goal_actions(&v, url)),
         Target::Issue(_) => (issue_preview(&v), issue_actions(&v, url)),
     };
+    if let Some(p) = primary(&actions) {
+        card["primary"] = p;
+    }
     card["actions"] = json!(actions);
     println!("{card}");
     Ok(0)
@@ -93,6 +97,14 @@ pub fn focus(task: &str, port: Option<u16>) -> Result<i32, String> {
         CallError::Refused(m) | CallError::Unreachable(m) | CallError::TimedOut(m) => m,
     })?;
     Ok(0)
+}
+
+/// The menu's run control (Start, Stop, Start goal, Pause goal, Resume goal), for the card's main
+/// button. Mark done and Cancel task… stay in the menu.
+pub fn primary(actions: &[Value]) -> Option<Value> {
+    const RUN: [&str; 7] = ["start", "stop", "stop-busy", "run", "pause", "resume", "unpause"];
+    let act = |i: &Value| i["open"].as_str()?.rsplit_once("?do=").map(|(_, a)| a.to_string());
+    actions.iter().find(|i| act(i).is_some_and(|a| RUN.contains(&a.as_str()))).map(|i| json!({"label": i["label"], "open": i["open"]}))
 }
 
 fn copy(r: &str) -> Value {
@@ -430,6 +442,19 @@ mod tests {
         let a = task_actions(&idle, "taskboard-dev://task/T6", "/Apps/tb", 7);
         assert!(a.iter().all(|i| i["label"] != "Start"));
         assert_eq!(a[4]["open"], "taskboard-dev://task/T6?do=stop");
+    }
+
+    #[test]
+    fn the_cards_main_button_is_its_run_control() {
+        let queued = json!({"ref": "T6", "status": "queued", "failed": false, "session": null, "pr": null, "goal": null});
+        assert_eq!(primary(&task_actions(&queued, "taskboard://task/T6", "tb", 7)), Some(json!({"label": "Start", "open": "taskboard://task/T6?do=start"})));
+        let busy = json!({"ref": "T6", "status": "working", "failed": false, "session": {"status": "working"}, "pr": null});
+        assert_eq!(primary(&task_actions(&busy, "taskboard://task/T6", "tb", 7)).unwrap()["open"], "taskboard://task/T6?do=stop-busy");
+        let open = json!({"ref": "T6", "status": "working", "failed": false, "session": null, "pr": null});
+        assert_eq!(primary(&task_actions(&open, "taskboard://task/T6", "tb", 7)), None, "Mark done stays in the menu");
+        let g = goal_actions(&json!({"ref": "G5", "active": 1}), "taskboard://goal/G5");
+        assert_eq!(primary(&g), Some(json!({"label": "Pause goal", "open": "taskboard://goal/G5?do=pause"})));
+        assert_eq!(primary(&goal_actions(&json!({"ref": "G5", "done": 2, "total": 2}), "taskboard://goal/G5")), None);
     }
 
     #[test]
