@@ -1461,10 +1461,37 @@ pub fn read(app: &App, t: &Row) -> std::result::Result<Value, String> {
     let pr = crate::prhost::PrRef::of(t).ok_or_else(|| "the task has no PR".to_string())?;
     let host = crate::prhost::host_for(app, &pr.host)?;
     // An open PR's stage can change: its reads still go while the account restarts slowly after a limit.
-    let mut rec = crate::prhost::limit::priority(|| host.read(&pr))?;
+    let azure = crate::azure_checks::builds_from_azure(app, t);
+    let mut rec = crate::prhost::limit::priority(|| if azure { host.read_without_checks(&pr) } else { host.read(&pr) })?;
     roster_ids(app, &t.st("project"), &mut rec).map_err(|e| e.message)?;
-    merge_flow(app, t.id(), fields!["read_at" => now_iso(), "event_unread_at" => Value::Null]).map_err(|e| e.message)?;
-    Ok(rec.to_value())
+    let mut v = rec.to_value();
+    if azure {
+        v = crate::prhost::limit::priority(|| azure_head(app, t, host.as_ref(), &pr, &v))?;
+    }
+    let mut stamp = fields!["read_at" => now_iso(), "event_unread_at" => Value::Null];
+    if azure {
+        stamp.extend(fields!["azure_read_at" => now_iso()]);
+    }
+    merge_flow(app, t.id(), stamp).map_err(|e| e.message)?;
+    Ok(v)
+}
+
+/// `rec` with its head's checks read for a project whose builds come from Azure DevOps
+/// (`azure_checks::head_checks`); when Azure can't be read, the host's checks, as for any project.
+fn azure_head(app: &App, t: &Row, host: &dyn crate::prhost::PrHost, pr: &crate::prhost::PrRef, rec: &Value) -> std::result::Result<Value, String> {
+    if let Some(checks) = crate::azure_checks::head_checks(app, t, host, pr, rec)? {
+        return Ok(crate::azure_checks::with_checks(rec, &checks));
+    }
+    let head = rec["head"].as_str().unwrap_or("");
+    if head.is_empty() {
+        return Ok(rec.clone());
+    }
+    let checks = host.checks(pr, head)?.ok_or_else(|| format!("the board can't read a {} PR's checks on their own", host.id()))?;
+    let mut out = crate::azure_checks::with_checks(rec, &checks);
+    if let Some(o) = out.as_object_mut() {
+        o.remove("builds_from");
+    }
+    Ok(out)
 }
 
 /// Names each reviewer by the id the project's roster has for them, when the host knows them by
@@ -1526,6 +1553,21 @@ pub fn apply_event(app: &App, id: i64, ev: &Value) -> Result<Option<Value>> {
     let prior = flow(&t).get("rec").filter(|r| r.is_object()).cloned();
     let Some(prior) = prior else { return Ok(None) };
     let mut rec = crate::prhost::Record::from_event(ev, &prior);
+    if crate::azure_checks::builds_from_azure(app, &t) {
+        // The event's checks are the host's statuses: the builds are Azure's, kept from the last read
+        // of this head, else read now.
+        let v = rec.to_value();
+        if crate::azure_checks::read_from_azure(&prior) && prior["head"] == v["head"] {
+            let checks: Vec<crate::prhost::Check> = serde_json::from_value(prior["checks"].clone()).unwrap_or_default();
+            return Ok(Some(apply(app, id, &crate::azure_checks::with_checks(&v, &checks))?));
+        }
+        let Some(pr) = crate::prhost::PrRef::of(&t) else { return Ok(None) };
+        let Ok(host) = crate::prhost::host_for(app, &pr.host) else { return Ok(None) };
+        return match crate::prhost::limit::fresh(|| azure_head(app, &t, host.as_ref(), &pr, &v)) {
+            Ok(v) => Ok(Some(apply(app, id, &v)?)),
+            Err(_) => Ok(None),
+        };
+    }
     if crate::prhost::Record::lacks_checks(ev, &prior) {
         let Some(pr) = crate::prhost::PrRef::of(&t) else { return Ok(None) };
         let Ok(host) = crate::prhost::host_for(app, &pr.host) else { return Ok(None) };
@@ -1535,6 +1577,28 @@ pub fn apply_event(app: &App, id: i64, ev: &Value) -> Result<Option<Value>> {
         }
     }
     Ok(Some(apply(app, id, &rec.to_value())?))
+}
+
+/// Steps a task's PR after a build event, when its builds are read from Azure DevOps: its head's builds
+/// read again from Azure, with the rest of its kept record, and no read of the PR from its host. The
+/// record it stepped with; `None` when there's no kept record, the build is of another commit, the
+/// project's builds aren't read from Azure, or Azure can't be read: the PR is read again.
+pub fn apply_build(app: &App, id: i64, ev: &Value) -> Result<Option<Value>> {
+    let t = board::get_task(app, id)?;
+    if !crate::azure_checks::builds_from_azure(app, &t) {
+        return Ok(None);
+    }
+    let Some(prior) = flow(&t).get("rec").filter(|r| r.is_object()).cloned() else { return Ok(None) };
+    let (built, head) = (ev["head"].as_str().unwrap_or(""), prior["head"].as_str().unwrap_or(""));
+    if head.is_empty() || !built.is_empty() && !(head.starts_with(built) || built.starts_with(head)) {
+        return Ok(None);
+    }
+    let Some(pr) = crate::prhost::PrRef::of(&t) else { return Ok(None) };
+    let Ok(host) = crate::prhost::host_for(app, &pr.host) else { return Ok(None) };
+    match crate::prhost::limit::fresh(|| crate::azure_checks::head_checks(app, &t, host.as_ref(), &pr, &prior)) {
+        Ok(Some(checks)) => Ok(Some(apply(app, id, &crate::azure_checks::with_checks(&prior, &checks))?)),
+        _ => Ok(None),
+    }
 }
 
 fn str_list(v: &Value) -> Vec<String> {
@@ -2937,7 +3001,7 @@ fn poll_host(app: &App, host: &str, tasks: &[Row], skip_covered: bool, streams: 
             // The host said it hasn't changed: that counts as a read for the relay's reconcile (`feed::pr_poll_skips`).
             Some(rec) => {
                 merge_flow(app, t.id(), fields!["read_at" => now_iso()])?;
-                rec
+                azure_builds_again(app, t, rec)?
             }
             None => match if unknown { crate::prhost::limit::reader("full-read fallback", || read(app, t)) } else { read(app, t) } {
                 Ok(rec) => {
@@ -2963,6 +3027,30 @@ fn poll_host(app: &App, host: &str, tasks: &[Row], skip_covered: bool, streams: 
         }
     }
     Ok((changed, full))
+}
+
+/// A kept record of a PR whose builds are read from Azure DevOps, with its head's builds read again
+/// while it waits on its checks, at most every `azure_checks::ASK_EVERY` seconds: the host's stamp
+/// leaves them out ([`stamps`]). Unchanged when Azure can't be read.
+fn azure_builds_again(app: &App, t: &Row, rec: Value) -> Result<Value> {
+    if !waits_on_checks(t) || !crate::azure_checks::builds_from_azure(app, t) {
+        return Ok(rec);
+    }
+    let f = flow(t);
+    if f.s("azure_read_at").and_then(parse_iso).is_some_and(|at| now_ts() - at < crate::azure_checks::ASK_EVERY) {
+        return Ok(rec);
+    }
+    let Some(pr) = crate::prhost::PrRef::of(t) else { return Ok(rec) };
+    let Ok(host) = crate::prhost::host_for(app, &pr.host) else { return Ok(rec) };
+    merge_flow(app, t.id(), fields!["azure_read_at" => now_iso()])?;
+    match crate::prhost::limit::priority(|| crate::azure_checks::head_checks(app, t, host.as_ref(), &pr, &rec)) {
+        Ok(Some(checks)) => Ok(crate::azure_checks::with_checks(&rec, &checks)),
+        Ok(None) => Ok(rec),
+        Err(e) => {
+            app.info(format!("prs: couldn't read {}'s checks: {e}", t.st("pr_url")));
+            Ok(rec)
+        }
+    }
 }
 
 /// What a poll does with one PR, from its stamp and its last full read.
@@ -3008,7 +3096,7 @@ fn full_age(t: &Row) -> Option<f64> {
 fn stamps(app: &App, host: &str, tasks: &[Row], streams: bool) -> Option<Vec<Option<String>>> {
     use crate::prhost::{Look, PrRef};
     let refs: Vec<Option<PrRef>> = tasks.iter().map(PrRef::of).collect();
-    let looks: Vec<Look> = refs.iter().zip(tasks).filter_map(|(pr, t)| Some(Look { pr: pr.clone()?, checks: waits_on_checks(t) })).collect();
+    let looks: Vec<Look> = refs.iter().zip(tasks).filter_map(|(pr, t)| Some(Look { pr: pr.clone()?, checks: waits_on_checks(t) && !crate::azure_checks::builds_from_azure(app, t) })).collect();
     // Like a read, an open PR's stamp still goes while the account restarts slowly after a limit.
     let got = crate::prhost::host_for(app, host).and_then(|h| crate::prhost::limit::priority(|| h.stamps(&looks)));
     let mut got = match got {
@@ -3027,7 +3115,8 @@ fn stamps(app: &App, host: &str, tasks: &[Row], streams: bool) -> Option<Vec<Opt
 }
 
 /// The stamp reads the PR's checks too: it waits on them, or they're running or failed (a rerun moves
-/// them without a push).
+/// them without a push). Not for a PR whose builds are read from Azure DevOps: the poll reads those
+/// from Azure ([`azure_builds_again`]).
 fn waits_on_checks(t: &Row) -> bool {
     let rec = flow(t).get("rec").cloned().unwrap_or(Value::Null);
     matches!(t.s("pr_phase"), Some("checks" | "landing")) || rec["running"].as_i64().unwrap_or(0) > 0 || rec["failed"].as_array().is_some_and(|f| !f.is_empty())

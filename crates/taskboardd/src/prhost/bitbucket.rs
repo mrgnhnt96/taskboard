@@ -282,6 +282,23 @@ impl BitbucketHost {
         p["reviewers"].as_array().cloned().unwrap_or_default().iter().map(|r| user_ref(&uid(r))).filter(|r| r != &user_ref("")).collect()
     }
 
+    /// The PR, its comments and tasks, and with `checks` its head's statuses.
+    fn read_pr(&self, pr: &PrRef, checks: bool) -> HostResult<Record> {
+        let p = self.get(&format!("{}?fields={PR_FIELDS}", self.pr_url(pr)))?;
+        let comments = self.get_all(&format!("{}/comments?pagelen=100&fields={COMMENT_FIELDS}", self.pr_url(pr)), 5)?;
+        // PR tasks need a newer token scope on some workspaces. Tasks that can't be read are unknown, not
+        // none: the merge waits on them (`prcmds::merge_blockers`).
+        let tasks = self.get_all(&format!("{}/tasks?pagelen=100&fields={TASK_FIELDS}", self.pr_url(pr)), 3);
+        let head = p["source"]["commit"]["hash"].as_str().unwrap_or("");
+        let statuses = if head.is_empty() || !checks { vec![] } else { self.statuses(&pr.repo, head)? };
+        let mut r = summarize(&p, &comments, tasks.as_deref().unwrap_or(&[]), &statuses);
+        r.tasks_error = tasks.err();
+        r.mergeable = self.mergeable(pr)?;
+        r.viewer = self.viewer();
+        r.leave_out_viewer();
+        Ok(r)
+    }
+
     fn statuses(&self, repo: &str, commit: &str) -> HostResult<Vec<Value>> {
         self.get_all(&format!("{}/commit/{commit}/statuses?pagelen=100&fields={STATUS_FIELDS}", self.repo_url(repo)), 3)
     }
@@ -374,19 +391,11 @@ impl PrHost for BitbucketHost {
     }
 
     fn read(&self, pr: &PrRef) -> HostResult<Record> {
-        let p = self.get(&format!("{}?fields={PR_FIELDS}", self.pr_url(pr)))?;
-        let comments = self.get_all(&format!("{}/comments?pagelen=100&fields={COMMENT_FIELDS}", self.pr_url(pr)), 5)?;
-        // PR tasks need a newer token scope on some workspaces. Tasks that can't be read are unknown, not
-        // none: the merge waits on them (`prcmds::merge_blockers`).
-        let tasks = self.get_all(&format!("{}/tasks?pagelen=100&fields={TASK_FIELDS}", self.pr_url(pr)), 3);
-        let head = p["source"]["commit"]["hash"].as_str().unwrap_or("");
-        let statuses = if head.is_empty() { vec![] } else { self.statuses(&pr.repo, head)? };
-        let mut r = summarize(&p, &comments, tasks.as_deref().unwrap_or(&[]), &statuses);
-        r.tasks_error = tasks.err();
-        r.mergeable = self.mergeable(pr)?;
-        r.viewer = self.viewer();
-        r.leave_out_viewer();
-        Ok(r)
+        self.read_pr(pr, true)
+    }
+
+    fn read_without_checks(&self, pr: &PrRef) -> HostResult<Record> {
+        self.read_pr(pr, false)
     }
 
     fn reply(&self, pr: &PrRef, thread: &Thread, body: &str) -> HostResult<()> {
@@ -976,6 +985,19 @@ pub(crate) mod tests {
             calls,
         };
         BitbucketHost::new(Box::new(http), "https://api/")
+    }
+
+    #[test]
+    fn a_read_without_checks_leaves_the_head_s_statuses_unread() {
+        let calls: Calls = Arc::new(Mutex::new(vec![]));
+        let h = host(calls.clone());
+        let r = h.read_without_checks(&pr()).unwrap();
+        assert!(r.checks.is_empty());
+        assert_eq!(r.head, "abc123");
+        assert_eq!(r.threads.len(), host(Arc::new(Mutex::new(vec![]))).read(&pr()).unwrap().threads.len(), "the rest of the PR reads as in full");
+        assert!(!calls.lock().iter().any(|(_, u, _)| u.contains("/statuses")), "{:?}", calls.lock());
+        h.read(&pr()).unwrap();
+        assert!(calls.lock().iter().any(|(_, u, _)| u.contains("/commit/abc123/statuses")));
     }
 
     #[test]

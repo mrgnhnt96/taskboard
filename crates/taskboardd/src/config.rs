@@ -388,9 +388,9 @@ pub struct PrProject {
     /// When to rebase its PRs onto their base. Unset: `pr.rebase`.
     pub rebase: Option<RebasePolicy>,
     /// The Azure DevOps project its Azure Pipelines checks build in: `org/project`, or a dev.azure.com
-    /// link into it. With `azure_pipelines`, the board asks Azure for a check the PR host hasn't shown
-    /// yet (`azure_checks.rs`): a queued or running build for the PR's head holds the merge until it
-    /// finishes, as the host shows a build only once it starts.
+    /// link into it. Its PRs' builds are read from Azure, not the PR host's statuses (`azure_checks.rs`):
+    /// a queued or running build for the PR's head holds the merge until it finishes, as the host shows
+    /// a build only once it starts.
     pub azure_project: Option<String>,
     /// Checks that are Azure Pipelines builds: the check's name, with its pipeline's definition id
     /// (`roon_mobile = 16`).

@@ -840,15 +840,23 @@ unset = the `no_checks_after_mins` grace), `required`, `failures_cmd`, `merge_st
 config.toml's.
 
 **Azure Pipelines checks** (`azure_project` = `org/project` or a dev.azure.com link; `azure_pipelines` = check name →
-pipeline definition id, e.g. `{ roon_mobile = 16 }`): a PR host shows an Azure build only once it starts, so for each
-of those checks the host hasn't shown on the PR's head the board asks Azure's Build API (with the CI token, through the
-Azure DevOps rate-limit gate, reader "Azure expected checks"; at most once a minute per head, not again once the build
-finished) for that pipeline's build of the head, on the PR's branch, else its `refs/pull/<n>/merge` build. The answer
-joins the record as a check of that name with `via: "azure"` and `azure_status`: a queued or running build is a running
-check (it holds the stage and `tb pr merge` until it finishes, however long past `expected_wait_mins`), a finished one
-passed (`succeeded`, `partiallySucceeded`), failed or stopped. Once the host shows the check, the host's counts. With
-no build in Azure the expected wait runs out as before; `azure_stacked_wait_mins` shortens it for a PR into a branch
-other than the repo's default. Kept in `pr_flow.azure_runs`.
+pipeline definition id, e.g. `{ roon_mobile = 16 }`): with `azure_project` set and the CI token, a PR's builds come
+from Azure's Build API, not the host's commit statuses. Every read of the PR (the poll, a stream event, `tb pr status`,
+`tb pr wait`, the `tb pr merge` check) reads the host for its state, comments, tasks and reviews without the statuses,
+then the recent builds on the PR's branch and its `refs/pull/<n>/merge` (two calls, through the Azure DevOps
+rate-limit gate, reader "Azure PR builds" in `tb pr limits`): each pipeline's newest build of the head is a check named
+by `azure_pipelines`, else by the pipeline. A queued or running build is a running check (it holds the stage and
+`tb pr merge` until it finishes, however long past `expected_wait_mins`), a finished one passed (`succeeded`,
+`partiallySucceeded`), failed or stopped. The record says `builds_from: "azure"`. The host's statuses are read too only
+when the project expects (`expected`, or `expected_cmd`'s answer) a check that's neither in `azure_pipelines` nor a
+build Azure has for the head (another bot's); Azure's build counts when both have a name. The poll's stamp leaves the
+checks out and reads the builds from Azure again while the PR waits on them (at most once a minute); a stream build
+event re-reads them and steps the PR without reading it from the host. When Azure can't be read, the read takes the
+host's statuses instead, and for each `azure_pipelines` check the host hasn't shown the board asks Azure for that
+pipeline's build of the head (reader "Azure expected checks", at most once a minute per head, not again once it
+finished), added as a check with `via: "azure"` and `azure_status`. With no build in Azure the expected wait runs out
+as before; `azure_stacked_wait_mins` shortens it for a PR into a branch other than the repo's default. Kept in
+`pr_flow.azure_runs`.
 
 **`required`** (`tb project set --required-check NAME`, repeat; `none` = `[]`) names the checks, or the stages and
 jobs inside a check's build, that must pass to merge (#928). A failed check that isn't named doesn't hold the PR once
