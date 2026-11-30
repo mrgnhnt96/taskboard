@@ -6,7 +6,10 @@
 //!
 //! - **Intake.** Every `[master] every_mins` (5) the board reads each project in `[master.projects]`:
 //!   the branch's head commit, its checks and its last `commits` commits ([`BranchCi`]: GitHub
-//!   through `gh api`, Bitbucket through REST 2.0). A posted build (`POST /master-builds`, a stream
+//!   through `gh api`, Bitbucket through REST 2.0). A project whose CI is Azure DevOps (`host =
+//!   "azure"`, or `azure_project` in its `[pr.projects.<name>]`) reads its commits from its own
+//!   fetched checkout and every pipeline's builds of them from Azure ([`AzureBranch`]), with no repo
+//!   host call; an older commit's build counts as the head's checks do. A posted build (`POST /master-builds`, a stream
 //!   `build`) reads the branch at once and counts too, whichever commit it built; a stream `push` to
 //!   the branch reads it once too. While builds streams and a healthy, active builds relay covers the
 //!   repo, the timer rests: the branch is read again only to reconcile, once after the relay connects
@@ -82,7 +85,8 @@
 //! | `opened_at`, `closed_at`, `checked_at` | ISO times |
 //!
 //! The setting `master_watch` keeps, per project, `{checked_at, green_head, host?, repo?, branch?, error?,
-//! build?, push?, pipelines}` (`host` and `repo`: the last read's; `push`: the last stream push,
+//! ci?, build?, push?, pipelines}` (`host` and `repo`: the last read's; `ci`: `azure` when the builds
+//! come from Azure DevOps; `push`: the last stream push,
 //! `{sha, at}`), `pipelines` being `{<name>: {red?: {sha, url, build_id?, queued_at, check?}, green?: sha,
 //! posted?}}` (`check`: the red came from a head check; `posted`: the pipeline came from a posted build).
 //! A check that isn't red, was never posted and isn't on the head is dropped.
@@ -171,8 +175,17 @@ pub struct MasterProject {
     pub branch: Option<String>,
     /// `owner/name` or `workspace/repo`. Unset: from the project's `origin` remote.
     pub repo: Option<String>,
-    /// `github` or `bitbucket`. Unset: from the remote.
+    /// `github`, `bitbucket` or `azure`. Unset: from the remote. `azure` reads the builds from Azure
+    /// DevOps ([`AzureBranch`]), as a project whose `[pr.projects.<name>]` sets `azure_project` does
+    /// on its own; the repo's host still comes from the remote.
     pub host: Option<String>,
+}
+
+impl MasterProject {
+    /// The repo's host when it's set: `host` unless it's `azure`, which names where the builds are.
+    fn repo_host(&self) -> Option<String> {
+        self.host.clone().filter(|h| !h.is_empty() && !h.eq_ignore_ascii_case("azure"))
+    }
 }
 
 /// One commit on the branch.
@@ -184,13 +197,24 @@ pub struct Commit {
     pub message: String,
 }
 
-/// One read of a branch: its head, the head's checks, its latest commits (newest first), and when
-/// the head's failed checks were queued (the earliest, ISO; None when the host doesn't say).
+/// One read of a branch: its head, the head's checks, its latest commits (newest first), when
+/// the head's failed checks were queued (the earliest, ISO; None when the host doesn't say), and the
+/// builds of the commits before the head, where the CI lists them (Azure DevOps).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BranchRead {
     pub head: String,
     pub checks: Vec<Check>,
     pub commits: Vec<Commit>,
+    pub queued_at: Option<String>,
+    pub earlier: Vec<EarlierBuild>,
+}
+
+/// A pipeline's newest build of a commit before the head.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EarlierBuild {
+    pub sha: String,
+    pub check: Check,
+    pub build_id: Option<i64>,
     pub queued_at: Option<String>,
 }
 
@@ -285,7 +309,7 @@ impl BranchCi for GithubBranch {
             checks.push(Check { name: s["context"].as_str().unwrap_or("").to_string(), state: state.into(), url: s["target_url"].as_str().map(|s| s.to_string()), at: s["updated_at"].as_str().or(s["created_at"].as_str()).map(|s| s.to_string()) });
         }
         checks.retain(|c| !c.name.is_empty());
-        Ok(BranchRead { head, checks, commits, queued_at: earliest(&queued) })
+        Ok(BranchRead { head, checks, commits, queued_at: earliest(&queued), earlier: vec![] })
     }
 }
 
@@ -365,7 +389,100 @@ impl BranchCi for BitbucketBranch {
             })
             .filter(|c| !c.name.is_empty())
             .collect();
-        Ok(BranchRead { head, checks, commits, queued_at: earliest(&queued) })
+        Ok(BranchRead { head, checks, commits, queued_at: earliest(&queued), earlier: vec![] })
+    }
+}
+
+/// A project whose CI is Azure DevOps: the commits from the project's own checkout (its branch
+/// fetched from `origin` first, with Taskboard's account for an HTTPS remote), no repo host call, and
+/// each commit's builds from Azure's Build API: one `builds?branchName=refs/heads/<branch>` read, for
+/// every pipeline that builds the branch. A pipeline's newest build of a commit is its check there;
+/// the head's are the head's checks, the older commits' are [`BranchRead::earlier`].
+pub struct AzureBranch {
+    pub http: Arc<dyn Http>,
+    /// The Azure DevOps project's API base (`https://dev.azure.com/<org>/<project>`).
+    pub base: String,
+    /// The project's checkout.
+    pub path: String,
+    /// What git needs to fetch an HTTPS remote (`accounts::git_env`).
+    pub git_env: Vec<(String, String)>,
+}
+
+/// The most builds one read asks Azure for: enough for every pipeline on the commits read.
+const AZURE_BUILDS: usize = 100;
+
+impl AzureBranch {
+    fn git(&self, args: &[&str], timeout: f64) -> HostResult<String> {
+        let bin = proc::which("git").ok_or("git isn't installed")?;
+        let mut all: Vec<String> = vec!["-C".into(), self.path.clone()];
+        all.extend(args.iter().map(|a| a.to_string()));
+        let o = proc::run_with(&bin, &all, None, timeout, &self.git_env, None).map_err(|_| format!("git {} didn't finish", args[0]))?;
+        if o.code != Some(0) {
+            let why = o.stderr.trim().lines().last().unwrap_or("").to_string();
+            return Err(format!("git {} failed: {why}", args[0]));
+        }
+        Ok(o.stdout)
+    }
+
+    /// `git log` of `range`, newest first.
+    fn log(&self, range: &[&str]) -> HostResult<Vec<Commit>> {
+        let mut args = vec!["log", "--format=%H%x1f%an%x1f%ae%x1f%s%x1e"];
+        args.extend(range);
+        let out = self.git(&args, 30.0)?;
+        Ok(out
+            .split('\x1e')
+            .filter_map(|rec| {
+                let f: Vec<&str> = rec.trim_matches('\n').split('\x1f').collect();
+                (f.len() == 4 && !f[0].is_empty()).then(|| Commit { sha: f[0].into(), name: f[1].into(), email: f[2].into(), message: one_line(f[3], 200) })
+            })
+            .collect())
+    }
+}
+
+impl BranchCi for AzureBranch {
+    fn read(&self, _repo: &str, branch: &str, commits: usize) -> HostResult<BranchRead> {
+        let remote = format!("refs/remotes/origin/{branch}");
+        self.git(&["fetch", "-q", "--no-tags", "origin", &format!("+refs/heads/{branch}:{remote}")], 120.0)?;
+        let n = format!("-n{commits}");
+        let commits = self.log(&[&n, &remote])?;
+        let head = commits.first().map(|c| c.sha.clone()).ok_or_else(|| format!("origin has no commits on {branch}"))?;
+        let url = format!(
+            "{}/_apis/build/builds?branchName={}&queryOrder=queueTimeDescending&$top={AZURE_BUILDS}&api-version=7.1",
+            self.base,
+            crate::prhost::ci::query_value(&format!("refs/heads/{branch}"))
+        );
+        let v = self.http.call("GET", &url, None).map_err(|e| crate::prhost::ci::azure_error(e, "the branch's builds", "Build (read)"))?;
+        let (mut checks, mut earlier, mut queued) = (vec![], vec![], vec![]);
+        let mut seen = std::collections::HashSet::new();
+        for b in v["value"].as_array().cloned().unwrap_or_default() {
+            let built = b["sourceVersion"].as_str().unwrap_or("");
+            let Some(c) = commits.iter().find(|c| same_sha(&c.sha, built)) else { continue };
+            let name = b["definition"]["name"].as_str().unwrap_or("").to_string();
+            let Some(run) = crate::prhost::ci::AzureRun::of(&b) else { continue };
+            // Newest first: a pipeline's first build of a commit is its latest there.
+            if name.is_empty() || !seen.insert((name.clone(), c.sha.clone())) {
+                continue;
+            }
+            let queued_at = b["queueTime"].as_str().and_then(parse_iso).map(iso);
+            let check = Check { name, state: run.state.clone(), url: run.url.clone(), at: run.at.clone() };
+            if c.sha == head {
+                if run.state == "failed" {
+                    queued.extend(queued_at);
+                }
+                checks.push(check);
+            } else {
+                earlier.push(EarlierBuild { sha: c.sha.clone(), check, build_id: Some(run.id), queued_at });
+            }
+        }
+        Ok(BranchRead { head, checks, commits, queued_at: queued.into_iter().min(), earlier })
+    }
+    fn since(&self, _repo: &str, base: &str, head: &str) -> HostResult<Vec<Commit>> {
+        let range = format!("{base}..{head}");
+        self.log(&[&format!("-n{SUSPECTS_MAX}"), &range])
+    }
+    fn default_branch(&self, _repo: &str) -> HostResult<String> {
+        let b = self.git(&["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], 10.0)?;
+        b.trim().strip_prefix("origin/").filter(|b| !b.is_empty()).map(|b| b.to_string()).ok_or_else(|| "the checkout has no origin/HEAD".into())
     }
 }
 
@@ -377,6 +494,32 @@ fn earliest(times: &[String]) -> Option<String> {
 /// Uses `ci` for every branch on its host on this board (tests).
 pub fn install(app: &App, host: &str, ci: Arc<dyn BranchCi>) {
     app.shared.lock().branch_ci.insert(host.to_string(), ci);
+}
+
+/// The Azure DevOps project a watched project's builds are read from: its `[pr.projects.<name>]`
+/// `azure_project`, when it sets one or `host` is `azure`. None: the repo's host has its builds.
+fn azure_of(app: &App, name: &str, p: &MasterProject) -> Option<HostResult<String>> {
+    let set = crate::projects::pr_rules(app, Some(name)).azure_project.filter(|a| !a.trim().is_empty());
+    let asked = p.host.as_deref().is_some_and(|h| h.eq_ignore_ascii_case("azure"));
+    match set {
+        Some(a) => Some(crate::prhost::ci::azure_project_base(&a).ok_or_else(|| format!("[pr.projects.{name}] azure_project isn't an Azure DevOps project: {a}"))),
+        None if asked => Some(Err(format!("host is azure, so set azure_project in [pr.projects.{name}]"))),
+        None => None,
+    }
+}
+
+/// The reader for a watched project's branch: Azure DevOps's ([`azure_of`]), else its repo host's.
+fn reader_for(app: &App, name: &str, p: &MasterProject, host: &str) -> HostResult<Arc<dyn BranchCi>> {
+    let Some(base) = azure_of(app, name, p) else { return ci_for(app, host) };
+    if let Some(c) = app.shared.lock().branch_ci.get("azure") {
+        return Ok(c.clone());
+    }
+    let base = base?;
+    let path = projects::project_path(app, Some(name)).ok().flatten().ok_or_else(|| format!("the board doesn't know where {name} is"))?;
+    let http = crate::azure_checks::http_for(app).ok_or_else(|| "there's no Azure DevOps token: connect Azure DevOps in Taskboard ▸ Settings ▸ Accounts".to_string())?;
+    let git = proc::which("git").ok_or("git isn't installed")?;
+    let remote = proc::run(&git, &["-C".into(), path.clone(), "remote".into(), "get-url".into(), "origin".into()], None, 10.0).map(|o| o.stdout.trim().to_string()).unwrap_or_default();
+    Ok(Arc::new(AzureBranch { http, base, path, git_env: crate::accounts::git_env(app, &remote) }))
 }
 
 fn ci_for(app: &App, host: &str) -> HostResult<Arc<dyn BranchCi>> {
@@ -399,14 +542,21 @@ fn ci_for(app: &App, host: &str) -> HostResult<Arc<dyn BranchCi>> {
 
 /// Where a watched project's repo lives: (host, repo).
 fn target(app: &App, name: &str, p: &MasterProject) -> HostResult<(String, String)> {
-    if let (Some(h), Some(r)) = (p.host.clone().filter(|h| !h.is_empty()), p.repo.clone().filter(|r| !r.is_empty())) {
+    let set_repo = p.repo.clone().filter(|r| !r.is_empty());
+    if let (Some(h), Some(r)) = (p.repo_host(), set_repo.clone()) {
         return Ok((h, r));
     }
     let path = projects::project_path(app, Some(name)).ok().flatten().ok_or_else(|| format!("the board doesn't know where {name} is"))?;
     let git = proc::which("git").ok_or("git isn't installed")?;
     let o = proc::run(&git, &["-C".into(), path, "remote".into(), "get-url".into(), "origin".into()], None, 10.0).map_err(|_| "git didn't answer".to_string())?;
-    let (host, repo) = crate::prhost::repo_of_remote(o.stdout.trim()).ok_or_else(|| format!("{name}'s origin isn't on GitHub or Bitbucket; set host and repo in [master.projects.{name}]"))?;
-    Ok((p.host.clone().filter(|h| !h.is_empty()).unwrap_or(host), p.repo.clone().filter(|r| !r.is_empty()).unwrap_or(repo)))
+    let Some((host, repo)) = crate::prhost::repo_of_remote(o.stdout.trim()) else {
+        // Builds read from Azure need no repo host (Azure Repos, a plain path): the repo is only its name then.
+        if azure_of(app, name, p).is_some() {
+            return Ok(("azure".into(), set_repo.unwrap_or_else(|| name.to_string())));
+        }
+        return Err(format!("{name}'s origin isn't on GitHub or Bitbucket; set host and repo in [master.projects.{name}]"));
+    };
+    Ok((p.repo_host().unwrap_or(host), set_repo.unwrap_or(repo)))
 }
 
 /// The branch set for a project, or the one the board found (or the import carried over) before.
@@ -511,7 +661,7 @@ struct Timer {
 fn known_target(app: &App, name: &str, p: &MasterProject) -> Option<(String, String)> {
     let w = watch_state(app);
     let last = |k: &str| w.get(name).and_then(|v| v[k].as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
-    let host = p.host.clone().filter(|h| !h.is_empty()).or_else(|| last("host"))?;
+    let host = p.repo_host().or_else(|| last("host"))?;
     let repo = p.repo.clone().filter(|r| !r.is_empty()).or_else(|| last("repo"))?;
     Some((host, repo))
 }
@@ -681,7 +831,7 @@ fn build_ts(v: &Value) -> Option<String> {
 /// [`check_project`], with a build that was just posted: its pipeline's red or green counts as
 /// the head's checks do.
 fn check_with(app: &App, name: &str, p: &MasterProject, posted: Option<&Value>) -> Result<()> {
-    let found = target(app, name, p).and_then(|(host, repo)| Ok((ci_for(app, &host)?, host, repo)));
+    let found = target(app, name, p).and_then(|(host, repo)| Ok((reader_for(app, name, p, &host)?, host, repo)));
     let read = match found {
         Ok((ci, host, repo)) => {
             let branch = branch_for(app, name, p, ci.as_ref(), &repo)?;
@@ -696,7 +846,8 @@ fn check_with(app: &App, name: &str, p: &MasterProject, posted: Option<&Value>) 
             return note_watch(app, name, fields!["checked_at" => now_iso(), "error" => e]);
         }
     };
-    note_watch(app, name, fields!["checked_at" => now_iso(), "error" => null, "host" => host.clone(), "repo" => repo.clone()])?;
+    let source = azure_of(app, name, p).map(|_| "azure");
+    note_watch(app, name, fields!["checked_at" => now_iso(), "error" => null, "host" => host.clone(), "repo" => repo.clone(), "ci" => source])?;
     let open = open_break(app, name)?;
     let mut pipes = Pipelines {
         ci: ci.as_ref(),
@@ -713,6 +864,12 @@ fn check_with(app: &App, name: &str, p: &MasterProject, posted: Option<&Value>) 
             if let Some(one) = pipes.all.get_mut(&pipeline) {
                 one["posted"] = json!(true);
             }
+        }
+    }
+    // An earlier commit's build counts as a head check does: a head whose checks all passed clears it.
+    for e in &r.earlier {
+        if let Some(red) = build_red(&e.check.state) {
+            pipes.note(&e.check.name, &e.sha, red, json!({"url": e.check.url, "build_id": e.build_id, "queued_at": e.queued_at, "check": true}));
         }
     }
     for c in &r.checks {
@@ -953,7 +1110,7 @@ fn watched_branch(app: &App, ev: &Value) -> Option<(String, MasterProject)> {
     }
     let watched = app.cfg.master.projects.iter().find(|(name, p)| {
         let Some((host, theirs)) = known_target(app, name, p).or_else(|| target(app, name, p).ok()) else { return false };
-        theirs.eq_ignore_ascii_case(&repo) && ci_for(app, &host).ok().and_then(|ci| branch_for(app, name, p, ci.as_ref(), &theirs).ok()).is_some_and(|b| b == branch)
+        theirs.eq_ignore_ascii_case(&repo) && reader_for(app, name, p, &host).ok().and_then(|ci| branch_for(app, name, p, ci.as_ref(), &theirs).ok()).is_some_and(|b| b == branch)
     });
     watched.map(|(k, p)| (k.clone(), p.clone()))
 }
@@ -1582,7 +1739,7 @@ pub fn list(app: &App, open_only: bool, limit: i64) -> Result<Value> {
         .map(|(name, p)| {
             let s = w.get(name).cloned().unwrap_or(json!({}));
             json!({"project": name, "branch": known_branch(app, name, p), "checked_at": s.get("checked_at"),
-                   "green_head": s.get("green_head"), "error": s.get("error")})
+                   "green_head": s.get("green_head"), "error": s.get("error"), "ci": s.get("ci")})
         })
         .collect();
     Ok(json!({"open": open, "closed": closed, "watched": watched}))
@@ -1752,5 +1909,15 @@ mod tests {
         let r = BitbucketBranch { http: Box::new(http), api: "https://api/2.0".into() }.read("ws/r", "main", 5).unwrap();
         assert_eq!((r.head.as_str(), r.commits[0].name.as_str(), r.commits[0].email.as_str()), ("h2", "Ann Lee", "ann@x.dev"));
         assert_eq!(r.failed(), vec!["Pipeline"]);
+    }
+
+    #[test]
+    fn azure_names_the_ci_not_the_repo_host() {
+        let p = |h: Option<&str>| MasterProject { host: h.map(str::to_string), ..Default::default() }.repo_host();
+        assert_eq!(p(Some("azure")), None);
+        assert_eq!(p(Some("Azure")), None);
+        assert_eq!(p(Some("")), None);
+        assert_eq!(p(Some("bitbucket")).as_deref(), Some("bitbucket"));
+        assert_eq!(p(None), None);
     }
 }

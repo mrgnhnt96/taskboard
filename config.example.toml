@@ -283,7 +283,9 @@ fix_ticket = true                    # make a new Jira ticket for the fix task (
 # [master.projects.webapp]
 # branch = "main"                     # default: the repo's default branch (from the host)
 # repo = "acme/webapp"                # default: from the project's origin remote
-# host = "github"                     # github or bitbucket; default: from the remote
+# host = "github"                     # github, bitbucket or azure; default: from the remote
+#   azure (also on its own when [pr.projects.<name>] sets azure_project): commits come from the
+#   project's fetched checkout and every pipeline's builds from Azure DevOps, with no repo host call
 
 # Context limits for the board's agents. `tb limits` changes them on the board; these are where it
 # starts. 0 turns one off.

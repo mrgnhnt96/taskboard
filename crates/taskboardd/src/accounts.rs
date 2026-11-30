@@ -162,6 +162,7 @@ pub fn features(p: Provider) -> &'static [Feature] {
     const AZURE: &[Feature] = &[
         Feature { id: "steps", label: "read failed build steps", scopes: &[AZURE_BUILD] },
         Feature { id: "tests", label: "read failing tests", scopes: &[AZURE_TEST] },
+        Feature { id: "master", label: "watch master breaks", scopes: &[AZURE_BUILD] },
     ];
     match p {
         Provider::Bitbucket => BITBUCKET,

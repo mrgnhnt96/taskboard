@@ -191,7 +191,7 @@ pub struct AzureRun {
 }
 
 impl AzureRun {
-    fn of(b: &Value) -> Option<AzureRun> {
+    pub(crate) fn of(b: &Value) -> Option<AzureRun> {
         let status = b["status"].as_str().unwrap_or("").to_string();
         let state = match (status.as_str(), b["result"].as_str().unwrap_or("")) {
             ("completed", "succeeded" | "partiallySucceeded") => "passed",
@@ -214,7 +214,7 @@ fn same_commit(a: &str, b: &str) -> bool {
 }
 
 /// A query value with the characters a URL can't carry as they are escaped.
-fn query_value(s: &str) -> String {
+pub(crate) fn query_value(s: &str) -> String {
     s.bytes()
         .map(|c| match c {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => (c as char).to_string(),
@@ -308,7 +308,7 @@ impl AzurePipelines {
 
 /// An Azure DevOps refusal, saying what was being read; a 401 or 403 also names the scope the Azure
 /// DevOps token needs for it, as Azure answers 401 to a token without that scope.
-fn azure_error(e: String, what: &str, scope: &str) -> String {
+pub(crate) fn azure_error(e: String, what: &str, scope: &str) -> String {
     if e.contains("answered 401") || e.contains("answered 403") {
         return format!("{e} reading {what}: the Azure DevOps token needs {scope} (a new one goes in Taskboard ▸ Settings ▸ Accounts)");
     }

@@ -43,7 +43,7 @@ pub fn install(app: &App, http: Arc<dyn Http>) {
     app.shared.lock().azure_http = Some(http);
 }
 
-fn http_for(app: &App) -> Option<Arc<dyn Http>> {
+pub(crate) fn http_for(app: &App) -> Option<Arc<dyn Http>> {
     if let Some(h) = app.shared.lock().azure_http.clone() {
         return Some(h);
     }

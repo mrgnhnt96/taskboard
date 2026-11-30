@@ -70,6 +70,7 @@ mod merge_checks_running;
 mod merge_head_checks;
 mod required_checks;
 mod merge_progress;
+mod master_azure;
 mod merge_retry;
 mod merged_note;
 mod models;

@@ -53,6 +53,7 @@ impl Board {
             checks: vec![Check { name: "build".into(), state: state.into(), url: None, at: None }],
             commits,
             queued_at: queued.map(iso),
+            ..Default::default()
         };
         breaks::check_project(&self.app, "webapp", &self.app.cfg.master.projects["webapp"]).unwrap();
     }
@@ -381,6 +382,7 @@ fn the_old_listener_s_routes_read_the_branch_and_answer_as_before() {
         checks: vec![Check { name: "build".into(), state: "failed".into(), url: None, at: None }],
         commits: vec![commit("c2", "bob@acme.dev"), commit("c1", "bob@acme.dev")],
         queued_at: None,
+        ..Default::default()
     };
     let url = "https://github.com/acme/webapp/actions/runs/41";
     let v = b.post("/master-builds", json!({"pipeline": "Pipeline", "build_id": 41, "url": url, "sha": "c2", "state": "finished", "ts": 1700000000}));
@@ -431,6 +433,7 @@ fn a_v1_build_on_the_watched_branch_reaches_the_break_watch() {
         checks: vec![Check { name: "build".into(), state: "failed".into(), url: None, at: None }],
         commits: vec![commit("c2", "bob@acme.dev"), commit("c1", "bob@acme.dev")],
         queued_at: None,
+        ..Default::default()
     };
 
     let r = stream_build(&b, "e1", "acme/webapp", "feature/x", "c2", "failed");
@@ -496,7 +499,7 @@ impl Board {
 #[test]
 fn the_timer_rests_while_a_healthy_relay_covers_the_repo_and_reads_to_reconcile() {
     let (b, _d) = streaming();
-    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None };
+    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None, ..Default::default() };
     breaks::tick(&b.app).unwrap();
     assert_eq!(b.reads(), 1, "never read: read now");
     assert_eq!(b.timer()["state"], "polling", "no relay covers it");
@@ -532,7 +535,7 @@ fn the_timer_rests_while_a_healthy_relay_covers_the_repo_and_reads_to_reconcile(
 #[test]
 fn the_timer_polls_when_the_relay_covers_another_repo_or_builds_isn_t_streamed() {
     let (b, _d) = streaming();
-    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None };
+    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None, ..Default::default() };
     breaks::tick(&b.app).unwrap();
     b.relay("acme/api", 5.0, 600.0);
     b.read_ago(400.0);
@@ -540,7 +543,7 @@ fn the_timer_polls_when_the_relay_covers_another_repo_or_builds_isn_t_streamed()
     assert_eq!(b.reads(), 2, "the relay doesn't cover acme/webapp");
 
     let (b, _d) = board_with(|c, _| c.master.projects.get_mut("webapp").unwrap().branch = Some("main".into()));
-    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None };
+    *b.ci.read.lock() = BranchRead { head: "c1".into(), checks: vec![], commits: vec![commit("c1", "bob@acme.dev")], queued_at: None, ..Default::default() };
     breaks::tick(&b.app).unwrap();
     b.relay("acme/webapp", 5.0, 600.0);
     b.read_ago(400.0);
@@ -556,6 +559,7 @@ fn a_push_to_the_watched_branch_reads_it_once() {
         checks: vec![Check { name: "build".into(), state: "failed".into(), url: None, at: None }],
         commits: vec![commit("c2", "bob@acme.dev"), commit("c1", "bob@acme.dev")],
         queued_at: None,
+        ..Default::default()
     };
     let push = |id: &str, repo: &str, branch: &str| {
         let ev = json!({"id": id, "kind": "push", "at": "2026-10-12T15:04:00Z", "source": "relay", "repo": repo, "branch": branch, "before": "c1", "after": "c2"});
@@ -643,6 +647,7 @@ fn the_fault_check_s_title_names_the_fix_task() {
         checks: vec![Check { name: "build".into(), state: "failed".into(), url: None, at: None }],
         commits: vec![commit("c2", "sam@acme.dev"), commit("c1", "bob@acme.dev")],
         queued_at: None,
+        ..Default::default()
     };
     b.post("/master-builds", json!({"pipeline": "android", "build_id": 41, "url": "https://github.com/acme/webapp/actions/runs/41", "sha": "c2", "state": "failed"}));
     let m = b.get("/master/M1");
@@ -819,6 +824,7 @@ impl Board {
             checks: vec![Check { name: "build".into(), state: "running".into(), url: None, at: None }],
             commits,
             queued_at: None,
+            ..Default::default()
         };
     }
     /// A build posted by the listener: `pipeline` on `sha` finished `state`.
@@ -836,6 +842,7 @@ impl Board {
             checks: checks.iter().map(|(n, s)| Check { name: n.to_string(), state: s.to_string(), url: None, at: None }).collect(),
             commits,
             queued_at: None,
+            ..Default::default()
         };
         breaks::check_project(&self.app, "webapp", &self.app.cfg.master.projects["webapp"]).unwrap();
     }
