@@ -223,6 +223,12 @@ mod tests {
             assert_eq!((m.page.clone(), m.goal_page.at_wave, m.goal_page.backlog_view), (Page::Goal("G1".into()), Some(2), false));
         })
         .unwrap();
+        // `?show=not-done`: the page opens on the Not done chip.
+        w.update(cx, |m, _, cx| {
+            m.open_link("taskboard-dev://tasks#/goals/G1?show=not-done", cx);
+            assert_eq!(m.goal_page.show.get("G1").map(|s| s.param()), Some("not-done"));
+        })
+        .unwrap();
         w.update(cx, |m, _, cx| m.open_link("taskboard-dev://tasks#/?task=T3", cx)).unwrap();
         settle(cx);
         w.update(cx, |m, _, _| {

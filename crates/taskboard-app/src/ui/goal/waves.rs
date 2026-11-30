@@ -43,11 +43,192 @@ pub struct WRow {
 }
 
 /// A card: its header (none when the goal has no waves), the gate under it, its rows.
+#[derive(Clone)]
 pub struct Card {
     pub key: String,
     pub head: Option<Head>,
     pub gate: Option<Gate>,
     pub rows: Vec<WRow>,
+    /// A wave card's wave and whether the wave is done.
+    pub wave: Option<(i64, bool)>,
+    /// A card that folds (a done wave, or a run of them as one row): its fold key and whether it's open.
+    pub fold: Option<(String, bool)>,
+}
+
+/// Which tasks the list shows: the chips over the waves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Show {
+    NotDone,
+    Working,
+    Queued,
+    Review,
+    Done,
+    #[default]
+    All,
+}
+
+impl Show {
+    pub const ALL: [Show; 6] = [Show::NotDone, Show::Working, Show::Queued, Show::Review, Show::Done, Show::All];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Show::NotDone => "Not done",
+            Show::Working => "Working",
+            Show::Queued => "Queued / blocked",
+            Show::Review => "In review",
+            Show::Done => "Done",
+            Show::All => "All",
+        }
+    }
+
+    /// Its `show=` value in a goal link: `#/goals/G5?show=not-done`.
+    pub fn param(self) -> &'static str {
+        match self {
+            Show::NotDone => "not-done",
+            Show::Working => "working",
+            Show::Queued => "queued",
+            Show::Review => "review",
+            Show::Done => "done",
+            Show::All => "all",
+        }
+    }
+
+    pub fn from_param(p: &str) -> Option<Show> {
+        Show::ALL.into_iter().find(|x| x.param() == p)
+    }
+
+    /// Whether a task in status `st` is listed.
+    pub fn keeps(self, st: St) -> bool {
+        match self {
+            Show::NotDone => st != St::Done,
+            Show::Working => matches!(st, St::Working | St::Waiting),
+            Show::Queued => matches!(st, St::Queued | St::Stopped | St::Planned | St::Needs | St::Failed),
+            Show::Review => matches!(st, St::Review | St::Pending),
+            Show::Done => st == St::Done,
+            Show::All => true,
+        }
+    }
+
+    /// What the list says when nothing is left under this choice.
+    pub fn empty(self) -> &'static str {
+        match self {
+            Show::NotDone => "Every task is done.",
+            Show::Working => "Nothing is working.",
+            Show::Queued => "Nothing is queued or blocked.",
+            Show::Review => "Nothing is in review.",
+            Show::Done => "Nothing is done yet.",
+            Show::All => "",
+        }
+    }
+}
+
+/// A goal with at least this many tasks shows the chips.
+pub const CHIPS_FROM: usize = 12;
+/// A goal with at least this many tasks lists only what isn't done until another chip is picked.
+pub const NOT_DONE_FROM: usize = 30;
+/// A goal with at least this many done waves folds them: each to one row, a run of them to one.
+pub const FOLD_FROM: usize = 3;
+
+/// How many tasks each chip lists, in `Show::ALL` order.
+pub fn counts(cards: &[Card]) -> [usize; 6] {
+    let mut n = [0; 6];
+    for r in cards.iter().flat_map(|c| &c.rows) {
+        for (k, sh) in Show::ALL.into_iter().enumerate() {
+            n[k] += sh.keeps(r.row.st) as usize;
+        }
+    }
+    n
+}
+
+/// The chip a goal opens on: Not done for a big goal with work left, else All.
+pub fn default_show(counts: &[usize; 6]) -> Show {
+    if counts[5] >= NOT_DONE_FROM && counts[0] > 0 { Show::NotDone } else { Show::All }
+}
+
+/// A done wave whose every task is done too (a done wave with a PR still in review isn't).
+fn folds(c: &Card) -> bool {
+    c.wave.is_some_and(|(_, done)| done) && c.gate.is_none() && c.rows.iter().all(|r| r.row.st == St::Done)
+}
+
+/// The key a run of folded waves goes by: its first wave's, so it holds while later waves finish.
+fn run_key(first: &Card) -> String {
+    format!("fold:{}", first.key)
+}
+
+/// Whether the goal's done waves fold.
+pub fn folding(cards: &[Card]) -> bool {
+    cards.iter().filter(|c| folds(c)).count() >= FOLD_FROM
+}
+
+/// The cards as the list shows them under `show`, folding done waves when there are enough of
+/// them: a lone done wave is one row, a run of them is one row that opens to its waves' rows.
+/// `open` has the folds opened (or shut) by hand; a fold is shut until opened. A card left with
+/// no rows is dropped unless it asks for something (its gate).
+pub fn shape(cards: Vec<Card>, show: Show, open: &HashMap<String, bool>) -> Vec<Card> {
+    let fold = folding(&cards);
+    let is_open = |k: &str| open.get(k).copied().unwrap_or(false);
+    let mut out = vec![];
+    let mut it = cards.into_iter().peekable();
+    while let Some(c) = it.next() {
+        if !(fold && folds(&c)) {
+            let rows: Vec<WRow> = c.rows.into_iter().filter(|r| show.keeps(r.row.st)).collect();
+            if !rows.is_empty() || c.gate.is_some() {
+                out.push(Card { rows, ..c });
+            }
+            continue;
+        }
+        let mut run = vec![c];
+        while let Some(n) = it.next_if(|n| folds(n)) {
+            run.push(n);
+        }
+        if !show.keeps(St::Done) {
+            continue;
+        }
+        let one = |c: Card| {
+            let k = c.key.clone();
+            let on = is_open(&k);
+            let head = c.head.map(|h| Head { meta: format!("{} · {}", fmt::plural(c.rows.len() as i64, "task", "tasks"), h.meta), ..h });
+            Card { head, rows: if on { c.rows } else { vec![] }, fold: Some((k, on)), ..c }
+        };
+        if run.len() == 1 {
+            out.extend(run.into_iter().map(one));
+            continue;
+        }
+        let key = run_key(&run[0]);
+        let on = is_open(&key);
+        let (a, b) = (run[0].wave.map_or(0, |w| w.0), run[run.len() - 1].wave.map_or(0, |w| w.0));
+        let tasks: usize = run.iter().map(|c| c.rows.len()).sum();
+        out.push(Card {
+            key: key.clone(),
+            head: Some(Head { title: format!("Waves {a}–{b}"), meta: format!("All done · {}", fmt::plural(tasks as i64, "task", "tasks")), dot: St::Done, stop: false }),
+            gate: None,
+            rows: vec![],
+            wave: None,
+            fold: Some((key, on)),
+        });
+        if on {
+            out.extend(run.into_iter().map(one));
+        }
+    }
+    out
+}
+
+/// What to open so wave `w`'s card shows under `show`: its fold, the run it folds into, and
+/// whether the chip must go to All. Nothing when it shows already or the goal has no such wave.
+pub fn reveal(cards: &[Card], show: Show, w: i64) -> (Vec<String>, bool) {
+    let Some(at) = cards.iter().position(|c| c.wave.is_some_and(|x| x.0 == w)) else { return (vec![], false) };
+    let c = &cards[at];
+    if !(folding(cards) && folds(c)) {
+        let hidden = c.gate.is_none() && !c.rows.iter().any(|r| show.keeps(r.row.st));
+        return (vec![], hidden && !c.rows.is_empty());
+    }
+    let first = (0..=at).rev().take_while(|k| folds(&cards[*k])).last().unwrap_or(at);
+    let run = first < at || cards.get(at + 1).is_some_and(folds);
+    let mut keys = vec![c.key.clone()];
+    if run {
+        keys.push(run_key(&cards[first]));
+    }
+    (keys, !show.keeps(St::Done))
 }
 
 fn stopping(w: &Value) -> bool {
@@ -172,12 +353,14 @@ pub fn cards(g: &Value) -> Vec<Card> {
             head: Some(head(w, k.checked_sub(1).map(|p| &ws[p]), &mine)),
             gate: gate(w, ws.get(k + 1)),
             rows: mine.into_iter().map(wrow).collect(),
+            wave: Some((i(w, "wave"), s(w, "state") == "done")),
+            fold: None,
         });
     }
     let loose: Vec<WRow> = tasks.iter().filter(|t| ws.is_empty() || t["wave"].is_null()).map(wrow).collect();
     if !loose.is_empty() {
         let head = (!ws.is_empty()).then(|| Head { title: "No wave".into(), meta: String::new(), dot: St::Queued, stop: false });
-        out.push(Card { key: "loose".into(), head, gate: None, rows: loose });
+        out.push(Card { key: "loose".into(), head, gate: None, rows: loose, wave: None, fold: None });
     }
     // Shared tasks, a card for each goal they came from: "From G6 Import from CSV".
     for (from, rows) in crate::ui::projects::shared_by_goal(g) {
@@ -187,6 +370,8 @@ pub fn cards(g: &Value) -> Vec<Card> {
             head: Some(Head { title, meta: String::new(), dot: St::Queued, stop: false }),
             gate: None,
             rows: rows.into_iter().map(wrow).collect(),
+            wave: None,
+            fold: None,
         });
     }
     out
@@ -194,10 +379,11 @@ pub fn cards(g: &Value) -> Vec<Card> {
 
 // ------------------------------------------------------------------ render
 
-fn head_el(t: &Theme, h: Head) -> Div {
+fn head_el(t: &Theme, h: Head, fold: Option<bool>) -> Div {
     let (_, _, dot) = h.dot.colors(t);
     div()
         .flex()
+        .when_some(fold, |d, on| d.child(div().flex_none().w(px(12.)).text_size(px(12.)).text_color(t.muted).child(if on { "▾" } else { "▸" })))
         .items_center()
         .gap(px(8.))
         .px(px(18.))
@@ -340,7 +526,19 @@ pub fn piece(m: &MainWindow, t: &Theme, gr: &str, cards: &[Card], c: usize, k: u
     let (top, bottom) = (k == 0, k + 1 == pieces(card));
     let body = match k.checked_sub(head) {
         Some(r) => row_el(m, t, card.rows[r].clone(), cx).into_any_element(),
-        None => div().flex().flex_col().children(card.head.clone().map(|h| head_el(t, h))).children(card.gate.clone().map(|g| gate_el(m, t, gr, g, cx))).into_any_element(),
+        None => {
+            let fold = card.fold.clone();
+            let head = card.head.clone().map(|h| head_el(t, h, fold.as_ref().map(|f| f.1)));
+            let head = match (head, fold) {
+                (Some(h), Some((key, _))) => {
+                    let hover = t.panel_2;
+                    let id = SharedString::from(format!("goal-fold-{key}"));
+                    Some(focus::stop(t, div().id(id)).cursor_pointer().hover(move |s| s.bg(hover)).child(h).on_click(cx.listener(move |m, _, _, cx| toggle(m, &key, cx))).into_any_element())
+                }
+                (h, _) => h.map(IntoElement::into_any_element),
+            };
+            div().flex().flex_col().children(head).children(card.gate.clone().map(|g| gate_el(m, t, gr, g, cx))).into_any_element()
+        }
     };
     let edge = div()
         .flex()
@@ -355,6 +553,51 @@ pub fn piece(m: &MainWindow, t: &Theme, gr: &str, cards: &[Card], c: usize, k: u
         .child(body);
     let edge = if top { edge.id(SharedString::from(format!("goal-wave-{}", card.key))).into_any_element() } else { edge.into_any_element() };
     div().when(top && c > 0, |d| d.pt(px(12.))).child(edge).into_any_element()
+}
+
+/// Open or shut a done wave's fold (or a run's), and keep the choice for this goal across launches.
+pub fn toggle(m: &mut MainWindow, key: &str, cx: &mut Context<MainWindow>) {
+    let p = &mut m.goal_page;
+    let on = !p.folds.get(key).copied().unwrap_or(false);
+    p.folds.insert(key.to_string(), on);
+    let pref = fold_pref(&p.for_goal);
+    let mut kept = crate::prefs::get(&pref).filter(Value::is_object).unwrap_or_else(|| json!({}));
+    kept[key] = json!(on);
+    crate::prefs::set(&pref, kept);
+    cx.notify();
+}
+
+/// Where a goal's opened and shut folds are kept: `tb.goal.folds.G5`.
+pub fn fold_pref(goal: &str) -> String {
+    format!("tb.goal.folds.{goal}")
+}
+
+/// The folds kept for goal `goal`.
+pub fn kept_folds(goal: &str) -> HashMap<String, bool> {
+    let v = crate::prefs::get(&fold_pref(goal)).unwrap_or_default();
+    v.as_object().map(|o| o.iter().filter_map(|(k, b)| Some((k.clone(), b.as_bool()?))).collect()).unwrap_or_default()
+}
+
+/// The chips over the waves, each with its count, and "Jump to wave N" when the first wave
+/// still running or to come sits under others.
+pub fn chips(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Option<Div> {
+    let l = &m.goal_page.lists;
+    let bar = l.bar.as_ref()?;
+    let labels: Vec<String> = Show::ALL.iter().zip(bar.counts).map(|(sh, n)| if *sh == Show::All { format!("All {n}") } else { format!("{} {n}", sh.label()) }).collect();
+    let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let on = Show::ALL.iter().position(|x| *x == bar.show).unwrap_or(5);
+    let seg = kit::seg(t, "goal-show", &refs, on, |i, item| {
+        item.on_click(cx.listener(move |m, _, _, cx| {
+            let g = m.goal_page.for_goal.clone();
+            m.goal_page.show.insert(g, Show::ALL[i]);
+            cx.notify();
+        }))
+    });
+    let jump = bar.jump.map(|(w, ix)| kit::btn_small(t, "goal-jump-live", format!("Jump to wave {w}")).flex_none().on_click(cx.listener(move |m, _, _, cx| {
+        super::lists::scroll_waves_to(m, ix);
+        cx.notify();
+    })));
+    Some(div().flex().flex_wrap().items_center().gap(px(12.)).pb(px(12.)).child(seg).children(jump))
 }
 
 /// "Continue to wave 2": `POST goals/:g/waves/:n/continue`; "The goal goes on" under the gate.
@@ -439,6 +682,89 @@ mod tests {
             vec![("shared:G2", "From G2 Search filters".to_string(), vec!["T4"]), ("shared:G6", "From G6 Import from CSV".to_string(), vec!["T7", "T9"])],
             "a card per source goal, lowest ref first, each in id order"
         );
+    }
+
+    /// Waves 1–4 done, wave 5 running with one task working and one queued, wave 6 to come.
+    fn big() -> Value {
+        let mut tasks = vec![];
+        let mut waves = vec![];
+        for w in 1..=6 {
+            let state = match w { 1..=4 => "done", 5 => "running", _ => "waiting" };
+            waves.push(json!({"wave": w, "state": state}));
+            for k in 0..3 {
+                let status = match (w, k) { (1..=4, _) => "done", (5, 0) => "working", _ => "queued" };
+                tasks.push(json!({"ref": format!("T{w}{k}"), "title": "Work", "status": status, "wave": w}));
+            }
+        }
+        json!({"ref": "G5", "tasks": tasks, "waves": waves})
+    }
+
+    fn heads(cs: &[Card]) -> Vec<(String, usize, Option<bool>)> {
+        cs.iter().map(|c| (c.head.as_ref().map(|h| h.title.clone()).unwrap_or_default(), c.rows.len(), c.fold.as_ref().map(|f| f.1))).collect()
+    }
+
+    #[test]
+    fn a_run_of_done_waves_folds_into_one_row() {
+        let cs = shape(cards(&big()), Show::All, &HashMap::new());
+        assert_eq!(heads(&cs), vec![("Waves 1–4".into(), 0, Some(false)), ("Wave 5".into(), 3, None), ("Wave 6".into(), 3, None)]);
+        assert_eq!(cs[0].head.as_ref().unwrap().meta, "All done · 12 tasks");
+
+        let open = HashMap::from([("fold:w1".to_string(), true)]);
+        let cs = shape(cards(&big()), Show::All, &open);
+        assert_eq!(heads(&cs)[..3], [("Waves 1–4".into(), 0, Some(true)), ("Wave 1".into(), 0, Some(false)), ("Wave 2".into(), 0, Some(false))], "opened, the run lists its waves, each one row");
+        assert!(cs[1].head.as_ref().unwrap().meta.starts_with("3 tasks · Done"));
+
+        let open = HashMap::from([("fold:w1".to_string(), true), ("w2".to_string(), true)]);
+        assert_eq!(heads(&shape(cards(&big()), Show::All, &open))[2], ("Wave 2".into(), 3, Some(true)), "an opened wave lists its tasks");
+    }
+
+    #[test]
+    fn a_few_done_waves_stay_as_they_are() {
+        let mut g = big();
+        for w in g["waves"].as_array_mut().unwrap().iter_mut().take(2) {
+            w["state"] = json!("running");
+        }
+        let cs = shape(cards(&g), Show::All, &HashMap::new());
+        assert!(cs.iter().all(|c| c.fold.is_none()), "two done waves don't fold");
+        assert_eq!(cs.len(), 6);
+    }
+
+    #[test]
+    fn a_done_wave_with_a_task_not_done_never_folds() {
+        let mut g = big();
+        g["tasks"][4]["status"] = json!("queued");
+        let cs = shape(cards(&g), Show::All, &HashMap::new());
+        assert_eq!(heads(&cs)[..3], [("Wave 1".into(), 0, Some(false)), ("Wave 2".into(), 3, None), ("Waves 3–4".into(), 0, Some(false))]);
+    }
+
+    #[test]
+    fn the_chips_count_and_narrow_the_rows() {
+        let raw = cards(&big());
+        assert_eq!(counts(&raw), [6, 1, 5, 0, 12, 18]);
+        let cs = shape(raw.clone(), Show::NotDone, &HashMap::new());
+        assert_eq!(heads(&cs), vec![("Wave 5".into(), 3, None), ("Wave 6".into(), 3, None)], "Not done drops the done waves");
+        let cs = shape(raw.clone(), Show::Working, &HashMap::new());
+        assert_eq!(heads(&cs), vec![("Wave 5".into(), 1, None)], "a wave with nothing left under the chip goes");
+        assert!(shape(raw, Show::Review, &HashMap::new()).is_empty());
+    }
+
+    #[test]
+    fn a_big_goal_opens_on_not_done() {
+        assert_eq!(default_show(&[6, 1, 5, 0, 12, 18]), Show::All, "small goals show every task");
+        assert_eq!(default_show(&[6, 1, 5, 0, 30, 36]), Show::NotDone);
+        assert_eq!(default_show(&[0, 0, 0, 0, 36, 36]), Show::All, "with every task done, All");
+        assert_eq!(Show::from_param("not-done"), Some(Show::NotDone));
+        assert_eq!(Show::from_param("bogus"), None);
+    }
+
+    #[test]
+    fn opening_at_a_folded_wave_opens_its_fold_and_run() {
+        let raw = cards(&big());
+        assert_eq!(reveal(&raw, Show::All, 3), (vec!["w3".to_string(), "fold:w1".to_string()], false));
+        assert_eq!(reveal(&raw, Show::NotDone, 3).1, true, "the chip goes to All to show a done wave");
+        assert_eq!(reveal(&raw, Show::NotDone, 5), (vec![], false));
+        assert_eq!(reveal(&raw, Show::Review, 5), (vec![], true));
+        assert_eq!(reveal(&raw, Show::All, 9), (vec![], false));
     }
 
     #[test]

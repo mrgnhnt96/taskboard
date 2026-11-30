@@ -763,6 +763,10 @@ impl MainWindow {
             ("goal" | "goals", r) if !r.is_empty() => {
                 let r = r.to_uppercase();
                 ui::goal::open(self, &r, param("view") == Some("backlog"), cx);
+                // `#/goals/G5?show=not-done`: opened on that chip.
+                if let Some(sh) = param("show") {
+                    ui::goal::show_from_link(self, &r, sh);
+                }
                 // `#/goals/G3?wave=2`: opened scrolled to wave 2's card.
                 self.goal_page.at_wave = param("wave").and_then(|w| w.parse().ok());
                 // A link menu's Start goal / Pause goal / Resume goal, as its page's buttons do them.
