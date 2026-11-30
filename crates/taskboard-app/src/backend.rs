@@ -280,6 +280,9 @@ impl Fake {
         if std::env::var("TASKBOARD_FAKE_WAIT").is_ok() {
             seed_wait(&board);
         }
+        if std::env::var("TASKBOARD_FAKE_BIG_GOAL").is_ok() {
+            seed_big_goal(&board);
+        }
         if jira {
             seed_jira(&board);
         }
@@ -539,6 +542,27 @@ fn seed_needs(board: &Board) {
         let alert = todo(title, None).and_then(|t| dispatch::alerts(board).into_iter().find(|a| a["task_id"].as_i64() == Some(t)));
         if let Some(id) = alert.as_ref().and_then(|a| a["id"].as_str()) {
             post(format!("/alerts/{id}/snooze"), json!({"until": "next_week"}));
+        }
+    }
+}
+
+/// Dev (`TASKBOARD_FAKE_BIG_GOAL=1`): a goal with eight waves of six tasks, the first six done, the
+/// seventh running and the eighth to come, for the goal page's folded waves and chips.
+fn seed_big_goal(board: &Board) {
+    use taskboardd::{board as b, fields, ops, util};
+    let ago = |s: f64| util::iso(util::now_ts() - s);
+    let body = json!({"name": "Tablet mode", "project": "webapp", "outcome": "the app works on tablets", "run_in_order": false});
+    let Some(g) = ops::new_goal(board, &body).ok().and_then(|g| g["id"].as_i64()) else { return };
+    for wave in 1..=8 {
+        for k in 1..=6 {
+            let c = ops::new_task(board, &json!({"title": format!("Tablet layout part {wave}.{k}"), "detail": "Sample work.", "project": "webapp", "goal_id": g, "wave": wave,
+                                                 "status": "queued", "pickup": {"mode": "manual"}, "not_backlog": true}), b::OWNER, None);
+            let id = c.ok().and_then(|c| c["id"].as_i64()).unwrap_or(0);
+            if wave <= 6 {
+                let _ = b::update_task(board, id, fields!["status" => "done", "started_at" => ago(7200.0), "finished_at" => ago(3600.0), "summary" => "Done."]);
+            } else if wave == 7 && k <= 2 {
+                let _ = b::update_task(board, id, fields!["status" => "working", "started_at" => ago(600.0)]);
+            }
         }
     }
 }

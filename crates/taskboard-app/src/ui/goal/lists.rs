@@ -29,6 +29,8 @@ pub struct Lists {
     /// The waves column was narrower than `waves::ROWS_STACK_BELOW`: task rows take two lines.
     pub stack_rows: bool,
     cards: Rc<Vec<waves::Card>>,
+    /// The chips over the waves, when the goal is big enough for them.
+    pub bar: Option<Bar>,
     wave_items: Rc<Vec<WItem>>,
     aside_items: Rc<Vec<AItem>>,
     issues: Rc<Vec<Issue>>,
@@ -38,6 +40,15 @@ pub struct Lists {
     /// The goal answer and the view the items were built from: the same again draws them as
     /// they are.
     built: Option<(Rc<Value>, View)>,
+}
+
+/// The chips over the waves: each one's count, the one picked, and the first wave not done
+/// (its number and its head's item) when it sits under other cards.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bar {
+    pub counts: [usize; 6],
+    pub show: waves::Show,
+    pub jump: Option<(i64, usize)>,
 }
 
 /// What, besides the goal answer, decides the items.
@@ -50,12 +61,14 @@ struct View {
     att_filter: attached::Filter,
     att_wave: HashMap<String, String>,
     notes_rev: u64,
+    show: Option<waves::Show>,
+    folds: HashMap<String, bool>,
 }
 
 impl View {
     fn of(m: &MainWindow) -> View {
         let p = &m.goal_page;
-        View { notes_open: p.notes_open, note_filter: p.note_filter, devices_open: p.devices_open, backlog_view: p.backlog_view, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev }
+        View { notes_open: p.notes_open, note_filter: p.note_filter, devices_open: p.devices_open, backlog_view: p.backlog_view, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev, show: p.show.get(&p.for_goal).copied(), folds: p.folds.clone() }
     }
 }
 
@@ -140,6 +153,8 @@ impl NoteCache {
 enum WItem {
     /// Piece `k` of card `c`.
     Piece(usize, usize),
+    /// Nothing left under the chip picked.
+    Empty(&'static str),
     /// The space under the last card.
     End,
 }
@@ -176,6 +191,7 @@ pub fn sync(m: &mut MainWindow, g: &Rc<Value>, cx: &mut Context<MainWindow>) {
             l.cache.seen = seen;
         }
     }
+    reveal_wave(m, g);
     let view = View::of(m);
     let l = &m.goal_page.lists;
     if !l.built.as_ref().is_some_and(|(b, v)| Rc::ptr_eq(b, g) && *v == view) {
@@ -183,6 +199,30 @@ pub fn sync(m: &mut MainWindow, g: &Rc<Value>, cx: &mut Context<MainWindow>) {
     }
     scroll_to_wave(m);
     load_older_notes(m, cx);
+}
+
+/// The page was opened at a wave a fold or the chip hides: open its fold (and its run's) for now,
+/// and go to All when the chip leaves it out, so the scroll below finds its card.
+fn reveal_wave(m: &mut MainWindow, g: &Value) {
+    let Some(w) = m.goal_page.at_wave else { return };
+    let p = &mut m.goal_page;
+    let raw = waves::cards(g);
+    let show = p.show.get(&p.for_goal).copied().unwrap_or_else(|| waves::default_show(&waves::counts(&raw)));
+    let (keys, all) = waves::reveal(&raw, show, w);
+    for k in keys {
+        p.folds.insert(k, true);
+    }
+    if all {
+        p.show.insert(p.for_goal.clone(), waves::Show::All);
+    }
+}
+
+/// Scroll the waves (and the stacked list, whose first items are the same) to item `ix`.
+pub fn scroll_waves_to(m: &mut MainWindow, ix: usize) {
+    let l = &m.goal_page.lists;
+    for b in [&l.waves, &l.stack].into_iter().flatten() {
+        b.state.scroll_to(ListOffset { item_ix: ix, offset_in_item: px(0.) });
+    }
 }
 
 /// The page was opened at a wave: put that wave's card at the top of the waves list, and of the
@@ -194,9 +234,7 @@ fn scroll_to_wave(m: &mut MainWindow) {
     let key = format!("w{w}");
     let Some(c) = l.cards.iter().position(|c| c.key == key) else { return };
     let Some(ix) = l.wave_items.iter().position(|x| matches!(x, WItem::Piece(cc, 0) if *cc == c)) else { return };
-    for b in [&l.waves, &l.stack].into_iter().flatten() {
-        b.state.scroll_to(ListOffset { item_ix: ix, offset_in_item: px(0.) });
-    }
+    scroll_waves_to(m, ix);
 }
 
 fn notes_total(g: &Value) -> usize {
@@ -212,8 +250,12 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     let (ids, shown): (Vec<String>, Vec<NoteItem>) = l.cache.rows.iter().zip(items).filter(|(_, x)| filter.is_none_or(|k| x.group == k)).map(|(n, x)| (format!("{}:{}", n["id"], s(n, "text").len()), x)).unzip();
     l.notes = Notes { total, groups, filter, shown: Rc::new(shown), more: total > l.cache.rows.len() && !l.cache.done };
 
-    // The wave cards.
-    let cards = waves::cards(g);
+    // The wave cards, under the chip picked and with done waves folded.
+    let raw = waves::cards(g);
+    let counts = waves::counts(&raw);
+    let picked = view.show;
+    let show = picked.unwrap_or_else(|| waves::default_show(&counts));
+    let cards = waves::shape(raw, show, &view.folds);
     let mut wi = vec![];
     let mut wk = vec![];
     for (c, card) in cards.iter().enumerate() {
@@ -222,10 +264,17 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
             wi.push(WItem::Piece(c, k));
             wk.push(match k.checked_sub(head) {
                 Some(r) => format!("w:{}:{}", card.key, card.rows[r].r),
-                None => format!("w:{}:head", card.key),
+                None => format!("w:{}:head:{:?}", card.key, card.fold.as_ref().map(|f| f.1)),
             });
         }
     }
+    if cards.is_empty() && show != waves::Show::All {
+        wi.push(WItem::Empty(show.empty()));
+        wk.push(format!("empty:{show:?}"));
+    }
+    let live = cards.iter().position(|c| c.wave.is_some_and(|w| !w.1)).filter(|c| *c > 0);
+    let jump = live.and_then(|c| Some((cards[c].wave?.0, wi.iter().position(|x| matches!(x, WItem::Piece(cc, 0) if *cc == c))?)));
+    let bar = (counts[5] >= waves::CHIPS_FROM || picked.is_some_and(|p| p != waves::Show::All)).then_some(Bar { counts, show, jump });
     wi.push(WItem::End);
     wk.push("end".into());
 
@@ -281,6 +330,7 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
 
     let l = &mut m.goal_page.lists;
     l.cards = Rc::new(cards);
+    l.bar = bar;
     l.wave_items = Rc::new(wi);
     l.aside_items = Rc::new(ai);
     l.issues = Rc::new(issues);
@@ -354,14 +404,17 @@ pub fn body(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -
     let l = &m.goal_page.lists;
     let mut out = div().flex_1().min_h_0().flex().gap(px(ASIDE_GAP)).pt(px(16.)).px(px(BODY_X));
     out = if l.narrow { out.debug_selector(|| "goal-body-stacked".into()) } else { out.debug_selector(|| "goal-body-beside".into()) };
+    let t = cx.global::<Theme>().clone();
+    let chips = waves::chips(m, &t, cx);
+    let l = &m.goal_page.lists;
+    // The chips sit over the list they narrow and stay put as it scrolls.
+    let column = |chips: Option<Div>, body: List| div().flex_1().min_w_0().h_full().flex().flex_col().children(chips).child(body.flex_1().min_h_0().w_full());
     if l.narrow {
         if let Some(st) = &l.stack {
-            out = out.child(list(st.state.clone(), cx.processor(stack_item)).flex_1().min_w_0().h_full());
+            out = out.child(column(chips, list(st.state.clone(), cx.processor(stack_item))));
         }
     } else if let (Some(w), Some(a)) = (&l.waves, &l.aside) {
-        out = out
-            .child(list(w.state.clone(), cx.processor(wave_item)).flex_1().min_w_0().h_full())
-            .child(list(a.state.clone(), cx.processor(aside_item)).flex_none().w(px(ASIDE_W)).h_full());
+        out = out.child(column(chips, list(w.state.clone(), cx.processor(wave_item)))).child(list(a.state.clone(), cx.processor(aside_item)).flex_none().w(px(ASIDE_W)).h_full());
     }
     out
 }
@@ -406,6 +459,7 @@ fn wave_el(m: &mut MainWindow, ix: usize, cx: &mut Context<MainWindow>) -> AnyEl
     let gr = l.cache.goal.clone();
     match items.get(ix) {
         Some(WItem::Piece(c, k)) => waves::piece(m, &t, &gr, &cards, *c, *k, cx),
+        Some(WItem::Empty(text)) => div().px(px(18.)).py(px(14.)).rounded(px(12.)).border_1().border_color(t.border).bg(t.card).text_size(px(13.)).text_color(t.muted).child(*text).into_any_element(),
         _ => div().h(px(48.)).into_any_element(),
     }
 }
@@ -532,6 +586,73 @@ mod tests {
         cx.simulate_resize(size(px(1400.), px(900.)));
         draw(cx);
         assert!(!narrow(cx), "wide again, side by side again");
+    }
+
+    /// A big goal opens on Not done with its done waves out of the way; All folds waves 1–3 into
+    /// one row with a jump to wave 4; a fold opened by hand stays open next time; opened at a
+    /// folded wave, its fold opens and the chip goes to All.
+    #[gpui_kit::test]
+    fn a_big_goal_folds_its_done_waves_and_opens_on_not_done(cx: &mut gpui_kit::TestAppContext) {
+        let (w, rec) = crate::parity::window(cx);
+        for wave in 1..=5 {
+            for k in 0..8 {
+                let body = json!({"title": format!("Wave {wave} work {k}"), "detail": "Sample.", "project": "webapp", "goal_id": 1, "wave": wave, "pickup": {"mode": "manual"}});
+                let t = rec.board().post("tasks", body).unwrap();
+                if wave <= 3 {
+                    taskboardd::board::update_task(rec.board().app(), t["id"].as_i64().unwrap(), taskboardd::fields!["status" => "done", "summary" => "Done."]).unwrap();
+                }
+            }
+        }
+        let draw = |cx: &mut gpui_kit::TestAppContext| {
+            let _ = cx.update_window(w.into(), |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            crate::parity::settle(cx);
+        };
+        let keys = |cx: &mut gpui_kit::TestAppContext| w.update(cx, |m, _, _| m.goal_page.lists.cards.iter().map(|c| c.key.clone()).collect::<Vec<_>>()).unwrap();
+        let bar = |cx: &mut gpui_kit::TestAppContext| w.update(cx, |m, _, _| m.goal_page.lists.bar.clone().unwrap()).unwrap();
+        w.update(cx, |m, _, cx| crate::ui::goal::open(m, "G1", false, cx)).unwrap();
+        crate::parity::settle(cx);
+        draw(cx);
+        assert_eq!(bar(cx).show, waves::Show::NotDone);
+        assert!(!keys(cx).iter().any(|k| ["w1", "w2", "w3", "fold:w1"].contains(&k.as_str())), "done waves are left out: {:?}", keys(cx));
+        let n = bar(cx).counts;
+        assert!(n[4] >= 24 && n[0] + n[4] == n[5], "Done counts the finished tasks, Not done the rest: {n:?}");
+
+        w.update(cx, |m, _, cx| {
+            m.goal_page.show.insert("G1".into(), waves::Show::All);
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
+        let ks = keys(cx);
+        let at = ks.iter().position(|k| k == "fold:w1").expect("waves 1–3 fold into one row");
+        assert_eq!(ks.get(at + 1).map(String::as_str), Some("w4"));
+        assert_eq!(bar(cx).jump.map(|j| j.0), Some(4), "All offers a jump to wave 4");
+
+        w.update(cx, |m, _, cx| waves::toggle(m, "fold:w1", cx)).unwrap();
+        draw(cx);
+        assert!(keys(cx).contains(&"w2".to_string()), "the opened run lists its waves");
+        w.update(cx, |m, _, cx| crate::ui::goal::open(m, "G1", false, cx)).unwrap();
+        crate::parity::settle(cx);
+        draw(cx);
+        assert!(keys(cx).contains(&"w2".to_string()), "the fold stays open the next time the goal opens");
+
+        w.update(cx, |m, _, cx| waves::toggle(m, "fold:w1", cx)).unwrap();
+        w.update(cx, |m, _, cx| {
+            m.goal_page.show.insert("G1".into(), waves::Show::NotDone);
+            crate::ui::goal::open_at(m, "G1", 2, cx);
+        })
+        .unwrap();
+        crate::parity::settle(cx);
+        draw(cx);
+        assert_eq!(bar(cx).show, waves::Show::All, "opened at a done wave, the chip goes to All");
+        let ks = keys(cx);
+        assert!(ks.contains(&"w2".to_string()), "wave 2's fold opens: {ks:?}");
+        let top = w.update(cx, |m, _, _| m.goal_page.lists.waves.as_ref().unwrap().state.logical_scroll_top().item_ix).unwrap();
+        let head = w.update(cx, |m, _, _| { let l = &m.goal_page.lists; l.wave_items.iter().position(|x| matches!(x, WItem::Piece(c, 0) if l.cards[*c].key == "w2")).unwrap() }).unwrap();
+        assert_eq!(top, head, "and the list starts at it");
     }
 
     /// Opened at a wave (the panel's goal chip, `?wave=`), the waves list starts at that wave's

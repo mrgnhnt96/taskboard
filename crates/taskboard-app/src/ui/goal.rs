@@ -51,6 +51,11 @@ pub struct State {
     note_filter: Option<&'static str>,
     /// The kind of file the Attached card narrows to.
     att_filter: attached::Filter,
+    /// The done waves (and runs of them) opened or shut by hand on this goal, by fold key; kept
+    /// across launches.
+    pub folds: HashMap<String, bool>,
+    /// The chip picked over the waves, by goal; kept across goals, not launches.
+    pub show: HashMap<String, waves::Show>,
     // Kept across goals: the wave the Attached card shows (`w2`, `all`) by goal, a request's
     // result by group, and the requests running.
     att_wave: HashMap<String, String>,
@@ -73,6 +78,7 @@ impl State {
         let notes = std::env::var("TASKBOARD_GOAL_NOTES").unwrap_or_default();
         self.notes_open = !notes.is_empty();
         self.devices_open = false;
+        self.folds = waves::kept_folds(goal);
         // Dev: `TASKBOARD_GOAL_REVIEW_OPEN=1,3` shows those Plan review findings' detail (screenshots).
         let open = std::env::var("TASKBOARD_GOAL_REVIEW_OPEN").unwrap_or_default();
         self.review_open = open.split(',').filter_map(|n| n.trim().parse::<usize>().ok()?.checked_sub(1)).collect();
@@ -91,6 +97,13 @@ pub fn open(m: &mut MainWindow, r: &str, backlog: bool, cx: &mut Context<MainWin
     m.goal_page.reset_for(r);
     m.goal_page.backlog_view = backlog;
     cx.notify();
+}
+
+/// A goal link's `show=` (`#/goals/G5?show=not-done`): the chip the waves open on.
+pub fn show_from_link(m: &mut MainWindow, r: &str, param: &str) {
+    if let Some(sh) = waves::Show::from_param(param) {
+        m.goal_page.show.insert(r.to_string(), sh);
+    }
 }
 
 /// Open a goal's page scrolled to wave `wave`'s card (the top when the goal has no such wave).
