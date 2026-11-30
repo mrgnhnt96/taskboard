@@ -151,6 +151,7 @@ pub mod samepr;
 pub mod stack;
 pub mod stack_carried;
 pub mod stack_drop;
+pub mod stack_wait;
 pub mod suggest;
 pub mod start_pace;
 pub mod startwatch;

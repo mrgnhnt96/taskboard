@@ -2266,7 +2266,7 @@ fn on_wait_for(r: &mut Report) -> Result<Value> {
         let merged_ids = waitsfor::merged_ids(&t);
         let mut open = vec![];
         for n in wanted_ids.iter().filter(|n| Some(**n) != stacked) {
-            if !merged_ids.contains(n) && !waitsfor::merged(app, board::find_task(app, Some(*n))?.as_ref())? {
+            if !merged_ids.contains(n) && !waitsfor::merged_for(app, &t, board::find_task(app, Some(*n))?.as_ref())? {
                 open.push(rf("task", *n));
             }
         }

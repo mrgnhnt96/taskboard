@@ -62,7 +62,7 @@ pub fn waits_on(app: &App, t: &Row, reply: &str) -> Result<Option<Waits>> {
             if r != c[0] || w.refused.iter().any(|x| x.starts_with(&format!("{r}:"))) {
                 continue;
             }
-            let open = if merged { !waitsfor::merged(app, Some(&o))? } else { !waitsfor::ready(Some(&o)) };
+            let open = if merged { !waitsfor::merged_for(app, t, Some(&o))? } else { !waitsfor::ready(Some(&o)) };
             if !open || (o.s("status") == Some("done") && o.b("failed")) {
                 continue;
             }
