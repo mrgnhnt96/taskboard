@@ -196,7 +196,9 @@ pub fn set_merged(app: &App, t: &Row, wanted: &[i64]) -> Result<()> {
 }
 
 /// Stops `t` waiting for the tasks in `value` (`tb wait-for --drop`), merge waits too, and keeps its
-/// other waits. The task it stacks on isn't a wait to drop: `tb task set --stack-on none` ends that.
+/// other waits. The task it stacks on isn't a wait to drop (`tb task set --stack-on none` ends the
+/// stack), except a `--merged` wait on the parent a task head-merges into: that cycles with the stack
+/// (`stack_wait.rs`).
 pub fn drop(app: &App, t: &Row, value: &Value) -> Result<Vec<i64>> {
     let gone = ref_ids(value)?;
     if gone.is_empty() {
@@ -205,7 +207,7 @@ pub fn drop(app: &App, t: &Row, value: &Value) -> Result<Vec<i64>> {
     let waits = ids(t);
     let me = rf("task", t.id());
     for n in &gone {
-        if crate::stack::parent_id(t) == Some(*n) {
+        if crate::stack::parent_id(t) == Some(*n) && !(crate::stack::head(t) && merged_ids(t).contains(n)) {
             return err(409, format!("{me} stacks on {}, so it needs its PR merged: tb task set {me} --stack-on none stops that.", rf("task", *n)));
         }
         if !waits.contains(n) {
@@ -374,10 +376,22 @@ pub fn merged(app: &App, other: Option<&Row>) -> Result<bool> {
     Ok(has(o.s("no_pr")) || !crate::projects::task_ships_pr(app, o)?)
 }
 
+/// Whether `t`'s merge wait on `other` is met: its work is on the main branch, or its PR merged into a
+/// branch `t` works on (`stack_wait.rs`).
+pub fn merged_for(app: &App, t: &Row, other: Option<&Row>) -> Result<bool> {
+    if merged(app, other)? {
+        return Ok(true);
+    }
+    match other {
+        Some(o) => crate::stack_wait::met_in_branch(app, t, o),
+        None => Ok(false),
+    }
+}
+
 /// Whether `t` can go on with task `n`'s work: done, or merged when `t` waits for its PR to merge.
 pub fn ready_for(app: &App, t: &Row, n: i64, other: Option<&Row>) -> Result<bool> {
     if merged_ids(t).contains(&n) {
-        merged(app, other)
+        merged_for(app, t, other)
     } else {
         Ok(ready(other))
     }
@@ -400,6 +414,9 @@ fn blocker_reason(app: &App, t: &Row, other: &Row) -> Result<String> {
     let who = label(app, other)?;
     if crate::human::is(other) && other.s("status") != Some("done") {
         return Ok(format!("Waits for you to do {who}"));
+    }
+    if let Some(line) = crate::stack_wait::blocker_line(app, t, other)? {
+        return Ok(line);
     }
     let pr = other.i("pr_num").map(|p| format!("PR #{p}"));
     let dropped = if pr_merged(other) { dropped_in(app, other)? } else { None };

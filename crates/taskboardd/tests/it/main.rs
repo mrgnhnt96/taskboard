@@ -125,6 +125,7 @@ mod sleep;
 mod slot_close;
 mod spans;
 mod stack_defaults;
+mod stack_wait;
 mod start_asks;
 mod start_grants;
 mod task_cleanup;
