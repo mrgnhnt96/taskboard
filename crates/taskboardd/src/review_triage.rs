@@ -71,6 +71,40 @@ fn round_event(app: &App, task_id: i64, n: u64) -> Result<Option<(i64, Value)>> 
     }))
 }
 
+/// Each round's recorded event (the latest that counted, as `round_event` picks), oldest round first.
+fn round_events(app: &App, task_id: i64) -> Result<Vec<(u64, i64, Value)>> {
+    let rows = app.db.q("SELECT id, data FROM events WHERE task_id = ? AND kind = ? ORDER BY id DESC", p![task_id, EVENT])?;
+    let mut out: Vec<(u64, i64, Value)> = vec![];
+    for r in &rows {
+        let Some(d) = r.s("data").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
+        let Some(n) = d["round"].as_u64().filter(|_| d["ok"] == true) else { continue };
+        if !out.iter().any(|(m, _, _)| *m == n) {
+            out.push((n, r.id(), d));
+        }
+    }
+    out.sort_by_key(|(n, _, _)| *n);
+    Ok(out)
+}
+
+/// A done task's `fix` findings no one marked fixed, from any round: what a follow-up can still settle.
+fn leftovers(app: &App, t: &Row) -> Result<Vec<(u64, i64, Value, Value)>> {
+    if t.s("status") != Some("done") || code_review::stage(t).is_some() {
+        return Ok(vec![]);
+    }
+    let mut out = vec![];
+    for (n, eid, d) in round_events(app, t.id())? {
+        let open = unfixed(&d);
+        for f in with_outcome(&d, "fix").into_iter().filter(|f| f["id"].as_str().is_some_and(|id| open.iter().any(|o| o == id))) {
+            out.push((n, eid, d.clone(), f));
+        }
+    }
+    Ok(out)
+}
+
+fn leftover_names(list: &[(u64, i64, Value, Value)]) -> Vec<String> {
+    list.iter().map(|(n, _, _, f)| format!("{} (round {n})", f["id"].as_str().unwrap_or(""))).collect()
+}
+
 fn findings(d: &Value) -> Vec<Value> {
     d["result"]["findings"].as_array().cloned().unwrap_or_default()
 }
@@ -328,7 +362,14 @@ pub fn state(app: &App, task_id: i64) -> Result<Value> {
         return Ok(json!({"task": me, "triaging": false, "fixing": true, "round": n, "findings": list, "left": unfixed(&d)}));
     }
     let Some(stage) = code_review::stage(&t).filter(|s| s["state"] == STATE) else {
-        return Ok(json!({"task": me, "triaging": false}));
+        let list: Vec<Value> = leftovers(app, &t)?
+            .iter()
+            .map(|(n, _, d, f)| json!({"round": n, "id": f["id"], "line": finding_line(f), "reason": d["triage"][f["id"].as_str().unwrap_or("")]["reason"]}))
+            .collect();
+        if list.is_empty() {
+            return Ok(json!({"task": me, "triaging": false}));
+        }
+        return Ok(json!({"task": me, "triaging": false, "leftover": list}));
     };
     let n = stage["round"].as_u64().unwrap_or(1);
     let d = round_event(app, task_id, n)?.map(|(_, d)| d).unwrap_or(Value::Null);
@@ -348,6 +389,9 @@ pub fn report(app: &App, task_id: i64, body: &Value) -> Result<Value> {
     let t = board::get_task(app, task_id)?;
     let me = rf("task", task_id);
     let sid = body["session"].as_str().filter(|s| !s.is_empty());
+    if t.s("status") == Some("done") && code_review::stage(&t).is_none() {
+        return settle_leftover(app, &t, body, sid);
+    }
     if body["outcome"].as_str().is_some_and(|o| o.trim().eq_ignore_ascii_case(FIXED)) {
         return mark_fixed(app, &t, body, sid);
     }
@@ -486,6 +530,86 @@ fn mark_fixed(app: &App, t: &Row, body: &Value, sid: Option<&str>) -> Result<Val
         format!("Marked {fid} fixed. Left to fix: {}.", rest.join(", "))
     };
     Ok(json!({"ok": true, "task": me, "round": n, "finding": fid, "outcome": FIXED, "left": rest, "message": message}))
+}
+
+/// `tb finding T<n> <id> fixed|dismiss "<note>" [--round <r>]` on a done task: settles a `fix` finding
+/// no one marked fixed, from a follow-up once a later change fixed it (`fixed`) or showed it wasn't a
+/// defect (`dismiss`, keeping the triage's reason as `was_reason`). An id that's open in more than one
+/// round needs the round.
+fn settle_leftover(app: &App, t: &Row, body: &Value, sid: Option<&str>) -> Result<Value> {
+    let task_id = t.id();
+    let me = rf("task", task_id);
+    let fid = body["finding"].as_str().map(str::trim).unwrap_or("");
+    let outcome = body["outcome"].as_str().map(|s| s.trim().to_lowercase()).unwrap_or_default();
+    let note = body["reason"].as_str().map(str::trim).unwrap_or("");
+    let round = body["round"].as_u64();
+    let all = leftovers(app, t)?;
+    if all.is_empty() {
+        return err(409, format!("{me} is done and has no code review finding left to fix."));
+    }
+    if outcome != FIXED && outcome != "dismiss" {
+        return err(400, format!("{me} is done: settle a finding left to fix with fixed \"<what changed>\" or dismiss \"<why it isn't a defect>\"."));
+    }
+    if note.is_empty() {
+        let say = if outcome == FIXED { "what changed" } else { "why" };
+        return err(400, format!("Say {say}: tb finding {me} {} {outcome} \"<{say}>\"", if fid.is_empty() { "<id>" } else { fid }));
+    }
+    if note.chars().count() > REASON_MAX || note.contains(['\n', '\r']) {
+        return err(400, format!("The note is one line of {REASON_MAX} characters at most."));
+    }
+    let hits: Vec<&(u64, i64, Value, Value)> = all
+        .iter()
+        .filter(|(n, _, _, f)| f["id"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(fid)) && round.is_none_or(|r| r == *n))
+        .collect();
+    let (n, eid, mut d, f) = match hits.as_slice() {
+        [one] => (*one).clone(),
+        [] => {
+            let at = round.map(|r| format!(" in round {r}")).unwrap_or_default();
+            return err(404, format!("{me} has no finding “{fid}” left to fix{at}; the ones left are {}.", leftover_names(&all).join(", ")));
+        }
+        many => {
+            let rounds: Vec<String> = many.iter().map(|(n, _, _, _)| n.to_string()).collect();
+            return err(409, format!("{fid} is left to fix in rounds {}: name one with --round <n>.", rounds.join(", ")));
+        }
+    };
+    let fid = f["id"].as_str().unwrap_or(fid).to_string();
+    let name = board::session_name(app, sid, None);
+    let by = board::task_for_session(app, sid)?.filter(|o| o.id() != task_id).map(|o| rf("task", o.id()));
+    let from = by.as_ref().map(|b| format!(" (from {b})")).unwrap_or_default();
+    app.db.tx(|| {
+        let tr = &mut d["triage"][&fid];
+        if outcome == FIXED {
+            tr["fixed"] = json!(note);
+            tr["fixed_at"] = json!(now_iso());
+        } else {
+            tr["was_reason"] = tr["reason"].take();
+            tr["outcome"] = json!("dismiss");
+            tr["reason"] = json!(note);
+            tr["at"] = json!(now_iso());
+        }
+        if let Some(b) = &by {
+            tr["settled_by"] = json!(b);
+        }
+        app.db.x("UPDATE events SET data = ? WHERE id = ?", p![jdumps(&d), eid])?;
+        let what = if outcome == FIXED { "Fixed" } else { "Dismissed" };
+        board::log_event_full(
+            app,
+            task_id,
+            &name,
+            "code_review_triage",
+            &format!("{what} after the task, round {n}: {fid}{from}: {note}"),
+            Some(json!({"round": n, "finding": fid, "outcome": outcome, "reason": note, "by": by})),
+            None,
+        )
+        .map(|_| ())
+    })?;
+    let rest = leftover_names(&leftovers(app, &board::get_task(app, task_id)?)?);
+    let message = if rest.is_empty() {
+        format!("Marked {me}'s {fid} (round {n}) {outcome}. No finding is left to fix on {me}.")
+    } else {
+        format!("Marked {me}'s {fid} (round {n}) {outcome}. Left to fix: {}.", rest.join(", "))
+    };
+    Ok(json!({"ok": true, "task": me, "round": n, "finding": fid, "outcome": outcome, "left": rest, "message": message}))
 }
 
 /// Files a `backlog` finding (or merges it into the open item it repeats) with what it blocks, after the

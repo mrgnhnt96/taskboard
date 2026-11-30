@@ -450,9 +450,10 @@ enum Cmd {
     /// A code review's triage: the round's findings and what's left (tb finding T5), or one finding's outcome:
     /// tb finding T5 F2 fix|dismiss "<reason>", or tb finding T5 F2 backlog --blocks none|pr|goal "<reason>", which
     /// files it in the task's backlog. The task's own agent marks a fix finding it has fixed: tb finding T5 F2
-    /// fixed "<what it changed>"
+    /// fixed "<what it changed>". On a done task, a fix finding left unfixed is settled with fixed or dismiss
+    /// (--round when its id is open in more than one round)
     Finding {
-        /// T5, the task whose review is in triage or being fixed
+        /// T5, the task whose review is in triage or being fixed, or a done task with findings left to fix
         task: String,
         /// F2, the finding's id
         finding: Option<String>,
@@ -468,6 +469,9 @@ enum Cmd {
         /// For --blocks pr|goal: the concrete failure, path or done-when line, in one line
         #[arg(long, value_name = "WHY")]
         blocks_why: Option<String>,
+        /// On a done task: the round of the finding to settle, when its id is left to fix in more than one
+        #[arg(long, value_name = "N")]
+        round: Option<u64>,
     },
     /// How this board slices a goal into tasks: the owner's planning file for the project or the board,
     /// else the built-in rules
@@ -3844,7 +3848,17 @@ fn month_name(m: &str) -> String {
     chrono::NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").map(|d| d.format("%b %Y").to_string()).unwrap_or_else(|_| m.to_string())
 }
 
-fn finding_cmd(c: &Ctx, task: String, finding: Option<String>, outcome: Option<String>, reason: Vec<String>, blocks: Option<String>, blocks_why: Option<String>) -> Result<i32, String> {
+#[allow(clippy::too_many_arguments)]
+fn finding_cmd(
+    c: &Ctx,
+    task: String,
+    finding: Option<String>,
+    outcome: Option<String>,
+    reason: Vec<String>,
+    blocks: Option<String>,
+    blocks_why: Option<String>,
+    round: Option<u64>,
+) -> Result<i32, String> {
     let task = task_ref(&task)?;
     let path = format!("/tasks/{task}/code-review/triage");
     let Some(finding) = finding else {
@@ -3864,6 +3878,14 @@ fn finding_cmd(c: &Ctx, task: String, finding: Option<String>, outcome: Option<S
             } else {
                 out(&format!("Left: {}. Mark each once it's fixed: tb finding {task} <id> fixed \"<what you changed>\"", left.join(", ")));
             }
+            return Ok(0);
+        }
+        if let Some(list) = v["leftover"].as_array().filter(|l| !l.is_empty()) {
+            out(&format!("{task} is done with code review findings left to fix:"));
+            for f in list {
+                out(&format!("  round {}, {}\n    why it was the change's: {}", f["round"], f["line"].as_str().unwrap_or(""), f["reason"].as_str().unwrap_or("")));
+            }
+            out(&format!("Settle each: tb finding {task} <id> fixed \"<what changed>\" or dismiss \"<why it isn't a defect>\" (--round <n> when an id repeats)"));
             return Ok(0);
         }
         if v["triaging"] != true {
@@ -3902,7 +3924,7 @@ fn finding_cmd(c: &Ctx, task: String, finding: Option<String>, outcome: Option<S
     if outcome == "backlog" && blocks.is_none() {
         return Err(format!("Say whether it blocks: tb finding {task} {finding} backlog --blocks none|pr|goal \"<reason>\""));
     }
-    let v = c.call("POST", &path, Some(json!({"finding": finding, "outcome": outcome, "reason": reason, "session": c.session, "blocks": blocks, "blocks_why": blocks_why})))?;
+    let v = c.call("POST", &path, Some(json!({"finding": finding, "outcome": outcome, "reason": reason, "session": c.session, "blocks": blocks, "blocks_why": blocks_why, "round": round})))?;
     out(v["message"].as_str().unwrap_or("Marked."));
     Ok(0)
 }
@@ -6796,7 +6818,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Jira { job, result, rest } => jira_cmd(c, job, result, rest),
-        Cmd::Finding { task, finding, outcome, reason, blocks, blocks_why } => finding_cmd(c, task, finding, outcome, reason, blocks, blocks_why),
+        Cmd::Finding { task, finding, outcome, reason, blocks, blocks_why, round } => finding_cmd(c, task, finding, outcome, reason, blocks, blocks_why, round),
         Cmd::Planning { project, suggest, accept } => match (suggest, accept) {
             (false, false) => planning_cmd(c, project),
             _ => planning_lessons_cmd(c, project, accept),

@@ -170,3 +170,19 @@ The note is one line of 300 characters at most; a finding is marked fixed once. 
 and runs `tb submit` again as before. A changed worktree runs the next round, whose reviewer sees each
 `fixed` note in `TASKBOARD_PREVIOUS`. An unchanged one carries on to the PR, and the owner is alerted with
 any `fix` finding not marked fixed.
+
+## Settling a leftover finding (after the task)
+
+Once the task is done, a `fix` finding no one marked fixed stays open on its round. A follow-up (any
+terminal) settles it on the original task:
+
+```
+tb finding T<n>                                        # the findings left to fix, with their rounds
+tb finding T<n> F1 fixed "<what changed>"              # a later change fixed it
+tb finding T<n> F1 dismiss "<why it isn't a defect>"   # it wasn't one after all
+tb finding T<n> F1 fixed "<what changed>" --round 4    # F1 is left to fix in more than one round
+```
+
+The board picks the round where the id is still open, so a finding fixed in round 2 and found again in
+round 4 settles round 4's. When the id is open in more than one round, it asks for `--round`. `dismiss`
+keeps the triage's reason as `was_reason`; both record `settled_by` when the terminal is on a task.
