@@ -236,6 +236,62 @@ pub fn link_pr(app: &App, t: &Row, pr: &PrLink, who: &str) -> Result<bool> {
     Ok(true)
 }
 
+/// What a re-linked task keeps of its PR flow: the terminal and conversation its PR visits go back to.
+/// The rest describes the old PR (its last read, reviews, merge tries) and starts again with the new one.
+const RELINK_KEEPS: [&str; 2] = ["session", "resume_cid"];
+
+/// `tb task set T<n> --pr-link <link> --replace`: the task's PR is now `pr` (its repo moved host and the
+/// branch was opened again there). The task keeps its status, its stack links (`pr_after`, by task) and
+/// its conversation; the board lets go of the old PR (its record, open reviewer asks, alerts) and
+/// follows the new one from its next read. Members sharing the PR follow it too. Whether anything
+/// changed; refused for a member (its anchor holds the PR), a merged PR, a PR in another repo or one
+/// another task owns.
+pub fn relink_pr(app: &App, t: &Row, pr: &PrLink, who: &str) -> Result<bool> {
+    let me = rf("task", t.id());
+    if t.s("pr_url") == Some(pr.url.as_str()) {
+        return Ok(false);
+    }
+    if let Some(a) = crate::samepr::anchor_id(t) {
+        let ra = rf("task", a);
+        return err(409, format!("{me} shares {ra}'s PR, so it moves with {ra}'s: tb task set {ra} --pr-link {} --replace.", pr.url));
+    }
+    let Some(old) = t.i("pr_num") else { return err(409, format!("{me} has no PR to replace: link one with tb task set {me} --pr-link <link>.")) };
+    if crate::stack::merged(t) {
+        return err(409, format!("{me}'s PR #{old} merged, so its work is on the main branch already."));
+    }
+    refuse_other_repo(app, t, pr)?;
+    if let Some(o) = app.db.q1("SELECT id FROM tasks WHERE pr_repo = ? AND pr_num = ? AND id != ?", p![pr.repo, pr.num, t.id()])? {
+        return err(409, format!("PR #{} is {}'s already.", pr.num, rf("task", o.id())));
+    }
+    let f = flow(t);
+    let kept: serde_json::Map<String, Value> = RELINK_KEEPS.iter().filter_map(|k| f.get(*k).map(|v| (k.to_string(), v.clone()))).collect();
+    let watched = crate::prhost::watched(Some(&pr.host)) && app.cfg.pr.watch;
+    board::update_task(
+        app,
+        t.id(),
+        fields!["pr_host" => pr.host, "pr_repo" => pr.repo, "pr_num" => pr.num, "pr_url" => pr.url, "pr_title" => null,
+                "pr_state" => "OPEN", "pr_build" => "Unknown", "pr_review" => "Not reviewed yet",
+                "pr_phase" => if watched { Some("checks") } else { None },
+                "pr_flow" => if kept.is_empty() { None } else { Some(jdumps(&Value::Object(kept))) }],
+    )?;
+    for a in app.db.q("SELECT id FROM review_asks WHERE task_id = ? AND state = 'open'", p![t.id()])? {
+        crate::reviewers::close_ask(app, a.id(), "closed")?;
+    }
+    dispatch::clear_alerts(app, Some(t.id()), None)?;
+    let was = t.s("pr_url").unwrap_or("");
+    for m in crate::samepr::members(app, t.id())?.into_iter().filter(|m| m.i("pr_num").is_none() && m.s("pr_url") == Some(was)) {
+        board::update_task(
+            app,
+            m.id(),
+            fields!["pr_host" => pr.host, "pr_repo" => pr.repo, "pr_url" => pr.url, "pr_state" => "OPEN",
+                    "pr_phase" => if watched { Some("checks") } else { None }],
+        )?;
+        board::log_event(app, m.id(), who, "status", &format!("{me}'s PR, which it shares, moved to PR #{} ({})", pr.num, pr.repo))?;
+    }
+    board::log_event(app, t.id(), who, "status", &format!("Moved its PR from #{old} ({}) to PR #{} ({})", t.st("pr_repo"), pr.num, pr.repo))?;
+    Ok(true)
+}
+
 /// After a review or comment hint: read the PR once more `comment_settle_secs` on (`late_reads`). Hints
 /// within the window fold into one read, at the window after the last.
 pub fn settle_after_hint(app: &App, t: &Row) -> Result<()> {

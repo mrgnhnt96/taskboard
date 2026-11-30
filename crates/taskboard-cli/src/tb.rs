@@ -1882,6 +1882,10 @@ enum TaskCmd {
         /// its merge follow that PR, even one another task owns
         #[arg(long = "pr-link", value_name = "LINK")]
         pr_link: Option<String>,
+        /// With --pr-link: move a task that has a PR to this one (its repo moved host), keeping its state
+        /// and stack links; the board follows the new PR from then on
+        #[arg(long, requires = "pr_link")]
+        replace: bool,
         /// An open backlog issue it fixes (B12): linked to it, so it closes with it. Repeat for more
         #[arg(long, value_name = "B12")]
         issue: Vec<String>,
@@ -7406,7 +7410,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, status, merged_note, landed, pr_link, issue, area, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -7503,6 +7507,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(x) = pr_link {
                     b["pr_link"] = json!(x);
+                    if replace {
+                        b["pr_link_replace"] = json!(true);
+                    }
                 }
                 if let Some(x) = area {
                     b["area"] = json!(x);
@@ -7536,7 +7543,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                     bits += if v["ships_pr"] == true { " · ends in a PR" } else { " · no PR" };
                 }
                 if let Some(link) = linking {
-                    bits += &format!(" · its work went through {link}");
+                    bits += &if replace { format!(" · its PR is now {link}") } else { format!(" · its work went through {link}") };
                 }
                 if landing {
                     bits += &match v["landed"].as_str() {

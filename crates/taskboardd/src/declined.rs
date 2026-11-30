@@ -144,18 +144,24 @@ fn repo(app: &App, t: &Row) -> Result<Option<String>> {
 
 /// `tb task set T<n> --pr-link <link>`: a done task's work went through this PR. It joins the task that
 /// owns the PR, or links it when none does, so tasks waiting for its merge follow that PR. Whether anything
-/// changed.
-pub fn set_pr_link(app: &App, t: &Row, value: &Value, who: &str) -> Result<bool> {
+/// changed. With `replace` (`--replace`), a task that has a PR moves to this one instead
+/// ([`crate::prflow::relink_pr`]).
+pub fn set_pr_link(app: &App, t: &Row, value: &Value, replace: bool, who: &str) -> Result<bool> {
     let Some(pr) = value.as_str().and_then(find_pr) else { return err(400, "That isn't a pull request link (GitHub, GitLab or Bitbucket).") };
     let me = rf("task", t.id());
     if t.s("pr_url") == Some(pr.url.as_str()) {
         return Ok(false);
     }
+    if replace && has(t.s("pr_url")) {
+        let moved = crate::prflow::relink_pr(app, t, &pr, who)?;
+        check(app, &board::get_task(app, t.id())?)?;
+        return Ok(moved);
+    }
     if !waitsfor::ready(Some(t)) {
         return err(409, format!("{me} isn't done, so it links its PR when it finishes: tb submit --pr <link>."));
     }
     if has(t.s("pr_url")) {
-        return err(409, format!("{me} has a PR already."));
+        return err(409, format!("{me} has a PR already. To move it to this one: tb task set {me} --pr-link {} --replace.", pr.url));
     }
     if has(t.s("no_pr")) {
         return err(409, format!("{me} finished without a PR on purpose, so its waiters aren't held by it."));
