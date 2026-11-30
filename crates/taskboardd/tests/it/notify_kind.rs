@@ -1,7 +1,6 @@
 //! Board notifications go as the `board` kind, which Midna refuses until it has it: a send adds the
 //! kind and sends again, once.
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::json;
@@ -19,7 +18,7 @@ fn fake_midna(dir: &Path, has_kind: bool) -> PathBuf {
         "#!/bin/sh\necho \"$2\" >> '{calls}'\ncase \"$2\" in\n  notify.kinds.add) touch '{kind}'; echo '{{}}' ;;\n  notify.send) if [ -e '{kind}' ]; then echo '{{\"id\":\"n1\"}}'; else echo 'midna: no kind `board` to send as; kinds you can send to: agent, none added yet (notify.kinds.add)' >&2; exit 2; fi ;;\n  *) echo '{{}}' ;;\nesac\n"
     );
     std::fs::write(&exe, script).unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     exe
 }
 
@@ -53,7 +52,7 @@ fn another_refusal_is_not_retried() {
     let dir = tempfile::tempdir().unwrap();
     let exe = dir.path().join("midna");
     std::fs::write(&exe, format!("#!/bin/sh\necho \"$2\" >> '{}'\necho 'midna: too many notifications' >&2; exit 1\n", dir.path().join("calls").display())).unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     let e = midna::notify_send(&exe, &params()).unwrap_err();
     assert_eq!(e.to_string(), "too many notifications");
     assert_eq!(calls(dir.path()), ["notify.send"]);
@@ -71,7 +70,7 @@ fn a_start_ask_with_no_ask_kind_adds_one_that_stays_until_answered() {
         added = added.display()
     );
     std::fs::write(&exe, script).unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     let ask = json!({"title": "Start T1?", "category": midna::NOTIFY_ASK_KIND, "id": "taskboard-start-T1", "actions": ["Start", "Not now"]});
     assert_eq!(midna::notify_send(&exe, &ask).unwrap()["id"], "n2");
     assert_eq!(calls(dir.path()), ["notify.send", "notify.kinds.add", "notify.send"]);
@@ -87,9 +86,10 @@ fn a_refused_send_leaves_a_line_in_server_log() {
     taskboardd::slowlog::install(&app);
     let exe = dir.path().join("midna");
     std::fs::write(&exe, "#!/bin/sh\necho 'midna: no kind `board` to send as; kinds you can send to: agent' >&2; exit 2\n").unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     assert!(midna::notify_send(&exe, &params()).is_err());
+    // The log sink is the process's, so other tests' refused sends can land here too: look for this one's.
     let log = std::fs::read_to_string(app.cfg.log_path()).unwrap();
-    let line = log.lines().find(|l| l.contains("notification not sent")).unwrap_or_else(|| panic!("no line in server.log: {log}"));
-    assert!(line.ends_with("notification not sent (board) \"Start T1?\": no kind `board` to send as; kinds you can send to: agent"), "{line}");
+    let ours = "notification not sent (board) \"Start T1?\": no kind `board` to send as; kinds you can send to: agent";
+    assert!(log.lines().any(|l| l.ends_with(ours)), "no line in server.log: {log}");
 }

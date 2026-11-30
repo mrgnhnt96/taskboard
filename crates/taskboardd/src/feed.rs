@@ -67,7 +67,7 @@
 //! connected; the later starts the settle window; `active` and `idle_until`: the listener's own hours,
 //! as its last heartbeat that said gave them).
 
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::Arc;
 
 use parking_lot::Mutex;
@@ -988,7 +988,7 @@ fn raise(app: &App, src: &Source, st: &mut Row, text: &str) -> Result<()> {
 fn restart(src: &Source) -> std::result::Result<(), String> {
     let cmd = src.restart_cmd.trim();
     if !cmd.is_empty() {
-        let out = crate::proc::run(std::path::Path::new("/bin/sh"), &["-c".into(), cmd.to_string()], None, RESTART_TIMEOUT_SECS)
+        let out = crate::proc::run(&crate::proc::sh(), &["-c".into(), cmd.to_string()], None, RESTART_TIMEOUT_SECS)
             .map_err(|_| format!("restart_cmd didn't finish in {RESTART_TIMEOUT_SECS} seconds"))?;
         if out.code != Some(0) {
             let why = out.stderr.lines().chain(out.stdout.lines()).find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
@@ -1033,8 +1033,7 @@ pub fn listener_loop(app: Arc<App>) {
                 app.info("feed: the listener exited; starting it again");
             }
             let base = app.cfg.url();
-            let spawned = Command::new("/bin/sh")
-                .args(["-c", &cmd])
+            let spawned = crate::proc::shell(&cmd)
                 .env("TASKBOARD_URL", &base)
                 .env("TB_EVENT_URL", format!("{base}/tasks/api/prs/event"))
                 .stdin(Stdio::null())

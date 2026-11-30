@@ -1,7 +1,6 @@
 //! Talk it over clicked again for the same thing brings back the terminal the last click opened,
 //! while Midna still has it open, instead of opening a second one.
 
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -21,7 +20,7 @@ fn board() -> (Arc<App>, tempfile::TempDir) {
         "#!/bin/sh\nd=$(dirname \"$0\")\ncase \"$2\" in\n  session.open) echo '{\"id\": \"S9\"}';;\n  session.get) [ -e \"$d/closed\" ] && { echo 'no session S9' >&2; exit 1; }; echo '{\"id\": \"S9\", \"status\": {\"state\": \"idle\"}}';;\n  *) echo '{}';;\nesac\n",
     )
     .unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     cfg.midna = exe;
     let app = App::for_tests(cfg);
     app.shared.lock().midna_seen_at = Some(taskboardd::util::now_iso());

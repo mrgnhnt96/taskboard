@@ -242,7 +242,26 @@ fn idle_secs() -> Option<f64> {
     (s.is_finite() && s >= 0.0).then_some(s)
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Milliseconds between the last input's tick count and the current one. Both are `u32` tick counts
+/// that wrap every 49.7 days, so the difference wraps too.
+#[cfg(any(windows, test))]
+fn idle_ms(now_tick: u32, last_input_tick: u32) -> u32 {
+    now_tick.wrapping_sub(last_input_tick)
+}
+
+/// Seconds since the owner's last keyboard or mouse input.
+#[cfg(windows)]
+fn idle_secs() -> Option<f64> {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    if unsafe { GetLastInputInfo(&mut info) } == 0 {
+        return None;
+    }
+    Some(idle_ms(unsafe { GetTickCount() }, info.dwTime) as f64 / 1000.0)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 fn idle_secs() -> Option<f64> {
     None
 }
@@ -336,6 +355,13 @@ mod tests {
         assert!(owners_app("\"CFBundleIdentifier\"=\"com.mrgnhnt.taskboard.dev\""));
         assert!(!owners_app("\"CFBundleIdentifier\"=\"com.apple.Safari\""));
         assert!(!owners_app("\"CFBundleIdentifier\"=\"com.mrgnhnt.midnaish\""));
+    }
+
+    #[test]
+    fn tick_counts_difference_survives_a_wrap() {
+        assert_eq!(idle_ms(5_000, 2_000), 3_000);
+        assert_eq!(idle_ms(7, u32::MAX - 2), 10, "the counter wrapped between the input and now");
+        assert_eq!(idle_ms(0, 0), 0);
     }
 
     #[test]

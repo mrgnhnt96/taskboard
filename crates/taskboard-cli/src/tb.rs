@@ -10,7 +10,7 @@ use taskboardd::config::Config;
 use taskboardd::hooks;
 use taskboardd::steps::{self, Step};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -909,7 +909,8 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum DaemonCmd {
-    /// Restart the daemon under launchd and wait for it to answer again
+    /// Restart the daemon (under launchd on macOS, the Taskboard app's on Windows) and wait for it
+    /// to answer again
     Restart,
 }
 
@@ -3285,20 +3286,11 @@ static STDOUT_GONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 /// than panicking or stopping before the work is done.
 /// A failed call as a sentence: the board's refusal, a board that isn't there, or one that `went_quiet`
 /// (it took the request and may still be working on it, so a retry could do it twice).
-/// `tb daemon restart`: `launchctl kickstart -k` the daemon's job, then wait for a new pid to answer.
+/// `tb daemon restart`: have whatever runs the daemon start it again (launchd on macOS, the app
+/// beside it on Windows), then wait for a new pid to answer.
 fn daemon_restart(cfg: &taskboardd::config::Config) -> Result<i32, String> {
     let before = client::request(cfg, "GET", "/info", None, 2.0).ok();
-    let label = before
-        .as_ref()
-        .and_then(|i| i["launchd_label"].as_str().map(str::to_string))
-        .or_else(bundle_daemon_label)
-        .ok_or("the daemon isn't run by launchd here (no app bundle around this tb), so restart it the way you started it")?;
-    let uid = Command::new("/usr/bin/id").arg("-u").output().map_err(|e| e.to_string())?;
-    let target = format!("gui/{}/{label}", String::from_utf8_lossy(&uid.stdout).trim());
-    let kick = Command::new("/bin/launchctl").args(["kickstart", "-k", &target]).output().map_err(|e| e.to_string())?;
-    if !kick.status.success() {
-        return Err(format!("launchctl kickstart {target} failed: {}", String::from_utf8_lossy(&kick.stderr).trim()));
-    }
+    let why_slow = if cfg!(windows) { restart_beside(cfg, before.as_ref())? } else { kickstart(before.as_ref())? };
     let old_pid = before.as_ref().and_then(|i| i["pid"].as_u64());
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
@@ -3310,12 +3302,74 @@ fn daemon_restart(cfg: &taskboardd::config::Config) -> Result<i32, String> {
             }
         }
     }
-    Err(format!("restarted {label}, but it isn't answering yet: launchctl print {target} shows why"))
+    Err(why_slow)
+}
+
+/// macOS: `launchctl kickstart -k` the daemon's job. Ok: what to say if it doesn't answer in time.
+fn kickstart(before: Option<&Value>) -> Result<String, String> {
+    let label = before
+        .and_then(|i| i["launchd_label"].as_str().map(str::to_string))
+        .or_else(bundle_daemon_label)
+        .ok_or("the daemon isn't run by launchd here (no app bundle around this tb), so restart it the way you started it")?;
+    let uid = Command::new("/usr/bin/id").arg("-u").output().map_err(|e| e.to_string())?;
+    let target = format!("gui/{}/{label}", String::from_utf8_lossy(&uid.stdout).trim());
+    let kick = Command::new("/bin/launchctl").args(["kickstart", "-k", &target]).output().map_err(|e| e.to_string())?;
+    if !kick.status.success() {
+        return Err(format!("launchctl kickstart {target} failed: {}", String::from_utf8_lossy(&kick.stderr).trim()));
+    }
+    Ok(format!("restarted {label}, but it isn't answering yet: launchctl print {target} shows why"))
+}
+
+/// Windows: `taskboard-app.exe --restart-daemon`, the installed app beside the daemon, which ends
+/// the daemon and its supervisor and starts them again. Ok: what to say if it doesn't answer in time.
+fn restart_beside(cfg: &taskboardd::config::Config, before: Option<&Value>) -> Result<String, String> {
+    use std::process::Stdio;
+    let app = restarter(before)?;
+    // No pipes, and not tb's own stdio either: the supervisor it starts inherits the app's handles
+    // and keeps them open, so a reader waiting for their end (tb, or whoever runs tb) would wait for
+    // good. The app's reason is in app.log instead.
+    let log = cfg.data.join("app.log");
+    let from = std::fs::metadata(&log).map_or(0, |m| m.len());
+    let run = Command::new(&app).arg("--restart-daemon").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    let run = run.map_err(|e| format!("couldn't run {}: {e}", app.display()))?;
+    if !run.success() {
+        return Err(restart_failed(&app, run.code(), &written_since(&log, from)));
+    }
+    Ok(NOT_ANSWERING_YET.into())
+}
+
+/// What `log` gained past its first `from` bytes; all of it when it rolled over meanwhile.
+fn written_since(log: &Path, from: u64) -> String {
+    let bytes = std::fs::read(log).unwrap_or_default();
+    let start = usize::try_from(from).ok().filter(|&f| f <= bytes.len()).unwrap_or(0);
+    String::from_utf8_lossy(&bytes[start..]).into_owned()
+}
+
+const APP_EXE: &str = "taskboard-app.exe";
+const NOT_ANSWERING_YET: &str = "restarted the daemon, but it isn't answering yet: server.log and app.log in the board's data folder show why";
+
+/// The app that restarts the daemon `/info` describes: the `taskboard-app.exe` beside its program.
+fn restarter(info: Option<&Value>) -> Result<PathBuf, String> {
+    let info = info.ok_or("the daemon isn't running: opening Taskboard starts it")?;
+    // Its app is as old, and would open a window for `--restart-daemon`.
+    let exe = info["exe"].as_str().map(PathBuf::from).ok_or("this daemon is older than tb daemon restart on Windows: restart it with Restart the board in Taskboard's Settings")?;
+    let app = exe.parent().map(|d| d.join(APP_EXE)).filter(|a| a.is_file());
+    app.ok_or_else(|| format!("the daemon isn't run by the Taskboard app here (no {APP_EXE} beside {}), so restart it the way you started it", exe.display()))
+}
+
+/// `--restart-daemon` exited with an error: its own words (its last line in app.log, after the
+/// `<date> <time>`), else the exit code and where the app logs.
+fn restart_failed(app: &Path, code: Option<i32>, logged: &str) -> String {
+    let said = logged.lines().map(|l| l.trim().splitn(3, ' ').nth(2).unwrap_or("").trim()).rfind(|l| !l.is_empty());
+    match said {
+        Some(why) => format!("{} --restart-daemon failed: {why}", app.display()),
+        None => format!("{} --restart-daemon failed (exit {}): app.log in the board's data folder shows why", app.display(), code.map_or("?".into(), |c| c.to_string())),
+    }
 }
 
 /// The label of the LaunchAgent in the app bundle this tb runs from (`Contents/MacOS/tb` or the plugin's copy).
 fn bundle_daemon_label() -> Option<String> {
-    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let exe = taskboardd::util::canonical(std::env::current_exe().ok()?).ok()?;
     let app = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app"))?;
     let mut plists: Vec<PathBuf> = std::fs::read_dir(app.join("Contents/Library/LaunchAgents")).ok()?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "plist")).collect();
     plists.sort();
@@ -3607,9 +3661,8 @@ impl Ctx {
         if self.session.is_empty() {
             return None;
         }
-        let mut cmd = std::process::Command::new(self.midna.as_ref()?);
-        cmd.args(args)
-            .env("MIDNA_SESSION", &self.session)
+        let mut cmd = taskboardd::proc::command_with(self.midna.as_ref()?, args);
+        cmd.env("MIDNA_SESSION", &self.session)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
@@ -4852,7 +4905,7 @@ fn edits_clear(c: &Ctx, t: &str, target: &str, checkout: Option<&str>) -> Result
     if !session.is_empty() {
         // A terminal the board no longer knows isn't working anywhere.
         let on = c.call("GET", &format!("/steps?session={}", qv(session)), None).unwrap_or_default();
-        let there = on["vars"]["worktree"].as_str().and_then(|w| std::path::Path::new(w).canonicalize().ok()).is_some_and(|w| w == top);
+        let there = on["vars"]["worktree"].as_str().and_then(|w| taskboardd::util::canonical(w).ok()).is_some_and(|w| w == top);
         if on["task"].as_str() == Some(target) && there {
             return Err(format!("{target}'s terminal still works in {}; its records stand for its work there.", top.display()));
         }
@@ -5235,14 +5288,13 @@ fn status_line(v: &Value) -> String {
 
 /// The project whose folder holds `cwd` (the deepest one), else the folder's name, as the board decides.
 fn project_at(projects: &[Value], cwd: &str) -> Option<String> {
-    let cwd = cwd.trim_end_matches('/');
     projects
         .iter()
-        .filter_map(|p| Some((p["name"].as_str().filter(|n| !n.is_empty())?, p["path"].as_str()?.trim_end_matches('/'))))
-        .filter(|(_, pp)| !pp.is_empty() && (cwd == *pp || cwd.starts_with(&format!("{pp}/"))))
+        .filter_map(|p| Some((p["name"].as_str().filter(|n| !n.is_empty())?, taskboardd::util::path_key(p["path"].as_str()?))))
+        .filter(|(_, pp)| taskboardd::util::is_under(cwd, pp))
         .max_by_key(|(_, pp)| pp.len())
         .map(|(n, _)| n.to_string())
-        .or_else(|| cwd.rsplit('/').next().filter(|n| !n.is_empty()).map(|n| n.to_string()))
+        .or_else(|| taskboardd::util::base_name(cwd))
 }
 
 /// The project and goal filters of `tb tasks` and `tb backlog list`: this terminal's project unless
@@ -6373,7 +6425,7 @@ fn release_checkout(dir: Option<&str>) -> String {
         .output()
         .ok()
         .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .map(|o| taskboardd::util::native(String::from_utf8_lossy(&o.stdout).trim()))
         .filter(|t| !t.is_empty())
         .unwrap_or(dir)
 }
@@ -6697,14 +6749,14 @@ fn attach_target(url: &str, cwd: &str) -> Result<String, String> {
     if url.starts_with("http://") || url.starts_with("https://") {
         return Ok(url.to_string());
     }
-    let path = match url.strip_prefix("~/") {
-        Some(rest) => std::path::Path::new(&std::env::var("HOME").unwrap_or_default()).join(rest),
-        None => std::path::Path::new(cwd).join(url),
+    let path = match url == "~" || url.starts_with("~/") || (cfg!(windows) && url.starts_with("~\\")) {
+        true => taskboardd::util::expand_home(url),
+        false => std::path::Path::new(cwd).join(url),
     };
     if !path.exists() {
         return Err(format!("no such file: {}", path.display()));
     }
-    Ok(std::fs::canonicalize(&path).unwrap_or(path).to_string_lossy().to_string())
+    Ok(taskboardd::util::canonical(&path).unwrap_or(path).to_string_lossy().to_string())
 }
 
 /// The most `tb attach --copy` reads; a page past it is refused rather than cut.
@@ -7193,7 +7245,7 @@ fn worktree_with(dir: &str, branch: &str) -> Option<String> {
     let mut path = None;
     for line in String::from_utf8_lossy(&o.stdout).lines() {
         if let Some(p) = line.strip_prefix("worktree ") {
-            path = Some(p.to_string());
+            path = Some(taskboardd::util::native(p));
         } else if line == want {
             return path;
         }
@@ -7228,12 +7280,12 @@ fn branch_in(dir: &str) -> Option<String> {
 fn home_checkout(c: &Ctx, v: &Value) -> String {
     let repo = v["vars"]["repo"].as_str().unwrap_or("");
     let common = |d: &str| {
-        git_out(d, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).and_then(|p| std::fs::canonicalize(p).ok())
+        git_out(d, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).and_then(|p| taskboardd::util::canonical(p).ok())
     };
-    let canon = |d: &str| std::fs::canonicalize(d).ok();
+    let canon = |d: &str| taskboardd::util::canonical(d).ok();
     let theirs = v["vars"]["worktree"].as_str().filter(|w| !w.is_empty() && std::path::Path::new(w).is_dir()).map(|w| w.to_string());
     let mine = !c.session.is_empty() && v["session"].as_str() == Some(c.session.as_str());
-    match git_out(&c.cwd, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()) {
+    match git_out(&c.cwd, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()).map(|t| taskboardd::util::native(&t)) {
         Some(top) if theirs.as_deref().is_some_and(|w| canon(w) == canon(&top)) => top,
         Some(top) if (mine || theirs.is_none()) && (repo.is_empty() || common(&top) == common(repo) || common(repo).is_none()) => top,
         _ => theirs.unwrap_or_else(|| repo.to_string()),
@@ -7245,7 +7297,7 @@ fn home_checkout(c: &Ctx, v: &Value) -> String {
 /// the task's repository isn't known.
 fn outside_repo(dir: &str, v: &Value) -> Option<String> {
     let repo = v["vars"]["repo"].as_str().filter(|r| !r.is_empty())?;
-    let common = |d: &str| git_out(d, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).and_then(|p| std::fs::canonicalize(p).ok());
+    let common = |d: &str| git_out(d, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).and_then(|p| taskboardd::util::canonical(p).ok());
     let mine = common(repo)?;
     if common(dir).as_ref() == Some(&mine) {
         return None;
@@ -7267,7 +7319,7 @@ fn aim(c: &Ctx, v: &Value, a: &Aim) -> Result<Aimed, String> {
     let here = home_checkout(c, v);
     let mut detached_tip = None;
     let (dir, branch) = if let Some(w) = given(&a.worktree) {
-        let dir = std::fs::canonicalize(&w).map_err(|_| format!("There's no folder {w}."))?.to_string_lossy().to_string();
+        let dir = taskboardd::util::canonical(&w).map_err(|_| format!("There's no folder {w}."))?.to_string_lossy().to_string();
         resolve_commit(&dir, "HEAD").map_err(|_| format!("{dir} isn't a git checkout."))?;
         let has = branch_in(&dir);
         if let (Some(want), Some(has)) = (given(&a.branch), has.as_deref()) {
@@ -7478,24 +7530,24 @@ fn aim_cmd(c: &Ctx, a: Aim, clear: bool, t: TaskArg) -> Result<i32, String> {
 /// output's tail.
 fn run_script(c: &Ctx, label: &str, script: &str, vars: &BTreeMap<String, String>, timeout: u64) -> (bool, String) {
     use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::time::{Duration, Instant};
     let dir = ["worktree", "repo"]
         .iter()
         .find_map(|k| vars.get(*k).filter(|r| !r.is_empty() && std::path::Path::new(r).is_dir()).cloned())
         .unwrap_or_else(|| c.cwd.clone());
     out(&format!("{label}: {script}"));
-    let mut cmd = Command::new("sh");
-    cmd.arg("-c").arg(format!("exec 2>&1\n{script}")).current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped());
-    // Its own process group, so a timeout stops everything the script started.
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
+    let mut cmd = taskboardd::proc::shell(&format!("exec 2>&1\n{script}"));
+    cmd.current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped());
     for (k, v) in vars {
         cmd.env(format!("TASKBOARD_{}", k.to_uppercase()), v);
     }
-    let mut child = match cmd.spawn() {
+    // Its own process group, so a timeout stops everything the script started.
+    let mut child = match taskboardd::proc::Group::prepare(&mut cmd).spawn() {
         Ok(ch) => ch,
         Err(e) => return (false, format!("couldn't start it: {e}")),
     };
+    let group = taskboardd::proc::Group::of(&child);
     let stdout = child.stdout.take().expect("piped");
     let reader = std::thread::spawn(move || {
         let mut tail: std::collections::VecDeque<String> = Default::default();
@@ -7514,7 +7566,7 @@ fn run_script(c: &Ctx, label: &str, script: &str, vars: &BTreeMap<String, String
         match child.try_wait() {
             Ok(Some(s)) => break Some(s),
             Ok(None) if start.elapsed() > Duration::from_secs(timeout) => {
-                let _ = Command::new("/bin/kill").args(["-KILL", "--", &format!("-{}", child.id())]).status();
+                group.kill();
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;
@@ -10741,6 +10793,41 @@ mod tests {
     }
 
     #[test]
+    fn daemon_restart_on_windows_runs_the_app_beside_the_daemon() {
+        let dir = std::env::temp_dir().join(format!("tb-restarter-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("taskboardd.exe");
+        let info = json!({"pid": 7, "exe": exe.to_string_lossy()});
+        let alone = restarter(Some(&info)).unwrap_err();
+        assert_eq!(alone, format!("the daemon isn't run by the Taskboard app here (no taskboard-app.exe beside {}), so restart it the way you started it", exe.display()));
+        std::fs::write(dir.join(APP_EXE), b"").unwrap();
+        assert_eq!(restarter(Some(&info)).unwrap(), dir.join(APP_EXE));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert_eq!(restarter(None).unwrap_err(), "the daemon isn't running: opening Taskboard starts it");
+        assert_eq!(restarter(Some(&json!({"pid": 7}))).unwrap_err(), "this daemon is older than tb daemon restart on Windows: restart it with Restart the board in Taskboard's Settings", "its app doesn't know --restart-daemon");
+    }
+
+    #[test]
+    fn a_failed_restart_says_what_the_app_said() {
+        let app = Path::new(r"C:\Taskboard\taskboard-app.exe");
+        let logged = "2026-11-24 10:00:01 restarting the daemon failed: the daemon's supervisor didn't stop\r\n";
+        assert_eq!(restart_failed(app, Some(1), logged), format!("{} --restart-daemon failed: restarting the daemon failed: the daemon's supervisor didn't stop", app.display()));
+        assert_eq!(restart_failed(app, Some(2), ""), format!("{} --restart-daemon failed (exit 2): app.log in the board's data folder shows why", app.display()));
+        assert_eq!(restart_failed(app, None, "  \n"), format!("{} --restart-daemon failed (exit ?): app.log in the board's data folder shows why", app.display()));
+
+        let dir = std::env::temp_dir().join(format!("tb-applog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("app.log");
+        let older = "2026-11-24 09:00:00 an older run\n";
+        std::fs::write(&log, format!("{older}2026-11-24 10:00:01 this run\n")).unwrap();
+        assert_eq!(written_since(&log, older.len() as u64), "2026-11-24 10:00:01 this run\n", "only what this run wrote");
+        assert_eq!(written_since(&log, 999), format!("{older}2026-11-24 10:00:01 this run\n"), "it rolled over meanwhile");
+        assert_eq!(written_since(&dir.join("none.log"), 0), "");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_step_failure_answered_from_the_rules_says_carry_on() {
         let a = step_fail_text(&json!({"step": "Design parity", "answer": "Fix the app and rerun.", "source": "parity.md"}), "Morgan");
         assert!(a.starts_with("Answered without asking Morgan, from parity.md:\nFix the app and rerun."), "{a}");
@@ -11085,6 +11172,9 @@ mod tests {
                 let _ = writeln!(s, "{line}");
                 let _ = s.flush();
             }
+            // Hang up now, not when the socket's last handle closes: on Windows a process another test
+            // starts meanwhile can inherit it, and its exit then resets the connection instead.
+            let _ = s.shutdown(std::net::Shutdown::Write);
         });
         rx
     }
@@ -11217,6 +11307,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&data);
     }
 
+    // Its fake midna is a shell script (run in Git Bash on Windows).
     #[test]
     fn tb_question_under_test_never_runs_midna() {
         // tb question alerts only through the Ctx's midna, whatever MIDNA_SESSION the test inherited, and test
@@ -11226,7 +11317,7 @@ mod tests {
         let log = data.join("midna.log");
         let fake = data.join("midna");
         std::fs::write(&fake, format!("#!/bin/sh\necho \"$MIDNA_SESSION $*\" >> '{}'\n", log.display())).unwrap();
-        std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        taskboardd::proc::make_runnable(&fake).unwrap();
         assert_eq!(run_cmd(&c, Cli::try_parse_from(["tb", "question", "Which base?"]).unwrap().cmd), Ok(0));
         assert!(!log.exists(), "no midna, no alert");
 
@@ -11263,12 +11354,14 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("shot.png"), b"png").unwrap();
         let cwd = dir.to_string_lossy().to_string();
-        let full = std::fs::canonicalize(dir.join("shot.png")).unwrap().to_string_lossy().to_string();
+        let full = taskboardd::util::canonical(dir.join("shot.png")).unwrap().to_string_lossy().to_string();
         assert_eq!(attach_target("shot.png", &cwd).unwrap(), full, "a relative path is made full");
         assert_eq!(attach_target(&full, "/").unwrap(), full);
         assert_eq!(attach_target("https://x.test/a", &cwd).unwrap(), "https://x.test/a");
-        assert_eq!(attach_target("/no/such/missing.png", &cwd).unwrap_err(), "no such file: /no/such/missing.png");
-        assert_eq!(attach_target("missing.png", &cwd).unwrap_err(), format!("no such file: {cwd}/missing.png"));
+        // On Windows `/no/such` is on the folder's drive.
+        let missing = |p: &str| format!("no such file: {}", std::path::Path::new(&cwd).join(p).display());
+        assert_eq!(attach_target("/no/such/missing.png", &cwd).unwrap_err(), missing("/no/such/missing.png"));
+        assert_eq!(attach_target("missing.png", &cwd).unwrap_err(), missing("missing.png"));
 
         std::fs::write(dir.join("page.html"), "<h1>Review</h1>").unwrap();
         std::fs::write(dir.join("blank.html"), "  \n").unwrap();
@@ -11644,7 +11737,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let repo = root.join("repo");
         std::fs::create_dir_all(&repo).unwrap();
-        let repo = std::fs::canonicalize(repo).unwrap();
+        let repo = taskboardd::util::canonical(repo).unwrap();
         git(&repo, &["init", "-q", "-b", "main"]);
         git(&repo, &["config", "user.email", "t@example.com"]);
         git(&repo, &["config", "user.name", "T"]);
@@ -11679,7 +11772,7 @@ mod tests {
         assert_eq!((at.head.as_deref(), at.branch.as_deref(), at.pinned), (Some(second.as_str()), Some("main"), false));
         // A branch: the worktree that has it.
         let at = aim(&c, &v, &a(Some("feat"), None, None)).unwrap();
-        assert!(at.dir.as_deref().unwrap().ends_with("/feat"));
+        assert!(std::path::Path::new(at.dir.as_deref().unwrap()).ends_with("feat"));
         assert_eq!((at.head.as_deref(), at.pinned), (Some(feat.as_str()), false));
         // A branch no worktree has is refused, as the Python board did.
         git(std::path::Path::new(&c.cwd), &["branch", "loose", &first]);
@@ -11714,7 +11807,7 @@ mod tests {
         let (root, c, [first, _second, feat]) = repo("detached");
         let det = root.join("det");
         git(std::path::Path::new(&c.cwd), &["worktree", "add", "-q", "--detach", &det.to_string_lossy(), &first]);
-        let det = std::fs::canonicalize(det).unwrap().to_string_lossy().to_string();
+        let det = taskboardd::util::canonical(det).unwrap().to_string_lossy().to_string();
         let c = Ctx { cwd: det.clone(), ..c };
         let v = json!({"vars": {"repo": det}});
         let a = |branch: Option<&str>, worktree: Option<&str>, commit: Option<&str>| Aim {
@@ -11743,7 +11836,7 @@ mod tests {
         let (root, c, [first, second, feat]) = repo("detached-tip");
         let det = root.join("det");
         git(std::path::Path::new(&c.cwd), &["worktree", "add", "-q", "--detach", &det.to_string_lossy(), &first]);
-        let det = std::fs::canonicalize(det).unwrap().to_string_lossy().to_string();
+        let det = taskboardd::util::canonical(det).unwrap().to_string_lossy().to_string();
         let v = json!({"vars": {"repo": c.cwd}});
         let a = |branch: &str, worktree: &str| Aim { branch: Some(branch.into()), worktree: Some(worktree.into()), commit: None };
         // main has moved past the checkout: the round judges main's tip, on a checkout of it.
@@ -11757,7 +11850,7 @@ mod tests {
         // A branch the checkout's head isn't on is refused.
         let det2 = root.join("det2");
         git(std::path::Path::new(&c.cwd), &["worktree", "add", "-q", "--detach", &det2.to_string_lossy(), &feat]);
-        let det2 = std::fs::canonicalize(det2).unwrap().to_string_lossy().to_string();
+        let det2 = taskboardd::util::canonical(det2).unwrap().to_string_lossy().to_string();
         let e = aim(&c, &v, &a("main", &det2)).err().unwrap();
         assert!(e.contains("head isn't on main"), "{e}");
         let at = aim(&c, &v, &a("feat", &det2)).unwrap();
@@ -12131,7 +12224,7 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "alert", "clear", "main:web"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr", "status"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "token", "bitbucket", "--user"]).is_ok());
-        assert!(Cli::try_parse_from(["tb", "token", "jira"]).is_err());
+        assert!(Cli::try_parse_from(["tb", "token", "jira"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "jira"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "jira", "J12", "ok", "key=PROJ-1", "status=To Do", "found=yes"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "jira", "J12", "fail", "no", "such", "project"]).is_ok());
@@ -12255,7 +12348,7 @@ mod tests {
         let wt = dir.join("wt");
         git(&repo, &["worktree", "add", "-q", "-b", "feat/x", &wt.to_string_lossy()]);
         let found = worktree_with(&r, "feat/x").unwrap();
-        assert_eq!(std::fs::canonicalize(found).unwrap(), std::fs::canonicalize(&wt).unwrap());
+        assert_eq!(taskboardd::util::canonical(found).unwrap(), taskboardd::util::canonical(&wt).unwrap());
         assert!(worktree_with(&r, "feat/y").is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -12507,11 +12600,16 @@ mod tests {
         assert!(!checked, "a doomed cut is never handed over");
     }
 
+    /// `bash`: Git Bash on Windows, where the `bash` on PATH may be WSL's.
+    fn bash() -> std::process::Command {
+        std::process::Command::new(if cfg!(windows) { taskboardd::proc::sh() } else { "bash".into() })
+    }
+
     /// Runs this repo's scripts/release.sh with `args` and TB_RELEASE (unset when None): its exit
     /// code and stderr. A bad version makes it stop at the usage check, right after the guard.
     fn release_sh(args: &[&str], tb_release: Option<&str>) -> (i32, String) {
         let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/release.sh");
-        let mut cmd = std::process::Command::new("bash");
+        let mut cmd = bash();
         cmd.arg(script).args(args).env_remove("TB_RELEASE");
         if let Some(r) = tb_release {
             cmd.env("TB_RELEASE", r);
@@ -12568,7 +12666,7 @@ mod tests {
 
     /// Runs the checkout's release.sh for a beta, with no deploy key so it stops before anything is pushed.
     fn release_sh_in(at: &std::path::Path) -> (i32, String) {
-        let o = std::process::Command::new("bash")
+        let o = bash()
             .arg(at.join("scripts/release.sh"))
             .arg("0.1.0-beta.1")
             .env("TB_RELEASE", "v0.1.0-beta.1")

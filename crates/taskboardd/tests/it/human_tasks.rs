@@ -30,7 +30,6 @@ fn new_board() -> Board {
 /// A board whose screener is a script that saves the prompt it's given and prints `out` (what claude
 /// would print); `s1` is on T1.
 fn screening_board(out: &str) -> Board {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let mut cfg = Config::for_tests(dir.path());
     let repo = dir.path().join("webapp");
@@ -38,7 +37,7 @@ fn screening_board(out: &str) -> Board {
     let script = dir.path().join("claude");
     let saved = dir.path().join("prompt.txt");
     std::fs::write(&script, format!("#!/bin/sh\nprintf '%s' \"$2\" > '{}'\necho '{out}'\n", saved.display())).unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&script).unwrap();
     cfg.claude = script.to_string_lossy().to_string();
     cfg.questions.screen = true;
     let app = App::for_tests(cfg);

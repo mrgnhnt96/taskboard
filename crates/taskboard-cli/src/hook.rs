@@ -15,6 +15,7 @@ use taskboardd::comments;
 use taskboardd::config::Config;
 use taskboardd::hunks::{self, Hunk, Marks};
 use taskboardd::steps::{from_listing, Before, Step};
+use taskboardd::transcript::is_shell;
 
 const CONTEXT_EVENTS: &[&str] = &["SessionStart", "UserPromptSubmit"];
 const WAITING_NOTIFICATIONS: &[&str] = &["permission_prompt", "idle_prompt"];
@@ -40,7 +41,7 @@ static GITLAB_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\bglab\s+mr\s+create\b
 static PR_TOOL_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^mcp__.*(?:create_?pull_?request|create_pr$|pull_?request_?create)").unwrap());
 
 fn opens_pr(tool: &str, input: &Value) -> bool {
-    if tool != "Bash" {
+    if !is_shell(tool) {
         return PR_TOOL_RE.is_match(tool);
     }
     let cmd = input["command"].as_str().unwrap_or("");
@@ -57,7 +58,8 @@ static GIT_WORK_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"\bgit\b(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(?:commit|push|worktree\s+add|checkout|switch|merge|rebase|reset|cherry-pick|revert)\b").unwrap()
 });
 static GIT_DIR_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\s-C\s+(\S+)").unwrap());
-static CD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?:^|&&|;|\|\||\()\s*(?:cd|pushd)\s+([^\s;&|)]+)").unwrap());
+/// A `cd` or `pushd`, or PowerShell's `Set-Location` and `Push-Location`, and the folder it names.
+static CD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?:^|&&|;|\|\||\()\s*(?:cd|pushd|(?i:set-location|push-location))\s+([^\s;&|)]+)").unwrap());
 
 /// Where a tool call changes a repository: the file an edit names; for a git command that changes
 /// one (`GIT_WORK_RE`) or a PR opening, the folder it runs in (`git -C <dir>`, else the last `cd <dir>`
@@ -66,7 +68,7 @@ fn work_place(tool: &str, input: &Value, cwd: &str) -> Option<PathBuf> {
     if EDIT_TOOLS.contains(&tool) {
         return input["file_path"].as_str().or(input["notebook_path"].as_str()).filter(|f| !f.is_empty()).map(|f| path_at(f, cwd));
     }
-    if tool != "Bash" {
+    if !is_shell(tool) {
         return None;
     }
     let cmd = input["command"].as_str().unwrap_or("");
@@ -81,8 +83,10 @@ fn work_place(tool: &str, input: &Value, cwd: &str) -> Option<PathBuf> {
 /// A path as a command or tool names it (quoted, `~/…`, relative to `cwd`), made absolute.
 fn path_at(p: &str, cwd: &str) -> PathBuf {
     let p = p.trim_matches(['"', '\'']);
-    let p = match (p.strip_prefix("~/"), std::env::var("HOME")) {
-        (Some(rest), Ok(home)) => format!("{home}/{rest}"),
+    // `~\…` too: PowerShell's.
+    let home = std::env::var("HOME").ok().or_else(|| cfg!(windows).then(|| taskboardd::util::expand_home("~").to_string_lossy().into_owned()));
+    let p = match (p.strip_prefix("~/").or_else(|| p.strip_prefix("~\\").filter(|_| cfg!(windows))), home) {
+        (Some(rest), Some(home)) => format!("{home}/{rest}"),
         _ => p.to_string(),
     };
     let p = Path::new(&p);
@@ -151,7 +155,7 @@ fn repo_of(place: &Path) -> Option<(PathBuf, PathBuf)> {
     }
     let o = std::process::Command::new("git").arg("-C").arg(dir).args(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"]).output().ok().filter(|o| o.status.success())?;
     let out = String::from_utf8_lossy(&o.stdout).to_string();
-    let mut lines = out.lines().map(|l| PathBuf::from(l.trim())).map(|p| p.canonicalize().unwrap_or(p));
+    let mut lines = out.lines().map(|l| PathBuf::from(l.trim())).map(|p| taskboardd::util::canonical(&p).unwrap_or(p));
     Some((lines.next()?, lines.next()?))
 }
 
@@ -301,8 +305,8 @@ fn ledger(data: &Path) -> Vec<Edit> {
 
 /// A file's path from the checkout's top folder, through the real path of the folder it's in.
 fn rel_to(file: &Path, top: &Path) -> Option<String> {
-    let real = file.parent()?.canonicalize().ok()?.join(file.file_name()?);
-    real.strip_prefix(top).ok().map(|r| r.to_string_lossy().to_string()).filter(|r| !r.is_empty())
+    let real = taskboardd::util::canonical(file.parent()?).ok()?.join(file.file_name()?);
+    real.strip_prefix(top).ok().map(tidy).filter(|r| !r.is_empty())
 }
 
 /// One uncommitted file in a checkout: whether it's staged, and whether git tracks it.
@@ -354,7 +358,7 @@ fn committed(cmd: &str, at: usize, dir: &Path, top: &Path, list: &[Change]) -> V
     let rest = &masked[at..];
     let args = &rest[..rest.find([';', '&', '|']).unwrap_or(rest.len())];
     let all_tracked = args.split_whitespace().any(|a| COMMIT_ALL_RE.is_match(a));
-    let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let dir = taskboardd::util::canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut covers: Vec<String> = vec![];
     let mut everything = false;
     let mut tracked = all_tracked;
@@ -396,7 +400,7 @@ fn carried(cmd: &str, at: usize, dir: &Path, top: &Path, list: &[Change]) -> Vec
     let args = words_of(cmd, &rest[..rest.find([';', '&', '|']).unwrap_or(rest.len())], at);
     let all = list.iter().map(|c| c.path.clone());
     let Some(i) = args.iter().position(|a| *a == "--") else { return all.collect() };
-    let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let dir = taskboardd::util::canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     let covers: Vec<String> = args[i + 1..].iter().map(|a| from_top(a, &dir, top)).collect();
     if covers.is_empty() {
         return all.collect();
@@ -442,7 +446,7 @@ fn split_of(top: &Path, rel: &str) -> Option<Split> {
 /// log has none for the file.
 fn marks_of(data: &Path, task: &str, top: &Path, rel: &str, work: &[&str]) -> Option<Marks> {
     let log = std::fs::read_to_string(data.join("hunks").join(task)).unwrap_or_default();
-    Marks::of(&log, &top.join(rel).to_string_lossy(), work)
+    Marks::of(&log, &top.join(taskboardd::util::native(rel)).to_string_lossy(), work)
 }
 
 /// Whether two line ranges of HEAD, as (first line's index, count), touch: a range of none (an
@@ -483,15 +487,15 @@ fn nested(top: &Path) -> Vec<String> {
     let list = git_text(top, &["worktree", "list", "--porcelain"]).unwrap_or_default();
     list.lines()
         .filter_map(|l| l.strip_prefix("worktree "))
-        .map(|p| PathBuf::from(p).canonicalize().unwrap_or_else(|_| PathBuf::from(p)))
-        .filter_map(|p| p.strip_prefix(top).ok().map(|r| r.to_string_lossy().to_string()))
+        .map(|p| taskboardd::util::canonical(p).unwrap_or_else(|_| PathBuf::from(p)))
+        .filter_map(|p| p.strip_prefix(top).ok().map(tidy))
         .filter(|r| !r.is_empty())
         .collect()
 }
 
 /// A recorded file's path from `top`, when it's in that checkout and not in one `nested` in it.
 fn here_rel(file: &Path, top: &Path, nested: &[String]) -> Option<String> {
-    let rel = rel_to(file, top).or_else(|| file.strip_prefix(top).ok().map(|r| r.to_string_lossy().to_string()).filter(|r| !r.is_empty()))?;
+    let rel = rel_to(file, top).or_else(|| file.strip_prefix(top).ok().map(tidy).filter(|r| !r.is_empty()))?;
     (!covered(nested, &rel)).then_some(rel)
 }
 
@@ -561,7 +565,7 @@ fn settled(data: &Path, top: &Path, rel: &str, other: &str, pushed: &dyn Fn(&str
         return true;
     }
     let log = std::fs::read_to_string(data.join("hunks").join(other)).unwrap_or_default();
-    let file = top.join(rel).to_string_lossy().to_string();
+    let file = top.join(taskboardd::util::native(rel)).to_string_lossy().to_string();
     hunks::all_in(&log, &file, &s.head) || pushed(other, top).iter().any(|r| git_text(top, &["show", &format!("{r}:{rel}")]).is_some_and(|t| hunks::all_in(&log, &file, &t)))
 }
 
@@ -679,7 +683,7 @@ pub(crate) fn stage_own(data: &Path, own: &str, cwd: &Path, files: &[String]) ->
         mine.dedup();
         mine
     } else {
-        let dir = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
+        let dir = taskboardd::util::canonical(cwd).unwrap_or_else(|_| cwd.to_path_buf());
         let named: Vec<String> = files.iter().map(|f| from_top(f, &dir, &top)).collect();
         let idle: Vec<&String> = named.iter().filter(|r| !list.iter().any(|c| c.path == **r)).collect();
         if !idle.is_empty() {
@@ -780,7 +784,7 @@ fn slot_holder(cfg: &Config, top: &Path) -> Option<String> {
 
 /// Whether the `/steps` answer `v` for a terminal has it working in the checkout at `top`.
 fn works_in(v: &Value, top: &Path) -> bool {
-    v["vars"]["worktree"].as_str().filter(|w| !w.is_empty()).is_some_and(|w| Path::new(w).canonicalize().is_ok_and(|w| w == top))
+    v["vars"]["worktree"].as_str().filter(|w| !w.is_empty()).is_some_and(|w| taskboardd::util::canonical(w).is_ok_and(|w| w == top))
 }
 
 /// `PreToolUse`: in a checkout tasks share, refuses a commit that takes files another task still on its
@@ -790,7 +794,7 @@ fn works_in(v: &Value, top: &Path) -> bool {
 /// works in that slot now counts (a stopped rebase or merge there isn't held up by a record left from
 /// before). No other task's edits, no board: carry on.
 fn shared_checkout_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str) -> bool {
-    if payload["tool_name"] != "Bash" {
+    if !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
         return false;
     }
     let cmd = payload["tool_input"]["command"].as_str().unwrap_or("");
@@ -878,10 +882,10 @@ fn returns_home(cmd: &str, cwd: &str) -> bool {
 /// `PreToolUse`: refuses a `git switch`, or a `git checkout` of a branch, in a project's main checkout
 /// while another terminal works there, on a task or not: the branch would move under it, and its next
 /// commit would land on a branch it never chose. A switch that only takes the checkout back to the
-/// branch it was on (`returns_home`) puts it back under them. A worktree slot has one terminal; no
-/// board: carry on.
+/// branch it was on (`returns_home`) puts it back under them. In a worktree slot, refuses one unless
+/// this terminal's task holds the slot (`slot_taken_refused`). No board: carry on.
 fn shared_branch_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str) -> bool {
-    if payload["tool_name"] != "Bash" {
+    if !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
         return false;
     }
     let cmd = payload["tool_input"]["command"].as_str().unwrap_or("");
@@ -950,7 +954,7 @@ fn worktree_target(args: &str) -> Option<&str> {
 
 /// A path with its links resolved, or for one that doesn't exist yet its `.` and `..` worked out.
 fn resolved(p: &Path) -> PathBuf {
-    if let Ok(real) = p.canonicalize() {
+    if let Ok(real) = taskboardd::util::canonical(p) {
         return real;
     }
     let mut out = PathBuf::new();
@@ -976,7 +980,7 @@ fn stray_worktree(tool: &str, input: &Value, cwd: &str, own: Option<&str>) -> Op
         taskboardd::slots::is_slot(&p.to_string_lossy()) || own.filter(|o| !o.is_empty()).is_some_and(|o| p.starts_with(resolved(Path::new(o))))
     };
     match tool {
-        "Bash" => {
+        "Bash" | "PowerShell" => {
             let cmd = input["command"].as_str().unwrap_or("");
             WORKTREE_ADD_RE.captures_iter(cmd).find_map(|c| {
                 let m = c.get(0)?;
@@ -1307,7 +1311,7 @@ fn onto_default(cmd: &str, cwd: &str, remote: &str) -> Option<(&'static str, Pat
 
 /// The branch a PR being opened goes into, when the command or tool names one (`origin/` dropped).
 fn opened_into(tool: &str, input: &Value) -> Option<String> {
-    let b = if tool == "Bash" {
+    let b = if is_shell(tool) {
         PR_BASE_RE.captures(input["command"].as_str().unwrap_or(""))?.get(1)?.as_str().to_string()
     } else {
         input["base"].as_str()?.trim().to_string()
@@ -1318,7 +1322,7 @@ fn opened_into(tool: &str, input: &Value) -> Option<String> {
 /// `PreToolUse`: with `[default_branch] guard` on (the default), refuses a commit on a repository's
 /// default branch and a push that lands on it, so work gets there through PRs. Read locally, no board needed.
 fn default_branch_refused(payload: &Value, cfg: &Config, cwd: &str) -> bool {
-    if !cfg.default_branch.guard || payload["tool_name"] != "Bash" {
+    if !cfg.default_branch.guard || !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
         return false;
     }
     let cmd = payload["tool_input"]["command"].as_str().unwrap_or("");
@@ -1479,7 +1483,7 @@ fn pre_tool_use(payload: &Value, session: &str) -> bool {
         return true;
     }
     let opening = opens_pr(tool, &payload["tool_input"]);
-    let pushing = tool == "Bash" && PUSH_RE.is_match(payload["tool_input"]["command"].as_str().unwrap_or(""));
+    let pushing = is_shell(tool) && PUSH_RE.is_match(payload["tool_input"]["command"].as_str().unwrap_or(""));
     if !opening && !pushing {
         return false;
     }
@@ -1539,7 +1543,7 @@ const EDIT_TOOLS: &[&str] = &["Edit", "Write", "MultiEdit", "NotebookEdit"];
 const SUBAGENT_TOOLS: &[&str] = &["Agent", "Task"];
 /// Tool calls that can change files without naming them: the board stamps the checkout around each
 /// one, so a no-task Stop counts only what changed while the agent's own calls ran.
-const WINDOW_TOOLS: &[&str] = &["Bash", "Agent", "Task"];
+const WINDOW_TOOLS: &[&str] = &["Bash", "PowerShell", "Agent", "Task"];
 
 /// The id Claude gives a tool call, which its PreToolUse and PostToolUse both carry; failing that, one
 /// made from the call itself, which the board can match to the transcript's copy of the call.
@@ -1614,7 +1618,7 @@ fn deny(reason: &str) {
 /// call as it would have, except for a monitor's read of the board (`monitor_tab::is_read`), which
 /// runs without asking: outside `bypassPermissions` Claude can't match an allow rule to the group, so
 /// the read would otherwise wait on the owner's OK, in the board's monitor tab and in a monitor the
-/// owner granted from Midna alike.
+/// owner granted from Midna alike. Not PowerShell's: the group is Bash's syntax.
 ///
 /// In a board terminal (`session`), a command that builds in a pool slot also builds into the slot's
 /// own `target/` (`builds::slot_target`), whatever folder the terminal opened in: a task that claimed
@@ -1792,6 +1796,12 @@ fn plugin_root() -> Option<std::path::PathBuf> {
 }
 
 fn tb_path() -> String {
+    // On Windows the binary itself, written with `/`, which Git Bash and PowerShell both run; the
+    // plugin's `bin/tb` is a sh script PowerShell can't.
+    #[cfg(windows)]
+    if let Ok(p) = std::env::current_exe() {
+        return taskboardd::util::canonical(&p).unwrap_or(p).to_string_lossy().replace('\\', "/");
+    }
     if let Some(r) = plugin_root() {
         return r.join("bin").join("tb").to_string_lossy().to_string();
     }
@@ -1894,7 +1904,7 @@ pub fn run(event_arg: Option<&str>) -> i32 {
     let mut extra = serde_json::Map::new();
     match hook.as_str() {
         "PostToolUse" => {
-            if payload["tool_name"] != "Bash" {
+            if !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
                 return 0;
             }
             let command = payload["tool_input"]["command"].as_str().unwrap_or("");
@@ -2073,23 +2083,21 @@ const SEND_TIMEOUT: f64 = 10.0;
 /// spool for it to read later; without (a tool call's window, which the board ignores once late),
 /// it's dropped.
 fn send_later(cfg: &Config, body: &Value, keep: bool) {
-    use std::os::unix::process::CommandExt;
     let start = Instant::now();
     let path = match client::spool_claimed(cfg, body) {
         Ok(p) => p,
         Err(e) => return log_failure(&cfg.data, "spool", &e.to_string(), start.elapsed()),
     };
     let spawned = std::env::current_exe().and_then(|exe| {
-        std::process::Command::new(exe)
-            .args(["hook", "Send"])
+        let mut cmd = std::process::Command::new(exe);
+        cmd.args(["hook", "Send"])
             .arg(&path)
             .args((!keep).then_some("--drop"))
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            // Its own group: Claude ending the hook's doesn't end the send.
-            .process_group(0)
-            .spawn()
+            .stderr(std::process::Stdio::null());
+        // Its own group: Claude ending the hook's doesn't end the send.
+        taskboardd::proc::detach(&mut cmd).spawn()
     });
     if let Err(e) = spawned {
         log_failure(&cfg.data, "send", &e.to_string(), start.elapsed());
@@ -2253,7 +2261,7 @@ fn status_text(v: &Value) -> String {
         parts.push(m.to_string());
     }
     if let Some(d) = v["workspace"]["current_dir"].as_str().or(v["cwd"].as_str()) {
-        parts.push(d.trim_end_matches('/').rsplit('/').next().unwrap_or(d).to_string());
+        parts.push(taskboardd::util::base_name(d).unwrap_or_else(|| d.to_string()));
     }
     let limits = &v["rate_limits"];
     let shown = [("five_hour", "5h"), ("seven_day", "7d")].into_iter().find_map(|(key, label)| limits[key]["used_percentage"].as_f64().map(|p| (label, p)));
@@ -2276,7 +2284,7 @@ pub fn statusline(pass: bool) -> i32 {
     let Ok(v) = parsed else { return 0 };
     let sid = v["session_id"].as_str().unwrap_or("").to_string();
     let name = std::env::var("MIDNA_SESSION").ok().filter(|s| !s.is_empty()).unwrap_or(sid);
-    if name.is_empty() || name.contains('/') {
+    if name.is_empty() || name.contains(['/', '\\']) {
         return 0;
     }
     let cfg = client::config();
@@ -2285,14 +2293,25 @@ pub fn statusline(pass: bool) -> i32 {
 }
 
 /// Writes one session's status JSON to `<dir>/<name>.json`. It holds the session's folder, cost and rate
-/// limits, so the folder is kept 0700 and the file 0600.
+/// limits, so the folder is kept 0700 and the file 0600 (on Windows, the user profile's own
+/// permissions, which the data folder inherits).
 fn save_private(dir: &std::path::Path, name: &str, raw: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
     use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    let mut mkdir = std::fs::DirBuilder::new();
+    mkdir.recursive(true);
+    #[cfg(unix)]
+    mkdir.mode(0o700);
+    mkdir.create(dir)?;
+    #[cfg(unix)]
     std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
     let path = dir.join(format!("{name}.json"));
     let tmp = dir.join(format!("{name}.json.{}.tmp", std::process::id()));
-    let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp)?;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    opts.mode(0o600);
+    let mut f = opts.open(&tmp)?;
     f.write_all(raw.as_bytes())?;
     drop(f);
     std::fs::rename(&tmp, &path)
@@ -2428,7 +2447,7 @@ mod tests {
         git_repo(&a);
         git_repo(&b);
         let (why, top) = elsewhere(&b.join("src/x.rs"), &a, "T115", "a").expect("another repository");
-        assert_eq!(top, b.canonicalize().unwrap());
+        assert_eq!(top, taskboardd::util::canonical(&b).unwrap());
         assert!(why.contains("T115 is a's work") && why.contains("midna project add"), "{why}");
     assert!(why.contains("tb task set T115 --project <its project>"), "a task filed under the wrong project can move: {why}");
         assert!(elsewhere(&a.join("src/x.rs"), &a, "T115", "a").is_none(), "the task's own repository");
@@ -2444,6 +2463,19 @@ mod tests {
         git_repo(&root);
         assert!(elsewhere(&root.join(".zshrc"), &a, "T115", "a").is_none());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn powershell_calls_are_read_like_bash_ones() {
+        let ps = |c: &str| json!({"command": c});
+        assert!(opens_pr("PowerShell", &ps("gh pr create --fill")));
+        assert_eq!(opened_into("PowerShell", &ps("gh pr create --base release/1.x")).as_deref(), Some("release/1.x"));
+        assert_eq!(work_place("PowerShell", &ps("git commit -m x"), "/w/a"), Some(PathBuf::from("/w/a")));
+        assert_eq!(work_place("PowerShell", &ps("Set-Location /w/b; git commit -m x"), "/w/a"), Some(PathBuf::from("/w/b")));
+        assert_eq!(work_place("PowerShell", &ps("Push-Location /w/b; git switch main"), "/w/a"), Some(PathBuf::from("/w/b")));
+        assert_eq!(work_place("PowerShell", &ps("git status; Get-ChildItem"), "/w/a"), None, "reading changes nothing");
+        assert!(stray_worktree("PowerShell", &ps("git worktree add ../b-t9"), "/w/b", None).is_some());
+        assert!(WINDOW_TOOLS.contains(&"PowerShell"), "its calls get windows too");
     }
 
     #[test]
@@ -2682,7 +2714,7 @@ mod tests {
         assert!(shared_conflicts("git add a.rs && git commit -m x", &cwd, &data, Some("T1")).is_none(), "its own files");
         assert!(shared_conflicts("git status && git diff b.rs && git log", &cwd, &data, Some("T1")).is_none(), "read-only git");
         let (verb, top, theirs) = shared_conflicts("git add -A && git commit -m x", &cwd, &data, Some("T1")).expect("T2's file");
-        assert_eq!((verb.as_str(), top.clone()), ("commit", repo.canonicalize().unwrap()));
+        assert_eq!((verb.as_str(), top.clone()), ("commit", taskboardd::util::canonical(&repo).unwrap()));
         assert_eq!(theirs, vec![("T2".to_string(), "s2".to_string(), vec!["b.rs".to_string()])]);
         let why = shared_refusal(Some("T1"), &verb, &top, &theirs);
         assert!(why.contains("T2 (b.rs)") && why.contains("git restore --staged") && why.contains("tb slot claim --bring <its files>"), "{why}");
@@ -2850,7 +2882,7 @@ mod tests {
     fn records_of_committed_files_are_dropped_and_tb_edits_clear_drops_the_rest() {
         let (root, repo, data) = shared_checkout("forget");
         let cwd = repo.to_string_lossy().to_string();
-        let top = repo.canonicalize().unwrap();
+        let top = taskboardd::util::canonical(&repo).unwrap();
         std::fs::write(repo.join("b.rs"), "theirs\n").unwrap();
         for f in ["a.rs", "b.rs", "src/c.rs"] {
             note_edit(&data, "T2", "s2", &repo.join(f));
@@ -2934,7 +2966,8 @@ mod tests {
 
     #[test]
     fn worktrees_outside_the_slot_pool_are_caught() {
-        let bash = |c: &str| stray_worktree("Bash", &json!({"command": c}), "/w/b", None);
+        // The folder as this OS writes it: `\w\b-fix` on Windows.
+        let bash = |c: &str| stray_worktree("Bash", &json!({"command": c}), "/w/b", None).map(|s| s.replace('\\', "/"));
         assert_eq!(bash("git worktree add ../b-fix -b fix").as_deref(), Some("git worktree add /w/b-fix"));
         assert_eq!(bash("cd /w/a && git worktree add -b fix --lock --reason why /w/a-fix main").as_deref(), Some("git worktree add /w/a-fix"));
         assert!(bash("git -C /w/b worktree add .claude/worktrees/t9").is_some());
@@ -3264,7 +3297,8 @@ mod tests {
     }
 }
 
-#[cfg(test)]
+// File modes: Unix only.
+#[cfg(all(test, unix))]
 mod private_status_tests {
     use std::os::unix::fs::PermissionsExt;
 

@@ -95,12 +95,11 @@ fn running_it_by_hand_needs_claude() {
 
 /// A board whose `claude` prints the `answer` file beside it, and fails while there's none.
 fn board_with_claude() -> (tempfile::TempDir, std::sync::Arc<App>, std::path::PathBuf) {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let answer = dir.path().join("answer");
     let script = dir.path().join("claude");
     std::fs::write(&script, format!("#!/bin/sh\ncat '{}' || exit 1\n", answer.display())).unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&script).unwrap();
     let mut cfg = Config::for_tests(dir.path());
     cfg.claude = script.to_string_lossy().to_string();
     cfg.backlog.ai = true;
