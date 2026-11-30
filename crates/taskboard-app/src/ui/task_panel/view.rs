@@ -684,6 +684,9 @@ pub fn status_pill(t: &Value) -> Node {
     if let Some(at) = waiting_until(t) {
         return Node::Pill { s: "Waiting".into(), tone: Tone::Waiting, tip: Some(format!("Resumes {}", fmt::resume_time(at))) };
     }
+    if idle_closed(t) {
+        return Node::Pill { s: "Terminal closed".into(), tone: Tone::Waiting, tip: Some(IDLE_CLOSED_TIP.into()) };
+    }
     let k = st_key(t);
     if k == "queued" && b(t, "starting") {
         if let Some(w) = start_terminal(t).and_then(|_| opt_s(t, "waiting")) {
@@ -1633,8 +1636,15 @@ fn now_node(c: &Ctx, t: &Value) -> Node {
     out.extend(blocked_row(c, t));
     out.extend(term_actions(c, t));
     out.extend(then_line(c, t));
-    let dot = if waiting_until(t).is_some() { TlSt::Wait } else { TlSt::Now };
+    let dot = if waiting_until(t).is_some() || idle_closed(t) { TlSt::Wait } else { TlSt::Now };
     tl_node(dot, tl_head(status_pill(t), &sub, ""), out, true)
+}
+
+const IDLE_CLOSED_TIP: &str = "The board closed its terminal while it sat idle; it carries on in a new one when the board has something for it";
+
+/// A working task whose idle terminal the board closed, while nothing has reopened it (`idle_closed`).
+fn idle_closed(t: &Value) -> bool {
+    !t["idle_closed"].is_null() && s(t, "status") == "working" && !b(t, "lost")
 }
 
 /// When a working task parked itself to resume (`waiting_until`), while it waits.

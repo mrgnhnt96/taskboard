@@ -130,6 +130,11 @@ fn an_idle_task_terminal_saves_a_checkpoint_then_closes_and_the_task_keeps_its_p
     assert!(text.contains("checkpoint --done"), "{text}");
     b.sweep();
     assert_eq!(b.jobs("deliver", idle_close::CHECKPOINT).len(), 1, "asked once");
+    // Handed to Midna's queue before its agent takes it in: its idle time still runs from before the ask.
+    b.app.db.x("UPDATE jobs SET state = 'done' WHERE kind = 'deliver'", p![]).unwrap();
+    b.sweep();
+    b.sweep();
+    assert_eq!(b.jobs("deliver", idle_close::CHECKPOINT).len(), 1, "not asked again while the ask waits for its turn");
     assert!(b.close_jobs().is_empty(), "not closed while the ask is on its way");
 
     b.checkpoint_turn_over(id);
@@ -270,4 +275,62 @@ fn tb_limits_sets_the_idle_close() {
     assert!(v["line"].as_str().unwrap().contains("Close idle task terminals after: off"));
     assert_eq!(b.post("/limits", json!({"idle_close_mins": -5})).unwrap_err().0, 400);
     assert_eq!(taskboardd::config::LimitsConfig::default().idle_close_mins, 30, "on by default outside tests");
+}
+
+impl Board {
+    /// Task `id`'s idle terminal was closed `secs` ago.
+    fn closed_ago(&self, id: i64, secs: f64) {
+        let mut ctx = board::task_context(&self.task(id));
+        ctx["idle_closed"]["at"] = json!(ago(secs));
+        board::save_context(&self.app, id, &ctx, false).unwrap();
+    }
+}
+
+#[test]
+fn an_idle_closed_task_nothing_comes_for_is_reopened_once_to_carry_on() {
+    let b = idle_board();
+    let id = b.new_task();
+    b.close_idle(id);
+    assert!(!b.app.cfg.owner.is_empty());
+
+    b.closed_ago(id, idle_close::NUDGE_AFTER_SECS - 60.0);
+    b.sweep();
+    assert!(b.starts().is_empty(), "not yet: something may still come for it");
+
+    b.closed_ago(id, idle_close::NUDGE_AFTER_SECS + 60.0);
+    b.sweep();
+    let starts = b.starts();
+    assert_eq!(starts.len(), 1, "reopened");
+    let prompt = board::job_args(&starts[0]).st("prompt");
+    assert!(prompt.contains("Nothing has come for this task since the board closed its idle terminal"), "{prompt}");
+    assert!(prompt.contains("question so the board waits on the answer"), "{prompt}");
+    b.sweep();
+    assert_eq!(b.starts().len(), 1, "one terminal");
+
+    // It went quiet again the same day: the quiet alert tells the owner, the board doesn't loop.
+    b.app.db.x("UPDATE jobs SET state = 'done' WHERE kind = 'agent' AND purpose = 'start'", p![]).unwrap();
+    board::update_task(&b.app, id, taskboardd::fields!["start_job" => serde_json::Value::Null]).unwrap();
+    b.closed_ago(id, idle_close::NUDGE_AFTER_SECS + 60.0);
+    b.sweep();
+    assert!(b.starts().is_empty(), "once a day");
+}
+
+#[test]
+fn an_idle_closed_task_with_a_message_on_its_way_isnt_nudged() {
+    let b = idle_board();
+    let id = b.new_task();
+    b.close_idle(id);
+    b.closed_ago(id, idle_close::NUDGE_AFTER_SECS + 60.0);
+    deliver::add(&b.app, "code_review_fix", "Fix these.", id, None, None).unwrap();
+    b.sweep();
+    assert!(b.starts().is_empty(), "the message reopens it, not a nudge");
+}
+
+#[test]
+fn the_card_says_its_idle_terminal_is_closed() {
+    let b = idle_board();
+    let id = b.new_task();
+    assert!(idle_close::card(&b.task(id)).is_null());
+    b.close_idle(id);
+    assert!(idle_close::card(&b.task(id)).is_string());
 }
