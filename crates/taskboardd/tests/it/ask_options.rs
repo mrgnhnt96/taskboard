@@ -98,20 +98,78 @@ fn a_picker_waits_on_the_owner_until_it_closes() {
     assert!(board::get_task(&b.app, 1).unwrap().s("answered_at").is_some());
 }
 
+impl Board {
+    /// Claude's idle prompt on `s1`, after a turn whose reply was `reply` (with a subagent's after it).
+    fn idle_prompt(&self, reply: &str) {
+        let dir = self.app.cfg.claude_projects.join("webapp");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("c-s1.jsonl");
+        let lines = [
+            json!({"type": "assistant", "message": {"content": [{"type": "text", "text": reply}]}}),
+            json!({"type": "assistant", "isSidechain": true, "message": {"content": [{"type": "text", "text": "a subagent's"}]}}),
+        ];
+        std::fs::write(&path, lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join("\n")).unwrap();
+        self.report("hook.attention", json!({"notification_type": "idle_prompt", "message": "Claude is waiting for your input", "transcript_path": path.to_string_lossy()}));
+    }
+    fn questions(&self) -> Vec<String> {
+        let rows = self.app.db.q("SELECT text FROM events WHERE task_id = 1 AND kind = 'question'", taskboardd::p![]).unwrap();
+        rows.iter().map(|r| r.st("text")).collect()
+    }
+    fn session_status(&self) -> String {
+        self.app.db.q1("SELECT status FROM sessions WHERE id = 's1'", taskboardd::p![]).unwrap().unwrap().st("status")
+    }
+}
+
+/// The closing report of #1201: what it fixed, then a last paragraph that asks nothing.
+const REPORT: &str = "Fixed both findings.\n\nAll 12 tests pass. I pushed the commit, marked both findings fixed, and added the new tests to the PR description.";
+
 #[test]
 fn an_idle_prompt_says_what_the_last_reply_ended_on() {
     let b = new_board();
-    let dir = b.app.cfg.claude_projects.join("webapp");
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("c-s1.jsonl");
-    let lines = [
-        json!({"type": "assistant", "message": {"content": [{"type": "text", "text": "Removed the subscription.\n\nShould I also drop the old topic?"}]}}),
-        json!({"type": "assistant", "isSidechain": true, "message": {"content": [{"type": "text", "text": "a subagent's"}]}}),
-    ];
-    std::fs::write(&path, lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join("\n")).unwrap();
-    b.report("hook.attention", json!({"notification_type": "idle_prompt", "message": "Claude is waiting for your input", "transcript_path": path.to_string_lossy()}));
+    b.idle_prompt("Removed the subscription.\n\nShould I also drop the old topic?");
     let c = b.card();
     assert_eq!((c["status"].as_str(), c["question"].as_str()), (Some("needs"), Some("Should I also drop the old topic?")));
+}
+
+#[test]
+fn an_idle_prompt_on_a_reply_that_asks_in_words_waits_on_the_owner() {
+    let b = new_board();
+    b.idle_prompt("Both caps work.\n\nTell me which one to keep.");
+    let c = b.card();
+    assert_eq!((c["status"].as_str(), c["question"].as_str()), (Some("needs"), Some("Tell me which one to keep.")));
+}
+
+#[test]
+fn an_idle_prompt_on_a_report_that_asks_nothing_stays_off_the_owner() {
+    let b = new_board();
+    b.idle_prompt(REPORT);
+    let c = b.card();
+    assert_eq!((c["status"].as_str(), c["question"].clone()), (Some("working"), Value::Null));
+    assert_eq!(b.questions(), Vec::<String>::new());
+    assert_eq!(b.session_status(), "idle");
+}
+
+#[test]
+fn an_idle_prompt_in_code_review_stays_off_the_owner_even_on_a_question() {
+    let b = new_board();
+    let stage = json!({"state": "queued", "round": 2, "tries": 0, "since": "2026-11-30T10:00:00Z", "body": {}});
+    b.app.db.x("UPDATE tasks SET code_review = ? WHERE id = 1", taskboardd::p![stage.to_string()]).unwrap();
+    b.report("hook.stop", json!({"last_message": REPORT}));
+    b.idle_prompt(REPORT);
+    b.idle_prompt("Fixed both findings.\n\nAnything else before it merges?");
+    let c = b.card();
+    assert_eq!((c["status"].as_str(), c["question"].clone()), (Some("working"), Value::Null));
+    assert_eq!(b.questions(), Vec::<String>::new());
+    assert_eq!(b.session_status(), "idle");
+}
+
+#[test]
+fn an_idle_prompt_while_fixing_review_findings_still_asks_the_owner() {
+    let b = new_board();
+    let stage = json!({"state": "fixing", "round": 1, "tries": 0, "since": "2026-11-30T10:00:00Z", "body": {}});
+    b.app.db.x("UPDATE tasks SET code_review = ? WHERE id = 1", taskboardd::p![stage.to_string()]).unwrap();
+    b.idle_prompt("Fixed one finding.\n\nShould the other one wait for a follow-up?");
+    assert_eq!(b.card()["status"], "needs");
 }
 
 #[test]

@@ -1680,6 +1680,11 @@ fn on_attention(r: &mut Report) -> Result<Value> {
         if let Some(t) = r.task()?.filter(|t| crate::wait_until::waiting(t) && t.s("session_id") == r.sid()) {
             return Ok(ok(Some(&t), None));
         }
+        // In code review, or just sent there by tb submit: the board told it to end its turn and wait,
+        // so its closing report isn't a question for the owner (#1201).
+        if let Some(t) = r.task()?.filter(|t| crate::code_review::in_review(t) && t.s("session_id") == r.sid()) {
+            return Ok(ok(Some(&t), None));
+        }
     }
     r.set_session_status("needs")?;
     let Some(t) = r.task()? else {
@@ -1722,7 +1727,14 @@ fn on_attention(r: &mut Report) -> Result<Value> {
         }
     }
     let message = match said.as_deref().and_then(last_paragraph) {
-        Some(p) => one_line(&p, 500),
+        Some(p) if asks_owner(&p) => one_line(&p, 500),
+        // Its reply ended on a report that asks nothing: the Stop already chose what comes next (a
+        // nudge to carry on, or nothing), and a report isn't a question for the owner (#1201).
+        Some(_) if t.s("status") == Some("working") => {
+            r.set_session_status("idle")?;
+            return Ok(ok(Some(&t), None));
+        }
+        Some(_) => return Ok(ok(Some(&t), None)),
         None => one_line(if raw.is_empty() { default } else { &raw }, 500),
     };
     if t.s("status") == Some("needs") && t.s("question") == Some(message.as_str()) {
