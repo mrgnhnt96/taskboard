@@ -1546,7 +1546,8 @@ fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
             planned |= crate::declined::set_landed(app, &board::get_task(app, id)?, &body["landed"], &who)?;
         }
         if has_key("pr_link") {
-            planned |= crate::declined::set_pr_link(app, &board::get_task(app, id)?, &body["pr_link"], &who)?;
+            let replace = body.get("pr_link_replace").and_then(|v| v.as_bool()).unwrap_or(false);
+            planned |= crate::declined::set_pr_link(app, &board::get_task(app, id)?, &body["pr_link"], replace, &who)?;
         }
         if has_key("issues") {
             planned |= link_issues(app, &board::get_task(app, id)?, &issue_ids(body, "issues")?, &who)?;
