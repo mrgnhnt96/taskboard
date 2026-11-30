@@ -119,6 +119,30 @@ fn done_tasks_and_plain_mentions_are_not_waits() {
 }
 
 #[test]
+fn a_task_named_in_passing_next_to_another_wait_is_not_one() {
+    let b = new_board();
+    let out = b.stop("midna refused the build, so I'm waiting for memory to ease; T2 uses the most memory right now.", false);
+    assert!(out.get("block").is_none(), "{out}");
+    assert_eq!(b.task(1).s("status"), Some("working"));
+}
+
+#[test]
+fn a_reply_that_says_it_does_not_wait_clears_the_flag() {
+    let b = new_board();
+    let out = b.stop("Waiting on T2 before I build.", false);
+    assert!(out["block"].as_str().is_some_and(|x| x.contains("tb wait-for T2")), "{out}");
+    let out = b.stop("I didn't record a wait on T2, because this task doesn't need any of its work. It waits on memory pressure.", true);
+    assert!(out.get("block").is_none(), "{out}");
+    let t = b.task(1);
+    assert_eq!(t.s("status"), Some("working"), "not requeued");
+    assert!(waitsfor::ids(&t).is_empty(), "no wait recorded");
+    // Saying so clears it even when the same reply still repeats the wait words elsewhere.
+    let out = b.stop("Waiting on T2 was wrong.\n\nThis task does not wait on T2; it only needs memory back.", true);
+    assert!(out.get("block").is_none(), "{out}");
+    assert!(waitsfor::ids(&b.task(1)).is_empty());
+}
+
+#[test]
 fn a_task_in_a_project_it_may_not_wait_on_gets_the_refusal() {
     let b = new_board();
     b.call("POST", "/tasks", json!({"title": "Other side", "detail": "x", "project": "api"}));
