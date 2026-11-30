@@ -603,10 +603,15 @@ pub fn add_stack_links(app: &App) -> Result<i64> {
 
 /// Runs git in `dir`: its exit and trimmed stdout, or why it couldn't run.
 pub(crate) fn git(dir: &str, args: &[&str], timeout: f64) -> std::result::Result<(bool, String, String), String> {
+    git_with(dir, args, timeout, &[])
+}
+
+/// `git` with extra environment variables (the remote's credentials, from `accounts::git_env`).
+fn git_with(dir: &str, args: &[&str], timeout: f64, env: &[(String, String)]) -> std::result::Result<(bool, String, String), String> {
     let bin = crate::proc::which("git").ok_or("git isn't installed")?;
     let mut all: Vec<String> = vec!["-C".into(), dir.into()];
     all.extend(args.iter().map(|a| a.to_string()));
-    match crate::proc::run(&bin, &all, None, timeout) {
+    match crate::proc::run_with(&bin, &all, None, timeout, env, None) {
         Ok(o) => Ok((o.code == Some(0), o.stdout.trim().to_string(), o.stderr.trim().to_string())),
         Err(_) => Err(format!("git {} didn't finish", args.first().unwrap_or(&""))),
     }
@@ -630,8 +635,9 @@ pub fn unshipped_head(cfg: &PrBodyConfig, dir: &str, base: &str) -> Option<Strin
 
 /// The branch, ready for a PR into `base`: checked out, pushed as it is, rebased on the remote base
 /// with no merge commits. `given` (tb submit --branch) is a pushed branch the checkout needn't be on:
-/// its remote copy is checked instead. The branch's name, or why not.
-pub fn check_branch(cfg: &PrBodyConfig, dir: &str, base: &str, given: Option<&str>) -> std::result::Result<String, String> {
+/// its remote copy is checked instead. `auth` is what the fetch needs to reach the remote
+/// (`accounts::git_env`). The branch's name, or why not.
+pub fn check_branch(cfg: &PrBodyConfig, dir: &str, base: &str, given: Option<&str>, auth: &[(String, String)]) -> std::result::Result<String, String> {
     let remote = &cfg.remote;
     let branch = match given {
         Some(b) if b.starts_with('-') || b.contains("..") || b.chars().any(char::is_whitespace) => return Err(format!("{b} isn't a branch name.")),
@@ -653,9 +659,9 @@ pub fn check_branch(cfg: &PrBodyConfig, dir: &str, base: &str, given: Option<&st
         });
     }
     let fetching = format!("git fetch {remote}");
-    let (ok, _, _) = crate::progress::waiting(&fetching, crate::progress::WAITING_EVERY, || git(dir, &["fetch", remote, base, &branch], 120.0))?;
+    let (ok, _, _) = crate::progress::waiting(&fetching, crate::progress::WAITING_EVERY, || git_with(dir, &["fetch", remote, base, &branch], 120.0, auth))?;
     if !ok {
-        let (ok, _, e) = crate::progress::waiting(&fetching, crate::progress::WAITING_EVERY, || git(dir, &["fetch", remote, base], 120.0))?;
+        let (ok, _, e) = crate::progress::waiting(&fetching, crate::progress::WAITING_EVERY, || git_with(dir, &["fetch", remote, base], 120.0, auth))?;
         if !ok {
             // All of git's message: its last line alone ("and the repository exists.") says nothing.
             let e = e.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n");
@@ -791,7 +797,14 @@ pub fn open(app: &App, t: &Row, cwd: &str, body: &str, given_title: &str, given_
     let Some(dir) = dir_for(t, cwd) else { return err(409, "The board can't find this task's checkout to open the PR from.") };
     let base = steps::real_base(app, t)?;
     crate::progress::stage("Checked the PR description");
-    let branch = check_branch(cfg, &dir, &base, given_branch).map_err(|e| ApiError::new(409, e))?;
+    // The daemon has none of the agent's session git setup: an HTTPS remote is fetched with the
+    // account `tb git-credential` gives the agent's push.
+    let auth = git(&dir, &["remote", "get-url", &cfg.remote], 10.0)
+        .ok()
+        .filter(|(ok, _, _)| *ok)
+        .map(|(_, url, _)| crate::accounts::git_env(app, &url))
+        .unwrap_or_default();
+    let branch = check_branch(cfg, &dir, &base, given_branch, &auth).map_err(|e| ApiError::new(409, e))?;
     if let Some(why) = not_ours(app, t, &dir, &base, &branch, given_branch)? {
         return err(409, why);
     }

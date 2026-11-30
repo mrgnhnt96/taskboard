@@ -951,6 +951,43 @@ pub fn git_credentials(cfg: &Config, host: &str) -> Option<(String, String)> {
     credentials(cfg, p).map(|(_, secret)| (user.to_string(), secret))
 }
 
+/// The variables a git the board runs itself (`tb submit`'s fetch) needs to reach an HTTPS remote
+/// with Taskboard's account for its host: the account `tb git-credential` hands the agent's push. The
+/// daemon has none of the session's `GIT_CONFIG_*`, so without these git finds no user name and fails.
+/// Empty for an SSH remote or a host Taskboard has no account for.
+pub fn git_env(app: &App, remote_url: &str) -> Vec<(String, String)> {
+    let Some(host) = https_host(remote_url) else { return vec![] };
+    let Some(p) = PROVIDERS.into_iter().find(|p| p.git().is_some_and(|(h, _)| h == host)) else { return vec![] };
+    let (Some((_, user)), Some((_, token))) = (p.git(), board_credentials(app, p)) else { return vec![] };
+    let have = std::env::var("GIT_CONFIG_COUNT").ok().and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
+    helper_env(have, &host, user, &token)
+}
+
+/// The host of an `https://` remote URL, without its user or port.
+fn https_host(url: &str) -> Option<String> {
+    let rest = url.get(..8).filter(|s| s.eq_ignore_ascii_case("https://")).map(|_| &url[8..])?;
+    let auth = rest.split(['/', '?', '#']).next()?;
+    let host = auth.rsplit('@').next()?.split(':').next()?.to_ascii_lowercase();
+    (!host.is_empty()).then_some(host)
+}
+
+/// `GIT_CONFIG_*` after the `have` ones already set: an empty helper for `https://<host>` clears the
+/// helpers configured so far, then a shell helper answers `get` with the user and token. The token
+/// rides in its own variable, so it never shows on a command line.
+fn helper_env(have: usize, host: &str, user: &str, token: &str) -> Vec<(String, String)> {
+    let key = format!("credential.https://{host}.helper");
+    let helper = r#"!f() { if [ "$1" = get ]; then printf 'username=%s\npassword=%s\n' "$TASKBOARD_GIT_USER" "$TASKBOARD_GIT_TOKEN"; fi; }; f"#;
+    vec![
+        ("GIT_CONFIG_COUNT".into(), (have + 2).to_string()),
+        (format!("GIT_CONFIG_KEY_{have}"), key.clone()),
+        (format!("GIT_CONFIG_VALUE_{have}"), String::new()),
+        (format!("GIT_CONFIG_KEY_{}", have + 1), key),
+        (format!("GIT_CONFIG_VALUE_{}", have + 1), helper.into()),
+        ("TASKBOARD_GIT_USER".into(), user.into()),
+        ("TASKBOARD_GIT_TOKEN".into(), token.into()),
+    ]
+}
+
 /// Whether Taskboard has an account git can push with (GitHub or Bitbucket).
 pub fn has_git_account(cfg: &Config) -> bool {
     let saved = load_who(cfg);
@@ -1067,6 +1104,72 @@ mod tests {
 
     fn account(v: &Value, id: &str) -> Value {
         v["accounts"].as_array().unwrap().iter().find(|a| a["id"] == id).cloned().unwrap()
+    }
+
+    #[test]
+    fn https_host_reads_the_host_of_an_https_remote_only() {
+        assert_eq!(https_host("https://github.com/acme/web.git").as_deref(), Some("github.com"));
+        assert_eq!(https_host("HTTPS://GitHub.com/acme/web").as_deref(), Some("github.com"));
+        assert_eq!(https_host("https://me:pw@bitbucket.org:443/acme/web.git").as_deref(), Some("bitbucket.org"));
+        assert_eq!(https_host("git@github.com:acme/web.git"), None);
+        assert_eq!(https_host("ssh://git@github.com/acme/web.git"), None);
+        assert_eq!(https_host("http://github.com/acme/web.git"), None);
+        assert_eq!(https_host("https:///x"), None);
+    }
+
+    #[test]
+    fn git_env_is_for_an_https_host_the_board_has_an_account_for() {
+        let (app, _dir) = board();
+        assert!(git_env(&app, "https://github.com/acme/web.git").is_empty(), "no GitHub account yet");
+        app.accounts.set(Provider::Github, ("me".into(), "ghp_board".into())).unwrap();
+        save_who(&app.cfg, Provider::Github, Some(json!({"user": "me"})));
+        let env = git_env(&app, "https://github.com/acme/web.git");
+        let get = |k: &str| env.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone());
+        assert_eq!(get("TASKBOARD_GIT_TOKEN").as_deref(), Some("ghp_board"));
+        assert_eq!(get("TASKBOARD_GIT_USER").as_deref(), Some(GITHUB_GIT_USER));
+        assert!(env.iter().all(|(k, v)| k == "TASKBOARD_GIT_TOKEN" || !v.contains("ghp_board")), "the token is only in its own variable: {env:?}");
+        assert!(git_env(&app, "git@github.com:acme/web.git").is_empty(), "SSH remotes keep their own keys");
+        assert!(git_env(&app, "https://bitbucket.org/acme/web.git").is_empty(), "no Bitbucket account");
+        assert!(git_env(&app, "https://gitlab.com/acme/web.git").is_empty());
+    }
+
+    #[test]
+    fn helper_env_follows_the_variables_already_set() {
+        let env = helper_env(3, "github.com", "u", "t");
+        let keys: Vec<&str> = env.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(env[0], ("GIT_CONFIG_COUNT".to_string(), "5".to_string()));
+        assert!(keys.contains(&"GIT_CONFIG_KEY_3") && keys.contains(&"GIT_CONFIG_VALUE_4"), "{keys:?}");
+        assert!(!keys.contains(&"GIT_CONFIG_KEY_0"), "the daemon's own ones are left alone");
+    }
+
+    /// Real git, asked for the credentials of the remote's host, gets the board's account from the
+    /// helper; another host isn't answered.
+    #[test]
+    fn git_asks_the_helper_for_the_remotes_host() {
+        let home = tempfile::tempdir().unwrap();
+        let token = "board-token";
+        let fill = |host: &str| {
+            let mut cmd = std::process::Command::new("git");
+            cmd.args(["credential", "fill"]).current_dir(home.path());
+            for (k, _) in std::env::vars_os() {
+                if k.to_string_lossy().starts_with("GIT_") {
+                    cmd.env_remove(&k);
+                }
+            }
+            cmd.env("HOME", home.path()).env("XDG_CONFIG_HOME", home.path()).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_TERMINAL_PROMPT", "0");
+            cmd.envs(helper_env(0, "github.com", GITHUB_GIT_USER, token));
+            cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+            let mut child = cmd.spawn().unwrap();
+            use std::io::Write;
+            child.stdin.take().unwrap().write_all(format!("protocol=https\nhost={host}\n\n").as_bytes()).unwrap();
+            let o = child.wait_with_output().unwrap();
+            (o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned())
+        };
+        let (ok, out) = fill("github.com");
+        assert!(ok, "{out}");
+        assert!(out.contains(&format!("username={GITHUB_GIT_USER}\n")) && out.contains(&format!("{}={token}\n", "password")), "{out}");
+        let (ok, out) = fill("bitbucket.org");
+        assert!(!ok && !out.contains(token), "{out}");
     }
 
     #[test]
