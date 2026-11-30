@@ -43,18 +43,53 @@ static MERGED: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\bmerge[sd]?\b").unwr
 
 static REF: Lazy<Regex> = Lazy::new(|| Regex::new(r"\b([TH])(\d+)\b").unwrap());
 
+/// Where a paragraph breaks into the clauses read one by one: a sentence end, a semicolon, a new line.
+static CLAUSE: Lazy<Regex> = Lazy::new(|| Regex::new(r"[.!?;](\s+|$)|\n").unwrap());
+
+/// Words that say the task doesn't wait on what the clause names: "doesn't need any of its work",
+/// "I didn't record a wait on T9", "not blocked by T9", "no need to wait for T9".
+static NOT_WAITING: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"(?i)\b(do|does|did|is|are|was|were|wo|would)n['’]t\s+(\w+\s+){0,2}?(wait|need|depend|block|rel(y|ies))|\b(not|no|never|without)\s+(\w+\s+){0,2}?(wait|need|depend|block|rel(y|ies))",
+    )
+    .unwrap()
+});
+
+/// The clauses of `para` that read as waiting on what they name, and the clauses that say the task
+/// doesn't wait on what they name.
+fn clauses(para: &str) -> (Vec<&str>, Vec<&str>) {
+    let (mut waits, mut not) = (vec![], vec![]);
+    for c in CLAUSE.split(para).map(str::trim).filter(|c| !c.is_empty()) {
+        if NOT_WAITING.is_match(c) {
+            not.push(c);
+        } else if WAITING.is_match(c) {
+            waits.push(c);
+        }
+    }
+    (waits, not)
+}
+
 /// The board tasks `reply` (a turn's reply end) says `t` waits on and that aren't ready for it yet: done
-/// (merged, when it says it needs them merged) or already waited for don't count. Only paragraphs that
-/// read as waiting are read. None when it names none.
+/// (merged, when it says it needs them merged) or already waited for don't count. Only the tasks named
+/// in a clause that reads as waiting count, so a task named in passing next to a wait on something else
+/// ("waiting for memory to ease; T9 uses the most") isn't one, and a task the reply says it doesn't wait
+/// on or need ("I didn't record a wait on T9: this task doesn't need its work") never counts. None when
+/// it names none.
 pub fn waits_on(app: &App, t: &Row, reply: &str) -> Result<Option<Waits>> {
     let have = waitsfor::ids(t);
+    let paras: Vec<&str> = reply.split("\n\n").map(str::trim).collect();
+    let denied: Vec<String> = paras.iter().flat_map(|p| clauses(p).1).flat_map(|c| REF.find_iter(c).map(|m| m.as_str().to_string())).collect();
     let mut w = Waits::default();
-    for para in reply.split("\n\n").map(str::trim).filter(|p| WAITING.is_match(p)) {
+    for para in paras {
+        let (waits, _) = clauses(para);
+        if waits.is_empty() {
+            continue;
+        }
         let merged = MERGED.is_match(para);
         let mut named = false;
-        for c in REF.captures_iter(para) {
+        for c in waits.iter().flat_map(|c| REF.captures_iter(c)) {
             let Ok(n) = c[2].parse::<i64>() else { continue };
-            if n == t.id() || w.ids.contains(&n) || have.contains(&n) {
+            if n == t.id() || w.ids.contains(&n) || have.contains(&n) || denied.iter().any(|d| d == &c[0]) {
                 continue;
             }
             let Some(o) = board::find_task(app, Some(n))? else { continue };
@@ -253,6 +288,30 @@ mod tests {
         }
         for p in ["I fixed the bug T15 reported.", "T15 is done, so I rebased onto it.", "I waited for the build."] {
             assert!(!WAITING.is_match(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn only_clauses_that_wait_are_read_and_a_denial_is_not_a_wait() {
+        let (waits, not) = clauses("Waiting for memory to ease; T9 uses the most memory.\nmidna refused the build.");
+        assert_eq!(waits, ["Waiting for memory to ease"]);
+        assert!(not.is_empty());
+        let (waits, not) = clauses("Blocked on T15 until it lands. T16 is unrelated.");
+        assert_eq!(waits, ["Blocked on T15 until it lands"]);
+        assert!(not.is_empty());
+        for c in [
+            "I didn't record a wait on T9, because this task doesn't need any of its work",
+            "This task does not wait on T9",
+            "It isn't blocked by T9",
+            "There's no need to wait for T9",
+            "I'm not waiting on T9",
+            "It won't depend on T9",
+        ] {
+            let (waits, not) = clauses(c);
+            assert_eq!((waits.len(), not), (0, vec![c]), "{c}");
+        }
+        for c in ["Waiting on T9; I can't do anything but wait for it", "I want to wait for T9 to land", "Nothing left but waiting for T9"] {
+            assert!(clauses(c).1.is_empty(), "{c}");
         }
     }
 
