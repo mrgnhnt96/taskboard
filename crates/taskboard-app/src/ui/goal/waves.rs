@@ -160,12 +160,33 @@ pub fn folding(cards: &[Card]) -> bool {
     cards.iter().filter(|c| folds(c)).count() >= FOLD_FROM
 }
 
+/// Whether a row matches a search: its title, its T-number or its PR (`#1212`, `1212`), any case.
+pub fn matches(r: &WRow, q: &str) -> bool {
+    let q = q.to_lowercase();
+    [&r.title, &r.r, &r.pr].iter().any(|x| x.to_lowercase().contains(&q))
+}
+
+/// The cards with only the rows matching `q`; a card left with none goes. An empty `q` keeps all.
+pub fn search(cards: Vec<Card>, q: &str) -> Vec<Card> {
+    if q.is_empty() {
+        return cards;
+    }
+    cards
+        .into_iter()
+        .filter_map(|c| {
+            let rows: Vec<WRow> = c.rows.into_iter().filter(|r| matches(r, q)).collect();
+            (!rows.is_empty()).then_some(Card { rows, ..c })
+        })
+        .collect()
+}
+
 /// The cards as the list shows them under `show`, folding done waves when there are enough of
-/// them: a lone done wave is one row, a run of them is one row that opens to its waves' rows.
-/// `open` has the folds opened (or shut) by hand; a fold is shut until opened. A card left with
-/// no rows is dropped unless it asks for something (its gate).
-pub fn shape(cards: Vec<Card>, show: Show, open: &HashMap<String, bool>) -> Vec<Card> {
-    let fold = folding(&cards);
+/// them (and `fold`, off while searching so a match is never folded away): a lone done wave is
+/// one row, a run of them is one row that opens to its waves' rows. `open` has the folds opened
+/// (or shut) by hand; a fold is shut until opened. A card left with no rows is dropped unless it
+/// asks for something (its gate).
+pub fn shape(cards: Vec<Card>, show: Show, open: &HashMap<String, bool>, fold: bool) -> Vec<Card> {
+    let fold = fold && folding(&cards);
     let is_open = |k: &str| open.get(k).copied().unwrap_or(false);
     let mut out = vec![];
     let mut it = cards.into_iter().peekable();
@@ -580,7 +601,7 @@ pub fn kept_folds(goal: &str) -> HashMap<String, bool> {
 
 /// The chips over the waves, each with its count, and "Jump to wave N" when the first wave
 /// still running or to come sits under others.
-pub fn chips(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Option<Div> {
+pub fn chips(m: &MainWindow, t: &Theme, window: &Window, cx: &mut Context<MainWindow>) -> Option<Div> {
     let l = &m.goal_page.lists;
     let bar = l.bar.as_ref()?;
     let labels: Vec<String> = Show::ALL.iter().zip(bar.counts).map(|(sh, n)| if *sh == Show::All { format!("All {n}") } else { format!("{} {n}", sh.label()) }).collect();
@@ -597,7 +618,38 @@ pub fn chips(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Option<
         super::lists::scroll_waves_to(m, ix);
         cx.notify();
     })));
-    Some(div().flex().flex_wrap().items_center().gap(px(12.)).pb(px(12.)).child(seg).children(jump))
+    let search = m.goal_page.search.as_ref().map(|i| {
+        i.render(t, "goal-search", window).flex_1().min_w(px(160.)).on_key_down(cx.listener(|m, ev: &KeyDownEvent, _, cx| {
+            let Some(i) = m.goal_page.search.as_ref() else { return };
+            if matches!(i.on_key(ev, cx), kit::KeyOutcome::Cancel) {
+                i.clear(cx);
+                cx.stop_propagation();
+            }
+        }))
+    });
+    Some(div().flex().flex_wrap().items_center().gap(px(12.)).pb(px(12.)).child(seg).children(jump).children(search))
+}
+
+/// The search field over the goal's tasks and backlog, made once per goal: what's typed narrows
+/// both as it changes.
+pub fn ensure_search(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
+    if m.goal_page.search.is_some() {
+        return;
+    }
+    let input = kit::Input::new(cx, "Search tasks", false);
+    cx.subscribe(&input.field, |m: &mut MainWindow, field, _: &crate::ui::text_input::FieldChanged, cx| {
+        // A field from a goal left behind says nothing about this one.
+        if m.goal_page.search.as_ref().is_none_or(|i| i.field != field) {
+            return;
+        }
+        let q = field.read(cx).text().trim().to_string();
+        if q != m.goal_page.q {
+            m.goal_page.q = q;
+            cx.notify();
+        }
+    })
+    .detach();
+    m.goal_page.search = Some(input);
 }
 
 /// "Continue to wave 2": `POST goals/:g/waves/:n/continue`; "The goal goes on" under the gate.
@@ -705,17 +757,17 @@ mod tests {
 
     #[test]
     fn a_run_of_done_waves_folds_into_one_row() {
-        let cs = shape(cards(&big()), Show::All, &HashMap::new());
+        let cs = shape(cards(&big()), Show::All, &HashMap::new(), true);
         assert_eq!(heads(&cs), vec![("Waves 1–4".into(), 0, Some(false)), ("Wave 5".into(), 3, None), ("Wave 6".into(), 3, None)]);
         assert_eq!(cs[0].head.as_ref().unwrap().meta, "All done · 12 tasks");
 
         let open = HashMap::from([("fold:w1".to_string(), true)]);
-        let cs = shape(cards(&big()), Show::All, &open);
+        let cs = shape(cards(&big()), Show::All, &open, true);
         assert_eq!(heads(&cs)[..3], [("Waves 1–4".into(), 0, Some(true)), ("Wave 1".into(), 0, Some(false)), ("Wave 2".into(), 0, Some(false))], "opened, the run lists its waves, each one row");
         assert!(cs[1].head.as_ref().unwrap().meta.starts_with("3 tasks · Done"));
 
         let open = HashMap::from([("fold:w1".to_string(), true), ("w2".to_string(), true)]);
-        assert_eq!(heads(&shape(cards(&big()), Show::All, &open))[2], ("Wave 2".into(), 3, Some(true)), "an opened wave lists its tasks");
+        assert_eq!(heads(&shape(cards(&big()), Show::All, &open, true))[2], ("Wave 2".into(), 3, Some(true)), "an opened wave lists its tasks");
     }
 
     #[test]
@@ -724,7 +776,7 @@ mod tests {
         for w in g["waves"].as_array_mut().unwrap().iter_mut().take(2) {
             w["state"] = json!("running");
         }
-        let cs = shape(cards(&g), Show::All, &HashMap::new());
+        let cs = shape(cards(&g), Show::All, &HashMap::new(), true);
         assert!(cs.iter().all(|c| c.fold.is_none()), "two done waves don't fold");
         assert_eq!(cs.len(), 6);
     }
@@ -733,7 +785,7 @@ mod tests {
     fn a_done_wave_with_a_task_not_done_never_folds() {
         let mut g = big();
         g["tasks"][4]["status"] = json!("queued");
-        let cs = shape(cards(&g), Show::All, &HashMap::new());
+        let cs = shape(cards(&g), Show::All, &HashMap::new(), true);
         assert_eq!(heads(&cs)[..3], [("Wave 1".into(), 0, Some(false)), ("Wave 2".into(), 3, None), ("Waves 3–4".into(), 0, Some(false))]);
     }
 
@@ -741,11 +793,28 @@ mod tests {
     fn the_chips_count_and_narrow_the_rows() {
         let raw = cards(&big());
         assert_eq!(counts(&raw), [6, 1, 5, 0, 12, 18]);
-        let cs = shape(raw.clone(), Show::NotDone, &HashMap::new());
+        let cs = shape(raw.clone(), Show::NotDone, &HashMap::new(), true);
         assert_eq!(heads(&cs), vec![("Wave 5".into(), 3, None), ("Wave 6".into(), 3, None)], "Not done drops the done waves");
-        let cs = shape(raw.clone(), Show::Working, &HashMap::new());
+        let cs = shape(raw.clone(), Show::Working, &HashMap::new(), true);
         assert_eq!(heads(&cs), vec![("Wave 5".into(), 1, None)], "a wave with nothing left under the chip goes");
-        assert!(shape(raw, Show::Review, &HashMap::new()).is_empty());
+        assert!(shape(raw, Show::Review, &HashMap::new(), true).is_empty());
+    }
+
+    #[test]
+    fn a_search_matches_title_ref_or_pr_and_never_folds_a_match() {
+        let mut g = big();
+        g["tasks"][3]["title"] = json!("Tablet header");
+        g["tasks"][16]["pr"] = json!({"num": 1212, "state": "OPEN"});
+        let found = |q: &str| search(cards(&g), q).iter().flat_map(|c| c.rows.iter().map(|r| r.r.clone())).collect::<Vec<_>>();
+        assert_eq!(found("tablet HEAD"), ["T20"], "the title, any case");
+        assert_eq!(found("t52"), ["T52"], "the T-number");
+        assert_eq!(found("#1212"), ["T61"], "the PR number");
+        assert_eq!(found("1212"), ["T61"]);
+        assert!(found("nothing like it").is_empty());
+        assert_eq!(search(cards(&g), "").len(), cards(&g).len(), "no search keeps every card");
+
+        let cs = shape(search(cards(&g), "tablet"), Show::All, &HashMap::new(), false);
+        assert_eq!(heads(&cs), vec![("Wave 2".into(), 1, None)], "a match in a done wave shows, unfolded");
     }
 
     #[test]

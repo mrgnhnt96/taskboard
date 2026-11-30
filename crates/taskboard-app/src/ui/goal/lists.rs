@@ -29,6 +29,8 @@ pub struct Lists {
     /// The waves column was narrower than `waves::ROWS_STACK_BELOW`: task rows take two lines.
     pub stack_rows: bool,
     cards: Rc<Vec<waves::Card>>,
+    /// What the waves list says when nothing is left under the chip or the search.
+    empty: SharedString,
     /// The chips over the waves, when the goal is big enough for them.
     pub bar: Option<Bar>,
     wave_items: Rc<Vec<WItem>>,
@@ -63,12 +65,14 @@ struct View {
     notes_rev: u64,
     show: Option<waves::Show>,
     folds: HashMap<String, bool>,
+    backlog_open: bool,
+    q: String,
 }
 
 impl View {
     fn of(m: &MainWindow) -> View {
         let p = &m.goal_page;
-        View { notes_open: p.notes_open, note_filter: p.note_filter, devices_open: p.devices_open, backlog_view: p.backlog_view, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev, show: p.show.get(&p.for_goal).copied(), folds: p.folds.clone() }
+        View { notes_open: p.notes_open, note_filter: p.note_filter, devices_open: p.devices_open, backlog_view: p.backlog_view, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev, show: p.show.get(&p.for_goal).copied(), folds: p.folds.clone(), backlog_open: p.backlog_open, q: p.q.clone() }
     }
 }
 
@@ -153,8 +157,8 @@ impl NoteCache {
 enum WItem {
     /// Piece `k` of card `c`.
     Piece(usize, usize),
-    /// Nothing left under the chip picked.
-    Empty(&'static str),
+    /// Nothing left under the chip picked or the search.
+    Empty,
     /// The space under the last card.
     End,
 }
@@ -168,8 +172,9 @@ enum AItem {
     Att(usize),
     Devices,
     Bits,
-    BacklogHead,
-    Issue(usize),
+    BacklogHead(usize, usize),
+    /// The `k`th issue shown, and whether it's the section's last piece.
+    Issue(usize, bool),
     BacklogMore(usize),
     /// The space under the aside.
     End,
@@ -250,12 +255,14 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     let (ids, shown): (Vec<String>, Vec<NoteItem>) = l.cache.rows.iter().zip(items).filter(|(_, x)| filter.is_none_or(|k| x.group == k)).map(|(n, x)| (format!("{}:{}", n["id"], s(n, "text").len()), x)).unzip();
     l.notes = Notes { total, groups, filter, shown: Rc::new(shown), more: total > l.cache.rows.len() && !l.cache.done };
 
-    // The wave cards, under the chip picked and with done waves folded.
+    // The wave cards, under the chip picked and the search, with done waves folded unless searching.
     let raw = waves::cards(g);
-    let counts = waves::counts(&raw);
+    let all = waves::counts(&raw);
     let picked = view.show;
-    let show = picked.unwrap_or_else(|| waves::default_show(&counts));
-    let cards = waves::shape(raw, show, &view.folds);
+    let show = picked.unwrap_or_else(|| if view.q.is_empty() { waves::default_show(&all) } else { waves::Show::All });
+    let found = waves::search(raw, &view.q);
+    let counts = waves::counts(&found);
+    let cards = waves::shape(found, show, &view.folds, view.q.is_empty());
     let mut wi = vec![];
     let mut wk = vec![];
     for (c, card) in cards.iter().enumerate() {
@@ -268,13 +275,14 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
             });
         }
     }
-    if cards.is_empty() && show != waves::Show::All {
-        wi.push(WItem::Empty(show.empty()));
-        wk.push(format!("empty:{show:?}"));
+    let empty: SharedString = if !view.q.is_empty() { format!("No task matches “{}”.", view.q).into() } else { show.empty().into() };
+    if cards.is_empty() && (show != waves::Show::All || !view.q.is_empty()) {
+        wk.push(format!("empty:{empty}"));
+        wi.push(WItem::Empty);
     }
     let live = cards.iter().position(|c| c.wave.is_some_and(|w| !w.1)).filter(|c| *c > 0);
     let jump = live.and_then(|c| Some((cards[c].wave?.0, wi.iter().position(|x| matches!(x, WItem::Piece(cc, 0) if *cc == c))?)));
-    let bar = (counts[5] >= waves::CHIPS_FROM || picked.is_some_and(|p| p != waves::Show::All)).then_some(Bar { counts, show, jump });
+    let bar = (all[5] >= waves::CHIPS_FROM || picked.is_some_and(|p| p != waves::Show::All) || !view.q.is_empty()).then_some(Bar { counts, show, jump });
     wi.push(WItem::End);
     wk.push("end".into());
 
@@ -311,17 +319,23 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
         ai.push(AItem::Bits);
         ak.push("bits".into());
     }
-    let issues = open_issues(g);
-    if !issues.is_empty() {
-        ai.push(AItem::BacklogHead);
-        ak.push(format!("backlog:{}", issues.len()));
-        let shown = if m.goal_page.backlog_view { issues.len() } else { issues.len().min(BACKLOG_SHOWN) };
+    // The backlog: folded until opened, narrowed by the search, which lists its matches.
+    let every = open_issues(g);
+    let total = every.len();
+    let issues: Vec<Issue> = every.into_iter().filter(|x| issue_matches(x, &view.q)).collect();
+    if total > 0 {
+        let searching = !view.q.is_empty();
+        ai.push(AItem::BacklogHead(issues.len(), total));
+        ak.push(format!("backlog:{}:{total}:{}:{}", issues.len(), view.backlog_open, view.q));
+        let open = view.backlog_open || searching;
+        let shown = if !open { 0 } else if m.goal_page.backlog_view || searching { issues.len() } else { issues.len().min(BACKLOG_SHOWN) };
+        let more = issues.len() - shown;
         for (k, Issue { r, .. }) in issues.iter().take(shown).enumerate() {
-            ai.push(AItem::Issue(k));
+            ai.push(AItem::Issue(k, k + 1 == shown && more == 0));
             ak.push(format!("issue:{r}"));
         }
-        if shown < issues.len() {
-            ai.push(AItem::BacklogMore(issues.len() - shown));
+        if open && more > 0 {
+            ai.push(AItem::BacklogMore(more));
             ak.push("backlog-more".into());
         }
     }
@@ -330,6 +344,7 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
 
     let l = &mut m.goal_page.lists;
     l.cards = Rc::new(cards);
+    l.empty = empty;
     l.bar = bar;
     l.wave_items = Rc::new(wi);
     l.aside_items = Rc::new(ai);
@@ -405,7 +420,8 @@ pub fn body(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -
     let mut out = div().flex_1().min_h_0().flex().gap(px(ASIDE_GAP)).pt(px(16.)).px(px(BODY_X));
     out = if l.narrow { out.debug_selector(|| "goal-body-stacked".into()) } else { out.debug_selector(|| "goal-body-beside".into()) };
     let t = cx.global::<Theme>().clone();
-    let chips = waves::chips(m, &t, cx);
+    waves::ensure_search(m, cx);
+    let chips = waves::chips(m, &t, window, cx);
     let l = &m.goal_page.lists;
     // The chips sit over the list they narrow and stay put as it scrolls.
     let column = |chips: Option<Div>, body: List| div().flex_1().min_w_0().h_full().flex().flex_col().children(chips).child(body.flex_1().min_h_0().w_full());
@@ -459,7 +475,7 @@ fn wave_el(m: &mut MainWindow, ix: usize, cx: &mut Context<MainWindow>) -> AnyEl
     let gr = l.cache.goal.clone();
     match items.get(ix) {
         Some(WItem::Piece(c, k)) => waves::piece(m, &t, &gr, &cards, *c, *k, cx),
-        Some(WItem::Empty(text)) => div().px(px(18.)).py(px(14.)).rounded(px(12.)).border_1().border_color(t.border).bg(t.card).text_size(px(13.)).text_color(t.muted).child(*text).into_any_element(),
+        Some(WItem::Empty) => div().px(px(18.)).py(px(14.)).rounded(px(12.)).border_1().border_color(t.border).bg(t.card).text_size(px(13.)).text_color(t.muted).child(l.empty.clone()).into_any_element(),
         _ => div().h(px(48.)).into_any_element(),
     }
 }
@@ -482,10 +498,9 @@ fn aside_el(m: &mut MainWindow, ix: usize, cx: &mut Context<MainWindow>) -> AnyE
         AItem::Att(k) => attached::attached_piece(&t, &l.attached.clone(), k, cx),
         AItem::Devices => pool::devices_aside(m, &t, &g, cx).unwrap_or_else(div),
         AItem::Bits => pool::bits_aside(&t, &g).unwrap_or_else(div),
-        AItem::BacklogHead => backlog_head(&t, l.issues.len()),
-        AItem::Issue(k) => {
+        AItem::BacklogHead(shown, total) => backlog_head(m, &t, shown, total, cx),
+        AItem::Issue(k, last) => {
             let issues = l.issues.clone();
-            let last = k + 1 == issues.len() || (k + 1 == BACKLOG_SHOWN && !m.goal_page.backlog_view);
             issue_piece(&t, issues[k].clone(), k, last, cx)
         }
         AItem::BacklogMore(n) => backlog_more(&t, n, cx),
@@ -653,6 +668,73 @@ mod tests {
         let top = w.update(cx, |m, _, _| m.goal_page.lists.waves.as_ref().unwrap().state.logical_scroll_top().item_ix).unwrap();
         let head = w.update(cx, |m, _, _| { let l = &m.goal_page.lists; l.wave_items.iter().position(|x| matches!(x, WItem::Piece(c, 0) if l.cards[*c].key == "w2")).unwrap() }).unwrap();
         assert_eq!(top, head, "and the list starts at it");
+    }
+
+    /// The Backlog is folded to its head until opened (or opened from a backlog link); a search
+    /// lists its matches and narrows the waves to matching tasks, with no fold or default chip
+    /// (Not done, at 30+ tasks) hiding them.
+    #[gpui_kit::test]
+    fn the_backlog_folds_and_a_search_narrows_it_and_the_tasks(cx: &mut gpui_kit::TestAppContext) {
+        let (w, rec) = crate::parity::window(cx);
+        for wave in 1..=8 {
+            for k in 0..4 {
+                let title = if wave == 1 && k == 2 { "Tablet header".to_string() } else { format!("Wave {wave} work {k}") };
+                let body = json!({"title": title, "detail": "Sample.", "project": "webapp", "goal_id": 1, "wave": wave, "pickup": {"mode": "manual"}});
+                let t = rec.board().post("tasks", body).unwrap();
+                if wave <= 7 {
+                    taskboardd::board::update_task(rec.board().app(), t["id"].as_i64().unwrap(), taskboardd::fields!["status" => "done", "summary" => "Done."]).unwrap();
+                }
+            }
+        }
+        for title in ["Tablet rotation glitch", "Slow sync"] {
+            rec.board().post("backlog", json!({"title": title, "project": "webapp", "goal_id": 1})).unwrap();
+        }
+        let draw = |cx: &mut gpui_kit::TestAppContext| {
+            let _ = cx.update_window(w.into(), |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            crate::parity::settle(cx);
+        };
+        let issues = |cx: &mut gpui_kit::TestAppContext| {
+            w.update(cx, |m, _, _| {
+                let l = &m.goal_page.lists;
+                let head = l.aside_items.iter().find_map(|x| if let AItem::BacklogHead(n, t) = x { Some((*n, *t)) } else { None });
+                let listed: Vec<String> = l.aside_items.iter().filter_map(|x| if let AItem::Issue(k, _) = x { Some(l.issues[*k].title.clone()) } else { None }).collect();
+                (head, listed)
+            })
+            .unwrap()
+        };
+        w.update(cx, |m, _, cx| crate::ui::goal::open(m, "G1", false, cx)).unwrap();
+        crate::parity::settle(cx);
+        draw(cx);
+        let (head, listed) = issues(cx);
+        let total = head.expect("the Backlog head shows").1;
+        assert!(total >= 2 && listed.is_empty(), "folded, the Backlog lists nothing: {listed:?}");
+
+        w.update(cx, |m, _, cx| {
+            m.goal_page.backlog_open = true;
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
+        assert!(issues(cx).1.contains(&"Slow sync".to_string()), "opened, it lists its issues");
+        w.update(cx, |m, _, cx| {
+            m.goal_page.backlog_open = false;
+            m.goal_page.search.as_ref().unwrap().set_text("tablet", cx);
+        })
+        .unwrap();
+        draw(cx);
+        assert_eq!(w.update(cx, |m, _, _| m.goal_page.q.clone()).unwrap(), "tablet", "typing sets the search");
+        let (head, listed) = issues(cx);
+        assert_eq!((head, listed), (Some((1, total)), vec!["Tablet rotation glitch".to_string()]), "the search lists the matching issues, folded or not");
+        let rows = w.update(cx, |m, _, _| m.goal_page.lists.cards.iter().flat_map(|c| c.rows.iter().map(|r| r.title.clone())).collect::<Vec<_>>()).unwrap();
+        assert_eq!(rows, ["Tablet header"], "and the waves only the matching task, out of its done wave's fold and past the Not done default");
+
+        w.update(cx, |m, _, cx| m.goal_page.search.as_ref().unwrap().set_text("zzz", cx)).unwrap();
+        draw(cx);
+        let empty = w.update(cx, |m, _, _| (m.goal_page.lists.wave_items.iter().any(|x| matches!(x, WItem::Empty)), m.goal_page.lists.empty.to_string())).unwrap();
+        assert_eq!(empty, (true, "No task matches “zzz”.".to_string()));
     }
 
     /// Opened at a wave (the panel's goal chip, `?wave=`), the waves list starts at that wave's

@@ -547,7 +547,8 @@ fn seed_needs(board: &Board) {
 }
 
 /// Dev (`TASKBOARD_FAKE_BIG_GOAL=1`): a goal with eight waves of six tasks, the first six done, the
-/// seventh running and the eighth to come, for the goal page's folded waves and chips.
+/// seventh running and the eighth to come, and a few backlog issues, for the goal page's folded
+/// waves, chips, search and Backlog.
 fn seed_big_goal(board: &Board) {
     use taskboardd::{board as b, fields, ops, util};
     let ago = |s: f64| util::iso(util::now_ts() - s);
@@ -564,6 +565,9 @@ fn seed_big_goal(board: &Board) {
                 let _ = b::update_task(board, id, fields!["status" => "working", "started_at" => ago(600.0)]);
             }
         }
+    }
+    for title in ["Tablet layout clips the sidebar in split view", "Rotation drops the scroll position", "Keyboard covers the reply field"] {
+        let _ = api::dispatch(board, "POST", "backlog", &Query::new(), &json!({"title": title, "kind": "bug", "project": "webapp", "goal_id": g}));
     }
 }
 

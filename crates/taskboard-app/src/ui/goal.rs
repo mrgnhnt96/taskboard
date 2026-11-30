@@ -39,6 +39,11 @@ pub struct State {
     for_goal: String,
     /// Opened from a backlog link: the Backlog section lists every open issue.
     pub backlog_view: bool,
+    /// The Backlog section is expanded; folded by default, open from a backlog link.
+    backlog_open: bool,
+    /// The search over the goal's tasks and backlog, and what's typed in it, trimmed.
+    search: Option<kit::Input>,
+    pub q: String,
     /// Opened at a wave (the panel's goal chip, `#/goals/G3?wave=2`): the waves list scrolls to
     /// that wave's card once the goal's cards are built, then this clears.
     pub at_wave: Option<i64>,
@@ -74,6 +79,9 @@ impl State {
         self.lists = lists::Lists::default();
         self.at_wave = None;
         self.backlog_view = std::env::var("TASKBOARD_GOAL_VIEW").is_ok_and(|v| v == "backlog");
+        self.backlog_open = self.backlog_view;
+        self.search = None;
+        self.q.clear();
         // Dev: `TASKBOARD_GOAL_NOTES=open|Decision|Finding|Reference` expands Notes, filtered to that kind (screenshots).
         let notes = std::env::var("TASKBOARD_GOAL_NOTES").unwrap_or_default();
         self.notes_open = !notes.is_empty();
@@ -96,6 +104,7 @@ pub fn open(m: &mut MainWindow, r: &str, backlog: bool, cx: &mut Context<MainWin
     m.go(Page::Goal(r.to_string()), cx);
     m.goal_page.reset_for(r);
     m.goal_page.backlog_view = backlog;
+    m.goal_page.backlog_open = backlog;
     cx.notify();
 }
 
@@ -252,6 +261,51 @@ pub fn progress(g: &Value) -> (Vec<(St, i64)>, String, String) {
         }
     }
     (parts, lead, tail)
+}
+
+/// Where a part of the header's count line leads: the chip listing those tasks, or a wave's card.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum To {
+    Show(waves::Show),
+    Wave(i64),
+}
+
+/// The chip that lists tasks in status `st`.
+fn chip_of(st: St) -> waves::Show {
+    use waves::Show;
+    [Show::Done, Show::Working, Show::Review, Show::Queued].into_iter().find(|sh| sh.keeps(st)).unwrap_or(Show::All)
+}
+
+/// The header's count line after "2 of 7 done", a part per status and then the wave running
+/// ("wave 3 of 5 running"), each with where a click on it leads.
+pub fn strip(g: &Value) -> Vec<(String, To)> {
+    let (parts, _, _) = progress(g);
+    let mut out: Vec<(String, To)> = parts.iter().filter(|(st, _)| *st != St::Done).map(|(st, x)| (format!("{x} {}", st.label().to_lowercase()), To::Show(chip_of(*st)))).collect();
+    let ws = arr(g, "waves");
+    let last = ws.iter().map(|w| i(w, "wave")).max().unwrap_or(0);
+    if let Some(w) = ws.iter().find(|w| s(w, "state") == "running").filter(|_| ws.len() > 1) {
+        let n = i(w, "wave");
+        out.push((format!("wave {n} of {last} running"), To::Wave(n)));
+    }
+    out
+}
+
+/// A click on a part of the header's count line: its chip, or its wave's card with the search cleared.
+fn go_to(m: &mut MainWindow, to: To, cx: &mut Context<MainWindow>) {
+    match to {
+        To::Show(sh) => {
+            let g = m.goal_page.for_goal.clone();
+            m.goal_page.show.insert(g, sh);
+        }
+        To::Wave(n) => {
+            if let Some(i) = &m.goal_page.search {
+                i.clear(cx);
+            }
+            m.goal_page.q.clear();
+            m.goal_page.at_wave = Some(n);
+        }
+    }
+    cx.notify();
 }
 
 // ------------------------------------------------------------------ run signals
@@ -720,6 +774,12 @@ pub fn open_issues(g: &Value) -> Vec<Issue> {
         .collect();
     v.sort_by_key(|x| !x.misses_goal);
     v
+}
+
+/// Whether an open issue matches the goal page's search: its title or its B-number, any case.
+pub fn issue_matches(x: &Issue, q: &str) -> bool {
+    let q = q.to_lowercase();
+    q.is_empty() || x.title.to_lowercase().contains(&q) || x.r.to_lowercase().contains(&q)
 }
 
 /// The misses holding the goal open: in the backlog, or made into a task that isn't done yet.
@@ -1438,6 +1498,20 @@ fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<M
             .when_some(fmt::opt_s(g, "repo_path").map(str::to_string), |d, r| d.tooltip(kit::tip(r)))
     });
     let (parts, lead, tail) = progress(g);
+    // Loaded, each part of the count line leads to its tasks: "2 of 7 done" to Done, "1 working"
+    // to Working, "wave 3 of 5 running" to that wave.
+    let counts = if loaded {
+        let hover = t.text;
+        let part = |id: String, to: To, body: Div| focus::stop(t, div().id(SharedString::from(id))).cursor_pointer().hover(move |s| s.text_color(hover).underline()).child(body).on_click(cx.listener(move |m, _, _, cx| go_to(m, to, cx)));
+        let done = part("goal-count-done".into(), To::Show(waves::Show::Done), div().flex().child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead)).child(" done"));
+        let mut row = div().flex().child(done);
+        for (k, (text, to)) in strip(g).into_iter().enumerate() {
+            row = row.child(div().px(px(4.)).child("·")).child(part(format!("goal-count-{k}"), to, div().child(text)));
+        }
+        row
+    } else {
+        div().flex().child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead)).child(tail)
+    };
     let not_met = outcome_not_met(g);
     div()
         .flex()
@@ -1494,8 +1568,7 @@ fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<M
                         .whitespace_nowrap()
                         .text_size(px(13.))
                         .text_color(t.text_2)
-                        .child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead))
-                        .child(tail)
+                        .child(counts)
                         .when_some(not_met, |d, why| {
                             d.child(
                                 focus::stop(t, div().id("goal-not-met"))
@@ -1733,8 +1806,21 @@ fn notes_more(t: &Theme, any: bool) -> Div {
     side_piece(t, false, true, if any { 10. } else { 0. }, kit::help(t, "Loading…"))
 }
 
-fn backlog_head(t: &Theme, n: usize) -> Div {
-    side_piece(t, true, false, 0., side_head(t, "Backlog", Some(format!("{n} open"))).pb(px(8.)))
+/// The Backlog head: the count (of the matches while searching) and Show or Hide. Folded, it's
+/// the whole section; a search lists its matches without opening it.
+fn backlog_head(m: &MainWindow, t: &Theme, shown: usize, total: usize, cx: &mut Context<MainWindow>) -> Div {
+    let searching = !m.goal_page.q.is_empty();
+    let count = if searching { format!("{shown} of {total}") } else { format!("{total} open") };
+    let head = side_head(t, "Backlog", Some(count));
+    if searching {
+        return if shown == 0 { side_box(t).child(head) } else { side_piece(t, true, false, 0., head.pb(px(8.))) };
+    }
+    let open = m.goal_page.backlog_open;
+    let head = head.child(div().flex_1()).child(fold_toggle(t, "goal-backlog-toggle", open, cx, |m| &mut m.goal_page.backlog_open));
+    if !open {
+        return side_box(t).child(head);
+    }
+    side_piece(t, true, false, 0., head.pb(px(8.)))
 }
 
 /// One open issue of the Backlog section, the `ix`th.
@@ -1767,6 +1853,7 @@ fn issue_piece(t: &Theme, Issue { r, title, misses_goal, blocks }: Issue, ix: us
 fn backlog_more(t: &Theme, more: usize, cx: &mut Context<MainWindow>) -> Div {
     let link = kit::link(t, "goal-backlog-more", format!("{more} more")).text_size(px(12.)).on_click(cx.listener(|m, _, _, cx| {
         m.goal_page.backlog_view = true;
+        m.goal_page.backlog_open = true;
         cx.notify();
     }));
     side_piece(t, false, true, 6., link)
@@ -2055,6 +2142,34 @@ mod tests {
         let (parts, lead, tail) = progress(&json!({"tasks": []}));
         assert!(parts.is_empty());
         assert_eq!((lead.as_str(), tail.as_str()), ("0 of 0", " done"));
+    }
+
+    /// Each part of the count line after "n of m done" leads to the chip listing those tasks, and
+    /// the wave running to its card.
+    #[test]
+    fn the_count_line_parts_lead_to_their_chips_and_the_wave_running() {
+        use waves::Show;
+        let g = json!({
+            "tasks": [{"status": "done"}, {"status": "working"}, {"status": "needs"}, {"status": "queued"}, {"status": "review"}],
+            "waves": [{"wave": 1, "state": "done"}, {"wave": 2, "state": "running"}, {"wave": 3, "state": "waiting"}],
+        });
+        let parts = strip(&g);
+        let tos: Vec<To> = parts.iter().map(|p| p.1).collect();
+        assert_eq!(parts.last().unwrap().0, "wave 2 of 3 running");
+        assert_eq!(tos.last(), Some(&To::Wave(2)));
+        assert!(tos.contains(&To::Show(Show::Working)) && tos.contains(&To::Show(Show::Queued)));
+        assert_eq!(chip_of(St::Needs), Show::Queued, "needs you is under Queued / blocked");
+        assert_eq!(chip_of(St::Pending), Show::Review);
+        assert_eq!(chip_of(St::Waiting), Show::Working);
+        let one = json!({"tasks": [{"status": "working", "wave": 1}], "waves": [{"wave": 1, "state": "running"}]});
+        assert!(strip(&one).iter().all(|p| !matches!(p.1, To::Wave(_))), "one wave says nothing about waves");
+    }
+
+    #[test]
+    fn the_search_narrows_the_backlog_by_title_or_ref() {
+        let x = Issue { r: "B2267".into(), title: "Collapse the Backlog".into(), misses_goal: false, blocks: None };
+        assert!(issue_matches(&x, "") && issue_matches(&x, "backlog") && issue_matches(&x, "b2267"));
+        assert!(!issue_matches(&x, "summary"));
     }
 
     /// A `/goals` row, before the goal's own answer, counts the same from its summary.
