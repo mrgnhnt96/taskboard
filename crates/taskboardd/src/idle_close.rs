@@ -44,6 +44,24 @@ fn open_deliveries(app: &App, id: i64) -> Result<i64> {
     app.db.count("SELECT COUNT(*) FROM jobs WHERE kind = ? AND task_id = ? AND state IN ('pending','running')", crate::p![deliver::KIND, id])
 }
 
+/// The context key for when the agent last saved a checkpoint (`tb checkpoint`).
+pub const CHECKPOINT_AT: &str = "checkpoint_at";
+
+/// Whether `t`'s last checkpoint was saved in terminal `sid`'s last turn (at or after the last prompt it
+/// took in), so nothing ran there since and asking for another would only repeat it.
+fn checkpoint_holds(app: &App, sid: &str, t: &Row) -> Result<bool> {
+    let Some(saved) = board::task_context(t).get(CHECKPOINT_AT).and_then(|v| v.as_str()).and_then(parse_iso) else { return Ok(false) };
+    let last = app.db.q1("SELECT at FROM session_events WHERE session_id = ? AND kind = 'prompt' ORDER BY id DESC LIMIT 1", p![sid])?;
+    Ok(last.and_then(|r| r.s("at").and_then(parse_iso)).is_some_and(|prompt| saved >= prompt))
+}
+
+/// Whether terminal `sid` was asked for its checkpoint before the board closes it: the turn that answers
+/// the ask ends on purpose, so it isn't nudged to carry on or ship.
+pub fn asked_on(t: &Row, sid: Option<&str>) -> bool {
+    let ctx = board::task_context(t);
+    sid.is_some_and(|sid| ctx.get(ASKED).and_then(|a| a.get("session")).and_then(|v| v.as_str()) == Some(sid))
+}
+
 /// The runner's sweep: asks idle task terminals for a checkpoint, then closes them.
 pub fn sweep(app: &App) -> Result<()> {
     let mins = limits::get(app).idle_close_mins;
@@ -77,7 +95,8 @@ pub fn sweep(app: &App) -> Result<()> {
         }
         // A task waiting on the owner's answer isn't asked: checkpoint asks wait out a question, and its
         // reply could read as the answer. Its question and answers are in the handoff already.
-        if !ready && t.s("status") == Some("working") {
+        // One whose last turn saved a checkpoint isn't asked again: that checkpoint still holds (#1197).
+        if !ready && t.s("status") == Some("working") && !checkpoint_holds(app, &sid, &t)? {
             app.db.tx(|| {
                 let mut ctx = board::task_context(&board::get_task(app, t.id())?);
                 ctx.insert(ASKED.into(), json!({"session": sid, "asked_at": now_iso()}));
