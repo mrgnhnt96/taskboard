@@ -601,6 +601,87 @@ fn a_review_that_keeps_finding_things_stops_at_the_cap_and_alerts_the_owner() {
 }
 
 #[test]
+fn a_follow_up_settles_a_done_tasks_leftover_finding_picking_the_open_round() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    std::fs::write(b.dir.path().join("result-1.json"), TWO).unwrap();
+    std::fs::write(b.dir.path().join("result-2.json"), FAIL).unwrap();
+    std::fs::write(b.dir.path().join("result-3.json"), FAIL).unwrap();
+    let id = b.task();
+    b.push();
+    b.done().unwrap();
+    // Rounds 1 and 2: F1 is the change's, the agent changes code without marking it fixed. Round 3: marked fixed.
+    for n in 1..=3u64 {
+        code_review::sweep(&b.app).unwrap();
+        b.triage(id, "F1", "fix", &format!("Round {n}: the change counts one page too many")).unwrap();
+        if n == 1 {
+            b.triage(id, "F2", "dismiss", "Not worth it").unwrap();
+        }
+        code_review::sweep(&b.app).unwrap();
+        assert_eq!(b.stage(id)["state"], "fixing", "round {n}");
+        let settle = b.post(&format!("/tasks/T{id}/code-review/triage"), json!({"finding": "F1", "outcome": "dismiss", "reason": "Not a defect", "session": "s2"}));
+        assert_eq!(settle.unwrap_err().0, 409, "not done yet: no settling round {n} from outside");
+        if n == 3 {
+            b.fixed(id, "F1", "Counts from zero").unwrap();
+        }
+        b.commit("a.txt", &format!("try {n}\n"));
+        b.push();
+        assert_eq!(b.done().unwrap()["code_review"], true, "round {}", n + 1);
+    }
+    code_review::sweep(&b.app).unwrap();
+    assert_eq!(b.row(id).st("status"), "done");
+    assert_eq!(b.stage(id)["state"], Value::Null);
+
+    // A follow-up task in another terminal.
+    let other = b.post("/tasks", json!({"title": "Settle F1", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    let term = |sid: &str| json!({"id": sid, "name": sid, "agent": "claude", "cwd": b.repo.to_string_lossy(), "status": {"state": "working"}});
+    midna::sync(&b.app, &[term("s1"), term("s2")], &[]).unwrap();
+    let take = json!({"event": "tb.take", "task": format!("T{other}"), "session": "s2", "claude_session": "c-s2", "cwd": b.repo.to_string_lossy(), "git": {}});
+    reports::handle(&b.app, take, false).unwrap();
+    let settle = |f: &str, outcome: &str, note: &str, round: Option<u64>| {
+        b.post(&format!("/tasks/T{id}/code-review/triage"), json!({"finding": f, "outcome": outcome, "reason": note, "session": "s2", "round": round}))
+    };
+
+    let state = b.get(&format!("tasks/T{id}/code-review/triage"));
+    let left: Vec<(u64, String)> = state["leftover"].as_array().unwrap().iter().map(|f| (f["round"].as_u64().unwrap(), f["id"].as_str().unwrap().to_string())).collect();
+    assert_eq!(left, [(1, "F1".to_string()), (2, "F1".to_string())], "{state}");
+    assert_eq!(state["leftover"][0]["reason"], "Round 1: the change counts one page too many", "{state}");
+
+    let (code, why) = settle("F1", "fixed", "Fixed later", None).unwrap_err();
+    assert_eq!(code, 409, "{why}");
+    assert!(why.contains("rounds 1, 2") && why.contains("--round"), "{why}");
+    assert_eq!(settle("F1", "fixed", "Fixed later", Some(3)).unwrap_err().0, 404, "round 3's is already fixed");
+    assert_eq!(settle("F2", "dismiss", "Not a defect", None).unwrap_err().0, 404, "F2 was dismissed in triage");
+    assert_eq!(settle("F1", "backlog", "Later", Some(1)).unwrap_err().0, 400);
+    assert_eq!(settle("F1", "fixed", " ", Some(1)).unwrap_err().0, 400);
+    assert_eq!(settle("F1", "fixed", "a\nb", Some(1)).unwrap_err().0, 400);
+
+    let v = settle("f1", "fixed", "Counted from zero in the follow-up", Some(1)).unwrap();
+    assert_eq!((v["round"].clone(), v["outcome"].clone()), (json!(1), json!("fixed")), "{v}");
+    assert!(v["message"].as_str().unwrap().contains("Left to fix: F1 (round 2)"), "{v}");
+    // Round 1's is settled now, so a bare F1 is round 2's, the open one.
+    let v = settle("F1", "dismiss", "The reviewer misread the page count", None).unwrap();
+    assert_eq!(v["round"], 2, "{v}");
+    assert!(v["message"].as_str().unwrap().contains("No finding is left to fix"), "{v}");
+    assert_eq!(settle("F1", "fixed", "Again", Some(2)).unwrap_err().0, 409, "nothing left");
+
+    let rounds = code_review::rounds(&b.app, id).unwrap();
+    let r1 = &rounds.iter().find(|r| r["round"] == 1).unwrap()["triage"]["F1"];
+    assert_eq!((r1["outcome"].clone(), r1["fixed"].clone(), r1["settled_by"].clone()), (json!("fix"), json!("Counted from zero in the follow-up"), json!(format!("T{other}"))), "{r1}");
+    let r2 = &rounds.iter().find(|r| r["round"] == 2).unwrap()["triage"]["F1"];
+    assert_eq!(
+        (r2["outcome"].clone(), r2["reason"].clone(), r2["was_reason"].clone(), r2["fixed"].clone()),
+        (json!("dismiss"), json!("The reviewer misread the page count"), json!("Round 2: the change counts one page too many"), Value::Null),
+        "{r2}"
+    );
+    let shown = b.get(&format!("tasks/T{id}"))["code_review_rounds"].clone();
+    let open = shown.as_array().unwrap().iter().flat_map(|r| r["findings"].as_array().unwrap().clone()).filter(|f| f["outcome"] == "fix" && f["fixed"].is_null()).count();
+    assert_eq!(open, 0, "{shown}");
+    assert_eq!(b.get(&format!("tasks/T{id}/code-review/triage")), json!({"task": format!("T{id}"), "triaging": false}));
+    let log = b.app.db.q1("SELECT text FROM events WHERE task_id = ? AND kind = 'code_review_triage' ORDER BY id DESC", p![id]).unwrap().unwrap();
+    assert_eq!(log.st("text"), format!("Dismissed after the task, round 2: F1 (from T{other}): The reviewer misread the page count"));
+}
+
+#[test]
 fn a_triage_agent_that_cannot_open_lets_the_task_carry_on_and_alerts_the_owner() {
     let b = new_board(|d| Some(reviewer(d, FAIL)));
     let id = b.task();
