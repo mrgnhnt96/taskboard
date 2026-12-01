@@ -400,7 +400,7 @@ fn finish(m: &MainWindow, t: &Theme, f: &Finish, cx: &mut Context<MainWindow>) -
         Ask::Close | Ask::CloseForce => format!("Close the terminal for {}?", f.r),
     };
     // What the yes skips or changes, not the task's name again.
-    let mut does = what_it_does(f.ask).to_string();
+    let mut does = if f.ask == Ask::Done && human(&f.r) { "Marks it done, as its Done button does.".to_string() } else { what_it_does(f.ask).to_string() };
     if matches!(f.ask, Ask::Close | Ask::CloseForce) && shown.is_some_and(|t| t["failed"] == true) {
         does.push_str(" The task stays failed.");
     }
@@ -508,6 +508,11 @@ fn last_miss(t: &Theme, x: &LastMiss, cx: &mut Context<MainWindow>) -> AnyElemen
         .into_any_element()
 }
 
+/// A human task's ref (`H12`): you do it, so no agent hands it in.
+fn human(r: &str) -> bool {
+    r.len() > 1 && r.starts_with('H') && r[1..].chars().all(|c| c.is_ascii_digit())
+}
+
 /// The one line a Finish dialog says: what the yes skips or changes.
 pub fn what_it_does(ask: Ask) -> &'static str {
     match ask {
@@ -540,6 +545,8 @@ pub fn confirm_finish(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
                 }
                 let (path, body) = match ask {
                     Ask::Cancel => (format!("tasks/{task}/fail"), serde_json::json!({"reason": "Cancelled by you"})),
+                    // A human task is done on the owner's Done, not an agent's hand-in.
+                    Ask::Done if human(&task) => (format!("tasks/{task}/did"), serde_json::json!({})),
                     Ask::Done => (format!("tasks/{task}/done"), serde_json::json!({})),
                     Ask::Merge => (format!("tasks/{task}/pr/merge"), serde_json::json!({"override": true})),
                     Ask::Close | Ask::CloseForce => (format!("tasks/{task}/close-terminal"), serde_json::json!({"force": ask == Ask::CloseForce})),

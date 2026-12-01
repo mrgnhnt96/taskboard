@@ -360,6 +360,25 @@ fn closing_the_confirm_while_it_works_still_shows_the_answer(cx: &mut TestAppCon
     w.update(cx, |m, _, _| assert_eq!(m.toasts.first().map(|t| t.text.as_str()), Some("Marked T2 done"), "a toast says what happened")).unwrap();
 }
 
+#[gpui_kit::test]
+fn mark_done_on_a_human_task_presses_its_done(cx: &mut TestAppContext) {
+    use taskboardd::{api, board as b, fields, human, util::RowExt};
+    let (w, rec) = parity::window(cx);
+    let board = rec.board().app();
+    let t = api::dispatch(board, "POST", "/tasks", &Default::default(), &json!({"title": "Sign it", "detail": "1. Sign it.", "project": "webapp", "pickup": "new"})).unwrap()["id"].as_i64().unwrap();
+    b::update_task(board, t, fields!["kind" => human::KIND, "status" => "queued"]).unwrap();
+    human::ready(board, &b::get_task(board, t).unwrap()).unwrap();
+    let r = format!("H{t}");
+    w.update(cx, |m, _, cx| m.open_link(&format!("taskboard://task/{r}?do=done"), cx)).unwrap();
+    parity::settle(cx);
+    redraw(w, cx);
+    w.update(cx, |m, _, cx| confirm_finish(m, cx)).unwrap();
+    parity::settle(cx);
+    assert_eq!(rec.posts().iter().map(|(p, _)| p.clone()).collect::<Vec<_>>(), [format!("tasks/{r}/did")]);
+    w.update(cx, |m, _, _| assert_eq!(m.toasts.first().map(|t| t.text.clone()), Some(format!("Marked {r} done")))).unwrap();
+    assert_eq!(b::get_task(board, t).unwrap().s("status"), Some("done"));
+}
+
 #[test]
 fn each_confirm_says_what_it_skips() {
     assert!(super::what_it_does(Ask::Done).contains("without waiting for its agent"));
