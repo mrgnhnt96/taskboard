@@ -644,6 +644,37 @@ fn confirming_a_grant_posts_it(cx: &mut gpui_kit::TestAppContext) {
     .unwrap();
 }
 
+/// A wheel over a handoff too long for its box scrolls the box, not the panel around it too.
+#[gpui_kit::test]
+fn a_wheel_over_a_long_handoff_scrolls_only_the_handoff(cx: &mut gpui_kit::TestAppContext) {
+    let (w, _rec) = parity::window(cx);
+    open(cx, &w, "T5");
+    let long = (1..=80).map(|i| format!("Line {i} of the handoff.")).collect::<Vec<_>>().join("\n");
+    ui(|u| u.handoffs.insert("T5".into(), long));
+    press(cx, &w, "tab", Some("context"));
+    // Short enough that the panel scrolls as well.
+    cx.simulate_window_resize(w.into(), gpui_kit::size(gpui_kit::px(1200.), gpui_kit::px(600.)));
+    let _ = cx.update_window(w.into(), |_, window, cx| window.draw(cx).clear(cx));
+    let (handoff, body) = w.update(cx, |m, _, _| (m.task_panel.handoff_scroll.clone(), m.task_panel.body_scroll.clone())).unwrap();
+    assert!(handoff.max_offset().y > gpui_kit::px(0.), "the handoff overflows its box");
+    assert!(body.max_offset().y > gpui_kit::px(0.), "the panel scrolls too");
+    // Bring the box into view, as the owner would before wheeling over it.
+    let lift = (handoff.bounds().top() - body.bounds().top()).min(body.max_offset().y);
+    body.set_offset(gpui_kit::point(gpui_kit::px(0.), -lift));
+    // Partway down the box, so a wheel up could move the box and the panel both.
+    handoff.set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(-100.)));
+    let _ = cx.update_window(w.into(), |_, window, cx| window.draw(cx).clear(cx));
+    let (b, panel_before) = (handoff.bounds(), body.offset());
+    assert!(body.bounds().contains(&b.center()), "the box is in view: {b:?} in {:?}", body.bounds());
+    gpui_kit::VisualTestContext::from_window(w.into(), cx).simulate_event(gpui_kit::ScrollWheelEvent {
+        position: b.center(),
+        delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(40.))),
+        ..Default::default()
+    });
+    assert_eq!(handoff.offset().y, gpui_kit::px(-60.), "the handoff scrolled up");
+    assert_eq!(body.offset(), panel_before, "the panel stayed put");
+}
+
 #[gpui_kit::test]
 fn trail_and_back(cx: &mut gpui_kit::TestAppContext) {
     let (w, _rec) = parity::window(cx);
