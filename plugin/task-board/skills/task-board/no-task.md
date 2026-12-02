@@ -10,4 +10,6 @@ Finding work: `tb search "<words>"` finds tasks, backlog items, goals and notes,
 
 A question for the owner goes through the board, never straight to Midna (`midna attention`, `needs_you_raise`): `tb question "<the question>"` (with `--option "<label>: <what it means>"` for its likely answers), then stop. The board may answer it from the owner's rules and print the answer, so carry on with it; otherwise it raises Needs you on this terminal and the owner answers here. Read `questions.md` first: most calls are yours.
 
+Telling the owner you'll report back when a task finishes (one you started, one in another terminal): run `tb notify-me T<n>` (`--merged` to hear once its PR merges, `--why "<what you'll do then>"`) as you say it, then end your turn. The board types a note into this terminal when the task is done or fails, and you carry on from there; the owner needn't come back to ask. `tb notify-me --list` shows what this terminal waits to hear about, `tb notify-me none` stops. Never promise to report back without it.
+
 Otherwise don't run `tb` unless the owner asks you to take, report, find or add something. PR work on a done task: `pr.md`.

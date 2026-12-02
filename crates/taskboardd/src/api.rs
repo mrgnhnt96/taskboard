@@ -297,6 +297,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             Ok(v)
         }
         ("POST", ["tasks", "start"]) => start_many(app, body),
+        ("POST", ["notify-me"]) => crate::notify_me::ask(app, body),
         ("POST", ["tasks", id]) => patch_task(app, tid(id)?, body),
         ("POST", ["tasks", id, "queue"]) => patch_task(app, tid(id)?, &json!({"status": "queued"})),
         ("POST", ["tasks", id, "start"]) => start(app, tid(id)?, query, body),

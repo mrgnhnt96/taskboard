@@ -256,6 +256,19 @@ enum Cmd {
         #[command(flatten)]
         t: TaskArg,
     },
+    /// Have the board tell this terminal when a task finishes (any terminal, with a task or not); `none` stops, `--list` shows
+    NotifyMe {
+        tasks: Vec<String>,
+        /// Tell it once the task's work is merged, not just when it's done
+        #[arg(long)]
+        merged: bool,
+        /// What you'll do with the news
+        #[arg(long)]
+        why: Option<String>,
+        /// The tasks this terminal waits to hear about
+        #[arg(long)]
+        list: bool,
+    },
     /// Park this working task until a set time (6:30am, 06:30 UTC, tomorrow 9am, in 40m), or `none`. Set something to wake this conversation then
     WaitUntil {
         /// When it resumes
@@ -6790,6 +6803,22 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                     v["context"].as_str().unwrap_or("Noted.").to_string()
                 }
             })
+        }
+        Cmd::NotifyMe { tasks, merged, why, list } => {
+            if c.session.is_empty() {
+                return Err("run it from a Midna terminal: the board sends the note into the terminal that asks".into());
+            }
+            if !list && tasks.is_empty() {
+                return Err("say which task to hear about, for example: tb notify-me T14 (or none, or --list)".into());
+            }
+            let list_v = if tasks.len() == 1 && tasks[0].eq_ignore_ascii_case("none") {
+                json!("none")
+            } else {
+                json!(tasks.iter().map(|x| task_ref(x)).collect::<Result<Vec<_>, _>>()?)
+            };
+            let v = c.call("POST", "/notify-me", Some(json!({"session": c.session, "tasks": list_v, "merged": merged, "why": why, "list": list})))?;
+            out(v["text"].as_str().unwrap_or("Noted."));
+            Ok(0)
         }
         Cmd::WaitUntil { at, then, t } => {
             let at = at.join(" ");
