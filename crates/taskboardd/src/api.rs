@@ -324,6 +324,10 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["tasks", id, "detach"]) => detach(app, tid(id)?),
         ("POST", ["tasks", id, "close-terminal"]) => close_terminal(app, tid(id)?, body),
         ("POST", ["tasks", id, "focus"]) => focus_task(app, tid(id)?),
+        ("POST", ["tasks", id, "open"]) => {
+            let id = tid(id)?;
+            crate::task_open::open(app, id, || focus_task(app, id))
+        }
         ("POST", ["tasks", id, "checkpoint-request"]) => checkpoint_request(app, tid(id)?),
         ("POST", ["tasks", id, "resume"]) => resume(app, tid(id)?, body),
         ("POST", ["tasks", id, "requeue"]) => requeue(app, tid(id)?),
