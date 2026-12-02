@@ -76,6 +76,10 @@ pub struct State {
     log: RefCell<LogCache>,
     /// The Full log's list, which draws only the entries in view.
     log_list: Option<LogList>,
+    /// The handoff box in Context, kept across draws so the box knows whether it overflows.
+    handoff_scroll: ScrollHandle,
+    /// The panel's own scroll, under the pinned header.
+    body_scroll: ScrollHandle,
 }
 
 // ------------------------------------------------------------------ the Full log
@@ -930,7 +934,7 @@ impl Draw<'_> {
             let items = list(l.state.clone(), cx.processor(log_list_item)).flex_1().min_h_0();
             return panel.children(head).children(foot).child(items).into_any_element();
         }
-        let body = div().id(SharedString::from(format!("task-body-{r}"))).flex_1().min_h_0().overflow_y_scroll().child(col.pb(px(32.)));
+        let body = div().id(SharedString::from(format!("task-body-{r}"))).flex_1().min_h_0().overflow_y_scroll().track_scroll(&m.task_panel.body_scroll).child(col.pb(px(32.)));
         panel.children(head).children(foot).child(body).into_any_element()
     }
 
@@ -1003,6 +1007,7 @@ impl Draw<'_> {
     fn node(&mut self, m: &MainWindow, n: &Node, boxed: Option<BoxTone>, cx: &mut Context<MainWindow>) -> AnyElement {
         match n {
             Node::Text { s, st: St::Pre, .. } => self.leaf_pre(s, cx),
+            Node::Text { s, st: St::Handoff, .. } => self.leaf_handoff(m, s),
             Node::Text { s, st, tip } => self.leaf_text(s, *st, tip, boxed),
             Node::Pill { s, tone, tip } => self.leaf_pill(s, *tone, tip),
             Node::Btn { label, act: a, look, disabled, tip } => self.leaf_btn(label, a, *look, *disabled, tip, boxed, cx),
@@ -1164,10 +1169,7 @@ impl Draw<'_> {
             St::Empty => d.py(px(20.)).px(px(8.)).flex().justify_center().text_size(px(13.)).text_color(t.muted),
             St::Time => d.text_size(px(12.)).text_color(t.muted).whitespace_nowrap(),
             St::Kind => d.flex_none().px(px(5.)).rounded(px(4.)).bg(t.panel_2).text_size(px(11.5)).text_color(t.muted),
-            // `.handoff`: 13px pre-wrap, at most 360px tall (it scrolls past that).
-            St::Handoff => div().child(
-                div().id(self.id("handoff")).max_h(px(360.)).overflow_y_scroll().text_size(px(13.)).line_height(relative(1.5)).text_color(t.text).child(sel(t, self.id("sel"), s.to_string())),
-            ),
+            St::Handoff => div().child(self.handoff(s, None)),
             St::Code => d.px(px(5.)).py(px(1.)).rounded(px(5.)).bg(t.bg).border_1().border_color(t.border).font_family(t.mono_font.clone()).text_size(px(12.3)),
             St::Pre => d.px(px(12.)).py(px(10.)).rounded(px(8.)).bg(t.bg).border_1().border_color(t.border).font_family(t.mono_font.clone()).text_size(px(12.5)),
             St::StepName => d.text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap(),
@@ -2073,6 +2075,26 @@ impl Draw<'_> {
 
     /// A note's code block, with a button that copies it whole.
     #[inline(never)]
+    fn leaf_handoff(&self, m: &MainWindow, s: &str) -> AnyElement {
+        div().child(self.handoff(s, Some(&m.task_panel.handoff_scroll))).into_any_element()
+    }
+
+    /// `.handoff`: 13px pre-wrap, at most 360px tall (it scrolls past that). While its text
+    /// overflows, a wheel over it scrolls only the box, not the panel around it too.
+    fn handoff(&self, s: &str, scroll: Option<&ScrollHandle>) -> Stateful<Div> {
+        let t = self.t;
+        let mut d = div().id(self.id("handoff")).max_h(px(360.)).overflow_y_scroll().text_size(px(13.)).line_height(relative(1.5)).text_color(t.text);
+        if let Some(scroll) = scroll {
+            let scroll = scroll.clone();
+            d = d.track_scroll(&scroll).on_scroll_wheel(move |_, _, cx| {
+                if scroll.max_offset().y > px(0.) {
+                    cx.stop_propagation();
+                }
+            });
+        }
+        d.child(sel(t, self.id("sel"), s.to_string()))
+    }
+
     fn leaf_pre(&self, s: &str, cx: &mut Context<MainWindow>) -> AnyElement {
         let code = s.to_string();
         let copy = kit::btn_small(self.t, self.id("copy"), "Copy")
