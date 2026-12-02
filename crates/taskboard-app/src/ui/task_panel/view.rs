@@ -120,7 +120,7 @@ pub struct Act {
 /// dialog that does).
 const POSTS: &[&str] = &[
     "start", "schedule", "queue-planned", "answer", "answer-opt", "pick", "requeue", "pr-reviewed", "pr-merge-now", "detach", "close-term", "focus", "step", "did",
-    "owner-reopen", "talk", "term-focus", "resume", "write-note", "grant-confirm",
+    "owner-reopen", "talk", "term-focus", "resume", "write-note", "grant-confirm", "open-midna",
 ];
 
 impl Act {
@@ -708,7 +708,7 @@ fn close_btn(c: &Ctx) -> Node {
     c.btn("", Act::new("close-panel", "", "", ""), Look::Icon(Icon::Close), false, None)
 }
 
-/// `panelTop(t)`: back, the breadcrumb (goal › ref) and close.
+/// `panelTop(t)`: back, the breadcrumb (goal › ref), Open in Midna and close.
 fn top_row(c: &Ctx, t: Option<&Value>) -> Node {
     let mut crumb = Vec::new();
     if let Some(g) = t.and_then(|t| obj(t, "goal")).filter(|g| g.get("id").is_some_and(|x| !x.is_null()) || opt_s(g, "ref").is_some()) {
@@ -720,6 +720,11 @@ fn top_row(c: &Ctx, t: Option<&Value>) -> Node {
     let mut top = Vec::new();
     top.extend(back_btn(c));
     top.push(el(K::Crumb, crumb));
+    // Whatever state it's in: its open terminal, else a new one to look at it in.
+    if let Some(t) = t {
+        let tip = if session_live(t) { "Focus in Midna" } else { "Open in Midna" };
+        top.push(c.btn("", Act::new("open-midna", "", rf(t, "T"), format!("top:{}", rf(t, "T"))), Look::Icon(Icon::Focus), false, Some(tip)));
+    }
     top.push(close_btn(c));
     el(K::Top, top)
 }

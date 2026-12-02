@@ -611,6 +611,7 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
         // The owner's OK on a pending grant (A3): the row turns to its fired count, so no note.
         "grant-confirm" => run(m, a, format!("grants/{}/confirm", a.arg), json!({}), |_, _| String::new(), cx),
         "talk" => run(m, a, tp("/talk"), json!({}), |m, _| sent(m), cx),
+        "open-midna" => run(m, a, tp("/open"), json!({}), |m, _| sent(m), cx),
         "open-url" => open_target(&a.arg, cx),
         // Another of the task's terminals (the PR's, or one still open from before): bring it up in Midna.
         "term-focus" => run(m, a, format!("sessions/{id}/focus"), json!({}), |m, _| sent(m), cx),
@@ -1395,10 +1396,15 @@ impl Draw<'_> {
     #[inline(never)]
     fn c_top(&mut self, m: &MainWindow, n: &Node, boxed: Option<BoxTone>, cx: &mut Context<MainWindow>) -> AnyElement {
         let kids = self.kids(m, n, boxed, cx);
-        let n_kids = kids.len();
+        // The space goes after the breadcrumb: back and the crumb on the left, the buttons on the right.
+        let crumb = match n {
+            Node::El { kids, .. } => kids.iter().position(|k| matches!(k, Node::El { k: K::Crumb, .. })),
+            _ => None,
+        };
+        let split = crumb.map_or(kids.len().saturating_sub(1), |i| i + 1);
         let mut row = div().flex().flex_none().flex_wrap().items_center().gap(px(8.));
         for (i, e) in kids.into_iter().enumerate() {
-            if i + 1 == n_kids {
+            if i == split {
                 row = row.child(div().flex_1());
             }
             row = row.child(e);

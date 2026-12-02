@@ -53,11 +53,13 @@ fn tree(i: &Value) -> view::Node {
     view::panel(&c)
 }
 
-/// The panel less what left the web board on purpose: the Start at row (a start at a set time).
+/// The panel less what left the web board on purpose: the Start at row (a start at a set time), and
+/// what only the app has: the header's Open in Midna.
 fn web_parts(n: view::Node) -> view::Node {
     let start_at = |n: &view::Node| matches!(n, view::Node::El { kids, .. } if kids.iter().any(|k| matches!(k, view::Node::Field { key, .. } if key.starts_with("start_at:"))));
+    let app_only = |n: &view::Node| matches!(n, view::Node::Btn { act, .. } if act.act == "open-midna");
     match n {
-        view::Node::El { k, tip, kids } => view::Node::El { k, tip, kids: kids.into_iter().filter(|x| !start_at(x)).map(web_parts).collect() },
+        view::Node::El { k, tip, kids } => view::Node::El { k, tip, kids: kids.into_iter().filter(|x| !start_at(x) && !app_only(x)).map(web_parts).collect() },
         other => other,
     }
 }
@@ -2121,4 +2123,19 @@ fn an_idle_closed_task_says_its_terminal_is_closed_not_working() {
     // Picked up again: working as usual.
     let task = json!({"ref": "T10", "id": 10, "status": "working", "idle_closed": null, "latest": "Running tests"});
     assert_eq!(crate::ui::status::row(&task).st, crate::ui::status::St::Working);
+}
+
+/// Open in Midna sits in the header whatever state the task is in, and asks the board to open it.
+#[gpui_kit::test]
+fn open_in_midna_is_in_the_header_and_opens_the_task(cx: &mut gpui_kit::TestAppContext) {
+    for status in ["done", "queued"] {
+        let n = panel(json!({"status": status}), json!({}));
+        assert!(format!("{n:?}").contains("open-midna"), "{status}: {n:?}");
+    }
+    let (w, rec) = parity::window(cx);
+    open(cx, &w, "T1");
+    let a = control(cx, &w, "open-midna", None);
+    w.update(cx, |m, _, cx| act(m, &a, cx)).unwrap();
+    settle(cx);
+    assert!(rec.posts().iter().any(|(p, _)| p == "tasks/T1/open"), "{:?}", rec.posts());
 }

@@ -3433,6 +3433,7 @@ Source: crates/taskboardd/src/api.rs (route table, `route()`), its sub-routers (
 | POST tasks/:id/talk | Open a terminal to talk it over | task_panel.rs, home/view.rs | yes |
 | POST tasks/:id/did, owner-answer, owner-reopen, owner-wait | Human (owner to-do) tasks: mark done, answer, reopen, "waiting on someone" | home/groups.rs, task_panel.rs, goal/lists.rs | yes |
 | POST tasks/:id/focus, /detach, /close-terminal | Raise terminal; detach it; stop (force) | task_panel.rs, modals.rs, menu_bar.rs | yes |
+| POST tasks/:id/open | Open in Midna from the panel header, any state: its terminal, or a new one to look at it in | task_panel.rs | yes |
 | POST tasks/:id/done, /fail | Mark done / cancel ("Cancelled by you") | modals.rs (Finish confirm) | yes |
 | POST tasks/:id/pr/merge, /pr/rebase | Merge (with override) / rebase from the Finish modal | modals.rs | yes |
 | POST tasks/:id/pr/reviewed | Owner reviewed the PR | task_panel.rs | yes |
