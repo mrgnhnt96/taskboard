@@ -170,6 +170,7 @@ pub mod usage;
 pub mod usage_daily;
 pub mod util;
 pub mod wait_until;
+pub mod notify_me;
 pub mod waitsfor;
 pub mod waves;
 pub mod worklane;

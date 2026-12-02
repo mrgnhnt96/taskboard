@@ -82,6 +82,7 @@ mod needs_answers;
 mod needs_recheck;
 mod no_task_replies;
 mod notify_kind;
+mod notify_me;
 mod oct8;
 mod outside_work;
 mod owner_review;

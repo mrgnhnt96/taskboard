@@ -783,6 +783,7 @@ pub fn tick(app: &App) -> Result<Vec<i64>> {
     crate::task_grants::tend(app, false)?;
     crate::scheduled::tick(app)?;
     app.db.tx(|| crate::wait_until::sweep(app))?;
+    crate::notify_me::sweep(app)?;
     app.db.tx(|| crate::misses::sweep(app).map(|_| ()))?;
     app.db.tx(|| crate::needs_retry::sweep(app))?;
     let made = start_queued(app)?;
