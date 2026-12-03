@@ -318,6 +318,60 @@ fn a_tail_merge_child_does_not_hold_its_parent() {
     assert!(stack::stack_hold(&b.app, &pt).unwrap().is_none());
 }
 
+/// #1221: a parent whose four head-merge children merged into its branch and whose no-PR children
+/// finished leaves `stack` on the board's sweep. Those changes are other tasks', so no read of its own PR
+/// follows, and the stage it showed disagreed with `tb pr merge`, which found nothing holding it.
+#[test]
+fn a_stack_parent_moves_on_once_its_children_merge_and_finish() {
+    let b = new_board();
+    let parent = b.task("Add the endpoint", json!({}));
+    let stack_on = json!({"stack_on": format!("T{parent}"), "stack_merge": "head"});
+    let kids: Vec<i64> = (1..=4).map(|n| b.task(&format!("Use the endpoint {n}"), stack_on.clone())).collect();
+    let mut no_pr = stack_on.clone();
+    no_pr["ships_pr"] = json!(false);
+    let waits: Vec<i64> = ["Compare the designs", "QA the list", "QA the form"].iter().map(|t| b.task(t, no_pr.clone())).collect();
+    b.link(parent, 12, "feat/endpoint");
+    let step = |id: i64, rec: &Value| b.app.db.tx(|| prflow::step(&b.app, &b.row(id), rec)).unwrap();
+    step(parent, &jrec(&b.row(parent)));
+    assert_eq!(b.row(parent).st("pr_phase"), "stack");
+
+    for (i, k) in kids.iter().enumerate() {
+        let num = 20 + i as i64;
+        b.link(*k, num, &format!("feat/use-{i}"));
+        let mut rec = jrec(&b.row(*k));
+        rec["base"] = json!("feat/endpoint");
+        rec["state"] = json!("MERGED");
+        step(*k, &rec);
+        assert_eq!(b.row(*k).st("pr_phase"), "merged");
+    }
+    for w in &waits {
+        board::update_task(&b.app, *w, vec![("status", json!("done"))]).unwrap();
+    }
+
+    // Nothing holds it now, but no read of its own PR came to move it on.
+    let pt = b.row(parent);
+    assert!(stack::stack_hold(&b.app, &pt).unwrap().is_none());
+    assert!(taskboardd::prcmds::merge_blockers(&b.app, &pt, &jrec(&pt), false).unwrap().is_empty());
+    assert_eq!(pt.st("pr_phase"), "stack");
+
+    prflow::waits_over(&b.app).unwrap();
+    assert_eq!(b.row(parent).st("pr_phase"), "merge", "the sweep moves it on with its last record");
+}
+
+#[test]
+fn a_stack_parent_still_held_stays_on_the_sweep() {
+    let b = new_board();
+    let parent = b.task("Add the endpoint", json!({}));
+    let kid = b.task("Use the endpoint", json!({"stack_on": format!("T{parent}"), "stack_merge": "head"}));
+    b.link(parent, 12, "feat/endpoint");
+    b.app.db.tx(|| prflow::step(&b.app, &b.row(parent), &jrec(&b.row(parent)))).unwrap();
+    prflow::waits_over(&b.app).unwrap();
+    let pt = b.row(parent);
+    assert_eq!(pt.st("pr_phase"), "stack");
+    let why = stack::stack_hold(&b.app, &pt).unwrap().unwrap_or_default();
+    assert!(why.contains(&format!("T{kid} head-merges into it")), "{why}");
+}
+
 fn jrec(t: &Row) -> Value {
     taskboardd::util::jloads_obj(t.s("pr_flow")).get("rec").cloned().unwrap()
 }
