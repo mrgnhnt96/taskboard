@@ -854,6 +854,9 @@ pub fn link_menus(app: &App, tb: &str) -> Vec<Value> {
 /// Registers the board's link patterns with each Midna it meets: once per Midna run, checked every
 /// `LINKS_EVERY`. A Midna too old to know `links.patterns.register` is logged once and left be.
 fn register_links(app: &App) {
+    if app.cfg.scratch {
+        return;
+    }
     if app.shared.lock().midna_links.as_ref().is_some_and(|(at, _)| at.elapsed() < LINKS_EVERY) {
         return;
     }

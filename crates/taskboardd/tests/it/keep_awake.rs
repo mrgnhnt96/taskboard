@@ -186,3 +186,19 @@ fn a_board_without_its_runner_only_reads() {
     assert_eq!(code, 409);
     assert!(sets(dir.path()).is_empty(), "never sets Midna's keep-awake");
 }
+
+#[test]
+fn a_scratch_board_only_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = Config::for_tests(dir.path());
+    cfg.midna = fake_midna(dir.path(), &format!("echo '{STATUS}'"));
+    cfg.runner = true;
+    cfg.scratch = true;
+    let app = App::for_tests(cfg);
+    api::dispatch(&app, "POST", "/hours", &Query::new(), &json!({"on": true, "start": "08:00", "end": "17:00", "days": "mon-fri"})).unwrap();
+    keep_awake::sync(&app);
+    assert_eq!(call(&app, "GET", json!({})).unwrap()["held"], json!(true), "it still reads");
+    let (code, _) = call(&app, "POST", json!({"mode": "always"})).unwrap_err();
+    assert_eq!(code, 409);
+    assert!(sets(dir.path()).is_empty(), "never sets Midna's keep-awake, though its runner is on");
+}

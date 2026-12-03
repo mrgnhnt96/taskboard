@@ -25,6 +25,7 @@ pub struct FileConfig {
     pub claude_projects: Option<String>,
     pub statusline_dir: Option<String>,
     pub runner: Option<bool>,
+    pub scratch: Option<bool>,
     pub debug_log: Option<bool>,
     pub intervals: Intervals,
     pub work_hours: WorkHoursDefault,
@@ -871,6 +872,10 @@ pub struct Config {
     pub claude_projects: PathBuf,
     pub statusline_dir: PathBuf,
     pub runner: bool,
+    /// A throwaway board run beside the owner's (a verification run): it leaves what the owner's own
+    /// board keeps for the whole Mac alone: the default-branch sync of Midna's projects, Midna's link
+    /// patterns and menus, keep-awake, the status bar and the slots kept from Midna's cleanup.
+    pub scratch: bool,
     /// `App::debug` lines go to the log too (off: they're the routine noise).
     pub debug_log: bool,
     pub intervals: Intervals,
@@ -1018,6 +1023,10 @@ impl Config {
             Some(v) => matches!(v.as_str(), "1" | "true" | "on" | "yes"),
             None => f.runner.unwrap_or(is_default_data),
         };
+        let scratch = match env("TASKBOARD_SCRATCH") {
+            Some(v) => matches!(v.as_str(), "1" | "true" | "on" | "yes"),
+            None => f.scratch.unwrap_or(false),
+        };
         let debug_log = match env("TASKBOARD_DEBUG_LOG") {
             Some(v) => matches!(v.as_str(), "1" | "true" | "on" | "yes"),
             None => f.debug_log.unwrap_or(false),
@@ -1059,6 +1068,7 @@ impl Config {
                 &env("TASKBOARD_CLAUDE_PROJECTS").or(f.claude_projects.clone()).unwrap_or_else(|| "~/.claude/projects".into()),
             ),
             runner,
+            scratch,
             debug_log,
             intervals: f.intervals,
             work_hours: f.work_hours,

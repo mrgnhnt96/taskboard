@@ -24,6 +24,11 @@ claude_projects = "~/.claude/projects"
 # directory and off for any other (so a test board never opens terminals). env TASKBOARD_RUNNER=1|0
 # runner = true
 
+# A throwaway board run beside the real one (a verification run on its own data folder and port):
+# it skips the default-branch sync of Midna's projects, Midna's link patterns and menus, keep-awake,
+# the status bar and the slots kept from Midna's cleanup, which the real board keeps. env TASKBOARD_SCRATCH=1|0
+# scratch = false
+
 # Routine lines (a terminal gone from Midna, the Mac waking from sleep) stay out of server.log
 # unless this is on. server.log rolls over at 4 MB, keeping server.log.1 and .2. env TASKBOARD_DEBUG_LOG=1|0
 # debug_log = false
