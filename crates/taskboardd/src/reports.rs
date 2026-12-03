@@ -3403,6 +3403,16 @@ fn on_goal(r: &mut Report) -> Result<Value> {
 }
 
 fn on_new_task(r: &mut Report) -> Result<Value> {
+    // A design that skips approval (--skip-approval) takes the owner's word, checked before anything's made.
+    let goal = if body_has(&r.body, "goal") { Some(need_ref(&r.body["goal"], "goal")?) } else { None };
+    crate::design::refuse_new_skip(r.app, &r.body, &crate::design::Word::from(false, r.sid().unwrap_or("")), goal)?;
+    let out = new_task(r)?;
+    let made = out["created"].as_array().cloned().unwrap_or_default();
+    crate::design::skip_made(r.app, &r.body, &made, &r.name())?;
+    Ok(out)
+}
+
+fn new_task(r: &mut Report) -> Result<Value> {
     r.touch_session(true)?;
     let issues = named_issues(r)?;
     let issue = issues.first().cloned();
@@ -4038,6 +4048,10 @@ pub fn handle(app: &App, body: Value, spooled: bool) -> Result<Value> {
         // With a reviewer set, the submit waits in code review and the board sends it on after.
         if let Some(t) = &t {
             if let Some(held) = crate::code_review::gate(app, &r.body, t, spooled)? {
+                return Ok(held);
+            }
+            // A design waits for the owner's approval before it's done.
+            if let Some(held) = crate::design::gate(app, &r.body, t, r.sid())? {
                 return Ok(held);
             }
         }

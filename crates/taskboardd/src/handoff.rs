@@ -261,6 +261,10 @@ fn checkpoint_and_answers(app: &App, t: &Row, ctx: &Row) -> Vec<String> {
     if !ans.is_empty() {
         parts.push(format!("{} answers: {}.", capitalize_first(&app.cfg.owners()), joined(&ans, 700)));
     }
+    let notes = arr(ctx, crate::design::NOTES);
+    if !notes.is_empty() {
+        parts.push(format!("{} design notes: {}.", capitalize_first(&app.cfg.owners()), joined(&notes, 900)));
+    }
     let meta = jloads_arr(t.s("meta"));
     let pairs: Vec<String> = meta
         .iter()

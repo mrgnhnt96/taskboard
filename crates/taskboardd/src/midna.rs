@@ -1013,7 +1013,8 @@ pub fn task_tab(t: &Row) -> Option<&'static str> {
             None
         };
     }
-    if t.s("status") == Some("needs") && t.s("needs_reason") == Some("question") {
+    // A design waiting for the owner's approval waits on them as a question does.
+    if t.s("status") == Some("needs") && matches!(t.s("needs_reason"), Some("question") | Some(crate::design::REASON)) {
         return Some("question");
     }
     // waits_for outlives the wait, so only a task parked on it is waiting.

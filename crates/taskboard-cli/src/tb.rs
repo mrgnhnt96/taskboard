@@ -182,6 +182,12 @@ enum Cmd {
     /// Move the task this terminal is on to a new terminal of its own, only when the human told you to in
     /// this conversation; its checkpoints, notes and slot go with it and this terminal is left on no task
     Move { task: Option<String> },
+    /// A design task waiting for the human's approval: approve it or ask for changes, only when the human
+    /// told you to in this conversation (the board checks their prompts)
+    Design {
+        #[command(subcommand)]
+        action: DesignCmd,
+    },
     /// This terminal's line: the tasks waiting their turn here
     Line {
         #[command(subcommand)]
@@ -1596,6 +1602,10 @@ enum GoalCmd {
         /// A goal it runs after (on the owner's word): its tasks wait until that goal is finished (every task done, every PR merged or closed), then the board runs it. Repeat for more, none for none
         #[arg(long = "after", value_name = "G<n>|none")]
         after: Vec<String>,
+        /// on: its design tasks finish when they're handed in, without waiting for the human's approval (only
+        /// when the human told you to in this conversation); off: they wait for approval again
+        #[arg(long, value_parser = ["on", "off"])]
+        skip_approval: Option<String>,
     },
     #[command(about = setup_about())]
     Setup { goal: String, text: String },
@@ -1668,6 +1678,24 @@ enum UsageCmd {
     Override {
         #[arg(long)]
         off: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum DesignCmd {
+    /// Approve the design: its task finishes and the build tasks waiting on it start
+    Approve {
+        task: String,
+        /// The human's notes for the build, passed to the build tasks' handoffs
+        #[arg(long)]
+        note: Option<String>,
+    },
+    /// Send the design back to its own terminal with what to change; it revises and submits again
+    Changes {
+        task: String,
+        /// What to change
+        #[arg(long)]
+        note: String,
     },
 }
 
@@ -1798,6 +1826,10 @@ enum TaskCmd {
         /// research: its work is answering a question. It ends without a PR once its findings are attached
         #[arg(long, value_parser = ["design", "research", "none"], conflicts_with = "pr")]
         kind: Option<String>,
+        /// With --kind design: it finishes when it's handed in, without waiting for the human's approval.
+        /// Only when the human told you to in this conversation (the board checks their prompts)
+        #[arg(long)]
+        skip_approval: bool,
         /// Only when the open backlog items whose titles look like it name different work: the board refuses it otherwise and says which item to take
         #[arg(long = "not-backlog", conflicts_with = "issue")]
         not_backlog: bool,
@@ -1885,6 +1917,10 @@ enum TaskCmd {
         /// design or research (it ends with its design or findings attached, not a PR) or none
         #[arg(long, value_parser = ["design", "research", "none"])]
         kind: Option<String>,
+        /// on: its design finishes when it's handed in, without waiting for the human's approval (only when
+        /// the human told you to in this conversation); off: it waits for approval again
+        #[arg(long, value_parser = ["on", "off"])]
+        skip_approval: Option<String>,
         /// Planned (waits for its goal's run) or queued (picked up on its own); only a task in one of these two
         #[arg(long, value_parser = ["planned", "queued"])]
         status: Option<String>,
@@ -6607,7 +6643,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 match c.report_progress("tb.done", f, task.as_deref())? {
                     None => out(SAVED),
                     Some(v) if !v["task"].is_string() => out(NO_TASK),
-                    Some(v) if v["code_review"] == true => out(v["message"].as_str().unwrap_or("")),
+                    Some(v) if v["code_review"] == true || v["design_approval"] == true => out(v["message"].as_str().unwrap_or("")),
                     Some(v) => out(&format!("{} is submitted.{closes}{}", v["task"].as_str().unwrap_or(""), then_next(&v))),
                 }
                 return Ok(0);
@@ -6637,7 +6673,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 out(NO_TASK);
                 return Ok(0);
             }
-            if v["code_review"] == true {
+            if v["code_review"] == true || v["design_approval"] == true {
                 out(v["message"].as_str().unwrap_or(""));
                 return Ok(0);
             }
@@ -6671,6 +6707,26 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             };
             let v = c.ask_with("tb.move", fields)?;
             out(v["context"].as_str().unwrap_or("Moved it to a terminal of its own."));
+            Ok(0)
+        }
+        Cmd::Design { action } => {
+            let (task, act, note) = match action {
+                DesignCmd::Approve { task, note } => (task, "approve", note.unwrap_or_default()),
+                DesignCmd::Changes { task, note } => (task, "changes", note),
+            };
+            let r = task_ref(&task)?;
+            if act == "changes" && note.trim().is_empty() {
+                return Err(format!("say what to change: tb design changes {r} --note \"…\""));
+            }
+            if c.session.is_empty() {
+                return Err(format!("Only the human approves a design or asks for changes: in the app, or by telling an agent in a terminal (tb design {act} {r})."));
+            }
+            c.call("POST", &format!("/tasks/{r}/design/{act}"), Some(json!({"note": note})))?;
+            out(&match act {
+                "approve" if note.trim().is_empty() => format!("Approved {r}'s design: it's done, and the build tasks waiting on it can start."),
+                "approve" => format!("Approved {r}'s design with notes: it's done, and the notes go to the build tasks waiting on it."),
+                _ => format!("Sent {r}'s design back with the changes to make: its terminal revises it and submits again."),
+            });
             Ok(0)
         }
         Cmd::Line { action } => {
@@ -7062,7 +7118,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            GoalCmd::Set { goal, name, outcome, tldr, paused, in_order, max_terminals, epic, product, jira, worktrees, lane, base, run, deprioritize, prioritize, area, devices, after, est } => {
+            GoalCmd::Set { goal, name, outcome, tldr, paused, in_order, max_terminals, epic, product, jira, worktrees, lane, base, run, deprioritize, prioritize, area, devices, after, est, skip_approval } => {
                 let g = goal_ref(&goal)?;
                 let mut b = json!({});
                 if let Some(x) = est {
@@ -7112,6 +7168,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if !after.is_empty() {
                     b["after"] = json!(after);
+                }
+                if let Some(x) = skip_approval {
+                    b["skip_approval"] = json!(x == "on");
                 }
                 if deprioritize || prioritize {
                     b["deprioritized"] = json!(deprioritize);
@@ -7321,8 +7380,11 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Task { action } => match action {
-            TaskCmd::New { title, issue, detail, goal, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, not_backlog, est, allow } => {
+            TaskCmd::New { title, issue, detail, goal, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, not_backlog, est, allow } => {
                 allow_args(&allow)?;
+                if skip_approval && kind.as_deref() != Some("design") {
+                    return Err("--skip-approval is for a design task: add --kind design".into());
+                }
                 if human && !allow.is_empty() {
                     return Err("--allow is for a task a terminal works on; a human task has none".into());
                 }
@@ -7359,6 +7421,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(k) = kind {
                     body["kind"] = json!(k);
+                }
+                if skip_approval {
+                    body["skip_approval"] = json!(true);
                 }
                 if next || now {
                     body["line"] = json!(if next { "next" } else { "now" });
@@ -7461,7 +7526,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -7543,6 +7608,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(x) = kind {
                     b["kind"] = json!(x);
+                }
+                if let Some(x) = skip_approval {
+                    b["skip_approval"] = json!(x == "on");
                 }
                 if let Some(x) = pr {
                     b["ships_pr"] = json!(x);
