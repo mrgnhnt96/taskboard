@@ -251,7 +251,7 @@ pub fn tag_of(a: &Ask, nested: bool) -> Option<String> {
     match a.kind.as_str() {
         "Done-when missed" if nested => None,
         "Done-when missed" => Some("1 missed".into()),
-        "Gone quiet" | "Failed" | "Terminal lost" | "Couldn’t start" | "Checks failed" | "Review the PR" | "Ready to merge" | "Urgent" | "Looks finished" | "Holds a PR" => Some(a.kind.clone()),
+        "Gone quiet" | "Failed" | "Terminal lost" | "Couldn’t start" | "Checks failed" | "Review the PR" | "Ready to merge" | "Urgent" | "Looks finished" | "Holds a PR" | super::DESIGN_APPROVAL => Some(a.kind.clone()),
         _ => None,
     }
 }
@@ -399,7 +399,7 @@ pub fn more_vm(a: &Ask, jira: bool) -> Vec<Entry> {
             }
             top.push(Entry::Item("Cancel task", Do::ConfirmCancel(r)));
         }
-        if let Some(r) = r.filter(|_| matches!(a.act, Some(Act::Focus(_) | Act::AskAgain(_) | Act::OpenPr(_)))) {
+        if let Some(r) = r.filter(|_| matches!(a.act, Some(Act::Focus(_) | Act::AskAgain(_) | Act::OpenPr(_) | Act::Approve(_)))) {
             top.push(Entry::Item("Open task", Do::Act(Act::OpenTask(r))));
         }
         if a.is_alert() && !a.answer {
@@ -604,6 +604,19 @@ mod tests {
     fn agent(r: &str, goal: &str) -> Value {
         let card = json!({"ref": r, "title": "Asks", "project": "p", "status": "needs", "needs_reason": "question", "question": "Which?", "terminal_open": true});
         json!({"id": format!("task:{r}"), "task": r, "goal": goal, "goal_name": "Picto", "card": card, "text": "Which?", "at": "2026-11-05T10:00:00Z", "waiting": true, "holds": {"tasks": [], "goal": goal}})
+    }
+
+    #[test]
+    fn a_design_waiting_for_approval_is_approved_from_its_row() {
+        let card = json!({"ref": "T8", "title": "Concepts", "project": "p", "kind": "design", "status": "needs", "needs_reason": "approval",
+                          "question": "Approve the design for T8? Two concepts", "design_approval": {"state": "waiting", "round": 1}});
+        let a = ask_vm(&json!({"id": "task:T8", "task": "T8", "goal": "G1", "goal_name": "Picto", "card": card, "text": "Approve the design for T8? Two concepts",
+                               "at": "2026-12-02T10:00:00Z", "waiting": true, "holds": {"tasks": [], "goal": "G1"}}));
+        assert_eq!(a.kind, super::super::DESIGN_APPROVAL);
+        assert_eq!(a.act, Some(Act::Approve("T8".into())));
+        assert_eq!(a.text, "Approve the design for T8? Two concepts");
+        assert!(!a.answer, "no answer box: the note box under it sends");
+        assert_eq!(labels(&more_vm(&a, false))[0], "Open task");
     }
 
     fn labels(v: &[Entry]) -> Vec<&'static str> {

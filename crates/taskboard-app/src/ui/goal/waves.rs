@@ -352,6 +352,26 @@ pub fn wrow(t: &Value) -> WRow {
     }
 }
 
+/// The line of a build task held by a design that waits for your approval.
+pub const WAITS_APPROVAL: &str = "Waits for your design approval";
+
+/// The goal's design tasks waiting for your approval, by ref.
+fn approvals(tasks: &[Value]) -> Vec<String> {
+    tasks.iter().filter(|t| crate::ui::task_panel::awaits_approval(t).is_some()).map(|t| fmt::ref_of(t, "T")).collect()
+}
+
+/// `wrow`, saying "Waits for your design approval" on a queued task held by one of `designs`
+/// (the goal's designs waiting for your approval).
+pub fn wrow_in(t: &Value, designs: &[String]) -> WRow {
+    let mut w = wrow(t);
+    let held = s(t, "status") == "queued" && arr(t, "waits_for_state").iter().any(|x| !b(x, "done") && designs.iter().any(|d| d == s(x, "ref")));
+    if held {
+        w.row.line = WAITS_APPROVAL.to_string();
+        w.row.lead = 0;
+    }
+    w
+}
+
 /// A task whose start gave up, or one queued to try its start again later.
 fn start_failed(t: &Value) -> bool {
     (s(t, "status") == "needs" && s(t, "needs_reason") == "start_failed") || crate::ui::task_panel::start_retry_at(t).is_some()
@@ -366,6 +386,8 @@ pub fn try_again(m: &mut MainWindow, r: &str, cx: &mut Context<MainWindow>) {
 pub fn cards(g: &Value) -> Vec<Card> {
     let tasks = arr(g, "tasks");
     let ws = arr(g, "waves");
+    let designs = approvals(tasks);
+    let wrow = |t: &Value| wrow_in(t, &designs);
     let mut out = vec![];
     for (k, w) in ws.iter().enumerate() {
         let mine: Vec<&Value> = tasks.iter().filter(|t| t["wave"] == w["wave"]).collect();
@@ -373,12 +395,12 @@ pub fn cards(g: &Value) -> Vec<Card> {
             key: format!("w{}", i(w, "wave")),
             head: Some(head(w, k.checked_sub(1).map(|p| &ws[p]), &mine)),
             gate: gate(w, ws.get(k + 1)),
-            rows: mine.into_iter().map(wrow).collect(),
+            rows: mine.into_iter().map(|t| wrow(t)).collect(),
             wave: Some((i(w, "wave"), s(w, "state") == "done")),
             fold: None,
         });
     }
-    let loose: Vec<WRow> = tasks.iter().filter(|t| ws.is_empty() || t["wave"].is_null()).map(wrow).collect();
+    let loose: Vec<WRow> = tasks.iter().filter(|t| ws.is_empty() || t["wave"].is_null()).map(|t| wrow(t)).collect();
     if !loose.is_empty() {
         let head = (!ws.is_empty()).then(|| Head { title: "No wave".into(), meta: String::new(), dot: St::Queued, stop: false });
         out.push(Card { key: "loose".into(), head, gate: None, rows: loose, wave: None, fold: None });
@@ -390,7 +412,7 @@ pub fn cards(g: &Value) -> Vec<Card> {
             key: format!("shared:{}", fmt::ref_of(from, "G")),
             head: Some(Head { title, meta: String::new(), dot: St::Queued, stop: false }),
             gate: None,
-            rows: rows.into_iter().map(wrow).collect(),
+            rows: rows.into_iter().map(|t| wrow(t)).collect(),
             wave: None,
             fold: None,
         });
@@ -687,6 +709,20 @@ mod tests {
         assert!(!wrow(&json!({"ref": "T2", "title": "Build it", "kind": "agent"})).design);
         assert!(kit::is_design(&json!({"kind": "design"})) && !kit::is_design(&json!({"kind": "human"})));
         assert!(wrow(&json!({"ref": "T3", "title": "Compare queues", "kind": "research"})).research);
+    }
+
+    #[test]
+    fn a_build_task_held_by_a_design_awaiting_approval_says_so() {
+        let design = json!({"ref": "T1", "id": 1, "kind": "design", "status": "needs", "needs_reason": "approval", "wave": 1, "design_approval": {"state": "waiting", "round": 1}});
+        let build = json!({"ref": "T2", "id": 2, "status": "queued", "wave": 2, "waiting": "Waits for T1", "waits_for_state": [{"ref": "T1", "done": false}]});
+        let free = json!({"ref": "T3", "id": 3, "status": "queued", "wave": 2, "waiting": "Waits for T9", "waits_for_state": [{"ref": "T9", "done": false}]});
+        let g = json!({"tasks": [design, build, free], "waves": [{"wave": 1, "state": "running"}, {"wave": 2, "state": "waiting"}]});
+        let lines: Vec<(String, String)> = cards(&g).iter().flat_map(|c| c.rows.iter().map(|w| (w.r.clone(), w.row.line.clone()))).collect();
+        assert!(lines.contains(&("T2".into(), WAITS_APPROVAL.into())), "{lines:?}");
+        assert!(!lines.iter().any(|(r, l)| r == "T3" && l == WAITS_APPROVAL), "{lines:?}");
+        // Approved: the build task's line is its own again.
+        let approved = json!({"ref": "T1", "kind": "design", "status": "working", "design_approval": {"state": "approved"}});
+        assert_ne!(wrow_in(&build, &approvals(&[approved])).row.line, WAITS_APPROVAL);
     }
 
     #[test]

@@ -134,7 +134,7 @@ pub struct State {
 }
 
 fn has_body(a: &Ask) -> bool {
-    a.human || a.answer || !a.help.is_empty() || !a.actions.is_empty() || !a.line.is_empty() || (!a.text.is_empty() && a.text != a.title)
+    a.human || approves(a) || a.answer || !a.help.is_empty() || !a.actions.is_empty() || !a.line.is_empty() || (!a.text.is_empty() && a.text != a.title)
 }
 
 fn goal_open(g: &GoalRow) -> bool {
@@ -491,7 +491,7 @@ fn ask_head(t: &Theme, a: &Ask, kind: Kind, nested: bool) -> Head {
         time: if quiet { String::new() } else { a.time.clone() },
         chevron: has_body(a).then(|| is_open(a)),
         opens: has_body(a),
-        note: a.human,
+        note: a.human || approves(a),
         paused: false,
         form_open: false,
         marked: false,
@@ -691,6 +691,9 @@ fn body(m: &mut MainWindow, t: &Theme, a: &Ask, left: f32, window: &mut Window, 
     if a.human {
         return todo_body(m, t, a, frame, window, cx);
     }
+    if approves(a) {
+        return approval_body(m, t, a, frame, window, cx);
+    }
     if a.answer {
         return question_body(t, a, frame, paused(m), cx);
     }
@@ -857,6 +860,65 @@ fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Win
         out = out.child(div().flex().items_center().gap(px(6.)).child(send).child(cancel));
     }
     out
+}
+
+/// A design waiting for your approval: Approve sits on the row; opened, the note box under its
+/// question sends Approve with notes (for its build tasks) or Request changes (back to its terminal).
+fn approves(a: &Ask) -> bool {
+    a.kind == DESIGN_APPROVAL && a.task.is_some()
+}
+
+fn approval_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
+    let key = a.key();
+    let r = a.task.as_ref().map(|(r, _)| r.clone()).unwrap_or_default();
+    let c = m.home.notes.entry(key.clone()).or_insert_with(|| Composer::new(cx));
+    let k = key.clone();
+    let field = c.input.render(t, ask_id(a, "note"), window).on_key_down(cx.listener(move |m, ev: &KeyDownEvent, _, cx| {
+        let Some(c) = m.home.notes.get(&k) else { return };
+        if let kit::KeyOutcome::Cancel = c.input.on_key(ev, cx) {
+            close_note(m, &k, cx);
+        }
+    }));
+    let off = paused(m);
+    let btn = |part: &str, label: &str, changes: bool, cx: &mut Context<MainWindow>| {
+        let b = kit::btn_small(t, ask_id(a, part), label.to_string());
+        if off {
+            return kit::disabled(b);
+        }
+        let (k, r) = (key.clone(), r.clone());
+        b.on_click(cx.listener(move |m, _, _, cx| send_design(m, &k, &r, changes, cx)))
+    };
+    let notes = btn("approve-notes", "Approve with notes", false, cx);
+    let changes = btn("changes", "Request changes", true, cx);
+    body.when(!a.text.is_empty() && a.text != a.title, |d| d.child(div().text_size(px(14.)).text_color(t.warn_text).child(a.text.clone())))
+        .child(field)
+        .child(div().flex().items_center().gap(px(6.)).child(notes).child(changes))
+}
+
+/// Approve with notes, or Request changes, with what's typed on `key`'s row; it stays until the
+/// board has it, so a refusal loses nothing.
+fn send_design(m: &mut MainWindow, key: &str, r: &str, changes: bool, cx: &mut Context<MainWindow>) {
+    let Some(c) = m.home.notes.get(key) else { return };
+    if paused(m) {
+        return;
+    }
+    let note = c.input.text(cx).trim().to_string();
+    if note.is_empty() {
+        let ask = if changes { "Write what to change first" } else { "Write your notes for the build first" };
+        return m.toast(ask.to_string(), true, cx);
+    }
+    let (path, said) = if changes {
+        (format!("tasks/{r}/design/changes"), format!("Sent {r}’s design back with your changes"))
+    } else {
+        (format!("tasks/{r}/design/approve"), format!("Approved {r}’s design with your notes"))
+    };
+    let key = key.to_string();
+    m.post(path, json!({"note": note}), cx, move |m, _, cx| {
+        m.home.notes.remove(&key);
+        FLIPPED.with(|f| f.borrow_mut().remove(&key));
+        take_off(m, std::slice::from_ref(&key));
+        sent(m, said, cx);
+    });
 }
 
 /// A body's text with its refs as links that open them.

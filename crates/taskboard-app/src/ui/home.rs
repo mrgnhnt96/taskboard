@@ -115,6 +115,8 @@ pub enum Act {
     OpenReview(i64),
     /// A weekly review opened with fixes still to deal with: the Backlog, where they're planned or dropped.
     OpenBacklog,
+    /// A design waiting for your approval: `POST /tasks/:id/design/approve`, which lets its build tasks start.
+    Approve(String),
 }
 
 impl Act {
@@ -135,6 +137,7 @@ impl Act {
             Act::OpenIdea(_) => "Open idea",
             Act::OpenReview(_) => "Open review",
             Act::OpenBacklog => "Open Backlog",
+            Act::Approve(_) => "Approve",
         }
     }
 
@@ -278,6 +281,17 @@ pub fn looks_finished(card: &Value) -> Option<String> {
     found.last().map(|f| format!("{} · {}", s(f, "what"), fmt::hhmm(s(f, "at"))))
 }
 
+/// `needs_reason` of a design task waiting for your approval.
+pub const APPROVAL: &str = "approval";
+/// The kind of a Needs you item for a design waiting for your approval.
+pub const DESIGN_APPROVAL: &str = "Design approval";
+
+/// Approve design task `r`, with your notes for its build tasks (empty for none).
+pub fn approve_design(m: &mut MainWindow, r: &str, note: &str, cx: &mut Context<MainWindow>) {
+    let said = if note.trim().is_empty() { format!("Approved {r}’s design") } else { format!("Approved {r}’s design with your notes") };
+    m.post(format!("tasks/{r}/design/approve"), json!({"note": note.trim()}), cx, move |m, _, cx| sent(m, said, cx));
+}
+
 pub fn ask_vm(a: &Value) -> Ask {
     if a["stopped"].is_object() {
         return stopped_vm(a);
@@ -325,6 +339,8 @@ pub fn ask_vm(a: &Value) -> Ask {
     } else if human {
         // A human task has no terminal: you do it and press Done on its page.
         (Sev::Warn, "Needs you", r.clone().map(Act::OpenTask))
+    } else if has_card && s(card, "status") == "needs" && reason == APPROVAL {
+        (Sev::Warn, DESIGN_APPROVAL, r.clone().map(Act::Approve))
     } else if has_card && s(card, "status") == "needs" && reason == "question" {
         (Sev::Warn, "Question", r.clone().map(focus))
     } else if has_card && s(card, "status") == "needs" {
@@ -345,6 +361,8 @@ pub fn ask_vm(a: &Value) -> Ask {
     let detail = opt_s(a, "detail").filter(|d| !d.is_empty() && own_title.is_some());
     let text = match own_title {
         _ if kind == "Looks finished" => looks_finished(card).unwrap_or_default(),
+        // The design's question ("Approve the design for T8? …"), answered on the row.
+        _ if kind == DESIGN_APPROVAL => ask_text(a, card),
         Some(_) if !answer => detail.unwrap_or(s(a, "text")).to_string(),
         _ => ask_text(a, card),
     };
@@ -698,6 +716,7 @@ pub fn run_act(m: &mut MainWindow, act: &Act, cx: &mut Context<MainWindow>) {
         Act::OpenIdea(r) => crate::ui::idea::open(m, &r, cx),
         Act::OpenReview(id) => crate::ui::review::open(m, Some(id), cx),
         Act::OpenBacklog => m.go(Page::Backlog, cx),
+        Act::Approve(r) => approve_design(m, &r, "", cx),
     }
 }
 
