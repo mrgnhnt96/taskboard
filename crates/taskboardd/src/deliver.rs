@@ -31,6 +31,8 @@ fn what(purpose: &str) -> &'static str {
         crate::design_comments::RELAY => "the owner's comment on the design",
         "code_review_fix" => "the code review's fix list",
         "checkin" => "the check-in on its slow turn",
+        crate::stall::SUBMIT => "the nudge to hand in its finished work",
+        crate::stall::CARRY_ON => "the nudge to carry on after it stopped short",
         "slot_free" => "the worktree slot that freed",
         _ => "the board's message",
     }
@@ -52,6 +54,8 @@ fn done_text(purpose: &str, to: &str) -> String {
         crate::design_comments::RELAY => format!("Sent {to} the owner's comment on the design it follows"),
         "code_review_fix" => format!("Sent {to} its code review's findings to fix"),
         "checkin" => format!("Told {to} its turn looked slow or stuck"),
+        crate::stall::SUBMIT => format!("{to} sat idle with its work finished but not handed in, so the board told it to submit"),
+        crate::stall::CARRY_ON => format!("{to} sat idle after stopping short, so the board told it to carry on"),
         "slot_free" => format!("Told {to} a worktree slot freed for its PR work"),
         _ => format!("Delivered a message to {to}"),
     }

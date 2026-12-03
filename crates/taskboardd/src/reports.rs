@@ -875,18 +875,20 @@ pub(crate) fn asks_owner(text: &str) -> bool {
 
 /// Screens the question a turn's reply ended on, off the hook's clock: when the owner's rules answer
 /// it, the answer goes to the agent; otherwise the task waits on the owner, who is alerted. It does
-/// nothing when the terminal moved on meanwhile (another prompt, another task).
-fn screen_reply(app: &App, tid: i64, sid: &str, name: &str, asked: &str) -> Result<()> {
+/// nothing when the terminal moved on meanwhile (another prompt, another task). What came of it:
+/// `answered`, `ask` (the owner's now), `none` (the screener says it asks nothing), or None when the
+/// terminal moved on.
+pub(crate) fn screen_reply(app: &App, tid: i64, sid: &str, name: &str, asked: &str) -> Result<Option<&'static str>> {
     let t = board::get_task(app, tid)?;
     let screened = screen::reply_question(app, Some(&t), asked).unwrap_or(json!({}));
     if screened["verdict"] == "none" {
-        return Ok(());
+        return Ok(Some("none"));
     }
     app.db.tx(|| {
         let t = board::get_task(app, tid)?;
         let idle = board::get_session(app, Some(sid))?.map(|s| s.s("status") == Some("idle")).unwrap_or(false);
         if t.s("status") != Some("working") || !idle || board::task_for_session(app, Some(sid))?.map(|s| s.id()) != Some(tid) {
-            return Ok(());
+            return Ok(None);
         }
         if screened["verdict"] == "answered" {
             let src = screened["source"].as_str().unwrap_or("the rules");
@@ -900,13 +902,14 @@ fn screen_reply(app: &App, tid: i64, sid: &str, name: &str, asked: &str) -> Resu
                 board::tb_cmd(app)
             );
             deliver::add(app, "answer", &text, tid, Some(sid), None)?;
-            return Ok(());
+            return Ok(Some("answered"));
         }
         let question = screened["question"].as_str().filter(|q| !q.trim().is_empty()).unwrap_or(asked);
         board::update_task(app, tid, fields!["status" => "needs", "needs_reason" => "question", "question" => question, "answered_at" => null, "lost" => 0])?;
         board::log_event(app, tid, name, "question", &format!("Asked in its reply: {question}"))?;
         app.db.x("UPDATE sessions SET status = 'needs' WHERE id = ? AND status != 'gone'", p![sid])?;
-        crate::dispatch::add_free_alert(app, &format!("{}: {question}", rf("task", tid)), Some(tid), t.i("goal_id"))
+        crate::dispatch::add_free_alert(app, &format!("{}: {question}", rf("task", tid)), Some(tid), t.i("goal_id"))?;
+        Ok(Some("ask"))
     })
 }
 
