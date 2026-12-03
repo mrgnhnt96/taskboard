@@ -539,3 +539,21 @@ fn the_owners_word_moves_this_terminals_task_to_a_terminal_of_its_own() {
     let held = b.app.db.count("SELECT COUNT(*) FROM worktree_slots WHERE task_id = ?", p![id(&t1)]).unwrap();
     assert_eq!(held, 1, "the slot stays the task's");
 }
+
+#[test]
+fn the_owners_bare_move_word_moves_the_task_after_a_restart() {
+    // GitHub #1248: the owner typed exactly "move T<n>" after the app restarted, and tb move refused.
+    let b = new_board();
+    let t1 = b.on_task("s1", "Fix the header");
+    b.report("hook.session_start", "s1", json!({"source": "resume"}));
+    b.report("hook.prompt", "s1", json!({"prompt": format!("move {t1}")}));
+    let out = b.report("tb.move", "s1", json!({"task": t1}));
+    assert!(out["context"].as_str().unwrap().contains("This terminal is on no task now"), "{out}");
+    assert!(board::task_for_session(&b.app, Some("s1")).unwrap().is_none());
+    assert!(runner::starting(&b.app, id(&t1)).unwrap(), "it starts in a new terminal");
+
+    let t2 = b.on_task("s2", "Tidy the nav");
+    b.report("hook.prompt", "s2", json!({"prompt": format!("move {t2}")}));
+    b.report("tb.move", "s2", json!({}));
+    assert!(runner::starting(&b.app, id(&t2)).unwrap(), "tb move without the id takes the same word");
+}
