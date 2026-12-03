@@ -1,0 +1,64 @@
+{
+  "title": "Today widgets · A",
+  "screens": [
+    {
+      "id": "today",
+      "title": "Today · widgets end the right rail",
+      "sections": [
+        { "name": "Header", "job": "Which day, and step to another", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "title", "text": "Today" },
+            { "kind": "nav", "items": [ { "text": "Day", "nav": "today" }, { "text": "Week", "nav": "today" } ] },
+            { "kind": "button", "text": "‹  ›  Today" }
+          ] },
+        { "name": "Key numbers", "job": "The day in five numbers", "role": "content",
+          "members": [
+            { "kind": "stat", "text": "6 h 40 m", "label": "Agent time" },
+            { "kind": "stat", "text": "14", "label": "Tasks done" },
+            { "kind": "stat", "text": "52 m", "label": "Waiting on you" }
+          ] },
+        { "name": "Day", "job": "What the agents did, hour by hour", "role": "content",
+          "members": [
+            { "kind": "image", "text": "This week · agent hours per day", "ratio": "6:1" },
+            { "kind": "image", "text": "Timeline · 9 AM to 7 PM", "ratio": "3:1" },
+            { "kind": "list", "items": [ { "text": "T3651 Release lines in the app", "meta": "2 h 10 m · done" }, { "text": "T3660 Build pages", "meta": "1 h 35 m · done" } ] }
+          ] },
+        { "name": "Day details", "job": "Built-in cards first, your widgets under them", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "text", "text": "Notable · Waiting on you · Hours saved · Tasks done this week (built-in cards, unchanged)" },
+            { "kind": "stat", "text": "7", "label": "PRs I'm reviewing · over your goal of under 5", "emphasis": true },
+            { "kind": "image", "text": "30-day line, dashed goal line at 5, today's point marked", "ratio": "3:1" },
+            { "kind": "list", "items": [
+              { "text": "#1258 Look up builds by task", "meta": "mrgnhnt96/taskboard · 2 h" },
+              { "text": "#412 Offline banner", "meta": "acme/mobile · yesterday" },
+              { "text": "#409 Retry failed uploads", "meta": "acme/mobile · 3 days" },
+              { "text": "Show all 7" }
+            ] },
+            { "kind": "stat", "text": "11", "label": "Open PRs by repo" },
+            { "kind": "image", "text": "Bars: taskboard 5 · midna 4 · gpui-kit 2", "ratio": "3:1" },
+            { "kind": "button", "text": "⋯  Move up · Move down · Move to top · Move to main column", "nav": "move" }
+          ] }
+      ]
+    },
+    {
+      "id": "move",
+      "title": "Moving a widget · drag its title or use its menu",
+      "sections": [
+        { "name": "Header", "job": "Which day, and step to another", "role": "chrome", "place": "top",
+          "members": [ { "kind": "title", "text": "Today" }, { "kind": "button", "text": "‹  ›  Today" } ] },
+        { "name": "Day", "job": "A drop line shows where the widget lands", "role": "content",
+          "members": [
+            { "kind": "image", "text": "This week · agent hours per day", "ratio": "6:1" },
+            { "kind": "text", "text": "── drop here: above Timeline ──" },
+            { "kind": "image", "text": "Timeline · 9 AM to 7 PM", "ratio": "3:1" }
+          ] },
+        { "name": "Day details", "job": "Pick where the widget goes", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "text", "text": "PRs I'm reviewing (lifted, following the pointer)" },
+            { "kind": "list", "items": [ { "text": "Move up", "meta": "⌥⌘↑" }, { "text": "Move down", "meta": "⌥⌘↓" }, { "text": "Move to top of rail" }, { "text": "Move to main column" }, { "text": "Put back at bottom right" } ] },
+            { "kind": "button", "text": "Done", "back": true }
+          ] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "title": "Today widgets · B",
+  "screens": [
+    {
+      "id": "today",
+      "title": "Today · a widget band under the day, filling from the right",
+      "sections": [
+        { "name": "Header", "job": "Which day, and step to another", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "title", "text": "Today" },
+            { "kind": "nav", "items": [ { "text": "Day", "nav": "today" }, { "text": "Week", "nav": "today" } ] },
+            { "kind": "button", "text": "‹  ›  Today" }
+          ] },
+        { "name": "Key numbers", "job": "The day in five numbers", "role": "content",
+          "members": [
+            { "kind": "stat", "text": "6 h 40 m", "label": "Agent time" },
+            { "kind": "stat", "text": "14", "label": "Tasks done" },
+            { "kind": "stat", "text": "52 m", "label": "Waiting on you" }
+          ] },
+        { "name": "Day", "job": "What the agents did, hour by hour", "role": "content",
+          "members": [
+            { "kind": "image", "text": "This week · Timeline · Tasks · Done today (unchanged)", "ratio": "3:1" }
+          ] },
+        { "name": "Day details", "job": "Built-in cards, unchanged", "role": "content", "pane": "secondary",
+          "members": [ { "kind": "text", "text": "Notable · Waiting on you · Hours saved · Tasks done this week" } ] },
+        { "name": "Widgets", "job": "Your widgets as compact tiles, right-aligned in a grid", "role": "content",
+          "members": [
+            { "kind": "stat", "text": "11 · bars taskboard 5, midna 4, gpui-kit 2", "label": "Open PRs by repo", "nav": "open" },
+            { "kind": "stat", "text": "7 · 30-day sparkline over goal line 5", "label": "PRs I'm reviewing · over goal", "emphasis": true, "nav": "open" }
+          ] }
+      ]
+    },
+    {
+      "id": "open",
+      "title": "A tile opened in place · list and full chart",
+      "sections": [
+        { "name": "Header", "job": "Which day, and step to another", "role": "chrome", "place": "top",
+          "members": [ { "kind": "title", "text": "Today" }, { "kind": "button", "text": "‹  ›  Today" } ] },
+        { "name": "Widgets", "job": "Read one widget in full", "role": "content",
+          "members": [
+            { "kind": "stat", "text": "7", "label": "PRs I'm reviewing · over your goal of under 5", "emphasis": true },
+            { "kind": "image", "text": "30-day line with dashed goal line at 5; hover a day for its value", "ratio": "4:1" },
+            { "kind": "list", "items": [
+              { "text": "#1258 Look up builds by task", "meta": "mrgnhnt96/taskboard · 2 h" },
+              { "text": "#412 Offline banner", "meta": "acme/mobile · yesterday" },
+              { "text": "#409 Retry failed uploads", "meta": "acme/mobile · 3 days" }
+            ] },
+            { "kind": "button", "text": "Close", "back": true },
+            { "kind": "button", "text": "Move left · Move right · Move to start · Move to end (drag a tile, or ⌥⌘← ⌥⌘→)", "rare": true }
+          ] }
+      ]
+    }
+  ]
+}

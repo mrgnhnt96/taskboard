@@ -1,0 +1,7 @@
+{
+  "concepts": [
+    { "id": "a", "label": "Full cards at the end of the rail", "position": "Each widget is a full card (number, 30-day line, list) stacked under the right rail's built-in cards; it moves by dragging its title or by its ⋯ menu (up, down, top, main column)", "blueprint": "a/blueprint.json" },
+    { "id": "b", "label": "A widget band, filling from the right", "position": "Widgets are compact tiles (number and sparkline) in a band under the whole day, right-aligned; a tile opens in place to its chart and list; tiles reorder left and right by drag or ⌥⌘← →", "blueprint": "b/blueprint.json" },
+    { "id": "c", "label": "Widgets are cards like any other, arranged in a mode", "position": "Widgets look and sit like the built-in cards (new ones at the bottom of the rail); an Arrange mode collapses every card, built-in or widget, to a handle so any of them can move between columns", "blueprint": "c/blueprint.json" }
+  ]
+}

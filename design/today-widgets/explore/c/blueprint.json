@@ -1,0 +1,64 @@
+{
+  "title": "Today widgets · C",
+  "screens": [
+    {
+      "id": "today",
+      "title": "Today · widgets are cards like the built-in ones",
+      "sections": [
+        { "name": "Header", "job": "Which day, and step to another", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "title", "text": "Today" },
+            { "kind": "nav", "items": [ { "text": "Day", "nav": "today" }, { "text": "Week", "nav": "today" } ] },
+            { "kind": "button", "text": "‹  ›  Today" },
+            { "kind": "button", "text": "Arrange", "nav": "arrange", "rare": true }
+          ] },
+        { "name": "Key numbers", "job": "The day in five numbers", "role": "content",
+          "members": [
+            { "kind": "stat", "text": "6 h 40 m", "label": "Agent time" },
+            { "kind": "stat", "text": "14", "label": "Tasks done" },
+            { "kind": "stat", "text": "52 m", "label": "Waiting on you" }
+          ] },
+        { "name": "Day", "job": "Built-in cards and any widgets moved here", "role": "content",
+          "members": [
+            { "kind": "image", "text": "This week · agent hours per day", "ratio": "6:1" },
+            { "kind": "image", "text": "Timeline · 9 AM to 7 PM", "ratio": "3:1" },
+            { "kind": "text", "text": "Tasks · Done today" }
+          ] },
+        { "name": "Day details", "job": "Built-in cards, then your widgets", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "text", "text": "Notable · Waiting on you · Hours saved" },
+            { "kind": "stat", "text": "7", "label": "PRs I'm reviewing · over your goal of under 5", "emphasis": true },
+            { "kind": "image", "text": "30-day line, dashed goal line at 5", "ratio": "3:1" },
+            { "kind": "list", "items": [
+              { "text": "#1258 Look up builds by task", "meta": "mrgnhnt96/taskboard · 2 h" },
+              { "text": "#412 Offline banner", "meta": "acme/mobile · yesterday" },
+              { "text": "Show all 7" }
+            ] },
+            { "kind": "stat", "text": "11", "label": "Open PRs by repo" },
+            { "kind": "image", "text": "Bars: taskboard 5 · midna 4 · gpui-kit 2", "ratio": "3:1" }
+          ] }
+      ]
+    },
+    {
+      "id": "arrange",
+      "title": "Arrange mode · every card (built-in and widget) can move",
+      "sections": [
+        { "name": "Arrange bar", "job": "Say the page is being arranged and end it", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "title", "text": "Arranging Today" },
+            { "kind": "button", "text": "Done", "back": true, "emphasis": true },
+            { "kind": "button", "text": "Reset layout", "rare": true }
+          ] },
+        { "name": "Day", "job": "Reorder the main column's cards", "role": "content",
+          "members": [
+            { "kind": "list", "items": [ { "text": "⠿ This week" }, { "text": "⠿ Timeline" }, { "text": "⠿ PRs I'm reviewing (moved here)" }, { "text": "⠿ Tasks" }, { "text": "⠿ Done today" } ] }
+          ] },
+        { "name": "Day details", "job": "Reorder the rail's cards", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "list", "items": [ { "text": "⠿ Notable" }, { "text": "⠿ Waiting on you" }, { "text": "⠿ Hours saved" }, { "text": "⠿ Open PRs by repo" } ] },
+            { "kind": "text", "text": "↑ ↓ move within a column · ← → move across · Esc cancels the move" }
+          ] }
+      ]
+    }
+  ]
+}
