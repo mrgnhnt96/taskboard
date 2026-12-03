@@ -1,0 +1,175 @@
+{
+  "brief": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/1/brief-1.md",
+  "model": "opus",
+  "effort": null,
+  "ok": true,
+  "error": null,
+  "turns": 43,
+  "seconds": 261,
+  "costUsd": 1.5065909999999998,
+  "tokens": {
+    "input": 64,
+    "output": 24817,
+    "cacheWrite": 101319,
+    "cacheRead": 2517000
+  },
+  "firstTurn": {
+    "cacheWrite": 2381,
+    "cacheRead": 29747
+  },
+  "systemPrompt": "ultrahand-review-45625bd4fef4.md",
+  "compactions": 0,
+  "peakContext": 131068,
+  "report": {
+    "verdict": "macOS desktop app, reviewed on the local ultrahand canvas build with real mouse and keyboard input (drive.mjs). I checked MacBook 1440×900 (large), 2560×1440 (desktop-qhd, extra-large) and the 720×480 minimum window (medium), in light and dark mode and at 200% text, across all 8 screens and the loading, empty and down states. Evidence is Confirmed throughout: I read the markup and source (src/8-widgets.js) and measured with `inspect`. Blurred, the Days page reads as organised. The built-in Day column dominates on the left. Widget cards sit quietly in the right column like the built-in cards, and the over-goal PR card's orange outline is the only bright spot, which suits a warning. Arrange mode is clean: two labelled lists of handles, one primary button. Counts: 0 Catastrophe, 2 Major, 8 Minor, 3 Cosmetic. The top problem is the failed-run state. The blurred, aria-hidden copy of the old card still holds five keyboard focus stops (the chart, three PR links and 'Show all 7'), and they come before 'Show output'. So a keyboard user's focus lands on content they can't read. Close behind: after Approve, focus drops to the page body.",
+    "findings": [
+      {
+        "id": "R1",
+        "severity": 3,
+        "title": "Blurred last value behind an error still takes keyboard focus",
+        "element": "Widget states › Failed run › PRs I'm reviewing card › blurred last value (.w-stale) — all sizes, light and dark",
+        "evidence": "Confirmed",
+        "problem": "The blurred copy of the card is aria-hidden but not inert. Tab visits the 30-day chart, three PR links and 'Show all 7' inside it (stops 40–44 in inspect's focusOrder) before reaching 'Show output' (stop 45, flagged focus-up). Keyboard users land on blurred controls they can't read, and screen-reader users land on controls with no name, because the region is hidden.",
+        "principle": "Focus order and focus visible; name, role, value for focusable content inside aria-hidden [WCAG-2.4.3] [WCAG-2.4.7] [WCAG-4.1.2]",
+        "fix": "Add the `inert` attribute to `.w-stale` (it removes focus and hides from AT in one go) and keep aria-hidden. Then the card's Tab order is: More (⋯) → Show output."
+      },
+      {
+        "id": "R2",
+        "severity": 3,
+        "title": "Approve drops keyboard focus to the page body",
+        "element": "Widget states › New widget from tb › Flaky tests on main › Approve (1440×900, default state)",
+        "evidence": "Confirmed",
+        "problem": "Clicking Approve replaces the card with 'Running…' and removes the button. The driver reports focus on body afterwards. A keyboard user loses their place in a long page and has to Tab from the top. The 'Running…' line isn't in a live region, so only the toast confirms anything happened.",
+        "principle": "Focus order after content changes; visibility of system status [WCAG-2.4.3] [NNG-H1] [WCAG-4.1.3]",
+        "fix": "After approving, focus the widget's ⋯ button (`[data-card=flaky] [data-act=menu]`, using the same S.focusNext pattern as cmove). Give the card body role=\"status\" so 'Running…' and then the first value are announced."
+      },
+      {
+        "id": "R3",
+        "severity": 2,
+        "title": "Over-goal warning state only shows in the right column",
+        "element": "Today › Moved into the day › PRs I'm reviewing (left column) vs Today › Widgets at the bottom of the right column (1440×900)",
+        "evidence": "Confirmed",
+        "problem": "In the right column an over-goal widget gets an orange card outline. Moved into the left column, the same widget loses it (wCard adds `.over` only when `!wide`), leaving only the orange number and chip. The owner asked for the card itself to be in a warning state, and its look now depends on where the owner put it.",
+        "principle": "Consistency: same state, same look [NNG-H4]; owner requirement 'card in a warning state when over it'",
+        "fix": "Apply the warning treatment in both columns. Since the left column has no card border, mark it with a 3px orange left rule on the section plus the existing chip. Use one class, `.over`, regardless of `where`."
+      },
+      {
+        "id": "R4",
+        "severity": 2,
+        "title": "Undo after Arrange restores an older layout and throws away the arrange changes",
+        "element": "Arrange › keyboard and drag moves, then ⌘Z or the Undo toast (1440×900)",
+        "evidence": "Confirmed",
+        "problem": "Moves made in Arrange mode (arrow keys or drag) aren't recorded in the undo stack. After a menu 'Move up', then an Arrange move of 'Agent hours by day' to Day details, ⌘Z restored the layout from before the menu move. That silently undid both changes under one label. Arrange also has no Cancel: Done is the only exit, so a session can't be discarded.",
+        "principle": "User control and freedom: undo reverses the last action, not an earlier one [NNG-H3] [NNG-H5]",
+        "fix": "Snapshot S.lay when Arrange opens. On Done, push one undo entry 'Arrange cards' and toast 'Layout saved · Undo'. Add a plain 'Cancel' button to the left of Done in the arrange bar that restores the snapshot (Esc with nothing lifted does the same)."
+      },
+      {
+        "id": "R5",
+        "severity": 2,
+        "title": "Column names in menus ('Day', 'Day details') appear nowhere on the page",
+        "element": "Today › any card › ⋯ menu › 'Move to Day' / 'Move to Day details'; Arrange › column headings",
+        "evidence": "Confirmed",
+        "problem": "Outside Arrange mode the two columns have no visible names, so 'Move to Day details' points at something the owner can't see. 'Day' also collides with the 'Day' tab right above the cards, so 'Move to Day' reads as 'move to the Day view'.",
+        "principle": "Match the user's words; recognition rather than recall [NNG-H2] [NNG-H6] [NNG-H4]",
+        "fix": "Name the columns by position everywhere: menu items 'Move to left column' / 'Move to right column', Arrange headings 'Left column' / 'Right column', and arrange-bar text 'PRs I'm reviewing · 2 of 5 in left column'."
+      },
+      {
+        "id": "R6",
+        "severity": 2,
+        "title": "Arrange bar shows key instructions, against the 'no instruction labels' rule",
+        "element": "Arrange › Moving a widget with the keyboard › arrange bar message",
+        "evidence": "Confirmed",
+        "problem": "While a card is lifted, the bar reads '… · ↑ ↓ ← → move · Space drops · Esc puts it back'. That is an instruction label, which the product rules forbid. At 720 wide it wraps to a second line and grows the bar.",
+        "principle": "Owner rule: no helper or instruction labels that show no data; aesthetic and minimalist design [NNG-H8]",
+        "fix": "Keep only the data: 'PRs I'm reviewing · 2 of 5 in left column'. Leave the key hints in the handle's tooltip (already there) and in an aria-describedby on the handles, so screen-reader users still hear them."
+      },
+      {
+        "id": "R7",
+        "severity": 2,
+        "title": "At narrow widths Arrange shows two columns the page doesn't have",
+        "element": "Arrange (both screens) and Today at 720×480 (minimum window)",
+        "evidence": "Confirmed",
+        "problem": "At 720 the Days page stacks into one column: the right column's cards follow 'Done on the day', so a 'bottom right' widget sits at the very end of a long page. Arrange still shows two side-by-side lists, so the order the owner sets doesn't match the order they read. The left/right choice has no visible effect at that width.",
+        "principle": "Narrowing keeps a planned, recognisable order [SCR-6]; consistency [NNG-H4]",
+        "fix": "At widths where the page is one column (the same breakpoint as .dcols), lay out Arrange as one list in reading order with a divider labelled 'Right column, shown after' between the two groups. Up/Down can then cross the divider, and Left/Right are disabled."
+      },
+      {
+        "id": "R8",
+        "severity": 2,
+        "title": "A widget waiting for your OK can't be declined",
+        "element": "Widget states › New widget from tb › Flaky tests on main › card and ⋯ menu",
+        "evidence": "Confirmed",
+        "problem": "The only actions are Approve, Copy command and moving the card. If the owner doesn't want the command to run, the pending card stays on the Days page indefinitely, with an orange 'Waiting for your OK' pulling attention every day.",
+        "principle": "User control and freedom: no dead ends [NNG-H3]",
+        "fix": "Add 'Don't run' to the ⋯ menu (and as a plain button next to Approve) as part of the proposed owner action. It removes the pending widget, with a toast 'Removed Flaky tests on main · Undo'."
+      },
+      {
+        "id": "R9",
+        "severity": 2,
+        "title": "The last known value can't be read behind the error",
+        "element": "Widget states › Failed run, last value blurred behind it › PRs I'm reviewing (1440×900)",
+        "evidence": "Confirmed",
+        "problem": "The blur is so heavy that neither the count (7) nor the PR list can be read, and the error box covers most of the card (inspect lists overlaps with the list rows). 'Last good run 11:42 AM' gives the time but not the value, so the owner loses the number they came for while the command is failing.",
+        "principle": "Visibility of system status; recognition rather than recall [NNG-H1] [NNG-H6]",
+        "fix": "Put the value in the error text: 'Last good run 11:42 AM · 7'. Keep the blurred backdrop as the owner asked, and keep the error box to the bottom ~40% of the card so the chart's shape stays visible above it."
+      },
+      {
+        "id": "R10",
+        "severity": 2,
+        "title": "PR titles truncate at 200% text with no way to read them",
+        "element": "Today › PRs I'm reviewing › PR list rows (right column, 1440×900, 200% text)",
+        "evidence": "Confirmed",
+        "problem": "At 200% text, '#1258 Look up builds by task' loses 67px to an ellipsis and '#97 Retry a flaky upload' loses 8px. The row's tooltip says 'Open #1258 in the browser', not the title, so the clipped text can't be recovered.",
+        "principle": "Resize text without loss of content [WCAG-1.4.4]",
+        "fix": "Let `.w-list .t` wrap to two lines (`-webkit-line-clamp: 2`, no `white-space: nowrap`), and set the tooltip to the full title: 'Open #1258 Look up builds by task in the browser'."
+      },
+      {
+        "id": "R11",
+        "severity": 1,
+        "title": "'Over goal · under 5' reads as a contradiction",
+        "element": "Today › PRs I'm reviewing › goal chip",
+        "evidence": "Confirmed",
+        "problem": "The chip puts 'Over' and 'under' side by side. At exactly 5, the code also shows 'Over goal', though 5 isn't over 5.",
+        "principle": "Match the user's words [NNG-H2]",
+        "fix": "Write 'Goal under 5 · 2 over' when over and 'Goal under 5' otherwise. Call 5 'at limit' or count it as over, but word the chip to match."
+      },
+      {
+        "id": "R12",
+        "severity": 1,
+        "title": "'History starts today' is a helper label where the chart would be",
+        "element": "Today › Moved into the day › Flaky tests on main",
+        "evidence": "Confirmed",
+        "problem": "A new widget with one data point shows a sentence instead of a chart, which the product rules on helper labels discourage. It also leaves an empty band that makes the card look broken.",
+        "principle": "Owner rule: no helper labels that show no data [NNG-H8]",
+        "fix": "Draw the single point as a dot at the right edge of the chart area, with the 'Today' axis label. Or drop the chart area until there are two points, so the card is just the title, time and value."
+      },
+      {
+        "id": "R13",
+        "severity": 1,
+        "title": "Loading skeleton doesn't match the Days layout",
+        "element": "Today › loading state (1440×900)",
+        "evidence": "Confirmed",
+        "problem": "Loading shows the generic single-column list skeleton, centred, with no right column or widget placeholders. When data arrives the page jumps to two columns.",
+        "principle": "Designed loading states [mobile:NNG-SKELETON] [NNG-H1]",
+        "fix": "Use a Days skeleton: the stats strip, two grey blocks in the left column and five card-sized blocks in the right column (one per saved card position), widgets included."
+      }
+    ],
+    "what_works": [
+      "Widgets look and behave like the built-in cards: same header, ⋯ menu, right-click and Shift+F10 menu. They default to the bottom of the right column, as the owner chose, and the blurred screen stays calm.",
+      "Keyboard moving in Arrange is solid. Space lifts a card, arrows move it, Esc puts it back, and an aria-live message gives the position ('2 of 5'). Pointer drags can be cancelled with Esc mid-drag (confirmed: order unchanged).",
+      "The 30-day chart is a real slider. It takes Tab focus with a visible ring, ←/→/Home/End read a day through aria-valuetext ('Nov 16, 3'), and hovering shows the same readout. Past days show that day's value, window and list.",
+      "The failed-run message says what broke in the command's own words ('gh: not logged in · run gh auth login') and when it will retry. 'Show output' opens a clear dialog with the exit code, command and stderr."
+    ],
+    "not_checked": [
+      "Screen-reader output (VoiceOver): I checked roles, names and live regions in the markup only, not what is spoken.",
+      "The native macOS app: this is a web prototype, so real menu-bar placement of 'Arrange cards ⌥⌘A', window resizing and GPUI rendering weren't checked.",
+      "Presets laptop-125 (1536×864) and desktop-fhd (1920×1080) were not inspected one by one; I measured the largest, MacBook and minimum sizes.",
+      "Approve in the 'down' state: my click hit an Approve on a different canvas screen, so the offline toast wasn't confirmed with real input (the code sets aria-disabled and an offline title).",
+      "Contrast of the chart's dashed goal line and the area fill (non-text, 1.4.11): inspect doesn't measure SVG, and I didn't compute them by hand.",
+      "Command running, failure and timing are simulated (setTimeout); real run latency and retry behaviour weren't checked.",
+      "Motion and reduced-motion handling for the lift and drag animations.",
+      "Seen outside scope (existing app): at 200% text the sidebar's goal rows overlap the footer items ('Faster sign-in' under 'Settings'), and the Search field overlaps the Planning card; at 720 wide the Timeline task names truncate.",
+      "One reviewer finds only some of the problems; a second reviewer or a usability test will find more [NNG-HE]."
+    ]
+  }
+}
