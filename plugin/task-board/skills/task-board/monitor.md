@@ -9,13 +9,13 @@ Before you act on any tab, run `tb monitor advise <id>` with the Midna session i
 - **leave**: do nothing with the tab. The board, the owner or the agent itself has it.
 - **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
 - **approve**: approve that one prompt once, as the `command` it prints says, and only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
-- **own judgment**: not a task tab. Your own rules and the owner's `monitor-rules.md` decide.
+- **own judgment**: not a task tab, so it's the owner's own terminal. Leave it open and never close or nudge it; for anything else there, your own rules and the owner's `monitor-rules.md` decide.
 
 When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
 
 ## The board's monitor tab, or your own
 
-`tb monitor start` opens the board's own monitor tab (`TB Monitor`) and asks the owner for its Midna grant (scope all, until the end of work hours): Midna puts the ask on their Needs you, since only they grant. Run it again to ask again once a grant ends. `tb monitor status` says whether the tab is open and its grant live; `tb monitor stop` closes it. A tab the owner granted themselves follows this same file, with no board tab needed: the board keeps one line in Midna's monitor rules (`midna monitor rules`) telling every monitor to run `tb monitor advise` on a task tab first, so Midna's briefing carries it. If the owner takes that line out or rewords it, the board leaves it that way.
+`tb monitor start` opens the board's own monitor tab (`TB Monitor`) and asks the owner for its Midna grant (scope all, until the end of work hours): Midna puts the ask on their Needs you, since only they grant. Once the ask (or the grant) runs past the time it was for, the board asks again by itself, and Midna withdraws the old ask; `tb monitor start` asks again at once. `tb monitor status` says whether the tab is open, its grant live or its ask lapsed; `tb monitor stop` closes it. A tab the owner granted themselves follows this same file, with no board tab needed: the board keeps one line in Midna's monitor rules (`midna monitor rules`) telling every monitor to run `tb monitor advise` on a task tab first, so Midna's briefing carries it. If the owner takes that line out or rewords it, the board leaves it that way.
 
 Whichever tab you are, the board reads what you do to a task tab from Midna's events (an answer through your grant, a key or text you send, a message you queue, a terminal you close) and shows each in the owner's Handled for you, by monitor. A nudge still in the queue can be pulled back from there; the rest already happened, so get it right the first time.
 

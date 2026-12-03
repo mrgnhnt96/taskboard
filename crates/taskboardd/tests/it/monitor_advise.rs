@@ -77,6 +77,7 @@ fn a_tab_with_no_task_is_the_monitors_own_call() {
     let v = b.advise("a1");
     assert_eq!(said(&v), ("not_task", "own judgment"));
     assert!(v["task"].is_null());
+    assert!(v["why"].as_str().unwrap().contains("Leave it open and never close or nudge it"), "the owner's own terminal: {v}");
 
     b.terminal("b2", "TB Plan G4", "idle");
     assert_eq!(said(&b.advise("b2")), ("board_tab", "leave"), "the board runs its own tabs");
@@ -195,6 +196,7 @@ fn every_midna_monitor_is_told_to_ask_the_board_about_task_tabs() {
     let text = std::fs::read_to_string(&rules).unwrap();
     assert!(text.starts_with("- Never approve a git push.\n- Task tabs are the task board's"), "{text}");
     assert!(text.contains("run `tb monitor advise <its id>` and do only what it says"), "{text}");
+    assert!(text.contains("the owner's own terminal: leave it open, and never close or nudge it"), "{text}");
     taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
     assert_eq!(std::fs::read_to_string(&rules).unwrap(), text, "kept once");
     std::fs::write(&rules, "- Never approve a git push.\n").unwrap();
