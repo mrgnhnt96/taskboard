@@ -890,25 +890,28 @@ pub fn merge(app: &App, id: i64, body: &Value) -> Result<Value> {
         Some(pr) if agent => crate::startword::owners_merge_word(app, &via, id, pr.num)?,
         _ => None,
     };
-    if agent && word.is_none() && !prflow::agents_merge_on(app, before.s("project")) {
+    // `--owner-approved "<reason>"`: the owner's override of the approval count (#835). From a terminal it
+    // needs their word there to merge this PR; stack order, conflicts, checks, changes asked for and
+    // threads still hold.
+    let override_why = one_line(&body_str(body, "owner_approved"), 500);
+    // `--override` (or Merge now in the app): the owner merging past every hold an override can pass
+    // (#876). From an agent it needs their word in its terminal to merge this PR past what holds it.
+    let forced = as_bool(body.get("override"), false);
+    // With no word, `--owner-approved` asks the owner in a notification (#1238): the owner's own `!` run
+    // can't be told from an agent's, so their tap on Merge is the word.
+    let asks_owner = agent && word.is_none() && !override_why.is_empty() && !forced;
+    if agent && word.is_none() && !asks_owner && !prflow::agents_merge_on(app, before.s("project")) {
         return err(
             403,
             format!("{} merges this project's PRs (agents_merge is off), and hasn't told you to merge this one in this terminal. Run tb pr wait and leave it to them.", app.cfg.owner),
         );
     }
-    // `--owner-approved "<reason>"`: the owner's override of the approval count (#835). From an agent it
-    // needs their word in its terminal to merge this PR; stack order, conflicts, checks, changes asked for
-    // and threads still hold.
-    let override_why = one_line(&body_str(body, "owner_approved"), 500);
-    if !override_why.is_empty() && agent && word.is_none() {
+    if !override_why.is_empty() && agent && word.is_none() && !asks_owner {
         return err(
             403,
             format!("--owner-approved is {}'s override, and they haven't told you to merge this PR in this terminal. Ask them.", app.cfg.owner),
         );
     }
-    // `--override` (or Merge now in the app): the owner merging past every hold an override can pass
-    // (#876). From an agent it needs their word in its terminal to merge this PR past what holds it.
-    let forced = as_bool(body.get("override"), false);
     if forced && agent && !word.as_ref().is_some_and(|w| w.overrides) {
         let pr = linked.as_ref().map_or(0, |p| p.num);
         return err(
@@ -930,6 +933,9 @@ pub fn merge(app: &App, id: i64, body: &Value) -> Result<Value> {
                 return refuse_merge(app, &before, &kept, &pr, gates, false, true);
             }
         }
+    }
+    if asks_owner {
+        return crate::merge_asks::ask(app, &via, id, pr.num, &before.st("title"), &override_why);
     }
     let (t, rec) = fresh(app, id).map_err(|e| prflow::wait_out_limit(app, id, &pr, body, "merge", e))?;
     let site = prhost::limit::label(&pr.host);

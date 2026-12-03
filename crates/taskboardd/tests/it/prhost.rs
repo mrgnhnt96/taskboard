@@ -816,6 +816,73 @@ fn an_agent_overrides_the_approval_count_only_on_the_owners_word_to_merge() {
     assert!(logged(&b, id, "although it has 1 of the 2 approvals it needs: One approval is enough"));
 }
 
+/// #1238: "open the PR and merge it" in the terminal that handed the task in stays the owner's word after
+/// the board's own prompt there ("PR #9 needs you").
+#[test]
+fn the_owners_word_to_merge_it_holds_past_the_boards_prompt() {
+    let b = board_with(|c| {
+        c.pr.approvals = 2;
+        c.pr.agents_merge = Some(true);
+    });
+    let id = b.pr_task(BB);
+    let h = fake(&b, one_of_two_approved());
+    poll(&b);
+    b.report("hook.prompt", "s1", json!({"prompt": "open the PR and merge it"}));
+    b.report("hook.prompt", "s1", json!({"prompt": format!("[task-board:T{id}] PR #9 needs you: it has 1 of the 2 approvals it needs.")}));
+    b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true, "via_session": "s1", "owner_approved": "One approval is enough"}));
+    assert!(h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+}
+
+/// A board that can notify the owner: its `midna` answers every call with nothing.
+fn notifying_board(f: impl FnOnce(&mut Config)) -> Board {
+    board_with(|c| {
+        (c.notify, c.runner) = (true, true);
+        c.midna = "/usr/bin/true".into();
+        f(c);
+    })
+}
+
+fn answer_merge_ask(b: &Board, action: &str) {
+    let a = taskboardd::merge_asks::asks(&b.app).pop().expect("an ask");
+    let r = json!({"response": {"kind": "action", "action": action}, "sent_at": a["notified_at"]});
+    taskboardd::merge_asks::answer(&b.app, &taskboardd::merge_asks::key(&a), &r).unwrap();
+}
+
+/// #1238: `--owner-approved` from a terminal where the owner hasn't said to merge (their own `!` run
+/// looks the same as an agent's) asks them in a notification, and their Merge merges it on the override.
+#[test]
+fn an_unconfirmed_owner_approved_merge_asks_the_owner_and_merges_on_their_tap() {
+    let b = notifying_board(|c| {
+        c.pr.approvals = 2;
+        c.pr.agents_merge = Some(false);
+    });
+    let id = b.pr_task(BB);
+    let h = fake(&b, one_of_two_approved());
+    poll(&b);
+    let v = b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true, "via_session": "s1", "owner_approved": "One approval is enough"}));
+    assert_eq!(v["asked"], true, "{v}");
+    assert!(v["line"].as_str().unwrap().contains("Asked "), "{v}");
+    assert!(!h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+    let asks = taskboardd::merge_asks::asks(&b.app);
+    assert_eq!((asks.len(), asks[0]["task"].as_i64(), asks[0]["pr"].as_i64()), (1, Some(id), Some(9)));
+    answer_merge_ask(&b, "Merge");
+    assert!(h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+    assert!(logged(&b, id, "although it has 1 of the 2 approvals it needs: One approval is enough"));
+    assert!(taskboardd::merge_asks::asks(&b.app).is_empty());
+}
+
+#[test]
+fn not_now_on_a_merge_ask_leaves_the_pr_open() {
+    let b = notifying_board(|c| c.pr.approvals = 2);
+    let id = b.pr_task(BB);
+    let h = fake(&b, one_of_two_approved());
+    poll(&b);
+    b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true, "via_session": "s1", "owner_approved": "One approval is enough"}));
+    answer_merge_ask(&b, "Not now");
+    assert!(!h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+    assert!(taskboardd::merge_asks::asks(&b.app).is_empty());
+}
+
 /// #875: in a terminal with no task, the owner names the PRs by their bare numbers.
 #[test]
 fn the_owners_bare_pr_numbers_in_a_terminal_with_no_task_are_their_word_to_merge() {

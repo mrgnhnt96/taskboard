@@ -126,6 +126,7 @@ pub mod runner;
 pub mod runmark;
 pub mod scheduled;
 pub mod start_grants;
+pub mod merge_asks;
 pub mod task_grants;
 pub mod task_open;
 pub mod screen;
