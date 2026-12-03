@@ -74,6 +74,7 @@ function render() {
   const a = C.root.activeElement;
   const fk = a && a.dataset ? (a.dataset.k || (a.dataset.act ? a.dataset.act + '|' + (a.dataset.arg || '') : null)) : null;
   sec.innerHTML = S.page === 'settings' ? settingsWin(ds) : win(ds);
+  if (typeof uhAnchors === "function") uhAnchors(sec);
   const m = sec.querySelector('.main, .sw-main'); if (m) m.scrollTop = top;
   const ib = sec.querySelector('.insp-b'); if (ib) ib.scrollTop = itop;
   lastShown = S.screen;

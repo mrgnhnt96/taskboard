@@ -1,0 +1,2251 @@
+{
+  "spec": 1,
+  "title": "Release lines",
+  "platform": "desktop",
+  "design": {
+    "artifact": "https://claude.ai/artifact/3knKSiQczSSGWCWN7dyyrY",
+    "round": 3,
+    "approved": null
+  },
+  "theme": null,
+  "locale": "en",
+  "sizeClasses": {
+    "width": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 600
+      },
+      {
+        "name": "expanded",
+        "min": 840
+      },
+      {
+        "name": "large",
+        "min": 1200
+      },
+      {
+        "name": "extra-large",
+        "min": 1600
+      }
+    ],
+    "height": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 480
+      },
+      {
+        "name": "expanded",
+        "min": 900
+      }
+    ]
+  },
+  "presets": [
+    {
+      "id": "laptop-hd",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "id": "laptop-125",
+      "width": 1536,
+      "height": 864
+    },
+    {
+      "id": "macbook",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "id": "desktop-fhd",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "desktop-qhd",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "id": "snap-half",
+      "width": 960,
+      "height": 1080
+    },
+    {
+      "id": "mac-half",
+      "width": 720,
+      "height": 900
+    },
+    {
+      "id": "browser",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "shots": [
+    "mac-half",
+    "desktop-qhd"
+  ],
+  "states": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "loading"
+    },
+    {
+      "id": "empty"
+    },
+    {
+      "id": "down"
+    }
+  ],
+  "screens": [
+    {
+      "id": "releases",
+      "anchor": "releases",
+      "title": "Releases",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "releases.header",
+          "name": "Header",
+          "job": "Name the area and count its lines",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "releases.header.title",
+              "kind": "title",
+              "text": "Releases",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "releases.header.summary",
+              "kind": "text",
+              "text": "3 lines in 2 projects",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "states": [
+                "default",
+                "down"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lines",
+          "anchor": "releases.lines",
+          "name": "Lines",
+          "job": "Show each line's newest build in every channel",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "lines",
+              "anchor": "releases.lines.lines",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "mobile",
+                  "meta": "3 channels · 3 changes in no build yet · 20261203.1 · 1.88 build 3 · 1.87 RC 1 (Live: 1.86)",
+                  "nav": "line",
+                  "anchor": "releases.lines.lines.row"
+                },
+                {
+                  "text": "desktop",
+                  "meta": "Official only · 2.75",
+                  "nav": "line-desktop",
+                  "anchor": "releases.lines.lines.row"
+                },
+                {
+                  "text": "web",
+                  "meta": "Official only · v2.8.0",
+                  "anchor": "releases.lines.lines.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "empty",
+          "anchor": "releases.empty",
+          "name": "Empty",
+          "job": "Say there is nothing yet and how it arrives",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "empty"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "releases.empty.title",
+              "kind": "title",
+              "text": "No release lines yet",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "how",
+              "anchor": "releases.empty.how",
+              "kind": "text",
+              "text": "Add one with tb release line add <project> <line>",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "anchor": "line",
+      "title": "Line · mobile · all channels",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "line.header",
+          "name": "Header",
+          "job": "Say which line this is and switch view or channel",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "line.header.back",
+              "kind": "button",
+              "text": "Releases",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "line.header.line",
+              "kind": "title",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "pattern": "{project} · {line}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "line.header.summary",
+              "kind": "text",
+              "text": "3 channels · last build Today, 2:04 AM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "view",
+              "anchor": "line.header.view",
+              "kind": "nav",
+              "items": [
+                {
+                  "text": "Builds",
+                  "nav": "line",
+                  "anchor": "line.header.view.line"
+                },
+                {
+                  "text": "Your work",
+                  "nav": "mine",
+                  "anchor": "line.header.view.mine"
+                }
+              ],
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "channels",
+              "anchor": "line.header.channels",
+              "kind": "button",
+              "text": "All channels",
+              "copy": "sample",
+              "nav": "line-ea",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "in-no-build-yet",
+          "anchor": "line.in-no-build-yet",
+          "name": "In no build yet",
+          "job": "Show what's merged but in no build",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "unbuilt",
+              "anchor": "line.in-no-build-yet.unbuilt",
+              "kind": "button",
+              "text": "In no build yet · 3 changes · 1 of yours",
+              "copy": "sample",
+              "pattern": "In no build yet · {n} changes · {mine} of yours",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "channels",
+          "anchor": "line.channels",
+          "name": "Channels",
+          "job": "Show each channel's builds side by side, newest first",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "nightly-beta",
+              "anchor": "line.channels.nightly-beta",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "nightly 20261203.1",
+                  "meta": "Today, 2:04 AM · 6 changes · 1 of yours",
+                  "nav": "build-failed",
+                  "anchor": "line.channels.nightly-beta.row"
+                },
+                {
+                  "text": "nightly 20261202.1",
+                  "meta": "Yesterday, 2:03 AM · Failed · no build",
+                  "nav": "build-failed",
+                  "anchor": "line.channels.nightly-beta.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "nightly-beta-more",
+              "anchor": "line.channels.nightly-beta-more",
+              "kind": "button",
+              "text": "Show 26 earlier",
+              "copy": "sample",
+              "pattern": "Show {n} earlier",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "early-access",
+              "anchor": "line.channels.early-access",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "1.88 build 3",
+                  "meta": "Dec 2, 4:10 PM · 202 changes · 38 of yours",
+                  "nav": "build",
+                  "anchor": "line.channels.early-access.row"
+                },
+                {
+                  "text": "1.87 build 4",
+                  "meta": "Dec 1, 10:05 AM · 14 changes · Promoted to 1.87 RC 1",
+                  "nav": "build",
+                  "anchor": "line.channels.early-access.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "early-access-more",
+              "anchor": "line.channels.early-access-more",
+              "kind": "button",
+              "text": "Show 12 earlier",
+              "copy": "sample",
+              "pattern": "Show {n} earlier",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "official",
+              "anchor": "line.channels.official",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "1.87 RC 1",
+                  "meta": "Prerelease · Dec 1, 11:30 AM · 14 changes · From 1.87 build 4",
+                  "nav": "build-rc",
+                  "anchor": "line.channels.official.row"
+                },
+                {
+                  "text": "1.86",
+                  "meta": "Shipped Nov 24 · Was 1.86 RC 2 · from 1.86 build 6",
+                  "nav": "build-rc",
+                  "anchor": "line.channels.official.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "official-more",
+              "anchor": "line.channels.official-more",
+              "kind": "button",
+              "text": "Show 9 earlier",
+              "copy": "sample",
+              "pattern": "Show {n} earlier",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "empty",
+          "anchor": "line.empty",
+          "name": "Empty",
+          "job": "Say there is nothing yet and how it arrives",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "empty"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "line.empty.title",
+              "kind": "title",
+              "text": "No builds on mobile yet",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "how",
+              "anchor": "line.empty.how",
+              "kind": "text",
+              "text": "The first nightly runs tonight, 2:00 AM.",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line-ea",
+      "anchor": "line-ea",
+      "title": "Line · mobile · Early access only",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "line-ea.header",
+          "name": "Header",
+          "job": "Say which line this is and switch view or channel",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "line-ea.header.back",
+              "kind": "button",
+              "text": "Releases",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "line-ea.header.line",
+              "kind": "title",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "pattern": "{project} · {line}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "line-ea.header.summary",
+              "kind": "text",
+              "text": "3 channels · last build Today, 2:04 AM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "view",
+              "anchor": "line-ea.header.view",
+              "kind": "nav",
+              "items": [
+                {
+                  "text": "Builds",
+                  "nav": "line",
+                  "anchor": "line-ea.header.view.line"
+                },
+                {
+                  "text": "Your work",
+                  "nav": "mine",
+                  "anchor": "line-ea.header.view.mine"
+                }
+              ],
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "channels",
+              "anchor": "line-ea.header.channels",
+              "kind": "button",
+              "text": "Early access",
+              "copy": "sample",
+              "nav": "line",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "in-no-build-yet",
+          "anchor": "line-ea.in-no-build-yet",
+          "name": "In no build yet",
+          "job": "Show what's merged but in no build",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "unbuilt",
+              "anchor": "line-ea.in-no-build-yet.unbuilt",
+              "kind": "button",
+              "text": "In no build yet · 3 changes · 1 of yours",
+              "copy": "sample",
+              "pattern": "In no build yet · {n} changes · {mine} of yours",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "early-access-builds",
+          "anchor": "line-ea.early-access-builds",
+          "name": "Early access builds",
+          "job": "List the channel's builds by month, newest first",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "builds",
+              "anchor": "line-ea.early-access-builds.builds",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "1.88 build 3",
+                  "meta": "202 changes · 38 of yours · mobile_earlyaccess_1.88.0+3 · Dec 2, 4:10 PM",
+                  "nav": "build",
+                  "anchor": "line-ea.early-access-builds.builds.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "line-ea.early-access-builds.more",
+              "kind": "button",
+              "text": "Show 12 earlier",
+              "copy": "sample",
+              "pattern": "Show {n} earlier",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line-desktop",
+      "anchor": "line-desktop",
+      "title": "Line · desktop · one channel",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "line-desktop.header",
+          "name": "Header",
+          "job": "Say which line this is and switch view or channel",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "line-desktop.header.back",
+              "kind": "button",
+              "text": "Releases",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "line-desktop.header.line",
+              "kind": "title",
+              "text": "studio · desktop",
+              "copy": "sample",
+              "pattern": "{project} · {line}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "line-desktop.header.summary",
+              "kind": "text",
+              "text": "Official only · last build Nov 30",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "view",
+              "anchor": "line-desktop.header.view",
+              "kind": "nav",
+              "items": [
+                {
+                  "text": "Builds",
+                  "nav": "line",
+                  "anchor": "line-desktop.header.view.line"
+                },
+                {
+                  "text": "Your work",
+                  "nav": "mine",
+                  "anchor": "line-desktop.header.view.mine"
+                }
+              ],
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "official-builds",
+          "anchor": "line-desktop.official-builds",
+          "name": "Official builds",
+          "job": "List the channel's builds by month, newest first",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "builds",
+              "anchor": "line-desktop.official-builds.builds",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "2.75",
+                  "meta": "9 changes · 1 of yours · desktop_v2.75.0 · Shipped Nov 30",
+                  "anchor": "line-desktop.official-builds.builds.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "line-desktop.official-builds.more",
+              "kind": "button",
+              "text": "Show 36 earlier",
+              "copy": "sample",
+              "pattern": "Show {n} earlier",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine",
+      "anchor": "mine",
+      "title": "Your work · mobile",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "mine.header",
+          "name": "Header",
+          "job": "Say which line this is and switch view or channel",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "mine.header.back",
+              "kind": "button",
+              "text": "Releases",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "mine.header.line",
+              "kind": "title",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "pattern": "{project} · {line}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "mine.header.summary",
+              "kind": "text",
+              "text": "3 channels · last build Today, 2:04 AM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "view",
+              "anchor": "mine.header.view",
+              "kind": "nav",
+              "items": [
+                {
+                  "text": "Builds",
+                  "nav": "line",
+                  "anchor": "mine.header.view.line"
+                },
+                {
+                  "text": "Your work",
+                  "nav": "mine",
+                  "anchor": "mine.header.view.mine"
+                }
+              ],
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "channels",
+              "anchor": "mine.header.channels",
+              "kind": "button",
+              "text": "All channels",
+              "copy": "sample",
+              "nav": "line-ea",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "your-tasks",
+          "anchor": "mine.your-tasks",
+          "name": "Your tasks",
+          "job": "Show the furthest build each of your tasks reached",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "count",
+              "anchor": "mine.your-tasks.count",
+              "kind": "stat",
+              "text": "7",
+              "label": "merged in the last 30 days",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "tasks",
+              "anchor": "mine.your-tasks.tasks",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Retry the sync queue after a reconnect",
+                  "meta": "T812 · MOB-412 · Merged Nov 30 · 20261201.1 · 1.87 build 4 · Furthest 1.87 RC 1",
+                  "nav": "mine-task",
+                  "anchor": "mine.your-tasks.tasks.row"
+                },
+                {
+                  "text": "Cart badge count",
+                  "meta": "T824 · In no build yet · next nightly tonight",
+                  "nav": "mine-task",
+                  "anchor": "mine.your-tasks.tasks.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "older",
+              "anchor": "mine.your-tasks.older",
+              "kind": "button",
+              "text": "Show 9 older",
+              "copy": "sample",
+              "pattern": "Show {n} older",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "others-changes-in-your-files",
+          "anchor": "mine.others-changes-in-your-files",
+          "name": "Others’ changes in your files",
+          "job": "Show other people's recent changes to files your tasks changed",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "since",
+              "anchor": "mine.others-changes-in-your-files.since",
+              "kind": "button",
+              "text": "Last 14 days",
+              "copy": "sample",
+              "pattern": "Last {n} days",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "changes",
+              "anchor": "mine.others-changes-in-your-files.changes",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tune the retry backoff",
+                  "meta": "#2291 · Dana K. · lib/sync/queue.dart · your T812 changed it · in 1.88 build 3",
+                  "anchor": "mine.others-changes-in-your-files.changes.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine-task",
+      "anchor": "mine-task",
+      "title": "Your work · task panel",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "mine-task.header",
+          "name": "Header",
+          "job": "Say which line this is and switch view or channel",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "mine-task.header.back",
+              "kind": "button",
+              "text": "Releases",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "mine-task.header.line",
+              "kind": "title",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "pattern": "{project} · {line}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "mine-task.header.summary",
+              "kind": "text",
+              "text": "3 channels · last build Today, 2:04 AM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "view",
+              "anchor": "mine-task.header.view",
+              "kind": "nav",
+              "items": [
+                {
+                  "text": "Builds",
+                  "nav": "line",
+                  "anchor": "mine-task.header.view.line"
+                },
+                {
+                  "text": "Your work",
+                  "nav": "mine",
+                  "anchor": "mine-task.header.view.mine"
+                }
+              ],
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "channels",
+              "anchor": "mine-task.header.channels",
+              "kind": "button",
+              "text": "All channels",
+              "copy": "sample",
+              "nav": "line-ea",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "your-tasks",
+          "anchor": "mine-task.your-tasks",
+          "name": "Your tasks",
+          "job": "Show the furthest build each of your tasks reached",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "members": [
+            {
+              "id": "count",
+              "anchor": "mine-task.your-tasks.count",
+              "kind": "stat",
+              "text": "7",
+              "label": "merged in the last 30 days",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "tasks",
+              "anchor": "mine-task.your-tasks.tasks",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Retry the sync queue after a reconnect",
+                  "meta": "T812 · MOB-412 · Merged Nov 30 · 20261201.1 · 1.87 build 4 · Furthest 1.87 RC 1",
+                  "nav": "mine-task",
+                  "anchor": "mine-task.your-tasks.tasks.row"
+                },
+                {
+                  "text": "Cart badge count",
+                  "meta": "T824 · In no build yet · next nightly tonight",
+                  "nav": "mine-task",
+                  "anchor": "mine-task.your-tasks.tasks.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "older",
+              "anchor": "mine-task.your-tasks.older",
+              "kind": "button",
+              "text": "Show 9 older",
+              "copy": "sample",
+              "pattern": "Show {n} older",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "others-changes-in-your-files",
+          "anchor": "mine-task.others-changes-in-your-files",
+          "name": "Others’ changes in your files",
+          "job": "Show other people's recent changes to files your tasks changed",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "members": [
+            {
+              "id": "since",
+              "anchor": "mine-task.others-changes-in-your-files.since",
+              "kind": "button",
+              "text": "Last 14 days",
+              "copy": "sample",
+              "pattern": "Last {n} days",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "changes",
+              "anchor": "mine-task.others-changes-in-your-files.changes",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tune the retry backoff",
+                  "meta": "#2291 · Dana K. · lib/sync/queue.dart · your T812 changed it · in 1.88 build 3",
+                  "anchor": "mine-task.others-changes-in-your-files.changes.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "task-builds",
+          "anchor": "mine-task.task-builds",
+          "name": "Task builds",
+          "job": "Show where this task is in every line and who changed its files since",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "large": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "builds",
+              "anchor": "mine-task.task-builds.builds",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "studio · mobile",
+                  "meta": "Nightly beta 20261201.1 · Early access 1.87 build 4 · Official 1.87 RC 1 Furthest",
+                  "anchor": "mine-task.task-builds.builds.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "files",
+              "anchor": "mine-task.task-builds.files",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "lib/sync/queue.dart",
+                  "anchor": "mine-task.task-builds.files.row"
+                },
+                {
+                  "text": "lib/sync/reconnect.dart",
+                  "anchor": "mine-task.task-builds.files.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "changed-since",
+              "anchor": "mine-task.task-builds.changed-since",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "#2291",
+                  "meta": "Dana K. · lib/sync/queue.dart",
+                  "anchor": "mine-task.task-builds.changed-since.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "pr",
+              "anchor": "mine-task.task-builds.pr",
+              "kind": "text",
+              "text": "PR #2270",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "anchor": "build",
+      "title": "Build · 1.88 build 3",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "build.header",
+          "name": "Header",
+          "job": "Name the build and step to the one before or after",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "build.header.back",
+              "kind": "button",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "build",
+              "anchor": "build.header.build",
+              "kind": "title",
+              "text": "1.88 build 3",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "build.header.summary",
+              "kind": "text",
+              "text": "Early access · Dec 2, 4:10 PM · 202 changes since",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "older",
+              "anchor": "build.header.older",
+              "kind": "button",
+              "text": "Older",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "newer",
+              "anchor": "build.header.newer",
+              "kind": "button",
+              "text": "Newer",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "build.header.more",
+              "kind": "button",
+              "text": "More",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "build-details",
+          "anchor": "build.build-details",
+          "name": "Build details",
+          "job": "Say where the build came from and what's on in it",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "large": {
+              "beside": true
+            },
+            "medium": {
+              "columns": 2
+            }
+          },
+          "members": [
+            {
+              "id": "toggle",
+              "anchor": "build.build-details.toggle",
+              "kind": "button",
+              "text": "Build details",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "large": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "bits",
+              "anchor": "build.build-details.bits",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "offline_sync",
+                  "anchor": "build.build-details.bits.row"
+                },
+                {
+                  "text": "new_paywall",
+                  "anchor": "build.build-details.bits.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "source",
+              "anchor": "build.build-details.source",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tag",
+                  "meta": "mobile_earlyaccess_1.88.0+3",
+                  "anchor": "build.build-details.source.row"
+                },
+                {
+                  "text": "Branch",
+                  "meta": "release/1.88",
+                  "anchor": "build.build-details.source.row"
+                },
+                {
+                  "text": "Commit",
+                  "meta": "4f2a9c1",
+                  "anchor": "build.build-details.source.row"
+                },
+                {
+                  "text": "CI run",
+                  "meta": "#5521",
+                  "anchor": "build.build-details.source.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "in-this-build",
+          "anchor": "build.in-this-build",
+          "name": "In this build",
+          "job": "Page through your tasks and other people's changes in the build",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "members": [
+            {
+              "id": "your-tasks-tab",
+              "anchor": "build.in-this-build.your-tasks-tab",
+              "kind": "button",
+              "text": "Your tasks 38",
+              "copy": "sample",
+              "pattern": "Your tasks {n}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "others-tab",
+              "anchor": "build.in-this-build.others-tab",
+              "kind": "button",
+              "text": "Other people’s changes 164",
+              "copy": "sample",
+              "pattern": "Other people’s changes {n}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "scope",
+              "anchor": "build.in-this-build.scope",
+              "kind": "button",
+              "text": "New since 1.88 build 2",
+              "copy": "sample",
+              "pattern": "New since {build}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "filter",
+              "anchor": "build.in-this-build.filter",
+              "kind": "field",
+              "label": "Filter your tasks",
+              "placeholder": "Filter by title, T-number or key",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "rows",
+              "anchor": "build.in-this-build.rows",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Retry the sync queue after a reconnect",
+                  "meta": "MOB-412 · Furthest: Official 1.87 RC 1 · first in 1.87 build 4",
+                  "anchor": "build.in-this-build.rows.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build-rc",
+      "anchor": "build-rc",
+      "title": "Build · 1.87 RC 1",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "build-rc.header",
+          "name": "Header",
+          "job": "Name the build and step to the one before or after",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "build-rc.header.back",
+              "kind": "button",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "build",
+              "anchor": "build-rc.header.build",
+              "kind": "title",
+              "text": "1.87 RC 1 Prerelease",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "build-rc.header.summary",
+              "kind": "text",
+              "text": "Official · Dec 1, 11:30 AM · 14 changes since 1.86 · same code as 1.87 build 4",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "older",
+              "anchor": "build-rc.header.older",
+              "kind": "button",
+              "text": "Older",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "newer",
+              "anchor": "build-rc.header.newer",
+              "kind": "button",
+              "text": "Newer",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "build-rc.header.more",
+              "kind": "button",
+              "text": "More",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "build-details",
+          "anchor": "build-rc.build-details",
+          "name": "Build details",
+          "job": "Say where the build came from and what's on in it",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "large": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "toggle",
+              "anchor": "build-rc.build-details.toggle",
+              "kind": "button",
+              "text": "Build details",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "large": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "bits",
+              "anchor": "build-rc.build-details.bits",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "offline_sync",
+                  "anchor": "build-rc.build-details.bits.row"
+                },
+                {
+                  "text": "new_paywall",
+                  "anchor": "build-rc.build-details.bits.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "also-released",
+              "anchor": "build-rc.build-details.also-released",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "1.87 build 4",
+                  "meta": "Early access · Dec 1, 10:05 AM",
+                  "anchor": "build-rc.build-details.also-released.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "source",
+              "anchor": "build-rc.build-details.source",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tag",
+                  "meta": "mobile_earlyaccess_1.88.0+3",
+                  "anchor": "build-rc.build-details.source.row"
+                },
+                {
+                  "text": "Branch",
+                  "meta": "release/1.88",
+                  "anchor": "build-rc.build-details.source.row"
+                },
+                {
+                  "text": "Commit",
+                  "meta": "4f2a9c1",
+                  "anchor": "build-rc.build-details.source.row"
+                },
+                {
+                  "text": "CI run",
+                  "meta": "#5521",
+                  "anchor": "build-rc.build-details.source.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "in-this-build",
+          "anchor": "build-rc.in-this-build",
+          "name": "In this build",
+          "job": "Page through your tasks and other people's changes in the build",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "members": [
+            {
+              "id": "your-tasks-tab",
+              "anchor": "build-rc.in-this-build.your-tasks-tab",
+              "kind": "button",
+              "text": "Your tasks 2",
+              "copy": "sample",
+              "pattern": "Your tasks {n}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "others-tab",
+              "anchor": "build-rc.in-this-build.others-tab",
+              "kind": "button",
+              "text": "Other people’s changes 12",
+              "copy": "sample",
+              "pattern": "Other people’s changes {n}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "scope",
+              "anchor": "build-rc.in-this-build.scope",
+              "kind": "button",
+              "text": "New since 1.86",
+              "copy": "sample",
+              "pattern": "New since {build}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "filter",
+              "anchor": "build-rc.in-this-build.filter",
+              "kind": "field",
+              "label": "Filter your tasks",
+              "placeholder": "Filter by title, T-number or key",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "rows",
+              "anchor": "build-rc.in-this-build.rows",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Retry the sync queue after a reconnect",
+                  "meta": "MOB-412 · Furthest: Official 1.87 RC 1 · first in 1.87 build 4",
+                  "anchor": "build-rc.in-this-build.rows.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build-failed",
+      "anchor": "build-failed",
+      "title": "Build · failed nightly",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "build-failed.header",
+          "name": "Header",
+          "job": "Name the build and step to the one before or after",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "build-failed.header.back",
+              "kind": "button",
+              "text": "studio · mobile",
+              "copy": "sample",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "build",
+              "anchor": "build-failed.header.build",
+              "kind": "title",
+              "text": "nightly 20261202.1",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "summary",
+              "anchor": "build-failed.header.summary",
+              "kind": "text",
+              "text": "Nightly beta · Yesterday, 2:03 AM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "older",
+              "anchor": "build-failed.header.older",
+              "kind": "button",
+              "text": "Older",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "newer",
+              "anchor": "build-failed.header.newer",
+              "kind": "button",
+              "text": "Newer",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "build-failed.header.more",
+              "kind": "button",
+              "text": "More",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "failure",
+          "anchor": "build-failed.failure",
+          "name": "Failure",
+          "job": "Say why the build failed and what was in it",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "members": [
+            {
+              "id": "error",
+              "anchor": "build-failed.failure.error",
+              "kind": "text",
+              "text": "The build step failed: a signing profile expired.",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "open-run",
+              "anchor": "build-failed.failure.open-run",
+              "kind": "button",
+              "text": "Open run 1229",
+              "copy": "sample",
+              "pattern": "Open run {run}",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "next",
+              "anchor": "build-failed.failure.next",
+              "kind": "button",
+              "text": "Go to nightly 20261203.1",
+              "copy": "sample",
+              "pattern": "Go to {build}",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "was-in-it",
+              "anchor": "build-failed.failure.was-in-it",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tune the retry backoff",
+                  "meta": "#2291 · Dana K.",
+                  "anchor": "build-failed.failure.was-in-it.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "build-details",
+          "anchor": "build-failed.build-details",
+          "name": "Build details",
+          "job": "Say where the build came from",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "large": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "source",
+              "anchor": "build-failed.build-details.source",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Run",
+                  "meta": "Scheduled, every night",
+                  "anchor": "build-failed.build-details.source.row"
+                },
+                {
+                  "text": "Branch",
+                  "meta": "main",
+                  "anchor": "build-failed.build-details.source.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "find-task",
+      "anchor": "find-task",
+      "title": "Find · which builds have MOB-412",
+      "sections": [
+        {
+          "id": "search",
+          "anchor": "find-task.search",
+          "name": "Search",
+          "job": "Find which builds hold a task or what a build holds",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "query",
+              "anchor": "find-task.search.query",
+              "kind": "field",
+              "text": "MOB-412",
+              "label": "Search tasks, builds, goals, issues and ideas",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "results",
+              "anchor": "find-task.search.results",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "T812 Retry the sync queue after a reconnect",
+                  "meta": "MOB-412 · furthest on mobile: Official 1.87 RC 1",
+                  "nav": "mine-task",
+                  "anchor": "find-task.search.results.row"
+                },
+                {
+                  "text": "1.87 RC 1",
+                  "meta": "mobile · Official · Dec 1, 11:30 AM",
+                  "nav": "build-rc",
+                  "anchor": "find-task.search.results.row"
+                },
+                {
+                  "text": "1.87 build 4",
+                  "meta": "mobile · Early access · Dec 1, 10:05 AM",
+                  "anchor": "find-task.search.results.row"
+                },
+                {
+                  "text": "nightly 20261201.1",
+                  "meta": "mobile · Nightly beta · Dec 1, 2:05 AM",
+                  "anchor": "find-task.search.results.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "find-build",
+      "anchor": "find-build",
+      "title": "Find · what's in 1.88 build 3",
+      "sections": [
+        {
+          "id": "search",
+          "anchor": "find-build.search",
+          "name": "Search",
+          "job": "Find which builds hold a task or what a build holds",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "down"
+          ],
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "query",
+              "anchor": "find-build.search.query",
+              "kind": "field",
+              "text": "1.88 build 3",
+              "label": "Search tasks, builds, goals, issues and ideas",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "results",
+              "anchor": "find-build.search.results",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "1.88 build 3",
+                  "meta": "mobile · Early access · Dec 2, 4:10 PM · 202 changes, 38 yours",
+                  "nav": "build",
+                  "anchor": "find-build.search.results.row"
+                },
+                {
+                  "text": "1.88 build 2",
+                  "meta": "mobile · Early access · Nov 28, 3:30 PM · 7 changes, 1 yours",
+                  "anchor": "find-build.search.results.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

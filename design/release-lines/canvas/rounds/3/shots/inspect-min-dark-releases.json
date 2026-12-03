@@ -1,0 +1,1108 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "counts": {
+  "text": 41,
+  "controls": 27,
+  "tabStops": 22,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.tt \"mobile\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @508,331",
+  "2 button.ib \"Back\" @540,331",
+  "3 button.ib \"Forward\" @572,331",
+  "4 button.find \"Search\" @1056,331",
+  "5 button.ib \"New idea\" @1088,331",
+  "6 button.ib \"Details panel\" @1120,331",
+  "7 button.scope \"Projects shown: all projects\" @448,334",
+  "8 a[role=link] \"Releases\" @448,576",
+  "9 button.sf.warn \"Health: Midna is at its terminal limit\" @448,644",
+  "10 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @448,682",
+  "11 button.sf \"Work hours: until 6:00 PM\" @448,720",
+  "12 button.sf \"Settings\" @448,758",
+  "13 button.tt \"mobile\" @512,501",
+  "14 button.cellb \"mobile: 3 changes in no build yet\" @608,553",
+  "15 button.cellb.nock \"mobile, Nightly beta: nightly 20261203.1\" @608,600",
+  "16 button.cellb.nock \"mobile, Early access: 1.88 build 3\" @608,648",
+  "17 button.cellb.nock \"mobile, Official: 1.87 RC 1\" @608,695",
+  "18 button.cellb.nock \"1.86\" @638,740",
+  "19 button.tt \"desktop\" @512,789",
+  "20 button.cellb.nock \"desktop, Official: 2.75\" @568,841",
+  "21 button.tt \"web\" @512,972",
+  "22 button.cellb \"v2.8.0\" @568,1023"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/3/shots/inspect-min-dark-releases.json",
+ "elements": [
+  {
+   "el": "span.dotn \"10\"",
+   "uh": "releases",
+   "text": "10",
+   "font": "10/700",
+   "box": [
+    467,
+    392,
+    12,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"4\"",
+   "uh": "releases",
+   "text": "4",
+   "font": "10/700",
+   "box": [
+    472,
+    430,
+    7,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"23\"",
+   "uh": "releases",
+   "text": "23",
+   "font": "10/700",
+   "box": [
+    466,
+    468,
+    13,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"1\"",
+   "uh": "releases",
+   "text": "1",
+   "font": "10/700",
+   "box": [
+    473,
+    544,
+    5,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"2\"",
+   "uh": "releases",
+   "text": "2",
+   "font": "10/700",
+   "box": [
+    472,
+    620,
+    7,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Releases\"",
+   "uh": "releases.header.title",
+   "text": "Releases",
+   "font": "22/650",
+   "box": [
+    512,
+    386,
+    90,
+    26
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "p.sum \"3 lines in 2 projects\"",
+   "uh": "releases.header.summary",
+   "text": "3 lines in 2 projects",
+   "font": "13/400",
+   "box": [
+    512,
+    417,
+    118,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"studio\"",
+   "uh": "releases.lines.lines",
+   "text": "studio",
+   "font": "15/650",
+   "box": [
+    512,
+    460,
+    45,
+    18
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"mobile\"",
+   "uh": "releases.lines.lines.row",
+   "text": "mobile",
+   "font": "13/600",
+   "box": [
+    512,
+    505,
+    43,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 channels\"",
+   "uh": "releases.lines.lines.row",
+   "text": "3 channels",
+   "font": "12/400",
+   "box": [
+    512,
+    528,
+    61,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"In no build yet\"",
+   "uh": "releases.lines.lines.row",
+   "text": "In no build yet",
+   "font": "12/400",
+   "box": [
+    512,
+    557,
+    80,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 changes\"",
+   "uh": "releases.lines.lines.row",
+   "text": "3 changes",
+   "font": "13/600",
+   "box": [
+    608,
+    556,
+    65,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    608,
+    580,
+    57,
+    15
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"next nightly tonight at 2:00 AM\"",
+   "uh": "releases.lines.lines.row",
+   "text": "next nightly tonight at 2:00 AM",
+   "font": "12/400",
+   "box": [
+    673,
+    580,
+    175,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Nightly beta\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Nightly beta",
+   "font": "12/400",
+   "box": [
+    512,
+    604,
+    69,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly 20261203.1\"",
+   "uh": "releases.lines.lines.row",
+   "text": "nightly 20261203.1",
+   "font": "13/600",
+   "box": [
+    608,
+    604,
+    121,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Today, 2:04 AM\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Today, 2:04 AM",
+   "font": "12/400",
+   "box": [
+    608,
+    627,
+    88,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    704,
+    627,
+    57,
+    15
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Early access\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Early access",
+   "font": "12/400",
+   "box": [
+    512,
+    652,
+    71,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 3\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1.88 build 3",
+   "font": "13/600",
+   "box": [
+    608,
+    651,
+    74,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Dec 2, 4:10 PM\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Dec 2, 4:10 PM",
+   "font": "12/400",
+   "box": [
+    608,
+    675,
+    86,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"38 of yours\"",
+   "uh": "releases.lines.lines.row",
+   "text": "38 of yours",
+   "font": "12/600",
+   "box": [
+    701,
+    675,
+    67,
+    15
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Official\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Official",
+   "font": "12/400",
+   "box": [
+    512,
+    699,
+    40,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 RC 1\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1.87 RC 1",
+   "font": "13/600",
+   "box": [
+    608,
+    699,
+    57,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.tagq \"Prerelease\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Prerelease",
+   "font": "12/400",
+   "box": [
+    679,
+    700,
+    60,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#121110",
+   "ratio": 7.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Dec 1, 11:30 AM\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Dec 1, 11:30 AM",
+   "font": "12/400",
+   "box": [
+    608,
+    722,
+    90,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"2 of yours\"",
+   "uh": "releases.lines.lines.row",
+   "text": "2 of yours",
+   "font": "12/600",
+   "box": [
+    705,
+    722,
+    59,
+    15
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Live: 1.86\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Live: 1.86",
+   "font": "12/400",
+   "box": [
+    608,
+    745,
+    30,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.86\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1.86",
+   "font": "12/600",
+   "box": [
+    638,
+    745,
+    25,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"desktop\"",
+   "uh": "releases.lines.lines.row",
+   "text": "desktop",
+   "font": "13/600",
+   "box": [
+    512,
+    793,
+    51,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Official only\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Official only",
+   "font": "12/400",
+   "box": [
+    512,
+    816,
+    67,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Official\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Official",
+   "font": "12/400",
+   "box": [
+    512,
+    845,
+    40,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"2.75\"",
+   "uh": "releases.lines.lines.row",
+   "text": "2.75",
+   "font": "13/600",
+   "box": [
+    568,
+    844,
+    28,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Nov 30\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Nov 30",
+   "font": "12/400",
+   "box": [
+    568,
+    868,
+    41,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "releases.lines.lines.row",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    617,
+    868,
+    57,
+    15
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"webapp\"",
+   "uh": "releases.lines.lines",
+   "text": "webapp",
+   "font": "15/650",
+   "box": [
+    512,
+    930,
+    57,
+    18
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"web\"",
+   "uh": "releases.lines.lines.row",
+   "text": "web",
+   "font": "13/600",
+   "box": [
+    512,
+    976,
+    26,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Official only\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Official only",
+   "font": "12/400",
+   "box": [
+    512,
+    999,
+    67,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Official\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Official",
+   "font": "12/400",
+   "box": [
+    512,
+    1027,
+    40,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"v2.8.0\"",
+   "uh": "releases.lines.lines.row",
+   "text": "v2.8.0",
+   "font": "13/600",
+   "box": [
+    568,
+    1027,
+    39,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Nov 26\"",
+   "uh": "releases.lines.lines.row",
+   "text": "Nov 26",
+   "font": "12/400",
+   "box": [
+    568,
+    1050,
+    41,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    508,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    540,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1056,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1088,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1120,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    334,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    386,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    424,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    462,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    500,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    538,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    576,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    614,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    644,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    682,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    720,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "releases",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    758,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.tt \"mobile\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    43,
+    24
+   ],
+   "box": [
+    512,
+    501,
+    43,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb \"mobile: 3 changes in no build yet\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    65,
+    24
+   ],
+   "box": [
+    608,
+    553,
+    65,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"mobile, Nightly beta: nightly 20261203.1\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    121,
+    24
+   ],
+   "box": [
+    608,
+    600,
+    121,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"mobile, Early access: 1.88 build 3\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    74,
+    24
+   ],
+   "box": [
+    608,
+    648,
+    74,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"mobile, Official: 1.87 RC 1\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    57,
+    24
+   ],
+   "box": [
+    608,
+    695,
+    57,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"1.86\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    25,
+    24
+   ],
+   "box": [
+    638,
+    740,
+    25,
+    24
+   ]
+  },
+  {
+   "el": "button.tt \"desktop\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    51,
+    24
+   ],
+   "box": [
+    512,
+    789,
+    51,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"desktop, Official: 2.75\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    28,
+    24
+   ],
+   "box": [
+    568,
+    841,
+    28,
+    24
+   ]
+  },
+  {
+   "el": "button.tt \"web\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    26,
+    24
+   ],
+   "box": [
+    512,
+    972,
+    26,
+    24
+   ]
+  },
+  {
+   "el": "button.cellb \"v2.8.0\"",
+   "uh": "releases.lines.lines.row",
+   "control": true,
+   "size": [
+    39,
+    24
+   ],
+   "box": [
+    568,
+    1023,
+    39,
+    24
+   ]
+  }
+ ]
+}

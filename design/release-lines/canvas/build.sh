@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
   echo '<style>'; cat src/1-style.css src/2-extra.css src/7-lines.css; echo '</style>'
   cat src/2-sections.html
   echo '</template>'
-  echo '<script>'; cat src/3-data.js src/4-core.js src/5-pages.js src/6-panel.js src/8-lines.js
+  echo '<script>'; cat src/3-data.js src/4-core.js src/5-pages.js src/6-panel.js src/8-lines.js src/9-anchors.js
   echo 'window.ultrahandSetup = function (c) { setup(c); };'
   echo '</script>'
 } > screen.html
