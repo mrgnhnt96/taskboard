@@ -8344,7 +8344,12 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 if force {
                     b["override"] = json!(true);
                 }
-                c.call_progress("POST", &format!("/tasks/{t}/pr/merge"), Some(b))?;
+                let v = c.call_progress("POST", &format!("/tasks/{t}/pr/merge"), Some(b))?;
+                // `--owner-approved` with no word from the owner here: the board asked them instead.
+                if v["asked"].as_bool() == Some(true) {
+                    out(v["line"].as_str().unwrap_or("Asked the owner in a notification."));
+                    return Ok(0);
+                }
                 out(&format!("Merged {t}'s PR and deleted its branch. You can stop here."));
                 Ok(0)
             }

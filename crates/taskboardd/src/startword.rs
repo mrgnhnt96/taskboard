@@ -2048,10 +2048,14 @@ pub fn reviewed_word_in(prompts: &[Prompt], id: i64, num: i64, own: bool, goal: 
 
 /// `sets`: the word may cover a set of PRs, with the task's goal (see [`reviewed_word_in`]).
 fn pr_word_in(k: &Kind, prompts: &[Prompt], id: i64, num: i64, own: bool, sets: Option<Option<i64>>) -> Option<usize> {
+    // The owner's latest prompt: a board prompt since ("PR #9 needs you") is no one's word, so "merge it"
+    // before it still means the terminal's own PR (#1238).
+    let mut latest = true;
     for (i, p) in prompts.iter().enumerate() {
         if p.boards() {
             continue;
         }
+        let newest = std::mem::replace(&mut latest, false);
         let text = match sets {
             Some(goal) => as_set_refs(&p.text, id, goal),
             None => p.text.clone(),
@@ -2061,8 +2065,8 @@ fn pr_word_in(k: &Kind, prompts: &[Prompt], id: i64, num: i64, own: bool, sets: 
         let answers = p.asked.as_deref().map(prs_in).is_some_and(|asked| asked.is_empty() || asked.contains(&num));
         let unnamed = |a: &Ask| match a {
             Ask::Unnamed if answers => true,
-            Ask::Unnamed => if named.is_empty() { i == 0 && own } else { named.iter().all(|n| *n == num) },
-            Ask::Them if sets.is_some() => if named.is_empty() { i == 0 && own } else { named.contains(&num) },
+            Ask::Unnamed => if named.is_empty() { newest && own } else { named.iter().all(|n| *n == num) },
+            Ask::Them if sets.is_some() => if named.is_empty() { newest && own } else { named.contains(&num) },
             // "Merge all of those": the PRs the agent's message just before it listed, and with no list
             // nothing says which PRs are meant.
             Ask::Them => named.contains(&num),
@@ -4542,6 +4546,11 @@ mod tests {
         assert_eq!(merge_word_in(&prompts(&["thanks", "merge #194"], None), 95, 194, false), Some(1));
         assert_eq!(merge_word_in(&prompts(&["hold off on merging, actually don't merge it", "merge #194"], None), 95, 194, false), None);
         assert_eq!(merge_word_in(&prompts(&["[task-board:T95] merge PR #194"], None), 95, 194, false), None);
+        // #1238: the board's own prompt since "merge it" ("PR #194 needs you") leaves it the owner's latest.
+        let came_back = prompts(&["[task-board:T95] PR #194 needs you. Every check is green.", "open the PR and merge it"], None);
+        assert_eq!(merge_word_in(&came_back, 95, 194, true), Some(1));
+        assert_eq!(merge_word_in(&came_back, 95, 194, false), None, "not the terminal's task");
+        assert_eq!(merge_word_in(&prompts(&["thanks", "open the PR and merge it"], None), 95, 194, true), None, "the owner said more since");
         // The approval is the owner's only when said plainly.
         assert!(!approves("merge it"));
         assert!(!approves("merge it, it isn't approved yet"));

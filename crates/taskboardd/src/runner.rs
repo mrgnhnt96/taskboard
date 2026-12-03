@@ -780,6 +780,7 @@ pub fn tick(app: &App) -> Result<Vec<i64>> {
     dispatch::start_answers(app)?;
     crate::start_grants::answers(app)?;
     crate::task_grants::answers(app)?;
+    crate::merge_asks::answers(app)?;
     crate::task_grants::tend(app, false)?;
     crate::scheduled::tick(app)?;
     app.db.tx(|| crate::wait_until::sweep(app))?;
