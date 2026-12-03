@@ -1,0 +1,919 @@
+{
+ "viewport": [
+  1700,
+  1000
+ ],
+ "counts": {
+  "text": 32,
+  "controls": 27,
+  "tabStops": 21,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button.tt \"Retry the sync queue after a reconnect\"",
+   "size": [
+    246,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.sw-back \"studio · mobile\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.tt \"Retry the sync queue after a reconnect\"",
+   "to": "button.lnk \"1.87 RC 1\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @983,655",
+  "2 button.ib \"Back\" @1015,655",
+  "3 button.ib \"Forward\" @1047,655",
+  "4 button.find \"Search\" @1531,655",
+  "5 button.ib \"New idea\" @1563,655",
+  "6 button.ib \"Details panel\" @1595,655",
+  "7 button.scope \"Projects shown: all projects\" @923,658",
+  "8 a[role=link] \"Releases\" @923,900",
+  "9 button.sf.warn \"Health: Midna is at its terminal limit\" @923,968",
+  "10 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @923,1006",
+  "11 button.sf \"Work hours: until 6:00 PM\" @923,1044",
+  "12 button.sf \"Settings\" @923,1082",
+  "13 button.sw-back \"studio · mobile\" @987,710",
+  "14 button.btn.plain \"Older\" @1405,759",
+  "15 button.btn.plain \"Newer\" @1495,759",
+  "16 button.ib \"More for 1.87 build 4\" @1591,759",
+  "17 button#bt-yours[role=tab] \"Your tasks 1\" @987,1046",
+  "18 input.in \"Filter by title or key\" @1339,1087",
+  "19 button.tt \"Retry the sync queue after a reconnect\" @1019,1141",
+  "20 button.lnk \"1.87 RC 1\" @987,836",
+  "21 button.lnk.ext \"#5506\" @1046,986"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/2/shots/inspect-build-720.json",
+ "elements": [
+  {
+   "el": "span.dotn \"10\"",
+   "text": "10",
+   "font": "10/700",
+   "box": [
+    942,
+    716,
+    12,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"4\"",
+   "text": "4",
+   "font": "10/700",
+   "box": [
+    947,
+    754,
+    7,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"23\"",
+   "text": "23",
+   "font": "10/700",
+   "box": [
+    941,
+    792,
+    13,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"1\"",
+   "text": "1",
+   "font": "10/700",
+   "box": [
+    948,
+    868,
+    5,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"2\"",
+   "text": "2",
+   "font": "10/700",
+   "box": [
+    947,
+    944,
+    7,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "button.sw-back \"studio · mobile\"",
+   "text": "studio · mobile",
+   "font": "12/400",
+   "box": [
+    1015,
+    716,
+    83,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"1.87 build 4\"",
+   "text": "1.87 build 4",
+   "font": "22/650",
+   "box": [
+    987,
+    738,
+    114,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "p.sum \"Early access · Dec 1, 10:05 AM · 4 changes\"",
+   "text": "Early access · Dec 1, 10:05 AM · 4 changes",
+   "font": "13/400",
+   "box": [
+    987,
+    769,
+    259,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Older\"",
+   "text": "Older",
+   "font": "13/500",
+   "box": [
+    1440,
+    764,
+    34,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Newer\"",
+   "text": "Newer",
+   "font": "13/500",
+   "box": [
+    1508,
+    764,
+    40,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button#bt-yours[role=tab] \"Your tasks 1\"",
+   "text": "Your tasks 1",
+   "font": "13/600",
+   "box": [
+    987,
+    1052,
+    66,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"1\"",
+   "text": "1",
+   "font": "12/400",
+   "box": [
+    1057,
+    1053,
+    6,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button#bt-others[role=tab] \"Other people’s changes 3\"",
+   "text": "Other people’s changes 3",
+   "font": "13/400",
+   "box": [
+    1079,
+    1052,
+    144,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"3\"",
+   "text": "3",
+   "font": "12/400",
+   "box": [
+    1226,
+    1053,
+    8,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "input.in \"Filter by title or key\"",
+   "text": "Filter by title or key",
+   "font": "13/400",
+   "box": [
+    1339,
+    1087,
+    280,
+    29
+   ],
+   "fg": "#757575",
+   "bg": "#ffffff",
+   "ratio": 4.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Retry the sync queue after a reconnect\"",
+   "text": "Retry the sync queue after a reconnect",
+   "font": "13/600",
+   "box": [
+    1019,
+    1142,
+    246,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"T812\"",
+   "text": "T812",
+   "font": "12/400",
+   "box": [
+    1273,
+    1144,
+    29,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-412\"",
+   "text": "MOB-412",
+   "font": "12/400",
+   "box": [
+    1019,
+    1163,
+    54,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Furthest: Official 1.87 RC 1\"",
+   "text": "Furthest: Official 1.87 RC 1",
+   "font": "12/400",
+   "box": [
+    1138,
+    1163,
+    153,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span \"cherry-picked to release/1.87\"",
+   "text": "cherry-picked to release/1.87",
+   "font": "12/400",
+   "box": [
+    1311,
+    1163,
+    165,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Also released as\"",
+   "text": "Also released as",
+   "font": "12/600",
+   "box": [
+    987,
+    812,
+    97,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"1.87 RC 1\"",
+   "text": "1.87 RC 1",
+   "font": "13/400",
+   "box": [
+    987,
+    840,
+    55,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span.var \"Official · Dec 1, 11:30 AM\"",
+   "text": "Official · Dec 1, 11:30 AM",
+   "font": "13/400",
+   "box": [
+    1469,
+    840,
+    150,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Where it came from\"",
+   "text": "Where it came from",
+   "font": "12/600",
+   "box": [
+    987,
+    885,
+    116,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Tag\"",
+   "text": "Tag",
+   "font": "13/400",
+   "box": [
+    987,
+    911,
+    22,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "dd.mono \"mobile_ earlyaccess_ 1.87- build.4\"",
+   "text": "mobile_ earlyaccess_ 1.87- build.4",
+   "font": "12/400",
+   "box": [
+    1046,
+    911,
+    224,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Branch\"",
+   "text": "Branch",
+   "font": "13/400",
+   "box": [
+    987,
+    936,
+    43,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "dd.mono \"release/1.87\"",
+   "text": "release/1.87",
+   "font": "12/400",
+   "box": [
+    1046,
+    936,
+    87,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Commit\"",
+   "text": "Commit",
+   "font": "13/400",
+   "box": [
+    987,
+    961,
+    47,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "dd.mono \"b6f1d93\"",
+   "text": "b6f1d93",
+   "font": "12/400",
+   "box": [
+    1046,
+    961,
+    51,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"CI run\"",
+   "text": "CI run",
+   "font": "13/400",
+   "box": [
+    987,
+    987,
+    36,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span \"#5506\"",
+   "text": "#5506",
+   "font": "13/400",
+   "box": [
+    1046,
+    989,
+    40,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    983,
+    655,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1015,
+    655,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1531,
+    655,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1563,
+    655,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1595,
+    655,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    658,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    710,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    748,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    786,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    824,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    862,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    900,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    938,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    968,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    1006,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    1044,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    923,
+    1082,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sw-back \"studio · mobile\"",
+   "control": true,
+   "size": [
+    119,
+    28
+   ],
+   "box": [
+    987,
+    710,
+    119,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Older\"",
+   "control": true,
+   "size": [
+    82,
+    28
+   ],
+   "box": [
+    1405,
+    759,
+    82,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Newer\"",
+   "control": true,
+   "size": [
+    88,
+    28
+   ],
+   "box": [
+    1495,
+    759,
+    88,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"More for 1.87 build 4\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1591,
+    759,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button#bt-yours[role=tab] \"Your tasks 1\"",
+   "control": true,
+   "size": [
+    76,
+    32
+   ],
+   "box": [
+    987,
+    1046,
+    76,
+    32
+   ]
+  },
+  {
+   "el": "button#bt-others[role=tab] \"Other people’s changes 3\"",
+   "control": true,
+   "size": [
+    155,
+    32
+   ],
+   "box": [
+    1079,
+    1046,
+    155,
+    32
+   ]
+  },
+  {
+   "el": "input.in \"Filter by title or key\"",
+   "control": true,
+   "size": [
+    280,
+    29
+   ],
+   "box": [
+    1339,
+    1087,
+    280,
+    29
+   ]
+  },
+  {
+   "el": "button.tt \"Retry the sync queue after a reconnect\"",
+   "control": true,
+   "size": [
+    246,
+    19
+   ],
+   "box": [
+    1019,
+    1141,
+    246,
+    19
+   ]
+  },
+  {
+   "el": "button.lnk \"1.87 RC 1\"",
+   "control": true,
+   "size": [
+    55,
+    24
+   ],
+   "box": [
+    987,
+    836,
+    55,
+    24
+   ]
+  },
+  {
+   "el": "button.lnk.ext \"#5506\"",
+   "control": true,
+   "size": [
+    56,
+    24
+   ],
+   "box": [
+    1046,
+    986,
+    56,
+    24
+   ]
+  }
+ ]
+}

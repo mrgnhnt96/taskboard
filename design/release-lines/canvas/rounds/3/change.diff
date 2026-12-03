@@ -1,0 +1,111 @@
+diff --git a/design/release-lines/canvas/build.sh b/design/release-lines/canvas/build.sh
+index 97a910b1..b9d2f813 100755
+--- a/design/release-lines/canvas/build.sh
++++ b/design/release-lines/canvas/build.sh
+@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
+   echo '<style>'; cat src/1-style.css src/2-extra.css src/7-lines.css; echo '</style>'
+   cat src/2-sections.html
+   echo '</template>'
+-  echo '<script>'; cat src/3-data.js src/4-core.js src/5-pages.js src/6-panel.js src/8-lines.js
++  echo '<script>'; cat src/3-data.js src/4-core.js src/5-pages.js src/6-panel.js src/8-lines.js src/9-anchors.js
+   echo 'window.ultrahandSetup = function (c) { setup(c); };'
+   echo '</script>'
+ } > screen.html
+diff --git a/design/release-lines/canvas/src/2-sections.html b/design/release-lines/canvas/src/2-sections.html
+index fb349476..d7feddbf 100644
+--- a/design/release-lines/canvas/src/2-sections.html
++++ b/design/release-lines/canvas/src/2-sections.html
+@@ -1,13 +1,13 @@
+ 
+ <!-- Releases: the overview, one line, its builds, your work and the two lookups -->
+-<section data-screen="releases" data-title="Releases" data-page="releases"></section>
+-<section data-screen="line" data-title="Line · mobile · all channels" data-page="line" data-line="mobile"></section>
+-<section data-screen="line-ea" data-title="Line · mobile · Early access only" data-page="line" data-line="mobile" data-ch="ea"></section>
+-<section data-screen="line-desktop" data-title="Line · desktop · one channel" data-page="line" data-line="desktop"></section>
+-<section data-screen="mine" data-title="Your work · mobile" data-page="line" data-line="mobile" data-rview="mine"></section>
+-<section data-screen="mine-task" data-title="Your work · task panel" data-page="line" data-line="mobile" data-rview="mine" data-panel="T812"></section>
+-<section data-screen="build" data-title="Build · 1.88 build 3" data-page="build" data-build="ea-1.88-3"></section>
+-<section data-screen="build-rc" data-title="Build · 1.87 RC 1" data-page="build" data-build="of-1.87-rc1"></section>
+-<section data-screen="build-failed" data-title="Build · failed nightly" data-page="build" data-build="n-1229"></section>
+-<section data-screen="find-task" data-title="Find · which builds have MOB-412" data-page="line" data-line="mobile" data-overlay="search" data-find="MOB-412"></section>
+-<section data-screen="find-build" data-title="Find · what's in 1.88 build 3" data-page="line" data-line="mobile" data-overlay="search" data-find="1.88 build 3"></section>
++<section data-screen="releases" data-uh="releases" data-title="Releases" data-page="releases"></section>
++<section data-screen="line" data-uh="line" data-title="Line · mobile · all channels" data-page="line" data-line="mobile"></section>
++<section data-screen="line-ea" data-uh="line-ea" data-title="Line · mobile · Early access only" data-page="line" data-line="mobile" data-ch="ea"></section>
++<section data-screen="line-desktop" data-uh="line-desktop" data-title="Line · desktop · one channel" data-page="line" data-line="desktop"></section>
++<section data-screen="mine" data-uh="mine" data-title="Your work · mobile" data-page="line" data-line="mobile" data-rview="mine"></section>
++<section data-screen="mine-task" data-uh="mine-task" data-title="Your work · task panel" data-page="line" data-line="mobile" data-rview="mine" data-panel="T812"></section>
++<section data-screen="build" data-uh="build" data-title="Build · 1.88 build 3" data-page="build" data-build="ea-1.88-3"></section>
++<section data-screen="build-rc" data-uh="build-rc" data-title="Build · 1.87 RC 1" data-page="build" data-build="of-1.87-rc1"></section>
++<section data-screen="build-failed" data-uh="build-failed" data-title="Build · failed nightly" data-page="build" data-build="n-1229"></section>
++<section data-screen="find-task" data-uh="find-task" data-title="Find · which builds have MOB-412" data-page="line" data-line="mobile" data-overlay="search" data-find="MOB-412"></section>
++<section data-screen="find-build" data-uh="find-build" data-title="Find · what's in 1.88 build 3" data-page="line" data-line="mobile" data-overlay="search" data-find="1.88 build 3"></section>
+diff --git a/design/release-lines/canvas/src/4-core.js b/design/release-lines/canvas/src/4-core.js
+index 6c80ca8b..e4c2e6d2 100644
+--- a/design/release-lines/canvas/src/4-core.js
++++ b/design/release-lines/canvas/src/4-core.js
+@@ -74,6 +74,7 @@ function render() {
+   const a = C.root.activeElement;
+   const fk = a && a.dataset ? (a.dataset.k || (a.dataset.act ? a.dataset.act + '|' + (a.dataset.arg || '') : null)) : null;
+   sec.innerHTML = S.page === 'settings' ? settingsWin(ds) : win(ds);
++  if (typeof uhAnchors === "function") uhAnchors(sec);
+   const m = sec.querySelector('.main, .sw-main'); if (m) m.scrollTop = top;
+   const ib = sec.querySelector('.insp-b'); if (ib) ib.scrollTop = itop;
+   lastShown = S.screen;
+diff --git a/design/release-lines/canvas/src/8-lines.js b/design/release-lines/canvas/src/8-lines.js
+index 6ee0e4f9..292ea04b 100644
+--- a/design/release-lines/canvas/src/8-lines.js
++++ b/design/release-lines/canvas/src/8-lines.js
+@@ -7,11 +7,11 @@ const NEXT_NIGHTLY = 'tonight at 2:00 AM';
+ 
+ // Builds by id. who: refs of your tasks in it; others: PRs by other people.
+ const B = {
+-  'n-1234': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-12-03 (run 1234)', short: 'nightly run 1234', when: 'Today, 2:04 AM', changes: 6, yours: ['T821'], run: '1234', branch: 'main', commit: 'c41e9a0', since: 'n-1229' },
+-  'n-1229': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-12-02 (run 1229)', short: 'nightly run 1229', when: 'Yesterday, 2:03 AM', failed: 'The build step failed: a signing profile expired. Its 4 changes went into run 1234.', inIt: [['#2280', 'Fix the onboarding skip button', 'Dana K.'], ['#2277', 'Larger tap targets on the cart', 'Lee M.'], ['#2276', 'Update the push SDK', 'Ravi P.'], ['#2272', 'Remove the old rating prompt', 'Sam O.']], run: '1229', branch: 'main', commit: '7d02b19' },
+-  'n-1225': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-12-01 (run 1225)', short: 'nightly run 1225', when: 'Dec 1, 2:05 AM', changes: 5, yours: ['T812', 'T815', 'T818'], run: '1225', branch: 'main', commit: '19be3f4' },
+-  'n-1221': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-30 (run 1221)', short: 'nightly run 1221', when: 'Nov 30, 2:04 AM', changes: 3, yours: [], run: '1221', branch: 'main', commit: 'a90c7d2' },
+-  'n-1213': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-28 (run 1213)', short: 'nightly run 1213', when: 'Nov 28, 2:04 AM', changes: 4, yours: ['T809'], run: '1213', branch: 'main', commit: '5e21f08' },
++  'n-1234': { ch: 'nightly', line: 'mobile', name: 'nightly 20261203.1', short: 'nightly 20261203.1', when: 'Today, 2:04 AM', changes: 6, yours: ['T821'], run: '1234', branch: 'main', commit: 'c41e9a0', since: 'n-1229' },
++  'n-1229': { ch: 'nightly', line: 'mobile', name: 'nightly 20261202.1', short: 'nightly 20261202.1', when: 'Yesterday, 2:03 AM', failed: 'The build step failed: a signing profile expired. Its 4 changes went into run 1234.', inIt: [['#2280', 'Fix the onboarding skip button', 'Dana K.'], ['#2277', 'Larger tap targets on the cart', 'Lee M.'], ['#2276', 'Update the push SDK', 'Ravi P.'], ['#2272', 'Remove the old rating prompt', 'Sam O.']], run: '1229', branch: 'main', commit: '7d02b19' },
++  'n-1225': { ch: 'nightly', line: 'mobile', name: 'nightly 20261201.1', short: 'nightly 20261201.1', when: 'Dec 1, 2:05 AM', changes: 5, yours: ['T812', 'T815', 'T818'], run: '1225', branch: 'main', commit: '19be3f4' },
++  'n-1221': { ch: 'nightly', line: 'mobile', name: 'nightly 20261130.1', short: 'nightly 20261130.1', when: 'Nov 30, 2:04 AM', changes: 3, yours: [], run: '1221', branch: 'main', commit: 'a90c7d2' },
++  'n-1213': { ch: 'nightly', line: 'mobile', name: 'nightly 20261128.1', short: 'nightly 20261128.1', when: 'Nov 28, 2:04 AM', changes: 4, yours: ['T809'], run: '1213', branch: 'main', commit: '5e21f08' },
+   'ea-1.88-3': { ch: 'ea', line: 'mobile', name: '1.88 build 3', short: '1.88 build 3', when: 'Dec 2, 4:10 PM', changes: 202, counts: { new: [38, 164], all: [412, 1826] }, yours: ['T812', 'T815', 'T818'], everything: ['T809'], tag: 'mobile_earlyaccess_1.88-build.3', branch: 'release/1.88', commit: '8f3c21a', run: '5521', since: 'ea-1.88-2', bits: ['offline_sync', 'new_paywall'] },
+   'ea-1.88-2': { ch: 'ea', line: 'mobile', name: '1.88 build 2', short: '1.88 build 2', when: 'Nov 28, 3:30 PM', changes: 7, yours: ['T809'], tag: 'mobile_earlyaccess_1.88-build.2', branch: 'release/1.88', commit: '2b7e011', run: '5490', since: 'ea-1.88-1' },
+   'ea-1.88-1': { ch: 'ea', line: 'mobile', name: '1.88 build 1', short: '1.88 build 1', when: 'Nov 25, 11:15 AM', changes: 11, yours: [], tag: 'mobile_earlyaccess_1.88-build.1', branch: 'release/1.88', commit: 'e0a4c55', run: '5462', since: 'ea-1.87-4' },
+@@ -22,7 +22,7 @@ const B = {
+   'of-1.85': { ch: 'official', line: 'mobile', name: '1.85', short: '1.85', when: 'Shipped Nov 4', changes: 18, yours: [], rcs: [['1.85 RC 1', 'Oct 31']], tag: 'mobile_production_1.85', branch: 'release/1.85', commit: '9c3b7e2', run: '5322' },
+   'of-1.84': { ch: 'official', line: 'mobile', name: '1.84', short: '1.84', when: 'Shipped Oct 21', changes: 25, yours: [], rcs: [['1.84 RC 1', 'Oct 14'], ['1.84 RC 2', 'Oct 16'], ['1.84 RC 3', 'Oct 18']], tag: 'mobile_production_1.84', branch: 'release/1.84', commit: '0d1e6a4', run: '5250' },
+   'ea-1.86-6': { ch: 'ea', line: 'mobile', name: '1.86 build 6', short: '1.86 build 6', when: 'Nov 14, 3:20 PM', changes: 9, yours: ['T806'], tag: 'mobile_earlyaccess_1.86-build.6', branch: 'release/1.86', commit: 'f02ac19', run: '5385' },
+-  'n-1172': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-11 (run 1172)', short: 'nightly run 1172', when: 'Nov 11, 2:04 AM', changes: 7, yours: ['T806'], run: '1172', branch: 'main', commit: 'e7c2a10' },
++  'n-1172': { ch: 'nightly', line: 'mobile', name: 'nightly 20261111.1', short: 'nightly 20261111.1', when: 'Nov 11, 2:04 AM', changes: 7, yours: ['T806'], run: '1172', branch: 'main', commit: 'e7c2a10' },
+   'd-2.75': { ch: 'official', line: 'desktop', name: '2.75', short: '2.75', when: 'Shipped Nov 30', changes: 9, yours: ['T806'], tag: 'desktop_v2.75.0', branch: 'main', commit: '71ac0b3', run: '5480' },
+   'd-2.74': { ch: 'official', line: 'desktop', name: '2.74', short: '2.74', when: 'Shipped Nov 16', changes: 12, yours: [], tag: 'desktop_v2.74.0', branch: 'main', commit: '4e5d9a1', run: '5390' },
+   'd-2.73.1': { ch: 'official', line: 'desktop', name: '2.73.1', short: '2.73.1', when: 'Shipped Nov 6', changes: 2, yours: [], tag: 'desktop_v2.73.1', branch: 'main', commit: 'c9a2f17', run: '5340' },
+@@ -118,7 +118,7 @@ pgReleases = function (ds) {
+     ${PROJ.map(([pj, lns]) => `<tbody><tr class="ov-pj"><th scope="colgroup" colspan="${STAGES.length + 1}">${pj}</th></tr>${lns.map(ln => `<tr data-ref="${ln}"><th scope="row">${lineName(ln)}</th>${STAGES.map(c => `<td>${ln === 'web' ? webCell(c) : cell(ln, c)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table>`;
+   // narrow panes: each line a block, its stages stacked
+   const list = `<div class="ov-list">${PROJ.map(([pj, lns]) => `<section class="grp" aria-label="${pj}">${grpH(pj, null)}<ul class="rows">${lns.map(ln => `<li class="ov-l"><div>${lineName(ln)}</div><dl>${STAGES.filter(c => ln === 'web' ? ['un', 'official'].includes(c) && c === 'official' : c === 'un' ? LINES[ln].ch.includes('nightly') : LINES[ln].ch.includes(c)).map(c => `<dt>${head[c]}</dt><dd>${ln === 'web' ? webCell(c) : cell(ln, c)}</dd>`).join('')}</dl></li>`).join('')}</ul></section>`).join('')}</div>`;
+-  return `<div class="col lines lp"><div class="ph"><div class="t"><h1>Releases</h1><p class="sum">3 lines in 2 projects</p></div></div>${tbl}${list}</div>`;
++  return `<div class="col lines lp"><div class="ph"><div class="t"><h1>Releases</h1><p class="sum">3 lines in 2 projects</p></div></div><div class="ov-w">${tbl}${list}</div></div>`;
+ };
+ 
+ // ── One line: channels side by side, or your work on it ──
+@@ -167,7 +167,7 @@ function oneChannel(ln, c) {
+   const l = LINES[ln]; const ids = l.builds[c];
+   const month = (b) => /Dec|Today|Yesterday/.test(b.when) ? 'December 2026' : /Nov/.test(b.when) ? 'November 2026' : 'October 2026';
+   const groups = []; ids.forEach(id => { const m = month(B[id]); let g = groups.find(x => x[0] === m); if (!g) groups.push(g = [m, []]); g[1].push(id); });
+-  return `<section aria-label="${CH[c]}">${l.ch.length > 1 ? '' : ''}${groups.map(([m, gs]) => `<div class="grp">${grpH(m, null)}<ul class="rows bl-rows">${gs.map(id => { const b = B[id]; return `<li class="row" data-ref="${id}"><div class="mid"><div class="ti"><button class="tt" data-act="build" data-arg="${id}" data-ref="${id}" data-k="row-${id}"><b>${b.name}</b></button>${b.pre ? '<span class="tagq">Prerelease</span>' : ''}</div><div class="meta">${b.failed ? st('failed', 'Failed · no build') : `<span>${fmtN(b.changes)} changes${yoursTxt(b)}</span>`}${promoTxt(b, id) ? `<span class="sep"></span><span class="pm">${promoTxt(b, id)}</span>` : ''}<span class="sep"></span><span class="mono">${b.tag || 'run ' + b.run}</span></div></div><div class="end"><span class="age">${b.when}</span></div></li>`; }).join('')}</ul></div>`).join('')}
++  return `<section aria-label="${CH[c]}"><div class="bl-g">${groups.map(([m, gs]) => `<div class="grp">${grpH(m, null)}<ul class="rows bl-rows">${gs.map(id => { const b = B[id]; return `<li class="row" data-ref="${id}"><div class="mid"><div class="ti"><button class="tt" data-act="build" data-arg="${id}" data-ref="${id}" data-k="row-${id}"><b>${b.name}</b></button>${b.pre ? '<span class="tagq">Prerelease</span>' : ''}</div><div class="meta">${b.failed ? st('failed', 'Failed · no build') : `<span>${fmtN(b.changes)} changes${yoursTxt(b)}</span>`}${promoTxt(b, id) ? `<span class="sep"></span><span class="pm">${promoTxt(b, id)}</span>` : ''}<span class="sep"></span><span class="mono">${b.tag || 'run ' + b.run}</span></div></div><div class="end"><span class="age">${b.when}</span></div></li>`; }).join('')}</ul></div>`).join('')}</div>
+   <div class="more-line"><button class="btn plain" data-act="toast" data-arg="Showing ${l.total[c] - ids.length} earlier builds">Show ${l.total[c] - ids.length} earlier</button></div></section>`;
+ }
+ 
+@@ -221,7 +221,7 @@ function pgBuild(ds) {
+   const promo = b.promo ? `<section aria-label="Also released as"><h3 class="sub">Also released as</h3><ul class="rcs">${b.promo.filter(x => x[3] !== id).map(([c, n, d, pid]) => `<li><span>${pid ? `<button class="lnk" data-act="build" data-arg="${pid}">${n}</button>` : n}</span><span class="grow"></span><span class="var">${CH[c]} · ${d.replace('Shipped ', '')}</span></li>`).join('')}</ul></section>` : '';
+   const rcs = b.rcs ? `<section aria-label="Release candidates"><h3 class="sub">${b.promo ? 'Earlier candidates' : 'Shipped from'}</h3><ul class="rcs">${b.rcs.map(([n, d], k) => `<li><span>${n}</span><span class="grow"></span><span class="var">${d}${k === b.rcs.length - 1 && !b.promo ? ' · shipped' : ''}</span></li>`).join('')}</ul></section>` : '';
+   const bits = b.bits ? `<section aria-label="Bits on"><h3 class="sub">Bits on</h3><ul class="bits">${b.bits.map(n => `<li>${n}</li>`).join('')}</ul></section>` : '';
+-  if (b.failed) return `<div class="col lines lp">${head}<div class="bp"><div><p class="err">${ic('failed')}${b.failed}</p><div class="btnrow"><button class="btn" data-act="toast" data-arg="Opened CI run ${b.run} in the browser">${ic('ext')}Open run ${b.run}</button><button class="btn plain" data-act="build" data-arg="n-1234">Go to run 1234</button></div>
++  if (b.failed) return `<div class="col lines lp">${head}<div class="bp"><div><p class="err">${ic('failed')}${b.failed}</p><div class="btnrow"><button class="btn" data-act="toast" data-arg="Opened CI run ${b.run} in the browser">${ic('ext')}Open run ${b.run}</button><button class="btn plain" data-act="build" data-arg="n-1234">Go to nightly 20261203.1</button></div>
+     <section class="grp was" aria-label="Was in it">${grpH('Was in it', b.inIt.length, '<span class="var">None of yours</span>')}<ul class="rows">${b.inIt.map(([pr, t, who]) => `<li class="row" data-ref="${pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${pr} in the browser" data-k="row-${pr}">${t}</button><span class="ref">${pr}</span></div><div class="meta"><span>${who}</span></div></div><div class="end"></div></li>`).join('')}</ul></section></div><aside>${facts}</aside></div></div>`;
+   return `<div class="col lines lp">${head}<div class="bp"><aside aria-label="Build facts"><button class="btn plain bf-t" data-act="expand" data-arg="bf:${id}" aria-expanded="${!!S.open['bf:' + id]}" aria-controls="bf-${id}">${ic('down')}<span>Build details</span><span class="var">${b.branch} · ${b.commit}${b.bits ? ` · ${b.bits.length} bits on` : ''}</span></button><div class="bf-b" id="bf-${id}" data-open="${!!S.open['bf:' + id]}">${bits}${promo}${rcs}${facts}</div></aside><div class="bp-m">${inBuild(b, id)}</div></div></div>`;
+ }

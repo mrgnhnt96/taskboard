@@ -1,0 +1,1047 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 34,
+  "controls": 27,
+  "tabStops": 22,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button.tt \"2.75\"",
+   "size": [
+    28,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"2.74\"",
+   "size": [
+    27,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"2.73.1\"",
+   "size": [
+    37,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"2.73\"",
+   "size": [
+    28,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"2.72\"",
+   "size": [
+    28,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.sw-back \"Releases\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @460,196",
+  "2 button.ib \"Back\" @490,196",
+  "3 button.ib \"Forward\" @520,196",
+  "4 button.find \"Search\" @1106,196",
+  "5 button.ib \"New idea\" @1136,196",
+  "6 button.ib \"Details panel\" @1166,196",
+  "7 button.scope \"Projects shown: all projects\" @404,198",
+  "8 a[role=link] \"Releases\" @404,424",
+  "9 button.sf.warn \"Health: Midna is at its terminal limit\" @404,787",
+  "10 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @404,822",
+  "11 button.sf \"Work hours: until 6:00 PM\" @404,858",
+  "12 button.sf \"Settings\" @404,893",
+  "13 button.sw-back \"Releases\" @472,254",
+  "14 button.h1-pick \"Line: desktop. Change line\" @468,281",
+  "15 button \"Builds\" @1040,307",
+  "16 button \"Your work\" @1100,307",
+  "17 button.tt \"2.75\" @472,390",
+  "18 button.tt \"2.74\" @472,442",
+  "19 button.tt \"2.73.1\" @472,494",
+  "20 button.tt \"2.73\" @472,604",
+  "21 button.tt \"2.72\" @472,655",
+  "22 button.btn.plain \"Show 36 earlier\" @472,707"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/3/shots/inspect-desk-759.json",
+ "elements": [
+  {
+   "el": "span.dotn \"10\"",
+   "uh": "line-desktop",
+   "text": "10",
+   "font": "10/700",
+   "box": [
+    422,
+    252,
+    11,
+    11
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"4\"",
+   "uh": "line-desktop",
+   "text": "4",
+   "font": "10/700",
+   "box": [
+    427,
+    288,
+    7,
+    11
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"23\"",
+   "uh": "line-desktop",
+   "text": "23",
+   "font": "10/700",
+   "box": [
+    421,
+    323,
+    12,
+    11
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"1\"",
+   "uh": "line-desktop",
+   "text": "1",
+   "font": "10/700",
+   "box": [
+    428,
+    395,
+    5,
+    11
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"2\"",
+   "uh": "line-desktop",
+   "text": "2",
+   "font": "10/700",
+   "box": [
+    427,
+    466,
+    6,
+    11
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "uh": "line-desktop.header.back",
+   "text": "Releases",
+   "font": "12/400",
+   "box": [
+    498,
+    260,
+    47,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.h1-pick \"Line: desktop. Change line\"",
+   "uh": "line-desktop.header.line",
+   "text": "studio · desktop",
+   "font": "22/650",
+   "box": [
+    472,
+    283,
+    148,
+    24
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "p.sum \"Official only · last build Nov 30\"",
+   "uh": "line-desktop.header.summary",
+   "text": "Official only · last build Nov 30",
+   "font": "13/400",
+   "box": [
+    472,
+    315,
+    173,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Builds\"",
+   "uh": "line-desktop.header.view.line",
+   "text": "Builds",
+   "font": "13/600",
+   "box": [
+    1051,
+    311,
+    37,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Your work\"",
+   "uh": "line-desktop.header.view.mine",
+   "text": "Your work",
+   "font": "13/400",
+   "box": [
+    1112,
+    311,
+    56,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"November 2026\"",
+   "uh": "line-desktop.official-builds.builds",
+   "text": "November 2026",
+   "font": "15/650",
+   "box": [
+    472,
+    355,
+    109,
+    17
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2.75\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2.75",
+   "font": "13/600",
+   "box": [
+    472,
+    391,
+    26,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span \"9 changes · 1 of yours\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "9 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    472,
+    411,
+    65,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    536,
+    411,
+    53,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"desktop_v2.75.0\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "desktop_v2.75.0",
+   "font": "12/400",
+   "box": [
+    608,
+    411,
+    101,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"Shipped Nov 30\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "Shipped Nov 30",
+   "font": "12/400",
+   "box": [
+    1085,
+    391,
+    85,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2.74\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2.74",
+   "font": "13/600",
+   "box": [
+    472,
+    443,
+    26,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span \"12 changes\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "12 changes",
+   "font": "12/400",
+   "box": [
+    472,
+    462,
+    60,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"desktop_v2.74.0\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "desktop_v2.74.0",
+   "font": "12/400",
+   "box": [
+    550,
+    462,
+    101,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"Shipped Nov 16\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "Shipped Nov 16",
+   "font": "12/400",
+   "box": [
+    1085,
+    443,
+    85,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2.73.1\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2.73.1",
+   "font": "13/600",
+   "box": [
+    472,
+    495,
+    35,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span \"2 changes\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2 changes",
+   "font": "12/400",
+   "box": [
+    472,
+    514,
+    55,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"desktop_v2.73.1\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "desktop_v2.73.1",
+   "font": "12/400",
+   "box": [
+    545,
+    514,
+    101,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"Shipped Nov 6\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "Shipped Nov 6",
+   "font": "12/400",
+   "box": [
+    1092,
+    495,
+    78,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"October 2026\"",
+   "uh": "line-desktop.official-builds.builds",
+   "text": "October 2026",
+   "font": "15/650",
+   "box": [
+    472,
+    569,
+    95,
+    17
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2.73\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2.73",
+   "font": "13/600",
+   "box": [
+    472,
+    605,
+    26,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span \"15 changes\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "15 changes",
+   "font": "12/400",
+   "box": [
+    472,
+    624,
+    60,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"desktop_v2.73.0\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "desktop_v2.73.0",
+   "font": "12/400",
+   "box": [
+    550,
+    624,
+    101,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"Shipped Oct 30\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "Shipped Oct 30",
+   "font": "12/400",
+   "box": [
+    1087,
+    605,
+    83,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2.72\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "2.72",
+   "font": "13/600",
+   "box": [
+    472,
+    656,
+    26,
+    15
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "span \"11 changes\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "11 changes",
+   "font": "12/400",
+   "box": [
+    472,
+    676,
+    58,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"desktop_v2.72.0\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "desktop_v2.72.0",
+   "font": "12/400",
+   "box": [
+    548,
+    676,
+    101,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"Shipped Oct 14\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "text": "Shipped Oct 14",
+   "font": "12/400",
+   "box": [
+    1087,
+    656,
+    83,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Show 36 earlier\"",
+   "uh": "line-desktop.official-builds.more",
+   "text": "Show 36 earlier",
+   "font": "13/500",
+   "box": [
+    484,
+    712,
+    90,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    460,
+    196,
+    26,
+    26
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    490,
+    196,
+    26,
+    26
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1106,
+    196,
+    26,
+    26
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1136,
+    196,
+    26,
+    26
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1166,
+    196,
+    26,
+    26
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    198,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    247,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    282,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    318,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    353,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    389,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    424,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    460,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    787,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    822,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    858,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "line-desktop",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    404,
+    893,
+    37,
+    34
+   ]
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "uh": "line-desktop.header.back",
+   "control": true,
+   "size": [
+    86,
+    28
+   ],
+   "box": [
+    472,
+    254,
+    81,
+    26
+   ]
+  },
+  {
+   "el": "button.h1-pick \"Line: desktop. Change line\"",
+   "uh": "line-desktop.header.line",
+   "control": true,
+   "size": [
+    184,
+    32
+   ],
+   "box": [
+    468,
+    281,
+    172,
+    30
+   ]
+  },
+  {
+   "el": "button \"Builds\"",
+   "uh": "line-desktop.header.view.line",
+   "control": true,
+   "size": [
+    63,
+    24
+   ],
+   "box": [
+    1040,
+    307,
+    59,
+    22
+   ]
+  },
+  {
+   "el": "button \"Your work\"",
+   "uh": "line-desktop.header.view.mine",
+   "control": true,
+   "size": [
+    84,
+    24
+   ],
+   "box": [
+    1100,
+    307,
+    79,
+    22
+   ]
+  },
+  {
+   "el": "button.tt \"2.75\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "control": true,
+   "size": [
+    28,
+    19
+   ],
+   "box": [
+    472,
+    390,
+    26,
+    18
+   ]
+  },
+  {
+   "el": "button.tt \"2.74\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "control": true,
+   "size": [
+    27,
+    19
+   ],
+   "box": [
+    472,
+    442,
+    26,
+    18
+   ]
+  },
+  {
+   "el": "button.tt \"2.73.1\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "control": true,
+   "size": [
+    37,
+    19
+   ],
+   "box": [
+    472,
+    494,
+    35,
+    18
+   ]
+  },
+  {
+   "el": "button.tt \"2.73\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "control": true,
+   "size": [
+    28,
+    19
+   ],
+   "box": [
+    472,
+    604,
+    26,
+    18
+   ]
+  },
+  {
+   "el": "button.tt \"2.72\"",
+   "uh": "line-desktop.official-builds.builds.row",
+   "control": true,
+   "size": [
+    28,
+    19
+   ],
+   "box": [
+    472,
+    655,
+    26,
+    18
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show 36 earlier\"",
+   "uh": "line-desktop.official-builds.more",
+   "control": true,
+   "size": [
+    123,
+    28
+   ],
+   "box": [
+    472,
+    707,
+    115,
+    26
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+  "title": "Release lines · A",
+  "screens": [
+    {
+      "id": "project",
+      "title": "studio · every line on one page",
+      "sections": [
+        { "name": "Header", "job": "Say which project and find a release or a task", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ Releases", "back": true },
+            { "kind": "title", "text": "studio" },
+            { "kind": "field", "label": "Find", "placeholder": "T812, APP-412 or 1.88 build 3", "emphasis": true },
+            { "kind": "nav", "items": [ { "text": "All channels", "nav": "project" }, { "text": "Nightly beta", "nav": "project" }, { "text": "Early access", "nav": "project" }, { "text": "Official", "nav": "project" } ] }
+          ] },
+        { "name": "desktop", "job": "Where the desktop app's channels stand", "role": "content",
+          "members": [
+            { "kind": "text", "text": "Tags app_* · tasks with product desktop · no nightly" },
+            { "kind": "stat", "text": "6 tasks", "label": "Merged, in no release" },
+            { "kind": "stat", "text": "2.76 build 2", "label": "Early access · Dec 1", "nav": "release" },
+            { "kind": "stat", "text": "2.75", "label": "Official · shipped Nov 24", "nav": "release" },
+            { "kind": "list", "items": [
+              { "text": "Yours · T812 Retry failed uploads", "meta": "furthest: Early access 2.76 build 2" },
+              { "text": "Yours · T840 Clearer sync errors", "meta": "merged · in no release yet" }
+            ] }
+          ] },
+        { "name": "mobile", "job": "Where the mobile app's channels stand", "role": "content",
+          "members": [
+            { "kind": "text", "text": "Tags mobile_* on any branch · nightly beta from main · tasks with product mobile" },
+            { "kind": "stat", "text": "nightly 2026-12-03 (run 1234)", "label": "Nightly beta · 2:10 AM", "nav": "release" },
+            { "kind": "stat", "text": "1.88 build 3", "label": "Early access · Dec 2", "nav": "release" },
+            { "kind": "stat", "text": "1.87 RC 1", "label": "Official · RC since Nov 26", "nav": "release" },
+            { "kind": "list", "items": [
+              { "text": "Yours · T812 Retry failed uploads", "meta": "furthest: Official 1.87 RC 1 · also 1.88 build 3, nightly run 1234" },
+              { "text": "Yours · T851 Offline banner", "meta": "furthest: Nightly beta run 1234" },
+              { "text": "Others · #2291 Dana K. changed lib/sync/queue.dart", "meta": "your T812 changed it Nov 28 · in 1.88 build 3" }
+            ] }
+          ] },
+        { "name": "Releases", "job": "Every release of every line, newest first, in the picked channels", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "mobile · Nightly beta · nightly 2026-12-03 (run 1234)", "meta": "Today, 2:10 AM · 4 new tasks", "nav": "release" },
+              { "text": "mobile · Early access · 1.88 build 3", "meta": "Dec 2, 4:45 PM · 2 new tasks", "nav": "release" },
+              { "text": "desktop · Early access · 2.76 build 2", "meta": "Dec 1, 11:20 AM · 5 new tasks", "nav": "release" },
+              { "text": "mobile · Official · 1.87 RC 1", "meta": "Nov 26, 10:05 AM · 9 tasks", "nav": "release" }
+            ] }
+          ] }
+      ]
+    },
+    {
+      "id": "release",
+      "title": "mobile 1.88 build 3 · what's in it",
+      "sections": [
+        { "name": "Header", "job": "Name the release and its channel", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ studio", "back": true },
+            { "kind": "title", "text": "mobile 1.88 build 3" },
+            { "kind": "text", "text": "Early access · tag mobile_earlyaccess_1.88-build.3 on release/1.88 · Dec 2, 4:45 PM" }
+          ] },
+        { "name": "In this release", "job": "The tasks it holds, new since build 2 first", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "New · T812 Retry failed uploads", "meta": "APP-412 · cherry-picked · also in nightly run 1229, Official 1.87 RC 1" },
+              { "text": "New · T830 Fix login on iPad", "meta": "APP-399 · also in nightly run 1231" },
+              { "text": "From 1.88 build 1 and 2 · 9 more tasks", "meta": "" }
+            ] }
+          ] },
+        { "name": "Bits on", "job": "Flags switched on in this release", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "list", "items": ["offline-sync", "new-paywall"] }
+          ] }
+      ]
+    }
+  ]
+}

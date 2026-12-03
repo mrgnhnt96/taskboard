@@ -1,0 +1,1105 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "counts": {
+  "text": 37,
+  "controls": 28,
+  "tabStops": 23,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button.tt \"Fix the onboarding skip button\"",
+   "size": [
+    193,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"Larger tap targets on the cart\"",
+   "size": [
+    186,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"Update the push SDK\"",
+   "size": [
+    135,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"Remove the old rating prompt\"",
+   "size": [
+    187,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.sw-back \"studio · mobile\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.tt \"Remove the old rating prompt\"",
+   "to": "button.lnk.ext \"#1229\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @508,331",
+  "2 button.ib \"Back\" @540,331",
+  "3 button.ib \"Forward\" @572,331",
+  "4 button.find \"Search\" @1056,331",
+  "5 button.ib \"New idea\" @1088,331",
+  "6 button.ib \"Details panel\" @1120,331",
+  "7 button.scope \"Projects shown: all projects\" @448,334",
+  "8 a[role=link] \"Releases\" @448,576",
+  "9 button.sf.warn \"Health: Midna is at its terminal limit\" @448,644",
+  "10 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @448,682",
+  "11 button.sf \"Work hours: until 6:00 PM\" @448,720",
+  "12 button.sf \"Settings\" @448,758",
+  "13 button.sw-back \"studio · mobile\" @512,386",
+  "14 button.btn.plain \"Older\" @930,435",
+  "15 button.btn.plain \"Newer\" @1020,435",
+  "16 button.ib \"More for nightly 20261202.1\" @1116,435",
+  "17 button.btn \"Open run 1229\" @512,651",
+  "18 button.btn.plain \"Go to nightly 20261203.1\" @659,651",
+  "19 button.tt \"Fix the onboarding skip button\" @544,750",
+  "20 button.tt \"Larger tap targets on the cart\" @544,810",
+  "21 button.tt \"Update the push SDK\" @544,869",
+  "22 button.tt \"Remove the old rating prompt\" @544,929",
+  "23 button.lnk.ext \"#1229\" @571,590"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/3/shots/inspect-min-dark-failed.json",
+ "elements": [
+  {
+   "el": "span.dotn \"10\"",
+   "uh": "build-failed",
+   "text": "10",
+   "font": "10/700",
+   "box": [
+    467,
+    392,
+    12,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"4\"",
+   "uh": "build-failed",
+   "text": "4",
+   "font": "10/700",
+   "box": [
+    472,
+    430,
+    7,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"23\"",
+   "uh": "build-failed",
+   "text": "23",
+   "font": "10/700",
+   "box": [
+    466,
+    468,
+    13,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"1\"",
+   "uh": "build-failed",
+   "text": "1",
+   "font": "10/700",
+   "box": [
+    473,
+    544,
+    5,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"2\"",
+   "uh": "build-failed",
+   "text": "2",
+   "font": "10/700",
+   "box": [
+    472,
+    620,
+    7,
+    12
+   ],
+   "fg": "#171615",
+   "bg": "#f0b455",
+   "ratio": 9.78,
+   "need": 4.5
+  },
+  {
+   "el": "button.sw-back \"studio · mobile\"",
+   "uh": "build-failed.header.back",
+   "text": "studio · mobile",
+   "font": "12/400",
+   "box": [
+    540,
+    392,
+    83,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"nightly 20261202.1\"",
+   "uh": "build-failed.header.build",
+   "text": "nightly 20261202.1",
+   "font": "22/650",
+   "box": [
+    512,
+    414,
+    192,
+    26
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "p.sum \"Nightly beta · Yesterday, 2:03 AM\"",
+   "uh": "build-failed.header.summary",
+   "text": "Nightly beta · Yesterday, 2:03 AM",
+   "font": "13/400",
+   "box": [
+    512,
+    445,
+    202,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Older\"",
+   "uh": "build-failed.header.older",
+   "text": "Older",
+   "font": "13/500",
+   "box": [
+    965,
+    440,
+    34,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Newer\"",
+   "uh": "build-failed.header.newer",
+   "text": "Newer",
+   "font": "13/500",
+   "box": [
+    1033,
+    440,
+    40,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.err \"The build step failed: a signing profile expired. Its 4 chan\"",
+   "uh": "build-failed.failure.error",
+   "text": "The build step failed: a signing profile expired. ",
+   "font": "12/400",
+   "box": [
+    528,
+    635,
+    452,
+    15
+   ],
+   "fg": "#ff8f85",
+   "bg": "#171615",
+   "ratio": 8.19,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Open run 1229\"",
+   "uh": "build-failed.failure.open-run",
+   "text": "Open run 1229",
+   "font": "13/500",
+   "box": [
+    547,
+    657,
+    91,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Go to nightly 20261203.1\"",
+   "uh": "build-failed.failure.next",
+   "text": "Go to nightly 20261203.1",
+   "font": "13/500",
+   "box": [
+    672,
+    657,
+    155,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Was in it\"",
+   "uh": "build-failed.failure",
+   "text": "Was in it",
+   "font": "15/650",
+   "box": [
+    512,
+    712,
+    61,
+    18
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"4\"",
+   "uh": "build-failed.failure",
+   "text": "4",
+   "font": "13/400",
+   "box": [
+    581,
+    714,
+    8,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.var \"None of yours\"",
+   "uh": "build-failed.failure",
+   "text": "None of yours",
+   "font": "13/400",
+   "box": [
+    1059,
+    714,
+    85,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Fix the onboarding skip button\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Fix the onboarding skip button",
+   "font": "13/600",
+   "box": [
+    544,
+    751,
+    193,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2280\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "#2280",
+   "font": "12/400",
+   "box": [
+    745,
+    753,
+    36,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Dana K.\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Dana K.",
+   "font": "12/400",
+   "box": [
+    544,
+    772,
+    44,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Larger tap targets on the cart\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Larger tap targets on the cart",
+   "font": "13/600",
+   "box": [
+    544,
+    811,
+    186,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2277\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "#2277",
+   "font": "12/400",
+   "box": [
+    738,
+    813,
+    36,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Lee M.\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Lee M.",
+   "font": "12/400",
+   "box": [
+    544,
+    832,
+    38,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Update the push SDK\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Update the push SDK",
+   "font": "13/600",
+   "box": [
+    544,
+    870,
+    135,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2276\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "#2276",
+   "font": "12/400",
+   "box": [
+    687,
+    872,
+    36,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ravi P.\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Ravi P.",
+   "font": "12/400",
+   "box": [
+    544,
+    892,
+    37,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Remove the old rating prompt\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Remove the old rating prompt",
+   "font": "13/600",
+   "box": [
+    544,
+    930,
+    187,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2272\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "#2272",
+   "font": "12/400",
+   "box": [
+    739,
+    932,
+    36,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Sam O.\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "text": "Sam O.",
+   "font": "12/400",
+   "box": [
+    544,
+    952,
+    40,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Where it came from\"",
+   "uh": "build-failed.build-details",
+   "text": "Where it came from",
+   "font": "12/600",
+   "box": [
+    512,
+    488,
+    116,
+    15
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Run\"",
+   "uh": "build-failed.build-details.source",
+   "text": "Run",
+   "font": "13/400",
+   "box": [
+    512,
+    513,
+    23,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dd \"Scheduled, every night\"",
+   "uh": "build-failed.build-details.source",
+   "text": "Scheduled, every night",
+   "font": "13/400",
+   "box": [
+    571,
+    513,
+    139,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Branch\"",
+   "uh": "build-failed.build-details.source",
+   "text": "Branch",
+   "font": "13/400",
+   "box": [
+    512,
+    540,
+    43,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dd.mono \"main\"",
+   "uh": "build-failed.build-details.source",
+   "text": "main",
+   "font": "12/400",
+   "box": [
+    571,
+    540,
+    29,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Commit\"",
+   "uh": "build-failed.build-details.source",
+   "text": "Commit",
+   "font": "13/400",
+   "box": [
+    512,
+    565,
+    47,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "dd.mono \"7d02b19\"",
+   "uh": "build-failed.build-details.source",
+   "text": "7d02b19",
+   "font": "12/400",
+   "box": [
+    571,
+    565,
+    51,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"CI run\"",
+   "uh": "build-failed.build-details.source",
+   "text": "CI run",
+   "font": "13/400",
+   "box": [
+    512,
+    591,
+    36,
+    16
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"#1229\"",
+   "uh": "build-failed.build-details.source",
+   "text": "#1229",
+   "font": "13/400",
+   "box": [
+    571,
+    593,
+    38,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    508,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    540,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1056,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1088,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1120,
+    331,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    334,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    386,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    424,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    462,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    500,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    538,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    576,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    614,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    644,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    682,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    720,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "build-failed",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    758,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sw-back \"studio · mobile\"",
+   "uh": "build-failed.header.back",
+   "control": true,
+   "size": [
+    119,
+    28
+   ],
+   "box": [
+    512,
+    386,
+    119,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Older\"",
+   "uh": "build-failed.header.older",
+   "control": true,
+   "size": [
+    82,
+    28
+   ],
+   "box": [
+    930,
+    435,
+    82,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Newer\"",
+   "uh": "build-failed.header.newer",
+   "control": true,
+   "size": [
+    88,
+    28
+   ],
+   "box": [
+    1020,
+    435,
+    88,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"More for nightly 20261202.1\"",
+   "uh": "build-failed.header.more",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1116,
+    435,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.btn \"Open run 1229\"",
+   "uh": "build-failed.failure.open-run",
+   "control": true,
+   "size": [
+    139,
+    28
+   ],
+   "box": [
+    512,
+    651,
+    139,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Go to nightly 20261203.1\"",
+   "uh": "build-failed.failure.next",
+   "control": true,
+   "size": [
+    181,
+    28
+   ],
+   "box": [
+    659,
+    651,
+    181,
+    28
+   ]
+  },
+  {
+   "el": "button.tt \"Fix the onboarding skip button\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "control": true,
+   "size": [
+    193,
+    19
+   ],
+   "box": [
+    544,
+    750,
+    193,
+    19
+   ]
+  },
+  {
+   "el": "button.tt \"Larger tap targets on the cart\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "control": true,
+   "size": [
+    186,
+    19
+   ],
+   "box": [
+    544,
+    810,
+    186,
+    19
+   ]
+  },
+  {
+   "el": "button.tt \"Update the push SDK\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "control": true,
+   "size": [
+    135,
+    19
+   ],
+   "box": [
+    544,
+    869,
+    135,
+    19
+   ]
+  },
+  {
+   "el": "button.tt \"Remove the old rating prompt\"",
+   "uh": "build-failed.failure.was-in-it.row",
+   "control": true,
+   "size": [
+    187,
+    19
+   ],
+   "box": [
+    544,
+    929,
+    187,
+    19
+   ]
+  },
+  {
+   "el": "button.lnk.ext \"#1229\"",
+   "uh": "build-failed.build-details.source",
+   "control": true,
+   "size": [
+    54,
+    24
+   ],
+   "box": [
+    571,
+    590,
+    54,
+    24
+   ]
+  }
+ ]
+}

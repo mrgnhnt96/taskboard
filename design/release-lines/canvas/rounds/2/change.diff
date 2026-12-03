@@ -1,0 +1,376 @@
+diff --git a/design/release-lines/canvas/src/7-lines.css b/design/release-lines/canvas/src/7-lines.css
+index 8f16c72f..82f1bb5b 100644
+--- a/design/release-lines/canvas/src/7-lines.css
++++ b/design/release-lines/canvas/src/7-lines.css
+@@ -99,16 +99,53 @@
+ .pal-2 .lbl-s { white-space: normal; }
+ .pal-r [role=option].b { grid-template-columns: 20px 1fr auto; }
+ 
+-/* Overview: one row per line, its newest build in each channel */
+-.rel-lines { display: flex; flex-direction: column; gap: var(--s3); }
+-.rel-ln { display: flex; flex-direction: column; align-items: stretch; gap: var(--s1); width: 100%; padding: var(--s2) var(--s3); border: 0; border-radius: var(--r-md); background: var(--surface-sunken); text-align: left; }
+-.rel-ln:hover { background: var(--surface-hover); }
+-.rel-chs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s1) var(--s3); }
+-.rel-chs > span { display: flex; flex-direction: column; min-width: 0; }
+-.rel-chs .var { font-size: var(--fs-label); }
+-.rel-lines > li { display: flex; flex-direction: column; gap: var(--s1); }
+-.rel-lines .rel-un { margin-left: var(--s3); }
+-.rel-chs > span > .var { font-size: var(--fs-label); }
++/* Overview: one table, a row per line and a column per stage, like the line page's channel columns */
++.ov th:first-child { width: 16%; }
++.ov tbody th { text-align: left; font-weight: 400; padding: var(--s2) var(--s3) var(--s2) 0; border-bottom: 1px solid var(--outline); vertical-align: top; }
++.ov tbody th .tt { font-weight: 600; }
++.ov tr.pj th { padding: var(--s5) 0 var(--s1); font-size: var(--fs-title); font-weight: 650; color: var(--on-surface); border-bottom: 1px solid var(--outline-strong); }
++.ov tbody:first-of-type tr.pj th { padding-top: var(--s3); }
++.ov thead th { border-bottom: 0; }
++.ov td .km, .ov-l .km { margin-top: 2px; }
++.ov .tagq, .ov-l .tagq { margin-left: var(--s1); }
++.ov-list { display: none; }
++.ov-l { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: var(--s3) 0; border-bottom: 1px solid var(--outline); }
++.ov-l .tt { border: 0; padding: 0; background: none; text-align: left; font-weight: 600; min-height: 24px; }
++.ov-l dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s4); align-items: start; }
++.ov-l dt { font-size: var(--fs-label); color: var(--on-surface-variant); line-height: 24px; }
++.ov-l .km, .ov .km { display: flex; flex-wrap: wrap; gap: 0 var(--s2); font-size: var(--fs-label); color: var(--on-surface-variant); }
++.ov .km .cellb, .ov-l .km .cellb { min-height: 24px; color: var(--on-surface-variant); }
++@container lp (width < 760px) { .ov { display: none; } .ov-list { display: block; } }
++
++/* Promotions: the same build under another name */
++.pm { display: inline-flex; align-items: center; gap: 4px; }
++.pm svg { width: 12px; height: 12px; flex: none; }
++
++/* A build's lists: tabs, scope, filter; the bar stays put while the list scrolls */
++.bl-bar { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-top: var(--s1); margin-bottom: var(--s2); }
++.bl-bar .tabs { border-bottom: 1px solid var(--outline); margin-top: 0; }
++.bl-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) 0; }
++.bl-ctl .grow { flex: 1; }
++.bq { display: flex; align-items: center; gap: var(--s1); flex: 0 1 280px; min-width: 180px; position: relative; }
++.bq > svg { position: absolute; left: 8px; width: 12px; height: 12px; color: var(--on-surface-variant); pointer-events: none; }
++.bq .in { padding-left: 26px; }
++@container lp (width < 520px) { .bq { flex-basis: 100%; } }
++.chip-t { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--s3); border: 1px solid var(--outline-strong); border-radius: 999px; background: none; white-space: nowrap; }
++.chip-t:hover { background: var(--surface-hover); }
++.chip-t[aria-pressed="true"] { background: var(--surface-select); border-color: transparent; font-weight: 600; }
++.chip-t svg { width: 12px; height: 12px; }
++.chip-t .n { color: var(--on-surface-variant); font-weight: 400; }
++.bg + .bg { margin-top: var(--s3); }
++.bl-bar .tabs .n { margin-left: var(--s1); }
++.bg .grp-h { margin-bottom: 0; }
++.bg .fold { display: inline-flex; align-items: center; gap: var(--s1); padding-left: 0; font-weight: 600; }
++.bg .fold svg { width: 12px; height: 12px; }
++.nomatch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s4) 0; }
++.oth-b .tf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
++.oth-b .tf svg { width: 12px; height: 12px; flex: none; }
++.oth-b .tf .mono { font-size: var(--fs-label); }
++.lnk.ext { display: inline-flex; align-items: center; gap: 4px; }
++.lnk.ext svg { width: 12px; height: 12px; flex: none; }
+ 
+ /* Review round 1 */
+ .far-l { font-size: var(--fs-label); color: var(--on-surface-variant); margin-left: var(--s2); }
+diff --git a/design/release-lines/canvas/src/8-lines.js b/design/release-lines/canvas/src/8-lines.js
+index 1393ce47..3a4feef5 100644
+--- a/design/release-lines/canvas/src/8-lines.js
++++ b/design/release-lines/canvas/src/8-lines.js
+@@ -12,14 +12,16 @@ const B = {
+   'n-1225': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-12-01 (run 1225)', short: 'nightly run 1225', when: 'Dec 1, 2:05 AM', changes: 5, yours: ['T812', 'T815', 'T818'], run: '1225', branch: 'main', commit: '19be3f4' },
+   'n-1221': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-30 (run 1221)', short: 'nightly run 1221', when: 'Nov 30, 2:04 AM', changes: 3, yours: [], run: '1221', branch: 'main', commit: 'a90c7d2' },
+   'n-1213': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-28 (run 1213)', short: 'nightly run 1213', when: 'Nov 28, 2:04 AM', changes: 4, yours: ['T809'], run: '1213', branch: 'main', commit: '5e21f08' },
+-  'ea-1.88-3': { ch: 'ea', line: 'mobile', name: '1.88 build 3', short: '1.88 build 3', when: 'Dec 2, 4:10 PM', changes: 12, yours: ['T812', 'T815', 'T818'], carried: ['T809'], tag: 'mobile_earlyaccess_1.88-build.3', branch: 'release/1.88', commit: '8f3c21a', run: '5521', since: 'ea-1.88-2', bits: ['offline_sync', 'new_paywall'] },
++  'ea-1.88-3': { ch: 'ea', line: 'mobile', name: '1.88 build 3', short: '1.88 build 3', when: 'Dec 2, 4:10 PM', changes: 202, counts: { new: [38, 164], all: [412, 1826] }, yours: ['T812', 'T815', 'T818'], everything: ['T809'], tag: 'mobile_earlyaccess_1.88-build.3', branch: 'release/1.88', commit: '8f3c21a', run: '5521', since: 'ea-1.88-2', bits: ['offline_sync', 'new_paywall'] },
+   'ea-1.88-2': { ch: 'ea', line: 'mobile', name: '1.88 build 2', short: '1.88 build 2', when: 'Nov 28, 3:30 PM', changes: 7, yours: ['T809'], tag: 'mobile_earlyaccess_1.88-build.2', branch: 'release/1.88', commit: '2b7e011', run: '5490', since: 'ea-1.88-1' },
+   'ea-1.88-1': { ch: 'ea', line: 'mobile', name: '1.88 build 1', short: '1.88 build 1', when: 'Nov 25, 11:15 AM', changes: 11, yours: [], tag: 'mobile_earlyaccess_1.88-build.1', branch: 'release/1.88', commit: 'e0a4c55', run: '5462' },
+-  'ea-1.87-4': { ch: 'ea', line: 'mobile', name: '1.87 build 4', short: '1.87 build 4', when: 'Nov 19, 5:40 PM', changes: 4, yours: [], tag: 'mobile_earlyaccess_1.87-build.4', branch: 'release/1.87', commit: '33d9e70', run: '5418' },
+-  'of-1.87-rc1': { ch: 'official', line: 'mobile', name: '1.87 RC 1', short: '1.87 RC 1', pre: true, when: 'Dec 1, 11:30 AM', changes: 14, yours: ['T812', 'T809'], picked: { T812: 'cherry-picked to release/1.87' }, tag: 'mobile_production_1.87-RC.1', branch: 'release/1.87', commit: 'b6f1d93', run: '5507', since: 'of-1.86', bits: ['new_paywall'] },
++  'ea-1.87-4': { ch: 'ea', line: 'mobile', name: '1.87 build 4', short: '1.87 build 4', when: 'Dec 1, 10:05 AM', changes: 4, yours: ['T812'], picked: { T812: 'cherry-picked to release/1.87' }, tag: 'mobile_earlyaccess_1.87-build.4', branch: 'release/1.87', commit: 'b6f1d93', run: '5506' },
++  'of-1.87-rc1': { ch: 'official', line: 'mobile', name: '1.87 RC 1', short: '1.87 RC 1', pre: true, when: 'Dec 1, 11:30 AM', changes: 14, yours: ['T812', 'T809'], counts: { new: [2, 12], all: [236, 1102] }, picked: { T812: 'cherry-picked to release/1.87' }, tag: 'mobile_production_1.87-RC.1', branch: 'release/1.87', commit: 'b6f1d93', run: '5507', since: 'of-1.86', bits: ['new_paywall'] },
+   'of-1.86': { ch: 'official', line: 'mobile', name: '1.86', short: '1.86', when: 'Shipped Nov 18', changes: 22, yours: ['T806'], rcs: [['1.86 RC 1', 'Nov 12'], ['1.86 RC 2', 'Nov 15']], tag: 'mobile_production_1.86', branch: 'release/1.86', commit: 'f02ac19', run: '5401' },
+   'of-1.85': { ch: 'official', line: 'mobile', name: '1.85', short: '1.85', when: 'Shipped Nov 4', changes: 18, yours: [], rcs: [['1.85 RC 1', 'Oct 31']], tag: 'mobile_production_1.85', branch: 'release/1.85', commit: '9c3b7e2', run: '5322' },
+   'of-1.84': { ch: 'official', line: 'mobile', name: '1.84', short: '1.84', when: 'Shipped Oct 21', changes: 25, yours: [], rcs: [['1.84 RC 1', 'Oct 14'], ['1.84 RC 2', 'Oct 16'], ['1.84 RC 3', 'Oct 18']], tag: 'mobile_production_1.84', branch: 'release/1.84', commit: '0d1e6a4', run: '5250' },
++  'ea-1.86-6': { ch: 'ea', line: 'mobile', name: '1.86 build 6', short: '1.86 build 6', when: 'Nov 14, 3:20 PM', changes: 9, yours: ['T806'], tag: 'mobile_earlyaccess_1.86-build.6', branch: 'release/1.86', commit: 'f02ac19', run: '5385' },
++  'n-1172': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-11 (run 1172)', short: 'nightly run 1172', when: 'Nov 11, 2:04 AM', changes: 7, yours: ['T806'], run: '1172', branch: 'main', commit: 'e7c2a10' },
+   'd-2.75': { ch: 'official', line: 'desktop', name: '2.75', short: '2.75', when: 'Shipped Nov 30', changes: 9, yours: ['T806'], tag: 'desktop_v2.75.0', branch: 'main', commit: '71ac0b3', run: '5480' },
+   'd-2.74': { ch: 'official', line: 'desktop', name: '2.74', short: '2.74', when: 'Shipped Nov 16', changes: 12, yours: [], tag: 'desktop_v2.74.0', branch: 'main', commit: '4e5d9a1', run: '5390' },
+   'd-2.73.1': { ch: 'official', line: 'desktop', name: '2.73.1', short: '2.73.1', when: 'Shipped Nov 6', changes: 2, yours: [], tag: 'desktop_v2.73.1', branch: 'main', commit: 'c9a2f17', run: '5340' },
+@@ -27,19 +29,42 @@ const B = {
+   'd-2.72': { ch: 'official', line: 'desktop', name: '2.72', short: '2.72', when: 'Shipped Oct 14', changes: 11, yours: [], tag: 'desktop_v2.72.0', branch: 'main', commit: '6b38d0c', run: '5214' }
+ };
+ const LINES = {
+-  mobile: { project: 'studio', ch: ['nightly', 'ea', 'official'], builds: { nightly: ['n-1234', 'n-1229', 'n-1225', 'n-1221', 'n-1213'], ea: ['ea-1.88-3', 'ea-1.88-2', 'ea-1.88-1', 'ea-1.87-4'], official: ['of-1.87-rc1', 'of-1.86', 'of-1.85', 'of-1.84'] }, total: { nightly: 31, ea: 16, official: 13 }, unbuilt: [['T824', 'Cart badge count', true], ['#2279', 'Cart refactor · Lee M.'], ['#2296', 'Bump the analytics SDK · Ravi P.']] },
++  mobile: { project: 'studio', ch: ['nightly', 'ea', 'official'], builds: { nightly: ['n-1234', 'n-1229', 'n-1225', 'n-1221', 'n-1213'], ea: ['ea-1.88-3', 'ea-1.87-4', 'ea-1.88-2', 'ea-1.88-1'], official: ['of-1.87-rc1', 'of-1.86', 'of-1.85', 'of-1.84'] }, total: { nightly: 31, ea: 16, official: 13 }, unbuilt: [['T824', 'Cart badge count', true], ['#2279', 'Cart refactor · Lee M.'], ['#2296', 'Bump the analytics SDK · Ravi P.']] },
+   desktop: { project: 'studio', ch: ['official'], builds: { official: ['d-2.75', 'd-2.74', 'd-2.73.1', 'd-2.73', 'd-2.72'] }, total: { official: 41 }, unbuilt: [] }
+ };
+ // Your tasks on these lines: where each one got to, per channel
+ const RT = {
+   T821: { title: 'Sync conflict toast', key: 'MOB-430', merged: 'Dec 2, 6:12 PM', pr: '#2288', in: { mobile: { nightly: 'n-1234' } }, files: ['lib/sync/conflict_toast.dart'] },
+-  T812: { title: 'Retry the sync queue after a reconnect', key: 'MOB-412', merged: 'Nov 30, 3:12 PM', pr: '#2270', in: { mobile: { nightly: 'n-1225', ea: 'ea-1.88-3', official: 'of-1.87-rc1' } }, files: ['lib/sync/queue.dart', 'lib/sync/reconnect.dart', 'test/sync/queue_test.dart'] },
++  T812: { title: 'Retry the sync queue after a reconnect', key: 'MOB-412', merged: 'Nov 30, 3:12 PM', pr: '#2270', in: { mobile: { nightly: 'n-1225', ea: 'ea-1.87-4', official: 'of-1.87-rc1' } }, files: ['lib/sync/queue.dart', 'lib/sync/reconnect.dart', 'test/sync/queue_test.dart'] },
+   T815: { title: 'Offline banner copy', key: 'MOB-418', merged: 'Nov 30, 5:40 PM', pr: '#2273', in: { mobile: { nightly: 'n-1225', ea: 'ea-1.88-3' } }, files: ['lib/offline/banner.dart'] },
+   T818: { title: 'Crash on an empty cart', key: 'MOB-425', merged: 'Nov 30, 6:05 PM', pr: '#2275', keyMatch: true, in: { mobile: { nightly: 'n-1225', ea: 'ea-1.88-3' } }, files: ['lib/cart/cart_model.dart'] },
+   T809: { title: 'Round paywall prices to the cent', key: 'MOB-401', merged: 'Nov 27, 1:20 PM', pr: '#2261', in: { mobile: { nightly: 'n-1213', ea: 'ea-1.88-2', official: 'of-1.87-rc1' } }, files: ['lib/paywall/price.dart'] },
+-  T806: { title: 'Settings screen spacing', key: 'MOB-397', merged: 'Nov 10, 10:02 AM', pr: '#2214', in: { mobile: { official: 'of-1.86' }, desktop: { official: 'd-2.75' } }, files: ['lib/settings/settings_page.dart'] },
++  T806: { title: 'Settings screen spacing', key: 'MOB-397', merged: 'Nov 10, 10:02 AM', pr: '#2214', in: { mobile: { nightly: 'n-1172', ea: 'ea-1.86-6', official: 'of-1.86' }, desktop: { official: 'd-2.75' } }, files: ['lib/settings/settings_page.dart'] },
+   T824: { title: 'Cart badge count', key: 'MOB-433', merged: 'Today, 10:40 AM', pr: '#2297', in: {}, files: ['lib/cart/badge.dart'] }
+ };
++// The same commit under several tags: an early-access build promoted to an RC, an RC renamed when it ships
++const PROMO = [[['ea', '1.87 build 4', 'Dec 1, 10:05 AM', 'ea-1.87-4'], ['official', '1.87 RC 1', 'Dec 1, 11:30 AM', 'of-1.87-rc1']], [['ea', '1.86 build 6', 'Nov 14', 'ea-1.86-6'], ['official', '1.86 RC 2', 'Nov 15'], ['official', '1.86', 'Shipped Nov 18', 'of-1.86']]];
++PROMO.forEach(p => p.forEach(x => { if (x[3]) B[x[3]].promo = p; }));
++B['of-1.86'].rcs = [['1.86 RC 1', 'Nov 12']];
++// A build's lists run to hundreds of rows: your tasks are grouped by goal, other people's changes paged
++const GOAL_OF = { T812: 'Offline sync', T815: 'Offline sync', T821: 'Offline sync', T818: 'Cart and checkout', T824: 'Cart and checkout', T809: 'New paywall', T806: 'Settings cleanup' };
++const GEN = {
++  'Offline sync': ['Queue writes while offline', 'Show the last synced time', 'Resolve edit conflicts on reconnect', 'Retry failed uploads with backoff', 'Sync settings across devices', 'Pause sync on low battery', 'Clear the queue after sign-out', 'Offline search for saved items', 'Sync progress in the status bar', 'Drop stale cache entries', 'Background sync on iOS', 'Limit sync to Wi-Fi'],
++  'Cart and checkout': ['Apple Pay button sizing', 'Keep the cart after sign-in', 'Clearer promo code errors', 'Shipping estimate on the cart', 'Swipe to remove an item', 'Cart total rounding', 'Saved cards list', 'Checkout loading state'],
++  'New paywall': ['Paywall trial copy', 'Annual plan badge', 'Restore purchases button', 'Track paywall dismissals', 'Price per week label', 'Paywall in dark mode', 'Intro offer eligibility', 'Paywall test flag'],
++  'Settings cleanup': ['Group the notification settings', 'Move sign-out to the bottom', 'Search in settings', 'Version number in About'],
++  'No goal': ['Bigger image cache', 'Fix a typo on the welcome screen', 'New app icons']
++};
++const GT = {}; let gn = 760;
++Object.entries(GEN).forEach(([g, ts]) => ts.forEach(t => { const r = 'T' + gn; GT[r] = { title: t, key: 'MOB-' + (gn - 400), goal: g }; gn++; }));
++Object.keys(GT).forEach(r => { TASKS[r] = T({ ref: r, title: GT[r].title, goal: null, project: 'studio', status: 'done', line: 'Merged Dec 1', pr: '#' + (1400 + +r.slice(1)) + ' merged' }); PSTATUS[r] = ['done', 'Merged']; JIRA[r] = GT[r].key + ' · Done'; PRN[r] = '#' + (1400 + +r.slice(1)); });
++B['ea-1.88-3'].gen = Object.keys(GT);
++// Everything in 1.88 build 3: your 412 tasks by goal
++const ALL_GOALS = [['Offline sync', 61], ['New paywall', 48], ['Cart and checkout', 44], ['Push notifications', 39], ['Settings cleanup', 37], ['Accessibility pass', 33], ['Onboarding v2', 31], ['Crash fixes', 29], ['Tablet layouts', 27], ['Localization', 22], ['No goal', 41]];
++// Other people's changes touching files your tasks changed lately, in 1.88 build 3
++const TOUCH = { '#2287': ['lib/sync/queue.dart', 'T812'], '#2284': ['lib/paywall/price.dart', 'T809'], '#2283': ['lib/cart/cart_model.dart', 'T818'] };
++const MORE_PRS = [['#2287', 'Sync queue metrics', 'Dana K.'], ['#2283', 'Cart model null safety', 'Lee M.'], ['#2260', 'Faster cold start', 'Ravi P.'], ['#2258', 'Analytics for share sheet', 'Sam O.'], ['#2257', 'Replace the date picker', 'Lee M.'], ['#2255', 'Fix the badge on iPad', 'Dana K.'], ['#2254', 'Retry image downloads', 'Ravi P.'], ['#2252', 'Trim the splash animation', 'Sam O.'], ['#2251', 'Haptics on add to cart', 'Lee M.'], ['#2249', 'Fix deep links from email', 'Dana K.'], ['#2248', 'Order history paging', 'Ravi P.'], ['#2246', 'Update the privacy labels', 'Sam O.'], ['#2245', 'Voice-over labels on tabs', 'Lee M.'], ['#2243', 'Fewer re-renders in the feed', 'Dana K.'], ['#2242', 'Remove unused fonts', 'Ravi P.'], ['#2240', 'Login with passkeys', 'Sam O.'], ['#2239', 'Bigger tap area on close', 'Lee M.'], ['#2237', 'Crash in the photo picker', 'Dana K.'], ['#2236', 'Cache the home feed', 'Ravi P.'], ['#2234', 'Translate the error toasts', 'Sam O.'], ['#2233', 'Smaller release build', 'Lee M.'], ['#2231', 'Rate limit the search box', 'Dana K.']];
++const MERGED_ON = ['Dec 2', 'Dec 2', 'Dec 1', 'Dec 1', 'Nov 30', 'Nov 29'];
+ const MINE_ORDER = ['T824', 'T821', 'T812', 'T815', 'T818', 'T809', 'T806'];
+ // Other people's PRs that changed files your tasks changed in the last 14 days
+ const OTHERS = [
+@@ -47,7 +72,8 @@ const OTHERS = [
+   ['#2279', 'Cart refactor', 'Lee M.', ['lib/cart/cart_model.dart', 'lib/cart/badge.dart'], ['T818', 'T824'], 'Merged today, 9:15 AM', null],
+   ['#2284', 'Paywall layout for tablets', 'Ravi P.', ['lib/paywall/price.dart'], ['T809'], 'Merged Nov 29', 'ea-1.88-3']
+ ];
+-const OTHER_PRS = [['#2284', 'Paywall layout for tablets', 'Ravi P.'], ['#2280', 'Fix the onboarding skip button', 'Dana K.'], ['#2277', 'Larger tap targets on the cart', 'Lee M.'], ['#2276', 'Update the push SDK', 'Ravi P.'], ['#2272', 'Remove the old rating prompt', 'Sam O.'], ['#2269', 'Dark mode for receipts', 'Lee M.'], ['#2266', 'Crash reporting breadcrumbs', 'Dana K.'], ['#2263', 'Localize the paywall terms', 'Sam O.']];
++const OTHER_PRS_A = [['#2284', 'Paywall layout for tablets', 'Ravi P.'], ['#2280', 'Fix the onboarding skip button', 'Dana K.'], ['#2277', 'Larger tap targets on the cart', 'Lee M.'], ['#2276', 'Update the push SDK', 'Ravi P.'], ['#2272', 'Remove the old rating prompt', 'Sam O.'], ['#2269', 'Dark mode for receipts', 'Lee M.'], ['#2266', 'Crash reporting breadcrumbs', 'Dana K.'], ['#2263', 'Localize the paywall terms', 'Sam O.']];
++const OTHER_PRS = [...OTHER_PRS_A.slice(0, 1), ...MORE_PRS.slice(0, 2), ...OTHER_PRS_A.slice(1), ...MORE_PRS.slice(2)];
+ 
+ Object.keys(RT).forEach(r => {
+   TASKS[r] = T({ ref: r, title: RT[r].title, goal: null, project: 'studio', status: 'done', line: 'Merged ' + RT[r].merged, pr: RT[r].pr + ' merged' });
+@@ -56,31 +82,42 @@ Object.keys(RT).forEach(r => {
+   PRN[r] = RT[r].pr;
+ });
+ Object.assign(PAGE_NAMES, { line: 'Release line', build: 'Build' });
+-CTX.push('relLine', 'relView', 'relCh', 'build', 'find');
+-Object.assign(S, { relLine: 'mobile', relView: 'builds', relCh: 'all', build: 'ea-1.88-3', find: null, since: 14 });
++CTX.push('relLine', 'relView', 'relCh', 'build', 'find', 'bTab', 'bScope', 'bq', 'bTouch');
++Object.assign(S, { relLine: 'mobile', relView: 'builds', relCh: 'all', build: 'ea-1.88-3', find: null, since: 14, bTab: 'yours', bScope: 'new', bq: '', bTouch: false });
+ 
+ const furthest = (ref, line) => { const m = (RT[ref].in || {})[line] || {}; for (let i = CH_ORDER.length - 1; i >= 0; i--) if (m[CH_ORDER[i]]) return CH_ORDER[i]; return null; };
+ const trk = (ref, line) => { const m = (RT[ref].in || {})[line] || {}; const chs = LINES[line].ch; const on = chs.filter(c => m[c]); const t = chs.map(c => `${CH[c]} ${m[c] ? '✓' : '–'}`).join(' · '); return `<span class="trk" role="img" title="${t}" aria-label="${on.length ? 'Reached ' + on.map(c => CH[c]).join(', ') : 'In no build yet'}">${chs.map(c => `<i class="${m[c] ? 'on' : ''}"></i>`).join('')}</span>`; };
+ const shownCh = (line) => { const l = LINES[line]; return S.relCh === 'all' || !l.ch.includes(S.relCh) ? l.ch : [S.relCh]; };
+ const bBtn = (id, cls = '', label) => `<button class="cellb ${cls}" data-act="build" data-arg="${id}" data-ref="${id}"${label ? ` aria-label="${label}"` : ''}>${cls.includes('nock') ? '' : ic('done', 'i c-done')}<span>${B[id].short}</span></button>`;
+-const nYours = (b) => (b.yours || []).length;
+-const yoursTxt = (b) => nYours(b) ? ` · <span class="yours">${nYours(b)} yours</span>` : '';
++const nYours = (b) => b.counts ? b.counts.new[0] : (b.yours || []).length;
++const yoursTxt = (b) => nYours(b) ? ` · <span class="yours">${nYours(b)} of yours</span>` : '';
+ const wbr = (t) => t.replace(/([_-])/g, '$1<wbr>');
+ 
+ // ── Overview: each project's lines, newest build per channel ──
+ pgReleases = function (ds) {
+   if (ds === 'loading') return loadingCol('Releases');
+   if (ds === 'empty') return `<div class="col"><div class="ph"><div class="t"><h1>Releases</h1></div></div><div class="empty">${ic('release', 'i var')}<b>No release lines yet</b><span class="var">Add one with <span class="mono">tb release line add &lt;project&gt; &lt;line&gt; --tags &lt;pattern&gt;</span>.</span></div></div>`;
+-  const cellTxt = (c, ids) => { const live = ids.find(id => !B[id].pre); const pre = ids[0] !== live && B[ids[0]].pre ? ids[0] : null; const b = B[pre ? live : ids[0]];
+-    return `<span>${b.failed ? b.short + ' · failed' : b.short}</span>${pre ? `<span class="var">${B[pre].short} · Prerelease</span>` : ''}`; };
+-  const lineRow = (ln) => { const l = LINES[ln]; const u = l.unbuilt; return `<li><button class="rel-ln" data-act="line" data-arg="${ln}"><b>${ln}</b><span class="rel-chs">${l.ch.map(c => `<span><span class="var">${CH[c]}</span>${cellTxt(c, l.builds[c])}</span>`).join('')}</span></button>${u.length ? `<button class="rel-un" data-act="line" data-arg="${ln}">${ic('working', 'i c-working')}<span><b>In no build yet</b> · ${u.length} changes</span><span class="var">next nightly ${NEXT_NIGHTLY}</span></button>` : ''}</li>`; };
+-  return `<div class="col"><div class="ph"><div class="t"><h1>Releases</h1><p class="sum">2 projects · 3 lines</p></div></div>
+-  <div class="rel-grid">
+-    <section class="card rel-c" aria-label="studio"><div class="grp-h"><h2>studio</h2><span class="grow"></span><span class="var">2 lines</span></div>
+-      <ul class="rel-lines">${lineRow('mobile')}${lineRow('desktop')}</ul></section>
+-    <section class="card rel-c" aria-label="webapp"><div class="grp-h"><h2>webapp</h2><span class="grow"></span><span class="var">1 line</span></div>
+-      <ul class="rel-lines"><li><button class="rel-ln" data-act="toast" data-arg="Showing webapp’s releases"><b>webapp</b><span class="rel-chs"><span><span class="var">Official</span><span>v2.8.0</span></span></span></button></li></ul></section>
+-  </div></div>`;
++  const STAGES = ['un', ...CH_ORDER];
++  const head = { un: 'In no build yet', ...CH };
++  // the newest build in a channel; Official also names the release that is live when a prerelease is newer
++  const cell = (ln, c) => {
++    const l = LINES[ln];
++    if (c === 'un') { const u = l.unbuilt; if (!l.ch.includes('nightly') && !u.length) return '<span class="none">–</span>'; const mine = u.filter(x => x[2]).length;
++      return `<button class="cellb" data-act="line" data-arg="${ln}" aria-label="${ln}: ${u.length} changes in no build yet"><span>${u.length} changes</span></button><div class="km">${mine ? `<span class="yours">${mine} of yours</span>` : ''}<span>next nightly ${NEXT_NIGHTLY}</span></div>`; }
++    if (!l.ch.includes(c)) return '';
++    const ids = l.builds[c]; const b = B[ids[0]]; const live = b.pre ? ids.find(x => !B[x].pre) : null;
++    return `${bBtn(ids[0], 'nock', `${ln}, ${CH[c]}: ${b.short}`)}${b.pre ? ' <span class="tagq">Prerelease</span>' : ''}${b.failed ? ' ' + st('failed', 'Failed') : ''}
++      <div class="km"><span>${b.when.replace('Shipped ', '')}</span>${nYours(b) ? `<span class="yours">${nYours(b)} of yours</span>` : ''}</div>${live ? `<div class="km"><span>Live: ${bBtn(live, 'nock')}</span></div>` : ''}`;
++  };
++  const PROJ = [['studio', ['mobile', 'desktop']], ['webapp', ['web']]];
++  const lineName = (ln) => ln === 'web' ? `<button class="tt" data-act="toast" data-arg="Showing web’s releases" data-k="ov-web">web</button><div class="km"><span>Official only</span></div>`
++    : `<button class="tt" data-act="line" data-arg="${ln}" data-k="ov-${ln}">${ln}</button><div class="km"><span>${LINES[ln].ch.length === 1 ? CH[LINES[ln].ch[0]] + ' only' : LINES[ln].ch.length + ' channels'}</span></div>`;
++  const webCell = (c) => c === 'official' ? `<button class="cellb" data-act="toast" data-arg="Showing web v2.8.0"><span>v2.8.0</span></button><div class="km"><span>Nov 26</span></div>` : c === 'un' ? '<span class="none">–</span>' : '';
++  const tbl = `<table class="wk ov"><thead><tr><th scope="col">Line</th>${STAGES.map(c => `<th scope="col">${head[c]}</th>`).join('')}</tr></thead>
++    ${PROJ.map(([pj, lns]) => `<tbody><tr class="ov-pj"><th scope="colgroup" colspan="${STAGES.length + 1}">${pj}</th></tr>${lns.map(ln => `<tr data-ref="${ln}"><th scope="row">${lineName(ln)}</th>${STAGES.map(c => `<td>${ln === 'web' ? webCell(c) : cell(ln, c)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table>`;
++  // narrow panes: each line a block, its stages stacked
++  const list = `<div class="ov-list">${PROJ.map(([pj, lns]) => `<section class="grp" aria-label="${pj}">${grpH(pj, null)}<ul class="rows">${lns.map(ln => `<li class="ov-l"><div>${lineName(ln)}</div><dl>${STAGES.filter(c => ln === 'web' ? ['un', 'official'].includes(c) && c === 'official' : c === 'un' ? LINES[ln].ch.includes('nightly') : LINES[ln].ch.includes(c)).map(c => `<dt>${head[c]}</dt><dd>${ln === 'web' ? webCell(c) : cell(ln, c)}</dd>`).join('')}</dl></li>`).join('')}</ul></section>`).join('')}</div>`;
++  return `<div class="col lines lp"><div class="ph"><div class="t"><h1>Releases</h1><p class="sum">3 lines in 2 projects</p></div></div>${tbl}${list}</div>`;
+ };
+ 
+ // ── One line: channels side by side, or your work on it ──
+@@ -103,13 +140,20 @@ function pgLine(ds) {
+ function unbuiltStrip(ln) {
+   const u = LINES[ln].unbuilt; if (!u.length) return '';
+   const open = !!S.open.unbuilt; const mine = u.filter(x => x[2]).length;
+-  return `<div class="unbuilt"><button data-act="expand" data-arg="unbuilt" aria-expanded="${open}">${ic('chev')}<span><b>In no build yet</b> · ${u.length} changes${mine ? ` · <span class="yours">${mine} yours</span>` : ''}</span><span class="grow"></span><span class="var">next nightly ${NEXT_NIGHTLY}</span></button>
++  return `<div class="unbuilt"><button data-act="expand" data-arg="unbuilt" aria-expanded="${open}">${ic('chev')}<span><b>In no build yet</b> · ${u.length} changes${mine ? ` · <span class="yours">${mine} of yours</span>` : ''}</span><span class="grow"></span><span class="var">next nightly ${NEXT_NIGHTLY}</span></button>
+   ${open ? `<ul>${u.map(([r, t, y]) => `<li>${y ? `<button class="lnk" data-act="open" data-arg="${r}">${r} ${t}</button>` : `<span class="mono">${r}</span> <span>${t}</span>`}</li>`).join('')}</ul>` : ''}</div>`;
+ }
++// A build that was tagged again under another name: promoted to the next channel, or renamed when it shipped
++function promoTxt(b, id) {
++  if (!b.promo) return ''; const k = b.promo.findIndex(x => x[3] === id); const nx = b.promo[k + 1], pv = b.promo[k - 1];
++  if (nx) return nx[0] !== b.ch ? `Promoted to ${nx[1]}` : `Shipped as ${nx[1]}`;
++  if (pv) return pv[0] === b.ch ? `Was ${pv[1]}${b.promo[k - 2] ? ` · from ${b.promo[k - 2][1]}` : ''}` : `From ${pv[1]}`;
++  return '';
++}
+ function buildCard(id, top) {
+   const b = B[id];
+   const status = b.failed ? st('failed', 'Failed') : b.pre ? '<span class="tagq">Prerelease</span>' : '';
+-  return `<li><button class="bc${top ? ' top' : ''}" data-act="build" data-arg="${id}" data-ref="${id}" data-k="bc-${id}"><span class="nm"><b>${b.short !== b.name ? `<span class="nm-l">${b.name}</span><span class="nm-s">${b.short}</span>` : b.name}</b>${status}</span><span class="ml">${b.when}${b.failed ? ' · no build' : ` · ${b.changes} changes${yoursTxt(b)}`}</span></button></li>`;
++  return `<li><button class="bc${top ? ' top' : ''}" data-act="build" data-arg="${id}" data-ref="${id}" data-k="bc-${id}"><span class="nm"><b>${b.short !== b.name ? `<span class="nm-l">${b.name}</span><span class="nm-s">${b.short}</span>` : b.name}</b>${status}</span><span class="ml">${b.when}${b.failed ? ' · no build' : ` · ${fmtN(b.changes)} changes${yoursTxt(b)}`}</span>${promoTxt(b, id) ? `<span class="ml pm">${promoTxt(b, id)}</span>` : ''}</button></li>`;
+ }
+ function buildsView(ln) {
+   const l = LINES[ln]; const chs = shownCh(ln);
+@@ -122,7 +166,7 @@ function oneChannel(ln, c) {
+   const l = LINES[ln]; const ids = l.builds[c];
+   const month = (b) => /Dec|Today|Yesterday/.test(b.when) ? 'December 2026' : /Nov/.test(b.when) ? 'November 2026' : 'October 2026';
+   const groups = []; ids.forEach(id => { const m = month(B[id]); let g = groups.find(x => x[0] === m); if (!g) groups.push(g = [m, []]); g[1].push(id); });
+-  return `<section aria-label="${CH[c]}">${l.ch.length > 1 ? '' : ''}${groups.map(([m, gs]) => `<div class="grp">${grpH(m, null)}<ul class="rows bl-rows">${gs.map(id => { const b = B[id]; return `<li class="row" data-ref="${id}"><div class="mid"><div class="ti"><button class="tt" data-act="build" data-arg="${id}" data-ref="${id}" data-k="row-${id}"><b>${b.name}</b></button>${b.pre ? '<span class="tagq">Prerelease</span>' : ''}</div><div class="meta">${b.failed ? st('failed', 'Failed · no build') : `<span>${b.changes} changes${yoursTxt(b)}</span>`}<span class="sep"></span><span class="mono">${b.tag || 'run ' + b.run}</span></div></div><div class="end"><span class="age">${b.when}</span></div></li>`; }).join('')}</ul></div>`).join('')}
++  return `<section aria-label="${CH[c]}">${l.ch.length > 1 ? '' : ''}${groups.map(([m, gs]) => `<div class="grp">${grpH(m, null)}<ul class="rows bl-rows">${gs.map(id => { const b = B[id]; return `<li class="row" data-ref="${id}"><div class="mid"><div class="ti"><button class="tt" data-act="build" data-arg="${id}" data-ref="${id}" data-k="row-${id}"><b>${b.name}</b></button>${b.pre ? '<span class="tagq">Prerelease</span>' : ''}</div><div class="meta">${b.failed ? st('failed', 'Failed · no build') : `<span>${fmtN(b.changes)} changes${yoursTxt(b)}</span>`}${promoTxt(b, id) ? `<span class="sep"></span><span class="pm">${promoTxt(b, id)}</span>` : ''}<span class="sep"></span><span class="mono">${b.tag || 'run ' + b.run}</span></div></div><div class="end"><span class="age">${b.when}</span></div></li>`; }).join('')}</ul></div>`).join('')}
+   <div class="more-line"><button class="btn plain" data-act="toast" data-arg="Showing ${l.total[c] - ids.length} earlier builds">Show ${l.total[c] - ids.length} earlier</button></div></section>`;
+ }
+ 
+@@ -166,26 +210,73 @@ function pgBuild(ds) {
+   const newer = sib[i - 1], older = sib[i + 1];
+   const head = `<div class="lp-h"><div class="t"><button class="sw-back" data-act="line" data-arg="${b.line}">${ic('back')}${l.project} · ${b.line}</button>
+     <h1>${b.name}${b.pre ? ' <span class="tagq">Prerelease</span>' : ''}</h1>
+-    <p class="sum">${CH[b.ch]} · ${b.when}${b.failed ? '' : ` · ${b.changes} changes`}</p></div>
++    <p class="sum">${CH[b.ch]} · ${b.when}${b.failed ? '' : ` · ${fmtN(b.changes)} changes`}</p></div>
+     <div class="acts bnav"><button class="btn plain" data-act="build" data-arg="${older || ''}" ${older ? '' : 'aria-disabled="true"'} title="${older ? B[older].name : 'No older build'}">${ic('back')}Older</button><button class="btn plain" data-act="build" data-arg="${newer || ''}" ${newer ? '' : 'aria-disabled="true"'} title="${newer ? B[newer].name : 'This is the newest'}">Newer${ic('fwd')}</button>
+     <button class="ib" data-act="menu" data-arg="build:${id}" aria-haspopup="menu" aria-label="More for ${b.name}" title="More">${ic('more')}</button></div></div>`;
+-  const facts = `<section aria-label="Where it came from"><h3 class="sub">Where it came from</h3><dl class="kv">${b.tag ? `<dt>Tag</dt><dd class="mono">${wbr(b.tag)}</dd>` : '<dt>Run</dt><dd>Scheduled, every night</dd>'}<dt>Branch</dt><dd class="mono">${b.branch}</dd><dt>Commit</dt><dd class="mono">${b.commit}</dd><dt>CI run</dt><dd><button class="lnk" data-act="toast" data-arg="Opened CI run ${b.run} in the browser">#${b.run}${ic('ext')}</button></dd></dl></section>`;
+-  const rcs = b.rcs ? `<section aria-label="Release candidates"><h3 class="sub">Shipped from</h3><ul class="rcs">${b.rcs.map(([n, d], k) => `<li><span>${n}</span><span class="grow"></span><span class="var">${d}${k === b.rcs.length - 1 ? ' · shipped' : ''}</span></li>`).join('')}</ul></section>` : '';
++  const facts = `<section aria-label="Where it came from"><h3 class="sub">Where it came from</h3><dl class="kv">${b.tag ? `<dt>Tag</dt><dd class="mono">${wbr(b.tag)}</dd>` : '<dt>Run</dt><dd>Scheduled, every night</dd>'}<dt>Branch</dt><dd class="mono">${b.branch}</dd><dt>Commit</dt><dd class="mono">${b.commit}</dd><dt>CI run</dt><dd><button class="lnk ext" data-act="toast" data-arg="Opened CI run ${b.run} in the browser"><span>#${b.run}</span>${ic('ext')}</button></dd></dl></section>`;
++  const promo = b.promo ? `<section aria-label="Also released as"><h3 class="sub">Also released as</h3><ul class="rcs">${b.promo.filter(x => x[3] !== id).map(([c, n, d, pid]) => `<li><span>${pid ? `<button class="lnk" data-act="build" data-arg="${pid}">${n}</button>` : n}</span><span class="grow"></span><span class="var">${CH[c]} · ${d.replace('Shipped ', '')}</span></li>`).join('')}</ul></section>` : '';
++  const rcs = b.rcs ? `<section aria-label="Release candidates"><h3 class="sub">${b.promo ? 'Earlier candidates' : 'Shipped from'}</h3><ul class="rcs">${b.rcs.map(([n, d], k) => `<li><span>${n}</span><span class="grow"></span><span class="var">${d}${k === b.rcs.length - 1 && !b.promo ? ' · shipped' : ''}</span></li>`).join('')}</ul></section>` : '';
+   const bits = b.bits ? `<section aria-label="Bits on"><h3 class="sub">Bits on</h3><ul class="bits">${b.bits.map(n => `<li>${n}</li>`).join('')}</ul></section>` : '';
+   if (b.failed) return `<div class="col lines lp">${head}<div class="bp"><div><p class="err">${ic('failed')}${b.failed}</p><div class="btnrow"><button class="btn" data-act="toast" data-arg="Opened CI run ${b.run} in the browser">${ic('ext')}Open run ${b.run}</button><button class="btn plain" data-act="build" data-arg="n-1234">Go to run 1234</button></div>
+     <section class="grp was" aria-label="Was in it">${grpH('Was in it', b.inIt.length, '<span class="var">None of yours</span>')}<ul class="rows">${b.inIt.map(([pr, t, who]) => `<li class="row" data-ref="${pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${pr} in the browser" data-k="row-${pr}">${t}</button><span class="ref">${pr}</span></div><div class="meta"><span>${who}</span></div></div><div class="end"></div></li>`).join('')}</ul></section></div><aside>${facts}</aside></div></div>`;
+-  const yours = b.yours || []; const carried = b.carried || [];
+-  const tRow = (r, carriedRow) => { const f = furthest(r, b.line); const m = RT[r].in[b.line]; const why = b.picked && b.picked[r] ? b.picked[r] : RT[r].keyMatch ? `matched by ${RT[r].key} in a commit` : '';
+-    return row({ ref: r, g: 'done', title: RT[r].title, meta: [RT[r].key, `${trk(r, b.line)} ${f === b.ch && m[f] === id ? 'Furthest: this build' : `Furthest: ${CH[f]} ${B[m[f]].short}`}`, ...(why ? [why] : []), ...(carriedRow ? ['first in ' + B[m[b.ch]].short] : [])], later: false, more: false }); };
+-  const others = OTHER_PRS.slice(0, Math.max(0, Math.min(5, b.changes - yours.length)));
+-  const nOthers = b.changes - yours.length - carried.length;
+-  return `<div class="col lines lp">${head}<div class="bp"><div>
+-    <section class="grp" aria-label="Your tasks in it">${grpH('Your tasks', yours.length, b.since ? `<span class="var">${yours.length} new since <button class="lnk" data-act="build" data-arg="${b.since}">${B[b.since].short}</button></span>` : '')}
+-      ${yours.length ? `<ul class="rows">${yours.map(r => tRow(r)).join('')}</ul>` : '<p class="var">None of your tasks are in this build.</p>'}${carried.length ? `<h3 class="also-h">Also in this build <span class="n">${carried.length}</span></h3><ul class="rows">${carried.map(r => tRow(r, true)).join('')}</ul>` : ''}</section>
+-    <section class="grp" aria-label="Other people’s changes">${grpH('Other people’s changes', nOthers)}
+-      <ul class="rows">${others.map(([pr, t, who]) => `<li class="row" data-ref="${pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${pr} in the browser" data-k="row-${pr}">${t}</button><span class="ref">${pr}</span></div><div class="meta"><span>${who}</span></div></div><div class="end"></div></li>`).join('')}</ul>
+-      ${nOthers > others.length ? `<div class="more-line"><button class="btn plain" data-act="toast" data-arg="Showing ${nOthers - others.length} more changes">Show ${nOthers - others.length} more</button></div>` : ''}</section>
+-  </div><aside>${bits}${rcs}${facts}</aside></div></div>`;
++  return `<div class="col lines lp">${head}<div class="bp"><div class="bp-m">${inBuild(b, id)}</div><aside>${bits}${promo}${rcs}${facts}</aside></div></div>`;
++}
++
++// What's in a build: one list at a time, scoped to what's new, filtered, grouped by goal, paged as you scroll
++const fmtN = (n) => n.toLocaleString('en-US');
++function bCounts(b) {
++  const y = (b.yours || []).length + (b.gen || []).length; const o = Math.max(0, b.changes - y);
++  return { new: b.counts ? b.counts.new : [y, o], all: b.counts ? b.counts.all : [y, o] };
++}
++function inBuild(b, id) {
++  const sc = b.counts ? S.bScope : 'new'; const n = bCounts(b)[sc]; const q = (S.bq || '').trim().toLowerCase();
++  const tab = (k, l, c) => `<button role="tab" id="bt-${k}" aria-selected="${S.bTab === k}" aria-controls="bpanel" tabindex="${S.bTab === k ? 0 : -1}" data-act="btab" data-arg="${k}">${l}<span class="n">${fmtN(c)}</span></button>`;
++  const scope = b.counts ? `<button class="pick" data-act="menu" data-arg="b-scope" aria-haspopup="menu" aria-label="Changes: ${sc === 'new' ? 'new since ' + B[b.since].short : 'everything in it'}">${sc === 'new' ? `New since ${B[b.since].short}` : 'Everything in it'}${ic('down')}</button>`
++    : b.since ? `<span class="var">New since <button class="lnk" data-act="build" data-arg="${b.since}">${B[b.since].short}</button></span>` : '';
++  const nTouch = Object.keys(TOUCH).filter(pr => b.gen && OTHER_PRS.some(x => x[0] === pr)).length;
++  const touch = S.bTab === 'others' && nTouch ? `<button class="chip-t" aria-pressed="${!!S.bTouch}" data-act="btouch">${S.bTouch ? ic('check') : ''}Touches your files<span class="n">${nTouch}</span></button>` : '';
++  const ph = S.bTab === 'yours' ? 'Filter by title or key' : 'Filter by title, author or file';
++  const bar = `<div class="bl-bar"><div class="tabs" role="tablist" aria-label="In ${b.name}">${tab('yours', 'Your tasks', n[0])}${tab('others', 'Other people’s changes', n[1])}</div>
++    <div class="bl-ctl">${scope}${touch}<span class="grow"></span><label class="bq">${ic('search')}<input class="in" type="search" data-k="bq" data-bq="1" placeholder="${ph}" aria-label="${ph}" value="${S.bq || ''}"></label></div></div>`;
++  const list = S.bTab === 'yours' ? yoursList(b, id, sc, q) : othersList(b, sc, q, n[1]);
++  return `${bar}<div id="bpanel" role="tabpanel" aria-labelledby="bt-${S.bTab}">${list}</div>`;
++}
++const noMatch = (q) => `<div class="nomatch"><span class="var">Nothing here matches “${q}”.</span><button class="btn plain" data-act="bq-clear">Clear the filter</button></div>`;
++const tail = (left) => left > 0 ? `<ul class="rows" aria-busy="true"><li class="vh">Loading ${fmtN(left)} more</li>${sk(2, [48, 18])}</ul>` : '';
++// your tasks in the whole build, by goal (the daemon sends each goal's count; rows page in when a goal opens)
++const spread = (n) => { let left = n; return ALL_GOALS.map(([g, c], i) => { const k = i === ALL_GOALS.length - 1 ? left : Math.min(left, Math.round(c * n / 412)); left -= k; return [g, k]; }).filter(x => x[1] > 0); };
++function tRowOf(b, id, x) {
++  const chs = LINES[b.line].ch;
++    if (!x.real) return row({ ref: x.r, g: 'done', title: x.t, meta: [x.k, `<span class="trk" role="img" aria-label="Reached ${chs.filter(c => c !== 'official').map(c => CH[c]).join(', ')}" title="${chs.map(c => `${CH[c]} ${c === 'official' ? '–' : '✓'}`).join(' · ')}">${chs.map(c => `<i class="${c === 'official' ? '' : 'on'}"></i>`).join('')}</span> Furthest: this build`], later: false, more: false });
++    const r = x.r; const f = furthest(r, b.line); const m = RT[r].in[b.line]; const why = b.picked && b.picked[r] ? b.picked[r] : RT[r].keyMatch ? `matched by ${RT[r].key} in a commit` : '';
++    return row({ ref: r, g: 'done', title: RT[r].title, meta: [RT[r].key, `${trk(r, b.line)} ${f === b.ch && m[f] === id ? 'Furthest: this build' : `Furthest: ${CH[f]} ${B[m[f]].short}`}`, ...(why ? [why] : []), ...(m[b.ch] !== id ? ['first in ' + B[m[b.ch]].short] : [])], later: false, more: false });
++}
++function yoursList(b, id, sc, q) {
++  const real = [...(b.yours || []), ...(sc === 'all' ? b.everything || [] : [])];
++  const items = [...real.map(r => ({ r, t: RT[r].title, k: RT[r].key, g: GOAL_OF[r] || 'No goal', real: true })), ...(b.gen || []).map(r => ({ r, t: GT[r].title, k: GT[r].key, g: GT[r].goal }))];
++  if (!items.length) return '<p class="var nomatch">None of your tasks are in this build.</p>';
++  const hit = q ? items.filter(x => (x.t + ' ' + x.k + ' ' + x.r).toLowerCase().includes(q)) : items;
++  if (!hit.length) return noMatch(S.bq.trim());
++  if (items.length <= 12 && sc === 'new') return `<ul class="rows">${hit.map(x => tRowOf(b, id, x)).join('')}</ul>`;
++  const tRow = (x) => tRowOf(b, id, x);
++  const order = sc === 'all' ? spread(bCounts(b).all[0]) : [...new Set(items.map(x => x.g))].map(g => [g, items.filter(x => x.g === g).length]);
++  return order.map(([g, total]) => {
++    const rows = hit.filter(x => x.g === g); if (q && !rows.length) return '';
++    const key = `bg:${sc}:${g}`; const open = q ? true : sc === 'all' ? !!S.open[key] : !S.open[key];
++    const left = q ? 0 : total - rows.length;
++    return `<section class="grp bg" aria-label="${g}"><div class="grp-h"><button class="btn plain fold" data-act="expand" data-arg="${key}" aria-expanded="${open}" ${q ? 'aria-disabled="true"' : ''}>${ic(open ? 'down' : 'chev')}<span>${g}</span></button><span class="n">${q ? rows.length : total}</span></div>
++      ${open ? `${rows.length ? `<ul class="rows">${rows.map(tRow).join('')}</ul>` : ''}${tail(left)}` : ''}</section>`;
++  }).join('');
++}
++function othersList(b, sc, q, total) {
++  const pool = b.gen ? OTHER_PRS : OTHER_PRS.slice(0, total);
++  let rows = pool.map(([pr, t, who], i) => ({ pr, t, who, when: MERGED_ON[i % MERGED_ON.length], f: b.gen && TOUCH[pr] }));
++  if (S.bTouch && b.gen) rows = rows.filter(x => x.f);
++  if (q) rows = rows.filter(x => (x.pr + ' ' + x.t + ' ' + x.who + ' ' + (x.f ? x.f[0] : '')).toLowerCase().includes(q));
++  if (!pool.length) return '<p class="var nomatch">Only your tasks are in this build.</p>';
++  if (!rows.length) return noMatch(S.bq.trim());
++  const left = q || S.bTouch ? 0 : total - rows.length;
++  return `<ul class="rows oth-b">${rows.map(x => `<li class="row" data-ref="${x.pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${x.pr} in the browser" data-k="row-${x.pr}">${x.t}</button><span class="ref">${x.pr}</span></div><div class="meta"><span>${x.who}</span>${x.f ? `<span class="sep" aria-hidden="true"></span><span class="tf">${ic('file', 'i')}<span class="mono">${x.f[0]}</span> · also in your <button class="lnk" data-act="open" data-arg="${x.f[1]}">${x.f[1]}</button></span>` : ''}</div></div><div class="end"><span class="age">${x.when}</span></div></li>`).join('')}</ul>${tail(left)}`;
+ }
+ 
+ // ── Task panel: the Story tab leads with the task's builds ──
+@@ -231,6 +322,7 @@ menuHtml = function (m) {
+   let items = null;
+   if (m.id === 'rel-ch') { const l = LINES[S.relLine]; items = `<h3>Channels</h3>${radio(S.relCh === 'all', 'All channels', 'rch', 'all')}<hr>${l.ch.map(c => radio(S.relCh === c, CH[c], 'rch', c, String(l.total[c]))).join('')}`; }
+   else if (m.id === 'rel-line') items = `<h3>studio</h3>${Object.keys(LINES).map(ln => radio(S.relLine === ln, ln, 'line', ln, LINES[ln].ch.length === 1 ? CH[LINES[ln].ch[0]] + ' only' : LINES[ln].ch.length + ' channels')).join('')}`;
++  else if (m.id === 'b-scope') { const b = B[S.build]; const n = bCounts(b); items = `<h3>Changes</h3>${radio(S.bScope === 'new', 'New since ' + B[b.since].short, 'bscope', 'new', fmtN(n.new[0] + n.new[1]))}${radio(S.bScope === 'all', 'Everything in it', 'bscope', 'all', fmtN(n.all[0] + n.all[1]))}`; }
+   else if (m.id === 'rel-since') items = `<h3>Changed in the last</h3>${[7, 14, 30].map(d => radio(S.since === d, d + ' days', 'since', d)).join('')}`;
+   else if (m.id.startsWith('build:')) { const id = m.id.slice(6); const b = B[id]; items = `${MI('Open', 'build', id, '↩')}${b.tag ? MI('Copy the tag', 'copy', b.tag) : ''}${MI('Copy the name', 'copy', b.name)}${MI('Open the CI run', 'toast', `Opened CI run ${b.run} in the browser`)}`; }
+   if (items == null) return _menuHtml(m);
+@@ -248,9 +340,19 @@ onContext = function (e) {
+ };
+ 
+ const retSel = (c) => { if (c.dataset.k) return `[data-k="${c.dataset.k}"]`; const r = c.closest('tr[data-ref], .row[data-ref]'); return (r ? `[data-ref="${r.dataset.ref}"] ` : '') + `[data-act="build"][data-arg="${c.dataset.arg}"]`; };
++const _setup = setup;
++setup = function (c) {
++  _setup(c);
++  c.root.addEventListener('input', (e) => {
++    if (!e.target.matches || !e.target.matches('[data-bq]')) return;
++    S.bq = e.target.value; render();
++    const f = C.root.querySelector(`[data-screen="${S.screen}"] [data-bq]`); if (f) { f.focus({ preventScroll: true }); const n = f.value.length; f.setSelectionRange(n, n); }
++  });
++};
+ const _onKey = onKey;
+ onKey = function (e) {
+   const k = e.key;
++  if ((k === 'ArrowRight' || k === 'ArrowLeft') && e.target.dataset && e.target.dataset.act === 'btab') { e.preventDefault(); return run('btab', e.target.dataset.arg === 'yours' ? 'others' : 'yours'); }
+   if (k === 'Escape' && S.menu && S.menu.ret) { const r = S.menu.ret; S.menu = null; S.focusNext = r; e.preventDefault(); render(); return; }
+   if ((k === 'F10' && e.shiftKey) || k === 'ContextMenu') {
+     const c = e.target.closest && e.target.closest('[data-act="build"][data-ref]');
+@@ -267,7 +369,7 @@ const BUILD_SCREEN = { 'ea-1.88-3': 'build', 'of-1.87-rc1': 'build-rc', 'n-1229'
+ const _defaults = defaults;
+ defaults = function (screen) {
+   const d = _defaults(screen); const sec = C.root.querySelector(`[data-screen="${screen}"]`); const x = sec ? sec.dataset : {};
+-  return Object.assign(d, { relLine: x.line || 'mobile', relView: x.rview || 'builds', relCh: x.ch || 'all', build: x.build || 'ea-1.88-3', find: x.find || null });
++  return Object.assign(d, { relLine: x.line || 'mobile', relView: x.rview || 'builds', relCh: x.ch || 'all', build: x.build || 'ea-1.88-3', find: x.find || null, bTab: x.btab || 'yours', bScope: 'new', bq: '', bTouch: false });
+ };
+ const _page = page;
+ page = function (ds) { return S.page === 'line' ? pgLine(ds) : S.page === 'build' ? pgBuild(ds) : _page(ds); };
+@@ -282,7 +384,11 @@ run = function (act, arg, t) {
+     case 'rview': S.relView = arg; S.focusNext = `[data-act="rview"][data-arg="${arg}"]`; render(); return;
+     case 'rch': S.relCh = arg; S.menu = null; S.focusNext = '[data-act="menu"][data-arg="rel-ch"]'; render(); return;
+     case 'since': S.since = +arg; S.menu = null; S.focusNext = '[data-act="menu"][data-arg="rel-since"]'; render(); return;
+-    case 'build': { if (!arg || !B[arg]) return; closeAll(); return go(BUILD_SCREEN[arg] || 'build', { page: 'build', build: arg, panel: null, find: null, overlay: null }); }
++    case 'build': { if (!arg || !B[arg]) return; closeAll(); return go(BUILD_SCREEN[arg] || 'build', { page: 'build', build: arg, panel: null, find: null, overlay: null, bTab: 'yours', bScope: 'new', bq: '', bTouch: false }); }
++    case 'btab': S.bTab = arg; S.bTouch = false; S.focusNext = `[data-act="btab"][data-arg="${arg}"]`; render(); return;
++    case 'bscope': S.bScope = arg; S.menu = null; S.focusNext = '[data-act="menu"][data-arg="b-scope"]'; render(); return;
++    case 'btouch': S.bTouch = !S.bTouch; S.focusNext = '[data-act="btouch"]'; render(); return;
++    case 'bq-clear': S.bq = ''; S.focusNext = '[data-bq]'; render(); return;
+     case 'search': S.find = null; break;
+   }
+   return _run(act, arg, t);

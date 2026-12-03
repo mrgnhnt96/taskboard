@@ -1,0 +1,2763 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.87,
+ "counts": {
+  "text": 109,
+  "controls": 48,
+  "tabStops": 36,
+  "issues": 96,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"Search\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.kbd \"⌘K\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"All projects\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Needs you\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n.hot \"10\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Goals\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"4\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Backlog\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"23\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Ideas\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Days\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n.hot \"1 new\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Releases\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Projects\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"2\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Active goals\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Rate limits per key\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"1 of 5\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Password reset emails\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"4 of 4\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "overlap",
+   "el": "span.yours \"1 of yours\"",
+   "with": "span.ref \"T812\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.var \"next nightly tonight at 2:00 AM\"",
+   "with": "span \"Retry the sync queue after a reconnect\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.var \"next nightly tonight at 2:00 AM\"",
+   "with": "span.lbl-s \"MOB-412 · furthest on mobile: Official 1.87 RC 1\""
+  },
+  {
+   "kind": "overlap",
+   "el": "b \"1.88 build 3\"",
+   "with": "span.lbl-s \"mobile · Official · Dec 1, 11:30 AM\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ml \"Dec 1, 10:05 AM · 4 changes · 1 of yours\"",
+   "with": "span.lbl-s \"mobile · Nightly beta · Dec 1, 2:05 AM\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input[role=combobox] \"Search tasks, builds, goals, issues and ideas\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.sw-back \"Releases\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.btn.plain \"Show 26 earlier\"",
+   "to": "button.bc.top \"1.88 build 3 Dec 2, 4:10 PM · 202 changes · 38 of yours\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.btn.plain \"Show 12 earlier\"",
+   "to": "button.bc.top \"1.87 RC 1 Prerelease Dec 1, 11:30 AM · 14 changes · 2 of you\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.btn.plain \"Show 9 earlier\"",
+   "to": "input[role=combobox] \"Search tasks, builds, goals, issues and ideas\""
+  },
+  {
+   "kind": "covered",
+   "more": 66
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @345,193",
+  "2 button.ib \"Back\" @372,193",
+  "3 button.ib \"Forward\" @400,193",
+  "4 button.find \"Search\" @1192,193",
+  "5 button.ib \"New idea\" @1404,193",
+  "6 button.ib \"Details panel\" @1432,193",
+  "7 button.scope \"Projects shown: all projects\" @140,195",
+  "8 a[role=link] \"Releases\" @140,367",
+  "9 a[role=link] \"Rate limits per key 1 of 5\" @140,450",
+  "10 button.sf.warn \"Health: Midna is at its terminal limit\" @140,825",
+  "11 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @140,851",
+  "12 button.sf \"Work hours: until 6:00 PM\" @140,877",
+  "13 button.sf \"Settings\" @140,903",
+  "14 button.sw-back \"Releases\" @362,247",
+  "15 button.h1-pick \"Line: mobile. Change line\" @359,271",
+  "16 button \"Builds\" @1202,296",
+  "17 button \"Your work\" @1259,296",
+  "18 button.pick \"Channels: all channels\" @1340,295",
+  "19 button \"In no build yet · 3 changes · 1 of yours next nightly tonigh\" @362,340",
+  "20 button.bc.top \"nightly 20261203.1 Today, 2:04 AM · 6 changes · 1 of yours\" @362,429",
+  "21 button.bc \"nightly 20261202.1 Failed Yesterday, 2:03 AM · no build\" @362,478",
+  "22 button.bc \"nightly 20261201.1 Dec 1, 2:05 AM · 5 changes · 3 of yours\" @362,527",
+  "23 button.bc \"nightly 20261130.1 Nov 30, 2:04 AM · 3 changes\" @362,576",
+  "24 button.bc \"nightly 20261128.1 Nov 28, 2:04 AM · 4 changes · 1 of yours\" @362,625",
+  "25 button.btn.plain \"Show 26 earlier\" @372,679",
+  "26 button.bc.top \"1.88 build 3 Dec 2, 4:10 PM · 202 changes · 38 of yours\" @728,429",
+  "27 button.bc \"1.87 build 4 Dec 1, 10:05 AM · 4 changes · 1 of yours Promot\" @728,478",
+  "28 button.bc \"1.88 build 2 Nov 28, 3:30 PM · 7 changes · 1 of yours\" @728,544",
+  "29 button.bc \"1.88 build 1 Nov 25, 11:15 AM · 11 changes\" @728,592",
+  "30 button.btn.plain \"Show 12 earlier\" @738,646",
+  "31 button.bc.top \"1.87 RC 1 Prerelease Dec 1, 11:30 AM · 14 changes · 2 of you\" @1094,429",
+  "32 button.bc \"1.86 Shipped Nov 18 · 22 changes · 1 of yours Was 1.86 RC 2 \" @1094,495",
+  "33 button.bc \"1.85 Shipped Nov 4 · 18 changes\" @1094,560",
+  "34 button.bc \"1.84 Shipped Oct 21 · 25 changes\" @1094,609",
+  "35 button.btn.plain \"Show 9 earlier\" @1104,663",
+  "36 input[role=combobox] \"Search tasks, builds, goals, issues and ideas\" @574,270"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/3/shots/inspect-125-find-task.json",
+ "elements": [
+  {
+   "el": "span \"Search\"",
+   "uh": "find-task",
+   "text": "Search",
+   "font": "13/400",
+   "box": [
+    1221,
+    198,
+    37,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "uh": "find-task",
+   "text": "⌘K",
+   "font": "12/400",
+   "box": [
+    1310,
+    198,
+    13,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"All projects\"",
+   "uh": "find-task",
+   "text": "All projects",
+   "font": "13/600",
+   "box": [
+    168,
+    202,
+    62,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Needs you\"",
+   "uh": "find-task",
+   "text": "Needs you",
+   "font": "13/400",
+   "box": [
+    168,
+    242,
+    56,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n.hot \"10\"",
+   "uh": "find-task",
+   "text": "10",
+   "font": "12/600",
+   "box": [
+    306,
+    242,
+    14,
+    13
+   ],
+   "fg": "#8f5200",
+   "bg": "#efece6",
+   "ratio": 5.28,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Goals\"",
+   "uh": "find-task",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    168,
+    268,
+    30,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"4\"",
+   "uh": "find-task",
+   "text": "4",
+   "font": "12/400",
+   "box": [
+    313,
+    268,
+    7,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Backlog\"",
+   "uh": "find-task",
+   "text": "Backlog",
+   "font": "13/400",
+   "box": [
+    168,
+    294,
+    42,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"23\"",
+   "uh": "find-task",
+   "text": "23",
+   "font": "12/400",
+   "box": [
+    306,
+    294,
+    13,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Ideas\"",
+   "uh": "find-task",
+   "text": "Ideas",
+   "font": "13/400",
+   "box": [
+    168,
+    320,
+    28,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Days\"",
+   "uh": "find-task",
+   "text": "Days",
+   "font": "13/400",
+   "box": [
+    168,
+    346,
+    26,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n.hot \"1 new\"",
+   "uh": "find-task",
+   "text": "1 new",
+   "font": "12/600",
+   "box": [
+    289,
+    346,
+    31,
+    13
+   ],
+   "fg": "#8f5200",
+   "bg": "#efece6",
+   "ratio": 5.28,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Releases\"",
+   "uh": "find-task",
+   "text": "Releases",
+   "font": "13/600",
+   "box": [
+    168,
+    372,
+    49,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#e3dfd5",
+   "ratio": 12.8,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Projects\"",
+   "uh": "find-task",
+   "text": "Projects",
+   "font": "13/400",
+   "box": [
+    168,
+    398,
+    43,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"2\"",
+   "uh": "find-task",
+   "text": "2",
+   "font": "12/400",
+   "box": [
+    313,
+    398,
+    7,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "h2 \"Active goals\"",
+   "uh": "find-task",
+   "text": "Active goals",
+   "font": "12/600",
+   "box": [
+    147,
+    432,
+    62,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Rate limits per key\"",
+   "uh": "find-task",
+   "text": "Rate limits per key",
+   "font": "13/400",
+   "box": [
+    168,
+    454,
+    96,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "uh": "find-task",
+   "text": "1 of 5",
+   "font": "12/400",
+   "box": [
+    292,
+    454,
+    27,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Password reset emails\"",
+   "uh": "find-task",
+   "text": "Password reset emails",
+   "font": "13/400",
+   "box": [
+    168,
+    481,
+    80,
+    30
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"4 of 4\"",
+   "uh": "find-task",
+   "text": "4 of 4",
+   "font": "12/400",
+   "box": [
+    290,
+    481,
+    29,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "uh": "find-task",
+   "text": "Sign-in with passkeys",
+   "font": "13/400",
+   "box": [
+    168,
+    522,
+    63,
+    30
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "uh": "find-task",
+   "text": "1 of 5",
+   "font": "12/400",
+   "box": [
+    292,
+    522,
+    27,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Faster sign-in\"",
+   "uh": "find-task",
+   "text": "Faster sign-in",
+   "font": "13/400",
+   "box": [
+    168,
+    564,
+    72,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"2 of 7\"",
+   "uh": "find-task",
+   "text": "2 of 7",
+   "font": "12/400",
+   "box": [
+    291,
+    564,
+    28,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Midna at its limit\"",
+   "uh": "find-task",
+   "text": "Midna at its limit",
+   "font": "12/400",
+   "box": [
+    168,
+    831,
+    81,
+    13
+   ],
+   "fg": "#8f5200",
+   "bg": "#efece6",
+   "ratio": 5.28,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"5h 7d\"",
+   "uh": "find-task",
+   "text": "5h 7d",
+   "font": "12/400",
+   "box": [
+    168,
+    857,
+    68,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Work hours until 6:00 PM\"",
+   "uh": "find-task",
+   "text": "Work hours until 6:00 PM",
+   "font": "12/400",
+   "box": [
+    168,
+    883,
+    124,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.lbl \"Settings\"",
+   "uh": "find-task",
+   "text": "Settings",
+   "font": "12/400",
+   "box": [
+    168,
+    909,
+    41,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "uh": "find-task",
+   "text": "Releases",
+   "font": "12/400",
+   "box": [
+    386,
+    253,
+    44,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.h1-pick \"Line: mobile. Change line\"",
+   "uh": "find-task",
+   "text": "studio · mobile",
+   "font": "22/650",
+   "box": [
+    362,
+    274,
+    125,
+    23
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "p.sum \"3 channels · last build Today, 2:04 AM\"",
+   "uh": "find-task",
+   "text": "3 channels · last build Today, 2:04 AM",
+   "font": "13/400",
+   "box": [
+    362,
+    304,
+    199,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button \"Builds\"",
+   "uh": "find-task",
+   "text": "Builds",
+   "font": "13/600",
+   "box": [
+    1213,
+    300,
+    34,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button \"Your work\"",
+   "uh": "find-task",
+   "text": "Your work",
+   "font": "13/400",
+   "box": [
+    1269,
+    300,
+    52,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.pick \"Channels: all channels\"",
+   "uh": "find-task",
+   "text": "All channels",
+   "font": "13/400",
+   "box": [
+    1352,
+    300,
+    63,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span \"In no build yet · 3 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "In no build yet · 3 changes · 1 of yours",
+   "font": "13/400",
+   "box": [
+    469,
+    350,
+    74,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"In no build yet\"",
+   "uh": "find-task",
+   "text": "In no build yet",
+   "font": "13/700",
+   "box": [
+    390,
+    350,
+    79,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "13/600",
+   "box": [
+    542,
+    350,
+    53,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 4.5,
+   "covered": "span.c-done \"Done\""
+  },
+  {
+   "el": "span.var \"next nightly tonight at 2:00 AM\"",
+   "uh": "find-task",
+   "text": "next nightly tonight at 2:00 AM",
+   "font": "13/400",
+   "box": [
+    609,
+    350,
+    162,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5,
+   "covered": "span \"Retry the sync queue after a reconnect\""
+  },
+  {
+   "el": "h2 \"Nightly beta\"",
+   "uh": "find-task",
+   "text": "Nightly beta",
+   "font": "15/650",
+   "box": [
+    372,
+    396,
+    77,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"31\"",
+   "uh": "find-task",
+   "text": "31",
+   "font": "13/400",
+   "box": [
+    456,
+    398,
+    14,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"nightly 20261203.1\"",
+   "uh": "find-task",
+   "text": "nightly 20261203.1",
+   "font": "13/600",
+   "box": [
+    372,
+    437,
+    105,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Today, 2:04 AM · 6 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "Today, 2:04 AM · 6 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    372,
+    455,
+    145,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    518,
+    455,
+    50,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div#pal-list.pal-r[role=listbox] \"Results\""
+  },
+  {
+   "el": "b \"nightly 20261202.1\"",
+   "uh": "find-task",
+   "text": "nightly 20261202.1",
+   "font": "13/600",
+   "box": [
+    372,
+    486,
+    105,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.st.c-error \"Failed\"",
+   "uh": "find-task",
+   "text": "Failed",
+   "font": "12/600",
+   "box": [
+    500,
+    486,
+    30,
+    13
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f4ef",
+   "ratio": 5.98,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Yesterday, 2:03 AM · no build\"",
+   "uh": "find-task",
+   "text": "Yesterday, 2:03 AM · no build",
+   "font": "12/400",
+   "box": [
+    372,
+    504,
+    143,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"nightly 20261201.1\"",
+   "uh": "find-task",
+   "text": "nightly 20261201.1",
+   "font": "13/600",
+   "box": [
+    372,
+    535,
+    104,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Dec 1, 2:05 AM · 5 changes · 3 of yours\"",
+   "uh": "find-task",
+   "text": "Dec 1, 2:05 AM · 5 changes · 3 of yours",
+   "font": "12/400",
+   "box": [
+    372,
+    553,
+    143,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"3 of yours\"",
+   "uh": "find-task",
+   "text": "3 of yours",
+   "font": "12/600",
+   "box": [
+    516,
+    553,
+    51,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"nightly 20261130.1\"",
+   "uh": "find-task",
+   "text": "nightly 20261130.1",
+   "font": "13/600",
+   "box": [
+    372,
+    584,
+    104,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Nov 30, 2:04 AM · 3 changes\"",
+   "uh": "find-task",
+   "text": "Nov 30, 2:04 AM · 3 changes",
+   "font": "12/400",
+   "box": [
+    372,
+    602,
+    143,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"nightly 20261128.1\"",
+   "uh": "find-task",
+   "text": "nightly 20261128.1",
+   "font": "13/600",
+   "box": [
+    372,
+    633,
+    104,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Nov 28, 2:04 AM · 4 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "Nov 28, 2:04 AM · 4 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    372,
+    651,
+    152,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    524,
+    651,
+    50,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.btn.plain \"Show 26 earlier\"",
+   "uh": "find-task",
+   "text": "Show 26 earlier",
+   "font": "13/500",
+   "box": [
+    384,
+    684,
+    84,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "h2 \"Early access\"",
+   "uh": "find-task",
+   "text": "Early access",
+   "font": "15/650",
+   "box": [
+    738,
+    396,
+    79,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "span.pal-2 \"1.87 RC 1 mobile · Official · Dec 1, 11:30 AM\""
+  },
+  {
+   "el": "span.n \"16\"",
+   "uh": "find-task",
+   "text": "16",
+   "font": "13/400",
+   "box": [
+    824,
+    398,
+    14,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "span.pal-2 \"1.87 RC 1 mobile · Official · Dec 1, 11:30 AM\""
+  },
+  {
+   "el": "b \"1.88 build 3\"",
+   "uh": "find-task",
+   "text": "1.88 build 3",
+   "font": "13/600",
+   "box": [
+    738,
+    437,
+    64,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "span.pal-2 \"1.87 build 4 mobile · Early access · Dec 1, 10:05 AM\""
+  },
+  {
+   "el": "span.ml \"Dec 2, 4:10 PM · 202 changes · 38 of yours\"",
+   "uh": "find-task",
+   "text": "Dec 2, 4:10 PM · 202 changes · 38 of yours",
+   "font": "12/400",
+   "box": [
+    738,
+    455,
+    156,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "span \"1.87 build 4\""
+  },
+  {
+   "el": "span.yours \"38 of yours\"",
+   "uh": "find-task",
+   "text": "38 of yours",
+   "font": "12/600",
+   "box": [
+    894,
+    455,
+    58,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "span \"1.87 build 4\""
+  },
+  {
+   "el": "b \"1.87 build 4\"",
+   "uh": "find-task",
+   "text": "1.87 build 4",
+   "font": "13/600",
+   "box": [
+    738,
+    486,
+    63,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "span \"nightly 20261201.1\""
+  },
+  {
+   "el": "span.ml \"Dec 1, 10:05 AM · 4 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "Dec 1, 10:05 AM · 4 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    738,
+    504,
+    148,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "span.lbl-s \"mobile · Nightly beta · Dec 1, 2:05 AM\""
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    887,
+    504,
+    50,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "span.lbl-s \"mobile · Nightly beta · Dec 1, 2:05 AM\""
+  },
+  {
+   "el": "span.ml.pm \"Promoted to 1.87 RC 1\"",
+   "uh": "find-task",
+   "text": "Promoted to 1.87 RC 1",
+   "font": "12/400",
+   "box": [
+    738,
+    521,
+    108,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div#pal-list.pal-r[role=listbox] \"Results\""
+  },
+  {
+   "el": "b \"1.88 build 2\"",
+   "uh": "find-task",
+   "text": "1.88 build 2",
+   "font": "13/600",
+   "box": [
+    738,
+    551,
+    64,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.pal-f \"↑↓ move ↩ open esc close\""
+  },
+  {
+   "el": "span.ml \"Nov 28, 3:30 PM · 7 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "Nov 28, 3:30 PM · 7 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    738,
+    569,
+    150,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    889,
+    569,
+    50,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"1.88 build 1\"",
+   "uh": "find-task",
+   "text": "1.88 build 1",
+   "font": "13/600",
+   "box": [
+    738,
+    600,
+    62,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Nov 25, 11:15 AM · 11 changes\"",
+   "uh": "find-task",
+   "text": "Nov 25, 11:15 AM · 11 changes",
+   "font": "12/400",
+   "box": [
+    738,
+    618,
+    147,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.btn.plain \"Show 12 earlier\"",
+   "uh": "find-task",
+   "text": "Show 12 earlier",
+   "font": "13/500",
+   "box": [
+    749,
+    651,
+    82,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "h2 \"Official\"",
+   "uh": "find-task",
+   "text": "Official",
+   "font": "15/650",
+   "box": [
+    1104,
+    396,
+    45,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.n \"13\"",
+   "uh": "find-task",
+   "text": "13",
+   "font": "13/400",
+   "box": [
+    1156,
+    398,
+    14,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"1.87 RC 1\"",
+   "uh": "find-task",
+   "text": "1.87 RC 1",
+   "font": "13/600",
+   "box": [
+    1104,
+    437,
+    50,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.tagq \"Prerelease\"",
+   "uh": "find-task",
+   "text": "Prerelease",
+   "font": "12/400",
+   "box": [
+    1166,
+    438,
+    52,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Dec 1, 11:30 AM · 14 changes · 2 of yours\"",
+   "uh": "find-task",
+   "text": "Dec 1, 11:30 AM · 14 changes · 2 of yours",
+   "font": "12/400",
+   "box": [
+    1104,
+    455,
+    152,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"2 of yours\"",
+   "uh": "find-task",
+   "text": "2 of yours",
+   "font": "12/600",
+   "box": [
+    1256,
+    455,
+    51,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml.pm \"From 1.87 build 4\"",
+   "uh": "find-task",
+   "text": "From 1.87 build 4",
+   "font": "12/400",
+   "box": [
+    1104,
+    472,
+    84,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"1.86\"",
+   "uh": "find-task",
+   "text": "1.86",
+   "font": "13/600",
+   "box": [
+    1104,
+    503,
+    23,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Shipped Nov 18 · 22 changes · 1 of yours\"",
+   "uh": "find-task",
+   "text": "Shipped Nov 18 · 22 changes · 1 of yours",
+   "font": "12/400",
+   "box": [
+    1104,
+    521,
+    152,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.yours \"1 of yours\"",
+   "uh": "find-task",
+   "text": "1 of yours",
+   "font": "12/600",
+   "box": [
+    1256,
+    521,
+    50,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml.pm \"Was 1.86 RC 2 · from 1.86 build 6\"",
+   "uh": "find-task",
+   "text": "Was 1.86 RC 2 · from 1.86 build 6",
+   "font": "12/400",
+   "box": [
+    1104,
+    537,
+    163,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"1.85\"",
+   "uh": "find-task",
+   "text": "1.85",
+   "font": "13/600",
+   "box": [
+    1104,
+    568,
+    23,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Shipped Nov 4 · 18 changes\"",
+   "uh": "find-task",
+   "text": "Shipped Nov 4 · 18 changes",
+   "font": "12/400",
+   "box": [
+    1104,
+    586,
+    137,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "b \"1.84\"",
+   "uh": "find-task",
+   "text": "1.84",
+   "font": "13/600",
+   "box": [
+    1104,
+    617,
+    24,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.ml \"Shipped Oct 21 · 25 changes\"",
+   "uh": "find-task",
+   "text": "Shipped Oct 21 · 25 changes",
+   "font": "12/400",
+   "box": [
+    1104,
+    635,
+    141,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "button.btn.plain \"Show 9 earlier\"",
+   "uh": "find-task",
+   "text": "Show 9 earlier",
+   "font": "13/500",
+   "box": [
+    1115,
+    668,
+    77,
+    14
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "input[role=combobox] \"Search tasks, builds, goals, issues and ideas\"",
+   "uh": "find-task.search.query",
+   "text": "MOB-412",
+   "font": "15/400",
+   "box": [
+    574,
+    270,
+    396,
+    24
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.chip \"All projects\"",
+   "uh": "find-task.search.query",
+   "text": "All projects",
+   "font": "12/400",
+   "box": [
+    984,
+    275,
+    55,
+    13
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Task\"",
+   "uh": "find-task.search.results",
+   "text": "Task",
+   "font": "12/600",
+   "box": [
+    553,
+    320,
+    24,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"T812\"",
+   "uh": "find-task.search.results.row",
+   "text": "T812",
+   "font": "12/400",
+   "box": [
+    577,
+    351,
+    25,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#e3dfd5",
+   "ratio": 5.14,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Retry the sync queue after a reconnect\"",
+   "uh": "find-task.search.results.row",
+   "text": "Retry the sync queue after a reconnect",
+   "font": "13/400",
+   "box": [
+    633,
+    342,
+    205,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#e3dfd5",
+   "ratio": 12.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"MOB-412 · furthest on mobile: Official 1.87 RC 1\"",
+   "uh": "find-task.search.results.row",
+   "text": "MOB-412 · furthest on mobile: Official 1.87 RC 1",
+   "font": "12/400",
+   "box": [
+    633,
+    361,
+    234,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#e3dfd5",
+   "ratio": 5.14,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"studio\"",
+   "uh": "find-task.search.results.row",
+   "text": "studio",
+   "font": "12/400",
+   "box": [
+    1016,
+    351,
+    30,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#e3dfd5",
+   "ratio": 5.14,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Builds with MOB-412\"",
+   "uh": "find-task.search.results",
+   "text": "Builds with MOB-412",
+   "font": "12/600",
+   "box": [
+    553,
+    386,
+    107,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 RC 1\"",
+   "uh": "find-task.search.results.row",
+   "text": "1.87 RC 1",
+   "font": "13/400",
+   "box": [
+    577,
+    408,
+    48,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"mobile · Official · Dec 1, 11:30 AM\"",
+   "uh": "find-task.search.results.row",
+   "text": "mobile · Official · Dec 1, 11:30 AM",
+   "font": "12/400",
+   "box": [
+    577,
+    426,
+    163,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"studio\"",
+   "uh": "find-task.search.results.row",
+   "text": "studio",
+   "font": "12/400",
+   "box": [
+    1016,
+    417,
+    30,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 build 4\"",
+   "uh": "find-task.search.results.row",
+   "text": "1.87 build 4",
+   "font": "13/400",
+   "box": [
+    577,
+    448,
+    60,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"mobile · Early access · Dec 1, 10:05 AM\"",
+   "uh": "find-task.search.results.row",
+   "text": "mobile · Early access · Dec 1, 10:05 AM",
+   "font": "12/400",
+   "box": [
+    577,
+    466,
+    191,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"studio\"",
+   "uh": "find-task.search.results.row",
+   "text": "studio",
+   "font": "12/400",
+   "box": [
+    1016,
+    457,
+    30,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly 20261201.1\"",
+   "uh": "find-task.search.results.row",
+   "text": "nightly 20261201.1",
+   "font": "13/400",
+   "box": [
+    577,
+    488,
+    98,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"mobile · Nightly beta · Dec 1, 2:05 AM\"",
+   "uh": "find-task.search.results.row",
+   "text": "mobile · Nightly beta · Dec 1, 2:05 AM",
+   "font": "12/400",
+   "box": [
+    577,
+    506,
+    185,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl-s \"studio\"",
+   "uh": "find-task.search.results.row",
+   "text": "studio",
+   "font": "12/400",
+   "box": [
+    1016,
+    497,
+    30,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"↑↓ move\"",
+   "uh": "find-task.search",
+   "text": "↑↓ move",
+   "font": "12/400",
+   "box": [
+    566,
+    540,
+    29,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"↑↓\"",
+   "uh": "find-task.search",
+   "text": "↑↓",
+   "font": "12/400",
+   "box": [
+    553,
+    541,
+    13,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"↩ open\"",
+   "uh": "find-task.search",
+   "text": "↩ open",
+   "font": "12/400",
+   "box": [
+    615,
+    540,
+    27,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"↩\"",
+   "uh": "find-task.search",
+   "text": "↩",
+   "font": "12/400",
+   "box": [
+    609,
+    541,
+    6,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span \"esc close\"",
+   "uh": "find-task.search",
+   "text": "esc close",
+   "font": "12/400",
+   "box": [
+    675,
+    540,
+    29,
+    13
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"esc\"",
+   "uh": "find-task.search",
+   "text": "esc",
+   "font": "12/400",
+   "box": [
+    656,
+    541,
+    19,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    345,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    372,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    240,
+    28
+   ],
+   "box": [
+    1192,
+    193,
+    208,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1404,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1432,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    32
+   ],
+   "box": [
+    140,
+    195,
+    187,
+    28
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    237,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    263,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    289,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    315,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    341,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    367,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    393,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Rate limits per key 1 of 5\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    29
+   ],
+   "box": [
+    140,
+    450,
+    187,
+    25
+   ]
+  },
+  {
+   "el": "a[role=link] \"Password reset emails 4 of 4\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    140,
+    476,
+    187,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Sign-in with passkeys 1 of 5\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    140,
+    518,
+    187,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Faster sign-in 2 of 7\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    29
+   ],
+   "box": [
+    140,
+    559,
+    187,
+    25
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    825,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    851,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    877,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    903,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    86,
+    28
+   ],
+   "box": [
+    362,
+    247,
+    75,
+    24
+   ]
+  },
+  {
+   "el": "button.h1-pick \"Line: mobile. Change line\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    170,
+    32
+   ],
+   "box": [
+    359,
+    271,
+    148,
+    28
+   ]
+  },
+  {
+   "el": "button \"Builds\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    63,
+    24
+   ],
+   "box": [
+    1202,
+    296,
+    55,
+    21
+   ]
+  },
+  {
+   "el": "button \"Your work\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    84,
+    24
+   ],
+   "box": [
+    1259,
+    296,
+    73,
+    21
+   ]
+  },
+  {
+   "el": "button.pick \"Channels: all channels\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    113,
+    28
+   ],
+   "box": [
+    1340,
+    295,
+    98,
+    24
+   ]
+  },
+  {
+   "el": "button \"In no build yet · 3 changes · 1 of yours next nightly tonigh\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    1240,
+    40
+   ],
+   "box": [
+    362,
+    340,
+    1076,
+    35
+   ]
+  },
+  {
+   "el": "button.bc.top \"nightly 20261203.1 Today, 2:04 AM · 6 changes · 1 of yours\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    362,
+    429,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"nightly 20261202.1 Failed Yesterday, 2:03 AM · no build\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    55
+   ],
+   "box": [
+    362,
+    478,
+    345,
+    48
+   ]
+  },
+  {
+   "el": "button.bc \"nightly 20261201.1 Dec 1, 2:05 AM · 5 changes · 3 of yours\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    362,
+    527,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"nightly 20261130.1 Nov 30, 2:04 AM · 3 changes\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    362,
+    576,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"nightly 20261128.1 Nov 28, 2:04 AM · 4 changes · 1 of yours\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    362,
+    625,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show 26 earlier\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    122,
+    28
+   ],
+   "box": [
+    372,
+    679,
+    106,
+    24
+   ]
+  },
+  {
+   "el": "button.bc.top \"1.88 build 3 Dec 2, 4:10 PM · 202 changes · 38 of yours\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    728,
+    429,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"1.87 build 4 Dec 1, 10:05 AM · 4 changes · 1 of yours Promot\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    74
+   ],
+   "box": [
+    728,
+    478,
+    345,
+    64
+   ]
+  },
+  {
+   "el": "button.bc \"1.88 build 2 Nov 28, 3:30 PM · 7 changes · 1 of yours\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    728,
+    544,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"1.88 build 1 Nov 25, 11:15 AM · 11 changes\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    728,
+    592,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show 12 earlier\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    120,
+    28
+   ],
+   "box": [
+    738,
+    646,
+    104,
+    24
+   ]
+  },
+  {
+   "el": "button.bc.top \"1.87 RC 1 Prerelease Dec 1, 11:30 AM · 14 changes · 2 of you\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    74
+   ],
+   "box": [
+    1094,
+    429,
+    345,
+    64
+   ]
+  },
+  {
+   "el": "button.bc \"1.86 Shipped Nov 18 · 22 changes · 1 of yours Was 1.86 RC 2 \"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    74
+   ],
+   "box": [
+    1094,
+    495,
+    345,
+    64
+   ]
+  },
+  {
+   "el": "button.bc \"1.85 Shipped Nov 4 · 18 changes\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    1094,
+    560,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.bc \"1.84 Shipped Oct 21 · 25 changes\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    397,
+    54
+   ],
+   "box": [
+    1094,
+    609,
+    345,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show 9 earlier\"",
+   "uh": "find-task",
+   "control": true,
+   "size": [
+    114,
+    28
+   ],
+   "box": [
+    1104,
+    663,
+    99,
+    24
+   ]
+  },
+  {
+   "el": "input[role=combobox] \"Search tasks, builds, goals, issues and ideas\"",
+   "uh": "find-task.search.query",
+   "control": true,
+   "size": [
+    456,
+    28
+   ],
+   "box": [
+    574,
+    270,
+    396,
+    24
+   ]
+  },
+  {
+   "el": "div#pal-0[role=option] \"T812 Retry the sync queue after a reconnect MOB-412 · furthe\"",
+   "uh": "find-task.search.results.row",
+   "control": true,
+   "size": [
+    584,
+    46
+   ],
+   "box": [
+    546,
+    338,
+    507,
+    40
+   ]
+  },
+  {
+   "el": "div#pal-1.b[role=option] \"1.87 RC 1 mobile · Official · Dec 1, 11:30 AM studio\"",
+   "uh": "find-task.search.results.row",
+   "control": true,
+   "size": [
+    584,
+    46
+   ],
+   "box": [
+    546,
+    404,
+    507,
+    40
+   ]
+  },
+  {
+   "el": "div#pal-2.b[role=option] \"1.87 build 4 mobile · Early access · Dec 1, 10:05 AM studio\"",
+   "uh": "find-task.search.results.row",
+   "control": true,
+   "size": [
+    584,
+    46
+   ],
+   "box": [
+    546,
+    444,
+    507,
+    40
+   ]
+  },
+  {
+   "el": "div#pal-3.b[role=option] \"nightly 20261201.1 mobile · Nightly beta · Dec 1, 2:05 AM st\"",
+   "uh": "find-task.search.results.row",
+   "control": true,
+   "size": [
+    584,
+    46
+   ],
+   "box": [
+    546,
+    484,
+    507,
+    40
+   ]
+  }
+ ]
+}

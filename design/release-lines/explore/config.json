@@ -1,0 +1,5 @@
+{
+  "title": "Release lines · layout options",
+  "initialPreset": "macbook",
+  "limits": { "minWidth": 720, "minHeight": 480, "maxWidth": 2560, "maxHeight": 1440 }
+}

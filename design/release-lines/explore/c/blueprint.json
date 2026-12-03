@@ -1,0 +1,68 @@
+{
+  "title": "Release lines · C",
+  "screens": [
+    {
+      "id": "line",
+      "title": "One line at a time · channels as columns",
+      "sections": [
+        { "name": "Header", "job": "Pick the line and find a release or task", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ studio", "back": true },
+            { "kind": "button", "text": "mobile ▾  (pop-up: desktop, mobile, web)" },
+            { "kind": "field", "label": "Find", "placeholder": "T812, APP-412 or 1.88 build 3" },
+            { "kind": "nav", "items": [ { "text": "Releases", "nav": "line" }, { "text": "Your work", "nav": "mine" } ] }
+          ] },
+        { "name": "Nightly beta", "job": "Nightly runs from main, newest first", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "nightly 2026-12-03 (run 1234)", "meta": "Today, 2:10 AM · +4 tasks" },
+              { "text": "nightly 2026-12-02 (run 1231)", "meta": "Dec 2 · +1 task" }
+            ] }
+          ] },
+        { "name": "Early access", "job": "Early access builds by version", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "1.88 build 3", "meta": "Dec 2 · +2 tasks · T812 cherry-picked" },
+              { "text": "1.88 build 2", "meta": "Nov 30 · +3 tasks" },
+              { "text": "1.88 build 1", "meta": "Nov 28 · 11 tasks" }
+            ] }
+          ] },
+        { "name": "Official", "job": "Release candidates and shipped versions", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "1.87 RC 1", "meta": "Nov 26 · 9 tasks · bits on: new-paywall" },
+              { "text": "1.86", "meta": "shipped Nov 10 · 14 tasks" }
+            ] }
+          ] }
+      ]
+    },
+    {
+      "id": "mine",
+      "title": "Same line · your work",
+      "sections": [
+        { "name": "Header", "job": "Pick the line and find a release or task", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ studio", "back": true },
+            { "kind": "button", "text": "mobile ▾" },
+            { "kind": "field", "label": "Find", "placeholder": "T812, APP-412 or 1.88 build 3" },
+            { "kind": "nav", "items": [ { "text": "Releases", "nav": "line" }, { "text": "Your work", "nav": "mine" } ] }
+          ] },
+        { "name": "Your tasks", "job": "Each task's release in every channel it reached", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "T812 Retry failed uploads", "meta": "Nightly beta run 1229 · Early access 1.88 build 3 · Official 1.87 RC 1" },
+              { "text": "T851 Offline banner", "meta": "Nightly beta run 1234 · Early access — · Official —" },
+              { "text": "T840 Clearer sync errors", "meta": "merged Today, 9:40 AM · in no release yet" }
+            ] }
+          ] },
+        { "name": "Others in your files", "job": "Recent changes by others to files your tasks changed", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "#2291 Dana K. · Queue retries in batches", "meta": "lib/sync/queue.dart (T812) · 1.88 build 3" },
+              { "text": "#2287 Sam R. · Banner spacing", "meta": "lib/ui/banner.dart (T851) · merged" }
+            ] }
+          ] }
+      ]
+    }
+  ]
+}

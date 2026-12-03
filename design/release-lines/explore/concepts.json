@@ -1,0 +1,7 @@
+{
+  "concepts": [
+    { "id": "a", "label": "Every line on one page", "position": "The project page stacks each line's newest release per channel (Nightly beta · Early access · Official) with your tasks under it; a channel filter and a Find field in the header; a release opens as a page", "blueprint": "a/blueprint.json" },
+    { "id": "b", "label": "Your work leads", "position": "The project page leads with your tasks × lines (each cell the furthest channel's release) and others' changes to your files; each line has its own releases page with a channel filter; lookups go through ⌘K", "blueprint": "b/blueprint.json" },
+    { "id": "c", "label": "One line at a time, channels as columns", "position": "A line page picked from a pop-up menu shows the three channels side by side, newest first; Releases | Your work switch, where each task lists its release in every channel; a Find field in the header", "blueprint": "c/blueprint.json" }
+  ]
+}
