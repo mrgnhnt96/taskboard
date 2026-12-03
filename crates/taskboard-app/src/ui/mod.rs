@@ -21,6 +21,7 @@ pub mod motion;
 pub mod projects;
 pub mod recap;
 pub mod prwatch;
+pub mod lines;
 pub mod releases;
 pub mod review;
 pub mod search;

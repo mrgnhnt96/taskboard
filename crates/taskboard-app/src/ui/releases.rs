@@ -451,13 +451,13 @@ fn marked(t: &Theme, el: Stateful<Div>, on: bool) -> Stateful<Div> {
 }
 
 /// A row that opens something as a whole: a Tab stop, the hand and a hover fill.
-fn target(t: &Theme, id: impl Into<ElementId>) -> Stateful<Div> {
+pub(crate) fn target(t: &Theme, id: impl Into<ElementId>) -> Stateful<Div> {
     let hover = t.panel_2;
     focus::stop(t, div().id(id)).cursor_pointer().hover(move |s| s.bg(hover))
 }
 
 /// "Can't load …" with a way to ask again; whatever loaded before stays.
-fn cant_load(t: &Theme, id: &str, text: String, cx: &mut Context<MainWindow>) -> Div {
+pub(crate) fn cant_load(t: &Theme, id: &str, text: String, cx: &mut Context<MainWindow>) -> Div {
     div()
         .flex()
         .flex_wrap()
@@ -936,10 +936,17 @@ fn overview(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow
         .items_baseline()
         .gap(px(14.))
         .child(div().text_size(px(22.)).font_weight(FontWeight::BOLD).child("Releases"))
-        .when(lists.iter().all(Option::is_some), |d| d.child(div().text_size(px(13.)).text_color(t.muted).child(sum.join(" · "))));
+        .map(|d| match crate::ui::lines::summary(m, &projects) {
+            Some(lines) => d.child(div().debug_selector(|| "releases.header.summary".into()).text_size(px(13.)).text_color(t.muted).child(lines)),
+            None => d.when(lists.iter().all(Option::is_some), |d| d.child(div().text_size(px(13.)).text_color(t.muted).child(sum.join(" · ")))),
+        });
     let mut page = div().flex().flex_col().gap(px(20.)).px(px(PAGE_X)).pt(px(22.)).pb(px(32.)).line_height(relative(1.4)).child(head);
     if projects.is_empty() {
         page = page.child(if m.down.is_some() { cant_load(&t, "board", "Can't load the board.".into(), cx) } else { kit::help(&t, "Loading…") });
+    }
+    if let Some(table) = crate::ui::lines::table(m, &t, &projects, cx) {
+        let page = page.child(table);
+        return div().id("releases-page").flex_1().min_w_0().h_full().overflow_y_scroll().restrict_scroll_to_axis().track_scroll(&m.releases.scroll).child(page).into_any_element();
     }
     let cols = columns(m, window);
     for chunk in projects.chunks(cols) {
