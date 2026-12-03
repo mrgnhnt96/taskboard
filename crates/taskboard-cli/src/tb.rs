@@ -605,6 +605,10 @@ enum Cmd {
         /// Artifact read saved). The board keeps the text so plan reviews can read it
         #[arg(long, value_name = "FILE")]
         copy: Option<String>,
+        /// With --kind design: the version of the design the link shows (an artifact version id or a
+        /// revision label). Approval pins it, and the build tasks record the version they were built from
+        #[arg(long)]
+        version: Option<String>,
         /// Attach it to this goal instead of the task
         #[arg(long)]
         goal: Option<String>,
@@ -1690,13 +1694,20 @@ enum DesignCmd {
         #[arg(long)]
         note: Option<String>,
     },
-    /// Send the design back to its own terminal with what to change; it revises and submits again
+    /// Send the design back to its own terminal with what to change; it revises and submits again. An
+    /// approved design that's done opens again
     Changes {
         task: String,
         /// What to change
         #[arg(long)]
         note: String,
     },
+    /// A build task built from an older design: make a task that builds it again from the approved version
+    Redo { task: String },
+    /// A build task built from an older design: make a task that brings it in line with the approved version
+    Adjust { task: String },
+    /// A build task built from an older design: keep it as it was built
+    Keep { task: String },
 }
 
 #[derive(Subcommand)]
@@ -6713,16 +6724,23 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             let (task, act, note) = match action {
                 DesignCmd::Approve { task, note } => (task, "approve", note.unwrap_or_default()),
                 DesignCmd::Changes { task, note } => (task, "changes", note),
+                DesignCmd::Redo { task } => (task, "redo", String::new()),
+                DesignCmd::Adjust { task } => (task, "adjust", String::new()),
+                DesignCmd::Keep { task } => (task, "keep", String::new()),
             };
             let r = task_ref(&task)?;
             if act == "changes" && note.trim().is_empty() {
                 return Err(format!("say what to change: tb design changes {r} --note \"…\""));
             }
             if c.session.is_empty() {
-                return Err(format!("Only the human approves a design or asks for changes: in the app, or by telling an agent in a terminal (tb design {act} {r})."));
+                return Err(format!("Only the human decides on a design: in the app, or by telling an agent in a terminal (tb design {act} {r})."));
             }
-            c.call("POST", &format!("/tasks/{r}/design/{act}"), Some(json!({"note": note})))?;
+            let v = c.call("POST", &format!("/tasks/{r}/design/{act}"), Some(json!({"note": note})))?;
+            let made = v["design_made"].as_str().unwrap_or("a task");
             out(&match act {
+                "redo" => format!("Made {made} to build {r} again from the approved design; {r}'s flag is cleared."),
+                "adjust" => format!("Made {made} to bring {r} in line with the approved design; {r}'s flag is cleared."),
+                "keep" => format!("Kept {r} as it was built; its flag is cleared."),
                 "approve" if note.trim().is_empty() => format!("Approved {r}'s design: it's done, and the build tasks waiting on it can start."),
                 "approve" => format!("Approved {r}'s design with notes: it's done, and the notes go to the build tasks waiting on it."),
                 _ => format!("Sent {r}'s design back with the changes to make: its terminal revises it and submits again."),
@@ -7934,12 +7952,12 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 format!("Removed {} from {}.", v["removed"].as_str().unwrap_or("it"), v["goal"].as_str().or(v["task"].as_str()).unwrap_or("the task"))
             })
         }
-        Cmd::Attach { url, kind, title, summary, copy, goal, t } => {
+        Cmd::Attach { url, kind, title, summary, copy, version, goal, t } => {
             let goal = goal.map(|g| goal_ref(&g)).transpose()?;
             let url = attach_target(&url, &c.cwd)?;
             let copy = copy.map(|f| attach_copy(&url, &f, &c.cwd)).transpose()?;
             let needs = goal.is_none();
-            c.run_report("tb.attach", json!({"url": url, "kind": kind, "title": title, "summary": summary, "copy": copy, "goal": goal}), t.task, needs, |v| {
+            c.run_report("tb.attach", json!({"url": url, "kind": kind, "title": title, "summary": summary, "copy": copy, "version": version, "goal": goal}), t.task, needs, |v| {
                 format!("Attached {} to {}.", v["attachment"]["title"].as_str().unwrap_or("it"), v["goal"].as_str().or(v["task"].as_str()).unwrap_or("the task"))
             })
         }
@@ -9293,6 +9311,18 @@ mod tests {
         assert!(why.contains("web's repository") && why.contains("T9's steps") && why.contains("tb step aim --clear"), "{why}");
         assert_eq!(outside_repo(&other.to_string_lossy(), &json!({"vars": {}})), None, "no repository to compare");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn tb_attach_takes_a_design_version_and_tb_design_settles_an_older_build() {
+        match Cli::try_parse_from(["tb", "attach", "https://claude.ai/x", "--kind", "design", "--version", "v2"]).map(|c| c.cmd) {
+            Ok(Cmd::Attach { version, .. }) => assert_eq!(version.as_deref(), Some("v2")),
+            other => panic!("{:?}", other.err()),
+        }
+        for pick in ["redo", "adjust", "keep"] {
+            let c = Cli::try_parse_from(["tb", "design", pick, "T9"]).map(|c| c.cmd);
+            assert!(matches!(c, Ok(Cmd::Design { .. })), "{pick}: {:?}", c.err());
+        }
     }
 
     #[test]

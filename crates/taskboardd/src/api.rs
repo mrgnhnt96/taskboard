@@ -313,8 +313,12 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["tasks", id, "design", action]) => {
             let id = tid(id)?;
             let word = crate::design::Word::of(from_app(query), body);
-            crate::design::owner_act(app, id, action, &word, &body_str(body, "note"))?;
-            task_detail(app, id)
+            let made = crate::design::owner_act(app, id, action, &word, &body_str(body, "note"))?;
+            let mut v = task_detail(app, id)?;
+            if let Some(m) = made {
+                v["design_made"] = json!(m);
+            }
+            Ok(v)
         }
         ("POST", ["tasks", id, "queue"]) => patch_task(app, tid(id)?, &json!({"status": "queued"})),
         ("POST", ["tasks", id, "start"]) => start(app, tid(id)?, query, body),

@@ -2165,6 +2165,19 @@ fn a_design_waiting_for_approval_offers_approve_and_changes() {
     assert!(!json!(view::acts(&tree(&json!({"state": {}, "task": done, "tab": "overview"})))).to_string().contains("design-"));
 }
 
+/// A build from an older design shows its flag, with both versions; a build that's current shows none.
+#[::core::prelude::v1::test]
+fn a_build_from_an_older_design_shows_its_flag() {
+    let at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let task = json!({"ref": "T9", "id": 9, "status": "done", "design_built": {"from": [{"design": "T8", "version": "v1"}],
+                      "outdated": {"design": "T8", "built": "v1", "now": "v2", "at": at}}});
+    let text = view::text(&tree(&json!({"state": {}, "task": task, "tab": "overview"})));
+    assert!(text.contains(&format!("Built from an older design · {}", crate::fmt::hhmm(&at))), "{text}");
+    assert!(text.contains("Built from version v1 of T8's design; version v2 is approved now."), "{text}");
+    let current = json!({"ref": "T9", "id": 9, "status": "done", "design_built": {"from": [{"design": "T8", "version": "v2"}], "outdated": null}});
+    assert!(!view::text(&tree(&json!({"state": {}, "task": current, "tab": "overview"}))).contains("older design"));
+}
+
 /// Request changes needs a note, then posts it; Approve posts with none.
 #[gpui_kit::test]
 fn design_approval_buttons_post_to_the_board(cx: &mut gpui_kit::TestAppContext) {
