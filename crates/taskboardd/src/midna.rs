@@ -866,6 +866,11 @@ fn register_links(app: &App) {
         return;
     };
     let run = format!("{} {}", info["pid"], info["started_at"]);
+    if app.cfg.runner {
+        if let Err(e) = crate::monitor_tab::keep_rule(app, &info) {
+            app.info(format!("monitor tab: {}", e.message));
+        }
+    }
     let has = if last.as_deref() == Some(run.as_str()) {
         true
     } else {

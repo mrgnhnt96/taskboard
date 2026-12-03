@@ -11,6 +11,10 @@
 //! event feed says so: an answer through a grant (`needs_you.resolved`, `session.input_by_agent` with
 //! `monitor_grant`), a message a monitor queued (`session.queue`) or a terminal it closed. Each goes in
 //! Handled for you by `monitor`. A nudge still queued can be pulled back; the rest already happened.
+//!
+//! A monitor the owner granted from Midna gets Midna's briefing, not this tab's, so the board keeps one
+//! line in Midna's monitor rules (which go in every monitor's briefing) sending task tabs to `tb monitor
+//! advise`. A line the owner took out stays out.
 
 use chrono::{Duration, NaiveDateTime, TimeZone};
 use once_cell::sync::Lazy;
@@ -32,6 +36,11 @@ pub const ROLE: &str = "Watches other terminals for the board";
 const ASKED: &str = "monitor_tab_asked";
 /// The setting listing terminals with a live monitor grant, as Midna's last session list showed them.
 const MONITORS: &str = "midna_monitors";
+/// The setting holding the line the board last kept in Midna's monitor rules; empty once the owner
+/// took it out or reworded it, and then the board leaves the file alone.
+const RULE_KEPT: &str = "monitor_rule_kept";
+/// Midna's monitor rules file, in its home.
+const RULES_FILE: &str = "monitor-rules.md";
 /// A done agent job counts as opening for this long while Midna's sync hasn't seen its terminal.
 const SYNC_WAIT_SECS: f64 = 120.0;
 /// The grant's length when the work hours are off or already over today.
@@ -239,6 +248,79 @@ pub fn tick(app: &App) -> Result<()> {
     }
     if let Err(e) = ask_grant(app, &sid) {
         app.info(format!("monitor tab: couldn't ask for {sid}'s grant: {}", e.message));
+    }
+    Ok(())
+}
+
+/// The line the board keeps in Midna's monitor rules. Midna puts those rules in every monitor's
+/// briefing and in its next note when they change, so a monitor the owner granted themselves asks the
+/// board about task tabs too, not only the board's own tab.
+pub fn rule(app: &App) -> String {
+    format!(
+        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, or approve its one prompt once). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it.",
+        board::tb_cmd(app)
+    )
+}
+
+fn has_rule(text: &str, line: &str) -> bool {
+    let item = format!("- {line}");
+    text.lines().any(|l| l.trim_end() == item)
+}
+
+/// Monitor rules `text` without the board's `line`: the owner's own words.
+pub fn owners_rules(text: &str, line: &str) -> String {
+    let item = format!("- {line}");
+    text.lines().filter(|l| l.trim_end() != item).collect::<Vec<_>>().join("\n").trim().to_string()
+}
+
+/// What keeping the board's `line` in monitor rules `text` takes, given the line it `last` kept: the
+/// file's new text when it changes, and the setting's new value. A line the board kept that's gone
+/// (or reworded) is the owner's call, so it isn't put back.
+fn keep(text: &str, line: &str, last: Option<&str>) -> (Option<String>, Option<String>) {
+    if has_rule(text, line) {
+        return (None, Some(line.to_string()));
+    }
+    match last {
+        None => {
+            let mut out = text.to_string();
+            if !out.is_empty() && !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str(&format!("- {line}\n"));
+            (Some(out), Some(line.to_string()))
+        }
+        Some("") => (None, None),
+        Some(old) if has_rule(text, old) => {
+            let item = format!("- {old}");
+            let mut out = text.lines().map(|l| if l.trim_end() == item { format!("- {line}") } else { l.to_string() }).collect::<Vec<_>>().join("\n");
+            out.push('\n');
+            (Some(out), Some(line.to_string()))
+        }
+        Some(_) => (None, Some(String::new())),
+    }
+}
+
+/// Keeps the board's [`rule`] in the monitor rules of the Midna `info` describes (`daemon.info`).
+/// Runs with Midna's sync, now and then.
+pub fn keep_rule(app: &App, info: &Value) -> Result<()> {
+    let Some(home) = info["home"].as_str().map(std::path::Path::new).filter(|h| h.is_dir()) else { return Ok(()) };
+    let path = home.join(RULES_FILE);
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let line = rule(app);
+    let last = app.db.get_setting(RULE_KEPT)?;
+    let (new_text, kept) = keep(&text, &line, last.as_deref());
+    if let Some(t) = new_text {
+        if let Err(e) = std::fs::write(&path, t) {
+            app.info(format!("monitor tab: couldn't keep the board's line in {}: {e}", path.display()));
+            return Ok(());
+        }
+        app.info(format!("monitor tab: told Midna's monitors, in {}, to ask the board about task tabs", path.display()));
+    }
+    if let Some(k) = kept.filter(|k| last.as_deref() != Some(k.as_str())) {
+        if k.is_empty() {
+            app.info(format!("monitor tab: the board's line is gone from {}; left out, as the owner has it", path.display()));
+        }
+        app.db.set_setting(RULE_KEPT, Some(&k))?;
     }
     Ok(())
 }
@@ -474,6 +556,39 @@ mod tests {
         assert!(can_pull(&json!({"item": "nudge", "queue_id": "q_1"})));
         assert!(!can_pull(&json!({"item": "nudge", "queue_id": "q_1", "gone": "sent"})));
         assert!(!can_pull(&json!({"item": "prompt", "verdict": "approved"})));
+    }
+
+    #[test]
+    fn the_boards_line_is_added_to_the_monitor_rules_once() {
+        let (t, k) = keep("- Never approve a git push.", "Ask the board.", None);
+        assert_eq!(t.as_deref(), Some("- Never approve a git push.\n- Ask the board.\n"));
+        assert_eq!(k.as_deref(), Some("Ask the board."));
+        assert_eq!(keep("", "Ask the board.", None).0.as_deref(), Some("- Ask the board.\n"), "a file that isn't there yet gets it");
+        let (t, k) = keep("- Ask the board.\n", "Ask the board.", Some("Ask the board."));
+        assert!(t.is_none());
+        assert_eq!(k.as_deref(), Some("Ask the board."));
+    }
+
+    #[test]
+    fn a_new_wording_replaces_the_boards_old_line_in_place() {
+        let (t, k) = keep("- Ask the board.\n- Never push.\n", "Ask the board first.", Some("Ask the board."));
+        assert_eq!(t.as_deref(), Some("- Ask the board first.\n- Never push.\n"));
+        assert_eq!(k.as_deref(), Some("Ask the board first."));
+    }
+
+    #[test]
+    fn a_line_the_owner_took_out_stays_out() {
+        let (t, k) = keep("- Never push.\n", "Ask the board.", Some("Ask the board."));
+        assert!(t.is_none());
+        assert_eq!(k.as_deref(), Some(""));
+        let (t, k) = keep("- Never push.\n", "Ask the board.", Some(""));
+        assert!(t.is_none() && k.is_none());
+    }
+
+    #[test]
+    fn the_owners_rules_leave_out_the_boards_line() {
+        assert_eq!(owners_rules("- Never push.\n- Ask the board.\n", "Ask the board."), "- Never push.");
+        assert_eq!(owners_rules("- Ask the board.\n", "Ask the board."), "");
     }
 
     #[test]
