@@ -1359,6 +1359,16 @@ fn a_code_review_shows_where_its_round_stands_and_the_cap_alert() {
 }
 
 #[::core::prelude::v1::test]
+fn a_task_with_its_code_review_off_says_who_turned_it_off() {
+    let task = |off: Value| json!({"ref": "T7", "id": 7, "title": "x", "status": "working", "project": "webapp", "review_skip": off});
+    let own = panel_text(task(json!({"by": "Morgan via tb-3", "goal": null})), json!({}));
+    assert!(own.contains("Code review Off · Morgan via tb-3"), "{own}");
+    let goal = panel_text(task(json!({"by": "Morgan in the app", "goal": "G4"})), json!({}));
+    assert!(goal.contains("Code review Off for G4 · Morgan in the app"), "{goal}");
+    assert!(!panel_text(task(Value::Null), json!({})).contains("Code review"));
+}
+
+#[::core::prelude::v1::test]
 fn a_findings_link_opens_the_step_results_holding_findings() {
     let task = json!({"step_results": [{"name": "QA", "findings": []},
                                        {"name": "Author review", "findings": [{"id": "F1", "title": "Typo"}]}]});

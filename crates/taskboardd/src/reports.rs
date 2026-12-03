@@ -3472,10 +3472,13 @@ fn on_goal(r: &mut Report) -> Result<Value> {
 fn on_new_task(r: &mut Report) -> Result<Value> {
     // A design that skips approval (--skip-approval) takes the owner's word, checked before anything's made.
     let goal = if body_has(&r.body, "goal") { Some(need_ref(&r.body["goal"], "goal")?) } else { None };
-    crate::design::refuse_new_skip(r.app, &r.body, &crate::design::Word::from(false, r.sid().unwrap_or("")), goal)?;
+    let word = crate::design::Word::from(false, r.sid().unwrap_or(""));
+    crate::design::refuse_new_skip(r.app, &r.body, &word, goal)?;
+    crate::review_skip::refuse_new(r.app, &r.body, &word, goal)?;
     let out = new_task(r)?;
     let made = out["created"].as_array().cloned().unwrap_or_default();
     crate::design::skip_made(r.app, &r.body, &made, &r.name())?;
+    r.app.db.tx(|| crate::review_skip::set_made(r.app, &r.body, &made, &word.who(r.app)))?;
     Ok(out)
 }
 

@@ -480,6 +480,8 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("lane".into(), crate::worklane::card(app, t)?);
         // The PR bar's review step (a step with `bar`) before the PR opens, from its first round.
         o.insert("code_review".into(), crate::code_review::card(app, t)?);
+        // Who turned its code review off, for it or its goal (`review_skip.rs`).
+        o.insert("review_skip".into(), crate::review_skip::card(app, t)?);
         // A design task's wait for the owner's approval (`design.rs`).
         o.insert("design_approval".into(), crate::design::card(t));
         // The design versions a build task was built from, and its flag when a later one was approved.

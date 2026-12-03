@@ -1383,6 +1383,11 @@ fn code_review_nodes(c: &Ctx, t: &Value) -> Vec<Node> {
         let sub = format!("Round {} · {}", cur.unwrap_or(1), if state == Some("queued") { "Queued" } else { "Reviewing" });
         out.push(tl_node(TlSt::Now, tl_head(tl_name("Code review"), &sub, &fmt::hhmm(s(cr, "since"))), vec![], false));
     }
+    let off = &t["review_skip"];
+    if out.is_empty() && !off.is_null() {
+        let through = opt_s(off, "goal").map(|g| format!(" for {g}")).unwrap_or_default();
+        out.push(tl_node(TlSt::Done, tl_head(tl_name("Code review"), &format!("Off{through} · {}", s(off, "by")), ""), vec![], false));
+    }
     out
 }
 
