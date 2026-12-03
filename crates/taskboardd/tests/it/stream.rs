@@ -170,6 +170,18 @@ fn each_event_is_answered_on_its_own_and_kept_once() {
 }
 
 #[test]
+fn heartbeats_are_kept_two_days_and_other_events_thirty() {
+    let b = board();
+    b.send(batch(vec![ev("h1", "heartbeat", json!({})), ev("c1", "comment", json!({"pr": {"provider": "bitbucket", "repo": "acme/webapp", "num": 9}, "thread_id": "t1", "comment_id": "c1",
+        "author": "pat", "body": "Why?", "path": "a.rs", "line": 4}))]));
+    b.app.db.x("UPDATE stream_events SET received_at = ?", taskboardd::p![ago(3.0 * 86400.0)]).unwrap();
+    b.send(batch(vec![ev("h2", "heartbeat", json!({}))]));
+    assert!(b.kept("h1").is_none(), "a heartbeat three days old goes");
+    assert!(b.kept("c1").is_some(), "a comment three days old stays");
+    assert!(b.kept("h2").is_some());
+}
+
+#[test]
 fn review_comment_and_jira_issue_events_are_kept() {
     let b = board();
     let pr = json!({"provider": "bitbucket", "repo": "acme/webapp", "num": 9});
