@@ -496,6 +496,9 @@ fn on_session_start(r: &mut Report) -> Result<Value> {
         if crate::review_triage::is_triage(app, r.sid())? {
             return Ok(ok(None, Some(crate::review_triage::intro(app, r.sid())?)));
         }
+        if crate::monitor_tab::is_tab(app, r.sid())? {
+            return Ok(ok(None, Some(crate::monitor_tab::intro(app))));
+        }
         let s = board::get_session(app, r.sid())?;
         let mut c = handoff::no_task_line(app, s.as_ref().and_then(|s| s.s("project")))?;
         let waiting = r.sid().map(|sid| lines::summary(app, sid)).transpose()?.unwrap_or_default();

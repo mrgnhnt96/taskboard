@@ -81,6 +81,7 @@ pub mod merged_note;
 pub mod midna;
 pub mod misses;
 pub mod monitor;
+pub mod monitor_tab;
 pub mod needs_retry;
 pub mod needs_talk;
 pub mod no_pr_words;

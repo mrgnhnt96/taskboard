@@ -371,6 +371,18 @@ pub fn within(h: &Hours, dt: &NaiveDateTime) -> bool {
     open_at(h, None, dt)
 }
 
+/// When the work hours open at `now` close next (extra hours included), to the minute: None when the
+/// hours are off, closed at `now`, or open for the whole next day.
+pub fn closes_at(app: &App, now: &NaiveDateTime) -> Option<NaiveDateTime> {
+    let h = get(app);
+    let x = extra(app, now);
+    let start = now.with_second(0)?.with_nanosecond(0)?;
+    if !h.on || !open_at(&h, x.as_ref(), &start) {
+        return None;
+    }
+    (1..=24 * 60).map(|m| start + Duration::minutes(m)).find(|dt| !open_at(&h, x.as_ref(), dt))
+}
+
 pub fn is_open(app: &App) -> bool {
     let now = now_local();
     open_at(&get(app), extra(app, &now).as_ref(), &now)

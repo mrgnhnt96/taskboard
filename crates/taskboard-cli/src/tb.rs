@@ -303,7 +303,7 @@ enum Cmd {
     },
     /// Named locks, who holds each, and tasks that run alone
     Locks,
-    /// For a Midna monitor tab: what to do with another terminal (the skill's monitor.md)
+    /// The board's own Midna monitor tab, and what any monitor tab does with a task terminal (the skill's monitor.md)
     Monitor {
         #[command(subcommand)]
         action: MonitorCmd,
@@ -884,6 +884,16 @@ enum MonitorCmd {
     Advise {
         /// The terminal's Midna session id, or a task (T<n>)
         target: String,
+        /// Print the board's answer as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Open the board's monitor tab, or ask for its Midna grant again; the grant is yours to give (Midna's Needs you), until the end of work hours
+    Start,
+    /// Close the board's monitor tab; its grant goes with it
+    Stop,
+    /// Whether the board's monitor tab is open and its Midna grant is live
+    Status {
         /// Print the board's answer as JSON
         #[arg(long)]
         json: bool,
@@ -7039,6 +7049,28 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             }
             Ok(0)
         }
+        Cmd::Monitor { action: MonitorCmd::Start } => {
+            let v = c.call("POST", "/monitor/start", Some(json!({})))?;
+            out(v["said"].as_str().unwrap_or(""));
+            Ok(0)
+        }
+        Cmd::Monitor { action: MonitorCmd::Stop } => {
+            let v = c.call("POST", "/monitor/stop", Some(json!({})))?;
+            out(v["said"].as_str().unwrap_or(""));
+            Ok(0)
+        }
+        Cmd::Monitor { action: MonitorCmd::Status { json } } => {
+            let v = c.call("GET", "/monitor/status", None)?;
+            if json {
+                out(&serde_json::to_string_pretty(&v).unwrap_or_default());
+                return Ok(0);
+            }
+            out(v["said"].as_str().unwrap_or(""));
+            if let Some(name) = v["name"].as_str() {
+                out(&format!("Tab: {name} ({})", v["session"].as_str().unwrap_or("")));
+            }
+            Ok(0)
+        }
         Cmd::Locks => {
             let v = c.call("GET", "/locks", None)?;
             let locks = v["locks"].as_array().cloned().unwrap_or_default();
@@ -10438,6 +10470,14 @@ mod tests {
             advice_lines(&approve),
             vec!["T12 Add login · prompt", "approve: Runs the tests.", "Only while its screen still shows this prompt:\nBash command\n  cargo test", "Run: midna key s1 enter"]
         );
+    }
+
+    #[test]
+    fn monitor_start_stop_and_status_take_no_target() {
+        assert!(matches!(Cli::try_parse_from(["tb", "monitor", "start"]).unwrap().cmd, Cmd::Monitor { action: MonitorCmd::Start }));
+        assert!(matches!(Cli::try_parse_from(["tb", "monitor", "stop"]).unwrap().cmd, Cmd::Monitor { action: MonitorCmd::Stop }));
+        assert!(matches!(Cli::try_parse_from(["tb", "monitor", "status", "--json"]).unwrap().cmd, Cmd::Monitor { action: MonitorCmd::Status { json: true } }));
+        assert!(Cli::try_parse_from(["tb", "monitor", "start", "s1"]).is_err());
     }
 
     #[test]

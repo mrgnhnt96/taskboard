@@ -56,6 +56,7 @@ pub struct Line {
 fn pill(v: &Value) -> (&'static str, &'static str) {
     match (s(v, "by"), s(v, "verdict")) {
         ("retry", _) => ("Retried", "accent"),
+        ("monitor", _) => ("By monitor", "accent"),
         (_, "agent") => ("To an agent", "goal"),
         (_, "answered") => ("Answered", "up"),
         _ => ("Handled", ""),
@@ -200,6 +201,8 @@ mod tests {
         let answered = line_vm(&json!({"by": "recheck", "verdict": "answered", "why": null, "text": "Answered T3 from rules.md"}));
         assert_eq!((answered.pill.0, answered.why.as_str()), ("Answered", "Answered T3 from rules.md"));
         assert_eq!(line_vm(&json!({"by": "retry", "verdict": "retried"})).pill.0, "Retried");
+        let monitor = line_vm(&json!({"by": "monitor", "verdict": "approved", "why": null, "text": "Monitor approved its permission prompt"}));
+        assert_eq!((monitor.pill.0, monitor.why.as_str()), ("By monitor", "Monitor approved its permission prompt"));
         assert!(matches!(opens("B9"), Act::OpenIssue(_)) && matches!(opens("T3"), Act::OpenTask(_)));
     }
 
