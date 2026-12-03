@@ -1,0 +1,63 @@
+{
+  "title": "Release lines · B",
+  "screens": [
+    {
+      "id": "mine",
+      "title": "studio · your work leads",
+      "sections": [
+        { "name": "Header", "job": "Say which project and open lookups", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ Releases", "back": true },
+            { "kind": "title", "text": "studio" },
+            { "kind": "button", "text": "Find a release or task  ⌘K" }
+          ] },
+        { "name": "Your work", "job": "Your tasks and the furthest channel each reached, per line", "role": "content",
+          "members": [
+            { "kind": "text", "text": "Columns: task · desktop · mobile. A cell names the furthest release; hover lists every release it's in" },
+            { "kind": "list", "items": [
+              { "text": "T812 Retry failed uploads", "meta": "desktop: Early access 2.76 build 2 · mobile: Official 1.87 RC 1" },
+              { "text": "T851 Offline banner", "meta": "desktop: — · mobile: Nightly beta run 1234" },
+              { "text": "T840 Clearer sync errors", "meta": "desktop: merged · mobile: —" },
+              { "text": "T799 Faster thumbnails", "meta": "desktop: Official 2.75 · mobile: Official 1.86" }
+            ], "emphasis": true }
+          ] },
+        { "name": "Touching your files", "job": "Others' changes to files your tasks changed in the last 30 days", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "#2291 Dana K. · Queue retries in batches", "meta": "lib/sync/queue.dart · your T812 · mobile 1.88 build 3" },
+              { "text": "#2287 Sam R. · Banner spacing", "meta": "lib/ui/banner.dart · your T851 · merged" }
+            ] }
+          ] },
+        { "name": "Lines", "job": "Each line's newest release in each channel", "role": "content", "pane": "secondary",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "desktop", "meta": "Early access 2.76 build 2 · Official 2.75", "nav": "line" },
+              { "text": "mobile", "meta": "Nightly beta run 1234 · Early access 1.88 build 3 · Official 1.87 RC 1", "nav": "line" }
+            ] }
+          ] }
+      ]
+    },
+    {
+      "id": "line",
+      "title": "mobile line · its releases",
+      "sections": [
+        { "name": "Header", "job": "Name the line and pick channels", "role": "chrome", "place": "top",
+          "members": [
+            { "kind": "button", "text": "‹ studio", "back": true },
+            { "kind": "title", "text": "mobile" },
+            { "kind": "text", "text": "Tags mobile_* on any branch · nightly beta from main" },
+            { "kind": "nav", "items": [ { "text": "All", "nav": "line" }, { "text": "Nightly beta", "nav": "line" }, { "text": "Early access", "nav": "line" }, { "text": "Official", "nav": "line" } ] }
+          ] },
+        { "name": "Releases", "job": "Every release of this line, newest first", "role": "content",
+          "members": [
+            { "kind": "list", "items": [
+              { "text": "Nightly beta · nightly 2026-12-03 (run 1234)", "meta": "Today, 2:10 AM · 4 new tasks" },
+              { "text": "Early access · 1.88 build 3", "meta": "Dec 2, 4:45 PM · 2 new tasks · bits on: offline-sync" },
+              { "text": "Nightly beta · nightly 2026-12-02 (run 1231)", "meta": "Dec 2, 2:10 AM · 1 new task" },
+              { "text": "Official · 1.87 RC 1", "meta": "Nov 26, 10:05 AM · 9 tasks" }
+            ] }
+          ] }
+      ]
+    }
+  ]
+}
