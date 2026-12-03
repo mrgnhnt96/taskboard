@@ -203,7 +203,7 @@ pub fn dict(app: &App, r: &Row) -> Result<Value> {
         "notes": r.v("notes"), "cut_at": r.v("cut_at"), "cut_by": r.v("cut_by"), "updated_at": r.v("updated_at"),
         "failed_at": r.v("failed_at"), "failed_by": r.v("failed_by"), "failed_reason": r.v("failed_reason"),
         "tasks": task_count(app, r.id())?,
-        "run_url": r.v("run_url"), "run_looking": crate::release_run::looking(r),
+        "run_url": r.v("run_url"), "run_looking": crate::release_run::looking(r), "page_url": r.v("page_url"),
     }))
 }
 
