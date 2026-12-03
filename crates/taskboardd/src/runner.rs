@@ -788,6 +788,7 @@ pub fn tick(app: &App) -> Result<Vec<i64>> {
     app.db.tx(|| crate::needs_retry::sweep(app))?;
     let made = start_queued(app)?;
     app.db.tx(|| {
+        crate::design_comments::tick(app)?;
         deliver::tick(app)?;
         crate::reply_screen::tick(app)?;
         dispatch::tick(app)

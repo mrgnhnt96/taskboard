@@ -31,6 +31,7 @@ pub mod config;
 pub mod days;
 pub mod dev_behind;
 pub mod design;
+pub mod design_comments;
 pub mod db;
 pub mod declined;
 pub mod default_sync;

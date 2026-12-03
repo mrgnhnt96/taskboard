@@ -1708,6 +1708,21 @@ enum DesignCmd {
     Adjust { task: String },
     /// A build task built from an older design: keep it as it was built
     Keep { task: String },
+    /// Relay a comment the human left on the design (read with the claude-artifacts read_comments tool):
+    /// it goes in the design task's notes and to the build tasks that follow it. Ones relayed before are dropped
+    Comment {
+        /// The comment's words, as the human wrote them
+        text: String,
+        /// The design task (default: this terminal's)
+        #[arg(long)]
+        task: Option<String>,
+        /// The comment's id from read_comments, so the board relays it once
+        #[arg(long)]
+        id: Option<String>,
+        /// Where on the page it sits (the anchor's label or quote)
+        #[arg(long)]
+        anchor: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -6720,6 +6735,27 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             out(v["context"].as_str().unwrap_or("Moved it to a terminal of its own."));
             Ok(0)
         }
+        Cmd::Design { action: DesignCmd::Comment { text, task, id, anchor } } => {
+            let r = match task {
+                Some(t) => task_ref(&t)?,
+                None if c.session.is_empty() => return Err("name the design task: tb design comment --task T12 \"…\"".into()),
+                None => {
+                    let v = c.call("GET", &format!("/whoami?session={}", c.session), None)?;
+                    v["task"]["ref"].as_str().map(str::to_string).ok_or("this terminal has no task; name the design task with --task T<n>")?
+                }
+            };
+            let v = c.call("POST", &format!("/tasks/{r}/design/comment"), Some(json!({"text": text, "comment_id": id, "anchor": anchor})))?;
+            out(&if v["relayed"] != true {
+                format!("Relayed already: that comment is in {r}'s notes.")
+            } else {
+                let (builds, sent) = (v["builds"].as_i64().unwrap_or(0), v["sent"].as_i64().unwrap_or(0));
+                match builds {
+                    0 => format!("Kept the comment in {r}'s notes; no build task follows it yet."),
+                    _ => format!("Kept the comment in {r}'s notes and the handoffs of {builds} build task(s); {sent} running now got it in their terminal."),
+                }
+            });
+            Ok(0)
+        }
         Cmd::Design { action } => {
             let (task, act, note) = match action {
                 DesignCmd::Approve { task, note } => (task, "approve", note.unwrap_or_default()),
@@ -6727,6 +6763,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 DesignCmd::Redo { task } => (task, "redo", String::new()),
                 DesignCmd::Adjust { task } => (task, "adjust", String::new()),
                 DesignCmd::Keep { task } => (task, "keep", String::new()),
+                DesignCmd::Comment { .. } => unreachable!("handled above"),
             };
             let r = task_ref(&task)?;
             if act == "changes" && note.trim().is_empty() {
