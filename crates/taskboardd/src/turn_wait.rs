@@ -69,12 +69,53 @@ fn clauses(para: &str) -> (Vec<&str>, Vec<&str>) {
     (waits, not)
 }
 
+/// Words that name who waits: a task ref, the agent ("I", "I'm", "we") or its task ("this task").
+static SUBJECT: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b[TH](\d+)\b|\bI(['’](m|ve|ll|d))?\b|(?i:\b(we(['’](re|ve|ll))?|this\s+(task|terminal))\b)").unwrap()
+});
+
+/// Wait words that come before the one who waits: "Once T5 is in, T7 starts".
+static LEADS: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^(once|until)\b").unwrap());
+
+/// Whether a [`SUBJECT`] match is a task other than `me`.
+fn other_task(s: &regex::Captures, me: i64) -> bool {
+    s.get(1).and_then(|n| n.as_str().parse::<i64>().ok()).is_some_and(|n| n != me)
+}
+
+/// The parts of a waiting clause `c` that say task `me` itself waits: wait words whose subject is `me`,
+/// the agent, or no one named. A wait whose subject is another task ("T7 waits for T5 and T6", "Once T5
+/// is in, T7 starts") only describes the plan, so neither the tasks it waits for nor that task count.
+fn own_parts(c: &str, me: i64) -> Vec<&str> {
+    let mut cuts: Vec<(usize, bool)> = vec![];
+    let mut from = 0;
+    for m in WAITING.find_iter(c) {
+        let before = SUBJECT.captures_iter(&c[from..m.start()]).last();
+        let (at, own) = match before {
+            Some(s) => (from + s.get(0).unwrap().start(), !other_task(&s, me)),
+            None => {
+                let after = LEADS.is_match(m.as_str()).then(|| SUBJECT.captures(&c[m.end()..])).flatten();
+                let own = match after {
+                    Some(s) => !other_task(&s, me),
+                    None => cuts.last().is_none_or(|l| l.1),
+                };
+                (m.start(), own)
+            }
+        };
+        if cuts.last().is_none_or(|l| l.1 != own) {
+            cuts.push((if cuts.is_empty() && own { 0 } else { at }, own));
+        }
+        from = m.end();
+    }
+    let ends = cuts.iter().skip(1).map(|c| c.0).chain([c.len()]);
+    cuts.iter().zip(ends).filter(|(cut, _)| cut.1).map(|(cut, end)| &c[cut.0..end]).collect()
+}
+
 /// The board tasks `reply` (a turn's reply end) says `t` waits on and that aren't ready for it yet: done
 /// (merged, when it says it needs them merged) or already waited for don't count. Only the tasks named
 /// in a clause that reads as waiting count, so a task named in passing next to a wait on something else
 /// ("waiting for memory to ease; T9 uses the most") isn't one, and a task the reply says it doesn't wait
-/// on or need ("I didn't record a wait on T9: this task doesn't need its work") never counts. None when
-/// it names none.
+/// on or need ("I didn't record a wait on T9: this task doesn't need its work") never counts. A wait
+/// that another task is the subject of ("T7 waits for T5 and T6") isn't `t`'s. None when it names none.
 pub fn waits_on(app: &App, t: &Row, reply: &str) -> Result<Option<Waits>> {
     let have = waitsfor::ids(t);
     let paras: Vec<&str> = reply.split("\n\n").map(str::trim).collect();
@@ -87,7 +128,7 @@ pub fn waits_on(app: &App, t: &Row, reply: &str) -> Result<Option<Waits>> {
         }
         let merged = MERGED.is_match(para);
         let mut named = false;
-        for c in waits.iter().flat_map(|c| REF.captures_iter(c)) {
+        for c in waits.iter().flat_map(|c| own_parts(c, t.id())).flat_map(|p| REF.captures_iter(p)) {
             let Ok(n) = c[2].parse::<i64>() else { continue };
             if n == t.id() || w.ids.contains(&n) || have.contains(&n) || denied.iter().any(|d| d == &c[0]) {
                 continue;
@@ -313,6 +354,36 @@ mod tests {
         for c in ["Waiting on T9; I can't do anything but wait for it", "I want to wait for T9 to land", "Nothing left but waiting for T9"] {
             assert!(clauses(c).1.is_empty(), "{c}");
         }
+    }
+
+    fn own(c: &str, me: i64) -> Vec<String> {
+        own_parts(c, me).into_iter().flat_map(|p| REF.find_iter(p)).map(|m| m.as_str().to_string()).collect()
+    }
+
+    #[test]
+    fn a_wait_another_task_is_the_subject_of_is_not_its_own() {
+        for c in [
+            "T4 waits for T2, T3",
+            "T4 is now waiting for T2 and T3",
+            "T4's PR depends on T2",
+            "T4 can't start until T2 is done",
+            "Once T2 and T3 are in, T4 starts",
+            "T4 waits for T2 and is blocked on T3",
+        ] {
+            assert!(own(c, 1).is_empty(), "{c}");
+        }
+    }
+
+    #[test]
+    fn a_wait_of_its_own_still_reads() {
+        assert_eq!(own("T1 is now waiting for two results: T2 and T3", 1), ["T1", "T2", "T3"]);
+        assert_eq!(own("Blocked on T2 until it lands", 1), ["T2"]);
+        assert_eq!(own("Once T2 is merged I'll rebase onto it", 1), ["T2"]);
+        assert_eq!(own("I'll pick this up once T2's PR has landed", 1), ["T2"]);
+        assert_eq!(own("T2 and T3 are what I'm waiting for", 1), ["T2", "T3"]);
+        assert_eq!(own("This task waits for T2", 1), ["T2"]);
+        assert_eq!(own("T4 waits for T2, so I'm waiting on T3 too", 1), ["T3"]);
+        assert_eq!(own("I'm waiting on T2, which T4 also waits for", 1), ["T2"]);
     }
 
     #[test]
