@@ -293,8 +293,9 @@ pub fn task_stages(app: &App, t: &Row) -> Result<Vec<Value>> {
 /// How many tasks one page of `GET /releases/lines/:name/tasks` holds at most.
 const PAGE_MAX: i64 = 500;
 
-/// `GET /releases/lines/:name/tasks`: the line's merged tasks, newest finished first, each with its stage
-/// on the line; `stage` keeps those at one stage, `limit` and `before` (a task) page.
+/// `GET /releases/lines/:name/tasks`: the line's merged tasks (the owner's work on it), newest finished
+/// first, each with its stage on the line and the bits it sits behind; `stage` keeps those at one stage,
+/// `limit` and `before` (a task) page.
 pub fn line_tasks(app: &App, project: &str, name: &str, query: &crate::api::Query) -> Result<Value> {
     let l = lines::find(app, project, name)?;
     let want = match query.get("stage").map(|s| s.trim()).filter(|s| !s.is_empty()) {
@@ -339,6 +340,9 @@ pub fn line_tasks(app: &App, project: &str, name: &str, query: &crate::api::Quer
         v["title"] = t.v("title");
         v["finished_at"] = t.v("finished_at");
         v["jira_key"] = t.v("jira_key");
+        v["pr_num"] = t.v("pr_num");
+        v["pr_url"] = t.v("pr_url");
+        v["bits"] = json!(crate::bits::of_task(app, t.id())?.iter().map(|b| b.st("name")).collect::<Vec<_>>());
         tasks.push(v);
     }
     Ok(json!({"project": project, "line": l.v("name"), "tasks": tasks, "more": more}))
