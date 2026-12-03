@@ -303,9 +303,11 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["notify-me"]) => crate::notify_me::ask(app, body),
         ("POST", ["tasks", id]) => {
             let id = tid(id)?;
+            let word = crate::design::Word::of(from_app(query), body);
+            crate::design::refuse_kind(app, &board::get_task(app, id)?, body, &word)?;
             let Some(on) = body.get("skip_approval").filter(|v| !v.is_null()).map(|v| as_bool(Some(v), false)) else { return patch_task(app, id, body) };
             // Checked before anything changes; set once the rest (a --kind design with it) is in.
-            crate::design::refuse_skip(app, &board::get_task(app, id)?, on, body, &crate::design::Word::of(from_app(query), body))?;
+            crate::design::refuse_skip(app, &board::get_task(app, id)?, on, body, &word)?;
             patch_task(app, id, body)?;
             app.db.tx(|| crate::design::set_skip(app, id, on, &board::caller(app, body, OWNER)))?;
             task_detail(app, id)

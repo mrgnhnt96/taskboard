@@ -1940,7 +1940,8 @@ enum TaskCmd {
         /// Whether it ends in a PR: yes, no, or auto (its project's default)
         #[arg(long, value_parser = ["yes", "no", "auto"])]
         pr: Option<String>,
-        /// design or research (it ends with its design or findings attached, not a PR) or none
+        /// design or research (it ends with its design or findings attached, not a PR) or none. Taking an
+        /// unapproved design's kind away skips its approval: only on the human's word, never while it waits
         #[arg(long, value_parser = ["design", "research", "none"])]
         kind: Option<String>,
         /// on: its design finishes when it's handed in, without waiting for the human's approval (only when
