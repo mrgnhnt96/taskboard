@@ -590,11 +590,13 @@ fn sample_value(r: &Row) -> Value {
 }
 
 /// One widget for the page: its definition, the result to show, its latest error, and its runs
-/// from `from` to `to` (local dates), by day and one by one.
+/// from `from` to `to` (local dates), by day and one by one. The result and error are as of the
+/// end of `to`, so a past day shows that day's value and the list or series its last run kept.
 fn listing(app: &App, w: &Widget, from: NaiveDate, to: NaiveDate) -> Result<Value> {
     let id = &w.def.id;
-    let latest = app.db.q1("SELECT * FROM widget_samples WHERE widget = ? ORDER BY id DESC LIMIT 1", p![id])?;
-    let good = app.db.q1("SELECT * FROM widget_samples WHERE widget = ? AND error IS NULL ORDER BY id DESC LIMIT 1", p![id])?;
+    let end = iso(days::start_of(to + Duration::days(1)));
+    let latest = app.db.q1("SELECT * FROM widget_samples WHERE widget = ? AND at < ? ORDER BY id DESC LIMIT 1", p![id, end])?;
+    let good = app.db.q1("SELECT * FROM widget_samples WHERE widget = ? AND at < ? AND error IS NULL ORDER BY id DESC LIMIT 1", p![id, end])?;
     let value = good.as_ref().map(sample_value).unwrap_or(Value::Null);
     let failing = latest.as_ref().filter(|l| l.s("error").is_some());
     let goal = w.def.goal.as_ref().map(|g| {

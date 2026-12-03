@@ -31,6 +31,7 @@ pub mod status;
 pub mod stop;
 pub mod task_panel;
 pub mod text_input;
+pub mod widgets;
 
 /// Both the same answer, or both none: what a page built from one still holds for the other.
 pub fn same<T>(a: &Option<std::rc::Rc<T>>, b: &Option<std::rc::Rc<T>>) -> bool {
