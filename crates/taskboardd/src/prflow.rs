@@ -324,14 +324,20 @@ pub fn late_reads(app: &App) -> Result<()> {
 /// expected checks' wait), stepped again with their last record. The wait ends with time, not with a
 /// read: a PR a healthy feed covers isn't polled, and one with no checks sends no event, so nothing
 /// else moves it on to review. The read time (`checked_at`) stays the last read's. A merged PR waiting on
-/// its head's checks (`landing`) moves on to merged the same way.
+/// its head's checks (`landing`) moves on to merged the same way. So does a PR held for its stack
+/// (`stack`, #1221): its head-merge children merging or its no-PR children finishing change other
+/// tasks, not its own PR, so no read of it follows. Those go last, after the children landing here.
 pub fn waits_over(app: &App) -> Result<()> {
-    for t in app.db.q("SELECT * FROM tasks WHERE pr_phase IN ('checks', 'landing') AND pr_num IS NOT NULL", p![])? {
+    let held = "SELECT * FROM tasks WHERE pr_phase IN ('checks', 'landing', 'stack') AND pr_num IS NOT NULL ORDER BY pr_phase = 'stack', id";
+    for t in app.db.q(held, p![])? {
+        let t = board::get_task(app, t.id())?;
         let f = flow(&t);
         let Some(rec) = f.get("rec").filter(|r| r.is_object()).cloned() else { continue };
         let still = match t.st("pr_phase").as_str() {
             "landing" => after_merge(app, &t, &rec) == "landing",
-            _ => phase_of(app, &t, &rec) == "checks",
+            "stack" => phase_of(app, &t, &rec) == "stack",
+            "checks" => phase_of(app, &t, &rec) == "checks",
+            _ => true,
         };
         if still {
             continue;
