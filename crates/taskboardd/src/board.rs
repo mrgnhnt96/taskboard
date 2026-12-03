@@ -478,6 +478,8 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("code_review".into(), crate::code_review::card(app, t)?);
         // A design task's wait for the owner's approval (`design.rs`).
         o.insert("design_approval".into(), crate::design::card(t));
+        // The design versions a build task was built from, and its flag when a later one was approved.
+        o.insert("design_built".into(), crate::design::built_card(t));
         o.insert("author_review".into(), if t.i("pr_num").is_none() { crate::steps::bar_card(app, t)? } else { Value::Null });
     }
     Ok(card)
@@ -1182,7 +1184,7 @@ pub fn attachment_summary(summary: &str) -> Option<String> {
 
 pub fn attachment_dict(a: &Row) -> Value {
     json!({"id": a.id(), "kind": a.v("kind"), "title": attachment_title(&a.st("title"), &a.st("url")),
-           "summary": a.v("summary"), "url": a.v("url"), "added_by": a.v("added_by"), "at": a.v("at"),
+           "summary": a.v("summary"), "url": a.v("url"), "added_by": a.v("added_by"), "at": a.v("at"), "version": a.v("version"),
            "task": rf_opt("task", a.i("task_id")), "goal": rf_opt("goal", a.i("goal_id"))})
 }
 
@@ -1710,6 +1712,8 @@ pub fn claim(app: &App, t: &Row, sid: &str, claude: Option<&str>, who: Option<&s
         f.push(("claude_session_id", json!(c)));
     }
     update_task(app, t.id(), f)?;
+    // A build task waiting on a design records the version it's built from (`design.rs`).
+    crate::design::record_built(app, t)?;
     crate::idle_close::picked_up(app, t.id())?;
     add_terminal(app, t.id(), sid, "Worked on the task")?;
     if !already {

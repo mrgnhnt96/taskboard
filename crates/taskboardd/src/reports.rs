@@ -3666,10 +3666,12 @@ fn on_attach(r: &mut Report) -> Result<Value> {
     if !copy.trim().is_empty() && board::page_text(&copy).is_empty() {
         return err(400, "The --copy file has no text in it.");
     }
+    let version = crate::design::clean_version(&kind, &r.b("version"))?;
     if body_has(&r.body, "goal") {
         let g = board::get_goal(r.app, need_ref(&r.body["goal"], "goal")?)?;
         let a = board::add_attachment(r.app, &r.name(), &url, &title, &kind, &summary, None, Some(g.id()))?;
         attach_copy(r, &a)?;
+        let a = with_version(r, a, version.as_deref())?;
         return Ok(with(ok(None, None), json!({"attachment": a, "goal": rf("goal", g.id())})));
     }
     let Some(t) = r.task()? else {
@@ -3677,7 +3679,17 @@ fn on_attach(r: &mut Report) -> Result<Value> {
     };
     let a = board::add_attachment(r.app, &r.name(), &url, &title, &kind, &summary, Some(t.id()), None)?;
     attach_copy(r, &a)?;
+    let a = with_version(r, a, version.as_deref())?;
     Ok(with(ok(Some(&t), None), json!({"attachment": a})))
+}
+
+/// `tb attach --kind design --version`: the version of the design its link shows.
+fn with_version(r: &Report, mut a: Value, version: Option<&str>) -> Result<Value> {
+    if let (Some(aid), Some(v)) = (a["id"].as_i64(), version) {
+        crate::design::set_version(r.app, aid, Some(v))?;
+        a["version"] = json!(v);
+    }
+    Ok(a)
 }
 
 /// `tb attach --copy`: keep the text the agent read from the link, for a link the board can't open.

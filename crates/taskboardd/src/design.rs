@@ -10,6 +10,14 @@
 //! owner approves or asks for changes: from the app, or by telling an agent (`tb design`), which the board
 //! checks against their prompts as it checks a start ([`crate::startword`]). The owner may also say a
 //! design needs no approval (`--skip-approval` on the task or its goal).
+//!
+//! Versions: `tb attach --kind design --version <v>` names the version the link shows (an artifact
+//! version id or a revision label); with none, a round's design is "round <n>". Approval pins the
+//! version on the design task, and each build task waiting on it records the pinned version when it
+//! starts (`tasks.design_built`). When a later version is approved, every build task that recorded an
+//! older one is flagged built from an older design (`tasks.design_outdated`), with a Needs you item that
+//! offers redo, adjust or keep; the owner's pick settles it ([`settle`]). An approved design can be sent
+//! back for changes after it's done, which is how a later version comes to be approved.
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -22,7 +30,14 @@ use crate::util::*;
 use crate::{fields, human, p, research};
 
 pub const KIND: &str = "design";
-pub const ADDED: &[(&str, &str, &str)] = &[("tasks", "design_approval", "TEXT"), ("tasks", "design_skip", "INTEGER"), ("goals", "design_skip", "INTEGER")];
+pub const ADDED: &[(&str, &str, &str)] = &[
+    ("tasks", "design_approval", "TEXT"),
+    ("tasks", "design_skip", "INTEGER"),
+    ("goals", "design_skip", "INTEGER"),
+    ("attachments", "version", "TEXT"),
+    ("tasks", "design_built", "TEXT"),
+    ("tasks", "design_outdated", "TEXT"),
+];
 /// `needs_reason` of a design task waiting for the owner's approval.
 pub const REASON: &str = "approval";
 /// The `deliver` purpose of a change request sent to the design task's terminal.
@@ -31,6 +46,8 @@ pub const CHANGES: &str = "design_changes";
 const REPLAY: &str = "design_replay";
 /// The context list a task's handoff shows the owner's design notes from.
 pub const NOTES: &str = "design_notes";
+/// The key of a build task's Needs you item for being built from an older design: this and its ref.
+pub const OUTDATED_KEY: &str = "design-outdated:";
 
 pub fn is(t: &Row) -> bool {
     t.s("kind") == Some(KIND)
@@ -76,6 +93,42 @@ pub fn set(app: &App, t: &Row, v: &Value, who: &str) -> Result<bool> {
 
 fn design_attachment(app: &App, t: &Row) -> Result<Option<Value>> {
     Ok(board::attachments(app, Some(t.id()), None)?.into_iter().rev().find(|a| a["kind"] == "design"))
+}
+
+/// The version a design attachment names (`tb attach --version`), one line; refused on any other kind.
+pub fn clean_version(kind: &str, v: &str) -> Result<Option<String>> {
+    let v = one_line(v, 120);
+    if v.is_empty() {
+        return Ok(None);
+    }
+    if kind != KIND {
+        return err(400, "--version is for a design (--kind design): the version of the design its link shows.");
+    }
+    Ok(Some(v))
+}
+
+/// Names the version of design attachment `aid`; none keeps the one it has.
+pub fn set_version(app: &App, aid: i64, v: Option<&str>) -> Result<()> {
+    if let Some(v) = v {
+        app.db.x("UPDATE attachments SET version = ? WHERE id = ?", p![v, aid])?;
+    }
+    Ok(())
+}
+
+/// The version of the design the task has attached now, as `tb attach --version` named it.
+fn version_of(app: &App, t: &Row) -> Result<Option<String>> {
+    Ok(design_attachment(app, t)?.and_then(|a| a["version"].as_str().filter(|v| !v.is_empty()).map(str::to_string)))
+}
+
+/// The version round `round` of a design hands in: the one attached, or "round <n>" when none was named.
+fn version_label(app: &App, t: &Row, round: u64) -> Result<String> {
+    Ok(version_of(app, t)?.unwrap_or_else(|| format!("round {round}")))
+}
+
+/// The version the owner approved, pinned on design task `t`; none until it's approved.
+pub fn pinned(t: &Row) -> Option<String> {
+    let a = approval(t);
+    (a["state"] == "approved").then(|| a["version"].as_str().map(str::to_string)).flatten()
 }
 
 /// The refusal for `tb submit` on a design task with no design attached.
@@ -165,8 +218,10 @@ pub fn gate(app: &App, body: &Value, t: &Row, sid: Option<&str>) -> Result<Optio
         return Ok(None);
     }
     let a = approval(t);
-    // Approved, and its submit turned back after: the next one goes straight through.
-    if a["state"] == "approved" {
+    // Approved, and its submit turned back after: the next one goes straight through, unless it hands
+    // in a version other than the one approved.
+    let approved_round = a["round"].as_u64().unwrap_or(1);
+    if a["state"] == "approved" && (a["version"].is_null() || a["version"].as_str() == Some(version_label(app, t, approved_round)?.as_str())) {
         return Ok(None);
     }
     let me = rf("task", t.id());
@@ -241,10 +296,17 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
     let a = approval(&t);
     let round = a["round"].as_u64().unwrap_or(1);
     let note = note.trim();
+    let version = version_label(app, &t, round)?;
     app.db.tx(|| {
-        save(app, id, &json!({"state": "approved", "round": round, "at": now_iso(), "by": by, "note": if note.is_empty() { Value::Null } else { json!(note) }}))?;
+        save(
+            app,
+            id,
+            &json!({"state": "approved", "round": round, "version": version, "at": now_iso(), "by": by, "note": if note.is_empty() { Value::Null } else { json!(note) }}),
+        )?;
         let line = if note.is_empty() { format!("Design approved (round {round})") } else { format!("Design approved (round {round}) with notes: {note}") };
-        board::log_event(app, id, by, "status", &line)?;
+        let named = if version.starts_with("round ") { String::new() } else { format!(" · version {version}") };
+        board::log_event(app, id, by, "status", &format!("{line}{named}"))?;
+        flag_outdated(app, id, &version, by)?;
         if !note.is_empty() {
             let entry = format!("From {me}'s approval: “{note}” ({})", local_clock(None));
             for b in builds_of(app, id)? {
@@ -278,7 +340,12 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
 /// its handoff), which revises the design and submits it again for another round.
 pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
     let t = board::get_task(app, id)?;
-    need_waiting(app, &t)?;
+    // An approved design that's done goes back for changes too: it opens again, and the version it hands
+    // in next, once approved, flags the build tasks built from this one.
+    let reopen = is(&t) && approval(&t)["state"] == "approved" && board::handed_in(&t);
+    if !reopen {
+        need_waiting(app, &t)?;
+    }
     let note = note.trim();
     let me = rf("task", id);
     if note.is_empty() {
@@ -290,9 +357,12 @@ pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
         "[task-board] {owner} asked for changes to {me}'s design (round {round}): {note}\n\
          Revise the design here and attach the new version (tb attach <link> --kind design), then run tb submit again: it waits for their approval once more. Don't start building in this conversation."
     );
-    let live = board::live_session(app, &t)?.is_some();
+    let live = !reopen && board::live_session(app, &t)?.is_some();
     app.db.tx(|| {
         save(app, id, &json!({"state": "changes", "round": round, "at": now_iso(), "by": by, "note": note}))?;
+        if reopen {
+            board::update_task(app, id, fields!["finished_at" => null, "failed" => 0])?;
+        }
         keep_note(app, &t, &format!("Changes asked after round {round}: “{note}” ({})", local_clock(None)))?;
         board::log_event(app, id, by, "status", &format!("Changes asked for the design (round {round}): {note}"))?;
         if live {
@@ -406,23 +476,190 @@ impl Word {
 }
 
 /// The owner's approval or change request for design task `id`, from the app or on their word in a
-/// terminal: `action` is `approve` (with an optional note) or `changes` (with a note).
-pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> Result<()> {
+/// terminal: `action` is `approve` (with an optional note) or `changes` (with a note); for a build task
+/// flagged built from an older design, `redo`, `adjust` or `keep`. Gives back the task a pick made.
+pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> Result<Option<String>> {
     let t = board::get_task(app, id)?;
-    need_waiting(app, &t)?;
     let me = rf("task", id);
     let own = matches!(word, Word::Terminal(sid) if t.s("session_id") == Some(sid.as_str()));
     match action {
         "approve" => {
+            need_waiting(app, &t)?;
             word.refuse(app, &format!("approves {me}'s design"), &format!("approve {me}"), |p| word_in(&APPROVES, p, id, own))?;
-            approve(app, id, note, &word.who(app))
+            approve(app, id, note, &word.who(app)).map(|_| None)
         }
         "changes" => {
+            if !(approval(&t)["state"] == "approved" && board::handed_in(&t)) {
+                need_waiting(app, &t)?;
+            }
             word.refuse(app, &format!("asks for changes to {me}'s design"), &format!("request changes on {me}: …"), |p| word_in(&CHANGE_ASKS, p, id, own))?;
-            changes(app, id, note, &word.who(app))
+            changes(app, id, note, &word.who(app)).map(|_| None)
         }
-        _ => err(404, "A design is approved (approve) or sent back for changes (changes)."),
+        "redo" | "adjust" | "keep" => {
+            need_outdated(&t)?;
+            let k = match action {
+                "redo" => &*REDOES,
+                "adjust" => &*ADJUSTS,
+                _ => &*KEEPS,
+            };
+            word.refuse(app, &format!("decides what happens to {me}, built from an older design"), &format!("{action} {me}"), |p| word_in(k, p, id, own))?;
+            let who = word.who(app);
+            app.db.tx(|| settle(app, id, action, &who))
+        }
+        _ => err(404, "A design is approved (approve) or sent back for changes (changes); a build from an older design is redone (redo), adjusted (adjust) or kept (keep)."),
     }
+}
+
+/// What build task `t` recorded of the designs it was built from: design task id to version.
+fn built(t: &Row) -> serde_json::Map<String, Value> {
+    t.s("design_built").and_then(|s| serde_json::from_str::<Value>(s).ok()).and_then(|v| v.as_object().cloned()).unwrap_or_default()
+}
+
+/// The flag on a build task built from an older design: `{design, built, now, at}`, or null.
+pub fn outdated(t: &Row) -> Value {
+    t.s("design_outdated").and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null)
+}
+
+/// The design versions a build task was built from, and its flag, for its card: null for neither.
+pub fn built_card(t: &Row) -> Value {
+    let b = built(t);
+    let flag = outdated(t);
+    if b.is_empty() && flag.is_null() {
+        return Value::Null;
+    }
+    let from: Vec<Value> = b.iter().map(|(d, v)| json!({"design": format!("T{d}"), "version": v})).collect();
+    json!({"from": from, "outdated": flag})
+}
+
+/// Build task `t` starts: for each design task it waits on, it records the version that design was
+/// approved at (or, for a design that skips approval, the version attached). One recorded already stays.
+pub fn record_built(app: &App, t: &Row) -> Result<()> {
+    if is(t) || human::is(t) || research::is(t) {
+        return Ok(());
+    }
+    let mut b = built(t);
+    let mut added: Vec<(i64, String)> = vec![];
+    for d in crate::waitsfor::ids(t) {
+        if b.contains_key(&d.to_string()) {
+            continue;
+        }
+        let Some(dt) = board::find_task(app, Some(d))? else { continue };
+        if !is(&dt) {
+            continue;
+        }
+        let v = match pinned(&dt) {
+            Some(v) => Some(v),
+            None if skips(app, &dt)? => version_of(app, &dt)?,
+            None => None,
+        };
+        if let Some(v) = v {
+            b.insert(d.to_string(), json!(v));
+            added.push((d, v));
+        }
+    }
+    if added.is_empty() {
+        return Ok(());
+    }
+    board::update_task(app, t.id(), fields!["design_built" => jdumps(&Value::Object(b))])?;
+    for (d, v) in added {
+        board::log_event(app, t.id(), board::BOARD, "note", &format!("Built from {}'s design, {}", rf("task", d), version_words(&v)))?;
+    }
+    Ok(())
+}
+
+/// "version v2", or "round 2" for a round with no version named.
+fn version_words(v: &str) -> String {
+    if v.starts_with("round ") {
+        v.to_string()
+    } else {
+        format!("version {v}")
+    }
+}
+
+/// Design task `design` was approved at `version`: every build task that recorded another version of it
+/// is flagged built from an older design, with a Needs you item to redo, adjust or keep it.
+fn flag_outdated(app: &App, design: i64, version: &str, by: &str) -> Result<()> {
+    let d = rf("task", design);
+    let rows = app.db.q("SELECT * FROM tasks WHERE design_built IS NOT NULL AND design_built != ''", p![])?;
+    for t in rows {
+        let Some(old) = built(&t).get(&design.to_string()).and_then(|v| v.as_str()).map(str::to_string) else { continue };
+        if old == version {
+            continue;
+        }
+        let r = rf("task", t.id());
+        let flag = json!({"design": d, "built": old, "now": version, "at": now_iso()});
+        board::update_task(app, t.id(), fields!["design_outdated" => jdumps(&flag)])?;
+        let (was, now) = (version_words(&old), version_words(version));
+        board::log_event(app, t.id(), by, "note", &format!("Built from an older design: {was} of {d}'s design; {now} is approved now"))?;
+        let detail = format!("Built from {was} of {d}'s design; {now} is approved now.");
+        let action = |label: &str, prompt: String, cmd: &str| crate::dispatch::AlertAction { label: label.into(), prompt, command: format!("tb design {cmd} {r}") }.json();
+        let fields = json!({
+            "title": "Built from an older design",
+            "detail": format!("{r} {}: {detail}", t.st("title")),
+            "project": t.st("project"),
+            "actions": [
+                action("Redo", format!("Redo {r}: it was built from {was} of {d}'s design, and {now} is approved now."), "redo"),
+                action("Adjust", format!("Adjust {r} to {now} of {d}'s design."), "adjust"),
+                action("Keep", format!("Keep {r} as it was built, from {was} of {d}'s design."), "keep"),
+            ],
+        });
+        let key = format!("{OUTDATED_KEY}{r}");
+        crate::dispatch::clear_alert_key(app, &key)?;
+        let text = format!("{r}: {}. {detail} Redo it, adjust it to the new version, or keep it as it is.", t.st("title"));
+        crate::dispatch::add_alert_keyed_with(app, &text, Some(t.id()), t.i("goal_id"), &key, fields)?;
+    }
+    Ok(())
+}
+
+fn need_outdated(t: &Row) -> Result<()> {
+    if outdated(t).is_null() {
+        return err(409, format!("{} isn't flagged as built from an older design.", rf("task", t.id())));
+    }
+    Ok(())
+}
+
+/// The owner's pick for build task `id`, built from an older design: `redo` or `adjust` makes a task in
+/// its goal that builds it again from, or brings it in line with, the approved version; `keep` leaves it
+/// as it is. Each clears the flag; it gives back the task made, if any.
+pub fn settle(app: &App, id: i64, pick: &str, by: &str) -> Result<Option<String>> {
+    let t = board::get_task(app, id)?;
+    need_outdated(&t)?;
+    let flag = outdated(&t);
+    let (d, old, now) = (flag["design"].as_str().unwrap_or(""), flag["built"].as_str().unwrap_or(""), flag["now"].as_str().unwrap_or(""));
+    let design = d.trim_start_matches(['T', 't']).parse::<i64>().ok();
+    let r = rf("task", id);
+    let (was, is_now) = (version_words(old), version_words(now));
+    let made = match pick {
+        "keep" => None,
+        "redo" | "adjust" => {
+            let (title, how) = if pick == "redo" {
+                (format!("Redo {}", t.st("title")), format!("Build it again from the approved design, replacing what {r} built where the design changed."))
+            } else {
+                (format!("Adjust {} to the new design", t.st("title")), format!("Change what {r} built to match the approved design, keeping what still fits."))
+            };
+            let detail = format!("{r} was built from {was} of {d}'s design; {is_now} is approved now. {how}");
+            let mut body = json!({"title": title, "detail": detail, "project": t.st("project"), "goal_id": t.i("goal_id")});
+            if let Some(dd) = design {
+                body["waits_for"] = json!([dd]);
+            }
+            let c = crate::ops::new_task(app, &body, by, None)?;
+            Some(c["ref"].as_str().map(str::to_string).unwrap_or_else(|| rf("task", c["id"].as_i64().unwrap_or(0))))
+        }
+        _ => return err(404, "A build from an older design is redone (redo), adjusted (adjust) or kept (keep)."),
+    };
+    let mut b = built(&t);
+    if let Some(dd) = design {
+        b.insert(dd.to_string(), json!(now));
+    }
+    board::update_task(app, id, fields!["design_outdated" => null, "design_built" => jdumps(&Value::Object(b))])?;
+    let line = match (pick, &made) {
+        ("redo", Some(m)) => format!("Redone from {is_now} of {d}'s design in {m}"),
+        (_, Some(m)) => format!("Adjusted to {is_now} of {d}'s design in {m}"),
+        _ => format!("Kept as built from {was} of {d}'s design"),
+    };
+    board::log_event(app, id, by, "note", &line)?;
+    crate::dispatch::clear_alert_key(app, &format!("{OUTDATED_KEY}{r}"))?;
+    Ok(made)
 }
 
 /// A design ask that doesn't name its task: "the design", "this mockup", "it".
@@ -445,6 +682,20 @@ pub static CHANGE_ASKS: Lazy<Kind> = Lazy::new(|| {
     );
     Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
 });
+
+/// A build an owner's pick names: "redo T9", "keep it as it is".
+fn pick(verb: &str, unnamed_tail: &str) -> Kind {
+    let on = format!(r"(?:\b{verb}\s+(?:{LISTED}(?P<named>{NAMED})|(?P<unnamed>{UNNAMED_DESIGN}){unnamed_tail}))");
+    Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
+}
+
+/// Redoing a build from an older design (`tb design redo`): "redo T9", "rebuild it".
+pub static REDOES: Lazy<Kind> = Lazy::new(|| pick(r"(?:redo|rebuild)", ""));
+/// Adjusting one to the approved version (`tb design adjust`): "adjust T9", "update it to the new design".
+pub static ADJUSTS: Lazy<Kind> = Lazy::new(|| pick(r"(?:adjust|update)", ""));
+/// Keeping one as it was built (`tb design keep`): "keep T9", "keep it as it is". An unnamed one needs
+/// the "as it is", so "keep it simple" isn't one.
+pub static KEEPS: Lazy<Kind> = Lazy::new(|| pick("keep", r"\s+as\s+(?:it\s+is|is|built|it\s+was\s+built)"));
 
 const APPROVAL: &str = r"(?:the\s+|my\s+|your\s+|its\s+)?(?:design\s+)?approvals?";
 
@@ -552,5 +803,23 @@ mod tests {
         assert_eq!(says(&GOAL_SKIPS, "skip the approvals for all the designs in this goal", 4), Some(true));
         assert_eq!(says(&GOAL_SKIPS, "skip the approval for T8", 4), None, "one design's skip isn't the goal's");
         assert_eq!(says(&GOAL_SKIPS, "skip design approval", 4), None);
+    }
+
+    #[test]
+    fn owner_picks_for_a_build_from_an_older_design() {
+        assert_eq!(says(&REDOES, "redo T9", 9), Some(true));
+        assert_eq!(says(&REDOES, "Redo T9: it was built from version v1 of T8's design", 9), Some(true));
+        assert_eq!(says(&ADJUSTS, "adjust T9 to version v2 of T8's design.", 9), Some(true));
+        assert_eq!(says(&KEEPS, "keep T9", 9), Some(true));
+        assert_eq!(says(&KEEPS, "keep it as it is", 9), Some(true));
+        assert_eq!(says(&KEEPS, "keep it simple", 9), None, "an unnamed keep says as it is");
+        assert_ne!(says(&KEEPS, "keep T10", 9), Some(true), "another task");
+        assert_eq!(says(&REDOES, "keep T9", 9), None);
+    }
+
+    #[test]
+    fn a_round_with_no_version_named_reads_as_its_round() {
+        assert_eq!(version_words("v2"), "version v2");
+        assert_eq!(version_words("round 2"), "round 2");
     }
 }

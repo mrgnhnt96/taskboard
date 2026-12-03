@@ -265,3 +265,124 @@ fn skipping_approval_takes_the_owners_word_and_then_a_hand_in_finishes() {
     b.hand_in(d2);
     assert_eq!(b.row(d2).st("status"), "done");
 }
+
+impl Board {
+    /// Design task `d`, taken in s1 with version `v` of its design attached and handed in.
+    fn hand_in_version(&self, d: i64, v: &str) {
+        self.take(d);
+        self.report("tb.attach", json!({"url": "https://claude.ai/design/abc", "title": "Onboarding canvas", "kind": "design", "version": v})).unwrap();
+        self.report("tb.done", json!({"summary": "Concepts"})).unwrap();
+    }
+    fn built(&self, id: i64) -> Value {
+        self.get(&format!("tasks/T{id}"))["design_built"].clone()
+    }
+    fn outdated_alert(&self, id: i64) -> Option<Value> {
+        taskboardd::dispatch::alerts(&self.app).into_iter().find(|a| a["key"] == format!("design-outdated:T{id}"))
+    }
+}
+
+#[test]
+fn a_version_goes_only_with_a_design() {
+    let b = new_board();
+    let n = b.task("Build the onboarding", json!({}));
+    b.take(n);
+    let (code, why) = b.report("tb.attach", json!({"url": "https://example.com/notes", "title": "Notes", "kind": "doc", "version": "v1"})).unwrap_err();
+    assert_eq!(code, 400, "{why}");
+    let v = b.report("tb.attach", json!({"url": "https://example.com/canvas", "title": "Canvas", "kind": "design", "version": " v1 "})).unwrap();
+    assert_eq!(v["attachment"]["version"], json!("v1"), "{v}");
+    // The same link again with a new version: the attachment names the new one.
+    b.report("tb.attach", json!({"url": "https://example.com/canvas", "kind": "design", "version": "v2"})).unwrap();
+    let atts = b.get(&format!("tasks/T{n}"))["attachments"].clone();
+    assert!(atts.to_string().contains("\"version\":\"v2\""), "{atts}");
+}
+
+#[test]
+fn approval_pins_the_version_builds_record_it_and_a_later_one_flags_them() {
+    let b = new_board();
+    let g = b.goal();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": g}));
+    let build = b.task("Build the onboarding", json!({"goal_id": g}));
+    let later = b.task("Build the welcome screen", json!({"goal_id": g}));
+    let free = b.task("Fix the footer", json!({"goal_id": g, "waits_for": "none"}));
+
+    b.hand_in_version(d, "v1");
+    b.app_post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap();
+    assert_eq!(b.approval(d)["state"], json!("approved"));
+    assert_eq!(b.row(d).s("design_approval").map(|s| serde_json::from_str::<Value>(s).unwrap()["version"].clone()), Some(json!("v1")), "approval pins it");
+
+    // A build that starts records the pinned version; design-independent work records none.
+    b.take(build);
+    let built = b.built(build);
+    assert_eq!(built["from"], json!([{"design": format!("T{d}"), "version": "v1"}]), "{built}");
+    assert!(built["outdated"].is_null(), "{built}");
+    b.app.db.x("UPDATE tasks SET status = 'done', finished_at = '2026-12-01T10:00:00Z' WHERE id = ?", p![build]).unwrap();
+    b.take(free);
+    assert_eq!(b.built(free), Value::Null);
+    b.app.db.x("UPDATE tasks SET status = 'done', finished_at = '2026-12-01T10:00:00Z' WHERE id = ?", p![free]).unwrap();
+
+    // The owner sends the approved design back: it opens again and the build not yet started waits again.
+    b.app_post(&format!("tasks/T{d}/design/changes"), json!({"note": "Make it darker"})).unwrap();
+    let t = b.row(d);
+    assert_ne!(t.st("status"), "done", "an approved design goes back for changes");
+    assert_eq!(b.approval(d)["state"], json!("changes"));
+    assert!(t.s("finished_at").is_none());
+
+    b.hand_in_version(d, "v2");
+    assert_eq!(b.approval(d)["state"], json!("waiting"), "the new version waits for approval");
+    assert!(b.outdated_alert(build).is_none(), "nothing's flagged until the new version is approved");
+    b.app_post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap();
+
+    let flag = b.built(build)["outdated"].clone();
+    assert_eq!((flag["design"].clone(), flag["built"].clone(), flag["now"].clone()), (json!(format!("T{d}")), json!("v1"), json!("v2")), "{flag}");
+    let alert = b.outdated_alert(build).expect("a Needs you item for the build");
+    let labels: Vec<&str> = alert["actions"].as_array().unwrap().iter().map(|a| a["label"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["Redo", "Adjust", "Keep"], "{alert}");
+    assert_eq!(alert["actions"][2]["command"], json!(format!("tb design keep T{build}")));
+
+    // A build that starts after records the new version and isn't flagged.
+    b.take(later);
+    assert_eq!(b.built(later)["from"][0]["version"], json!("v2"));
+    assert!(b.built(later)["outdated"].is_null());
+    assert!(b.outdated_alert(free).is_none());
+
+    // Keep takes the owner's word, then clears the flag and its item.
+    let (code, why) = b.tb_post(&format!("tasks/T{build}/design/keep"), json!({})).unwrap_err();
+    assert_eq!(code, 403, "{why}");
+    b.said(&format!("keep T{build}"));
+    b.tb_post(&format!("tasks/T{build}/design/keep"), json!({})).unwrap();
+    assert!(b.built(build)["outdated"].is_null());
+    assert!(b.outdated_alert(build).is_none());
+    assert_eq!(b.tb_post(&format!("tasks/T{build}/design/keep"), json!({})).unwrap_err().0, 409, "nothing left to settle");
+}
+
+#[test]
+fn redo_and_adjust_make_a_task_against_the_approved_version() {
+    let b = new_board();
+    let g = b.goal();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": g}));
+    let one = b.task("Build the onboarding", json!({"goal_id": g}));
+    let two = b.task("Build the welcome screen", json!({"goal_id": g}));
+    b.hand_in_version(d, "v1");
+    b.app_post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap();
+    for id in [one, two] {
+        b.take(id);
+        b.app.db.x("UPDATE tasks SET status = 'done', finished_at = '2026-12-01T10:00:00Z' WHERE id = ?", p![id]).unwrap();
+    }
+    b.app_post(&format!("tasks/T{d}/design/changes"), json!({"note": "Darker"})).unwrap();
+    b.hand_in_version(d, "v2");
+    b.app_post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap();
+
+    let v = b.app_post(&format!("tasks/T{one}/design/redo"), json!({})).unwrap();
+    let made = v["design_made"].as_str().unwrap().trim_start_matches('T').parse::<i64>().unwrap();
+    let m = b.row(made);
+    assert!(m.st("title").starts_with("Redo "), "{}", m.st("title"));
+    assert!(m.st("detail").contains("v1") && m.st("detail").contains("v2"), "{}", m.st("detail"));
+    assert_eq!(m.i("goal_id"), Some(g));
+    assert_eq!(b.waits(made), [d]);
+    assert!(b.built(one)["outdated"].is_null());
+
+    let v = b.app_post(&format!("tasks/T{two}/design/adjust"), json!({})).unwrap();
+    let made = v["design_made"].as_str().unwrap().trim_start_matches('T').parse::<i64>().unwrap();
+    assert!(b.row(made).st("title").starts_with("Adjust "));
+    assert!(b.outdated_alert(two).is_none());
+}
