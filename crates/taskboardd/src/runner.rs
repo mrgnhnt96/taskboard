@@ -55,6 +55,22 @@ pub fn start_task(
         Some(p) => p,
         None => handoff::start_prompt(app, t.id())?,
     };
+    // The job and the task's pointer to it land together, so Midna never sees a start job its task
+    // doesn't point at yet (`jobs::take` drops those as stale).
+    app.db.tx(|| start_job(app, t, mode, session_id, prompt, flags, cwd, title))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn start_job(
+    app: &App,
+    t: &Row,
+    mode: &str,
+    session_id: Option<&str>,
+    prompt: String,
+    flags: Option<String>,
+    cwd: Option<String>,
+    title: String,
+) -> Result<i64> {
     let jid = if mode == "attach" {
         let s = board::get_session(app, session_id)?;
         let Some(s) = s.filter(|s| s.s("status") != Some("gone")) else {
@@ -105,10 +121,13 @@ pub fn start_task(
     Ok(jid)
 }
 
-/// Whether a start job for task `id` is still waiting or opening its terminal.
+/// Whether task `id`'s start job is still waiting or opening its terminal. Only the one the task
+/// points at counts: a start the task left behind (taken in another terminal, or moved) is stale, and
+/// Midna is never given it (`jobs::take`), so it can't hold up a new start.
 pub fn starting(app: &App, id: i64) -> Result<bool> {
     Ok(app.db.count(
-        "SELECT COUNT(*) FROM jobs WHERE task_id = ? AND kind = 'agent' AND purpose = 'start' AND state IN ('pending','running')",
+        "SELECT COUNT(*) FROM jobs j JOIN tasks t ON t.start_job = j.id WHERE t.id = ? AND j.kind = 'agent' \
+         AND j.purpose = 'start' AND j.state IN ('pending','running')",
         p![id],
     )? > 0)
 }

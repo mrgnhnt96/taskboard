@@ -517,27 +517,33 @@ pub fn run_job(app: &App, j: &Row) {
     app.wake_runner();
 }
 
+/// How long the jobs loop spends on tab statuses, then on Summary panels, between looks for a job.
+const SENDS_PER_ROUND: Duration = Duration::from_secs(1);
+
+/// Hands Midna its jobs as they come, and between them sends the queued tab statuses and panels a
+/// round at a time. Jobs go first: a slow Midna takes up to 5 seconds over each status or panel, and
+/// sending a long queue of them in one go held a task's start back for half an hour (#1248).
 pub fn jobs_loop(app: Arc<App>) {
     while !app.stopping() {
-        let down = app.shared.lock().midna_down;
-        if !down {
-            send_tabs(&app);
-            send_panels(&app);
+        if app.shared.lock().midna_down {
+            app.wait_jobs(Duration::from_secs(2));
+            continue;
         }
-        let j = if down {
-            None
-        } else {
-            match jobs::take(&app) {
-                Ok(j) => j,
-                Err(e) => {
-                    app.info(format!("midna: taking a job failed: {e}"));
-                    None
-                }
+        let j = match jobs::take(&app) {
+            Ok(j) => j,
+            Err(e) => {
+                app.info(format!("midna: taking a job failed: {e}"));
+                None
             }
         };
         if let Some(j) = j {
             let a = app.clone();
             std::thread::spawn(move || run_job(&a, &j));
+            continue;
+        }
+        let tabs_left = send_tabs_until(&app, Some(Instant::now() + SENDS_PER_ROUND));
+        let panels_left = send_panels_until(&app, Some(Instant::now() + SENDS_PER_ROUND));
+        if tabs_left || panels_left {
             continue;
         }
         app.wait_jobs(Duration::from_secs(2));
@@ -1131,10 +1137,18 @@ fn release_tabs(app: &App) {
 /// Sends the queued tab statuses, in order. One Midna won't take is logged and dropped; with Midna
 /// down they wait. A Midna too old for `session.set_status` is logged once and its tabs show none.
 pub fn send_tabs(app: &App) {
+    send_tabs_until(app, None);
+}
+
+/// `send_tabs` until `until`: whether some are left for the next round.
+fn send_tabs_until(app: &App, until: Option<Instant>) -> bool {
     static TOO_OLD: AtomicBool = AtomicBool::new(false);
     release_tabs(app);
     loop {
-        let Some((sid, tab, detail)) = app.shared.lock().midna_tabs.pop_front() else { return };
+        if until.is_some_and(|u| Instant::now() >= u) {
+            return !app.shared.lock().midna_tabs.is_empty();
+        }
+        let Some((sid, tab, detail)) = app.shared.lock().midna_tabs.pop_front() else { return false };
         let held = held_tab(app, tab);
         let (method, params) = tab_call(&sid, tab, detail.as_deref(), held);
         let sent = call_timeout(app, method, params, 5.0);
@@ -1148,7 +1162,7 @@ pub fn send_tabs(app: &App) {
             Ok(_) => {}
             Err(MidnaError::Down(_)) => {
                 app.shared.lock().midna_tabs.push_front((sid, tab, detail));
-                return;
+                return false;
             }
             Err(MidnaError::Refused(e)) if e.contains("unknown method") => {
                 if !TOO_OLD.swap(true, Ordering::Relaxed) {
@@ -1336,9 +1350,17 @@ pub fn panel_changed(app: &App, before: &Row, after: &Row) -> Result<()> {
 /// logged and dropped; one for a terminal it doesn't know is dropped quietly, and that terminal gets
 /// no panel again. With Midna down they wait. A Midna too old for `summary.annotate` is logged once.
 pub fn send_panels(app: &App) {
+    send_panels_until(app, None);
+}
+
+/// `send_panels` until `until`: whether some are left for the next round.
+fn send_panels_until(app: &App, until: Option<Instant>) -> bool {
     static TOO_OLD: AtomicBool = AtomicBool::new(false);
     loop {
-        let Some(id) = app.shared.lock().midna_panels.pop_front() else { return };
+        if until.is_some_and(|u| Instant::now() >= u) {
+            return !app.shared.lock().midna_panels.is_empty();
+        }
+        let Some(id) = app.shared.lock().midna_panels.pop_front() else { return false };
         let (sids, panel) = match board::find_task(app, Some(id)).and_then(|t| t.map(|t| panel_of(app, &t)).transpose()) {
             Ok(Some(Some(p))) => p,
             Ok(_) => continue,
@@ -1365,7 +1387,7 @@ pub fn send_panels(app: &App) {
                 }
                 Err(MidnaError::Down(_)) => {
                     app.shared.lock().midna_panels.push_front(id);
-                    return;
+                    return false;
                 }
                 Err(MidnaError::Refused(e)) if e.contains("unknown method") => {
                     if !TOO_OLD.swap(true, Ordering::Relaxed) {

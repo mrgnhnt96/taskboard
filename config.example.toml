@@ -46,6 +46,7 @@ midna_sync = 3.0
 midna_up = 20.0
 running_job_expiry = 360.0
 pending_job_expiry = 3600.0
+unhanded_start = 120.0               # a task's start ready to open that Midna hasn't taken this long fails and tries again
 gone_after_missed = 2
 hook_gone_after_idle = 604800.0      # 7 days: a terminal only hooks reported, quiet this long and not in Midna, is gone
 md_debounce = 1.0
