@@ -939,9 +939,22 @@ fn would_remove(app: &App, detail: i64, summary: i64) -> Result<Value> {
               "events_total": events + states + lines}))
 }
 
+/// Finished jobs last changed before `?` that nothing reads any more: their task is done (and no
+/// longer waits on a merged note) or they had none, no task started from them, and no terminal
+/// that's still open is named in them (the board tells its own terminals by their jobs).
+const OLD_JOBS: &str = "state NOT IN ('pending', 'running') AND COALESCE(updated_at, created_at) < ?
+  AND (task_id IS NULL OR task_id IN (SELECT id FROM tasks WHERE status = 'done' AND merged_note_wait IS NULL))
+  AND id NOT IN (SELECT start_job FROM tasks WHERE start_job IS NOT NULL)
+  AND IFNULL(COALESCE(json_extract(target, '$.session'), json_extract(args, '$.session'), json_extract(args, '$.to')), '')
+      NOT IN (SELECT id FROM sessions WHERE gone_at IS NULL)";
+
+/// Free space after a cleanup worth a `VACUUM` (with at least a tenth of the file free).
+const COMPACT_BYTES: i64 = 32 * 1_048_576;
+
 /// Remove what's older than the History settings allow: events (and status changes and terminal
-/// lines) of finished tasks after `detail_days`, each day's summary after `summary_days`. Every
-/// day loses its events only after its summary is kept.
+/// lines) of finished tasks after `detail_days`, with command timings and finished jobs, each day's
+/// summary after `summary_days`. Every day loses its events only after its summary is kept. Then
+/// the file shrinks when enough of it came free.
 pub fn cleanup(app: &App) -> Result<Value> {
     let today = today();
     let cut = today - Duration::days(detail_days(app));
@@ -955,7 +968,7 @@ pub fn cleanup(app: &App) -> Result<Value> {
     }
     let before = iso(start_of(cut));
     let done = "SELECT id FROM tasks WHERE status = 'done'";
-    let (events, states, lines) = app.db.tx(|| {
+    let (events, states, lines, spans, jobs) = app.db.tx(|| {
         let e = app.db.changed(&format!("DELETE FROM events WHERE at < ? AND task_id IN ({done})"), p![before])?;
         // Keep each finished task's last status change, so it still reads as done.
         let s = app.db.changed(
@@ -966,7 +979,9 @@ pub fn cleanup(app: &App) -> Result<Value> {
         app.db.changed("DELETE FROM usage_samples WHERE at < ?", p![before])?;
         app.db.changed("DELETE FROM host_limits WHERE to_at < ?", p![before])?;
         app.db.changed("DELETE FROM slot_spans WHERE to_at < ?", p![before])?;
-        Ok((e, s, l))
+        let sp = app.db.changed("DELETE FROM spans WHERE started_at < ?", p![before])?;
+        let j = app.db.changed(&format!("DELETE FROM jobs WHERE {OLD_JOBS}"), p![before])?;
+        Ok((e, s, l, sp, j))
     })?;
     let days = match summary_days(app) {
         0 => 0,
@@ -977,8 +992,16 @@ pub fn cleanup(app: &App) -> Result<Value> {
         }
     };
     app.db.set_setting(LAST_CLEANUP_KEY, Some(&now_iso()))?;
-    app.info(format!("history cleanup: {events} events, {states} status changes, {lines} terminal lines, {days} day rows removed"));
-    Ok(json!({"removed": {"events": events, "status_changes": states, "terminal_lines": lines, "day_rows": days}, "history": history(app)?}))
+    app.info(format!(
+        "history cleanup: {events} events, {states} status changes, {lines} terminal lines, {spans} command timings, {jobs} jobs, {days} day rows removed"
+    ));
+    match app.db.compact(COMPACT_BYTES) {
+        Ok(Some(freed)) => app.info(format!("history cleanup: the database gave {} MB back", freed / 1_048_576)),
+        Ok(None) => {}
+        Err(e) => app.info(format!("history cleanup: VACUUM failed: {}", e.message)),
+    }
+    Ok(json!({"removed": {"events": events, "status_changes": states, "terminal_lines": lines, "spans": spans, "jobs": jobs, "day_rows": days},
+              "history": history(app)?}))
 }
 
 /// Once a day, after 3 AM local time, clean up and check a dev build against main (`dev_behind`). First,
@@ -1070,6 +1093,61 @@ mod tests {
         assert_eq!(set_history(&app, &json!({"detail_days": 7, "preview": true})).unwrap_err().status, 400);
 
         let out = cleanup(&app).unwrap();
-        assert_eq!(out["removed"], json!({"events": 3, "status_changes": 2, "terminal_lines": 4, "day_rows": 1}));
+        assert_eq!(out["removed"], json!({"events": 3, "status_changes": 2, "terminal_lines": 4, "spans": 0, "jobs": 0, "day_rows": 1}));
+    }
+
+    #[test]
+    fn cleanup_drops_old_command_timings_and_finished_jobs_nothing_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(crate::config::Config::for_tests(dir.path()));
+        let (old, new) = (iso(start_of(today() - Duration::days(200))), now_iso());
+        for (i, at) in [&old, &old, &new].into_iter().enumerate() {
+            app.db.x("INSERT INTO spans(tool_use_id, started_at, seconds) VALUES(?, ?, 1)", p![format!("u{i}"), at]).unwrap();
+        }
+        let done = app.db.x("INSERT INTO tasks(title, status) VALUES('Done', 'done')", p![]).unwrap();
+        let open = app.db.x("INSERT INTO tasks(title, status) VALUES('Open', 'working')", p![]).unwrap();
+        let waiting = app.db.x("INSERT INTO tasks(title, status, merged_note_wait) VALUES('Waits', 'done', ?)", p![old.clone()]).unwrap();
+        app.db.x("INSERT INTO sessions(id) VALUES('live')", p![]).unwrap();
+        app.db.x("INSERT INTO sessions(id, gone_at) VALUES('gone', ?)", p![old.clone()]).unwrap();
+        let job = |kind: &str, state: &str, task: Option<i64>, target: Value, at: &str| {
+            app.db
+                .x("INSERT INTO jobs(kind, state, task_id, target, args, created_at, updated_at) VALUES(?, ?, ?, ?, '{}', ?, ?)",
+                   p![kind, state, task, jdumps(&target), at, at])
+                .unwrap()
+        };
+        let goes = [
+            job("agent", "done", Some(done), json!({"session": "gone"}), &old),
+            job("close", "failed", None, json!({}), &old),
+        ];
+        let stays = [
+            job("agent", "done", Some(done), json!({"session": "live"}), &old),
+            job("agent", "done", Some(open), json!({}), &old),
+            job("jira", "failed", Some(waiting), json!({}), &old),
+            job("agent", "pending", None, json!({}), &old),
+            job("agent", "done", None, json!({}), &new),
+        ];
+        let started = job("agent", "done", Some(done), json!({}), &old);
+        app.db.x("UPDATE tasks SET start_job = ? WHERE id = ?", p![started, done]).unwrap();
+
+        let out = cleanup(&app).unwrap();
+        assert_eq!((out["removed"]["spans"].as_i64(), out["removed"]["jobs"].as_i64()), (Some(2), Some(2)));
+        assert_eq!(app.db.count("SELECT COUNT(*) FROM spans", p![]).unwrap(), 1, "this week's timing stays");
+        let left: Vec<i64> = app.db.q("SELECT id FROM jobs ORDER BY id", p![]).unwrap().iter().map(|r| r.id()).collect();
+        assert!(goes.iter().all(|j| !left.contains(j)));
+        assert!(stays.iter().chain([&started]).all(|j| left.contains(j)), "{left:?}");
+    }
+
+    #[test]
+    fn compact_gives_free_pages_back_only_when_enough_are_free() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::db::Db::open(&dir.path().join("t.db")).unwrap();
+        db.x("CREATE TABLE fill(b BLOB)", p![]).unwrap();
+        db.x("INSERT INTO fill SELECT zeroblob(4096) FROM (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000) SELECT i FROM n)", p![]).unwrap();
+        db.x("DELETE FROM fill WHERE rowid > 1000", p![]).unwrap();
+        assert_eq!(db.compact(1 << 30).unwrap(), None, "a GB isn't free");
+        let freed = db.compact(1 << 20).unwrap().expect("half the file is free");
+        assert!(freed >= 1000 * 4096, "{freed}");
+        assert_eq!(db.count("SELECT COUNT(*) FROM fill", p![]).unwrap(), 1000);
+        assert_eq!(db.compact(1 << 20).unwrap(), None, "nothing left to give back");
     }
 }

@@ -49,6 +49,9 @@ const PR_FIELDS: &[&str] =
 const MAX_EVENTS: usize = 500;
 const MAX_ID: usize = 200;
 const KEEP_SECS: f64 = 30.0 * 86400.0;
+/// Heartbeats only say a relay was alive; once fed to the counts they're kept just long enough to
+/// catch a relay sending the same one again.
+const HEARTBEAT_KEEP_SECS: f64 = 2.0 * 86400.0;
 
 type Check = std::result::Result<(), String>;
 
@@ -126,6 +129,7 @@ fn one(app: &App, ev: &Value) -> Result<Value> {
 
 fn prune(app: &App) -> Result<()> {
     app.db.x("DELETE FROM stream_events WHERE received_at < ?", p![iso(now_ts() - KEEP_SECS)])?;
+    app.db.x("DELETE FROM stream_events WHERE kind = 'heartbeat' AND received_at < ?", p![iso(now_ts() - HEARTBEAT_KEEP_SECS)])?;
     Ok(())
 }
 

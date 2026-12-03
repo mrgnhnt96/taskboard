@@ -742,6 +742,36 @@ impl Db {
         out
     }
 
+    /// Gives free pages back to the disk once at least `min_bytes` and a tenth of the file are free:
+    /// `VACUUM`, then a checkpoint that empties the WAL. Bytes the file lost when it ran, else None.
+    /// Holds the writer for as long as the copy takes (seconds on a few hundred MB).
+    pub fn compact(&self, min_bytes: i64) -> Result<Option<i64>> {
+        let g = self.lock("VACUUM");
+        if g.depth.get() > 0 {
+            return Ok(None);
+        }
+        let c = g.conn.borrow();
+        let pragma = |name: &str| -> Result<i64> { Ok(c.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0))?) };
+        let page = pragma("page_size")?;
+        let (pages, free) = (pragma("page_count")?, pragma("freelist_count")?);
+        if free * page < min_bytes || free * 10 < pages {
+            return Ok(None);
+        }
+        c.execute_batch("VACUUM")?;
+        c.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).ok();
+        let after = pragma("page_count")?;
+        // VACUUM may renumber the rows of a table without an INTEGER PRIMARY KEY, so a cache keyed
+        // on the rows a write changed starts over.
+        let mut log = self.log.lock();
+        let n = self.writes.load(Ordering::Acquire) + 1;
+        log.push_back((n, None));
+        if log.len() > LOGGED_WRITES {
+            log.pop_front();
+        }
+        self.writes.store(n, Ordering::Release);
+        Ok(Some((pages - after) * page))
+    }
+
     pub fn x(&self, sql: &str, params: Vec<Value>) -> Result<i64> {
         let g = self.lock(sql);
         let c = g.conn.borrow();
