@@ -1,0 +1,3320 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.87,
+ "counts": {
+  "text": 148,
+  "controls": 69,
+  "tabStops": 63,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button.tt \"Tune the retry backoff\"",
+   "size": [
+    141,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"Cart refactor\"",
+   "size": [
+    82,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.tt \"Paywall layout for tablets\"",
+   "size": [
+    159,
+    19
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "div.divider[role=separator] \"Details panel width\"",
+   "size": [
+    1,
+    816
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button.sw-back \"Releases\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.lnk \"T809\"",
+   "to": "div.divider[role=separator] \"Details panel width\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @345,193",
+  "2 button.ib \"Back\" @372,193",
+  "3 button.ib \"Forward\" @400,193",
+  "4 button.find \"Search\" @1192,193",
+  "5 button.ib \"New idea\" @1404,193",
+  "6 button.ib \"Details panel\" @1432,193",
+  "7 button.scope \"Projects shown: all projects\" @140,195",
+  "8 a[role=link] \"Releases\" @140,367",
+  "9 a[role=link] \"Rate limits per key 1 of 5\" @140,450",
+  "10 button.sf.warn \"Health: Midna is at its terminal limit\" @140,825",
+  "11 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @140,851",
+  "12 button.sf \"Work hours: until 6:00 PM\" @140,877",
+  "13 button.sf \"Settings\" @140,903",
+  "14 button.sw-back \"Releases\" @362,247",
+  "15 button.h1-pick \"Line: mobile. Change line\" @359,271",
+  "16 button \"Builds\" @836,296",
+  "17 button \"Your work\" @891,296",
+  "18 button.pick \"Channels: all channels\" @975,295",
+  "19 button.tt \"Cart badge count\" @362,396",
+  "20 button.tt \"Sync conflict toast\" @362,446",
+  "21 button.cellb.far \"Nightly beta: nightly run 1234, furthest\" @618,446",
+  "22 button.tt \"Retry the sync queue after a reconnect\" @362,497",
+  "23 button.cellb \"Nightly beta: nightly run 1225\" @618,497",
+  "24 button.cellb \"Early access: 1.88 build 3\" @770,497",
+  "25 button.cellb.far \"Official: 1.87 RC 1, furthest\" @921,497",
+  "26 button.tt \"Offline banner copy\" @362,548",
+  "27 button.cellb \"Nightly beta: nightly run 1225\" @618,548",
+  "28 button.cellb.far \"Early access: 1.88 build 3, furthest\" @770,548",
+  "29 button.tt \"Crash on an empty cart\" @362,598",
+  "30 button.cellb \"Nightly beta: nightly run 1225\" @618,598",
+  "31 button.cellb.far \"Early access: 1.88 build 3, furthest\" @770,598",
+  "32 button.tt \"Round paywall prices to the cent\" @362,649",
+  "33 button.cellb \"Nightly beta: nightly run 1213\" @618,649",
+  "34 button.cellb \"Early access: 1.88 build 2\" @770,649",
+  "35 button.cellb.far \"Official: 1.87 RC 1, furthest\" @921,649",
+  "36 button.tt \"Settings screen spacing\" @362,700",
+  "37 button.cellb.far \"Official: 1.86, furthest\" @921,700",
+  "38 button.btn.plain \"Show 9 older\" @362,750",
+  "39 button.pick.pick-quiet \"Changed in the last 14 days\" @976,809",
+  "40 button.tt \"Tune the retry backoff\" @390,848",
+  "41 button.lnk \"T812\" @606,867",
+  "42 button.tt \"Cart refactor\" @390,903",
+  "43 button.lnk \"T818\" @763,921",
+  "44 button.lnk \"T824\" @812,921",
+  "45 button.tt \"Paywall layout for tablets\" @390,957",
+  "46 button.lnk \"T809\" @619,975",
+  "47 div.divider[role=separator] \"Details panel width\" @1101,226",
+  "48 button.ib \"Copy T812\" @1372,237",
+  "49 button.ib \"More for T812\" @1400,237",
+  "50 button.ib \"Close T812\" @1428,237",
+  "51 a \"studio\" @1192,292",
+  "52 a \"MOB-412 · Done\" @1230,292",
+  "53 button.file \"PR #2270\" @1116,314",
+  "54 button.file \"t812-retry-the-sync-queue-after-a\" @1198,314",
+  "55 button[role=tab] \"Story\" @1116,345",
+  "56 button[role=tab] \"Brief\" @1159,345",
+  "57 button[role=tab] \"Handoff\" @1198,345",
+  "58 button[role=tab] \"Log 40\" @1254,345",
+  "59 button.cellb.nock \"nightly run 1225\" @1227,431",
+  "60 button.cellb.nock \"1.88 build 3\" @1227,456",
+  "61 button.cellb.nock \"1.87 RC 1\" @1227,480",
+  "62 button.lnk \"#2291\" @1116,651",
+  "63 button.lnk \"PR #2270\" @1116,714"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/release-lines/canvas/rounds/1/shots-2/inspect-minetask-dark.json",
+ "elements": [
+  {
+   "el": "span \"Search\"",
+   "text": "Search",
+   "font": "13/400",
+   "box": [
+    1221,
+    198,
+    37,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "text": "⌘K",
+   "font": "12/400",
+   "box": [
+    1310,
+    198,
+    13,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"All projects\"",
+   "text": "All projects",
+   "font": "13/600",
+   "box": [
+    168,
+    202,
+    62,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Needs you\"",
+   "text": "Needs you",
+   "font": "13/400",
+   "box": [
+    168,
+    242,
+    56,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.hot \"10\"",
+   "text": "10",
+   "font": "12/600",
+   "box": [
+    306,
+    242,
+    14,
+    13
+   ],
+   "fg": "#f0b455",
+   "bg": "#1c1a18",
+   "ratio": 9.39,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Goals\"",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    168,
+    268,
+    30,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"4\"",
+   "text": "4",
+   "font": "12/400",
+   "box": [
+    313,
+    268,
+    7,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Backlog\"",
+   "text": "Backlog",
+   "font": "13/400",
+   "box": [
+    168,
+    294,
+    42,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"23\"",
+   "text": "23",
+   "font": "12/400",
+   "box": [
+    306,
+    294,
+    13,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Ideas\"",
+   "text": "Ideas",
+   "font": "13/400",
+   "box": [
+    168,
+    320,
+    28,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Days\"",
+   "text": "Days",
+   "font": "13/400",
+   "box": [
+    168,
+    346,
+    26,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.hot \"1 new\"",
+   "text": "1 new",
+   "font": "12/600",
+   "box": [
+    289,
+    346,
+    31,
+    13
+   ],
+   "fg": "#f0b455",
+   "bg": "#1c1a18",
+   "ratio": 9.39,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Releases\"",
+   "text": "Releases",
+   "font": "13/600",
+   "box": [
+    168,
+    372,
+    49,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#302d29",
+   "ratio": 11.22,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Projects\"",
+   "text": "Projects",
+   "font": "13/400",
+   "box": [
+    168,
+    398,
+    43,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"2\"",
+   "text": "2",
+   "font": "12/400",
+   "box": [
+    313,
+    398,
+    7,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Active goals\"",
+   "text": "Active goals",
+   "font": "12/600",
+   "box": [
+    147,
+    432,
+    62,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Rate limits per key\"",
+   "text": "Rate limits per key",
+   "font": "13/400",
+   "box": [
+    168,
+    454,
+    96,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "text": "1 of 5",
+   "font": "12/400",
+   "box": [
+    292,
+    454,
+    27,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Password reset emails\"",
+   "text": "Password reset emails",
+   "font": "13/400",
+   "box": [
+    168,
+    481,
+    80,
+    30
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"4 of 4\"",
+   "text": "4 of 4",
+   "font": "12/400",
+   "box": [
+    290,
+    481,
+    29,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "text": "Sign-in with passkeys",
+   "font": "13/400",
+   "box": [
+    168,
+    522,
+    63,
+    30
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "text": "1 of 5",
+   "font": "12/400",
+   "box": [
+    292,
+    522,
+    27,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Faster sign-in\"",
+   "text": "Faster sign-in",
+   "font": "13/400",
+   "box": [
+    168,
+    564,
+    72,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#1c1a18",
+   "ratio": 14.21,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"2 of 7\"",
+   "text": "2 of 7",
+   "font": "12/400",
+   "box": [
+    291,
+    564,
+    28,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Midna at its limit\"",
+   "text": "Midna at its limit",
+   "font": "12/400",
+   "box": [
+    168,
+    831,
+    81,
+    13
+   ],
+   "fg": "#f0b455",
+   "bg": "#1c1a18",
+   "ratio": 9.39,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"5h 7d\"",
+   "text": "5h 7d",
+   "font": "12/400",
+   "box": [
+    168,
+    857,
+    68,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Work hours until 6:00 PM\"",
+   "text": "Work hours until 6:00 PM",
+   "font": "12/400",
+   "box": [
+    168,
+    883,
+    124,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Settings\"",
+   "text": "Settings",
+   "font": "12/400",
+   "box": [
+    168,
+    909,
+    41,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#1c1a18",
+   "ratio": 6.84,
+   "need": 4.5
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "text": "Releases",
+   "font": "12/400",
+   "box": [
+    386,
+    253,
+    44,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.h1-pick \"Line: mobile. Change line\"",
+   "text": "studio · mobile",
+   "font": "22/650",
+   "box": [
+    362,
+    274,
+    125,
+    23
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "p.sum \"3 channels · last build Today, 2:04 AM\"",
+   "text": "3 channels · last build Today, 2:04 AM",
+   "font": "13/400",
+   "box": [
+    362,
+    304,
+    199,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Builds\"",
+   "text": "Builds",
+   "font": "13/400",
+   "box": [
+    846,
+    300,
+    32,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#121110",
+   "ratio": 7.43,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Your work\"",
+   "text": "Your work",
+   "font": "13/600",
+   "box": [
+    901,
+    300,
+    55,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "button.pick \"Channels: all channels\"",
+   "text": "All channels",
+   "font": "13/400",
+   "box": [
+    986,
+    300,
+    63,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Your tasks\"",
+   "text": "Your tasks",
+   "font": "15/650",
+   "box": [
+    362,
+    341,
+    66,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"7\"",
+   "text": "7",
+   "font": "13/400",
+   "box": [
+    435,
+    342,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.var \"merged in the last 30 days\"",
+   "text": "merged in the last 30 days",
+   "font": "13/400",
+   "box": [
+    934,
+    342,
+    139,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "th \"Task\"",
+   "text": "Task",
+   "font": "12/600",
+   "box": [
+    362,
+    370,
+    24,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "th \"Nightly beta\"",
+   "text": "Nightly beta",
+   "font": "12/600",
+   "box": [
+    618,
+    370,
+    63,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "th \"Early access\"",
+   "text": "Early access",
+   "font": "12/600",
+   "box": [
+    770,
+    370,
+    64,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "th \"Official\"",
+   "text": "Official",
+   "font": "12/600",
+   "box": [
+    921,
+    370,
+    37,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Cart badge count\"",
+   "text": "Cart badge count",
+   "font": "13/500",
+   "box": [
+    362,
+    399,
+    94,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T824\"",
+   "text": "T824",
+   "font": "12/400",
+   "box": [
+    362,
+    417,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-433\"",
+   "text": "MOB-433",
+   "font": "12/400",
+   "box": [
+    394,
+    417,
+    49,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Today, 10:40 AM\"",
+   "text": "Merged Today, 10:40 AM",
+   "font": "12/400",
+   "box": [
+    450,
+    417,
+    122,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Next nightly, tonight at 2:00 AM\"",
+   "text": "Next nightly, tonight at 2:00 AM",
+   "font": "13/400",
+   "box": [
+    618,
+    396,
+    119,
+    30
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    770,
+    396,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    921,
+    396,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Sync conflict toast\"",
+   "text": "Sync conflict toast",
+   "font": "13/500",
+   "box": [
+    362,
+    449,
+    100,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T821\"",
+   "text": "T821",
+   "font": "12/400",
+   "box": [
+    362,
+    468,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-430\"",
+   "text": "MOB-430",
+   "font": "12/400",
+   "box": [
+    394,
+    468,
+    49,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Dec 2, 6:12 PM\"",
+   "text": "Merged Dec 2, 6:12 PM",
+   "font": "12/400",
+   "box": [
+    450,
+    468,
+    114,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1234\"",
+   "text": "nightly run 1234",
+   "font": "13/650",
+   "box": [
+    634,
+    449,
+    91,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    770,
+    447,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    921,
+    447,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Retry the sync queue after a reconnect\"",
+   "text": "Retry the sync queue after a reconnect",
+   "font": "13/500",
+   "box": [
+    362,
+    500,
+    209,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#302d29",
+   "ratio": 11.22,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T812\"",
+   "text": "T812",
+   "font": "12/400",
+   "box": [
+    362,
+    519,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#302d29",
+   "ratio": 5.4,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-412\"",
+   "text": "MOB-412",
+   "font": "12/400",
+   "box": [
+    394,
+    519,
+    47,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#302d29",
+   "ratio": 5.4,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Nov 30, 3:12 PM\"",
+   "text": "Merged Nov 30, 3:12 PM",
+   "font": "12/400",
+   "box": [
+    448,
+    519,
+    121,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#302d29",
+   "ratio": 5.4,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1225\"",
+   "text": "nightly run 1225",
+   "font": "13/400",
+   "box": [
+    634,
+    500,
+    85,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#302d29",
+   "ratio": 11.22,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 3\"",
+   "text": "1.88 build 3",
+   "font": "13/400",
+   "box": [
+    785,
+    500,
+    61,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#302d29",
+   "ratio": 11.22,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 RC 1\"",
+   "text": "1.87 RC 1",
+   "font": "13/650",
+   "box": [
+    937,
+    500,
+    50,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#302d29",
+   "ratio": 11.22,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Offline banner copy\"",
+   "text": "Offline banner copy",
+   "font": "13/500",
+   "box": [
+    362,
+    551,
+    106,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T815\"",
+   "text": "T815",
+   "font": "12/400",
+   "box": [
+    362,
+    569,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-418\"",
+   "text": "MOB-418",
+   "font": "12/400",
+   "box": [
+    394,
+    569,
+    47,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Nov 30, 5:40 PM\"",
+   "text": "Merged Nov 30, 5:40 PM",
+   "font": "12/400",
+   "box": [
+    448,
+    569,
+    123,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1225\"",
+   "text": "nightly run 1225",
+   "font": "13/400",
+   "box": [
+    634,
+    551,
+    85,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 3\"",
+   "text": "1.88 build 3",
+   "font": "13/650",
+   "box": [
+    785,
+    551,
+    65,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    921,
+    548,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Crash on an empty cart\"",
+   "text": "Crash on an empty cart",
+   "font": "13/500",
+   "box": [
+    362,
+    601,
+    125,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T818\"",
+   "text": "T818",
+   "font": "12/400",
+   "box": [
+    362,
+    620,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-425\"",
+   "text": "MOB-425",
+   "font": "12/400",
+   "box": [
+    394,
+    620,
+    48,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Nov 30, 6:05 PM\"",
+   "text": "Merged Nov 30, 6:05 PM",
+   "font": "12/400",
+   "box": [
+    449,
+    620,
+    123,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1225\"",
+   "text": "nightly run 1225",
+   "font": "13/400",
+   "box": [
+    634,
+    601,
+    85,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 3\"",
+   "text": "1.88 build 3",
+   "font": "13/650",
+   "box": [
+    785,
+    601,
+    65,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    921,
+    599,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Round paywall prices to the cent\"",
+   "text": "Round paywall prices to the cent",
+   "font": "13/500",
+   "box": [
+    362,
+    652,
+    175,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T809\"",
+   "text": "T809",
+   "font": "12/400",
+   "box": [
+    362,
+    671,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-401\"",
+   "text": "MOB-401",
+   "font": "12/400",
+   "box": [
+    394,
+    671,
+    47,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Nov 27, 1:20 PM\"",
+   "text": "Merged Nov 27, 1:20 PM",
+   "font": "12/400",
+   "box": [
+    448,
+    671,
+    119,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1213\"",
+   "text": "nightly run 1213",
+   "font": "13/400",
+   "box": [
+    634,
+    652,
+    83,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 2\"",
+   "text": "1.88 build 2",
+   "font": "13/400",
+   "box": [
+    785,
+    652,
+    61,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 RC 1\"",
+   "text": "1.87 RC 1",
+   "font": "13/650",
+   "box": [
+    937,
+    652,
+    50,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Settings screen spacing\"",
+   "text": "Settings screen spacing",
+   "font": "13/500",
+   "box": [
+    362,
+    703,
+    129,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"T806\"",
+   "text": "T806",
+   "font": "12/400",
+   "box": [
+    362,
+    721,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"MOB-397\"",
+   "text": "MOB-397",
+   "font": "12/400",
+   "box": [
+    394,
+    721,
+    48,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Merged Nov 10, 10:02 AM\"",
+   "text": "Merged Nov 10, 10:02 AM",
+   "font": "12/400",
+   "box": [
+    449,
+    721,
+    126,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    618,
+    701,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.none \"Not yet\"",
+   "text": "–",
+   "font": "13/400",
+   "box": [
+    770,
+    701,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.86\"",
+   "text": "1.86",
+   "font": "13/650",
+   "box": [
+    937,
+    703,
+    24,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Show 9 older\"",
+   "text": "Show 9 older",
+   "font": "13/500",
+   "box": [
+    373,
+    755,
+    70,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Others’ changes in your files\"",
+   "text": "Others’ changes in your files",
+   "font": "15/650",
+   "box": [
+    362,
+    812,
+    179,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"3\"",
+   "text": "3",
+   "font": "13/400",
+   "box": [
+    548,
+    814,
+    7,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.pick.pick-quiet \"Changed in the last 14 days\"",
+   "text": "Last 14 days",
+   "font": "13/400",
+   "box": [
+    984,
+    814,
+    65,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Tune the retry backoff\"",
+   "text": "Tune the retry backoff",
+   "font": "13/600",
+   "box": [
+    390,
+    849,
+    122,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2291\"",
+   "text": "#2291",
+   "font": "12/400",
+   "box": [
+    519,
+    851,
+    31,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Dana K.\"",
+   "text": "Dana K.",
+   "font": "12/400",
+   "box": [
+    390,
+    871,
+    38,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.file-m \"lib/sync/queue.dart\"",
+   "text": "lib/sync/queue.dart",
+   "font": "12/400",
+   "box": [
+    445,
+    872,
+    119,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"your T812 changed it\"",
+   "text": "your T812 changed it",
+   "font": "12/400",
+   "box": [
+    581,
+    871,
+    104,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"T812\"",
+   "text": "T812",
+   "font": "12/400",
+   "box": [
+    606,
+    871,
+    24,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"in nightly run 1234\"",
+   "text": "in nightly run 1234",
+   "font": "12/400",
+   "box": [
+    970,
+    849,
+    93,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Cart refactor\"",
+   "text": "Cart refactor",
+   "font": "13/600",
+   "box": [
+    390,
+    903,
+    71,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2279\"",
+   "text": "#2279",
+   "font": "12/400",
+   "box": [
+    468,
+    905,
+    31,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Lee M.\"",
+   "text": "Lee M.",
+   "font": "12/400",
+   "box": [
+    390,
+    925,
+    33,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.file-m \"lib/cart/cart_model.dart, lib/cart/badge.dart\"",
+   "text": "lib/cart/cart_model.dart, lib/cart/badge.dart",
+   "font": "12/400",
+   "box": [
+    440,
+    926,
+    282,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"your T818 and T824 changed them\"",
+   "text": "your T818 and T824 changed them",
+   "font": "12/400",
+   "box": [
+    739,
+    925,
+    173,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"T818\"",
+   "text": "T818",
+   "font": "12/400",
+   "box": [
+    763,
+    925,
+    25,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"T824\"",
+   "text": "T824",
+   "font": "12/400",
+   "box": [
+    812,
+    925,
+    26,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"in no build yet\"",
+   "text": "in no build yet",
+   "font": "12/400",
+   "box": [
+    994,
+    903,
+    69,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.tt \"Paywall layout for tablets\"",
+   "text": "Paywall layout for tablets",
+   "font": "13/600",
+   "box": [
+    390,
+    958,
+    138,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#171615",
+   "ratio": 14.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"#2284\"",
+   "text": "#2284",
+   "font": "12/400",
+   "box": [
+    535,
+    959,
+    31,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ravi P.\"",
+   "text": "Ravi P.",
+   "font": "12/400",
+   "box": [
+    390,
+    979,
+    32,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.file-m \"lib/paywall/price.dart\"",
+   "text": "lib/paywall/price.dart",
+   "font": "12/400",
+   "box": [
+    439,
+    980,
+    138,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"your T809 changed it\"",
+   "text": "your T809 changed it",
+   "font": "12/400",
+   "box": [
+    594,
+    979,
+    106,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"T809\"",
+   "text": "T809",
+   "font": "12/400",
+   "box": [
+    619,
+    979,
+    26,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age \"in 1.88 build 3\"",
+   "text": "in 1.88 build 3",
+   "font": "12/400",
+   "box": [
+    992,
+    958,
+    71,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#171615",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.st.c-done \"Merged\"",
+   "text": "Merged",
+   "font": "12/600",
+   "box": [
+    1131,
+    242,
+    39,
+    13
+   ],
+   "fg": "#86d3a3",
+   "bg": "#221f1d",
+   "ratio": 9.25,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Retry the sync queue after a reconnect\"",
+   "text": "Retry the sync queue after a reconnect",
+   "font": "15/650",
+   "box": [
+    1116,
+    268,
+    244,
+    16
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"T812\"",
+   "text": "T812",
+   "font": "12/400",
+   "box": [
+    1116,
+    293,
+    25,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span \"No goal\"",
+   "text": "No goal",
+   "font": "12/400",
+   "box": [
+    1148,
+    293,
+    38,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "a \"studio\"",
+   "text": "studio",
+   "font": "12/400",
+   "box": [
+    1192,
+    293,
+    30,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "a \"MOB-412 · Done\"",
+   "text": "MOB-412 · Done",
+   "font": "12/400",
+   "box": [
+    1230,
+    293,
+    81,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button.file \"PR #2270\"",
+   "text": "PR #2270",
+   "font": "12/400",
+   "box": [
+    1140,
+    318,
+    48,
+    13
+   ],
+   "fg": "#ece8e1",
+   "bg": "#121110",
+   "ratio": 15.45,
+   "need": 4.5
+  },
+  {
+   "el": "span.mono \"t812-retry-the-sync-queue-after-a\"",
+   "text": "t812-retry-the-sync-queue-after-a",
+   "font": "12/400",
+   "box": [
+    1222,
+    318,
+    207,
+    12
+   ],
+   "fg": "#ece8e1",
+   "bg": "#121110",
+   "ratio": 15.45,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Story\"",
+   "text": "Story",
+   "font": "13/600",
+   "box": [
+    1116,
+    351,
+    30,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Brief\"",
+   "text": "Brief",
+   "font": "13/400",
+   "box": [
+    1159,
+    351,
+    25,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Handoff\"",
+   "text": "Handoff",
+   "font": "13/400",
+   "box": [
+    1198,
+    351,
+    42,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Log 40\"",
+   "text": "Log 40",
+   "font": "13/400",
+   "box": [
+    1254,
+    351,
+    19,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"40\"",
+   "text": "40",
+   "font": "12/400",
+   "box": [
+    1275,
+    352,
+    13,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Builds\"",
+   "text": "Builds",
+   "font": "12/600",
+   "box": [
+    1116,
+    389,
+    32,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "h4 \"studio · mobile\"",
+   "text": "studio · mobile",
+   "font": "13/600",
+   "box": [
+    1116,
+    411,
+    81,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.ch \"Nightly beta\"",
+   "text": "Nightly beta",
+   "font": "12/400",
+   "box": [
+    1136,
+    435,
+    60,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span \"nightly run 1225\"",
+   "text": "nightly run 1225",
+   "font": "13/400",
+   "box": [
+    1227,
+    434,
+    85,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.ch \"Early access\"",
+   "text": "Early access",
+   "font": "12/400",
+   "box": [
+    1136,
+    459,
+    61,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.88 build 3\"",
+   "text": "1.88 build 3",
+   "font": "13/400",
+   "box": [
+    1227,
+    459,
+    61,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.ch \"Official\"",
+   "text": "Official",
+   "font": "12/400",
+   "box": [
+    1136,
+    484,
+    35,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "span \"1.87 RC 1\"",
+   "text": "1.87 RC 1",
+   "font": "13/650",
+   "box": [
+    1227,
+    483,
+    50,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.far-l \"Furthest\"",
+   "text": "Furthest",
+   "font": "12/400",
+   "box": [
+    1291,
+    484,
+    41,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Files it changed\"",
+   "text": "Files it changed",
+   "font": "12/600",
+   "box": [
+    1116,
+    524,
+    81,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "li \"lib/sync/queue.dart\"",
+   "text": "lib/sync/queue.dart",
+   "font": "12/400",
+   "box": [
+    1116,
+    549,
+    119,
+    12
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "li \"lib/sync/reconnect.dart\"",
+   "text": "lib/sync/reconnect.dart",
+   "font": "12/400",
+   "box": [
+    1116,
+    570,
+    144,
+    12
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "li \"test/sync/queue_test.dart\"",
+   "text": "test/sync/queue_test.dart",
+   "font": "12/400",
+   "box": [
+    1116,
+    591,
+    157,
+    12
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Changed since by others\"",
+   "text": "Changed since by others",
+   "font": "12/600",
+   "box": [
+    1116,
+    630,
+    127,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"#2291\"",
+   "text": "#2291",
+   "font": "12/400",
+   "box": [
+    1116,
+    654,
+    31,
+    12
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.var \"Dana K. · lib/sync/queue.dart\"",
+   "text": "Dana K. · lib/sync/queue.dart",
+   "font": "12/400",
+   "box": [
+    1153,
+    654,
+    182,
+    12
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "h3.sub \"Pull request\"",
+   "text": "Pull request",
+   "font": "12/600",
+   "box": [
+    1116,
+    693,
+    61,
+    13
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button.lnk \"PR #2270\"",
+   "text": "PR #2270",
+   "font": "13/400",
+   "box": [
+    1116,
+    718,
+    51,
+    14
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.var \"· merged Nov 30, 3:12 PM\"",
+   "text": "· merged Nov 30, 3:12 PM",
+   "font": "13/400",
+   "box": [
+    1170,
+    718,
+    136,
+    14
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    345,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    372,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "control": true,
+   "size": [
+    240,
+    28
+   ],
+   "box": [
+    1192,
+    193,
+    208,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1404,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1432,
+    193,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "control": true,
+   "size": [
+    215,
+    32
+   ],
+   "box": [
+    140,
+    195,
+    187,
+    28
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    237,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    263,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    289,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    315,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    341,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    367,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    393,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "a[role=link] \"Rate limits per key 1 of 5\"",
+   "control": true,
+   "size": [
+    215,
+    29
+   ],
+   "box": [
+    140,
+    450,
+    187,
+    25
+   ]
+  },
+  {
+   "el": "a[role=link] \"Password reset emails 4 of 4\"",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    140,
+    476,
+    187,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Sign-in with passkeys 1 of 5\"",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    140,
+    518,
+    187,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Faster sign-in 2 of 7\"",
+   "control": true,
+   "size": [
+    215,
+    29
+   ],
+   "box": [
+    140,
+    559,
+    187,
+    25
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    825,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    851,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    877,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "control": true,
+   "size": [
+    215,
+    28
+   ],
+   "box": [
+    140,
+    903,
+    187,
+    24
+   ]
+  },
+  {
+   "el": "button.sw-back \"Releases\"",
+   "control": true,
+   "size": [
+    86,
+    28
+   ],
+   "box": [
+    362,
+    247,
+    75,
+    24
+   ]
+  },
+  {
+   "el": "button.h1-pick \"Line: mobile. Change line\"",
+   "control": true,
+   "size": [
+    170,
+    32
+   ],
+   "box": [
+    359,
+    271,
+    148,
+    28
+   ]
+  },
+  {
+   "el": "button \"Builds\"",
+   "control": true,
+   "size": [
+    61,
+    24
+   ],
+   "box": [
+    836,
+    296,
+    53,
+    21
+   ]
+  },
+  {
+   "el": "button \"Your work\"",
+   "control": true,
+   "size": [
+    87,
+    24
+   ],
+   "box": [
+    891,
+    296,
+    76,
+    21
+   ]
+  },
+  {
+   "el": "button.pick \"Channels: all channels\"",
+   "control": true,
+   "size": [
+    113,
+    28
+   ],
+   "box": [
+    975,
+    295,
+    98,
+    24
+   ]
+  },
+  {
+   "el": "button.tt \"Cart badge count\"",
+   "control": true,
+   "size": [
+    108,
+    24
+   ],
+   "box": [
+    362,
+    396,
+    94,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Sync conflict toast\"",
+   "control": true,
+   "size": [
+    116,
+    24
+   ],
+   "box": [
+    362,
+    446,
+    100,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Nightly beta: nightly run 1234, furthest\"",
+   "control": true,
+   "size": [
+    122,
+    24
+   ],
+   "box": [
+    618,
+    446,
+    106,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Retry the sync queue after a reconnect\"",
+   "control": true,
+   "size": [
+    241,
+    24
+   ],
+   "box": [
+    362,
+    497,
+    209,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Nightly beta: nightly run 1225\"",
+   "control": true,
+   "size": [
+    115,
+    24
+   ],
+   "box": [
+    618,
+    497,
+    100,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Early access: 1.88 build 3\"",
+   "control": true,
+   "size": [
+    88,
+    24
+   ],
+   "box": [
+    770,
+    497,
+    77,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Official: 1.87 RC 1, furthest\"",
+   "control": true,
+   "size": [
+    76,
+    24
+   ],
+   "box": [
+    921,
+    497,
+    66,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Offline banner copy\"",
+   "control": true,
+   "size": [
+    122,
+    24
+   ],
+   "box": [
+    362,
+    548,
+    106,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Nightly beta: nightly run 1225\"",
+   "control": true,
+   "size": [
+    115,
+    24
+   ],
+   "box": [
+    618,
+    548,
+    100,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Early access: 1.88 build 3, furthest\"",
+   "control": true,
+   "size": [
+    93,
+    24
+   ],
+   "box": [
+    770,
+    548,
+    80,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Crash on an empty cart\"",
+   "control": true,
+   "size": [
+    144,
+    24
+   ],
+   "box": [
+    362,
+    598,
+    125,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Nightly beta: nightly run 1225\"",
+   "control": true,
+   "size": [
+    115,
+    24
+   ],
+   "box": [
+    618,
+    598,
+    100,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Early access: 1.88 build 3, furthest\"",
+   "control": true,
+   "size": [
+    93,
+    24
+   ],
+   "box": [
+    770,
+    598,
+    80,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Round paywall prices to the cent\"",
+   "control": true,
+   "size": [
+    202,
+    24
+   ],
+   "box": [
+    362,
+    649,
+    175,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Nightly beta: nightly run 1213\"",
+   "control": true,
+   "size": [
+    114,
+    24
+   ],
+   "box": [
+    618,
+    649,
+    99,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb \"Early access: 1.88 build 2\"",
+   "control": true,
+   "size": [
+    88,
+    24
+   ],
+   "box": [
+    770,
+    649,
+    76,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Official: 1.87 RC 1, furthest\"",
+   "control": true,
+   "size": [
+    76,
+    24
+   ],
+   "box": [
+    921,
+    649,
+    66,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Settings screen spacing\"",
+   "control": true,
+   "size": [
+    149,
+    24
+   ],
+   "box": [
+    362,
+    700,
+    129,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.far \"Official: 1.86, furthest\"",
+   "control": true,
+   "size": [
+    45,
+    24
+   ],
+   "box": [
+    921,
+    700,
+    39,
+    21
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show 9 older\"",
+   "control": true,
+   "size": [
+    107,
+    28
+   ],
+   "box": [
+    362,
+    750,
+    93,
+    24
+   ]
+  },
+  {
+   "el": "button.pick.pick-quiet \"Changed in the last 14 days\"",
+   "control": true,
+   "size": [
+    111,
+    28
+   ],
+   "box": [
+    976,
+    809,
+    97,
+    24
+   ]
+  },
+  {
+   "el": "button.tt \"Tune the retry backoff\"",
+   "control": true,
+   "size": [
+    141,
+    19
+   ],
+   "box": [
+    390,
+    848,
+    122,
+    16
+   ]
+  },
+  {
+   "el": "button.lnk \"T812\"",
+   "control": true,
+   "size": [
+    28,
+    24
+   ],
+   "box": [
+    606,
+    867,
+    24,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Cart refactor\"",
+   "control": true,
+   "size": [
+    82,
+    19
+   ],
+   "box": [
+    390,
+    903,
+    71,
+    16
+   ]
+  },
+  {
+   "el": "button.lnk \"T818\"",
+   "control": true,
+   "size": [
+    29,
+    24
+   ],
+   "box": [
+    763,
+    921,
+    25,
+    21
+   ]
+  },
+  {
+   "el": "button.lnk \"T824\"",
+   "control": true,
+   "size": [
+    30,
+    24
+   ],
+   "box": [
+    812,
+    921,
+    26,
+    21
+   ]
+  },
+  {
+   "el": "button.tt \"Paywall layout for tablets\"",
+   "control": true,
+   "size": [
+    159,
+    19
+   ],
+   "box": [
+    390,
+    957,
+    138,
+    16
+   ]
+  },
+  {
+   "el": "button.lnk \"T809\"",
+   "control": true,
+   "size": [
+    30,
+    24
+   ],
+   "box": [
+    619,
+    975,
+    26,
+    21
+   ]
+  },
+  {
+   "el": "div.divider[role=separator] \"Details panel width\"",
+   "control": true,
+   "size": [
+    1,
+    816
+   ],
+   "box": [
+    1101,
+    226,
+    1,
+    708
+   ]
+  },
+  {
+   "el": "button.ib \"Copy T812\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1372,
+    237,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T812\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1400,
+    237,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"Close T812\"",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1428,
+    237,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.file \"PR #2270\"",
+   "control": true,
+   "size": [
+    91,
+    24
+   ],
+   "box": [
+    1116,
+    314,
+    79,
+    21
+   ]
+  },
+  {
+   "el": "button.file \"t812-retry-the-sync-queue-after-a\"",
+   "control": true,
+   "size": [
+    274,
+    24
+   ],
+   "box": [
+    1198,
+    314,
+    238,
+    21
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Story\"",
+   "control": true,
+   "size": [
+    34,
+    32
+   ],
+   "box": [
+    1116,
+    345,
+    30,
+    28
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Brief\"",
+   "control": true,
+   "size": [
+    28,
+    32
+   ],
+   "box": [
+    1159,
+    345,
+    25,
+    28
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Handoff\"",
+   "control": true,
+   "size": [
+    49,
+    32
+   ],
+   "box": [
+    1198,
+    345,
+    42,
+    28
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Log 40\"",
+   "control": true,
+   "size": [
+    40,
+    32
+   ],
+   "box": [
+    1254,
+    345,
+    34,
+    28
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"nightly run 1225\"",
+   "control": true,
+   "size": [
+    97,
+    24
+   ],
+   "box": [
+    1227,
+    431,
+    85,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"1.88 build 3\"",
+   "control": true,
+   "size": [
+    70,
+    24
+   ],
+   "box": [
+    1227,
+    456,
+    61,
+    21
+   ]
+  },
+  {
+   "el": "button.cellb.nock \"1.87 RC 1\"",
+   "control": true,
+   "size": [
+    58,
+    24
+   ],
+   "box": [
+    1227,
+    480,
+    50,
+    21
+   ]
+  },
+  {
+   "el": "button.lnk \"#2291\"",
+   "control": true,
+   "size": [
+    36,
+    24
+   ],
+   "box": [
+    1116,
+    651,
+    31,
+    21
+   ]
+  },
+  {
+   "el": "button.lnk \"PR #2270\"",
+   "control": true,
+   "size": [
+    59,
+    24
+   ],
+   "box": [
+    1116,
+    714,
+    51,
+    21
+   ]
+  }
+ ]
+}
