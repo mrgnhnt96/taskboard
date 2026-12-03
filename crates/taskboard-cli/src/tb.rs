@@ -880,7 +880,7 @@ enum EditsCmd {
 
 #[derive(Subcommand)]
 enum MonitorCmd {
-    /// The terminal's task, its state and the one thing a monitor may do with it, with the words to send for a nudge. Only reads
+    /// The terminal's task, its state and the one thing a monitor may do with it, with the words to send for a nudge. Only reads, but a prompt it says to leave while the board reads it gets this terminal a note once the verdict says approve
     Advise {
         /// The terminal's Midna session id, or a task (T<n>)
         target: String,
@@ -7039,7 +7039,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Monitor { action: MonitorCmd::Advise { target, json } } => {
-            let v = c.call("GET", &format!("/monitor/advise?target={}", qv(&target)), None)?;
+            let v = c.call("GET", &format!("/monitor/advise?target={}&by={}", qv(&target), qv(&midna_terminal())), None)?;
             if json {
                 out(&serde_json::to_string_pretty(&v).unwrap_or_default());
                 return Ok(0);

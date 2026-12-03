@@ -262,8 +262,44 @@ pub fn note_sessions(app: &App, sessions: &[Value]) -> Result<()> {
 
 /// Whether terminal `sid` is a monitor: the board's tab, or one Midna lists with a live grant.
 fn is_monitor(app: &App, sid: &str) -> Result<bool> {
-    let listed = app.db.get_setting(MONITORS)?.map(|s| str_list(serde_json::from_str::<Value>(&s).ok().as_ref())).unwrap_or_default();
-    Ok(listed.iter().any(|s| s == sid) || is_tab(app, Some(sid))?)
+    Ok(listed(app)?.iter().any(|s| s == sid) || is_tab(app, Some(sid))?)
+}
+
+fn listed(app: &App) -> Result<Vec<String>> {
+    Ok(app.db.get_setting(MONITORS)?.map(|s| str_list(serde_json::from_str::<Value>(&s).ok().as_ref())).unwrap_or_default())
+}
+
+/// The board's verdict on task `tid`'s permission prompt in terminal `sid` says approve, and the
+/// monitors in `held` left that prompt while the board was still reading it. Midna notes a needs-you
+/// to a monitor only once, so each that can still approve (one Midna lists with a live grant, or the
+/// board's tab while its grant is live) gets a note to ask the board again. An empty entry is a
+/// monitor that didn't say which it was: the board's tab.
+pub fn verdict_landed(app: &App, tid: i64, sid: &str, held: &[String]) {
+    if held.is_empty() {
+        return;
+    }
+    let listed = listed(app).unwrap_or_default();
+    let tab = session(app).ok().flatten();
+    let mut to: Vec<String> = Vec::new();
+    for h in held {
+        let m = if h.is_empty() { tab.clone() } else { Some(h.clone()) };
+        let Some(m) = m.filter(|m| m != sid && !to.contains(m)) else { continue };
+        let live = listed.contains(&m) || (is_tab(app, Some(&m)).unwrap_or(false) && grant(app, &m).is_some_and(|g| g["live"] == true));
+        if live {
+            to.push(m);
+        }
+    }
+    let tb = board::tb_cmd(app);
+    let text = format!(
+        "The board has read {}'s permission prompt in terminal {sid}, which you left while it was reading: run `{tb} monitor advise {sid}` and do what it says.",
+        rf("task", tid)
+    );
+    for m in to {
+        match midna::call_timeout(app, "queue.add", json!({"session": m, "text": text, "enter": true, "when": {"kind": "idle"}}), 10.0) {
+            Ok(_) => app.info(format!("monitor tab: told {m} the verdict on {}'s prompt is in", rf("task", tid))),
+            Err(e) => app.info(format!("monitor tab: couldn't tell {m} the verdict on {}'s prompt is in: {e}", rf("task", tid))),
+        }
+    }
 }
 
 /// The Midna event kinds this module reads, besides `session.closed`.
