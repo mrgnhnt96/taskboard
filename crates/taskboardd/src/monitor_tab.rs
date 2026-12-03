@@ -118,8 +118,42 @@ pub fn denied_tools() -> Vec<String> {
     ["Agent", "Task", "Skill", "Edit", "Write", "NotebookEdit"].iter().map(|t| t.to_string()).collect()
 }
 
+/// Programs a monitor's read may pipe its output into: none of them writes a file or runs another.
+const READ_FILTERS: &[&str] = &["grep", "head", "tail", "wc", "jq"];
+
+/// Whether Bash `command` is only a monitor's read of the board: `tb monitor advise <terminal>` or
+/// `tb monitor status` (`--json` either way, `tb` by name or path), optionally piped into
+/// [`READ_FILTERS`]. The board's PreToolUse hook lets these through without a prompt, in the board's
+/// tab and in a monitor the owner granted from Midna alike, so a monitor never waits on the owner to
+/// read. Anything else in the command (another program, `$(…)`, a redirect, `;` or `&&`) leaves it
+/// to Claude's own check.
+pub fn is_read(command: &str) -> bool {
+    let c = command.trim();
+    if c.is_empty() || c.contains(['\n', '\r', ';', '&', '$', '`', '<', '>', '(', ')', '{', '}', '\\']) {
+        return false;
+    }
+    let mut parts = c.split('|');
+    let words: Vec<&str> = parts.next().unwrap_or("").split_whitespace().collect();
+    let tb = words.first().map(|w| w.trim_matches(|q| q == '\'' || q == '"')).is_some_and(|w| w == "tb" || (w.starts_with('/') && w.ends_with("/tb")));
+    let args: Vec<&str> = words.iter().skip(3).copied().filter(|a| *a != "--json").collect();
+    let read = tb
+        && words.get(1) == Some(&"monitor")
+        && match words.get(2).copied() {
+            Some("status") => args.is_empty(),
+            Some("advise") => args.len() == 1 && !args[0].starts_with('-'),
+            _ => false,
+        };
+    read && parts.all(|p| p.split_whitespace().next().is_some_and(|w| READ_FILTERS.contains(&w)))
+}
+
+/// The tab's Claude flags: default permission mode, never the owner's `bypassPermissions`, so only
+/// [`allowed_tools`] (and the reads [`is_read`] lets through) run without asking.
+fn flags() -> String {
+    format!("--permission-mode default --allowedTools '{}' --disallowedTools '{}' {}", allowed_tools().join(","), denied_tools().join(","), midna::NO_SLASH_COMMANDS)
+}
+
 fn open(app: &App) -> Result<i64> {
-    let flags = format!("--allowedTools '{}' --disallowedTools '{}' {}", allowed_tools().join(","), denied_tools().join(","), midna::NO_SLASH_COMMANDS);
+    let flags = flags();
     let id = board::create_job(
         app,
         "agent",
@@ -614,5 +648,46 @@ mod tests {
         assert!(tools.contains(&"Bash(midna approve:*)".to_string()));
         assert!(!tools.iter().any(|t| t.contains("monitor grant")), "it never grants itself");
         assert!(denied_tools().contains(&"Edit".to_string()));
+    }
+
+    #[test]
+    fn a_monitors_reads_of_the_board_run_without_asking() {
+        for c in [
+            "tb monitor advise 44a1f883",
+            "tb monitor advise T12 --json",
+            "tb monitor advise --json 44a1f883 | jq .action",
+            "tb monitor status",
+            "tb monitor status --json | head -20",
+            "'/Applications/Taskboard.app/Contents/MacOS/tb' monitor advise 44a1f883 | grep -i nudge | wc -l",
+            "  tb monitor status\n",
+        ] {
+            assert!(is_read(c), "{c}");
+        }
+    }
+
+    #[test]
+    fn anything_more_than_a_read_is_left_to_claudes_check() {
+        for c in [
+            "tb monitor start",
+            "tb monitor stop",
+            "tb monitor advise",
+            "tb monitor advise a b",
+            "tb monitor advise --force a",
+            "tb monitor status; rm -rf ~",
+            "tb monitor status && tb monitor stop",
+            "tb monitor status || true",
+            "tb monitor status > out.txt",
+            "tb monitor advise $(cat id)",
+            "tb monitor advise `id`",
+            "tb monitor status | sort -o out.txt",
+            "tb monitor status | sh",
+            "tb monitor status |",
+            "tb monitor status\nrm x",
+            "mytb monitor status",
+            "tb task show T1",
+            "",
+        ] {
+            assert!(!is_read(c), "{c}");
+        }
     }
 }
