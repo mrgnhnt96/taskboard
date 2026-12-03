@@ -575,8 +575,9 @@ How long the board keeps its history: `{"detail_days": 90, "summary_days": 365, 
 
 The owner's widgets for the Today page (`tb widget list`). Each is a shell command in `widgets.toml` (in the board's
 data folder) that the board runs every `every` and keeps each result of. `?from=&to=` (`YYYY-MM-DD`, at most 400 days)
-pick the days of history; each widget's own window (`show = "line:30d"`) ending today is the default. `?since=<stamp>`
-answers `{"unchanged": true}` when nothing changed.
+pick the days of history; each widget's own window (`show = "line:30d"`) ending today is the default. The result,
+error, series and items are as of the end of `to`, so `?to=<a past day>` shows that day: its value and the list or series
+its last good run kept. `?since=<stamp>` answers `{"unchanged": true}` when nothing changed.
 ```
 {"widgets": [widget], "invalid": [{"id", "error"}], "file": str, "file_error": str|null,
  "scheduled": bool, "now": iso, "stamp": str}

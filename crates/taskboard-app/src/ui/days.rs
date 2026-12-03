@@ -27,6 +27,8 @@ pub struct State {
     pub finished_all: bool,
     /// The answer the view was built from, and the view: the same answer draws it as it is.
     built: Option<(Rc<Value>, Option<Rc<View>>)>,
+    /// The owner's widgets, at the bottom of the side column.
+    pub widgets: crate::ui::widgets::State,
 }
 
 impl Default for State {
@@ -34,7 +36,7 @@ impl Default for State {
         let hidden = crate::prefs::get(PREF_HIDDEN)
             .and_then(|v| v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()))
             .unwrap_or_default();
-        State { date: None, hidden, finished_all: false, built: None }
+        State { date: None, hidden, finished_all: false, built: None, widgets: Default::default() }
     }
 }
 
@@ -827,7 +829,7 @@ fn stack(mut bars: Vec<Bar>) -> (Vec<Bar>, usize) {
 
 // ------------------------------------------------------------------ actions
 
-fn set_date(m: &mut MainWindow, d: Option<NaiveDate>, cx: &mut Context<MainWindow>) {
+pub(crate) fn set_date(m: &mut MainWindow, d: Option<NaiveDate>, cx: &mut Context<MainWindow>) {
     let today = m.data.days.as_ref().and_then(|v| date_of(v, "today"));
     let d = d.filter(|d| Some(*d) != today);
     if m.days.date != d {
@@ -1064,7 +1066,9 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
         .child(saved_card(&v, &t))
         .child(done_card(&v, &t))
         .children((!v.planning.is_empty()).then(|| planning_card(&v, &t, &pc)))
-        .children(v.accuracy.as_ref().map(|a| accuracy_card(a, &t, &pc)));
+        .children(v.accuracy.as_ref().map(|a| accuracy_card(a, &t, &pc)))
+        // The owner's widgets end the side column (bottom right).
+        .children(crate::ui::widgets::cards(m, &t, cx));
 
     shell
         .child(

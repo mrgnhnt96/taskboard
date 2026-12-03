@@ -1463,6 +1463,8 @@ struct Wants {
     goal_rows: Vec<String>,
     sessions: bool,
     days_q: Option<Vec<(&'static str, String)>>,
+    /// The Days page's widgets, when the day shown or `/state`'s widgets stamp moved.
+    widgets: Option<ui::widgets::Ask>,
     /// The board's project filter, for `GET /home`.
     home: Option<String>,
     /// Needs you's Handled for you list: the project, and the held rows to ask for again.
@@ -1502,6 +1504,7 @@ struct Got {
     goal_rows: Vec<(String, Answer)>,
     sessions: Option<Answer>,
     days: Option<Answer>,
+    widgets: Option<(ui::widgets::Ask, Answer)>,
     home: Option<Value>,
     handled: Option<(String, Result<ui::paged::Fresh, String>)>,
     today: Option<Value>,
@@ -1549,6 +1552,7 @@ impl Wants {
             // The ⌘K palette searches the terminal list too.
             sessions: ui::search::is_open(m),
             days_q: (m.page == Page::Days).then(|| m.days.query()),
+            widgets: ui::widgets::wanted(m),
             home: (m.page == Page::Board).then(|| m.filters.project.clone()),
             handled: (m.page == Page::Board).then(|| (m.filters.project.clone(), m.home.handled.recheck())),
             palette: ui::search::query(m, cx),
@@ -1580,7 +1584,7 @@ impl Wants {
             q.extend(since.map(|s| ("since", s)));
             q
         }
-        let Wants { state_q, task, issue, goal, goal_rows, sessions, days_q, home, handled, palette, loose, review, recap, releases, release_rows, lines, ideas, idea } = self;
+        let Wants { state_q, task, issue, goal, goal_rows, sessions, days_q, widgets, home, handled, palette, loose, review, recap, releases, release_rows, lines, ideas, idea } = self;
         let Since { state: state_since, goals: goals_since } = since;
         add(&mut c, "state", move |be| Got { state: Some(be.get("state", &since_q(state_q, state_since))), ..Got::default() });
         add(&mut c, "goals", move |be| Got { goals: get(be, "goals", &since_q(vec![], goals_since)).ok(), ..Got::default() });
@@ -1601,6 +1605,9 @@ impl Wants {
         }
         if let Some(q) = days_q {
             add(&mut c, "days", move |be| Got { days: Some(get(be, "days", &q)), ..Got::default() });
+        }
+        if let Some(ask) = widgets {
+            add(&mut c, "widgets", move |be| Got { widgets: Some((ask.clone(), get(be, "widgets", &ask.query))), ..Got::default() });
         }
         if let Some(p) = home {
             add(&mut c, "today", |be| Got { today: get(be, "days", &[]).ok(), ..Got::default() });
@@ -1737,7 +1744,7 @@ impl Got {
         f.add(&self.loose).add(&self.reviews).add(&self.review).add(&self.recaps).add(&self.recap).add(&self.releases).add(&self.release_rows).add(&self.lines);
         f.add(&self.ideas).add(&self.idea);
         f.skip = fingerprint::DAY_CLOCKS;
-        f.add(&self.days).add(&self.today);
+        f.add(&self.days).add(&self.today).add(&self.widgets.clone().map(|(_, a)| a));
         f.finish()
     }
 
@@ -1826,6 +1833,9 @@ impl Got {
         // Only keep answers for what is still open.
         if let Some((q, v)) = self.palette {
             ui::search::land(m, &q, v, cx);
+        }
+        if let Some((ask, v)) = self.widgets {
+            ui::widgets::land(m, ask, v);
         }
         let d = &mut m.data;
         if let Some((r, v)) = self.task {

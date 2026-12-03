@@ -219,3 +219,25 @@ fn a_date_range_reads_runs_by_day_and_old_runs_go_with_the_history_settings() {
     assert_eq!(kept.len(), 1, "the last good run stays");
     assert_eq!(kept[0]["value"], 4.0);
 }
+
+#[test]
+fn a_past_day_reads_that_days_value_and_the_list_its_last_run_kept() {
+    let (_d, app) = board();
+    add(&app, "prs", "echo '[]'", json!({"show": "list"}));
+    let now = now_ts();
+    let list = |titles: &[&str]| json!(json!({"items": titles.iter().map(|t| json!({"title": t})).collect::<Vec<_>>()}).to_string());
+    for (days_ago, value, payload, error) in [(2.0, Some(2.0), list(&["Old one", "Old two"]), None), (0.0, Some(1.0), list(&["New"]), None), (0.0, None, Value::Null, Some("exited 1"))] {
+        let at = iso(now - days_ago * 86400.0);
+        app.db.insert("widget_samples", vec![("widget", json!("prs")), ("at", json!(at)), ("value", json!(value)), ("payload", payload), ("error", json!(error))]).unwrap();
+    }
+    let day = (taskboardd::days::today() - chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
+    let w = try_call(&app, "GET", "/widgets/prs", &q(&[("to", &day)]), json!({})).unwrap()["widget"].clone();
+    assert_eq!(w["value"], 2.0, "{w}");
+    assert_eq!(w["items"][1]["title"], "Old two");
+    assert!(w["error"].is_null(), "today's failure is after that day: {w}");
+    assert_eq!(w["days"].as_array().unwrap().last().unwrap()["date"], day.as_str());
+
+    let today = listed(&app, "prs");
+    assert_eq!((today["value"].as_f64(), today["items"][0]["title"].as_str()), (Some(1.0), Some("New")));
+    assert_eq!(today["error"], "exited 1");
+}
