@@ -142,6 +142,32 @@ fn a_reply_that_says_it_does_not_wait_clears_the_flag() {
     assert!(waitsfor::ids(&b.task(1)).is_empty());
 }
 
+/// The reply on #1210: it lists the tasks it added and says a downstream task waits for them, then asks
+/// the owner. Only the owner's answer is waited on.
+const PLAN_STATE: &str = "Added T2 (the endpoint) and T3 (the SHA) to the goal.\n\nT4 waits for T2 and T3; it starts once both are in.\n\nShould T4 also cap the retries, or is that a task of its own?";
+
+#[test]
+fn another_task_waiting_is_plan_state_not_a_wait() {
+    let b = new_board();
+    b.call("POST", "/tasks", json!({"title": "Wire them up", "detail": "After T2 and T3.", "project": "webapp"}));
+    let out = b.stop(PLAN_STATE, false);
+    assert!(out.get("block").is_none(), "{out}");
+    let out = b.stop(PLAN_STATE, true);
+    assert!(out.get("block").is_none(), "{out}");
+    let t = b.task(1);
+    assert!(waitsfor::ids(&t).is_empty(), "no wait recorded");
+    assert_ne!(t.s("status"), Some("queued"), "not parked");
+}
+
+#[test]
+fn a_wait_of_its_own_next_to_another_tasks_still_counts() {
+    let b = new_board();
+    b.call("POST", "/tasks", json!({"title": "Wire them up", "detail": "After T2 and T3.", "project": "webapp"}));
+    let out = b.stop("T4 waits for T2, so I'm waiting on T3 before I build.", false);
+    let block = out["block"].as_str().expect("sent back");
+    assert!(block.contains("tb wait-for T3 --why"), "{block}");
+}
+
 #[test]
 fn a_task_in_a_project_it_may_not_wait_on_gets_the_refusal() {
     let b = new_board();
