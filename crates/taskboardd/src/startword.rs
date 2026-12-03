@@ -2146,10 +2146,17 @@ const MOVE_TO: &str = concat!(
     r"\s+(?:midna\s+)?(?:tab|terminal|session|window|pane)",
     r"|(?:out\s+of|off(?:\s+of)?|away\s+from)\s+(?:this|the|my|your)\s+(?:midna\s+)?(?:tab|terminal|session|window|pane))"
 );
+/// The task a bare move ("move the task") doesn't name: only said as the task, as "move it" alone may
+/// mean anything.
+const BARE_UNNAMED_MOVE: &str = r"(?:the|this|that|your|my|our)\s+(?:current\s+)?task";
+/// A move said as the whole clause, the way `tb move` is: "move T8", "tb move T8 now", "move this task".
+const BARE_MOVE: &str = r"\s*[:,—–-]?\s*(?:(?:now|please|pls)\s*)*$";
 /// Moves of the task a terminal is on to a terminal of its own (`tb move`): "move T8 to a new tab",
-/// "send it to another terminal", "take this task out of this terminal".
+/// "send it to another terminal", "take this task out of this terminal", or "move T8" alone.
 pub static MOVES: Lazy<Kind> = Lazy::new(|| {
-    let on = format!(r"(?:\b{MOVE_VERB}\s+(?:{LISTED}(?P<named>{NAMED})|(?P<unnamed>{UNNAMED_MOVE})){MOVE_TO})");
+    let on = format!(
+        r"(?:\b{MOVE_VERB}\s+(?:{LISTED}(?P<named>{NAMED})|(?P<unnamed>{UNNAMED_MOVE})){MOVE_TO}|\b(?:tb\s+)?move\s+(?:{LISTED}(?P<named2>{NAMED})|(?P<unnamed2>{BARE_UNNAMED_MOVE})){BARE_MOVE})"
+    );
     Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
 });
 
@@ -4710,6 +4717,11 @@ mod tests {
             "put task T8 in a new tab",
             "take T8 out of this terminal",
             "start T8 in a separate tab",
+            "move T8",
+            "move T8.",
+            "Move T8 please",
+            "tb move T8",
+            "ok, move T8 now",
         ] {
             assert_eq!(move_word_in(&prompts(&[yes], None), 8, false), Some(0), "{yes}");
         }
@@ -4720,18 +4732,26 @@ mod tests {
             "move T8 to the next wave",
             "open a new tab",
             "move T8 to a new tab tomorrow",
+            "move T8 after T9",
+            "don't move T8",
+            "should I move T8?",
+            "start T8",
         ] {
             assert_eq!(move_word_in(&prompts(&[no], None), 8, false), None, "{no}");
         }
         // Unnamed, only the terminal's own task, and only in the latest prompt.
-        for yes in ["move this to its own tab", "can you move it to a new terminal", "send the task to another tab", "move your current task out of this tab"] {
+        for yes in ["move this to its own tab", "can you move it to a new terminal", "send the task to another tab", "move your current task out of this tab", "move this task", "move the task"] {
             assert_eq!(move_word_in(&prompts(&[yes], None), 8, true), Some(0), "{yes}");
             assert_eq!(move_word_in(&prompts(&[yes], None), 8, false), None, "{yes}");
         }
         assert_eq!(move_word_in(&prompts(&["looks good", "move it to a new tab"], None), 8, true), None);
         assert_eq!(move_word_in(&prompts(&["looks good", "move T8 to a new tab"], None), 8, false), Some(1));
         assert_eq!(move_word_in(&prompts(&["[task-board:T8] move T8 to a new tab"], None), 8, false), None);
+        for no in ["move it", "move this"] {
+            assert_eq!(move_word_in(&prompts(&[no], None), 8, true), None, "{no} alone may mean anything");
+        }
         assert_eq!(word_in(&prompts(&["move T8 to a new tab"], None), 8), None, "a move is no start");
+        assert_eq!(word_in(&prompts(&["move T8"], None), 8), None, "a move is no start");
     }
 
     #[test]
