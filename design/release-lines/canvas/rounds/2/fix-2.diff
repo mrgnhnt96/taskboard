@@ -1,0 +1,178 @@
+--- /private/tmp/claude-501/s/116040745376/scratchpad/r2-pre-fix2-8.js	2026-12-03 13:15:14
++++ src/8-lines.js	2026-12-03 13:15:14
+@@ -14,7 +14,7 @@
+   'n-1213': { ch: 'nightly', line: 'mobile', name: 'nightly 2026-11-28 (run 1213)', short: 'nightly run 1213', when: 'Nov 28, 2:04 AM', changes: 4, yours: ['T809'], run: '1213', branch: 'main', commit: '5e21f08' },
+   'ea-1.88-3': { ch: 'ea', line: 'mobile', name: '1.88 build 3', short: '1.88 build 3', when: 'Dec 2, 4:10 PM', changes: 202, counts: { new: [38, 164], all: [412, 1826] }, yours: ['T812', 'T815', 'T818'], everything: ['T809'], tag: 'mobile_earlyaccess_1.88-build.3', branch: 'release/1.88', commit: '8f3c21a', run: '5521', since: 'ea-1.88-2', bits: ['offline_sync', 'new_paywall'] },
+   'ea-1.88-2': { ch: 'ea', line: 'mobile', name: '1.88 build 2', short: '1.88 build 2', when: 'Nov 28, 3:30 PM', changes: 7, yours: ['T809'], tag: 'mobile_earlyaccess_1.88-build.2', branch: 'release/1.88', commit: '2b7e011', run: '5490', since: 'ea-1.88-1' },
+-  'ea-1.88-1': { ch: 'ea', line: 'mobile', name: '1.88 build 1', short: '1.88 build 1', when: 'Nov 25, 11:15 AM', changes: 11, yours: [], tag: 'mobile_earlyaccess_1.88-build.1', branch: 'release/1.88', commit: 'e0a4c55', run: '5462' },
++  'ea-1.88-1': { ch: 'ea', line: 'mobile', name: '1.88 build 1', short: '1.88 build 1', when: 'Nov 25, 11:15 AM', changes: 11, yours: [], tag: 'mobile_earlyaccess_1.88-build.1', branch: 'release/1.88', commit: 'e0a4c55', run: '5462', since: 'ea-1.87-4' },
+   'ea-1.87-4': { ch: 'ea', line: 'mobile', name: '1.87 build 4', short: '1.87 build 4', when: 'Dec 1, 10:05 AM', changes: 4, yours: ['T812'], picked: { T812: 'cherry-picked to release/1.87' }, tag: 'mobile_earlyaccess_1.87-build.4', branch: 'release/1.87', commit: 'b6f1d93', run: '5506', since: 'ea-1.87-3' },
+   'ea-1.87-3': { ch: 'ea', line: 'mobile', name: '1.87 build 3', short: '1.87 build 3', when: 'Nov 21, 2:40 PM', changes: 6, yours: [], tag: 'mobile_earlyaccess_1.87-build.3', branch: 'release/1.87', commit: '3aa91c0', run: '5440' },
+   'of-1.87-rc1': { ch: 'official', line: 'mobile', name: '1.87 RC 1', short: '1.87 RC 1', pre: true, when: 'Dec 1, 11:30 AM', changes: 14, yours: ['T812', 'T809'], counts: { new: [2, 12], all: [236, 1102] }, picked: { T812: 'cherry-picked to release/1.87' }, tag: 'mobile_production_1.87-RC.1', branch: 'release/1.87', commit: 'b6f1d93', run: '5507', since: 'of-1.86', bits: ['new_paywall'] },
+@@ -209,7 +209,8 @@
+   if (ds === 'loading') return loadingCol(b.name);
+   bDs = ds;
+   const ver = (x) => x.ch === 'ea' ? x.name.split(' ')[0] : null;
+-  const sib = ver(b) ? Object.keys(B).filter(k => B[k].line === b.line && B[k].ch === 'ea' && ver(B[k]) === ver(b)).sort((x, y) => parseInt(B[y].name.split(' ').pop()) - parseInt(B[x].name.split(' ').pop())) : l.builds[b.ch]; const i = sib.indexOf(id);
++  const vk = (x) => { const [a, c] = ver(x).split('.').map(Number); return a * 1e6 + c * 1e3 + parseInt(x.name.split(' ').pop()); };
++  const sib = ver(b) ? Object.keys(B).filter(k => B[k].line === b.line && B[k].ch === 'ea').sort((x, y) => vk(B[y]) - vk(B[x])) : l.builds[b.ch]; const i = sib.indexOf(id);
+   const newer = sib[i - 1], older = sib[i + 1];
+   const head = `<div class="lp-h"><div class="t"><button class="sw-back" data-act="line" data-arg="${b.line}">${ic('back')}${l.project} · ${b.line}</button>
+     <h1>${b.name}${b.pre ? ' <span class="tagq">Prerelease</span>' : ''}</h1>
+@@ -222,7 +223,7 @@
+   const bits = b.bits ? `<section aria-label="Bits on"><h3 class="sub">Bits on</h3><ul class="bits">${b.bits.map(n => `<li>${n}</li>`).join('')}</ul></section>` : '';
+   if (b.failed) return `<div class="col lines lp">${head}<div class="bp"><div><p class="err">${ic('failed')}${b.failed}</p><div class="btnrow"><button class="btn" data-act="toast" data-arg="Opened CI run ${b.run} in the browser">${ic('ext')}Open run ${b.run}</button><button class="btn plain" data-act="build" data-arg="n-1234">Go to run 1234</button></div>
+     <section class="grp was" aria-label="Was in it">${grpH('Was in it', b.inIt.length, '<span class="var">None of yours</span>')}<ul class="rows">${b.inIt.map(([pr, t, who]) => `<li class="row" data-ref="${pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${pr} in the browser" data-k="row-${pr}">${t}</button><span class="ref">${pr}</span></div><div class="meta"><span>${who}</span></div></div><div class="end"></div></li>`).join('')}</ul></section></div><aside>${facts}</aside></div></div>`;
+-  return `<div class="col lines lp">${head}<div class="bp"><aside aria-label="Build facts">${bits}${promo}${rcs}${facts}</aside><div class="bp-m">${inBuild(b, id)}</div></div></div>`;
++  return `<div class="col lines lp">${head}<div class="bp"><aside aria-label="Build facts"><button class="btn plain bf-t" data-act="expand" data-arg="bf:${id}" aria-expanded="${!!S.open['bf:' + id]}" aria-controls="bf-${id}">${ic('down')}<span>Build details</span><span class="var">${b.branch} · ${b.commit}${b.bits ? ` · ${b.bits.length} bits on` : ''}</span></button><div class="bf-b" id="bf-${id}" data-open="${!!S.open['bf:' + id]}">${bits}${promo}${rcs}${facts}</div></aside><div class="bp-m">${inBuild(b, id)}</div></div></div>`;
+ }
+ 
+ // What's in a build: one list at a time, scoped to what's new, filtered, grouped by goal, paged as you scroll
+@@ -233,7 +234,7 @@
+ }
+ function inBuild(b, id) {
+   const sc = b.counts ? S.bScope : 'new'; const n = bCounts(b)[sc]; const q = (S.bq || '').trim().toLowerCase();
+-  const tab = (k, l, c, m) => `<button role="tab" id="bt-${k}" aria-selected="${S.bTab === k}" aria-controls="bpanel" tabindex="${S.bTab === k ? 0 : -1}" data-act="btab" data-arg="${k}">${l}<span class="n">${m == null ? fmtN(c) : `${fmtN(m)} of ${fmtN(c)}`}</span></button>`;
++  const tab = (k, l, c, m) => `<button role="tab" id="bt-${k}" aria-selected="${S.bTab === k}" aria-controls="bpanel" tabindex="${S.bTab === k ? 0 : -1}" data-act="btab" data-arg="${k}">${l}<span class="n">${m == null ? fmtN(c) : bDs === 'down' ? fmtN(m) : `${fmtN(m)} of ${fmtN(c)}`}</span></button>`;
+   const scope = b.counts ? `<button class="pick" data-act="menu" data-arg="b-scope" aria-haspopup="menu" aria-label="Changes: ${sc === 'new' ? 'new since ' + B[b.since].short : 'everything in it'}">${sc === 'new' ? `New since ${B[b.since].short}` : 'Everything in it'}${ic('down')}</button>`
+     : b.since ? `<span class="var">New since <button class="lnk" data-act="build" data-arg="${b.since}">${B[b.since].short}</button></span>` : '';
+   const pool = DAYS[id] ? OTHER_PRS : OTHER_PRS.slice(0, n[1]);
+@@ -243,12 +244,15 @@
+   const ph = 'Filter'; const phL = S.bTab === 'yours' ? 'Filter your tasks by title, key or goal' : 'Filter changes by title, author or file';
+   const bar = `<div class="bl-anchor" aria-hidden="true"></div><div class="bl-bar"><div class="tabs" role="tablist" aria-label="In ${b.name}">${tab('yours', 'Your tasks', n[0], shownN[0])}${tab('others', 'Other people’s changes', n[1], shownN[1])}</div>
+     <div class="bl-ctl">${scope}${touch}<span class="grow"></span><label class="bq">${ic('search')}<input class="in" type="search" data-k="bq" data-bq="1" placeholder="${ph}" aria-label="${phL}" value="${S.bq || ''}"></label></div></div>`;
+-  const list = S.bTab === 'yours' ? yoursList(b, id, sc, q) : othersList(b, sc, q, n[1]);
+-  return `${bar}<div id="bpanel" role="tabpanel" aria-labelledby="bt-${S.bTab}">${list}</div>`;
++  const yt = S.bTab === 'yours'; const tot = yt ? n[0] : n[1]; const noun = yt ? 'tasks' : 'changes'; const m = yt ? shownN[0] : shownN[1];
++  const loaded = yt ? yMatch(b, sc, '').loaded : oRows(b, sc, n[1]).length;
++  const st = !q ? '' : S.bqBusy ? `Searching ${fmtN(tot)} ${noun}…` : bDs === 'down' ? `Board offline · searched the ${fmtN(loaded)} loaded ${noun}, not all ${fmtN(tot)}` : `${fmtN(m)} of ${fmtN(tot)} ${noun} match “${S.bq.trim()}”`;
++  const list = q && S.bqBusy ? `<ul class="rows" aria-busy="true">${sk(3, [48, 18])}</ul>` : yt ? yoursList(b, id, sc, q) : othersList(b, sc, q, n[1]);
++  return `${bar}<p class="bq-st var" role="status">${st}</p><div id="bpanel" role="tabpanel" aria-labelledby="bt-${S.bTab}">${list}</div>`;
+ }
+-const noMatch = (q) => `<div class="nomatch"><span class="var">Nothing here matches “${q}”.</span><button class="btn plain" data-act="bq-clear">Clear the filter</button></div>`;
++const noMatch = (q) => `<div class="nomatch"><span class="var">${bDs === 'down' ? `Nothing loaded matches “${q}”. The rest can be searched when the board is back.` : `Nothing here matches “${q}”.`}</span><button class="btn plain" data-act="bq-clear">Clear the filter</button></div>`;
+ let bDs = 'default';
+-const tail = (left, what = 'more') => !(left > 0) ? '' : bDs === 'down' ? `<p class="tail-off var">${fmtN(left)} ${what} load when the board is back. <button class="btn plain" data-act="toast" data-arg="The board is still offline">Try again</button></p>`
++const tail = (left, what = 'more') => !(left > 0) ? '' : bDs === 'down' ? `<p class="tail-off var">${fmtN(left)} ${what} load when the board is back.</p>`
+   : `<ul class="rows" aria-busy="true"><li class="vh">Loading ${fmtN(left)} ${what}</li>${sk(2, [48, 18])}</ul>`;
+ // your tasks in the whole build, by goal (the daemon sends each goal's count; rows page in when a goal opens)
+ const spread = (n) => { let left = n; return ALL_GOALS.map(([g, c], i) => { const k = i === ALL_GOALS.length - 1 ? left : Math.min(left, Math.round(c * n / 412)); left -= k; return [g, k]; }).filter(x => x[1] > 0); };
+@@ -264,11 +268,11 @@
+   const items = [...real.map(r => ({ r, t: RT[r].title, k: RT[r].key, g: GOAL_OF[r] || 'No goal', real: true })), ...(b.gen || []).map(r => ({ r, t: GT[r].title, k: GT[r].key, g: GT[r].goal }))];
+   const order = sc === 'all' ? spread(bCounts(b).all[0]) : [...new Set(items.map(x => x.g))].map(g => [g, items.filter(x => x.g === g).length]);
+   const groups = order.map(([g, total]) => {
+-    const all = items.filter(x => x.g === g); const whole = q && g.toLowerCase().includes(q);
++    const all = items.filter(x => x.g === g); const whole = q && bDs !== 'down' && g.toLowerCase().includes(q);
+     const rows = !q || whole ? all : all.filter(x => (x.t + ' ' + x.k + ' ' + x.r).toLowerCase().includes(q));
+     return { g, rows, total: !q || whole ? total : rows.length };
+   }).filter(x => x.total > 0);
+-  return { items, groups, n: groups.reduce((a, x) => a + x.total, 0) };
++  return { items, groups, n: groups.reduce((a, x) => a + x.total, 0), loaded: items.length };
+ }
+ function yoursList(b, id, sc, q) {
+   const { items, groups } = yMatch(b, sc, q);
+@@ -285,28 +289,37 @@
+ // changes per merge day since the previous build (the service sends the day counts; rows page in)
+ const DAYS = { 'ea-1.88-3': [['Dec 2', 38], ['Dec 1', 41], ['Nov 30', 35], ['Nov 29', 27], ['Nov 28', 23]], 'of-1.87-rc1': [['Dec 1', 5], ['Nov 30', 4], ['Nov 29', 3]] };
+ const oRow = (x) => `<li class="row" data-ref="${x.pr}"><div class="g">${ic('pr', 'i var')}</div><div class="mid"><div class="ti"><button class="tt" data-act="toast" data-arg="Opened PR ${x.pr} in the browser" data-k="row-${x.pr}">${x.t}</button><span class="ref">${x.pr}</span></div><div class="meta"><span>${x.who}</span>${x.f ? `<span class="sep" aria-hidden="true"></span><span class="tf">${ic('file', 'i var')}<span class="mono">${x.f[0]}</span><span class="var">· also in your <button class="lnk" data-act="open" data-arg="${x.f[1]}">${x.f[1]}</button></span></span>` : ''}</div></div>${x.when ? `<div class="end"><span class="age">${x.when}</span></div>` : ''}</li>`;
++const PAGE_D = 6;
++function oDays(b, sc, total) {
++  const days = DAYS[S.build]; const day0 = b.when.replace(/^(Shipped |Today|Yesterday)/, m => m === 'Today' ? 'Dec 3' : m === 'Yesterday' ? 'Dec 2' : '').split(',')[0];
++  return days ? (sc === 'all' ? [...days, [`Before ${B[b.since].short}`, total - days.reduce((a, d) => a + d[1], 0)]] : days) : [[day0, Math.min(total, OTHER_PRS.length)]];
++}
++// the rows already loaded: the first page of each day (the service sends each day's count up front)
++function oRows(b, sc, total) {
++  const days = DAYS[S.build]; const pool = days ? OTHER_PRS : OTHER_PRS.slice(0, total); let k = 0; const rows = [];
++  oDays(b, sc, total).forEach(([d, c], i, all) => { const open = !(sc === 'all' && i === all.length - 1 && days) || S.open[`dg:${S.build}:${d}`]; const cap = days ? Math.min(c, PAGE_D) : c;
++    if (open) for (let j = 0; j < cap && k < pool.length; j++, k++) { const [pr, t, who] = pool[k]; rows.push({ pr, t, who, day: d, f: TOUCH[pr] }); } });
++  return rows;
++}
++const oMatch = (x, q) => (!S.bTouch || x.f) && (!q || (x.pr + ' ' + x.t + ' ' + x.who + ' ' + (x.f ? x.f[0] : '')).toLowerCase().includes(q));
+ function othersCount(b, sc, q, total) {
++  if (bDs === 'down') return oRows(b, sc, total).filter(x => oMatch(x, q)).length;
+   const pool = DAYS[S.build] ? OTHER_PRS : OTHER_PRS.slice(0, total);
+-  return pool.filter(([pr, t, who]) => (!S.bTouch || TOUCH[pr]) && (!q || (pr + ' ' + t + ' ' + who + ' ' + (TOUCH[pr] ? TOUCH[pr][0] : '')).toLowerCase().includes(q))).length;
++  return pool.filter(([pr, t, who]) => oMatch({ pr, t, who, f: TOUCH[pr] }, q)).length;
+ }
+ function othersList(b, sc, q, total) {
+   const id = S.build; const days = DAYS[id];
+-  const pool = days ? OTHER_PRS : OTHER_PRS.slice(0, total);
+-  if (!pool.length) return '<p class="var nomatch">Only your tasks are in this build.</p>';
+-  const day0 = b.when.replace(/^(Shipped |Today|Yesterday)/, m => m === 'Today' ? 'Dec 3' : m === 'Yesterday' ? 'Dec 2' : '').split(',')[0];
+-  const dayList = days ? (sc === 'all' ? [...days, [`Before ${B[b.since].short}`, total - days.reduce((a, d) => a + d[1], 0)]] : days) : [[day0, pool.length]];
+-  let k = 0; let rows = [];
+-  dayList.forEach(([d, c]) => { for (let j = 0; j < c && k < pool.length; j++, k++) { const [pr, t, who] = pool[k]; rows.push({ pr, t, who, day: d, f: TOUCH[pr] }); } });
++  if (!(days ? OTHER_PRS : OTHER_PRS.slice(0, total)).length) return '<p class="var nomatch">Only your tasks are in this build.</p>';
++  const dayList = oDays(b, sc, total);
++  let rows = oRows(b, sc, total);
+   const filtered = S.bTouch || q;
+-  if (S.bTouch) rows = rows.filter(x => x.f);
+-  if (q) rows = rows.filter(x => (x.pr + ' ' + x.t + ' ' + x.who + ' ' + (x.f ? x.f[0] : '')).toLowerCase().includes(q));
++  if (filtered) rows = rows.filter(x => oMatch(x, q));
+   if (!rows.length) return noMatch(S.bq.trim());
+-  if (filtered || !days) return `<ul class="rows oth-b">${rows.map(x => oRow({ ...x, when: days ? x.day : '' })).join('')}</ul>`;
+-  let shown = 0;
+-  return dayList.map(([d, c]) => {
+-    const rs = rows.filter(x => x.day === d); if (!rs.length && shown >= rows.length) return '';
+-    shown += rs.length; const last = shown >= rows.length;
+-    return `<section class="grp bg dg" aria-label="${d}"><div class="grp-h"><h3>${d}</h3><span class="n">${fmtN(c)}</span></div>${rs.length ? `<ul class="rows oth-b">${rs.map(oRow).join('')}</ul>` : ''}${last ? tail(total - rows.length, 'changes') : ''}</section>`;
++  if (filtered || !days) return `<ul class="rows oth-b">${rows.map(x => oRow({ ...x, when: days ? x.day : '' })).join('')}</ul>${filtered ? '' : tail(total - rows.length, 'changes')}`;
++  return dayList.map(([d, c], i) => {
++    const key = `dg:${id}:${d}`; const before = sc === 'all' && i === dayList.length - 1; const open = before ? !!S.open[key] : !S.open[key];
++    const rs = rows.filter(x => x.day === d);
++    return `<section class="grp bg dg" aria-label="${d}"><div class="grp-h"><button class="btn plain fold" data-act="expand" data-arg="${key}" aria-expanded="${open}">${ic('down')}<span>${d}</span><span class="n">${fmtN(c)}</span></button></div>${open ? `${rs.length ? `<ul class="rows oth-b">${rs.map(oRow).join('')}</ul>` : ''}${tail(c - rs.length, `from ${d.startsWith('Before') ? 'before ' + B[b.since].short : d}`)}` : ''}</section>`;
+   }).join('');
+ }
+ 
+@@ -378,8 +391,9 @@
+   c.root.querySelectorAll('[data-screen]').forEach(sec => ro.observe(sec));
+   c.root.addEventListener('input', (e) => {
+     if (!e.target.matches || !e.target.matches('[data-bq]')) return;
+-    S.bq = e.target.value; render();
+-    const f = C.root.querySelector(`[data-screen="${S.screen}"] [data-bq]`); if (f) { f.focus({ preventScroll: true }); const n = f.value.length; f.setSelectionRange(n, n); }
++    const refocus = () => { const f = C.root.querySelector(`[data-screen="${S.screen}"] [data-bq]`); if (f) { f.focus({ preventScroll: true }); const n = f.value.length; f.setSelectionRange(n, n); } };
++    S.bq = e.target.value; S.bqBusy = bDs !== 'down' && !!S.bq.trim(); render(); refocus();
++    clearTimeout(window.__bqT); window.__bqT = setTimeout(() => { if (!S.bqBusy) return; S.bqBusy = false; render(); refocus(); }, 450);
+   });
+ };
+ const _onKey = onKey;
+@@ -420,7 +434,7 @@
+     case 'build': { if (!arg || !B[arg]) return; closeAll(); S.focusNext = '.lp-h h1'; return go(BUILD_SCREEN[arg] || 'build', { page: 'build', build: arg, panel: null, find: null, overlay: null, bTab: 'yours', bScope: 'new', bq: '', bTouch: false }); }
+     case 'btab': { S.bTab = arg; S.bTouch = false; S.focusNext = `[data-act="btab"][data-arg="${arg}"]`; render();
+       const sec = C.root.querySelector(`[data-screen="${S.screen}"]`); const m = sec && sec.querySelector('.main'); const a = m && m.querySelector('.bl-anchor');
+-      if (a) { const d = a.getBoundingClientRect().top - m.getBoundingClientRect().top; if (d < 0) m.scrollTop += d; } return; }
++      if (a) { const z = m.getBoundingClientRect().height / (m.offsetHeight || 1) || 1; const d = (a.getBoundingClientRect().top - m.getBoundingClientRect().top) / z; if (d < 0) m.scrollTop += d; } return; }
+     case 'bscope': S.bScope = arg; S.menu = null; S.focusNext = '[data-act="menu"][data-arg="b-scope"]'; render(); return;
+     case 'btouch': S.bTouch = !S.bTouch; S.focusNext = '[data-act="btouch"]'; render(); return;
+     case 'bq-clear': S.bq = ''; S.focusNext = '[data-bq]'; render(); return;
+--- /private/tmp/claude-501/s/116040745376/scratchpad/r2-pre-fix2-7.css	2026-12-03 13:15:14
++++ src/7-lines.css	2026-12-03 13:15:39
+@@ -125,8 +125,8 @@
+ .bl-bar { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-top: var(--s1); margin-bottom: var(--s2); }
+ .bl-bar .tabs { border-bottom: 1px solid var(--outline); margin-top: 0; }
+ .bl-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) 0; }
+-.bl-ctl .grow { flex: 1; }
+-.bq { display: flex; align-items: center; gap: var(--s1); flex: 0 1 280px; min-width: 180px; position: relative; }
++.bl-ctl .grow { flex: 1 1 0; }
++.bq { display: flex; align-items: center; gap: var(--s1); flex: 1 1 160px; max-width: 280px; min-width: 120px; position: relative; }
+ .bq > svg { position: absolute; left: 8px; width: 12px; height: 12px; color: var(--on-surface-variant); pointer-events: none; }
+ .bq .in { padding-left: 26px; }
+ @container lp (width < 520px) { .bq { flex-basis: 100%; } }
+@@ -178,3 +178,17 @@
+ 
+ .ov tbody th .tt { font-size: var(--fs-body); color: var(--on-surface); }
+ .trk + .fz { margin-left: 6px; }
++.bq-st:empty { display: none; }
++.bq-st { font-size: var(--fs-label); padding: var(--s1) 0 0; }
++.bf-t { display: none; }
++@container lp (width < 860px) {
++  .bf-t { display: flex; align-items: center; gap: var(--s2); width: 100%; justify-content: flex-start; flex-wrap: wrap; }
++  .bf-t svg { width: 12px; height: 12px; transition: transform var(--dur) var(--ease); }
++  .bf-t[aria-expanded="false"] svg { transform: rotate(-90deg); }
++  .bf-t .var { font-family: var(--mono, monospace); font-size: var(--fs-label); }
++  .bf-b[data-open="false"] { display: none; }
++  .bf-b { padding-top: var(--s2); }
++}
++.ov-l .cellb:first-child, .ov-l .cellb:first-child > span { font-weight: 600; }
++.bp aside .bf-b { display: flex; flex-direction: column; gap: var(--s5); }
++@container lp (width < 860px) { .bp { gap: var(--s3); } .bp aside { gap: 0; } }
