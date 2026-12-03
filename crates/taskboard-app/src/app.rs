@@ -605,6 +605,8 @@ impl MainWindow {
     /// Switch pages without touching the history.
     fn visit(&mut self, page: Page, cx: &mut Context<Self>) {
         if self.page != page {
+            // Leaving Days puts Arrange away unsaved.
+            self.days.arrange.on = None;
             // `resetPageState`: another goal's page starts empty; arriving on the Backlog starts
             // with no kept rows or selection.
             if matches!(self.page, Page::Goal(_)) {
@@ -924,6 +926,10 @@ impl MainWindow {
             return false;
         };
         self.dismiss_toast(at, cx);
+        if path == ui::arrange::UNDO {
+            ui::arrange::undo(self, cx);
+            return true;
+        }
         // What was taken back shows on the backlog's next look, not its next timed one.
         self.post(path, serde_json::json!({}), cx, |m, _, _| ui::backlog::stale(m));
         true
@@ -1012,6 +1018,9 @@ impl MainWindow {
         }
         if self.modal.is_some() {
             self.set_modal(None, window, cx);
+            return;
+        }
+        if ui::arrange::escape(self, window, cx) {
             return;
         }
         if ui::task_panel::escape(cx) {
@@ -1947,7 +1956,7 @@ fn merge_goal(v: Value) -> Value {
 
 // ------------------------------------------------------------------ actions
 
-actions!(taskboard, [CloseOverlay, GoBoard, GoBacklog, GoProjects, GoDays, GoGoals, GoIdeas, GoReleases, NewIdea, Refresh, CopyRef, CopySelection, Search, NavBack, NavForward, FocusNext, FocusPrev, EarlierWeek, LaterWeek]);
+actions!(taskboard, [CloseOverlay, GoBoard, GoBacklog, GoProjects, GoDays, GoGoals, GoIdeas, GoReleases, NewIdea, Refresh, CopyRef, CopySelection, Search, NavBack, NavForward, FocusNext, FocusPrev, EarlierWeek, LaterWeek, ArrangeCards]);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
@@ -1975,6 +1984,8 @@ pub fn bind_keys(cx: &mut App) {
         // Days and Week: a week earlier or later.
         KeyBinding::new("[", EarlierWeek, Some("MainWindow")),
         KeyBinding::new("]", LaterWeek, Some("MainWindow")),
+        // Days: Arrange cards on, or Done.
+        KeyBinding::new("alt-cmd-a", ArrangeCards, Some("MainWindow")),
         // A text field types them.
         KeyBinding::new("[", NoAction, Some(ui::text_input::CTX)),
         KeyBinding::new("]", NoAction, Some(ui::text_input::CTX)),
