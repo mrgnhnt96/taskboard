@@ -1,4 +1,6 @@
 name: Release
+# The board finds a release's run by the tag in its title (a run started by hand runs from main).
+run-name: Release ${{ inputs.tag }}
 
 # Run by hand with a version tag that is already pushed (v1.1.0;
 # scripts/release.sh pushes the tag and then dispatches this workflow). It

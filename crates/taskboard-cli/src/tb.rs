@@ -5116,9 +5116,7 @@ fn follow_cut(c: &Ctx, project: Option<String>, name: &str) -> Result<i32, Strin
                 let r = c.call("GET", &format!("/releases/{}", r["ref"].as_str().unwrap_or("")), None).unwrap_or(r);
                 out(&format!("Cut {}.", release_line(&r)));
                 release_groups(&r);
-                if let Some(url) = release_run(c, &r, 15) {
-                    out(&format!("Release run: {url}"));
-                }
+                release_links(c, &r, 15);
                 return Ok(0);
             }
             CutState::Dropped(d) => {
@@ -5177,12 +5175,25 @@ fn status_lines(v: &Value) -> Vec<String> {
     match v["releases"].as_array().and_then(|r| r.first()) {
         Some(r) => {
             let mut lines = vec![format!("Last release: {}", release_line(r))];
+            if let Some(u) = r["page_url"].as_str() {
+                lines.push(format!("  Release: {u}"));
+            }
             if let Some(u) = r["run_url"].as_str() {
                 lines.push(format!("  Run: {u}"));
             }
             lines
         }
         None => vec!["No release yet.".into()],
+    }
+}
+
+/// Prints the release's page and the CI run it started (`release_run`), the links the owner is given after a cut.
+fn release_links(c: &Ctx, r: &Value, tries: usize) {
+    if let Some(url) = r["page_url"].as_str() {
+        out(&format!("Release: {url}"));
+    }
+    if let Some(url) = release_run(c, r, tries) {
+        out(&format!("Release run: {url}"));
     }
 }
 
@@ -5259,9 +5270,7 @@ fn release_cmd(c: &Ctx, action: ReleaseCmd) -> Result<i32, String> {
                 ReleaseCut::Cut(v) => {
                     out(&format!("Cut {}.", release_line(&v)));
                     release_groups(&v);
-                    if let Some(url) = release_run(c, &v, 30) {
-                        out(&format!("Release run: {url}"));
-                    }
+                    release_links(c, &v, 30);
                 }
                 ReleaseCut::Started(p) => {
                     let name = p["name"].as_str().unwrap_or(&name).to_string();
@@ -5286,6 +5295,9 @@ fn release_cmd(c: &Ctx, action: ReleaseCmd) -> Result<i32, String> {
             });
             if let Some(n) = v["notes"].as_str().filter(|n| !n.is_empty()) {
                 out(&format!("  {n}"));
+            }
+            if let Some(u) = v["page_url"].as_str() {
+                out(&format!("  Release: {u}"));
             }
             if let Some(u) = v["run_url"].as_str() {
                 out(&format!("  Run: {u}"));
@@ -10927,8 +10939,8 @@ mod tests {
         assert_eq!(status_lines(&waiting), vec!["v1.5 · pending · after T1"]);
         let dropped = json!({"pending": null, "dropped": {"name": "v1.4", "why": "the release script exited 1: no key", "next": "tb release cut v1.4"}});
         assert_eq!(status_lines(&dropped), vec!["v1.4 didn't go out: the release script exited 1: no key", "Fix it and cut it again with: tb release cut v1.4"]);
-        let last = json!({"pending": null, "dropped": null, "releases": [{"ref": "R2", "name": "v1.4", "cut_at": "2026-11-21T10:00:00Z", "tasks": 3, "run_url": "https://x/runs/1"}]});
-        assert_eq!(status_lines(&last), vec!["Last release: R2 · v1.4 · 2026-11-21 · 3 tasks", "  Run: https://x/runs/1"]);
+        let last = json!({"pending": null, "dropped": null, "releases": [{"ref": "R2", "name": "v1.4", "cut_at": "2026-11-21T10:00:00Z", "tasks": 3, "run_url": "https://x/runs/1", "page_url": "https://x/releases/tag/v1.4"}]});
+        assert_eq!(status_lines(&last), vec!["Last release: R2 · v1.4 · 2026-11-21 · 3 tasks", "  Release: https://x/releases/tag/v1.4", "  Run: https://x/runs/1"]);
         assert_eq!(status_lines(&json!({"releases": []})), vec!["No release yet."]);
         assert_eq!(pending_line(&json!({"name": "v1.4", "running": true, "after": []})), "v1.4 · cutting now");
     }
