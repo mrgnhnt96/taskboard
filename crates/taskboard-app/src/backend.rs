@@ -246,6 +246,9 @@ impl Fake {
         if std::env::var("TASKBOARD_FAKE_RELEASES").is_ok() {
             seed_releases(&board);
         }
+        if std::env::var("TASKBOARD_FAKE_LINES").is_ok() {
+            seed_lines(&board);
+        }
         // Dev: `TASKBOARD_FAKE_PLAN=B2,B3` plans the Backlog's new goal for those issues (waves by rule).
         if let Ok(ids) = std::env::var("TASKBOARD_FAKE_PLAN") {
             let ids: Vec<&str> = ids.split(',').map(str::trim).filter(|r| !r.is_empty()).collect();
@@ -734,6 +737,95 @@ fn seed_releases(board: &Board) {
     if let Some(t) = api_done {
         let _ = update_task(board, t, vec![("status", json!("done")), ("finished_at", json!(iso(now_ts() - 9.0 * day)))]);
         post("/releases", json!({"name": "v2.3.0", "project": "api", "no_script": true}));
+    }
+}
+
+/// webapp's release lines (`TASKBOARD_FAKE_LINES`): mobile ships on all three channels, desktop
+/// only officially. The board finds builds from tags and CI runs, which the fake has none of, so
+/// the builds and which tasks they hold go straight into the tables.
+pub(crate) fn seed_lines(board: &Board) {
+    use taskboardd::board::update_task;
+    use taskboardd::util::{RowExt, iso, now_ts};
+    let post = |path: &str, body: Value| api::dispatch(board, "POST", path, &Query::new(), &body).ok();
+    let (day, hour) = (86400.0, 3600.0);
+    post("/projects/webapp", json!({"releases": "on"}));
+    let mut lines = vec![];
+    for (name, tags) in [("mobile", "mobile_*"), ("desktop", "desktop_*")] {
+        post("/releases/lines", json!({"project": "webapp", "name": name, "tags": tags}));
+        lines.push(board.db.q1("SELECT id FROM release_lines WHERE project = 'webapp' AND name = ?", vec![json!(name)]).ok().flatten().and_then(|r| r.i("id")).unwrap_or(0));
+    }
+    let (mobile, desktop) = (lines[0], lines[1]);
+    let task = |title: &str, key: &str, pr: i64, ago: f64| -> i64 {
+        let id = post("/tasks", json!({"title": title, "detail": "Sample.", "project": "webapp", "pickup": {"mode": "manual"}})).and_then(|t| t["id"].as_i64()).unwrap_or(0);
+        let f = vec![
+            ("status", json!("done")),
+            ("finished_at", json!(iso(now_ts() - ago))),
+            ("jira_key", json!(key)),
+            ("pr_num", json!(pr)),
+            ("pr_url", json!(format!("https://github.com/acme/webapp/pull/{pr}"))),
+            ("pr_phase", json!("merged")),
+        ];
+        let _ = update_task(board, id, f);
+        id
+    };
+    let settings = task("Settings screen spacing", "MOB-397", 2201, 24.0 * day);
+    let paywall = task("Round paywall prices to the cent", "MOB-401", 2240, 6.0 * day);
+    let retry = task("Retry the sync queue after a reconnect", "MOB-412", 2270, 3.0 * day);
+    let banner = task("Offline banner copy", "MOB-418", 2274, 3.0 * day - 2.0 * hour);
+    let toast = task("Sync conflict toast", "MOB-430", 2288, day + 5.0 * hour);
+    task("Cart badge count", "MOB-433", 2295, 3.0 * hour);
+    // (line, channel, name, version, shipped, made ago, source, the tasks it is the first build
+    // in its channel to hold, failed)
+    let builds: [(i64, &str, &str, &str, Option<bool>, f64, &str, Vec<i64>, Option<&str>); 12] = [
+        (mobile, "official", "1.86", "1.86", Some(true), 15.0 * day, "tag", vec![settings], None),
+        (mobile, "early_access", "1.88 build 1", "1.88", None, 8.0 * day, "tag", vec![settings], None),
+        (mobile, "early_access", "1.88 build 2", "1.88", None, 5.0 * day, "tag", vec![paywall], None),
+        (mobile, "nightly", "20261201.1", "", None, 2.0 * day, "ci", vec![retry, banner], None),
+        (mobile, "early_access", "1.87 build 4", "1.87", None, 2.0 * day - 6.0 * hour, "tag", vec![retry], None),
+        (mobile, "official", "1.87 RC 1", "1.87", Some(false), 2.0 * day - 7.0 * hour, "tag", vec![paywall, retry], None),
+        (mobile, "nightly", "20261202.1", "", None, day, "ci", vec![], Some("The build step failed: a signing profile expired.")),
+        (mobile, "early_access", "1.88 build 3", "1.88", None, 20.0 * hour, "tag", vec![banner], None),
+        (mobile, "nightly", "20261203.1", "", None, 2.0 * hour, "ci", vec![toast], None),
+        (desktop, "official", "2.74", "2.74", Some(true), 17.0 * day, "tag", vec![], None),
+        (desktop, "official", "2.75 RC 1", "2.75", Some(false), 4.0 * day, "tag", vec![], None),
+        (desktop, "official", "2.75", "2.75", Some(true), 3.0 * day, "tag", vec![paywall], None),
+    ];
+    for (n, (line, channel, name, version, shipped, ago, source, tasks, failed)) in builds.into_iter().enumerate() {
+        let made = iso(now_ts() - ago);
+        let mut f = vec![
+            ("project", json!("webapp")),
+            ("name", json!(name)),
+            ("line_id", json!(line)),
+            ("channel", json!(channel)),
+            ("made_at", json!(made)),
+            ("updated_at", json!(made)),
+            ("source", json!(source)),
+        ];
+        if !version.is_empty() {
+            f.push(("version", json!(version)));
+        }
+        if let Some(s) = shipped {
+            f.push(("shipped", json!(s as i64)));
+        }
+        let sha = format!("{:07x}", 0x7d02b19 + n * 0x1f3);
+        if source == "ci" {
+            f.push(("run_url", json!(format!("https://github.com/acme/webapp/actions/runs/{}", 1229 + n))));
+        }
+        if let Some(why) = failed {
+            f.extend([("failed_at", json!(made)), ("failed_by", json!("ci")), ("failed_reason", json!(why))]);
+        }
+        let Ok(id) = board.db.insert("releases", f) else { continue };
+        if source == "ci" {
+            let _ = board.db.insert("line_runs", vec![("line_id", json!(line)), ("run", json!((1229 + n).to_string())), ("sha", json!(sha)), ("name", json!(name)), ("made_at", json!(made)), ("url", json!(format!("https://github.com/acme/webapp/actions/runs/{}", 1229 + n))), ("release_id", json!(id))]);
+        } else {
+            let stage = if channel == "early_access" { "earlyaccess" } else { "production" };
+            let prefix = if line == mobile { "mobile" } else { "desktop" };
+            let tag = format!("{prefix}_{stage}_{}", name.replace(" build ", "-build.").replace(" RC ", "-RC."));
+            let _ = board.db.insert("line_tags", vec![("line_id", json!(line)), ("tag", json!(tag)), ("sha", json!(sha)), ("made_at", json!(made)), ("channel", json!(channel)), ("release_id", json!(id))]);
+        }
+        for t in tasks {
+            let _ = board.db.insert("release_tasks", vec![("task_id", json!(t)), ("line_id", json!(line)), ("channel", json!(channel)), ("release_id", json!(id)), ("how", json!("commit")), ("at", json!(made))]);
+        }
     }
 }
 

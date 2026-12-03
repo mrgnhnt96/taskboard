@@ -60,6 +60,10 @@ pub enum Page {
     Releases,
     /// One project's releases, by project name (`ui::releases`).
     ReleasesOf(String),
+    /// A release line's builds or the owner's work on it (`ui::lines`).
+    Line(ui::lines::LineAt),
+    /// A line's build, by release ref, `R3` (`ui::lines`).
+    Build(String),
     /// Each project's ideas (`ui::ideas`).
     Ideas,
     /// An idea ref, `I3` (`ui::idea`).
@@ -231,6 +235,7 @@ pub struct MainWindow {
     pub goals: ui::goals_page::State,
     pub projects: ui::projects::State,
     pub releases: ui::releases::State,
+    pub lines: ui::lines::State,
     pub ideas: ui::ideas::State,
     pub idea: ui::idea::State,
     pub search: ui::search::State,
@@ -343,6 +348,7 @@ impl MainWindow {
             goals: Default::default(),
             projects: Default::default(),
             releases: Default::default(),
+            lines: Default::default(),
             ideas: Default::default(),
             idea: Default::default(),
             search: Default::default(),
@@ -377,6 +383,18 @@ impl MainWindow {
                 "projects" => Page::Projects,
                 "releases" => Page::Releases,
                 r if r.starts_with("releases:") => Page::ReleasesOf(r["releases:".len()..].into()),
+                // `line:webapp:mobile`, `line:webapp:mobile:work`, `line:webapp:mobile:nightly`.
+                l if l.starts_with("line:") => {
+                    let mut it = l["line:".len()..].split(':');
+                    let mut at = ui::lines::LineAt::new(it.next().unwrap_or(""), it.next().unwrap_or(""));
+                    at.view = match it.next() {
+                        Some("work") => ui::lines::View::Work,
+                        Some(c) => ui::lines::View::Builds(Some(c.into())),
+                        None => ui::lines::View::Builds(None),
+                    };
+                    Page::Line(at)
+                }
+                b if b.starts_with("build:") => Page::Build(b["build:".len()..].into()),
                 "ideas" => Page::Ideas,
                 g if g.starts_with('G') => Page::Goal(g.into()),
                 i if i.starts_with('I') => Page::Idea(i.into()),
@@ -511,7 +529,7 @@ impl MainWindow {
 
     /// Releases with no project's releases on only says so: it's no place to come back to.
     fn keeps(&self, nav: &Nav) -> bool {
-        !(matches!(nav.page, Page::Releases | Page::ReleasesOf(_)) && self.releases_off())
+        !(matches!(nav.page, Page::Releases | Page::ReleasesOf(_) | Page::Line(_) | Page::Build(_)) && self.releases_off())
     }
 
     /// No project has releases on (once the board has answered).
@@ -956,6 +974,7 @@ impl MainWindow {
             Page::Days | Page::Recap => "Days".into(),
             Page::Review => "Review".into(),
             Page::Releases | Page::ReleasesOf(_) => "Releases".into(),
+            Page::Line(_) | Page::Build(_) => ui::lines::page_name(self, &self.page).unwrap_or_else(|| "Releases".into()),
         }
     }
 
@@ -1308,6 +1327,10 @@ impl MainWindow {
         if is_releases(&self.page) && releases_wanted(self).iter().any(|k| !asked_releases.contains(k)) {
             self.refresh(cx);
         }
+        // And the release-line pages learn their lines, and a build its line and channel.
+        if ui::lines::wanted(self).iter().any(|f| !asked.lines.contains(f)) {
+            self.refresh(cx);
+        }
         // This answer moved Releases (turned off) to Needs you, which it didn't ask for: ask now.
         if self.page == Page::Board && asked.home.is_none() {
             self.refresh(cx);
@@ -1436,6 +1459,8 @@ struct Wants {
     /// A Releases page: the projects it lists (with how many releases of each), and its rows in full.
     releases: Vec<(String, usize)>,
     release_rows: Vec<String>,
+    /// The release-line parts of the Releases page, a line's page or a build's.
+    lines: Vec<ui::lines::Fetch>,
     /// The Ideas page: its first page of `GET /ideas`, and the held ideas to ask for again.
     ideas: Option<Vec<i64>>,
     /// An idea's page, for `GET /ideas/:id`.
@@ -1469,6 +1494,7 @@ struct Got {
     recap: Option<(i64, Answer)>,
     releases: Vec<(String, Answer)>,
     release_rows: Vec<(String, Answer)>,
+    lines: Vec<(String, Answer)>,
     ideas: Option<Result<ui::paged::Fresh, String>>,
     idea: Option<(String, Answer)>,
     /// What was asked and answered, as one number ([`Got::fingerprint`]).
@@ -1512,6 +1538,7 @@ impl Wants {
             recap: (m.page == Page::Recap).then_some(m.recap.id),
             releases: releases_shown(m),
             release_rows: ui::releases::open_rows(&m.releases, &m.page),
+            lines: ui::lines::wanted(m),
             ideas: (m.page == Page::Ideas).then(|| m.ideas.held.recheck(ui::ideas::is_open)),
             idea: match &m.page {
                 Page::Idea(r) => Some(r.clone()),
@@ -1534,7 +1561,7 @@ impl Wants {
             q.extend(since.map(|s| ("since", s)));
             q
         }
-        let Wants { state_q, task, issue, goal, goal_rows, sessions, days_q, home, handled, palette, loose, review, recap, releases, release_rows, ideas, idea } = self;
+        let Wants { state_q, task, issue, goal, goal_rows, sessions, days_q, home, handled, palette, loose, review, recap, releases, release_rows, lines, ideas, idea } = self;
         let Since { state: state_since, goals: goals_since } = since;
         add(&mut c, "state", move |be| Got { state: Some(be.get("state", &since_q(state_q, state_since))), ..Got::default() });
         add(&mut c, "goals", move |be| Got { goals: get(be, "goals", &since_q(vec![], goals_since)).ok(), ..Got::default() });
@@ -1603,6 +1630,9 @@ impl Wants {
                 let (path, q) = ui::releases::detail_call(&k);
                 Got { release_rows: vec![(k, get(be, &path, &q))], ..Got::default() }
             });
+        }
+        for f in lines {
+            add(&mut c, format!("lines/{}", f.key), move |be| Got { lines: vec![(f.key.clone(), get(be, &f.path, &f.q))], ..Got::default() });
         }
         if let Some(ids) = ideas {
             add(&mut c, "ideas", move |be| Got { ideas: Some(ui::paged::Paged::fetch(be, "ideas", "ideas", &ui::ideas::query(), ui::ideas::PAGE, ids)), ..Got::default() });
@@ -1685,7 +1715,7 @@ impl Got {
         // The board and goal list by their stamps, so an unchanged answer prints as the one it stands for.
         f.add(&self.state.as_ref().map(|a| a.as_ref().map(Stamped))).add(&self.goals.as_ref().map(Stamped)).add(&self.task).add(&self.issue).add(&self.goal).add(&self.goal_rows);
         f.add(&self.sessions).add(&self.home).add(&self.handled).add(&self.palette);
-        f.add(&self.loose).add(&self.reviews).add(&self.review).add(&self.recaps).add(&self.recap).add(&self.releases).add(&self.release_rows);
+        f.add(&self.loose).add(&self.reviews).add(&self.review).add(&self.recaps).add(&self.recap).add(&self.releases).add(&self.release_rows).add(&self.lines);
         f.add(&self.ideas).add(&self.idea);
         f.skip = fingerprint::DAY_CLOCKS;
         f.add(&self.days).add(&self.today);
@@ -1732,6 +1762,8 @@ impl Got {
         if asked.releases != now.releases {
             self.releases.clear();
         }
+        // An answer keeps only while the view asks for it the same way (a bigger page is a new ask).
+        self.lines.retain(|(k, _)| asked.lines.iter().find(|f| f.key == *k) == now.lines.iter().find(|f| f.key == *k));
         self
     }
 
@@ -1771,6 +1803,7 @@ impl Got {
             }
             ui::releases::land(&mut m.releases, self.releases, self.release_rows);
         }
+        ui::lines::land(&mut m.lines, self.lines);
         // Only keep answers for what is still open.
         if let Some((q, v)) = self.palette {
             ui::search::land(m, &q, v, cx);
@@ -2004,6 +2037,8 @@ impl Render for MainWindow {
             Page::Recap => ui::recap::render(self, window, cx),
             Page::Releases | Page::ReleasesOf(_) if self.releases_off() => releases_off_view(&t),
             Page::Releases | Page::ReleasesOf(_) => ui::releases::render(self, window, cx),
+            Page::Line(_) | Page::Build(_) if self.releases_off() => releases_off_view(&t),
+            Page::Line(_) | Page::Build(_) => ui::lines::render(self, window, cx),
             Page::Ideas => ui::ideas::render(self, window, cx),
             Page::Idea(_) => ui::idea::render(self, window, cx),
         };
