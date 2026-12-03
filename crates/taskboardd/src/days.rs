@@ -972,6 +972,7 @@ pub fn cleanup(app: &App) -> Result<Value> {
         0 => 0,
         n => {
             crate::merges::prune(app, start_of(today - Duration::days(n)))?;
+            crate::widgets::prune(app, start_of(today - Duration::days(n)))?;
             app.db.changed("DELETE FROM day_stats WHERE date < ?", p![date_str(today - Duration::days(n))])?
         }
     };

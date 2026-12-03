@@ -47,6 +47,7 @@ reader just changed doesn't vanish from under them).
   "accounts": [{"id", "label", "reason", "reauth": bool}],  // accounts needing the owner (missing scopes or a failed check): the amber status-bar pill
   "master": [break],                            // open master breaks (GET /master): the "Master is red" banner lines
   "pr_builds": {"stopped", "by", "at", "reason", …},  // PR builds stopped (GET /pr-builds): the "PR builds stopped" pill
+  "widgets": "<last run id>-<widgets.toml mtime>",  // changes when a widget runs or the file changes: read GET /widgets again
   "pr_feed": {"on", "healthy", "problem", "why", …},  // the PR feed's health (GET /prs/feed); the app shows a pill while it's unhealthy
   "rate_limits": [{"host", "label", "limited_until", "text", "calls_last_hour", "max_per_hour", …}],  // each PR host account's rate limit (see "PR host rate limits")
   "projects": [{"name": str, "path": str|null}],// every known project (Midna's list + projects on tasks/goals/sessions), sorted by name
@@ -570,6 +571,30 @@ How long the board keeps its history: `{"detail_days": 90, "summary_days": 365, 
 "summary_choices": [180, 365, 730, 0], "events": int, "events_bytes": int, "summaries": int, "summaries_bytes": int,
 "last_cleanup": iso|null, "oldest": "YYYY-MM-DD"|null}`. `summary_days` 0 keeps day summaries always. Sizes are estimates.
 
+### `GET /widgets`
+
+The owner's widgets for the Today page (`tb widget list`). Each is a shell command in `widgets.toml` (in the board's
+data folder) that the board runs every `every` and keeps each result of. `?from=&to=` (`YYYY-MM-DD`, at most 400 days)
+pick the days of history; each widget's own window (`show = "line:30d"`) ending today is the default. `?since=<stamp>`
+answers `{"unchanged": true}` when nothing changed.
+```
+{"widgets": [widget], "invalid": [{"id", "error"}], "file": str, "file_error": str|null,
+ "scheduled": bool, "now": iso, "stamp": str}
+widget = {"id", "title", "run", "show": "count"|"line"|"bars"|"list", "window_days": int, "every": "15m",
+  "every_secs", "timeout_secs", "goal": {"value", "direction": "under"|"over", "met": bool|null}|null,
+  "value": float|null, "at": iso|null,          // the last good result and when
+  "error": str|null, "error_at": iso|null,      // only while the latest run failed
+  "last_run_at": iso|null, "next_at": iso, "running": bool,
+  "series": [{"label", "value"}]?, "items": [{"title", "url"?, "sub"?}]?,  // from the last good run that printed them
+  "days": [{"date", "value", "min", "max", "runs", "errors"}],  // every day in the range, oldest first; value is the day's last good result
+  "samples": [{"at", "value", "error"}]}       // the runs in the range, the newest 1000
+```
+A command prints `{"value": n}`, `{"series": [{label, value}]}` (value is the sum unless it gives `value`) or a list
+`[{title, url, sub}]` whose length is the value. `invalid` lists definitions that don't run and why; `file_error` is
+set when the file can't be read at all. `scheduled` is false when the runner is off (a scratch board) and the file
+doesn't set `run_when_runner_off = true`: then widgets only run with `POST /widgets/:id/run`. Runs are pruned with
+the day summaries (`summary_days`), keeping each widget's last good one. `GET /widgets/:id` answers `{"widget": widget}`.
+
 ### `GET /info`
 
 The running board, for Settings: `{"version": str, "uptime_secs": int, "pid": int, "launchd_label": str|null}`.
@@ -875,6 +900,14 @@ naming the failed check and its failed stages, with "Rebase and push" (`tb slot 
 `TB_HEAD`, `TB_CHECK` and `TB_CHECK_URL` set, and prints `{"steps": [...], "tests": [...], "stages": [{name, result, stage?, job?}]}` (`stages` optional: the
 build's stages and jobs with results like `succeeded`, `failed`, `canceled`, for `required`) or one failed step per
 line (`test: <name>` for a failing test). It takes over from the built-in CI readers for that project.
+### Widgets (`tb widget …`)
+
+| Path | Body | Notes |
+|---|---|---|
+| `POST /widgets` | `{id, run, title?, every?: "15m", show?: "count"\|"line:30d"\|"bars"\|"list", goal?: "under:5"\|{value, direction}, timeout?: "1m", replace?}` | `tb widget add`. Writes it to `widgets.toml`. 409 when the id is taken (without `replace`) or the file can't be read; 400 for a bad id, `every` under a minute or over a week, or a bad `show` or `goal`. **Response:** `{widget}`. |
+| `POST /widgets/:id/run` | | `tb widget run`. Runs it now and waits. **Response:** `{run: {ok: true, value} \| {ok: false, error}, widget}`. |
+| `POST /widgets/:id/remove` | | `tb widget remove`. Drops it from the file and its runs. **Response:** `{ok, removed, runs: int}`. |
+
 ### The work event stream (`tb stream send`)
 One endpoint any work relay pushes PR, review, comment, push, build, Jira and heartbeat events into, in a versioned
 protocol: [STREAM.md](STREAM.md). `POST /prs/event`, `POST /prs/heartbeat` and `POST /jira/comment` stay as the
