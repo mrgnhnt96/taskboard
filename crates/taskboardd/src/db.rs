@@ -420,8 +420,15 @@ struct Pool {
 
 /// How many readers may be open at once. Each keeps its own page cache and file mapping, and every
 /// request runs on a blocking thread of its own, so a burst of requests used to open a reader each;
-/// past this many a read waits for one to come back.
-const READERS: usize = 8;
+/// past this many a read waits for one to come back. A reader is lent for one query, not a whole
+/// request, so four keep up with six clients asking for `/state` at once, and each one more maps the
+/// board's file again (counted again in the daemon's RSS).
+const READERS: usize = 4;
+
+/// How much of the board's file each connection maps. Mapped pages are read in place, with no copy
+/// into the page cache, so many threads reading at once don't queue on `pread`: turning it off made
+/// a burst of `/state` reads take about 2.5 times as long.
+const MMAP_SIZE: i64 = 268_435_456;
 
 /// A pooled reader, back in the pool when dropped, even by a read that panicked.
 struct Lent<'a> {
@@ -479,8 +486,10 @@ impl Readers {
         let c = Connection::open(&self.path)?;
         c.busy_timeout(std::time::Duration::from_secs(10))?;
         c.pragma_update(None, "query_only", true)?;
-        c.pragma_update(None, "cache_size", -16384).ok();
-        c.pragma_update(None, "mmap_size", 268_435_456).ok();
+        // Mapped pages skip the page cache, so a reader's holds only the pages past the mapping and
+        // those in the WAL. 2 MB reads `/state` as fast as 16 MB did.
+        c.pragma_update(None, "cache_size", -2048).ok();
+        c.pragma_update(None, "mmap_size", MMAP_SIZE).ok();
         Ok(c)
     }
 
@@ -555,9 +564,11 @@ impl Db {
         conn.pragma_update(None, "journal_mode", "WAL").ok();
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         // The board outgrows SQLite's 2 MB page cache; reading pages back from disk was most of a
-        // `GET /state`. 64 MB in memory, and the file mapped.
-        conn.pragma_update(None, "cache_size", -65536).ok();
-        conn.pragma_update(None, "mmap_size", 268_435_456).ok();
+        // `GET /state`. The file mapped, and 32 MB in memory for the pages it changes and those past
+        // the mapping: at 16 MB reads inside a transaction got slower, and the writer's lock is the
+        // one other threads wait on.
+        conn.pragma_update(None, "cache_size", -32768).ok();
+        conn.pragma_update(None, "mmap_size", MMAP_SIZE).ok();
         conn.execute_batch(SCHEMA)?;
         add_columns(&conn, ADDED)?;
         conn.execute_batch(crate::devices::SCHEMA)?;
