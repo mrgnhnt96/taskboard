@@ -604,6 +604,7 @@ pub fn sync(app: &App, sessions: &[Value], projects: &[Value]) -> Result<(Vec<St
     let mut seen_ids: Vec<String> = vec![];
     let mut gone: Vec<String> = vec![];
     let mut to_close: Vec<String> = vec![];
+    crate::monitor_tab::note_sessions(app, sessions)?;
     app.db.tx(|| {
         if !projects.is_empty() {
             // A worktree folder Midna lists is its repo's project, not one of its own; a folder that's gone isn't one.
@@ -1400,6 +1401,10 @@ pub fn closed_events(app: &App, events: &[Value]) -> Result<()> {
                 continue;
             }
             let kind = e["kind"].as_str().unwrap_or("");
+            // What a monitor did to a task terminal goes in Handled for you.
+            if crate::monitor_tab::EVENT_KINDS.contains(&kind) || kind == "session.closed" {
+                crate::monitor_tab::midna_event(app, e)?;
+            }
             if !matches!(kind, "session.closed" | "session.exited") || age_secs(e["at"].as_str()).is_none_or(|a| a > CLOSED_LOOKBACK_SECS) {
                 continue;
             }
@@ -1419,7 +1424,9 @@ static CLOSED_FAILED: Lazy<Mutex<Option<String>>> = Lazy::new(|| Mutex::new(None
 /// that then goes missing just ends for an unknown reason.
 fn read_closed(app: &App) {
     let since = app.db.get_setting("midna_event_seq").ok().flatten().and_then(|s| s.parse::<u64>().ok());
-    match call_timeout(app, "events.list", json!({"since_seq": since, "limit": 200, "filter": {"kinds": ["session.closed", "session.exited", "session.opened"]}}), 10.0) {
+    let mut kinds = vec!["session.closed", "session.exited", "session.opened"];
+    kinds.extend(crate::monitor_tab::EVENT_KINDS);
+    match call_timeout(app, "events.list", json!({"since_seq": since, "limit": 200, "filter": {"kinds": kinds}}), 10.0) {
         Ok(events) => {
             *CLOSED_FAILED.lock().unwrap_or_else(|e| e.into_inner()) = None;
             if let Err(e) = closed_events(app, events.as_array().map(|a| a.as_slice()).unwrap_or(&[])) {
@@ -1445,6 +1452,11 @@ pub fn sync_once(app: &App) -> MResult<()> {
     let projects = call_timeout(app, "project.list", json!({}), 10.0)?;
     let empty = vec![];
     let (_, to_close) = sync(app, sessions.as_array().unwrap_or(&empty), projects.as_array().unwrap_or(&empty))?;
+    if app.cfg.runner {
+        if let Err(e) = crate::monitor_tab::tick(app) {
+            app.info(format!("monitor tab: {}", e.message));
+        }
+    }
     let usage = call_timeout(app, "usage.get", json!({}), 10.0).ok();
     app.shared.lock().midna_usage = usage.and_then(|u| u.get("claude").cloned()).filter(|v| v.is_object());
     keep_awake::sync(app);

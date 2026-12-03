@@ -76,6 +76,7 @@ mod merge_retry;
 mod merged_note;
 mod models;
 mod monitor_advise;
+mod monitor_tab;
 mod moved_history;
 mod multi_project_goals;
 mod midna_sync;

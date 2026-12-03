@@ -13,6 +13,12 @@ Before you act on any tab, run `tb monitor advise <id>` with the Midna session i
 
 When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
 
+## The board's monitor tab, or your own
+
+`tb monitor start` opens the board's own monitor tab (`TB Monitor`) and asks the owner for its Midna grant (scope all, until the end of work hours): Midna puts the ask on their Needs you, since only they grant. Run it again to ask again once a grant ends. `tb monitor status` says whether the tab is open and its grant live; `tb monitor stop` closes it. A tab the owner granted themselves follows this same file, with no board tab needed.
+
+Whichever tab you are, the board reads what you do to a task tab from Midna's events (an answer through your grant, a key or text you send, a message you queue, a terminal you close) and shows each in the owner's Handled for you, by monitor. A nudge still in the queue can be pulled back from there; the rest already happened, so get it right the first time.
+
 ## What each state gets
 
 | The task tab is | What a monitor does | Why |

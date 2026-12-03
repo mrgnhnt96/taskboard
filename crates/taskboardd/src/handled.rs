@@ -15,7 +15,7 @@ use crate::{blocks, board, deliver, fields, handoff, human, misses, needs_retry,
 pub const KIND: &str = "handled";
 
 /// Records that the board took task `task_id`'s item off Needs you. `by` names the sweep that did it
-/// (`recheck`, `retry`, `misses`); `data` holds the rest, such as `item` and `verdict`.
+/// (`recheck`, `retry`, `misses`, `monitor`); `data` holds the rest, such as `item` and `verdict`.
 pub fn record(app: &App, task_id: i64, by: &str, text: &str, data: Value) -> Result<i64> {
     let mut d = json!({"by": by});
     if let Value::Object(more) = data {
@@ -43,6 +43,7 @@ fn can_pull(app: &App, t: &Row, d: &Value) -> Result<bool> {
     Ok(match (d["by"].as_str(), d["item"].as_str()) {
         (Some("misses"), _) => t.s("status") != Some("done") && issue_of(app, d)?.is_some_and(|i| matches!(i.s("state"), Some("open" | "task"))),
         (Some("retry"), _) => waits_on_retry(t, d),
+        (Some(crate::monitor_tab::BY), _) => crate::monitor_tab::can_pull(d),
         (_, Some("question")) => t.s("status") != Some("done") && !asks_now(t),
         (_, Some("human")) => t.s("status") == Some("done") && matches!(t.s("owner_answer"), Some(human::BOARD_AGENT | human::BOARD_ANSWERED)),
         _ => false,
@@ -124,6 +125,10 @@ pub fn list(app: &App, query: &Query) -> Result<Value> {
 /// `POST /handled/:id/pull-back` (only from the app): puts the item back on Needs you as it was before
 /// the board took it off, and takes the record off the Handled for you list.
 pub fn pull_back(app: &App, id: i64) -> Result<Value> {
+    // A monitor's nudge comes back out of Midna's queue, outside the board's transaction.
+    if let Some(said) = crate::monitor_tab::pull_back(app, id)? {
+        return Ok(json!({"ok": true, "said": said}));
+    }
     let said = app.db.tx(|| {
         let Some(e) = app.db.q1("SELECT * FROM events WHERE id = ? AND kind = ?", p![id, KIND])? else {
             return err(404, "The board has no record of handling that.");
