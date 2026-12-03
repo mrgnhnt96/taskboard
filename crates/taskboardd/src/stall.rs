@@ -6,8 +6,10 @@
 //! get one nudge through `deliver.rs`; a buried question goes to the screener as a reply's question
 //! does (`reports::screen_reply`); a wait is left alone. When the next idle turn reads the same after a
 //! nudge, the owner gets an alert instead of a second nudge. Each nudge, and each buried question the
-//! screener answers, is in Handled for you (`handled::record`, by `stall`). Nothing is read while work
-//! hours are closed, the usage has run out, or the task's goal is paused or set aside.
+//! screener answers, is in Handled for you (`handled::record`, by `stall`), and so is the end-of-turn
+//! carry-on `reports.rs` sends a turn the board started. The turn a nudge starts gets no end-of-turn
+//! carry-on: its next idle read here decides. Nothing is read while work hours are closed, the usage has
+//! run out, or the task's goal is paused or set aside.
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -38,6 +40,10 @@ impl Default for StallConfig {
 pub const SUBMIT: &str = "stall_submit";
 /// The delivery that tells an agent that stopped short to carry on.
 pub const CARRY_ON: &str = "stall_carry_on";
+/// A session's `board_prompt` when the board's idle nudge started its turn.
+pub const NUDGE_PROMPT: i64 = 2;
+/// What every idle nudge says after the task's marker.
+const NUDGE_OPENING: &str = "Board check: this terminal sat idle";
 /// The task context key for the last idle turn read: `{session, turn, verdict, why, next, at, acted}`.
 const KEY: &str = "stall";
 /// What Handled for you says did it.
@@ -308,10 +314,24 @@ pub fn nudge_text(app: &App, task: i64, verdict: &str, why: &str, next: &str, id
         format!("{tr} isn't finished and nothing waits on {owner}{why}. Carry on now with {step}.")
     };
     format!(
-        "{} Board check: this terminal sat idle {idle_mins} minutes and {body} If you really need {owner}, run {tb} question; \
+        "{} {NUDGE_OPENING} {idle_mins} minutes and {body} If you really need {owner}, run {tb} question; \
          if you need another task's work, run {tb} wait-for.",
         handoff::marker(task)
     )
+}
+
+/// Whether a turn's prompt is the board's idle nudge.
+pub fn is_nudge(prompt: &str) -> bool {
+    let p = prompt.trim_start();
+    p.starts_with("[task-board:T") && p.split_once("] ").is_some_and(|(_, rest)| rest.starts_with(NUDGE_OPENING))
+}
+
+/// Records in Handled for you the board's end-of-turn nudge to a task that stopped, on a turn the board
+/// started, with nothing to wait for (`reports::nudge`).
+pub fn record_turn_end(app: &App, task: i64) -> Result<i64> {
+    let text = format!("{} stopped with nothing to wait for on a turn the board started; the board told it to carry on", rf("task", task));
+    let why = "It ended a turn the board started without a question, a wait or a hand-in.";
+    handled::record(app, task, BY, &text, json!({"item": "turn_end", "verdict": "stopped_short", "why": why}))
 }
 
 /// Takes down the alerts of tasks whose terminal isn't sitting idle on them any more.

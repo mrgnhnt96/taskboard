@@ -260,3 +260,40 @@ fn a_reply_ending_on_a_question_a_parked_task_or_a_paused_goal_is_not_read() {
     assert_eq!(b.calls(), 1);
     assert_eq!(b.deliveries().len(), 1);
 }
+
+#[test]
+fn a_board_started_turn_that_stops_with_nothing_to_wait_for_is_told_to_carry_on_in_handled_for_you() {
+    let b = board(says("stopped_short", "Stopped.", "carry on", ""));
+    let id = b.new_task(None);
+    b.report("hook.prompt", json!({"prompt": format!("[task-board:T{id}] You are picking up “Ship the parser”.")}));
+    b.report("hook.stop", json!({"last_message": "I split the parser."}));
+    let d = b.deliveries();
+    assert_eq!(d.len(), 1);
+    assert_eq!(d[0].s("purpose"), Some("carry_on"));
+    let h = b.handled();
+    assert_eq!(h.len(), 1);
+    assert_eq!(h[0]["by"], "stall");
+    assert_eq!(h[0]["item"], "turn_end");
+    assert_eq!(h[0]["verdict"], "stopped_short");
+}
+
+#[test]
+fn the_turn_an_idle_nudge_started_gets_no_second_nudge_when_it_ends() {
+    let b = board(says("finished", "Tests pass and the branch is pushed.", "", ""));
+    let id = b.new_task(None);
+    b.turn("Split the parser.", "All done: tests pass and the branch is pushed.", 15.0);
+    b.idle_for(12.0);
+    b.sweep();
+    let d = b.deliveries();
+    assert_eq!(d.len(), 1);
+    let nudge = text(&d[0]);
+    assert!(stall::is_nudge(&nudge), "{nudge}");
+    assert!(!stall::is_nudge(&format!("[task-board:T{id}] You are picking up “Ship the parser”.")));
+    b.app.db.x("UPDATE jobs SET state = 'done' WHERE kind = 'deliver'", p![]).unwrap();
+    b.add_session("working");
+    b.report("hook.prompt", json!({"prompt": nudge}));
+    b.report("hook.stop", json!({"last_message": "It's handed in once CI is green."}));
+    let open = b.app.db.count("SELECT COUNT(*) FROM jobs WHERE kind = 'deliver' AND state IN ('pending','running')", p![]).unwrap();
+    assert_eq!(open, 0, "no carry-on right after the idle nudge");
+    assert_eq!(b.handled().len(), 1, "only the idle nudge is in Handled for you");
+}
