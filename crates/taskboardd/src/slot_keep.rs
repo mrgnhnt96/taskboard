@@ -50,7 +50,7 @@ fn save(app: &App, key: &str, paths: &[String]) {
 /// Puts the pool's slots in Midna's `cleanup.keep` when they've changed since the last time. Not from a
 /// board without its runner (a dev board), which would edit the owner's real Midna.
 pub fn sync(app: &App) {
-    if !app.cfg.runner || std::env::var_os("TASKBOARD_NO_TB_LINK").is_some() {
+    if !app.cfg.runner || app.cfg.scratch || std::env::var_os("TASKBOARD_NO_TB_LINK").is_some() {
         return;
     }
     let _one = SYNCS.lock();

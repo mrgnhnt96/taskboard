@@ -31,6 +31,9 @@ static FETCHED: Lazy<Mutex<HashMap<String, Instant>>> = Lazy::new(Default::defau
 
 /// Looks at each project's repo that's due. Outside a transaction: git may take a while.
 pub fn sweep(app: &App) -> Result<()> {
+    if app.cfg.scratch {
+        return Ok(());
+    }
     let mut seen = HashSet::new();
     for p in crate::projects::list_projects(app)? {
         let Some(path) = p["path"].as_str().filter(|p| Path::new(p).is_dir()) else { continue };

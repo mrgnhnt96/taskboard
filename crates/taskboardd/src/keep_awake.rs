@@ -32,6 +32,9 @@ pub fn call(app: &App, set: Option<&Value>) -> Result<Value> {
     if set.is_some() && !app.cfg.runner {
         return err(409, "This board has no runner (a dev board), so it leaves Midna's keep-awake alone.");
     }
+    if set.is_some() && app.cfg.scratch {
+        return err(409, "This is a scratch board, so it leaves Midna's keep-awake to the owner's board.");
+    }
     let r = match set {
         Some(b) => call_timeout(app, "keep_awake.set", b.clone(), 10.0),
         None => call_timeout(app, "keep_awake.status", json!({}), 10.0),
@@ -64,7 +67,7 @@ fn differs(status: &Value, want: &Value) -> bool {
 
 /// Only a board with its runner gives Midna a schedule: a dev board's hours aren't the owner's.
 fn push(app: &App, body: Value, want: Value) {
-    if !app.cfg.runner {
+    if !app.cfg.runner || app.cfg.scratch {
         return;
     }
     app.shared.lock().keep_awake_pushed = Some((Instant::now(), want));
