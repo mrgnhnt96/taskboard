@@ -27,6 +27,8 @@ fn what(purpose: &str) -> &'static str {
         "line_next" => "the next task in its line",
         "code_review" => "the code review's word",
         crate::design::CHANGES => "the design's change request",
+        crate::design_comments::NUDGE => "the ask to read the design's comments",
+        crate::design_comments::RELAY => "the owner's comment on the design",
         "code_review_fix" => "the code review's fix list",
         "checkin" => "the check-in on its slow turn",
         "slot_free" => "the worktree slot that freed",
@@ -46,6 +48,8 @@ fn done_text(purpose: &str, to: &str) -> String {
         "line_next" => format!("Moved {to} on to the next task in its line"),
         "code_review" => format!("Told {to} its tb submit was turned back after its code review"),
         crate::design::CHANGES => format!("Sent {to} the owner's word on its design"),
+        crate::design_comments::NUDGE => format!("Asked {to} to read its design's comments"),
+        crate::design_comments::RELAY => format!("Sent {to} the owner's comment on the design it follows"),
         "code_review_fix" => format!("Sent {to} its code review's findings to fix"),
         "checkin" => format!("Told {to} its turn looked slow or stuck"),
         "slot_free" => format!("Told {to} a worktree slot freed for its PR work"),
@@ -417,7 +421,9 @@ pub fn tick(app: &App) -> Result<()> {
         let since_release = age_secs(target.s("released_at").or(j.s("created_at"))).unwrap_or(0.0);
         let since_status = s.as_ref().and_then(|s| age_secs(s.s("status_at"))).unwrap_or(f64::INFINITY);
         let waited = since_release.min(since_status);
-        if !target.contains_key("alerted") && !mid_turn && !waits_for_hours && waited >= DELIVERY_WAIT_SECS {
+        // The board's own ask to read a design's comments is no reason to call the owner over.
+        let quiet = purpose == crate::design_comments::NUDGE;
+        if !target.contains_key("alerted") && !mid_turn && !waits_for_hours && !quiet && waited >= DELIVERY_WAIT_SECS {
             target.insert("alerted".into(), json!(now_iso()));
             save_target(app, &j, &target)?;
             let w = what(&purpose);

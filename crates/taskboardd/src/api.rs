@@ -310,6 +310,12 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             app.db.tx(|| crate::design::set_skip(app, id, on, &board::caller(app, body, OWNER)))?;
             task_detail(app, id)
         }
+        ("POST", ["tasks", id, "design", "comment"]) => {
+            let id = tid(id)?;
+            let mut v = crate::design_comments::relay(app, id, body, &board::caller(app, body, OWNER))?;
+            v["task"] = task_detail(app, id)?;
+            Ok(v)
+        }
         ("POST", ["tasks", id, "design", action]) => {
             let id = tid(id)?;
             let word = crate::design::Word::of(from_app(query), body);
