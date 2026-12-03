@@ -195,7 +195,7 @@ pub fn catch_up(at: &str, branch: &str) -> std::result::Result<Option<String>, S
 }
 
 /// The default branch's name: origin's HEAD, else main or master on origin, when the repo has it locally.
-fn default_branch(repo: &str) -> Option<String> {
+pub(crate) fn default_branch(repo: &str) -> Option<String> {
     let head = git(repo, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], GIT_SECS);
     let from_head = head.out.trim().strip_prefix("origin/").map(str::to_string).filter(|_| head.code == 0);
     let has = |r: &str| git(repo, &["rev-parse", "--verify", "--quiet", r], GIT_SECS).code == 0;

@@ -2,8 +2,8 @@
 //! (`tb release line add mobile --tags 'mobile_*' --takes product:Mobile`). A line's tags may sit on any
 //! branch (`release/*` included), and each goes out on a channel:
 //!
-//! - nightly beta: a scheduled CI build of the default branch, with no tag, named from the run
-//!   ("nightly 2026-12-03 (run 1234)"; `nightly_name`);
+//! - nightly beta: a scheduled CI build of the default branch, with no tag, named after its build
+//!   ("20261203.1"; `release_stages.rs`);
 //! - early access: `mobile_earlyaccess_1.88-build.3`, a release of its own named "1.88 build 3";
 //! - official: `mobile_production_1.87-RC.1`, one release per version named after its newest candidate
 //!   ("1.87 RC 1") until a tag with no candidate (`mobile_production_1.87`) ships it as "1.87".
@@ -106,14 +106,6 @@ pub fn clean_channel(s: &str) -> Result<&'static str> {
 pub fn furthest<'a>(channels: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
     let have: Vec<&str> = channels.into_iter().collect();
     CHANNELS.iter().rev().find(|c| have.contains(c)).copied()
-}
-
-/// A nightly run's release name: "nightly 2026-12-03 (run 1234)".
-pub fn nightly_name(date: &str, run: Option<i64>) -> String {
-    match run {
-        Some(n) => format!("nightly {date} (run {n})"),
-        None => format!("nightly {date}"),
-    }
 }
 
 /// An early access build's name: "1.88 build 3".
@@ -245,7 +237,7 @@ fn takes_text(takes: &[Value]) -> Vec<String> {
 }
 
 /// Whether a line taking these takes a task with this goal product and area.
-fn takes_task(takes: &[Value], product: Option<&str>, area: Option<&str>) -> bool {
+pub(crate) fn takes_task(takes: &[Value], product: Option<&str>, area: Option<&str>) -> bool {
     takes.is_empty()
         || takes.iter().any(|t| {
             let want = t["name"].as_str().unwrap_or("");
@@ -262,7 +254,7 @@ pub fn lines_of(app: &App, project: &str) -> Result<Vec<Row>> {
     app.db.q("SELECT * FROM release_lines WHERE project = ? ORDER BY id", p![project])
 }
 
-fn find(app: &App, project: &str, name: &str) -> Result<Row> {
+pub(crate) fn find(app: &App, project: &str, name: &str) -> Result<Row> {
     app.db
         .q1("SELECT * FROM release_lines WHERE project = ? AND name = ? COLLATE NOCASE", p![project, name.trim()])?
         .ok_or_else(|| ApiError::new(404, format!("{project} has no release line called {}. See them with: tb release line list", name.trim())))
@@ -282,7 +274,7 @@ fn dict(app: &App, l: &Row) -> Result<Value> {
     Ok(json!({
         "name": l.v("name"), "project": l.v("project"), "tags": l.v("tags"),
         "takes": takes_text(&jloads_arr(l.s("takes"))), "early_access": l.v("early_access"), "official": l.v("official"),
-        "channels": channels,
+        "nightly": l.v("nightly"), "channels": channels,
         "waiting_tags": app.db.count("SELECT COUNT(*) FROM line_tags WHERE line_id = ? AND scanned_at IS NULL", p![l.id()])?,
         "checked_at": l.v("checked_at"),
     }))
@@ -306,11 +298,12 @@ pub fn add(app: &App, project: &str, body: &Value) -> Result<Value> {
     let takes = clean_takes(app, project, body.get("takes"))?;
     let ea = clean_regex(&body["early_access"], "early_access")?;
     let official = clean_regex(&body["official"], "official")?;
+    let nightly = crate::release_stages::clean_source(&body["nightly"])?;
     let now = now_iso();
     let id = app.db.insert(
         "release_lines",
         fields!["project" => project, "name" => name, "tags" => tags, "takes" => jdumps(&json!(takes)),
-                "early_access" => ea, "official" => official, "created_at" => now, "updated_at" => now],
+                "early_access" => ea, "official" => official, "nightly" => nightly, "created_at" => now, "updated_at" => now],
     )?;
     dict(app, &app.db.q1("SELECT * FROM release_lines WHERE id = ?", p![id])?.unwrap())
 }
@@ -347,8 +340,16 @@ pub fn set(app: &App, project: &str, name: &str, body: &Value) -> Result<Value> 
             f.push((k, json!(re)));
         }
     }
+    if body.get("nightly").is_some() {
+        let nightly = crate::release_stages::clean_source(&body["nightly"])?;
+        if l.s("nightly") != nightly.as_deref() {
+            crate::release_stages::drop_runs(app, l.id())?;
+            f.push(("checked_at", Value::Null));
+        }
+        f.push(("nightly", json!(nightly)));
+    }
     if f.is_empty() {
-        return err(400, "Say what to change: rename, tags, takes, early_access or official.");
+        return err(400, "Say what to change: rename, tags, takes, early_access, official or nightly.");
     }
     if again {
         forget(app, l.id())?;
@@ -363,6 +364,7 @@ pub fn set(app: &App, project: &str, name: &str, body: &Value) -> Result<Value> 
 pub fn remove(app: &App, project: &str, name: &str) -> Result<Value> {
     let l = find(app, project, name)?;
     forget(app, l.id())?;
+    crate::release_stages::drop_runs(app, l.id())?;
     app.db.x("DELETE FROM release_lines WHERE id = ?", p![l.id()])?;
     Ok(json!({"project": project, "name": l.v("name"), "removed": true}))
 }
@@ -372,7 +374,7 @@ fn forget(app: &App, line: i64) -> Result<()> {
     app.db.x("DELETE FROM release_tasks WHERE line_id = ?", p![line])?;
     app.db.x("DELETE FROM releases WHERE line_id = ?", p![line])?;
     app.db.x("DELETE FROM line_tags WHERE line_id = ?", p![line])?;
-    Ok(())
+    crate::release_stages::forget(app, line)
 }
 
 /// The releases a task is in, one per channel of each line it reached, and its furthest channel on each.
@@ -476,10 +478,16 @@ pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
         app.db.tx(|| put_tag(app, &l, t, channel, &held))?;
     }
     let left = app.db.count("SELECT COUNT(*) FROM line_tags WHERE line_id = ? AND scanned_at IS NULL", p![line_id])?;
+    let mut runs = 0;
     if left == 0 {
+        // Nightly builds once the tags are read, so a task a tag already holds keeps out of them.
+        if fetch {
+            crate::release_stages::poll(app, &l, &repo)?;
+        }
+        runs = crate::release_stages::scan(app, &l, &repo, origin.as_deref())?;
         app.db.update("release_lines", &json!(line_id), fields!["checked_at" => now_iso()])?;
     }
-    Ok(todo.len())
+    Ok(todo.len() + runs)
 }
 
 /// Notes the line's new tags and drops those gone, with a release no tag holds any more.
@@ -512,7 +520,7 @@ fn note_tags(app: &App, line: i64, tags: &[Tag], pattern: &str, ea: Option<&Rege
 
 /// The project's tasks the line takes that may be in a release on the channel made at `made_at`: those
 /// with a PR, ticket key or landed commit, and not yet in an earlier one on that channel.
-fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str, takes: &[Value]) -> Result<Vec<Row>> {
+pub(crate) fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str, takes: &[Value]) -> Result<Vec<Row>> {
     let rows = app.db.q(
         "SELECT t.*, g.product AS goal_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
           WHERE t.project = ? AND COALESCE(t.lost, 0) = 0
@@ -526,7 +534,7 @@ fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str,
 
 /// The tasks whose work the commit's history holds, and how: `commit` when a commit merged its PR (in
 /// this repository) or is the one it landed in, `key` when a message names its ticket key.
-fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>) -> Vec<(i64, &'static str)> {
+pub(crate) fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>) -> Vec<(i64, &'static str)> {
     if tasks.is_empty() {
         return vec![];
     }
@@ -664,7 +672,6 @@ mod tests {
         assert_eq!(early_access_name("1.88", Some("build"), Some(3)), "1.88 build 3");
         assert_eq!(official_name("1.87", Some(("rc", 1))), "1.87 RC 1");
         assert_eq!(official_name("1.87", None), "1.87");
-        assert_eq!(nightly_name("2026-12-03", Some(1234)), "nightly 2026-12-03 (run 1234)");
         assert_eq!(furthest(["nightly", "official", "early_access"]), Some(OFFICIAL));
         assert_eq!(furthest(["nightly"]), Some(NIGHTLY));
         assert_eq!(clean_channel("Early access").unwrap(), EARLY_ACCESS);

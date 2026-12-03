@@ -10,7 +10,7 @@ use taskboardd::app::App;
 use taskboardd::board;
 use taskboardd::config::Config;
 use taskboardd::p;
-use taskboardd::release_lines;
+use taskboardd::{release_lines, release_stages};
 
 fn git(repo: &Path, args: &[&str]) {
     let out = Command::new("git").arg("-C").arg(repo).args(["-c", "user.name=T", "-c", "user.email=t@example.com"]).args(args).output().unwrap();
@@ -175,4 +175,87 @@ fn a_line_takes_tasks_by_area_and_unknown_lines_are_not_found() {
     assert_eq!(try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("line", "desktop")]), json!({})).unwrap_err().0, 404);
     assert_eq!(try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("channel", "beta")]), json!({})).unwrap_err().0, 400);
     assert_eq!(try_call(&app, "POST", "/releases/lines/desktop", &Query::new(), json!({"tags": "d_*", "project": "mono"})).unwrap_err().0, 404);
+}
+
+fn head(repo: &Path) -> String {
+    let out = Command::new("git").arg("-C").arg(repo).args(["rev-parse", "HEAD"]).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn nightly_event(id: &str, sha: &str, at: &str, extra: Value) -> Value {
+    let mut ev = json!({"v": 1, "id": id, "kind": "build", "at": at, "source": "ci-relay", "repo": "o/mono", "branch": "main",
+                        "head": sha, "state": "passed", "pipeline": "nightly.yml"});
+    for (k, v) in extra.as_object().unwrap() {
+        ev[k] = v.clone();
+    }
+    ev
+}
+
+/// A task's stage on the line: (stage, build).
+fn stage(app: &App, task: i64) -> (Value, Value) {
+    let d = call(app, "GET", &format!("/tasks/T{task}"), json!({}));
+    let s = &d["stages"][0];
+    assert_eq!(s["line"], "mobile");
+    (s["stage"].clone(), s["build"].clone())
+}
+
+#[test]
+fn nightly_runs_hold_merged_work_until_a_tag_picks_it_up() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    let line = call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "nightly": "nightly.yml", "project": "mono"}));
+    assert_eq!(line["nightly"], "nightly.yml");
+    let m = goal(&app, "Mobile work", "Mobile");
+    let one = task(&app, "One", m, Some(1), None);
+    let two = task(&app, "Two", m, Some(2), None);
+    let three = task(&app, "Three", m, Some(3), None);
+    let open = task(&app, "Open", m, None, Some("MOB-9"));
+    assert_eq!(stage(&app, one), (json!("merged"), Value::Null));
+    assert_eq!(stage(&app, open), (Value::Null, Value::Null), "not merged: no stage yet");
+
+    commit(&repo, "Merge pull request #1 from o/feat/one");
+    let first = iso_ago(3600.0);
+    let r = call(&app, "POST", "/stream/events", nightly_event("n1", &head(&repo), &first, json!({})));
+    assert_eq!(r["results"][0]["result"]["nightly"], json!(["mobile"]), "{r}");
+    for (id, extra) in [("n0", json!({"state": "failed"})), ("c1", json!({"pipeline": "ci"}))] {
+        let r = call(&app, "POST", "/stream/events", nightly_event(id, &head(&repo), &first, extra));
+        assert!(r["results"][0]["result"].get("nightly").is_none(), "a failed run or another pipeline isn't a nightly: {r}");
+    }
+    look(&app);
+    let built = release_stages::nightly_name(&first[..10], 1);
+    assert_eq!(releases(&app, "mobile", "nightly"), vec![(built.clone(), vec![format!("T{one}")])]);
+    assert_eq!(stage(&app, one), (json!("nightly"), json!(built)));
+    assert_eq!(stage(&app, two), (json!("merged"), Value::Null));
+
+    // A tag picks up both; the next nightly doesn't take what a tag already holds.
+    commit(&repo, "Merge pull request #2 from o/feat/two");
+    git(&repo, &["tag", "mobile_earlyaccess_1.88-build.1"]);
+    let later = iso_ago(-60.0);
+    call(&app, "POST", "/stream/events", nightly_event("n2", &head(&repo), &later, json!({"name": "20991231.7"})));
+    look(&app);
+    let nightlies = releases(&app, "mobile", "nightly");
+    assert_eq!(nightlies, vec![(built.clone(), vec![format!("T{one}")]), ("20991231.7".to_string(), vec![])], "the CI's own build number names it");
+    assert_eq!(stage(&app, one), (json!("early_access"), json!("1.88 build 1")));
+    assert_eq!(stage(&app, two), (json!("early_access"), json!("1.88 build 1")));
+    let d = call(&app, "GET", &format!("/tasks/T{one}"), json!({}));
+    assert_eq!(d["stages"][0]["reached"]["nightly"]["build"], json!(built), "it keeps the nightly it reached");
+
+    let listed = |stage: &str| -> Vec<String> {
+        let v = try_call(&app, "GET", "/releases/lines/mobile/tasks", &q(&[("project", "mono"), ("stage", stage)]), json!({})).unwrap();
+        v["tasks"].as_array().unwrap().iter().map(|t| t["task"].as_str().unwrap().to_string()).collect()
+    };
+    assert_eq!(listed("early_access").len(), 2);
+    assert_eq!(listed("merged"), vec![format!("T{three}")], "an open task isn't merged");
+    let page = try_call(&app, "GET", "/releases/lines/mobile/tasks", &q(&[("project", "mono"), ("limit", "1")]), json!({})).unwrap();
+    assert_eq!(page["tasks"].as_array().unwrap().len(), 1);
+    assert_eq!(page["more"], true);
+
+    // Another nightly workflow drops the runs of the old one.
+    call(&app, "POST", "/releases/lines/mobile", json!({"nightly": "none", "project": "mono"}));
+    assert!(releases(&app, "mobile", "nightly").is_empty());
+    assert_eq!(stage(&app, one).0, json!("early_access"));
+}
+
+fn iso_ago(secs: f64) -> String {
+    taskboardd::util::iso(taskboardd::util::now_ts() - secs)
 }

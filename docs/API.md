@@ -343,6 +343,7 @@ The UI also accepts `{"goal": {...}, ...rest}` and merges them, but a flat objec
   "attachments": [attachment],      // on the task
   "goal_attachments": [attachment], // on its goal (omit or [] when no goal)
   "origin": {"from": str, "by": str, "url": str|null} | null,  // where the task came from; the task panel's "From" row
+  "stages": [stage],                // its stage on each release line that takes it (see Releases, Nightly builds and stages)
   "step_results": [step_result],    // the latest round of each of its steps that ran (see "The PR plan and flow")
   "code_review_rounds": [{          // each round of its pre-PR code review (see REVIEW-PROTOCOL.md), oldest first; the try that counted
     "round": int, "try": int, "ok": bool, "reviewer": str|null, "verdict": "pass"|"fail"|"skip"|null, "headline": str|null,
@@ -1432,8 +1433,8 @@ count. A task with neither a PR, a landed commit nor a ticket key is never in a 
 
 Each line release is on a channel, named from its tag:
 
-- `nightly` (nightly beta): a scheduled CI build of the default branch, with no tag, named from the run
-  (`nightly 2026-12-03 (run 1234)`).
+- `nightly` (nightly beta): a scheduled CI build of the default branch, with no tag, from the line's nightly source
+  (see Nightly builds), named after its build (`20261203.1`).
 - `early_access`: a tag whose stage word after the pattern's fixed part is `earlyaccess` or `ea`
   (`mobile_earlyaccess_1.88-build.3`), a release of its own named `1.88 build 3`.
 - `official`: `production`, `prod`, `release`, `official` or no stage word (`mobile_production_1.87-RC.1`,
@@ -1452,15 +1453,40 @@ what's in them. A new tag pattern, takes or channel pattern drops what the line 
 tags again; removing a line removes its releases.
 
 `line`: `{name, project, tags, takes: ["product:Mobile", "area:Quill"], early_access: str|null, official: str|null,
-channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
+nightly: str|null, channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
 checked_at}` (`waiting_tags`: tags found but not read yet).
 
 | Request | Body | What |
 |---|---|---|
 | `GET /releases/lines` | the project query of `GET /releases` | `tb release line list`. `{project, lines: [line]}`. |
-| `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
-| `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. **Response read:** the line. |
+| `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
+| `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. A new `nightly` (or `none`) drops the line's nightly builds. **Response read:** the line. |
+| `GET /releases/lines/:name/tasks` | the project query of `GET /releases`; `stage` (`merged`, `nightly`, `early_access` or `official`), `limit` (1–500, 100 by default), `before` (a task) | The line's merged tasks, newest finished first, each with its stage: `{project, line, tasks: [stage + {task: "T4", title, finished_at, jira_key}], more: bool}`. 404 for an unknown line, 400 for another stage. |
 | `POST /releases/lines/:name/remove` | `{project?, by_session?, cwd?}` | `tb release line remove`. `{project, name, removed: true}`. |
+
+#### Nightly builds and stages
+
+A line's `nightly` names its nightly CI source: the scheduled workflow (file or name, 100 characters at most) that
+builds the default branch; `none` or `""` for none. The board keeps each passed run's built commit and build name, from
+GitHub Actions (`gh run list --workflow <nightly> --branch <default> --status success`, the newest 20, when the line
+is looked at and the origin is GitHub) or from the work event stream: a `build` event with `state: passed` whose
+`pipeline` is the line's nightly (any case), whose `repo` is the project's origin (or its short name) and whose
+`branch`, if given, is the default branch; its `build_id` (else the last number in `url`, else the event's id) tells
+runs apart, and an optional `name` is the CI's build number. The event's result then has `nightly: [line names]`.
+
+A run's build name is the CI's build number when it looks like one (`20261203.1`: the run's title on GitHub, or the
+event's `name`), else the run's day (UTC) and how many of the line's runs came before it that day (`20261203.2`). Once
+the line's tags are read, each run not read yet, oldest first, becomes a nightly release (`source: "ci"`, `run_url`
+the run's link) holding the merged tasks the line takes whose work its commit has (as a tag holds them) and that no
+release of the line made by then holds on any channel, nor an earlier nightly: a task keeps its first nightly build
+until a tag picks it up. A task that finished more than a day before the line's first known run isn't put in one. A
+run whose commit isn't in the checkout yet is read on a later look, for a day.
+
+A task's stage on a line is the furthest channel it reached there (`nightly`, then `early_access`, then `official`),
+else `merged` once its PR merged or it landed a commit, else null. `stage`: `{line, stage: "merged"|"nightly"|
+"early_access"|"official"|null, build: str|null, release: "R3"|null, reached: {nightly|early_access|official:
+{release, build, made_at}|null}}` (`build` and `release` are the furthest channel's). `GET /tasks/:id` has `stages:
+[stage]`, one per line of the project that takes the task (`[]` when it has none).
 
 `release`: `{id, ref: "R3", project, name, notes, cut_at, cut_by, updated_at, tasks: int, line: str|null, channel:
 "nightly"|"early_access"|"official", version: str|null, shipped: bool|null, made_at: str|null, source: "tag"|"ci"|null}`

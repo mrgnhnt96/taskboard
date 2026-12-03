@@ -608,6 +608,7 @@ pub fn route(app: &App, method: &str, rest: &[&str], query: &crate::api::Query, 
     match (method, rest) {
         ("GET", []) => list(app, query),
         ("GET", ["lines"]) => crate::release_lines::list(app, &query_project(app, query)?),
+        ("GET", ["lines", name, "tasks"]) => crate::release_stages::line_tasks(app, &query_project(app, query)?, name, query),
         ("POST", ["lines"]) => app.db.tx(|| {
             let project = body_project(app, body)?;
             need_on(app, &project)?;

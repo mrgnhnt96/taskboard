@@ -378,10 +378,15 @@ fn route(app: &App, kind: &str, ev: &Value, complete: bool) -> Result<Value> {
         }
         "build" => {
             let out = feed::intake_from(app, &as_feed_build(ev), &["builds"], None)?;
-            Ok(match crate::breaks::stream_build(app, ev)? {
+            let nightly = crate::release_stages::stream_build(app, ev)?;
+            let mut out = match crate::breaks::stream_build(app, ev)? {
                 Some(watch) => json!({"feed": out, "master": watch}),
                 None => out,
-            })
+            };
+            if let (false, Some(o)) = (nightly.is_empty(), out.as_object_mut()) {
+                o.insert("nightly".into(), json!(nightly));
+            }
+            Ok(out)
         }
         "review" | "comment" => {
             app.db.tx(|| crate::botrun::note_event(app, ev))?;
