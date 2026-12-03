@@ -97,3 +97,9 @@
 @container screen (width < 1400px) {
   .dcols.arr { grid-template-columns: minmax(0, 1fr); }
 }
+.wcard { position: relative; }
+.w-dim { opacity: .5; pointer-events: none; user-select: none; }
+.w-prog { position: absolute; top: 0; left: 0; right: 0; height: 2px; overflow: hidden; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.w-prog i { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--working); animation: wprog 1.2s ease-in-out infinite; }
+@keyframes wprog { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .w-prog i { animation: none; left: 0; width: 100%; opacity: .6; } }

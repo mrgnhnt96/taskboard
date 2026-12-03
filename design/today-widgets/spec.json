@@ -1,0 +1,2130 @@
+{
+  "spec": 1,
+  "title": "Today widgets",
+  "platform": "desktop",
+  "design": {
+    "artifact": "https://claude.ai/artifact/CX8eDMBnPMz7gGjMeTpUUD",
+    "round": 1,
+    "approved": "2026-12-03"
+  },
+  "theme": null,
+  "locale": "en",
+  "sizeClasses": {
+    "width": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 600
+      },
+      {
+        "name": "expanded",
+        "min": 840
+      },
+      {
+        "name": "large",
+        "min": 1200
+      },
+      {
+        "name": "extra-large",
+        "min": 1600
+      }
+    ],
+    "height": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 480
+      },
+      {
+        "name": "expanded",
+        "min": 900
+      }
+    ]
+  },
+  "presets": [
+    {
+      "id": "laptop-hd",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "id": "laptop-125",
+      "width": 1536,
+      "height": 864
+    },
+    {
+      "id": "macbook",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "id": "desktop-fhd",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "desktop-qhd",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "id": "snap-half",
+      "width": 960,
+      "height": 1080
+    },
+    {
+      "id": "mac-half",
+      "width": 720,
+      "height": 900
+    },
+    {
+      "id": "browser",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "shots": [
+    "mac-half",
+    "desktop-qhd"
+  ],
+  "states": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "loading"
+    },
+    {
+      "id": "empty"
+    },
+    {
+      "id": "down"
+    }
+  ],
+  "screens": [
+    {
+      "id": "days",
+      "anchor": "days",
+      "title": "Widgets at the bottom of the right column",
+      "sections": [
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "days.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Count the PRs waiting on my review",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "medium": {
+              "columns": 3
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "days.prs-i-m-reviewing.value",
+              "kind": "stat",
+              "text": "7",
+              "label": "Goal under 5",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "goal",
+              "anchor": "days.prs-i-m-reviewing.goal",
+              "kind": "text",
+              "text": "Goal under 5 , over it",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "days.prs-i-m-reviewing.line",
+              "kind": "image",
+              "text": "30 days of the count, with the goal as a dashed line",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "list",
+              "anchor": "days.prs-i-m-reviewing.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "#1258 Look up builds by task",
+                  "meta": "taskboard · 2 h",
+                  "anchor": "days.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#412 Offline banner",
+                  "meta": "mobile · yesterday",
+                  "anchor": "days.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#97 Retry a flaky upload",
+                  "meta": "gpui-kit · 2 d",
+                  "anchor": "days.prs-i-m-reviewing.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-all",
+              "anchor": "days.prs-i-m-reviewing.show-all",
+              "kind": "button",
+              "text": "Show all 7",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "days.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "days.prs-i-m-reviewing.last-run",
+              "kind": "text",
+              "text": "1:38 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "days.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "days.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "days.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "11",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "days.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "5",
+                  "anchor": "days.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "4",
+                  "anchor": "days.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "days.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "days.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "days.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "1:30 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "days.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "past-day",
+      "anchor": "past-day",
+      "title": "A past day · each widget shows that day’s value",
+      "sections": [
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "past-day.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Count the PRs waiting on my review",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "medium": {
+              "columns": 3
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "past-day.prs-i-m-reviewing.value",
+              "kind": "stat",
+              "text": "4",
+              "label": "Goal under 5",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "goal",
+              "anchor": "past-day.prs-i-m-reviewing.goal",
+              "kind": "text",
+              "text": "Goal under 5",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "past-day.prs-i-m-reviewing.line",
+              "kind": "image",
+              "text": "30 days of the count, with the goal as a dashed line",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "list",
+              "anchor": "past-day.prs-i-m-reviewing.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "#1251 Widgets that run a command",
+                  "meta": "taskboard · 2 d",
+                  "anchor": "past-day.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#88 Theme tokens",
+                  "meta": "gpui-kit · 3 d",
+                  "anchor": "past-day.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#409 Push on a new build",
+                  "meta": "mobile · 4 d",
+                  "anchor": "past-day.prs-i-m-reviewing.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-all",
+              "anchor": "past-day.prs-i-m-reviewing.show-all",
+              "kind": "button",
+              "text": "Show all 4",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "past-day.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "past-day.prs-i-m-reviewing.last-run",
+              "kind": "text",
+              "text": "6:02 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "past-day.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "past-day.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "past-day.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "9",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "past-day.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "4",
+                  "anchor": "past-day.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "3",
+                  "anchor": "past-day.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "past-day.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "past-day.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "past-day.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "6:00 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "past-day.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "widget-error",
+      "anchor": "widget-error",
+      "title": "Failed run · last value blurred behind it",
+      "sections": [
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "widget-error.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Say the last run failed and keep the last value in view",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "status",
+              "anchor": "widget-error.prs-i-m-reviewing.status",
+              "kind": "text",
+              "text": "Couldn’t run at 1:38 PM",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "command",
+              "anchor": "widget-error.prs-i-m-reviewing.command",
+              "kind": "text",
+              "text": "gh: not logged in · run gh auth login",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-good",
+              "anchor": "widget-error.prs-i-m-reviewing.last-good",
+              "kind": "text",
+              "text": "Last good run 11:42 AM, 7 · next try 1:53 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-output",
+              "anchor": "widget-error.prs-i-m-reviewing.show-output",
+              "kind": "button",
+              "text": "Show output",
+              "copy": "fixed",
+              "nav": "run-output",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-value",
+              "anchor": "widget-error.prs-i-m-reviewing.last-value",
+              "kind": "image",
+              "text": "The last value, line and list, blurred",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "widget-error.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "widget-error.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "widget-error.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "widget-error.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "11",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "widget-error.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "5",
+                  "anchor": "widget-error.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "4",
+                  "anchor": "widget-error.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "widget-error.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "widget-error.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "widget-error.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "1:30 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "widget-error.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-output",
+      "anchor": "run-output",
+      "title": "Failed run · its output",
+      "sections": [
+        {
+          "id": "run-output",
+          "anchor": "run-output.run-output",
+          "name": "Run output",
+          "job": "Show what the failed run printed",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "title",
+              "anchor": "run-output.run-output.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "output",
+              "anchor": "run-output.run-output.output",
+              "kind": "text",
+              "text": "To get started with GitHub CLI, please run:  gh auth login",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "details",
+              "anchor": "run-output.run-output.details",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Ran",
+                  "meta": "1:38 PM · took 0.4 s",
+                  "anchor": "run-output.run-output.details.row"
+                },
+                {
+                  "text": "Result",
+                  "meta": "Exit code 4",
+                  "anchor": "run-output.run-output.details.row"
+                },
+                {
+                  "text": "Command",
+                  "meta": "gh search prs --review-requested=@me --state=open --json number,title,url,repository",
+                  "anchor": "run-output.run-output.details.row"
+                },
+                {
+                  "text": "Next try",
+                  "meta": "1:53 PM",
+                  "anchor": "run-output.run-output.details.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "close",
+              "anchor": "run-output.run-output.close",
+              "kind": "button",
+              "text": "Close",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "copy-output",
+              "anchor": "run-output.run-output.copy-output",
+              "kind": "button",
+              "text": "Copy output",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "run-output.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Say the last run failed and keep the last value in view",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "status",
+              "anchor": "run-output.prs-i-m-reviewing.status",
+              "kind": "text",
+              "text": "Couldn’t run at 1:38 PM",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "command",
+              "anchor": "run-output.prs-i-m-reviewing.command",
+              "kind": "text",
+              "text": "gh: not logged in · run gh auth login",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-good",
+              "anchor": "run-output.prs-i-m-reviewing.last-good",
+              "kind": "text",
+              "text": "Last good run 11:42 AM, 7 · next try 1:53 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-output",
+              "anchor": "run-output.prs-i-m-reviewing.show-output",
+              "kind": "button",
+              "text": "Show output",
+              "copy": "fixed",
+              "nav": "run-output",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-value",
+              "anchor": "run-output.prs-i-m-reviewing.last-value",
+              "kind": "image",
+              "text": "The last value, line and list, blurred",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "run-output.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "run-output.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "run-output.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "run-output.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "11",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "run-output.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "5",
+                  "anchor": "run-output.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "4",
+                  "anchor": "run-output.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "run-output.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "run-output.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "run-output.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "1:30 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "run-output.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "anchor": "approve",
+      "title": "New widget from tb · waiting for your OK",
+      "sections": [
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "approve.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Count the PRs waiting on my review",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "medium": {
+              "columns": 3
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "approve.prs-i-m-reviewing.value",
+              "kind": "stat",
+              "text": "7",
+              "label": "Goal under 5",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "goal",
+              "anchor": "approve.prs-i-m-reviewing.goal",
+              "kind": "text",
+              "text": "Goal under 5 , over it",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "approve.prs-i-m-reviewing.line",
+              "kind": "image",
+              "text": "30 days of the count, with the goal as a dashed line",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "list",
+              "anchor": "approve.prs-i-m-reviewing.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "#1258 Look up builds by task",
+                  "meta": "taskboard · 2 h",
+                  "anchor": "approve.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#412 Offline banner",
+                  "meta": "mobile · yesterday",
+                  "anchor": "approve.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#97 Retry a flaky upload",
+                  "meta": "gpui-kit · 2 d",
+                  "anchor": "approve.prs-i-m-reviewing.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-all",
+              "anchor": "approve.prs-i-m-reviewing.show-all",
+              "kind": "button",
+              "text": "Show all 7",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "approve.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "approve.prs-i-m-reviewing.last-run",
+              "kind": "text",
+              "text": "1:38 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "approve.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "approve.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "approve.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "11",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "approve.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "5",
+                  "anchor": "approve.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "4",
+                  "anchor": "approve.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "approve.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "approve.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "approve.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "1:30 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "approve.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "flaky-tests-on-main",
+          "anchor": "approve.flaky-tests-on-main",
+          "name": "Flaky tests on main",
+          "job": "Ask for my OK before a widget added with tb runs",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "approve",
+              "anchor": "approve.flaky-tests-on-main.approve",
+              "kind": "button",
+              "text": "Approve",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "dont-run",
+              "anchor": "approve.flaky-tests-on-main.dont-run",
+              "kind": "button",
+              "text": "Don’t run",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "status",
+              "anchor": "approve.flaky-tests-on-main.status",
+              "kind": "text",
+              "text": "Waiting for your OK",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "command",
+              "anchor": "approve.flaky-tests-on-main.command",
+              "kind": "text",
+              "text": "scripts/flaky-tests --json --since 30d",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "schedule",
+              "anchor": "approve.flaky-tests-on-main.schedule",
+              "kind": "text",
+              "text": "Every 1 h · added with tb at 1:12 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "approve.flaky-tests-on-main.title",
+              "kind": "title",
+              "text": "Flaky tests on main",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "approve.flaky-tests-on-main.more",
+              "kind": "button",
+              "text": "More for Flaky tests on main",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arrange",
+      "anchor": "arrange",
+      "title": "Every card collapses to a handle",
+      "sections": [
+        {
+          "id": "arrange-bar",
+          "anchor": "arrange.arrange-bar",
+          "name": "Arrange bar",
+          "job": "Say cards are being arranged and end it",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "done",
+              "anchor": "arrange.arrange-bar.done",
+              "kind": "button",
+              "text": "Done",
+              "copy": "fixed",
+              "emphasis": true,
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cancel",
+              "anchor": "arrange.arrange-bar.cancel",
+              "kind": "button",
+              "text": "Cancel",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "arrange.arrange-bar.title",
+              "kind": "title",
+              "text": "Arranging cards",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "reset-layout",
+              "anchor": "arrange.arrange-bar.reset-layout",
+              "kind": "button",
+              "text": "Reset layout",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "main-column",
+          "anchor": "arrange.main-column",
+          "name": "Main column",
+          "job": "Order the cards in the day's main column",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "title",
+              "anchor": "arrange.main-column.title",
+              "kind": "title",
+              "text": "Main column",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cards",
+              "anchor": "arrange.main-column.cards",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Agent hours by day",
+                  "anchor": "arrange.main-column.cards.row"
+                },
+                {
+                  "text": "Timeline",
+                  "anchor": "arrange.main-column.cards.row"
+                },
+                {
+                  "text": "How long tasks took",
+                  "anchor": "arrange.main-column.cards.row"
+                },
+                {
+                  "text": "Done on the day",
+                  "anchor": "arrange.main-column.cards.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "side-column",
+          "anchor": "arrange.side-column",
+          "name": "Side column",
+          "job": "Order the cards in the side column",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "extra-large": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "arrange.side-column.title",
+              "kind": "title",
+              "text": "Side column",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cards",
+              "anchor": "arrange.side-column.cards",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Notable",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "Waiting on you",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "Agent time by project",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "This week",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "Planning · 30 days",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "PRs I'm reviewing",
+                  "anchor": "arrange.side-column.cards.row"
+                },
+                {
+                  "text": "Open PRs by repo",
+                  "anchor": "arrange.side-column.cards.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arrange-move",
+      "anchor": "arrange-move",
+      "title": "Moving a widget with the keyboard",
+      "sections": [
+        {
+          "id": "arrange-bar",
+          "anchor": "arrange-move.arrange-bar",
+          "name": "Arrange bar",
+          "job": "Say cards are being arranged and end it",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "done",
+              "anchor": "arrange-move.arrange-bar.done",
+              "kind": "button",
+              "text": "Done",
+              "copy": "fixed",
+              "emphasis": true,
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cancel",
+              "anchor": "arrange-move.arrange-bar.cancel",
+              "kind": "button",
+              "text": "Cancel",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "arrange-move.arrange-bar.title",
+              "kind": "title",
+              "text": "Arranging cards",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "position",
+              "anchor": "arrange-move.arrange-bar.position",
+              "kind": "text",
+              "text": "PRs I'm reviewing · 2 of 5 in main column",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "reset-layout",
+              "anchor": "arrange-move.arrange-bar.reset-layout",
+              "kind": "button",
+              "text": "Reset layout",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "main-column",
+          "anchor": "arrange-move.main-column",
+          "name": "Main column",
+          "job": "Order the cards in the day's main column",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "title",
+              "anchor": "arrange-move.main-column.title",
+              "kind": "title",
+              "text": "Main column",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cards",
+              "anchor": "arrange-move.main-column.cards",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Agent hours by day",
+                  "anchor": "arrange-move.main-column.cards.row"
+                },
+                {
+                  "text": "PRs I'm reviewing",
+                  "anchor": "arrange-move.main-column.cards.row"
+                },
+                {
+                  "text": "Timeline",
+                  "anchor": "arrange-move.main-column.cards.row"
+                },
+                {
+                  "text": "How long tasks took",
+                  "anchor": "arrange-move.main-column.cards.row"
+                },
+                {
+                  "text": "Done on the day",
+                  "anchor": "arrange-move.main-column.cards.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "side-column",
+          "anchor": "arrange-move.side-column",
+          "name": "Side column",
+          "job": "Order the cards in the side column",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "extra-large": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "arrange-move.side-column.title",
+              "kind": "title",
+              "text": "Side column",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "cards",
+              "anchor": "arrange-move.side-column.cards",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Notable",
+                  "anchor": "arrange-move.side-column.cards.row"
+                },
+                {
+                  "text": "Waiting on you",
+                  "anchor": "arrange-move.side-column.cards.row"
+                },
+                {
+                  "text": "Agent time by project",
+                  "anchor": "arrange-move.side-column.cards.row"
+                },
+                {
+                  "text": "This week",
+                  "anchor": "arrange-move.side-column.cards.row"
+                },
+                {
+                  "text": "Planning · 30 days",
+                  "anchor": "arrange-move.side-column.cards.row"
+                },
+                {
+                  "text": "Open PRs by repo",
+                  "anchor": "arrange-move.side-column.cards.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moved",
+      "anchor": "moved",
+      "title": "Moved into the day · a new widget lands bottom right",
+      "sections": [
+        {
+          "id": "prs-i-m-reviewing",
+          "anchor": "moved.prs-i-m-reviewing",
+          "name": "PRs I'm reviewing",
+          "job": "Count the PRs waiting on my review, moved into the main column",
+          "role": "content",
+          "pane": "primary",
+          "layout": {
+            "medium": {
+              "columns": 3
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "moved.prs-i-m-reviewing.value",
+              "kind": "stat",
+              "text": "7",
+              "label": "Goal under 5",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "goal",
+              "anchor": "moved.prs-i-m-reviewing.goal",
+              "kind": "text",
+              "text": "Goal under 5 , over it",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "moved.prs-i-m-reviewing.line",
+              "kind": "image",
+              "text": "30 days of the count, with the goal as a dashed line",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "list",
+              "anchor": "moved.prs-i-m-reviewing.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "#1258 Look up builds by task",
+                  "meta": "taskboard · 2 h",
+                  "anchor": "moved.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#412 Offline banner",
+                  "meta": "mobile · yesterday",
+                  "anchor": "moved.prs-i-m-reviewing.list.row"
+                },
+                {
+                  "text": "#97 Retry a flaky upload",
+                  "meta": "gpui-kit · 2 d",
+                  "anchor": "moved.prs-i-m-reviewing.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "show-all",
+              "anchor": "moved.prs-i-m-reviewing.show-all",
+              "kind": "button",
+              "text": "Show all 7",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "moved.prs-i-m-reviewing.title",
+              "kind": "title",
+              "text": "PRs I'm reviewing",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "moved.prs-i-m-reviewing.last-run",
+              "kind": "text",
+              "text": "1:38 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "moved.prs-i-m-reviewing.more",
+              "kind": "button",
+              "text": "More for PRs I'm reviewing",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "open-prs-by-repo",
+          "anchor": "moved.open-prs-by-repo",
+          "name": "Open PRs by repo",
+          "job": "Break the open PRs down by repository",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "moved.open-prs-by-repo.value",
+              "kind": "stat",
+              "text": "11",
+              "label": "Open PRs",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "bars",
+              "anchor": "moved.open-prs-by-repo.bars",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "taskboard",
+                  "meta": "5",
+                  "anchor": "moved.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "midna",
+                  "meta": "4",
+                  "anchor": "moved.open-prs-by-repo.bars.row"
+                },
+                {
+                  "text": "gpui-kit",
+                  "meta": "2",
+                  "anchor": "moved.open-prs-by-repo.bars.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "moved.open-prs-by-repo.title",
+              "kind": "title",
+              "text": "Open PRs by repo",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "moved.open-prs-by-repo.last-run",
+              "kind": "text",
+              "text": "1:30 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "moved.open-prs-by-repo.more",
+              "kind": "button",
+              "text": "More for Open PRs by repo",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "flaky-tests-on-main",
+          "anchor": "moved.flaky-tests-on-main",
+          "name": "Flaky tests on main",
+          "job": "Count the flaky tests, from its first run",
+          "role": "content",
+          "pane": "secondary",
+          "layout": {
+            "compact": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "value",
+              "anchor": "moved.flaky-tests-on-main.value",
+              "kind": "stat",
+              "text": "2",
+              "label": "Flaky tests",
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "line",
+              "anchor": "moved.flaky-tests-on-main.line",
+              "kind": "image",
+              "text": "One point so far: the first run",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "title",
+              "anchor": "moved.flaky-tests-on-main.title",
+              "kind": "title",
+              "text": "Flaky tests on main",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "last-run",
+              "anchor": "moved.flaky-tests-on-main.last-run",
+              "kind": "text",
+              "text": "2:05 PM",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "moved.flaky-tests-on-main.more",
+              "kind": "button",
+              "text": "More for Flaky tests on main",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

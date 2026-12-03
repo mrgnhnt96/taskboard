@@ -1,0 +1,1053 @@
+{
+ "title": "Today widgets",
+ "states": [
+  "default",
+  "loading",
+  "empty",
+  "down"
+ ],
+ "screens": [
+  {
+   "id": "days",
+   "title": "Widgets at the bottom of the right column",
+   "sections": [
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Count the PRs waiting on my review",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "7",
+       "label": "Goal under 5",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "goal",
+       "kind": "text",
+       "text": "Goal under 5, over it"
+      },
+      {
+       "id": "line",
+       "kind": "image",
+       "text": "30 days of the count, with the goal as a dashed line",
+       "ratio": "4:1"
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "#1258 Look up builds by task",
+         "meta": "taskboard · 2 h"
+        },
+        {
+         "text": "#412 Offline banner",
+         "meta": "mobile · yesterday"
+        },
+        {
+         "text": "#97 Retry a flaky upload",
+         "meta": "gpui-kit · 2 d"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "show-all",
+       "kind": "button",
+       "text": "Show all 7",
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:38 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "11",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "5"
+        },
+        {
+         "text": "midna",
+         "meta": "4"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:30 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "past-day",
+   "title": "A past day · each widget shows that day’s value",
+   "sections": [
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Count the PRs waiting on my review",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "4",
+       "label": "Goal under 5",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "goal",
+       "kind": "text",
+       "text": "Goal under 5"
+      },
+      {
+       "id": "line",
+       "kind": "image",
+       "text": "30 days of the count, with the goal as a dashed line",
+       "ratio": "4:1"
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "#1251 Widgets that run a command",
+         "meta": "taskboard · 2 d"
+        },
+        {
+         "text": "#88 Theme tokens",
+         "meta": "gpui-kit · 3 d"
+        },
+        {
+         "text": "#409 Push on a new build",
+         "meta": "mobile · 4 d"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "show-all",
+       "kind": "button",
+       "text": "Show all 4",
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "6:02 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "9",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "4"
+        },
+        {
+         "text": "midna",
+         "meta": "3"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "6:00 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "widget-error",
+   "title": "Failed run · last value blurred behind it",
+   "sections": [
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Say the last run failed and keep the last value in view",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "status",
+       "kind": "text",
+       "text": "Couldn’t run at 1:38 PM",
+       "emphasis": true
+      },
+      {
+       "id": "command",
+       "kind": "text",
+       "text": "gh: not logged in · run gh auth login",
+       "copy": "sample"
+      },
+      {
+       "id": "last-good",
+       "kind": "text",
+       "text": "Last good run 11:42 AM, 7 · next try 1:53 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "show-output",
+       "kind": "button",
+       "text": "Show output",
+       "nav": "run-output"
+      },
+      {
+       "id": "last-value",
+       "kind": "image",
+       "text": "The last value, line and list, blurred",
+       "ratio": "2:1"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "11",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "5"
+        },
+        {
+         "text": "midna",
+         "meta": "4"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:30 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run-output",
+   "title": "Failed run · its output",
+   "sections": [
+    {
+     "name": "Run output",
+     "job": "Show what the failed run printed",
+     "role": "content",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "output",
+       "kind": "text",
+       "text": "To get started with GitHub CLI, please run:  gh auth login",
+       "copy": "sample",
+       "emphasis": true
+      },
+      {
+       "id": "details",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Ran",
+         "meta": "1:38 PM · took 0.4 s"
+        },
+        {
+         "text": "Result",
+         "meta": "Exit code 4"
+        },
+        {
+         "text": "Command",
+         "meta": "gh search prs --review-requested=@me --state=open --json number,title,url,repository"
+        },
+        {
+         "text": "Next try",
+         "meta": "1:53 PM"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "close",
+       "kind": "button",
+       "text": "Close",
+       "back": true
+      },
+      {
+       "id": "copy-output",
+       "kind": "button",
+       "text": "Copy output"
+      }
+     ]
+    },
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Say the last run failed and keep the last value in view",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "status",
+       "kind": "text",
+       "text": "Couldn’t run at 1:38 PM",
+       "emphasis": true
+      },
+      {
+       "id": "command",
+       "kind": "text",
+       "text": "gh: not logged in · run gh auth login",
+       "copy": "sample"
+      },
+      {
+       "id": "last-good",
+       "kind": "text",
+       "text": "Last good run 11:42 AM, 7 · next try 1:53 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "show-output",
+       "kind": "button",
+       "text": "Show output",
+       "nav": "run-output"
+      },
+      {
+       "id": "last-value",
+       "kind": "image",
+       "text": "The last value, line and list, blurred",
+       "ratio": "2:1"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "11",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "5"
+        },
+        {
+         "text": "midna",
+         "meta": "4"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:30 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "approve",
+   "title": "New widget from tb · waiting for your OK",
+   "sections": [
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Count the PRs waiting on my review",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "7",
+       "label": "Goal under 5",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "goal",
+       "kind": "text",
+       "text": "Goal under 5, over it"
+      },
+      {
+       "id": "line",
+       "kind": "image",
+       "text": "30 days of the count, with the goal as a dashed line",
+       "ratio": "4:1"
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "#1258 Look up builds by task",
+         "meta": "taskboard · 2 h"
+        },
+        {
+         "text": "#412 Offline banner",
+         "meta": "mobile · yesterday"
+        },
+        {
+         "text": "#97 Retry a flaky upload",
+         "meta": "gpui-kit · 2 d"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "show-all",
+       "kind": "button",
+       "text": "Show all 7",
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:38 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "11",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "5"
+        },
+        {
+         "text": "midna",
+         "meta": "4"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:30 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Flaky tests on main",
+     "job": "Ask for my OK before a widget added with tb runs",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "approve",
+       "kind": "button",
+       "text": "Approve",
+       "emphasis": true
+      },
+      {
+       "id": "dont-run",
+       "kind": "button",
+       "text": "Don’t run"
+      },
+      {
+       "id": "status",
+       "kind": "text",
+       "text": "Waiting for your OK"
+      },
+      {
+       "id": "command",
+       "kind": "text",
+       "text": "scripts/flaky-tests --json --since 30d",
+       "copy": "sample"
+      },
+      {
+       "id": "schedule",
+       "kind": "text",
+       "text": "Every 1 h · added with tb at 1:12 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Flaky tests on main"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Flaky tests on main",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arrange",
+   "title": "Every card collapses to a handle",
+   "sections": [
+    {
+     "name": "Arrange bar",
+     "job": "Say cards are being arranged and end it",
+     "role": "chrome",
+     "place": "top",
+     "members": [
+      {
+       "id": "done",
+       "kind": "button",
+       "text": "Done",
+       "emphasis": true,
+       "back": true
+      },
+      {
+       "id": "cancel",
+       "kind": "button",
+       "text": "Cancel",
+       "back": true
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Arranging cards"
+      },
+      {
+       "id": "reset-layout",
+       "kind": "button",
+       "text": "Reset layout",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Main column",
+     "job": "Order the cards in the day's main column",
+     "role": "content",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Main column"
+      },
+      {
+       "id": "cards",
+       "kind": "list",
+       "items": [
+        "Agent hours by day",
+        "Timeline",
+        "How long tasks took",
+        "Done on the day"
+       ],
+       "copy": "sample"
+      }
+     ]
+    },
+    {
+     "name": "Side column",
+     "job": "Order the cards in the side column",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Side column"
+      },
+      {
+       "id": "cards",
+       "kind": "list",
+       "items": [
+        "Notable",
+        "Waiting on you",
+        "Agent time by project",
+        "This week",
+        "Planning · 30 days",
+        "PRs I'm reviewing",
+        "Open PRs by repo"
+       ],
+       "copy": "sample"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arrange-move",
+   "title": "Moving a widget with the keyboard",
+   "sections": [
+    {
+     "name": "Arrange bar",
+     "job": "Say cards are being arranged and end it",
+     "role": "chrome",
+     "place": "top",
+     "members": [
+      {
+       "id": "done",
+       "kind": "button",
+       "text": "Done",
+       "emphasis": true,
+       "back": true
+      },
+      {
+       "id": "cancel",
+       "kind": "button",
+       "text": "Cancel",
+       "back": true
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Arranging cards"
+      },
+      {
+       "id": "position",
+       "kind": "text",
+       "text": "PRs I'm reviewing · 2 of 5 in main column",
+       "copy": "sample"
+      },
+      {
+       "id": "reset-layout",
+       "kind": "button",
+       "text": "Reset layout",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Main column",
+     "job": "Order the cards in the day's main column",
+     "role": "content",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Main column"
+      },
+      {
+       "id": "cards",
+       "kind": "list",
+       "items": [
+        "Agent hours by day",
+        "PRs I'm reviewing",
+        "Timeline",
+        "How long tasks took",
+        "Done on the day"
+       ],
+       "copy": "sample"
+      }
+     ]
+    },
+    {
+     "name": "Side column",
+     "job": "Order the cards in the side column",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Side column"
+      },
+      {
+       "id": "cards",
+       "kind": "list",
+       "items": [
+        "Notable",
+        "Waiting on you",
+        "Agent time by project",
+        "This week",
+        "Planning · 30 days",
+        "Open PRs by repo"
+       ],
+       "copy": "sample"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "moved",
+   "title": "Moved into the day · a new widget lands bottom right",
+   "sections": [
+    {
+     "name": "PRs I'm reviewing",
+     "job": "Count the PRs waiting on my review, moved into the main column",
+     "role": "content",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "7",
+       "label": "Goal under 5",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "goal",
+       "kind": "text",
+       "text": "Goal under 5, over it"
+      },
+      {
+       "id": "line",
+       "kind": "image",
+       "text": "30 days of the count, with the goal as a dashed line",
+       "ratio": "4:1"
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "#1258 Look up builds by task",
+         "meta": "taskboard · 2 h"
+        },
+        {
+         "text": "#412 Offline banner",
+         "meta": "mobile · yesterday"
+        },
+        {
+         "text": "#97 Retry a flaky upload",
+         "meta": "gpui-kit · 2 d"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "show-all",
+       "kind": "button",
+       "text": "Show all 7",
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "PRs I'm reviewing"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:38 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for PRs I'm reviewing",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Open PRs by repo",
+     "job": "Break the open PRs down by repository",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "11",
+       "label": "Open PRs",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "bars",
+       "kind": "list",
+       "items": [
+        {
+         "text": "taskboard",
+         "meta": "5"
+        },
+        {
+         "text": "midna",
+         "meta": "4"
+        },
+        {
+         "text": "gpui-kit",
+         "meta": "2"
+        }
+       ],
+       "copy": "sample"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Open PRs by repo"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "1:30 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Open PRs by repo",
+       "rare": true
+      }
+     ]
+    },
+    {
+     "name": "Flaky tests on main",
+     "job": "Count the flaky tests, from its first run",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "value",
+       "kind": "stat",
+       "text": "2",
+       "label": "Flaky tests",
+       "emphasis": true,
+       "copy": "sample"
+      },
+      {
+       "id": "line",
+       "kind": "image",
+       "text": "One point so far: the first run",
+       "ratio": "4:1"
+      },
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Flaky tests on main"
+      },
+      {
+       "id": "last-run",
+       "kind": "text",
+       "text": "2:05 PM",
+       "copy": "sample"
+      },
+      {
+       "id": "more",
+       "kind": "button",
+       "text": "More for Flaky tests on main",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

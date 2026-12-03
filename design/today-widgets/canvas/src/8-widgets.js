@@ -52,7 +52,7 @@ defaults = function (screen) {
   const ws = ['prs', 'repos'].concat(wnew ? [wnew] : [], wpend ? [wpend] : []);
   return Object.assign(d, { day: x.day ? +x.day === 19 ? 29 : TODAY : TODAY, arr: !!x.arrange, lift: x.lift || null, lay: layFor(x.lay || 'start', ws), werr: x.werr || null, wpend, wnew, scrollTo: x.scrollto || null, arrFrom: x.arrange ? layFor('start', ws) : null });
 };
-S.wcur = {}; S.running = null; S.liftFrom = null;
+S.wcur = {}; S.runs = new Set(); S.first = null; S.liftFrom = null;
 
 const COLN = { main: 'main column', rail: 'side column' };
 // ── Header ──
@@ -140,17 +140,18 @@ function wBody(id, w, day) {
 function wCard(id, where) {
   const w = WG[id]; const day = S.day; const wide = where === 'main';
   const tag = wide ? 'section' : 'div'; const H = wide ? 'h2' : 'h3';
-  const pend = S.wpend === id, err = S.werr === id && day === TODAY, run = S.running === id;
+  const pend = S.wpend === id, first = S.first === id, run = S.runs.has(id) && day === TODAY, err = S.werr === id && day === TODAY && !run;
   const absent = w.from != null && day < w.from;
-  const v = pend || err || absent ? null : wValue(w, day); const over = isOver(w, v);
+  const v = pend || err || absent || first ? null : wValue(w, day); const over = isOver(w, v);
   const at = w.at[day];
-  const head = `<div class="w-h"><${H}>${w.title}</${H}>${!pend && !err && !absent && !run && at ? `<span class="w-at" title="Last run ${day === TODAY ? '' : DAY_LONG[day] + ', '}${at} · runs every ${w.every}">${at}</span>` : ''}<button class="ib" data-act="menu" data-arg="w:${id}" aria-haspopup="menu" aria-label="More for ${w.title}" title="More  ⇧F10">${ic('more')}</button></div>`;
+  const head = `<div class="w-h"><${H}>${w.title}</${H}>${run && !first ? `<span class="w-at" role="status">Running…</span>` : ''}${!pend && !err && !absent && !run && !first && at ? `<span class="w-at" title="Last run ${day === TODAY ? '' : DAY_LONG[day] + ', '}${at} · runs every ${w.every}">${at}</span>` : ''}<button class="ib" data-act="menu" data-arg="w:${id}" aria-haspopup="menu" aria-label="More for ${w.title}" title="More  ⇧F10">${ic('more')}</button></div>`;
   let body;
   if (pend) body = `<span class="st c-needs">${ic('needs', 'i g')}Waiting for your OK</span>
     <code class="w-cmd">${esc(w.cmd)}</code>
     <span class="lbl-s">Every ${w.every} · added with tb at ${w.added}</span>
     <div class="btnrow"><button class="btn pri" data-act="wapprove" data-arg="${id}">Approve</button><button class="btn plain" data-act="wdecline" data-arg="${id}">Don’t run</button></div>`;
-  else if (run) body = `<div class="w-body" role="status" aria-busy="true"><span class="lbl-s">Running…</span><div class="sk" aria-hidden="true"><i style="width:30%"></i></div></div>`;
+  else if (first) body = `<div class="w-body" role="status" aria-busy="true"><span class="lbl-s">Running…</span><div class="sk" aria-hidden="true"><i style="width:30%"></i></div></div>`;
+  else if (run) body = `<span class="w-prog" aria-hidden="true"><i></i></span><div class="w-dim" aria-hidden="true" inert>${wBody(id, w, day)}</div>`;
   else if (absent) body = `<p class="lbl-s">No runs on ${DAY_LONG[day]}</p>`;
   else if (err) body = `<div class="w-errw"><div class="w-stale" aria-hidden="true" inert>${wBody(id, w, day)}</div>
     <div class="w-err"><div class="w-err-box">
@@ -201,7 +202,7 @@ menuHtml = function (m) {
   else if (id.startsWith('w:')) {
     const k = id.slice(2), w = WG[k];
     items = S.wpend === k ? `${MI('Approve', 'wapprove', k)}${MI('Don’t run', 'wdecline', k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`
-      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
+      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Run again', 'wrun', k, '', S.runs.has(k) || isDown() || S.day !== TODAY ? 'dis' : '').replace('<button', isDown() ? '<button title="The board is offline"' : '<button')}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
   } else if (id.startsWith('c:')) items = moveItems(id.slice(2));
   if (items == null) return _menuHtml(m);
   return `<div class="menu" role="menu" aria-label="${m.label || 'Menu'}" data-k="menu">${items}</div>`;
@@ -242,8 +243,14 @@ run = function (act, arg, t) {
     case 'wopen': toast(`Opened ${arg} in the browser`); render(); return;
     case 'wapprove': {
       if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
-      S.menu = null; const id = arg; S.wpend = null; S.wnew = id; S.running = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; toast(`Approved ${WG[id].title}`); render();
-      setTimeout(() => { S.running = null; render(); }, 900); return;
+      S.menu = null; const id = arg; S.wpend = null; S.wnew = id; S.first = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; toast(`Approved ${WG[id].title}`); render();
+      setTimeout(() => { S.first = null; render(); }, 900); return;
+    }
+    case 'wrun': {
+      if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
+      const id = arg; if (S.runs.has(id)) return; closeAll(); S.runs.add(id); S.focusNext = `[data-card="${id}"] [data-act="menu"]`; render();
+      // a real run takes seconds: when it ends, leave focus and scroll where the owner is now
+      setTimeout(() => { S.runs.delete(id); if (S.werr === id) S.werr = null; WG[id].at[TODAY] = '1:52 PM'; toast(`${WG[id].title} ran at 1:52 PM · ${wValue(WG[id], TODAY)}`); render(); }, 2500); return;
     }
     case 'wdecline': {
       if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }

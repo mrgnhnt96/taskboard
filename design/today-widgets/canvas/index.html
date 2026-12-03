@@ -2096,6 +2096,12 @@ button.sw-back { border: 0; background: none; }
 @container screen (width < 1400px) {
   .dcols.arr { grid-template-columns: minmax(0, 1fr); }
 }
+.wcard { position: relative; }
+.w-dim { opacity: .5; pointer-events: none; user-select: none; }
+.w-prog { position: absolute; top: 0; left: 0; right: 0; height: 2px; overflow: hidden; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.w-prog i { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--working); animation: wprog 1.2s ease-in-out infinite; }
+@keyframes wprog { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .w-prog i { animation: none; left: 0; width: 100%; opacity: .6; } }
 </style>
 <!-- Days · Today with owner-defined widgets: cards like the built-in ones, moved in Arrange mode -->
 <section data-screen="days" data-group="Today" data-uh="days" data-title="Widgets at the bottom of the right column" data-page="days" data-scrollto="prs"></section>
@@ -3697,7 +3703,7 @@ defaults = function (screen) {
   const ws = ['prs', 'repos'].concat(wnew ? [wnew] : [], wpend ? [wpend] : []);
   return Object.assign(d, { day: x.day ? +x.day === 19 ? 29 : TODAY : TODAY, arr: !!x.arrange, lift: x.lift || null, lay: layFor(x.lay || 'start', ws), werr: x.werr || null, wpend, wnew, scrollTo: x.scrollto || null, arrFrom: x.arrange ? layFor('start', ws) : null });
 };
-S.wcur = {}; S.running = null; S.liftFrom = null;
+S.wcur = {}; S.runs = new Set(); S.first = null; S.liftFrom = null;
 
 const COLN = { main: 'main column', rail: 'side column' };
 // ── Header ──
@@ -3785,17 +3791,18 @@ function wBody(id, w, day) {
 function wCard(id, where) {
   const w = WG[id]; const day = S.day; const wide = where === 'main';
   const tag = wide ? 'section' : 'div'; const H = wide ? 'h2' : 'h3';
-  const pend = S.wpend === id, err = S.werr === id && day === TODAY, run = S.running === id;
+  const pend = S.wpend === id, first = S.first === id, run = S.runs.has(id) && day === TODAY, err = S.werr === id && day === TODAY && !run;
   const absent = w.from != null && day < w.from;
-  const v = pend || err || absent ? null : wValue(w, day); const over = isOver(w, v);
+  const v = pend || err || absent || first ? null : wValue(w, day); const over = isOver(w, v);
   const at = w.at[day];
-  const head = `<div class="w-h"><${H}>${w.title}</${H}>${!pend && !err && !absent && !run && at ? `<span class="w-at" title="Last run ${day === TODAY ? '' : DAY_LONG[day] + ', '}${at} · runs every ${w.every}">${at}</span>` : ''}<button class="ib" data-act="menu" data-arg="w:${id}" aria-haspopup="menu" aria-label="More for ${w.title}" title="More  ⇧F10">${ic('more')}</button></div>`;
+  const head = `<div class="w-h"><${H}>${w.title}</${H}>${run && !first ? `<span class="w-at" role="status">Running…</span>` : ''}${!pend && !err && !absent && !run && !first && at ? `<span class="w-at" title="Last run ${day === TODAY ? '' : DAY_LONG[day] + ', '}${at} · runs every ${w.every}">${at}</span>` : ''}<button class="ib" data-act="menu" data-arg="w:${id}" aria-haspopup="menu" aria-label="More for ${w.title}" title="More  ⇧F10">${ic('more')}</button></div>`;
   let body;
   if (pend) body = `<span class="st c-needs">${ic('needs', 'i g')}Waiting for your OK</span>
     <code class="w-cmd">${esc(w.cmd)}</code>
     <span class="lbl-s">Every ${w.every} · added with tb at ${w.added}</span>
     <div class="btnrow"><button class="btn pri" data-act="wapprove" data-arg="${id}">Approve</button><button class="btn plain" data-act="wdecline" data-arg="${id}">Don’t run</button></div>`;
-  else if (run) body = `<div class="w-body" role="status" aria-busy="true"><span class="lbl-s">Running…</span><div class="sk" aria-hidden="true"><i style="width:30%"></i></div></div>`;
+  else if (first) body = `<div class="w-body" role="status" aria-busy="true"><span class="lbl-s">Running…</span><div class="sk" aria-hidden="true"><i style="width:30%"></i></div></div>`;
+  else if (run) body = `<span class="w-prog" aria-hidden="true"><i></i></span><div class="w-dim" aria-hidden="true" inert>${wBody(id, w, day)}</div>`;
   else if (absent) body = `<p class="lbl-s">No runs on ${DAY_LONG[day]}</p>`;
   else if (err) body = `<div class="w-errw"><div class="w-stale" aria-hidden="true" inert>${wBody(id, w, day)}</div>
     <div class="w-err"><div class="w-err-box">
@@ -3846,7 +3853,7 @@ menuHtml = function (m) {
   else if (id.startsWith('w:')) {
     const k = id.slice(2), w = WG[k];
     items = S.wpend === k ? `${MI('Approve', 'wapprove', k)}${MI('Don’t run', 'wdecline', k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`
-      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
+      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Run again', 'wrun', k, '', S.runs.has(k) || isDown() || S.day !== TODAY ? 'dis' : '').replace('<button', isDown() ? '<button title="The board is offline"' : '<button')}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
   } else if (id.startsWith('c:')) items = moveItems(id.slice(2));
   if (items == null) return _menuHtml(m);
   return `<div class="menu" role="menu" aria-label="${m.label || 'Menu'}" data-k="menu">${items}</div>`;
@@ -3887,8 +3894,14 @@ run = function (act, arg, t) {
     case 'wopen': toast(`Opened ${arg} in the browser`); render(); return;
     case 'wapprove': {
       if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
-      S.menu = null; const id = arg; S.wpend = null; S.wnew = id; S.running = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; toast(`Approved ${WG[id].title}`); render();
-      setTimeout(() => { S.running = null; render(); }, 900); return;
+      S.menu = null; const id = arg; S.wpend = null; S.wnew = id; S.first = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; toast(`Approved ${WG[id].title}`); render();
+      setTimeout(() => { S.first = null; render(); }, 900); return;
+    }
+    case 'wrun': {
+      if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
+      const id = arg; if (S.runs.has(id)) return; closeAll(); S.runs.add(id); S.focusNext = `[data-card="${id}"] [data-act="menu"]`; render();
+      // a real run takes seconds: when it ends, leave focus and scroll where the owner is now
+      setTimeout(() => { S.runs.delete(id); if (S.werr === id) S.werr = null; WG[id].at[TODAY] = '1:52 PM'; toast(`${WG[id].title} ran at 1:52 PM · ${wValue(WG[id], TODAY)}`); render(); }, 2500); return;
     }
     case 'wdecline': {
       if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
@@ -4034,6 +4047,45 @@ setup = function (c) {
   c.root.addEventListener('click', onLineClick);
   c.root.addEventListener('pointerdown', onArrDown);
 };
+// ── Handoff anchors (data-uh) ──
+// Names each screen's sections and members as in blueprint/blueprint.json and spec.json:
+// <screen>.<section>.<member>, list rows as <member>.row. Added after each render; nothing visible changes.
+const uhSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function uhAnchors(sec) {
+  const sid = S.screen;
+  const all = (root, s) => root ? [...root.querySelectorAll(s)] : [];
+  const one = (root, s) => root ? root.querySelector(s) : null;
+  const put = (el, a) => { if (el) el.setAttribute('data-uh', a); };
+  // section: [id, root element, [[member id, selector, rows selector?]]]
+  const A = (id, root, members) => {
+    if (!root) return; const sa = `${sid}.${id}`; put(root, sa);
+    members.forEach(([mid, sel, rows]) => all(root, sel).forEach(el => {
+      put(el, `${sa}.${mid}`);
+      if (rows) all(el, rows).forEach(r => put(r, `${sa}.${mid}.row`));
+    }));
+  };
+  const main = one(sec, '.main');
+  if (S.page !== 'days' || !main) return;
+  if (S.arr) {
+    A('arrange-bar', one(main, '.arr-bar'), [['title', ':scope > b'], ['position', '.arr-msg'], ['reset-layout', '[data-act="arr-reset"]'], ['cancel', '[data-act="arr-cancel"]'], ['done', '[data-act="arr-done"]']]);
+    ['main', 'rail'].forEach(c => A(c === 'main' ? 'main-column' : 'side-column', one(main, `.arr-col[data-col="${c}"]`), [['title', 'h2'], ['cards', '.arr-list', 'li']]));
+    return;
+  }
+  Object.keys(WG).forEach(id => {
+    const card = one(main, `.wcard[data-card="${id}"]`); if (!card) return;
+    A(uhSlug(WG[id].title), card, [
+      ['title', '.w-h h2, .w-h h3'], ['last-run', '.w-h .w-at'], ['more', '.w-h [data-act="menu"]'],
+      ['value', ':scope > .w-body > .w-v > b'], ['goal', ':scope > .w-body > .w-v > .w-goal'], ['line', ':scope > .w-body .w-line'],
+      ['bars', ':scope > .w-body > .w-bars', 'li'], ['list', ':scope > .w-body .w-list', 'li'], ['show-all', ':scope > .w-body .w-listw .more-line .btn'],
+      ['no-runs', ':scope > p.lbl-s'],
+      ['status', ':scope > .st, .w-err-box > .st'], ['command', ':scope > .w-cmd, .w-err-box > .w-cmd'], ['schedule', ':scope > .lbl-s:not(p)'],
+      ['approve', '[data-act="wapprove"]'], ['dont-run', '[data-act="wdecline"]'],
+      ['last-value', '.w-stale'], ['last-good', '.w-err-box > .lbl-s'], ['show-output', '.w-err-box .btn'],
+      ['running', ':scope > [role="status"]']
+    ]);
+  });
+  A('run-output', one(sec, '.dlg.w-out'), [['title', 'h2'], ['details', 'dl.kv'], ['output', 'pre'], ['copy-output', '.foot .btn.plain'], ['close', '.foot .btn.pri']]);
+}
 window.ultrahandSetup = function (c) { setup(c); };
 </script>
 <!-- ULTRAHAND:SCREEN:END -->

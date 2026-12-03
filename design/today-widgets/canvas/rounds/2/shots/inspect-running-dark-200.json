@@ -1,0 +1,68 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.88,
+ "counts": {
+  "text": 2,
+  "controls": 1,
+  "tabStops": 1,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.ib \"More for PRs I'm reviewing\" @788,471"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/2/shots/inspect-running-dark-200.json",
+ "elements": [
+  {
+   "el": "h3 \"PRs I'm reviewing\"",
+   "uh": "days",
+   "text": "PRs I'm reviewing",
+   "font": "26/650",
+   "box": [
+    579,
+    470,
+    185,
+    26
+   ],
+   "fg": "#ece8e1",
+   "bg": "#221f1d",
+   "ratio": 13.42,
+   "need": 3
+  },
+  {
+   "el": "span.lbl-s \"Running…\"",
+   "uh": "days",
+   "text": "Running…",
+   "font": "24/400",
+   "box": [
+    579,
+    513,
+    88,
+    25
+   ],
+   "fg": "#a8a296",
+   "bg": "#221f1d",
+   "ratio": 6.45,
+   "need": 3
+  },
+  {
+   "el": "button.ib \"More for PRs I'm reviewing\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    788,
+    471,
+    25,
+    25
+   ]
+  }
+ ]
+}
