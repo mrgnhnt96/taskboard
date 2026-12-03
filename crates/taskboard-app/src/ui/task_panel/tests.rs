@@ -2139,3 +2139,47 @@ fn open_in_midna_is_in_the_header_and_opens_the_task(cx: &mut gpui_kit::TestAppC
     settle(cx);
     assert!(rec.posts().iter().any(|(p, _)| p == "tasks/T1/open"), "{:?}", rec.posts());
 }
+
+/// A design waiting for approval: its question, a note box, then Approve, and Approve with notes and
+/// Request changes, which wait for a note.
+#[::core::prelude::v1::test]
+fn a_design_waiting_for_approval_offers_approve_and_changes() {
+    let since = (chrono::Utc::now() - chrono::Duration::minutes(5)).format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let task = json!({"ref": "T8", "id": 8, "kind": "design", "status": "needs", "needs_reason": "approval", "question": "Approve the design for T8? Two concepts",
+                      "design_approval": {"state": "waiting", "round": 2, "since": since}});
+    let at = crate::fmt::hhmm(&since);
+    let n = tree(&json!({"state": {}, "task": task, "tab": "overview"}));
+    let text = view::text(&n);
+    assert!(text.contains(&format!("Design round 2 waits for your approval · {at}")) && text.contains("Approve the design for T8? Two concepts"), "{text}");
+    assert!(at.ends_with("AM") || at.ends_with("PM"), "{at}");
+    assert!(!text.contains("Asks you"), "the plain question box gives way: {text}");
+    let acts = json!(view::acts(&n)).to_string();
+    assert!(acts.contains("\"design-approve\"") && acts.contains("\"design-approve:notes!\"") && acts.contains("\"design-changes!\""), "{acts}");
+    // With a note typed, both note buttons turn on.
+    let n = tree(&json!({"state": {}, "task": task, "tab": "overview", "ui": {"drafts": {"design-note:T8": "Use the darker one"}}}));
+    let acts = json!(view::acts(&n)).to_string();
+    assert!(acts.contains("\"design-approve:notes\"") && acts.contains("\"design-changes\""), "{acts}");
+    assert_eq!(view::values(&n), vec!["Use the darker one".to_string()], "the note box keeps what's typed");
+    // Approved, or a plain question: no approval box.
+    let done = json!({"ref": "T8", "id": 8, "kind": "design", "status": "working", "design_approval": {"state": "approved", "round": 2}});
+    assert!(!json!(view::acts(&tree(&json!({"state": {}, "task": done, "tab": "overview"})))).to_string().contains("design-"));
+}
+
+/// Request changes needs a note, then posts it; Approve posts with none.
+#[gpui_kit::test]
+fn design_approval_buttons_post_to_the_board(cx: &mut gpui_kit::TestAppContext) {
+    let (w, rec) = parity::window(cx);
+    let since = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let wait = json!({"state": "waiting", "round": 1, "since": since}).to_string();
+    let _ = rec.board().app().db.x("UPDATE tasks SET kind = 'design', status = 'needs', needs_reason = 'approval', question = 'Approve the design for T5?', design_approval = ? WHERE id = 5",
+                                   taskboardd::p![wait]);
+    open(cx, &w, "T5");
+    w.update(cx, |m, _, cx| act(m, &Act::new("design-changes", "", "T5", "design:T5"), cx)).unwrap();
+    settle(cx);
+    assert!(rec.posts().iter().all(|(p, _)| !p.contains("/design/")), "nothing sent without a note: {:?}", rec.posts());
+    assert_eq!(note("design:T5"), Some(("Write what to change first.".to_string(), true)));
+    typed(cx, &w, "design-note:T5", "Make the header smaller");
+    press(cx, &w, "design-changes", None);
+    let sent: Vec<Value> = rec.posts().into_iter().filter(|(p, _)| p == "tasks/T5/design/changes").map(|(_, b)| b).collect();
+    assert_eq!(sent, vec![json!({"note": "Make the header smaller"})]);
+}

@@ -120,7 +120,7 @@ pub struct Act {
 /// dialog that does).
 const POSTS: &[&str] = &[
     "start", "schedule", "queue-planned", "answer", "answer-opt", "pick", "requeue", "pr-reviewed", "pr-merge-now", "detach", "close-term", "focus", "step", "did",
-    "owner-reopen", "talk", "term-focus", "resume", "write-note", "grant-confirm", "open-midna",
+    "owner-reopen", "talk", "term-focus", "resume", "write-note", "grant-confirm", "open-midna", "design-approve", "design-changes",
 ];
 
 impl Act {
@@ -1788,6 +1788,8 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
         let mut bx = vec![txt(format!("Waiting · resumes {}", fmt::resume_time(at)), St::WaitLabel { late: false })];
         bx.extend(opt_s(t, "resume_plan").filter(|p| !p.is_empty()).map(|p| txt(p, St::BannerPlan)));
         (BoxTone::Quiet, bx)
+    } else if let Some(bx) = approval_box(c, t, &r) {
+        (BoxTone::Ask, bx)
     } else if status == "needs" {
         let grp = format!("ask:{r}");
         let question = opt_s(t, "question").filter(|q| !q.is_empty());
@@ -1875,6 +1877,34 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
         bx.push(txt(or_empty(&a["text"]), if bx.is_empty() { St::BannerText } else { St::Small }));
     }
     (!bx.is_empty()).then(|| el(K::Banner(tone), bx))
+}
+
+/// A design task waiting for the owner's approval: (round, since), from its card's `design_approval`.
+pub fn awaits_approval(t: &Value) -> Option<(i64, &str)> {
+    let a = obj(t, "design_approval").filter(|a| s(a, "state") == "waiting" && s(t, "status") == "needs")?;
+    Some((a["round"].as_i64().unwrap_or(1), s(a, "since")))
+}
+
+/// A design waiting for the owner's approval: its question, a note box, then Approve, Approve with
+/// notes (for its build tasks) and Request changes (back to its terminal). The two with a note
+/// wait until one's typed.
+fn approval_box(c: &Ctx, t: &Value, r: &str) -> Option<Vec<Node>> {
+    let (round, since) = awaits_approval(t)?;
+    let grp = format!("design:{r}");
+    let empty = c.draft(&format!("design-note:{r}")).trim().is_empty();
+    let label = if round > 1 { format!("Design round {round} waits for your approval") } else { "Design waits for your approval".to_string() };
+    let mut bx = vec![txt(stamp(&label, Some(since).filter(|x| !x.is_empty()).or(opt_s(t, "updated_at"))), St::BoxLabel)];
+    bx.extend(opt_s(t, "question").filter(|q| !q.is_empty()).map(|q| txt(q, St::BannerText)));
+    let k = format!("design-note:{r}");
+    bx.push(Node::Field { value: c.draft(&k), key: k, placeholder: "", multi: true, mono: false });
+    let mut row = vec![
+        c.btn("Approve", Act::new("design-approve", "", r, &grp), Look::Primary, false, Some("It finishes and the build tasks waiting on it start")),
+        c.btn("Approve with notes", Act::new("design-approve", "notes", r, &grp), Look::Plain, empty, Some("Your notes go to the build tasks")),
+        c.btn("Request changes", Act::new("design-changes", "", r, &grp), Look::Plain, empty, Some("Your note goes back to its terminal, which revises it")),
+    ];
+    row.extend(c.note(&grp));
+    bx.push(el(K::Row, row));
+    Some(bx)
 }
 
 /// A fold (`<details>`): its summary, then what shows when it's open.

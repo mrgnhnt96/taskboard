@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-pub use view::{Act, Go, Node};
+pub use view::{Act, Go, Node, awaits_approval};
 pub(crate) use view::{ATT_KINDS, att_file_type, start_retry_at};
 use view::{BoxTone, Dot, Fold, Icon, K, LinkLook, Look, St, StepSt, TlSt, Tone};
 
@@ -490,6 +490,27 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
                 },
                 cx,
             );
+        }
+        // A design waiting for approval: Approve (its notes with "notes"), or Request changes with the note.
+        "design-approve" | "design-changes" => {
+            let k = format!("design-note:{id}");
+            let changes = a.act == "design-changes";
+            let note = if changes || a.arg == "notes" { ui(|u| u.drafts.get(&k).cloned().unwrap_or_default()).trim().to_string() } else { String::new() };
+            if note.is_empty() && (changes || a.arg == "notes") {
+                set_note(&a.grp, if changes { "Write what to change first." } else { "Write your notes for the build first." }, true, cx);
+                return;
+            }
+            let path = tp(if changes { "/design/changes" } else { "/design/approve" });
+            let said = match (changes, note.is_empty()) {
+                (true, _) => "Sent back with your changes",
+                (false, true) => "Approved",
+                (false, false) => "Approved with your notes",
+            };
+            run(m, a, path, json!({"note": note}), move |m, _| {
+                ui(|u| u.drafts.remove(&k));
+                drop_field(m, &k);
+                said.to_string()
+            }, cx);
         }
         // One of a `tb question`'s options, sent as the answer.
         "answer-opt" => run(m, a, tp("/answer"), json!({"text": a.arg, "when": "now"}), |m, _| sent(m), cx),
