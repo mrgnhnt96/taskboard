@@ -632,7 +632,29 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
         // The owner's OK on a pending grant (A3): the row turns to its fired count, so no note.
         "grant-confirm" => run(m, a, format!("grants/{}/confirm", a.arg), json!({}), |_, _| String::new(), cx),
         "talk" => run(m, a, tp("/talk"), json!({}), |m, _| sent(m), cx),
-        "open-midna" => run(m, a, tp("/open"), json!({}), |m, _| sent(m), cx),
+        // The panel's header has no note under it: what the board says shows as a toast.
+        "open-midna" => {
+            let key = a.busy_key();
+            if ui(|u| !u.busy.insert(key.clone())) {
+                return;
+            }
+            cx.notify();
+            let k2 = key.clone();
+            m.post_or(
+                tp("/open"),
+                json!({}),
+                cx,
+                move |m, _, cx| {
+                    ui(|u| u.busy.remove(&key));
+                    let msg = sent(m);
+                    m.toast(msg, false, cx);
+                },
+                move |m, e, cx| {
+                    ui(|u| u.busy.remove(&k2));
+                    m.toast(e.message, true, cx);
+                },
+            );
+        }
         "open-url" => open_target(&a.arg, cx),
         // Another of the task's terminals (the PR's, or one still open from before): bring it up in Midna.
         "term-focus" => run(m, a, format!("sessions/{id}/focus"), json!({}), |m, _| sent(m), cx),
@@ -1083,6 +1105,8 @@ impl Draw<'_> {
             _ if boxed.is_some() && !matches!(look, Look::Icon(_) | Look::Menu | Look::Ref) => button(self.t, self.id("btn"), label, look).px(px(12.)),
             _ => button(self.t, self.id("btn"), label, look),
         };
+        let sel = format!("panel-btn:{}", a.act);
+        let b = b.debug_selector(move || sel);
         let b = if disabled || (self.down && a.posts()) {
             kit::disabled(b)
         } else {
