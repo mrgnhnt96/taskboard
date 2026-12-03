@@ -273,7 +273,10 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         }
         ("GET", ["tasks"]) => list_tasks(app, query),
         ("POST", ["tasks"]) => {
+            let goal = body.get("goal_id").and_then(|g| g.as_i64());
+            crate::design::refuse_new_skip(app, body, &crate::design::Word::of(from_app(query), body), goal)?;
             let c = app.db.tx(|| new_task(app, body, OWNER, None))?;
+            crate::design::skip_made(app, body, &[c["ref"].clone()], &board::caller(app, body, OWNER))?;
             task_detail(app, c["id"].as_i64().unwrap_or(0))
         }
         ("GET", ["tasks", id]) => task_detail(app, tid(id)?),
@@ -298,7 +301,21 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         }
         ("POST", ["tasks", "start"]) => start_many(app, body),
         ("POST", ["notify-me"]) => crate::notify_me::ask(app, body),
-        ("POST", ["tasks", id]) => patch_task(app, tid(id)?, body),
+        ("POST", ["tasks", id]) => {
+            let id = tid(id)?;
+            let Some(on) = body.get("skip_approval").filter(|v| !v.is_null()).map(|v| as_bool(Some(v), false)) else { return patch_task(app, id, body) };
+            // Checked before anything changes; set once the rest (a --kind design with it) is in.
+            crate::design::refuse_skip(app, &board::get_task(app, id)?, on, body, &crate::design::Word::of(from_app(query), body))?;
+            patch_task(app, id, body)?;
+            app.db.tx(|| crate::design::set_skip(app, id, on, &board::caller(app, body, OWNER)))?;
+            task_detail(app, id)
+        }
+        ("POST", ["tasks", id, "design", action]) => {
+            let id = tid(id)?;
+            let word = crate::design::Word::of(from_app(query), body);
+            crate::design::owner_act(app, id, action, &word, &body_str(body, "note"))?;
+            task_detail(app, id)
+        }
         ("POST", ["tasks", id, "queue"]) => patch_task(app, tid(id)?, &json!({"status": "queued"})),
         ("POST", ["tasks", id, "start"]) => start(app, tid(id)?, query, body),
         ("POST", ["tasks", id, "answer"]) => answer(app, tid(id)?, body),
@@ -424,7 +441,14 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             goal_detail(app, g["id"].as_i64().unwrap_or(0))
         }
         ("GET", ["goals", id]) => goal_detail(app, gid(id)?),
-        ("POST", ["goals", id]) => patch_goal(app, gid(id)?, body),
+        ("POST", ["goals", id]) => {
+            let id = gid(id)?;
+            if let Some(v) = body.get("skip_approval").filter(|v| !v.is_null()) {
+                let word = crate::design::Word::of(from_app(query), body);
+                app.db.tx(|| crate::design::set_goal_skip(app, &board::get_goal(app, id)?, as_bool(Some(v), false), &word))?;
+            }
+            patch_goal(app, id, body)
+        }
         (_, ["goals", id, "devices", rest @ ..]) => crate::devices::goal_route(app, method, gid(id)?, rest, body),
         ("POST", ["goals", id, "attachments"]) => {
             let g = gid(id)?;

@@ -476,6 +476,8 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("lane".into(), crate::worklane::card(app, t)?);
         // The PR bar's review step (a step with `bar`) before the PR opens, from its first round.
         o.insert("code_review".into(), crate::code_review::card(app, t)?);
+        // A design task's wait for the owner's approval (`design.rs`).
+        o.insert("design_approval".into(), crate::design::card(t));
         o.insert("author_review".into(), if t.i("pr_num").is_none() { crate::steps::bar_card(app, t)? } else { Value::Null });
     }
     Ok(card)

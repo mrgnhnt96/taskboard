@@ -170,7 +170,7 @@ const QUEUE_PUT: &str = r"(?:put|add|send|stick|pop)";
 const QUEUE_TO: &str = r"(?:in(?:to)?|on(?:to)?|to)\s+(?:the\s+)?queue";
 
 /// The goals an ask names: "G2", "goal G2", "the goal G2", "G2 and G3".
-const NAMED_GOAL: &str = r"(?:the\s+)?(?:goal\s+)?[Gg]\d+(?:\s*,?\s*(?:and\s+|&\s*)?(?:goal\s+)?[Gg]\d+)*";
+pub(crate) const NAMED_GOAL: &str = r"(?:the\s+)?(?:goal\s+)?[Gg]\d+(?:\s*,?\s*(?:and\s+|&\s*)?(?:goal\s+)?[Gg]\d+)*";
 /// The goal an ask doesn't name: "the goal", "this goal", "the whole goal", "all the tasks", "all of
 /// them", or "it" ([`Ask::It`]), which is the goal only where [`GoalPrompt::it`] says so.
 const UNNAMED_GOAL: &str = r"(?:(?:all|each)\s+of\s+(?:them|these|those|its\s+tasks)|them\s+all|(?:the|this|that|my|your|our|its)\s+(?:whole\s+|new\s+)?goal|all\s+(?:of\s+)?(?:the\s+|its\s+|these\s+|those\s+|your\s+|my\s+)?tasks|every\s+task|everything(?:\s+in\s+(?:the|this|that|my|your|our)\s+goal)?|both(?:\s+of\s+(?:them|these|those))?|it|this|that|them|these|those)";
@@ -1778,6 +1778,11 @@ pub fn owners_word(app: &App, sid: &str, id: i64) -> Result<Option<String>> {
     let prompts = prompts_of(app, sid, item_of(app, id)?)?;
     let own = crate::board::task_for_session(app, Some(sid))?.is_some_and(|t| t.id() == id);
     Ok(word_in_own(&prompts, id, own).map(|i| prompts[i].text.clone()))
+}
+
+/// The prompts of terminal `sid` since its Claude conversation began, newest first ([`prompts_of`]).
+pub(crate) fn prompts(app: &App, sid: &str) -> Result<Vec<Prompt>> {
+    prompts_of(app, sid, None)
 }
 
 /// The prompts of terminal `sid` since its Claude conversation began, newest first, each with the end of
