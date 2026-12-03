@@ -398,6 +398,24 @@ pub fn refuse_skip(app: &App, t: &Row, on: bool, body: &Value, word: &Word) -> R
     Ok(())
 }
 
+/// Refuses taking an open design task's kind away (`--kind none|research`) before the owner approved it,
+/// since it would then finish without their approval: only on their word to skip it, and never while
+/// it waits for them (its held submit would be stranded; they approve it or ask for changes first). The
+/// build tasks waiting on it keep waiting until it finishes.
+pub fn refuse_kind(app: &App, t: &Row, body: &Value, word: &Word) -> Result<()> {
+    let Some(k) = body.get("kind") else { return Ok(()) };
+    if !is(t) || clean_kind(Some(k))? == Some(KIND) || t.s("status") == Some("done") || approval(t)["state"] == "approved" || skips(app, t)? {
+        return Ok(());
+    }
+    let me = rf("task", t.id());
+    if waiting(t) {
+        return err(409, format!("{me} waits for {}'s approval, so its kind stays design: approve it or ask for changes first.", app.cfg.owner));
+    }
+    word.refuse(app, &format!("skips the approval of {me}'s design (changing its kind skips it)"), &format!("skip the design approval for {me}"), |p| {
+        skip_word_in(p, t.id(), t.i("goal_id"))
+    })
+}
+
 /// Sets or clears whether task `id` skips the owner's approval of its design, once [`refuse_skip`] let it.
 pub fn set_skip(app: &App, id: i64, on: bool, who: &str) -> Result<()> {
     let t = board::get_task(app, id)?;

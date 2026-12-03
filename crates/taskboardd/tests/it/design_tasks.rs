@@ -112,7 +112,8 @@ fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
 
     b.post(&format!("tasks/{n}"), json!({"kind": "design"})).unwrap();
     assert_eq!((b.kind(n), b.row(n).i("ships_pr")), (json!("design"), Some(0)));
-    b.post(&format!("tasks/{n}"), json!({"kind": "none"})).unwrap();
+    // Taking the design kind away skips its approval, so it's the owner's call (here, from the app).
+    b.app_post(&format!("tasks/{n}"), json!({"kind": "none"})).unwrap();
     assert_eq!((b.kind(n), b.row(n).i("ships_pr")), (json!("agent"), None), "back to none, it ends as its project does");
 
     let (code, why) = b.post(&format!("tasks/{n}"), json!({"kind": "human"})).unwrap_err();
@@ -264,6 +265,46 @@ fn skipping_approval_takes_the_owners_word_and_then_a_hand_in_finishes() {
     let d2 = b.task("Sketch the settings", json!({"kind": "design", "goal_id": g}));
     b.hand_in(d2);
     assert_eq!(b.row(d2).st("status"), "done");
+}
+
+#[test]
+fn changing_an_unapproved_designs_kind_takes_the_owners_word() {
+    let b = new_board();
+    let g = b.goal();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": g}));
+    let build = b.task("Build the onboarding", json!({"goal_id": g}));
+    for kind in ["none", "research"] {
+        let (code, why) = b.tb_post(&format!("tasks/T{d}"), json!({"kind": kind})).unwrap_err();
+        assert_eq!(code, 403, "{kind}: {why}");
+        assert!(why.contains(&format!("skip the design approval for T{d}")), "says what the owner would say: {why}");
+    }
+    assert_eq!(b.post(&format!("tasks/T{d}"), json!({"kind": null})).unwrap_err().0, 403, "no terminal and not the app");
+    assert_eq!(b.kind(d), json!("design"), "nothing changed");
+    b.tb_post(&format!("tasks/T{d}"), json!({"kind": "design", "title": "Sketch it"})).unwrap();
+
+    // Handed in, it waits for the owner: even their word doesn't take the kind away then.
+    b.hand_in(d);
+    b.said(&format!("skip the approval for T{d}"));
+    let (code, why) = b.tb_post(&format!("tasks/T{d}"), json!({"kind": "none"})).unwrap_err();
+    assert_eq!(code, 409, "{why}");
+    assert!(why.contains("approve it or ask for changes first"), "{why}");
+    assert_eq!(b.app_post(&format!("tasks/T{d}"), json!({"kind": "none"})).unwrap_err().0, 409, "nor from the app");
+    assert_eq!((b.kind(d), b.row(d).st("status")), (json!("design"), "needs".to_string()));
+
+    // Sent back for changes, the owner's word lets it go; its build still waits for it to finish.
+    b.app_post(&format!("tasks/T{d}/design/changes"), json!({"note": "Not a design after all"})).unwrap();
+    b.tb_post(&format!("tasks/T{d}"), json!({"kind": "none"})).unwrap();
+    assert_eq!(b.kind(d), json!("agent"));
+    assert_eq!(b.waits(build), [d]);
+
+    // An approved design, or one that skips approval, changes kind freely.
+    let done = b.task("Sketch the settings", json!({"kind": "design"}));
+    b.app.db.x("UPDATE tasks SET status = 'done' WHERE id = ?", p![done]).unwrap();
+    b.post(&format!("tasks/T{done}"), json!({"kind": "research"})).unwrap();
+    let skip = b.task("Sketch the footer", json!({"kind": "design"}));
+    b.app.db.x("UPDATE tasks SET design_skip = 1 WHERE id = ?", p![skip]).unwrap();
+    b.post(&format!("tasks/T{skip}"), json!({"kind": "none"})).unwrap();
+    assert_eq!((b.kind(done), b.kind(skip)), (json!("research"), json!("agent")));
 }
 
 impl Board {
