@@ -1637,6 +1637,11 @@ enum GoalCmd {
         /// when the human told you to in this conversation); off: they wait for approval again
         #[arg(long, value_parser = ["on", "off"])]
         skip_approval: Option<String>,
+        /// off: its tasks' tb submit opens the PR without the board's code review (a goal of ports of
+        /// commits already reviewed and merged). Only when the human told you to in this conversation;
+        /// on: they're reviewed again
+        #[arg(long, value_parser = ["on", "off"])]
+        review: Option<String>,
     },
     #[command(about = setup_about())]
     Setup { goal: String, text: String },
@@ -1883,6 +1888,11 @@ enum TaskCmd {
         /// Only when the human told you to in this conversation (the board checks their prompts)
         #[arg(long)]
         skip_approval: bool,
+        /// off: its tb submit opens the PR without the board's code review (a port of commits already
+        /// reviewed and merged). Only when the human told you to in this conversation (the board checks
+        /// their prompts); on: it's reviewed again
+        #[arg(long, value_parser = ["on", "off"])]
+        review: Option<String>,
         /// Only when the open backlog items whose titles look like it name different work: the board refuses it otherwise and says which item to take
         #[arg(long = "not-backlog", conflicts_with = "issue")]
         not_backlog: bool,
@@ -1975,6 +1985,11 @@ enum TaskCmd {
         /// the human told you to in this conversation); off: it waits for approval again
         #[arg(long, value_parser = ["on", "off"])]
         skip_approval: Option<String>,
+        /// off: its tb submit opens the PR without the board's code review (a port of commits already
+        /// reviewed and merged). Only when the human told you to in this conversation (the board checks
+        /// their prompts); on: it's reviewed again
+        #[arg(long, value_parser = ["on", "off"])]
+        review: Option<String>,
         /// Planned (waits for its goal's run) or queued (picked up on its own); only a task in one of these two
         #[arg(long, value_parser = ["planned", "queued"])]
         status: Option<String>,
@@ -4486,6 +4501,10 @@ fn task_show_lines(v: &Value, n: usize) -> Vec<String> {
     }
     if let Some(b) = v["pr_base"].as_str().filter(|b| !b.is_empty()) {
         lines.push(format!("PR into: {b}"));
+    }
+    if let Some(by) = v["review_skip"]["by"].as_str() {
+        let through = v["review_skip"]["goal"].as_str().map(|g| format!(" for {g}")).unwrap_or_default();
+        lines.push(format!("Code review: off{through} ({by})"));
     }
     if let Some(e) = taskboardd::estimate::line(&v["estimate"]) {
         lines.push(e);
@@ -7252,7 +7271,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            GoalCmd::Set { goal, name, outcome, tldr, paused, in_order, max_terminals, epic, product, jira, worktrees, lane, base, run, deprioritize, prioritize, area, devices, after, est, skip_approval } => {
+            GoalCmd::Set { goal, name, outcome, tldr, paused, in_order, max_terminals, epic, product, jira, worktrees, lane, base, run, deprioritize, prioritize, area, devices, after, est, skip_approval, review } => {
                 let g = goal_ref(&goal)?;
                 let mut b = json!({});
                 if let Some(x) = est {
@@ -7305,6 +7324,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(x) = skip_approval {
                     b["skip_approval"] = json!(x == "on");
+                }
+                if let Some(x) = review {
+                    b["review"] = json!(x);
                 }
                 if deprioritize || prioritize {
                     b["deprioritized"] = json!(deprioritize);
@@ -7514,7 +7536,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Task { action } => match action {
-            TaskCmd::New { title, issue, detail, goal, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, not_backlog, est, allow } => {
+            TaskCmd::New { title, issue, detail, goal, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
                 allow_args(&allow)?;
                 if skip_approval && kind.as_deref() != Some("design") {
                     return Err("--skip-approval is for a design task: add --kind design".into());
@@ -7558,6 +7580,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if skip_approval {
                     body["skip_approval"] = json!(true);
+                }
+                if let Some(x) = review {
+                    body["review"] = json!(x);
                 }
                 if next || now {
                     body["line"] = json!(if next { "next" } else { "now" });
@@ -7660,7 +7685,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -7746,6 +7771,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 if let Some(x) = skip_approval {
                     b["skip_approval"] = json!(x == "on");
                 }
+                if let Some(x) = review {
+                    b["review"] = json!(x);
+                }
                 if let Some(x) = pr {
                     b["ships_pr"] = json!(x);
                 }
@@ -7780,6 +7808,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 let moving = b.get("project").is_some();
                 let landing = b.get("landed").is_some();
+                let reviewing = b.get("review").is_some();
                 let linking = b.get("pr_link").and_then(|x| x.as_str()).map(str::to_string);
                 let v = c.call("POST", &format!("/tasks/{t}"), Some(b))?;
                 let mut bits = String::new();
@@ -7809,6 +7838,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if !linked.is_empty() {
                     bits += &format!(" · fixes {}", linked.join(", "));
+                }
+                if reviewing {
+                    bits += if v["review_skip"].is_null() { " · code review on" } else { " · code review off" };
                 }
                 out(&format!("Changed {t} “{}”{bits}.", v["title"].as_str().unwrap_or("")));
                 print_warnings(&v);

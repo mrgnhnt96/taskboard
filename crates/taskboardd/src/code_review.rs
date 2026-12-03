@@ -234,6 +234,12 @@ fn hold(app: &App, body: &Value, t: &Row, spooled: bool) -> Result<Option<Value>
         return Ok(None);
     }
     let me = rf("task", t.id());
+    if !in_review(t) {
+        if let Some(why) = crate::review_skip::why(app, t)? {
+            crate::review_skip::note_skipped(app, t, &why, head_of(&worktree(app, t)).as_deref())?;
+            return Ok(None);
+        }
+    }
     if in_review(t) {
         return err(409, format!("{me} is already in code review. End your turn: the board carries on once the review is in."));
     }

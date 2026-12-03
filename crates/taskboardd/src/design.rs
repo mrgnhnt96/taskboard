@@ -463,7 +463,7 @@ impl Word {
     }
 
     /// Refuses `what` unless it's the app or the owner said so in the terminal (`found` finds their prompt).
-    fn refuse(&self, app: &App, what: &str, say: &str, found: impl Fn(&[Prompt]) -> Option<usize>) -> Result<()> {
+    pub(crate) fn refuse(&self, app: &App, what: &str, say: &str, found: impl Fn(&[Prompt]) -> Option<usize>) -> Result<()> {
         let owner = app.cfg.owner.clone();
         match self {
             Word::App => Ok(()),

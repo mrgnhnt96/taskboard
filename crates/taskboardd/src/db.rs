@@ -595,6 +595,7 @@ impl Db {
         conn.execute_batch(crate::recap::SCHEMA)?;
         add_columns(&conn, crate::review::ADDED)?;
         add_columns(&conn, crate::code_review::ADDED)?;
+        add_columns(&conn, crate::review_skip::ADDED)?;
         add_columns(&conn, crate::design::ADDED)?;
         conn.execute_batch(BACKFILL_STATES)?;
         conn.execute_batch(BACKFILL_LANES)?;

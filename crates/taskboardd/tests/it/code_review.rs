@@ -410,6 +410,74 @@ fn a_project_can_turn_its_reviewer_off_or_name_its_own() {
     assert_eq!(b.row(id).i("pr_num"), Some(77));
 }
 
+/// The log lines of task `id`, newest first.
+fn log_texts(b: &Board, id: i64) -> Vec<String> {
+    b.app.db.q("SELECT text FROM events WHERE task_id = ? ORDER BY id DESC", p![id]).unwrap().iter().map(|r| r.st("text")).collect()
+}
+
+#[test]
+fn the_owner_turns_a_tasks_code_review_off_and_its_submit_opens_the_pr_at_once() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    let id = b.task();
+    b.push();
+    let off = json!({"review": "off", "by_session": "s1"});
+    let (code, why) = b.post(&format!("/tasks/T{id}"), off.clone()).unwrap_err();
+    assert_eq!(code, 403, "an agent's say-so isn't the owner's word: {why}");
+    assert!(why.contains(&format!("skip the code review for T{id}")), "says what the owner would say: {why}");
+    assert_eq!(b.get(&format!("tasks/T{id}"))["review_skip"], Value::Null);
+
+    b.report("hook.prompt", json!({"prompt": format!("It only ports merged commits, so skip the code review for T{id}.")})).unwrap();
+    b.post(&format!("/tasks/T{id}"), off).unwrap();
+    let card = b.get(&format!("tasks/T{id}"))["review_skip"].clone();
+    assert_eq!(card["goal"], Value::Null, "{card}");
+    assert!(card["by"].as_str().unwrap().contains("via Term"), "{card}");
+
+    let v = b.done().unwrap();
+    assert_ne!(v["code_review"], true, "{v}");
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(code_review::rounds(&b.app, id).unwrap().is_empty());
+    let log = log_texts(&b, id);
+    assert!(log.iter().any(|l| l.starts_with("Code review skipped") && l.contains("via Term turned it off for this task")), "{log:?}");
+
+    // Turning it back on takes no one's word.
+    b.post(&format!("/tasks/T{id}"), json!({"review": "on"})).unwrap();
+    assert_eq!(b.get(&format!("tasks/T{id}"))["review_skip"], Value::Null);
+    assert_eq!(b.post(&format!("/tasks/T{id}"), json!({"review": "maybe"})).unwrap_err().0, 400);
+}
+
+#[test]
+fn a_goals_code_review_off_covers_its_tasks_on_the_owners_word_for_that_goal() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    let g = b.post("/goals", json!({"name": "Port the release fixes", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    let id = b.task();
+    b.post(&format!("/tasks/T{id}"), json!({"goal_id": g})).unwrap();
+    b.push();
+    let off = json!({"review": "off", "by_session": "s1"});
+    b.report("hook.prompt", json!({"prompt": format!("skip the code review for T{id}")})).unwrap();
+    let (code, why) = b.post(&format!("/goals/G{g}"), off.clone()).unwrap_err();
+    assert_eq!(code, 403, "a task's word isn't the goal's: {why}");
+
+    b.report("hook.prompt", json!({"prompt": format!("skip code review for every task in G{g}")})).unwrap();
+    b.post(&format!("/goals/G{g}"), off).unwrap();
+    assert_eq!(b.get(&format!("tasks/T{id}"))["review_skip"]["goal"], format!("G{g}"));
+    let v = b.done().unwrap();
+    assert_ne!(v["code_review"], true, "{v}");
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(log_texts(&b, id).iter().any(|l| l.starts_with("Code review skipped") && l.contains(&format!("turned it off for G{g}"))));
+}
+
+#[test]
+fn a_new_task_made_with_its_code_review_off_takes_the_owners_word() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    b.task();
+    let new = json!({"title": "Port the fix", "project": "webapp", "review": "off", "by_session": "s1"});
+    assert_eq!(b.post("/tasks", new.clone()).unwrap_err().0, 403);
+    assert_eq!(b.post("/tasks", json!({"title": "Port the fix", "project": "webapp", "review": "off"})).unwrap_err().0, 403, "no terminal and not the app");
+    b.report("hook.prompt", json!({"prompt": "make a task to port the fix and skip the code review"})).unwrap();
+    let t = b.post("/tasks", new).unwrap();
+    assert!(t["review_skip"]["by"].as_str().unwrap().contains("via Term"), "{t}");
+}
+
 const TWO: &str = r#"{"protocol":1,"reviewer":"fake","verdict":"fail","headline":"Two things","findings":[{"id":"F1","title":"Off by one","severity":"major","file":"a.txt","line":1,"detail":"why"},{"id":"F2","title":"Old helper leaks","severity":"minor","file":"README","detail":"It was like this before"}]}"#;
 
 #[test]

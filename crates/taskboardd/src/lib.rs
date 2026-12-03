@@ -139,6 +139,7 @@ pub mod recap_page;
 pub mod recheck;
 pub mod review;
 pub mod review_fixes;
+pub mod review_skip;
 pub mod review_triage;
 pub mod slot_ageing;
 pub mod build_sweep;

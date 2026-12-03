@@ -278,9 +278,12 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("GET", ["tasks"]) => list_tasks(app, query),
         ("POST", ["tasks"]) => {
             let goal = body.get("goal_id").and_then(|g| g.as_i64());
-            crate::design::refuse_new_skip(app, body, &crate::design::Word::of(from_app(query), body), goal)?;
+            let word = crate::design::Word::of(from_app(query), body);
+            crate::design::refuse_new_skip(app, body, &word, goal)?;
+            crate::review_skip::refuse_new(app, body, &word, goal)?;
             let c = app.db.tx(|| new_task(app, body, OWNER, None))?;
             crate::design::skip_made(app, body, &[c["ref"].clone()], &board::caller(app, body, OWNER))?;
+            app.db.tx(|| crate::review_skip::set_made(app, body, &[c["ref"].clone()], &word.who(app)))?;
             task_detail(app, c["id"].as_i64().unwrap_or(0))
         }
         ("GET", ["tasks", id]) => task_detail(app, tid(id)?),
@@ -309,11 +312,29 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             let id = tid(id)?;
             let word = crate::design::Word::of(from_app(query), body);
             crate::design::refuse_kind(app, &board::get_task(app, id)?, body, &word)?;
-            let Some(on) = body.get("skip_approval").filter(|v| !v.is_null()).map(|v| as_bool(Some(v), false)) else { return patch_task(app, id, body) };
+            let review = crate::review_skip::asked(body)?;
+            let skip = body.get("skip_approval").filter(|v| !v.is_null()).map(|v| as_bool(Some(v), false));
             // Checked before anything changes; set once the rest (a --kind design with it) is in.
-            crate::design::refuse_skip(app, &board::get_task(app, id)?, on, body, &word)?;
-            patch_task(app, id, body)?;
-            app.db.tx(|| crate::design::set_skip(app, id, on, &board::caller(app, body, OWNER)))?;
+            if let Some(off) = review {
+                crate::review_skip::refuse(app, &board::get_task(app, id)?, off, &word)?;
+            }
+            if let Some(on) = skip {
+                crate::design::refuse_skip(app, &board::get_task(app, id)?, on, body, &word)?;
+            }
+            let v = patch_task(app, id, body)?;
+            if review.is_none() && skip.is_none() {
+                return Ok(v);
+            }
+            app.db.tx(|| {
+                if let Some(on) = skip {
+                    crate::design::set_skip(app, id, on, &board::caller(app, body, OWNER))?;
+                }
+                if let Some(off) = review {
+                    let who = if off { word.who(app) } else { board::caller(app, body, OWNER) };
+                    crate::review_skip::set(app, id, off, &who)?;
+                }
+                Ok(())
+            })?;
             task_detail(app, id)
         }
         ("POST", ["tasks", id, "design", "comment"]) => {
@@ -462,6 +483,10 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             if let Some(v) = body.get("skip_approval").filter(|v| !v.is_null()) {
                 let word = crate::design::Word::of(from_app(query), body);
                 app.db.tx(|| crate::design::set_goal_skip(app, &board::get_goal(app, id)?, as_bool(Some(v), false), &word))?;
+            }
+            if let Some(off) = crate::review_skip::asked(body)? {
+                let word = crate::design::Word::of(from_app(query), body);
+                app.db.tx(|| crate::review_skip::set_goal(app, &board::get_goal(app, id)?, off, &word))?;
             }
             patch_goal(app, id, body)
         }
