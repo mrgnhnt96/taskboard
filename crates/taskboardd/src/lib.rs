@@ -146,6 +146,7 @@ pub mod slots;
 pub mod slot_usage;
 pub mod slowlog;
 pub mod spans;
+pub mod stall;
 pub mod stamp;
 pub mod throwaway;
 pub mod tidy;
@@ -238,6 +239,7 @@ pub fn start_threads(app: &Arc<App>) {
         spawn(app, "runner", runner::run);
         spawn(app, "feed-listener", feed::listener_loop);
         spawn(app, "checkin", checkin::run);
+        spawn(app, "stall", stall::run);
         spawn(app, "quiet", quiet::run);
         spawn(app, "suggest", suggest::run);
         spawn(app, "spans", spans::run);

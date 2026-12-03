@@ -97,6 +97,20 @@ timeout_secs = 90
 lines = 60
 nudge = true
 
+# Idle task terminals that stopped short: once a task's terminal has sat at its prompt `after_mins`
+# after a turn that ended with no question, no tb submit or tb fail and no wait, a headless `claude -p`
+# reads its last reply with the task's done-when. Finished but not handed in gets one nudge to submit;
+# stopped short gets one nudge to carry on; a question asked above the last paragraph goes to the
+# question screener; a real wait is left alone. When the next idle turn reads the same after a nudge,
+# you get an alert instead. Each nudge shows in Handled for you. Nothing is read while work hours are
+# closed, the usage has run out, or the task's goal is paused or set aside.
+[stall]
+on = true
+after_mins = 10
+model = "claude-haiku-5-5"
+budget_usd = "0.10"
+timeout_secs = 90
+
 # Started work with no update in `after_hours`: a task that's working, back in the queue after it
 # started, or done with its PR still open reaches Needs you as "Gone quiet". It comes down when the task
 # moves. Tasks in paused or set-aside goals are left out.

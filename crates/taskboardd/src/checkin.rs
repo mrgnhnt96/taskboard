@@ -211,13 +211,18 @@ fn ask(app: &App, prompt: String) -> Option<Value> {
 /// giving back its answer in `schema`'s shape. None when claude is missing, fails, times out or doesn't
 /// answer in JSON.
 pub fn ask_haiku(app: &App, prompt: String, schema: &Value) -> Option<Value> {
-    let claude = proc::which(&app.cfg.claude)?;
     let c = &app.cfg.checkin;
+    ask_model(app, prompt, schema, &c.model, &c.budget_usd, c.timeout_secs)
+}
+
+/// [`ask_haiku`] on a given model, budget and timeout.
+pub fn ask_model(app: &App, prompt: String, schema: &Value, model: &str, budget_usd: &str, timeout_secs: u64) -> Option<Value> {
+    let claude = proc::which(&app.cfg.claude)?;
     let args: Vec<String> = vec![
         "-p".into(),
         prompt,
         "--model".into(),
-        c.model.clone(),
+        model.to_string(),
         "--setting-sources".into(),
         "".into(),
         "--no-session-persistence".into(),
@@ -225,13 +230,13 @@ pub fn ask_haiku(app: &App, prompt: String, schema: &Value) -> Option<Value> {
         "".into(),
         "--strict-mcp-config".into(),
         "--max-budget-usd".into(),
-        c.budget_usd.clone(),
+        budget_usd.to_string(),
         "--json-schema".into(),
         schema.to_string(),
         "--output-format".into(),
         "json".into(),
     ];
-    let out = proc::run(&claude, &args, Some(&app.cfg.data), c.timeout_secs as f64).ok()?;
+    let out = proc::run(&claude, &args, Some(&app.cfg.data), timeout_secs as f64).ok()?;
     let d: Value = serde_json::from_str(out.stdout.trim()).ok()?;
     d.get("structured_output").cloned().or_else(|| d.get("result").and_then(|r| r.as_str()).and_then(|r| serde_json::from_str(r).ok()))
 }

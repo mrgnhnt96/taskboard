@@ -128,6 +128,7 @@ mod shared_branch;
 mod sleep;
 mod slot_close;
 mod spans;
+mod stall;
 mod stack_defaults;
 mod stack_wait;
 mod start_asks;
