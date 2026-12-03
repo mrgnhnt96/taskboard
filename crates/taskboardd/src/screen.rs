@@ -328,7 +328,7 @@ pub fn owners_prompt(ask: &str) -> Option<&'static str> {
         return Some("It would allow more than this once.");
     }
     let midna = low.contains("midna");
-    if midna && MONITOR_GRANTS.iter().any(|m| low.contains(m) || low.contains(&m.replace('.', "_")) || low.contains("monitor revoke")) {
+    if midna && (MONITOR_GRANTS.iter().any(|m| low.contains(m) || low.contains(&m.replace('.', "_"))) || low.contains("monitor grant") || low.contains("monitor revoke")) {
         return Some("It's a human-only Midna action.");
     }
     if crate::task_grants::reaches_human_only("command", ask).is_some() {
