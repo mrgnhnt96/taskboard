@@ -1107,6 +1107,67 @@ enum ReleaseCmd {
         #[arg(long)]
         reason: Option<String>,
     },
+    /// Release lines: the products a project ships from tags of their own (desktop: app_*, mobile: mobile_*),
+    /// each with nightly beta, early access and official releases
+    Line {
+        #[command(subcommand)]
+        action: ReleaseLineCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ReleaseLineCmd {
+    /// The project's release lines, with each channel's newest release
+    List {
+        /// The project (this terminal's when left out)
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Add a line. Its tags may sit on any branch; a tag's stage word picks the channel
+    /// (app_earlyaccess_2.76-build.2: early access 2.76 build 2; app_production_2.76-RC.1: official 2.76 RC 1)
+    Add {
+        name: String,
+        /// The line's tag pattern, like 'mobile_*'
+        #[arg(long)]
+        tags: String,
+        /// The tasks it takes: product:<name> (the goal's Jira product) or area:<name>. Repeat for more; none takes every task of the project
+        #[arg(long, value_name = "product:<name>|area:<name>")]
+        takes: Vec<String>,
+        /// The line's own early access tag regex, with a (?P<version>…) group and optional kind and num groups
+        #[arg(long = "early-access", value_name = "REGEX")]
+        early_access: Option<String>,
+        /// The line's own official tag regex, with a (?P<version>…) group and optional kind and num groups
+        #[arg(long, value_name = "REGEX")]
+        official: Option<String>,
+        /// The project (this terminal's when left out)
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Change a line. A new tag pattern, takes or regex reads its tags again
+    Set {
+        name: String,
+        #[arg(long)]
+        rename: Option<String>,
+        #[arg(long)]
+        tags: Option<String>,
+        /// Replaces what it takes: product:<name> or area:<name>, repeated; all for every task of the project
+        #[arg(long, value_name = "product:<name>|area:<name>|all")]
+        takes: Vec<String>,
+        /// The line's own early access tag regex, or default
+        #[arg(long = "early-access", value_name = "REGEX")]
+        early_access: Option<String>,
+        /// The line's own official tag regex, or default
+        #[arg(long, value_name = "REGEX")]
+        official: Option<String>,
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Remove a line and the releases the board made from its tags
+    Remove {
+        name: String,
+        #[arg(long)]
+        project: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -4930,7 +4991,10 @@ fn release_project_query(c: &Ctx, project: Option<String>) -> String {
 /// failed one's date.
 fn release_line(r: &Value) -> String {
     let mut head = vec![r["ref"].as_str().unwrap_or("").to_string(), r["name"].as_str().unwrap_or("").to_string()];
-    if let Some(d) = r["cut_at"].as_str().and_then(|s| s.get(..10)) {
+    if let Some(l) = r["line"].as_str() {
+        head.push(format!("{l} {}", channel_label(r["channel"].as_str().unwrap_or(""))));
+    }
+    if let Some(d) = r["cut_at"].as_str().or(r["made_at"].as_str()).and_then(|s| s.get(..10)) {
         head.push(d.to_string());
     }
     if r["failed_at"].is_string() {
@@ -4939,6 +5003,81 @@ fn release_line(r: &Value) -> String {
     let n = r["tasks"].as_i64().unwrap_or(0);
     head.push(format!("{n} task{}", if n == 1 { "" } else { "s" }));
     head.join(" · ")
+}
+
+fn channel_label(c: &str) -> &'static str {
+    match c {
+        "nightly" => "nightly beta",
+        "early_access" => "early access",
+        _ => "official",
+    }
+}
+
+/// "mobile · tags mobile_* · takes product:Mobile", then a line per channel with its newest release.
+fn release_line_lines(l: &Value) -> Vec<String> {
+    let mut head = vec![l["name"].as_str().unwrap_or("").to_string(), format!("tags {}", l["tags"].as_str().unwrap_or(""))];
+    let takes: Vec<&str> = l["takes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    head.push(if takes.is_empty() { "takes every task".into() } else { format!("takes {}", takes.join(", ")) });
+    for (k, what) in [("early_access", "early access"), ("official", "official")] {
+        if let Some(re) = l[k].as_str() {
+            head.push(format!("{what} {re}"));
+        }
+    }
+    let mut lines = vec![head.join(" · ")];
+    for c in ["nightly", "early_access", "official"] {
+        let ch = &l["channels"][c];
+        let n = ch["releases"].as_i64().unwrap_or(0);
+        if n == 0 {
+            continue;
+        }
+        let latest = &ch["latest"];
+        lines.push(format!("  {}: {n} release{} · newest {} ({})", channel_label(c), if n == 1 { "" } else { "s" }, latest["name"].as_str().unwrap_or(""), latest["ref"].as_str().unwrap_or("")));
+    }
+    if let Some(n) = l["waiting_tags"].as_i64().filter(|n| *n > 0) {
+        lines.push(format!("  {n} tag{} still to read", if n == 1 { "" } else { "s" }));
+    }
+    lines
+}
+
+fn release_line_cmd(c: &Ctx, action: ReleaseLineCmd) -> Result<i32, String> {
+    let at = |name: &str| format!("/releases/lines/{}", qv(name));
+    match action {
+        ReleaseLineCmd::List { project } => {
+            let v = c.call("GET", &format!("/releases/lines?{}", release_project_query(c, project)), None)?;
+            let lines = v["lines"].as_array().cloned().unwrap_or_default();
+            if lines.is_empty() {
+                out(&format!("{} has no release lines; its releases come from tb release cut. Add one with: tb release line add <name> --tags '<pattern>'", v["project"].as_str().unwrap_or("")));
+            }
+            lines.iter().flat_map(release_line_lines).for_each(|l| out(&l));
+        }
+        ReleaseLineCmd::Add { name, tags, takes, early_access, official, project } => {
+            let body = json!({"name": name, "tags": tags, "takes": takes, "early_access": early_access, "official": official, "project": project, "cwd": c.cwd});
+            let v = c.call("POST", "/releases/lines", Some(body))?;
+            out(&format!("Added release line {}.", release_line_lines(&v).join("\n")));
+            out("The board reads its tags within a few minutes.");
+        }
+        ReleaseLineCmd::Set { name, rename, tags, takes, early_access, official, project } => {
+            let mut b = json!({"project": project, "cwd": c.cwd});
+            for (k, v) in [("rename", rename), ("tags", tags), ("early_access", early_access), ("official", official)] {
+                if let Some(v) = v {
+                    b[k] = json!(v);
+                }
+            }
+            if !takes.is_empty() {
+                b["takes"] = json!(takes);
+            }
+            if b.as_object().is_some_and(|o| o.len() == 2) {
+                return Err(format!("say what to change, for example: tb release line set {name} --tags 'mobile_*' or --takes product:Mobile"));
+            }
+            let v = c.call("POST", &at(&name), Some(b))?;
+            out(&format!("Changed release line {}.", release_line_lines(&v).join("\n")));
+        }
+        ReleaseLineCmd::Remove { name, project } => {
+            let v = c.call("POST", &format!("{}/remove", at(&name)), Some(json!({"project": project, "cwd": c.cwd})))?;
+            out(&format!("Removed release line {} and its releases.", v["name"].as_str().unwrap_or(&name)));
+        }
+    }
+    Ok(0)
 }
 
 fn needs_cmd(c: &Ctx, cmd: crate::needs::NeedsCmd) -> Result<i32, String> {
@@ -5280,6 +5419,7 @@ fn release_cmd(c: &Ctx, action: ReleaseCmd) -> Result<i32, String> {
             }
         }
         ReleaseCmd::Status { project } => return release_status(c, project),
+        ReleaseCmd::Line { action } => return release_line_cmd(c, action),
         ReleaseCmd::Show { release, project, markdown } => {
             let r = release_ref(&release)?;
             let v = c.call("GET", &format!("/releases/{r}?{}", release_project_query(c, project)), None)?;

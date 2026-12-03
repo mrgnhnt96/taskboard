@@ -24,7 +24,7 @@ const PATTERN_MAX: usize = 100;
 
 /// A merged PR's number in a commit subject: "Merge pull request #12 from …", "Title (#12)", Bitbucket's
 /// "Merged in feat/x (pull request #12)".
-static PR_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)(?:pull request #(\d+)|\(#(\d+)\))").unwrap());
+pub(crate) static PR_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)(?:pull request #(\d+)|\(#(\d+)\))").unwrap());
 
 fn overrides(app: &App) -> Result<Row> {
     Ok(jloads_obj(app.db.get_setting(SETTING)?.as_deref()))
@@ -35,7 +35,7 @@ pub fn pattern(app: &App, project: &str) -> Result<Option<String>> {
     Ok(overrides(app)?.get(project).and_then(|v| v.as_str()).map(str::to_string))
 }
 
-fn clean_pattern(s: &str) -> Result<Option<String>> {
+pub(crate) fn clean_pattern(s: &str) -> Result<Option<String>> {
     let s = s.trim();
     if s.is_empty() || s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("default") {
         return Ok(None);
@@ -77,7 +77,7 @@ fn save_state(app: &App, project: &str, v: Option<Value>) -> Result<()> {
     app.db.set_setting(STATE, Some(&jdumps(&Value::Object(all))))
 }
 
-fn git(repo: &str, args: &[&str], timeout: f64) -> Option<String> {
+pub(crate) fn git(repo: &str, args: &[&str], timeout: f64) -> Option<String> {
     let git = crate::proc::which("git")?;
     let mut all: Vec<String> = vec!["-C".into(), repo.into()];
     all.extend(args.iter().map(|a| a.to_string()));
@@ -85,7 +85,7 @@ fn git(repo: &str, args: &[&str], timeout: f64) -> Option<String> {
     Some(o.stdout.trim().to_string())
 }
 
-fn has_origin(repo: &str) -> bool {
+pub(crate) fn has_origin(repo: &str) -> bool {
     git(repo, &["remote"], 5.0).is_some_and(|r| r.lines().any(|l| l.trim() == "origin"))
 }
 
@@ -107,7 +107,7 @@ fn tags(repo: &str, pattern: &str) -> Vec<String> {
 }
 
 /// `owner/repo` from a PR link or a remote's URL, lowercased.
-fn repo_slug(url: &str) -> Option<String> {
+pub(crate) fn repo_slug(url: &str) -> Option<String> {
     let path = url.trim().trim_end_matches('/').trim_end_matches(".git");
     let path = path.split(['?', '#']).next()?;
     let path = path.rsplit_once(':').filter(|(h, _)| !h.contains('/')).map(|(_, p)| p).unwrap_or(path);
@@ -117,7 +117,7 @@ fn repo_slug(url: &str) -> Option<String> {
     (at >= 2).then(|| format!("{}/{}", parts[at - 2], parts[at - 1]).to_lowercase())
 }
 
-fn pr_number(t: &Row) -> Option<i64> {
+pub(crate) fn pr_number(t: &Row) -> Option<i64> {
     t.i("pr_num").or_else(|| t.s("pr_url")?.trim_end_matches('/').rsplit('/').next()?.parse().ok())
 }
 
