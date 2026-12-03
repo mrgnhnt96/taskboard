@@ -39,6 +39,16 @@ Run `tb planning` first (`--project <name>` for another project's goal) and slic
 - A task that changes no code (an investigation, a measurement): say in its detail that the agent attaches its write-up or numbers with `tb attach <link> --kind results`.
 - A task that builds or changes UI from a design gets the design attached: `tb attach <url-or-path> --kind design --task T<n>` (or `--goal G<n>` for every task).
 
+## Designs
+
+A goal with a design task is planned so the owner's approval holds only what the design can change.
+
+- Design in two rounds, in the design task: a rough round of layout options, put to the owner with `tb question "<which layout?>" --option "<label>: <what it means>"` (one per option), then the final design in the one they pick.
+- Attach it and `tb submit`: the task then waits for the owner's approval and isn't done until they approve, so end your turn. Their change requests come back to its terminal: revise, attach the new version, submit again. Relay their comments on the design when the board asks. Build tasks that follow it start only after approval.
+- Never build in the same conversation as the design, even after approval: every build is its own task, in its own terminal.
+- Split out the work the design can't change (data, daemon, CLI) as its own task with `--waits-for none`, so it runs while the design waits: `tb task new "<title>" --goal G<n> --waits-for none …`, or `tb task set T<n> --waits-for none` for one made with `--task`. The plan check warns when every build task waits for the design.
+- Skipping approval (`--skip-approval` on the design task, `tb goal set G<n> --skip-approval on`) takes the owner's word; the board checks their prompts. Never add it on your own.
+
 ## Waves
 
 A goal with no waves runs its tasks one after another (or in any order). When tasks can run at the same time without touching the same files, put them in one wave: a wave's tasks run side by side, up to the goal's terminal limit, and waves set the order tasks start in, not a finish line: the next wave starts once the one before has nothing left that can start (every task started, done, or queued behind its own waits, stack, lock or device). A review stop, a held wave, a failed task or an unqueued planned task still holds it. So write `--waits-for` or `--stack-on` for every real dependency: a wave boundary no longer protects work nobody marked as a dependency.

@@ -14,7 +14,7 @@ If a bare `tb` isn't on the PATH, use `${CLAUDE_PLUGIN_ROOT}/bin/tb`. The `.md` 
 - On a task: "When you're on a task", below.
 - Brought back about a PR: `pr.md`.
 - No task on this terminal, or looking for work on the board (`tb search`): `no-task.md`.
-- Adding to the board, or acting on it for the owner (goals, tasks, backlog, attachments, starting work, Needs you, projects, releases): `board.md`. Planning a goal: `planning.md` too.
+- Adding to the board, or acting on it for the owner (goals, tasks, backlog, attachments, starting work, Needs you, projects, releases): `board.md`. Planning or designing: `planning.md` too.
 - Context limits, work hours, keep-awake, the status bar and the terminal cap: `board.md`.
 - The Jira desk: `jira.md`.
 - A code review's triage agent: `triage.md`.
