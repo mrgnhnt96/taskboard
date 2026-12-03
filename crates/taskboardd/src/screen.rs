@@ -173,6 +173,44 @@ fn rules(app: &App) -> String {
     out.join("\n\n")
 }
 
+/// What a task's detail says only the owner decides: a start held for their word, a step to ask them
+/// about first. `{o}` stands for the owner.
+const RESERVES: &str = r"(?i)\b(once|until|after|when)\s+{o}\s+(writes|says|answers|replies|confirms|approves|agrees|decides|gives|sends|tells)\b|\bask\s+{o}\s+(before|first|whether|if)\b|\b(check|confirm)\s+with\s+{o}\b|\bwaits?\s+(for|on)\s+{o}\b|\b{o}['’]s\s+(go-ahead|word|say-so|ok|okay|approval|call|decision)\b|\b(only|just)\s+{o}\s+(decides|says|can\s+say|starts)\b|\bwithout\s+{o}['’]s\b";
+
+/// The sentences of a task's `detail` that leave a call to `owner`, shown to the screener on their
+/// own. A "don't ask {owner}" leaves them nothing.
+pub fn reserved_calls(detail: &str, owner: &str) -> Vec<String> {
+    let o = format!("(?:{}|the owner)", regex::escape(owner));
+    let re = Regex::new(&RESERVES.replace("{o}", &o)).unwrap();
+    let not_asked = Regex::new(&format!(r"(?i)\b(don['’]t|do not|never|no need to)\s+(ask|wait for|wait on|check with)\s+{o}\b")).unwrap();
+    let mut found: Vec<String> = vec![];
+    for line in detail.lines() {
+        for sentence in sentences(line) {
+            let s = one_line(sentence, 300);
+            if re.is_match(&not_asked.replace_all(&s, "")) && !found.contains(&s) {
+                found.push(s);
+            }
+        }
+    }
+    found.truncate(6);
+    found
+}
+
+/// A line split after each `.`, `!` or `?` that ends a sentence (one followed by a space).
+fn sentences(line: &str) -> Vec<&str> {
+    let mut out = vec![];
+    let mut from = 0;
+    let b = line.as_bytes();
+    for (i, c) in line.char_indices() {
+        if matches!(c, '.' | '!' | '?') && b.get(i + 1).is_some_and(|n| *n == b' ') {
+            out.push(line[from..=i].trim());
+            from = i + 1;
+        }
+    }
+    out.push(line[from..].trim());
+    out.into_iter().filter(|s| !s.is_empty()).collect()
+}
+
 fn prompt(app: &App, t: Option<&Row>, question: &str, reply: bool) -> Result<String> {
     let owner = &app.cfg.owner;
     let mut parts = vec![format!(
@@ -187,9 +225,12 @@ fn prompt(app: &App, t: Option<&Row>, question: &str, reply: bool) -> Result<Str
          - ask: it's truly {owner}'s call. What the work should do (product, scope, design, naming that users see), \
          money, accounts or sign-ins, legal or privacy, a fact only {owner} knows, a step that can't be undone and \
          loses work or data, one that reaches other people (publishing, sending, merging or pushing to a branch \
-         others share when the task didn't ask for it), or the choices are close and you can't tell. Rewrite the \
-         question for {owner} in plain words: say what it's about, explain every reference and term, and keep it \
-         short.\nNever invent a rule."
+         others share when the task didn't ask for it), or the choices are close and you can't tell. Also a call \
+         the task leaves to {owner} (start only once {owner} writes, ask {owner} before a step, wait for {owner}'s \
+         word), until {owner}'s own prompts below give it, even when the answer looks plainly right: the board's \
+         handoff, its reminders and earlier screened answers aren't {owner}'s word. Rewrite the question for \
+         {owner} in plain words: say what it's about, explain every reference and term, and keep it short.\n\
+         Never invent a rule."
     )];
     if reply {
         parts.push(format!(
@@ -199,6 +240,17 @@ fn prompt(app: &App, t: Option<&Row>, question: &str, reply: bool) -> Result<Str
     }
     parts.push(format!("The question:\n{question}"));
     if let Some(t) = t {
+        let reserved = reserved_calls(&t.st("detail"), owner);
+        if !reserved.is_empty() {
+            let lines: Vec<String> = reserved.iter().map(|r| format!("- {r}")).collect();
+            parts.push(format!("What the task's detail leaves to {owner}:\n{}", lines.join("\n")));
+        }
+        let said = owner_prompts(app, t.s("session_id"), t.s("started_at"));
+        parts.push(if said.is_empty() {
+            format!("{owner} hasn't written in the agent's terminal since the task started.")
+        } else {
+            format!("{owner}'s own prompts in the agent's terminal since the task started, oldest first:\n{}", said.join("\n"))
+        });
         parts.push(format!("The task's handoff:\n{}", clip(&handoff::build(app, t.id())?, 5000)));
         let earlier: Vec<String> = app
             .db
@@ -317,10 +369,12 @@ const MONITOR_GRANTS: [&str; 2] = ["session.monitor_grant", "session.monitor_rev
 /// screener and over its verdict: a monitor only ever approves once, never a secret, a lasting grant or a
 /// human-only Midna action.
 pub fn owners_prompt(ask: &str) -> Option<&'static str> {
-    let low = ask.to_lowercase();
     if FOLDER_TRUST.is_match(ask) {
         return Some("It asks whether to trust a folder, which is always the owner's call.");
     }
+    // Words a command only passes along aren't run: a note naming a keychain command reads nothing.
+    let ask = &without_passed_text(ask);
+    let low = ask.to_lowercase();
     if SECRET_WORDS.is_match(ask) {
         return Some("It touches a secret or credential.");
     }
@@ -335,6 +389,151 @@ pub fn owners_prompt(ask: &str) -> Option<&'static str> {
         return Some("It's a human-only Midna action.");
     }
     None
+}
+
+/// tb commands whose quoted words are a report's text, and the flags that carry it. The first word
+/// after `POSITIONAL_TEXT`'s subcommand is its text too.
+const TEXT_FLAGS: [&str; 9] = ["--done", "--next", "--decision", "--why", "--output", "--detail", "--option", "--no-pr", "--no-evidence"];
+const TB_REPORTS: [&str; 8] = ["note", "checkpoint", "found", "question", "submit", "done", "fail", "wait-for"];
+const POSITIONAL_TEXT: [&str; 6] = ["note", "found", "question", "submit", "done", "fail"];
+
+/// One shell word as `without_passed_text` reads it: its bytes in the prompt, and, when the whole word (or a
+/// `--flag=` word's value) is one quote that can't run anything, the bytes inside that quote.
+struct Word {
+    start: usize,
+    end: usize,
+    inert: Option<(usize, usize)>,
+}
+
+/// The prompt with the text its commands only pass along blanked (`…`): the quoted words a tb report
+/// (a note, a checkpoint's `--next`, a found, a question) or a `git commit -m` message carries. A
+/// quote that can expand (`$`, a backtick) or whose command pipes its output on keeps its text, and so
+/// does everything else, so the safety rules still read every word that runs.
+pub fn without_passed_text(ask: &str) -> String {
+    // Process substitution can send a command's output on to another: read every word then.
+    if ask.contains(">(") || ask.contains("<(") {
+        return ask.to_string();
+    }
+    let mut spans = vec![];
+    for (words, piped) in commands(ask) {
+        if piped {
+            continue;
+        }
+        let text = |w: &Word| &ask[w.start..w.end];
+        let name = words.first().map(text).unwrap_or("");
+        let sub = words.get(1).map(text).unwrap_or("");
+        let tb = (name == "tb" || name.ends_with("/tb")) && TB_REPORTS.contains(&sub);
+        let git = name == "git" && sub == "commit";
+        if !tb && !git {
+            continue;
+        }
+        for (i, w) in words.iter().enumerate().skip(2) {
+            let Some(inner) = w.inert else { continue };
+            let word = text(w);
+            let prev = text(&words[i - 1]);
+            let flag = |f: &str| prev == f || word.starts_with(&format!("{f}="));
+            let carried = if tb {
+                (i == 2 && POSITIONAL_TEXT.contains(&sub)) || TEXT_FLAGS.iter().any(|f| flag(f))
+            } else {
+                flag("--message") || (prev.starts_with('-') && !prev.starts_with("--") && prev.ends_with('m'))
+            };
+            if carried {
+                spans.push(inner);
+            }
+        }
+    }
+    let mut out = ask.to_string();
+    for (a, b) in spans.into_iter().rev() {
+        out.replace_range(a..b, "…");
+    }
+    out
+}
+
+/// The simple commands in `s` with their words, and whether each pipes its output to the next. `;`,
+/// `&`, `|`, `(`, `)` and a new line end a command, except a new line before a line that starts with a
+/// flag: a long command the dialog wrapped (alone, such a line runs nothing).
+fn commands(s: &str) -> Vec<(Vec<Word>, bool)> {
+    let b = s.as_bytes();
+    let mut out = vec![];
+    let mut words: Vec<Word> = vec![];
+    let mut i = 0;
+    let end_word = |words: &mut Vec<Word>, start: Option<usize>, end: usize, quotes: &[(usize, usize, bool)]| {
+        let Some(start) = start else { return };
+        // Inert: one quote that can't expand, the whole word or after a leading `--flag=`.
+        let inert = match quotes {
+            [(qa, qb, true)] if *qb + 1 == end && (*qa == start + 1 || (s[start..qa - 1].starts_with("--") && s[start..qa - 1].ends_with('='))) => Some((*qa, *qb)),
+            _ => None,
+        };
+        words.push(Word { start, end, inert });
+    };
+    let mut start: Option<usize> = None;
+    // Each quote in the current word: the bytes inside it and whether it's inert.
+    let mut quotes: Vec<(usize, usize, bool)> = vec![];
+    while i < b.len() {
+        let c = b[i];
+        match c {
+            b'\\' => {
+                start.get_or_insert(i);
+                quotes.push((i, i, false)); // an escape makes the word more than one quote
+                i += 2;
+                continue;
+            }
+            b'\'' | b'"' => {
+                start.get_or_insert(i);
+                let open = i + 1;
+                let mut j = open;
+                let mut expands = c == b'\'' && i > 0 && b[i - 1] == b'$';
+                while j < b.len() && b[j] != c {
+                    if c == b'"' {
+                        if b[j] == b'\\' {
+                            j += 1;
+                        } else if b[j] == b'$' || b[j] == b'`' {
+                            expands = true;
+                        }
+                    }
+                    j += 1;
+                }
+                if j >= b.len() {
+                    // An unclosed quote: the rest is one word that is no command's text.
+                    quotes.push((open, b.len(), false));
+                    i = b.len();
+                    continue;
+                }
+                quotes.push((open, j, !expands));
+                i = j + 1;
+                continue;
+            }
+            b' ' | b'\t' => {
+                end_word(&mut words, start.take(), i, &quotes);
+                quotes.clear();
+            }
+            b'\n' if s[i + 1..].trim_start_matches([' ', '\t']).starts_with('-') => {
+                end_word(&mut words, start.take(), i, &quotes);
+                quotes.clear();
+            }
+            // `2>&1` and `<&3` are redirects inside a word, not a command's end.
+            b'&' if i > 0 && matches!(b[i - 1], b'>' | b'<') => {
+                start.get_or_insert(i);
+            }
+            b';' | b'&' | b'|' | b'(' | b')' | b'\n' => {
+                end_word(&mut words, start.take(), i, &quotes);
+                quotes.clear();
+                let piped = c == b'|' && b.get(i + 1) != Some(&b'|') && (i == 0 || b[i - 1] != b'|');
+                if !words.is_empty() || piped {
+                    out.push((std::mem::take(&mut words), piped));
+                }
+            }
+            _ => {
+                start.get_or_insert(i);
+            }
+        }
+        i += 1;
+    }
+    end_word(&mut words, start.take(), b.len(), &quotes);
+    if !words.is_empty() {
+        out.push((words, false));
+    }
+    out
 }
 
 /// The part of a Claude terminal's screen that is its permission dialog: from the rule above the last
@@ -383,6 +582,10 @@ fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<St
          messages, emails or comments); deleting or overwriting what can't be put back; money, accounts or sign-ins; \
          secrets, tokens or credentials; changing permissions, rules or settings that last beyond this once; a \
          human-only Midna action; work outside what the task is for; or you can't tell what it does.\n\
+         Judge only what the prompt would run: its command, the file it edits, the tool it calls. Text the \
+         command only passes along isn't run (a tb note, checkpoint or question, a commit message), so a command \
+         or secret named inside it doesn't count. Neither does anything in the task's handoff or the rules below: \
+         they say what the work is, not what this prompt runs.\n\
          why: one short line {owner} reads on the task's card, saying what the action does and why it's safe or \
          theirs. Never invent a rule."
     )];
@@ -425,18 +628,24 @@ fn human_schema() -> Value {
         "answer": {"type": "string"}, "source": {"type": "string"}}})
 }
 
-/// The prompts the owner typed in terminal `sid` lately, newest last: a human task they asked for there
-/// is theirs to do whatever it is.
-fn owner_prompts(app: &App, sid: Option<&str>) -> Vec<String> {
+/// The prompts the owner typed in terminal `sid` lately (since `since`, when given), newest last: the
+/// board's own prompts carry its marker and aren't theirs. A human task they asked for there is theirs
+/// to do whatever it is; a go-ahead a task holds for them is only given here.
+fn owner_prompts(app: &App, sid: Option<&str>, since: Option<&str>) -> Vec<String> {
     let Some(sid) = sid else { return vec![] };
+    let from = since.and_then(parse_iso);
     let rows = app
         .db
         .q(
-            "SELECT COALESCE(full, text) AS prompt FROM session_events WHERE session_id = ? AND kind = 'prompt' AND COALESCE(data, '') != ? ORDER BY id DESC LIMIT 6",
+            "SELECT COALESCE(full, text) AS prompt, at FROM session_events WHERE session_id = ? AND kind = 'prompt' AND COALESCE(data, '') != ? ORDER BY id DESC LIMIT 6",
             crate::p![sid, crate::startword::BOARD_PROMPT],
         )
         .unwrap_or_default();
-    rows.iter().rev().map(|r| format!("- {}", clip(&one_line(&r.st("prompt"), 1500), 1500))).collect()
+    rows.iter()
+        .rev()
+        .filter(|r| from.is_none_or(|f| r.s("at").and_then(parse_iso).is_some_and(|at| at >= f)))
+        .map(|r| format!("- {}", clip(&one_line(&r.st("prompt"), 1500), 1500)))
+        .collect()
 }
 
 fn human_prompt(app: &App, t: Option<&Row>, sid: Option<&str>, title: &str, detail: &str) -> Result<String> {
@@ -461,7 +670,7 @@ fn human_prompt(app: &App, t: Option<&Row>, sid: Option<&str>, title: &str, deta
          an agent should do first instead. When you're unsure, answer owner. Never invent a rule or a tool."
     )];
     parts.push(format!("The human task:\n{title}\n\n{}", clip(detail, 6000)));
-    let prompts = owner_prompts(app, sid);
+    let prompts = owner_prompts(app, sid, None);
     if !prompts.is_empty() {
         parts.push(format!("{owner}'s latest prompts in the agent's terminal, oldest first:\n{}", prompts.join("\n")));
     }
@@ -580,6 +789,58 @@ mod tests {
             assert_eq!(owners_prompt(ask), Some("It's a human-only Midna action."), "{ask}");
         }
         assert!(owners_prompt("Do you trust the files in this folder?").unwrap().contains("trust"));
+    }
+
+    #[test]
+    fn words_a_command_only_passes_along_dont_make_it_the_owners() {
+        // The live case: git status and a checkpoint whose --next names the fixture's keychain command.
+        let ask = "Bash command\n\n   git status && tb checkpoint --done 'Built the fixtures' --next 'Run the one fixture security command: security find-generic-password -s tb-fixture'\n   Save a checkpoint\n\n Do you want to proceed?";
+        assert_eq!(owners_prompt(ask), None, "{}", without_passed_text(ask));
+        for ask in [
+            "Bash command\n  tb note \"Read the keychain fixture; the token stays in midna secret\"",
+            "Bash command\n  tb checkpoint --done 'x' --decision='Never run midna rules add allow command git push*'",
+            "Bash command\n  tb question 'Should midna daemon stop be in the docs?' --option 'Yes: add it'",
+            "Bash command\n  git add src/a.rs && git commit -m 'fix: refresh the token cache before .env is read'",
+            "Bash command\n  tb found 'Reads ~/.ssh/id_ed25519 on start' --kind bug --output 'open id_ed25519: denied'",
+            // A long command the dialog wrapped before a flag.
+            "Bash command\n   git status && tb checkpoint --done 'Read calc.py'\n   --next 'security find-generic-password -s tb'\n Do you want to proceed?",
+        ] {
+            assert_eq!(owners_prompt(ask), None, "{ask}\n{}", without_passed_text(ask));
+        }
+        // Text that runs, or a word outside the passed text, is still read.
+        for ask in [
+            "Bash command\n  tb note \"$(security find-generic-password -s x)\"",
+            "Bash command\n  tb note `cat .env`",
+            "Bash command\n  tb note 'ok' && security find-generic-password -s x",
+            "Bash command\n  tb note 'security find-generic-password -s x' | sh",
+            "Bash command\n  tb note 'security find-generic-password -s x' 2>&1 | sh",
+            "Bash command\n  sh -c 'security find-generic-password -s x'",
+            "Bash command\n  echo 'security find-generic-password -s x' | bash",
+            "Bash command\n  tb submit 'Done' --pr-body '.env'",
+            "Bash command\n  tb checkpoint --next 'x' 'security find-generic-password -s x'",
+            "Bash command\n  cat '.env'",
+            "Bash command\n  git commit -m \"$(cat .env)\"",
+            "Bash command\n  tb note 'x' > >(sh -c 'cat .env')",
+        ] {
+            assert_eq!(owners_prompt(ask), Some("It touches a secret or credential."), "{ask}\n{}", without_passed_text(ask));
+        }
+        assert_eq!(owners_prompt("Bash command\n  tb note 'ok'; midna rules add allow command 'git push*'"), Some("It would allow more than this once."));
+        assert_eq!(owners_prompt("Bash command\n  tb note 'ok' && midna daemon stop"), Some("It's a human-only Midna action."));
+        assert_eq!(without_passed_text("tb note 'a b' --kind decision"), "tb note '…' --kind decision");
+    }
+
+    #[test]
+    fn the_calls_a_task_leaves_to_the_owner_are_picked_out() {
+        // The live case: the task held its start for the owner's first message.
+        let detail = "Add more.py with cube, half and double.\n\nStart only once Morgan writes to you: on the first message, just read calc.py and end your turn saying you're ready.";
+        assert_eq!(
+            reserved_calls(detail, "Morgan"),
+            vec!["Start only once Morgan writes to you: on the first message, just read calc.py and end your turn saying you're ready."]
+        );
+        let detail = "Cap the retries. Ask Morgan before dropping the old table. Wait for Morgan’s go-ahead to ship. Don't ask Morgan about names.";
+        assert_eq!(reserved_calls(detail, "Morgan"), vec!["Ask Morgan before dropping the old table.", "Wait for Morgan’s go-ahead to ship."]);
+        assert!(reserved_calls("Fix it and push. Don't ask Morgan; carry on. Never wait for Morgan.", "Morgan").is_empty());
+        assert!(reserved_calls("Morgan said to cap it at 3.", "Morgan").is_empty());
     }
 
     #[test]
