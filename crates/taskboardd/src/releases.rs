@@ -370,6 +370,21 @@ fn show(app: &App, r: &str, query: &crate::api::Query) -> Result<Value> {
         return Ok(json!({"ref": "unreleased", "project": project, "name": "Unreleased", "tasks": tasks.len(), "groups": gs, "markdown": md}));
     }
     let rel = get(app, r)?;
+    show_release(app, &rel)
+}
+
+/// `GET /releases/build?name=`: the project's build by its name, of `line` and on `channel` when given,
+/// shown as `GET /releases/:ref` shows it.
+fn show_build(app: &App, query: &crate::api::Query) -> Result<Value> {
+    let project = query_project(app, query)?;
+    need_on(app, &project)?;
+    let q = |k: &str| query.get(k).map(String::as_str);
+    let rel = crate::release_lookup::by_name(app, &project, q("name").unwrap_or(""), q("line"), q("channel"))?;
+    show_release(app, &rel)
+}
+
+fn show_release(app: &App, rel: &Row) -> Result<Value> {
+    let rel = rel.clone();
     need_on(app, rel.s("project").unwrap_or(""))?;
     let tasks = task_rows(app, &rel)?;
     let gs = groups(app, &tasks)?;
@@ -381,6 +396,7 @@ fn show(app: &App, r: &str, query: &crate::api::Query) -> Result<Value> {
     if rel.s("failed_at").is_some() {
         v["held"] = json!(group_by_goal(app, &held_rows(app, &rel)?, |t| held_brief(app, t))?);
     }
+    crate::release_lookup::enrich(app, &rel, &mut v)?;
     Ok(v)
 }
 
@@ -608,6 +624,9 @@ pub fn route(app: &App, method: &str, rest: &[&str], query: &crate::api::Query, 
     match (method, rest) {
         ("GET", []) => list(app, query),
         ("GET", ["lines"]) => crate::release_lines::list(app, &query_project(app, query)?),
+        ("GET", ["which"]) => crate::release_lookup::which(app, query.get("q").map(String::as_str).unwrap_or("")),
+        ("GET", ["build"]) => show_build(app, query),
+        ("GET", ["lines", name, "related"]) => crate::release_lookup::related(app, &query_project(app, query)?, name, query),
         ("GET", ["lines", name, "tasks"]) => crate::release_stages::line_tasks(app, &query_project(app, query)?, name, query),
         ("POST", ["lines"]) => app.db.tx(|| {
             let project = body_project(app, body)?;

@@ -90,7 +90,7 @@ pub(crate) fn has_origin(repo: &str) -> bool {
 }
 
 /// The default branch's ref: origin's HEAD, else origin's or the local main or master.
-fn default_ref(repo: &str, origin: bool) -> Option<String> {
+pub(crate) fn default_ref(repo: &str, origin: bool) -> Option<String> {
     if origin {
         if let Some(h) = git(repo, &["rev-parse", "--abbrev-ref", "origin/HEAD"], 5.0).filter(|h| h.starts_with("origin/")) {
             return Some(h);

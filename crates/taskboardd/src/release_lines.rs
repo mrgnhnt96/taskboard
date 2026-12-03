@@ -82,6 +82,12 @@ static DEFAULT_RE: Lazy<Regex> = Lazy::new(|| {
 static NAME_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$").unwrap());
 /// A ticket key in a commit message: `KEY-123`.
 static KEY_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\b([A-Z][A-Z0-9]+-\d+)\b").unwrap());
+static WHOLE_KEY_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Z][A-Z0-9]+-\d+$").unwrap());
+
+/// Whether the text is a ticket key and nothing else: `KEY-123`.
+pub fn is_key(s: &str) -> bool {
+    WHOLE_KEY_RE.is_match(s)
+}
 
 /// "nightly beta", "early access" or "official".
 pub fn channel_label(c: &str) -> &'static str {

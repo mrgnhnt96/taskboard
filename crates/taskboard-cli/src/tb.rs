@@ -408,6 +408,12 @@ enum Cmd {
         /// The project (this terminal's when left out)
         #[arg(long)]
         project: Option<String>,
+        /// Only this release line's releases (none: the project's own cuts)
+        #[arg(long)]
+        line: Option<String>,
+        /// Only releases on this channel: nightly, early_access or official
+        #[arg(long)]
+        channel: Option<String>,
     },
     /// Cut, show, rename or annotate a release, or move a done task between releases
     Release {
@@ -1079,7 +1085,7 @@ enum ReleaseCmd {
         #[arg(long)]
         project: Option<String>,
     },
-    /// A release's tasks (R<n>, or unreleased), grouped by goal
+    /// A release's tasks (R<n>, a build's name like "1.88 build 3", or unreleased), grouped by goal
     Show {
         release: String,
         /// The project, for unreleased (this terminal's when left out)
@@ -1106,6 +1112,62 @@ enum ReleaseCmd {
         /// What went wrong
         #[arg(long)]
         reason: Option<String>,
+    },
+    /// Which builds have a task or every task with a ticket key: each release line's furthest build,
+    /// the bits it sits behind, and its release in the project's own line
+    Which {
+        #[arg(value_name = "T<n>|KEY-123")]
+        what: String,
+    },
+    /// What's in a build, found by its name ("1.88 build 3", "20261203.1"): its tasks by goal, the bits
+    /// they sit behind and the tags it came from
+    Build {
+        name: String,
+        /// The release line, when more than one has a build by that name (none: the project's own cuts)
+        #[arg(long)]
+        line: Option<String>,
+        /// The channel, when the name alone doesn't say: nightly, early_access or official
+        #[arg(long)]
+        channel: Option<String>,
+        /// The project (this terminal's when left out)
+        #[arg(long)]
+        project: Option<String>,
+        /// A changelog ready to paste
+        #[arg(long)]
+        markdown: bool,
+    },
+    /// Your work on a release line: its merged tasks, newest first, with the furthest build each reached
+    Mine {
+        line: String,
+        /// Only tasks at this stage: merged (in no build yet), nightly, early_access or official
+        #[arg(long)]
+        stage: Option<String>,
+        /// How many tasks to list (100 by default)
+        #[arg(long)]
+        limit: Option<u32>,
+        /// List the tasks after this one (the last one of the previous page)
+        #[arg(long, value_name = "T<n>")]
+        before: Option<String>,
+        /// The project (this terminal's when left out)
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Other people's changes to files your tasks on a release line changed recently, with the first
+    /// build of the line that has each
+    Related {
+        line: String,
+        /// How many days back to look (14 by default, 90 at most)
+        #[arg(long)]
+        days: Option<u32>,
+        /// How many changes to list (50 by default)
+        #[arg(long)]
+        limit: Option<u32>,
+        /// List the changes after this commit (the last one of the previous page)
+        #[arg(long, value_name = "SHA")]
+        before: Option<String>,
+        /// The project (this terminal's when left out)
+        #[arg(long)]
+        project: Option<String>,
     },
     /// Release lines: the products a project ships from tags of their own (desktop: app_*, mobile: mobile_*),
     /// each with nightly beta, early access and official releases
@@ -1139,6 +1201,9 @@ enum ReleaseLineCmd {
         /// The line's own official tag regex, with a (?P<version>…) group and optional kind and num groups
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
+        /// The GitHub Actions workflow that builds the line's nightly beta (nightly.yml)
+        #[arg(long, value_name = "WORKFLOW")]
+        nightly: Option<String>,
         /// The project (this terminal's when left out)
         #[arg(long)]
         project: Option<String>,
@@ -1159,6 +1224,9 @@ enum ReleaseLineCmd {
         /// The line's own official tag regex, or default
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
+        /// The workflow that builds the line's nightly beta, or none
+        #[arg(long, value_name = "WORKFLOW|none")]
+        nightly: Option<String>,
         #[arg(long)]
         project: Option<String>,
     },
@@ -5018,7 +5086,7 @@ fn release_line_lines(l: &Value) -> Vec<String> {
     let mut head = vec![l["name"].as_str().unwrap_or("").to_string(), format!("tags {}", l["tags"].as_str().unwrap_or(""))];
     let takes: Vec<&str> = l["takes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     head.push(if takes.is_empty() { "takes every task".into() } else { format!("takes {}", takes.join(", ")) });
-    for (k, what) in [("early_access", "early access"), ("official", "official")] {
+    for (k, what) in [("early_access", "early access"), ("official", "official"), ("nightly", "nightly from")] {
         if let Some(re) = l[k].as_str() {
             head.push(format!("{what} {re}"));
         }
@@ -5050,15 +5118,15 @@ fn release_line_cmd(c: &Ctx, action: ReleaseLineCmd) -> Result<i32, String> {
             }
             lines.iter().flat_map(release_line_lines).for_each(|l| out(&l));
         }
-        ReleaseLineCmd::Add { name, tags, takes, early_access, official, project } => {
-            let body = json!({"name": name, "tags": tags, "takes": takes, "early_access": early_access, "official": official, "project": project, "cwd": c.cwd});
+        ReleaseLineCmd::Add { name, tags, takes, early_access, official, nightly, project } => {
+            let body = json!({"name": name, "tags": tags, "takes": takes, "early_access": early_access, "official": official, "nightly": nightly, "project": project, "cwd": c.cwd});
             let v = c.call("POST", "/releases/lines", Some(body))?;
             out(&format!("Added release line {}.", release_line_lines(&v).join("\n")));
             out("The board reads its tags within a few minutes.");
         }
-        ReleaseLineCmd::Set { name, rename, tags, takes, early_access, official, project } => {
+        ReleaseLineCmd::Set { name, rename, tags, takes, early_access, official, nightly, project } => {
             let mut b = json!({"project": project, "cwd": c.cwd});
-            for (k, v) in [("rename", rename), ("tags", tags), ("early_access", early_access), ("official", official)] {
+            for (k, v) in [("rename", rename), ("tags", tags), ("early_access", early_access), ("official", official), ("nightly", nightly)] {
                 if let Some(v) = v {
                     b[k] = json!(v);
                 }
@@ -5115,8 +5183,14 @@ fn needs_cmd(c: &Ctx, cmd: crate::needs::NeedsCmd) -> Result<i32, String> {
     Ok(0)
 }
 
-fn releases_cmd(c: &Ctx, project: Option<String>) -> Result<i32, String> {
-    let v = c.call("GET", &format!("/releases?{}", release_project_query(c, project)), None)?;
+fn releases_cmd(c: &Ctx, project: Option<String>, line: Option<String>, channel: Option<String>) -> Result<i32, String> {
+    let mut q = release_project_query(c, project);
+    for (k, v) in [("line", line), ("channel", channel)] {
+        if let Some(v) = v {
+            q.push_str(&format!("&{k}={}", qv(&v)));
+        }
+    }
+    let v = c.call("GET", &format!("/releases?{q}"), None)?;
     let name = v["project"].as_str().unwrap_or("");
     if v["on"] != true {
         return Err(format!("releases are off for {name}. Turn them on with: tb project set {name} --releases on"));
@@ -5154,6 +5228,152 @@ fn pending_line(p: &Value) -> String {
     format!("{} · {state} · after {}", p["name"].as_str().unwrap_or(""), after.join(", "))
 }
 
+/// "T5 Retry the sync queue · #812 · matched by its ticket key · now in official · bits offline_sync": a
+/// task of a release; a line release says how it got in (by a commit or its ticket key) and its furthest stage.
+fn release_task_line(t: &Value) -> String {
+    let mut parts = vec![format!("{} {}", t["ref"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""))];
+    if let Some(n) = t["pr_num"].as_i64() {
+        parts.push(format!("#{n}"));
+    }
+    if t["how"] == "key" {
+        parts.push("matched by its ticket key".into());
+    }
+    if let Some(s) = t["stage"].as_str() {
+        parts.push(format!("now in {}", channel_label(s)));
+    }
+    let bits = str_items(&t["bits"]);
+    if !bits.is_empty() {
+        parts.push(format!("bits {}", bits.join(", ")));
+    }
+    parts.join(" · ")
+}
+
+fn str_items(v: &Value) -> Vec<&str> {
+    v.as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
+/// A release's head, notes, links, tags, bits and tasks, for `tb release show` and `tb release build`.
+fn print_release(r: &str, v: &Value) {
+    let n = v["tasks"].as_i64().unwrap_or(0);
+    out(&if r == "unreleased" {
+        format!("Unreleased in {} · {n} task{}", v["project"].as_str().unwrap_or(""), if n == 1 { "" } else { "s" })
+    } else {
+        release_line(v)
+    });
+    if let Some(n) = v["notes"].as_str().filter(|n| !n.is_empty()) {
+        out(&format!("  {n}"));
+    }
+    if let Some(u) = v["page_url"].as_str() {
+        out(&format!("  Release: {u}"));
+    }
+    if let Some(u) = v["run_url"].as_str() {
+        out(&format!("  Run: {u}"));
+    }
+    let tags: Vec<String> = v["tags"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| format!("{} ({})", t["tag"].as_str().unwrap_or(""), t["sha"].as_str().and_then(|s| s.get(..8)).unwrap_or("")))
+        .collect();
+    if !tags.is_empty() {
+        out(&format!("  From {}", tags.join(", ")));
+    } else if let Some(sha) = v["sha"].as_str() {
+        out(&format!("  From commit {}", sha.get(..8).unwrap_or(sha)));
+    }
+    let bits = str_items(&v["bits_on"]);
+    if !bits.is_empty() {
+        out(&format!("  Bits on: {}", bits.join(", ")));
+    }
+    release_groups(v);
+}
+
+/// "mobile: early access 1.88 build 3 (R12) · nightly beta 20261203.1 (R15)", or where the task stands
+/// when no build of the line has it.
+fn stage_line(s: &Value) -> String {
+    let line = s["line"].as_str().unwrap_or("");
+    let Some(stage) = s["stage"].as_str() else { return format!("{line}: not merged yet") };
+    if stage == "merged" {
+        return format!("{line}: merged, in no build yet");
+    }
+    let mut parts = vec![format!("{} {} ({})", channel_label(stage), s["build"].as_str().unwrap_or(""), s["release"].as_str().unwrap_or(""))];
+    for c in ["official", "early_access", "nightly"] {
+        let r = &s["reached"][c];
+        if c != stage && r.is_object() {
+            parts.push(format!("{} {} ({})", channel_label(c), r["build"].as_str().unwrap_or(""), r["release"].as_str().unwrap_or("")));
+        }
+    }
+    format!("{line}: {}", parts.join(" · "))
+}
+
+/// `tb release which`: each task, then its furthest build on every line, its own release and its bits.
+fn which_lines(v: &Value) -> Vec<String> {
+    let mut lines = vec![];
+    for t in v["tasks"].as_array().into_iter().flatten() {
+        let mut head = vec![format!("{} {}", t["task"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""))];
+        for k in ["jira_key", "status"] {
+            if let Some(s) = t[k].as_str() {
+                head.push(s.to_string());
+            }
+        }
+        if let Some(n) = t["pr_num"].as_i64() {
+            head.push(format!("#{n}"));
+        }
+        lines.push(head.join(" · "));
+        let stages = t["stages"].as_array().cloned().unwrap_or_default();
+        lines.extend(stages.iter().map(|s| format!("  {}", stage_line(s))));
+        if let Some(r) = t["release"].as_object() {
+            lines.push(format!("  released in {} {}", r["ref"].as_str().unwrap_or(""), r["name"].as_str().unwrap_or("")));
+        } else if stages.is_empty() {
+            lines.push("  in no release yet".into());
+        }
+        let bits = str_items(&t["bits"]);
+        if !bits.is_empty() {
+            lines.push(format!("  behind bits: {}", bits.join(", ")));
+        }
+    }
+    lines
+}
+
+/// `tb release mine`: "T5 Retry the sync queue · #812 · early access 1.88 build 3 · bits offline_sync".
+fn mine_line(t: &Value) -> String {
+    let mut parts = vec![format!("{} {}", t["task"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""))];
+    if let Some(n) = t["pr_num"].as_i64() {
+        parts.push(format!("#{n}"));
+    }
+    parts.push(match t["stage"].as_str() {
+        Some("merged") | None => "in no build yet".into(),
+        Some(s) => format!("{} {}", channel_label(s), t["build"].as_str().unwrap_or("")),
+    });
+    let bits = str_items(&t["bits"]);
+    if !bits.is_empty() {
+        parts.push(format!("bits {}", bits.join(", ")));
+    }
+    parts.join(" · ")
+}
+
+/// `tb release related`: "#2291 Tune the retry backoff · Dana · Dec 2 · in nightly beta 20261203.1", then
+/// the files it shares and whose task changed them.
+fn related_lines(c: &Value) -> Vec<String> {
+    let mut head = vec![match c["pr"].as_i64() {
+        Some(n) => format!("#{n} {}", c["title"].as_str().unwrap_or("")),
+        None => format!("{} {}", c["short"].as_str().unwrap_or(""), c["title"].as_str().unwrap_or("")),
+    }];
+    head.push(c["author"].as_str().unwrap_or("").to_string());
+    if let Some(d) = c["at"].as_str().and_then(|s| s.get(..10)) {
+        head.push(d.to_string());
+    }
+    head.push(match c["stage"].as_str() {
+        Some(s) => format!("in {} {}", channel_label(s), c["build"].as_str().unwrap_or("")),
+        None => "in no build yet".into(),
+    });
+    let mut files = str_items(&c["files"]).join(", ");
+    if let Some(n) = c["more_files"].as_i64().filter(|n| *n > 0) {
+        files.push_str(&format!(" and {n} more"));
+    }
+    let tasks = str_items(&c["tasks"]).join(", ");
+    vec![head.join(" · "), format!("  {files} (your {tasks} changed it)")]
+}
+
 /// A release's (or Unreleased's) tasks under their goals, for `tb release show` and `tb release cut`.
 fn release_groups(v: &Value) {
     for g in v["groups"].as_array().into_iter().flatten() {
@@ -5162,8 +5382,7 @@ fn release_groups(v: &Value) {
             None => "No goal".to_string(),
         });
         for t in g["tasks"].as_array().into_iter().flatten() {
-            let pr = t["pr_num"].as_i64().map(|n| format!(" · #{n}")).unwrap_or_default();
-            out(&format!("  {} {}{pr}", t["ref"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or("")));
+            out(&format!("  {}", release_task_line(t)));
         }
     }
 }
@@ -5421,28 +5640,81 @@ fn release_cmd(c: &Ctx, action: ReleaseCmd) -> Result<i32, String> {
         ReleaseCmd::Status { project } => return release_status(c, project),
         ReleaseCmd::Line { action } => return release_line_cmd(c, action),
         ReleaseCmd::Show { release, project, markdown } => {
-            let r = release_ref(&release)?;
+            // Not R<n> or unreleased: a build's name.
+            let Ok(r) = release_ref(&release) else {
+                return release_cmd(c, ReleaseCmd::Build { name: release, line: None, channel: None, project, markdown });
+            };
             let v = c.call("GET", &format!("/releases/{r}?{}", release_project_query(c, project)), None)?;
             if markdown {
                 print!("{}", v["markdown"].as_str().unwrap_or(""));
                 return Ok(0);
             }
-            let n = v["tasks"].as_i64().unwrap_or(0);
-            out(&if r == "unreleased" {
-                format!("Unreleased in {} · {n} task{}", v["project"].as_str().unwrap_or(""), if n == 1 { "" } else { "s" })
-            } else {
-                release_line(&v)
-            });
-            if let Some(n) = v["notes"].as_str().filter(|n| !n.is_empty()) {
-                out(&format!("  {n}"));
+            print_release(&r, &v);
+        }
+        ReleaseCmd::Build { name, line, channel, project, markdown } => {
+            let mut q = format!("{}&name={}", release_project_query(c, project), qv(&name));
+            for (k, v) in [("line", line), ("channel", channel)] {
+                if let Some(v) = v {
+                    q.push_str(&format!("&{k}={}", qv(&v)));
+                }
             }
-            if let Some(u) = v["page_url"].as_str() {
-                out(&format!("  Release: {u}"));
+            let v = c.call("GET", &format!("/releases/build?{q}"), None)?;
+            if markdown {
+                print!("{}", v["markdown"].as_str().unwrap_or(""));
+                return Ok(0);
             }
-            if let Some(u) = v["run_url"].as_str() {
-                out(&format!("  Run: {u}"));
+            print_release(v["ref"].as_str().unwrap_or(""), &v);
+        }
+        ReleaseCmd::Which { what } => {
+            let v = c.call("GET", &format!("/releases/which?q={}", qv(&what)), None)?;
+            which_lines(&v).iter().for_each(|l| out(l));
+        }
+        ReleaseCmd::Mine { line, stage, limit, before, project } => {
+            let mut q = release_project_query(c, project);
+            if let Some(s) = stage {
+                q.push_str(&format!("&stage={}", qv(&s)));
             }
-            release_groups(&v);
+            if let Some(n) = limit {
+                q.push_str(&format!("&limit={n}"));
+            }
+            if let Some(b) = before {
+                q.push_str(&format!("&before={}", qv(&task_ref(&b)?)));
+            }
+            let v = c.call("GET", &format!("/releases/lines/{}/tasks?{q}", qv(&line)), None)?;
+            let tasks = v["tasks"].as_array().cloned().unwrap_or_default();
+            if tasks.is_empty() {
+                out(&format!("No merged tasks on {} yet.", v["line"].as_str().unwrap_or(&line)));
+            }
+            tasks.iter().for_each(|t| out(&mine_line(t)));
+            if v["more"] == true {
+                if let Some(last) = tasks.last().and_then(|t| t["task"].as_str()) {
+                    out(&format!("More with: tb release mine {line} --before {last}"));
+                }
+            }
+        }
+        ReleaseCmd::Related { line, days, limit, before, project } => {
+            let mut q = release_project_query(c, project);
+            for (k, v) in [("days", days), ("limit", limit)] {
+                if let Some(v) = v {
+                    q.push_str(&format!("&{k}={v}"));
+                }
+            }
+            if let Some(b) = before {
+                q.push_str(&format!("&before={}", qv(&b)));
+            }
+            let v = c.call("GET", &format!("/releases/lines/{}/related?{q}", qv(&line)), None)?;
+            let name = v["line"].as_str().unwrap_or(&line).to_string();
+            let changes = v["changes"].as_array().cloned().unwrap_or_default();
+            let days = v["days"].as_i64().unwrap_or(14);
+            if changes.is_empty() {
+                out(&format!("No one else changed the files of your {} task(s) on {name} in the last {days} days.", v["tasks"].as_i64().unwrap_or(0)));
+            }
+            changes.iter().flat_map(related_lines).for_each(|l| out(&l));
+            if v["more"] == true {
+                if let Some(last) = changes.last().and_then(|c| c["short"].as_str()) {
+                    out(&format!("More with: tb release related {name} --before {last}"));
+                }
+            }
         }
         ReleaseCmd::Set { release, name, notes } => {
             let r = release_ref(&release)?;
@@ -7199,7 +7471,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
         Cmd::Search { query, project, all, kind, open } => search_cmd(c, &query, project, all, kind, open),
         Cmd::Lesson { action } => lesson_cmd(c, action),
         Cmd::Idea { action } => idea_cmd(c, action),
-        Cmd::Releases { project } => releases_cmd(c, project),
+        Cmd::Releases { project, line, channel } => releases_cmd(c, project, line, channel),
         Cmd::Release { action } => release_cmd(c, action),
         Cmd::Areas { action } => areas_cmd(c, action),
         Cmd::Close { done: _, review, project, goal } => {
@@ -11010,6 +11282,41 @@ mod tests {
         assert_eq!(pending_line(&p), "v1.5 · pending · after T627 (done), G12");
         let p = json!({"name": "v1.5", "running": true, "after": [{"ref": "T627", "state": "met"}]});
         assert_eq!(pending_line(&p), "v1.5 · cutting now · after T627 (done)");
+    }
+
+    #[test]
+    fn which_names_each_lines_furthest_build_and_the_bits() {
+        let v = json!({"tasks": [{
+            "task": "T5", "title": "Retry the sync queue", "jira_key": "MOB-412", "status": "done", "pr_num": 812, "bits": ["offline_sync"], "release": null,
+            "stages": [
+                {"line": "mobile", "stage": "early_access", "build": "1.88 build 3", "release": "R12",
+                 "reached": {"nightly": {"release": "R15", "build": "20261203.1"}, "early_access": {"release": "R12", "build": "1.88 build 3"}, "official": null}},
+                {"line": "desktop", "stage": "merged", "build": null, "release": null, "reached": {}},
+            ],
+        }]});
+        assert_eq!(which_lines(&v), vec![
+            "T5 Retry the sync queue · MOB-412 · done · #812",
+            "  mobile: early access 1.88 build 3 (R12) · nightly beta 20261203.1 (R15)",
+            "  desktop: merged, in no build yet",
+            "  behind bits: offline_sync",
+        ]);
+    }
+
+    #[test]
+    fn release_tasks_say_how_they_got_in_and_their_bits() {
+        let t = json!({"ref": "T5", "title": "Retry", "pr_num": 3, "how": "key", "stage": "official", "bits": ["a", "b"]});
+        assert_eq!(release_task_line(&t), "T5 Retry · #3 · matched by its ticket key · now in official · bits a, b");
+        assert_eq!(release_task_line(&json!({"ref": "T6", "title": "Plain"})), "T6 Plain");
+    }
+
+    #[test]
+    fn my_work_and_others_changes_name_their_build() {
+        let t = json!({"task": "T5", "title": "Retry", "pr_num": 3, "stage": "nightly", "build": "20261203.1", "bits": []});
+        assert_eq!(mine_line(&t), "T5 Retry · #3 · nightly beta 20261203.1");
+        assert_eq!(mine_line(&json!({"task": "T6", "title": "New", "stage": "merged"})), "T6 New · in no build yet");
+        let c = json!({"pr": 2291, "title": "Tune the backoff", "author": "Dana", "at": "2026-12-02T10:00:00Z", "stage": null,
+                       "files": ["lib/sync/queue.dart"], "more_files": 2, "tasks": ["T5"]});
+        assert_eq!(related_lines(&c), vec!["#2291 Tune the backoff · Dana · 2026-12-02 · in no build yet", "  lib/sync/queue.dart and 2 more (your T5 changed it)"]);
     }
 
     #[test]

@@ -1461,8 +1461,42 @@ checked_at}` (`waiting_tags`: tags found but not read yet).
 | `GET /releases/lines` | the project query of `GET /releases` | `tb release line list`. `{project, lines: [line]}`. |
 | `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
 | `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. A new `nightly` (or `none`) drops the line's nightly builds. **Response read:** the line. |
-| `GET /releases/lines/:name/tasks` | the project query of `GET /releases`; `stage` (`merged`, `nightly`, `early_access` or `official`), `limit` (1–500, 100 by default), `before` (a task) | The line's merged tasks, newest finished first, each with its stage: `{project, line, tasks: [stage + {task: "T4", title, finished_at, jira_key}], more: bool}`. 404 for an unknown line, 400 for another stage. |
+| `GET /releases/lines/:name/tasks` | the project query of `GET /releases`; `stage` (`merged`, `nightly`, `early_access` or `official`), `limit` (1–500, 100 by default), `before` (a task) | `tb release mine <line>`: the owner's work on the line (every task on the board is theirs). The line's merged tasks, newest finished first, each with its stage and the bits it sits behind: `{project, line, tasks: [stage + {task: "T4", title, finished_at, jira_key, pr_num, pr_url, bits: [name]}], more: bool}`. 404 for an unknown line, 400 for another stage. |
+| `GET /releases/lines/:name/related` | the project query of `GET /releases`; `days` (1–90, 14 by default), `limit` (1–200, 50 by default), `before` (a change's sha, 7 characters at least) | `tb release related <line>`: other people's changes to files the owner's tasks on the line changed. See Related changes. 404 for an unknown line. |
 | `POST /releases/lines/:name/remove` | `{project?, by_session?, cwd?}` | `tb release line remove`. `{project, name, removed: true}`. |
+
+#### Related changes
+
+`GET /releases/lines/:name/related` reads the default branch's first-parent history (`origin/<default>` when the
+project has an origin) over the last `days`. Each commit there is a change: a merged PR (its merge commit, titled by the
+PR's title and written by the author of the PR's head commit), a squashed PR (`Title (#12)`) or a direct commit. The
+line's tasks merged in that time (finished since then, their PR merged or a commit landed, taken by the line) find
+their own changes by PR number (same repository) or landed commit, and those changes' files are the owner's. Every
+other change whose author isn't the owner (an address of `reviewers.me`, the owner's emails or the checkout's
+`user.email`, or GitHub's `<id>+<login>@users.noreply.github.com` for one of those logins) and that touched one of
+those files is listed, newest first. Each says which of the line's builds first had it: on each channel, the earliest
+of the line's releases whose tag contains its commit, and the first nightly run whose commit does.
+
+`{project, line, days, since, tasks: int, files: int, changes: [{sha, short, title, pr: int|null, author, email, at,
+files: [path], more_files: int, tasks: ["T4"], stage: "nightly"|"early_access"|"official"|null, build, release: "R3"|null,
+reached: {nightly|early_access|official: {release, build, made_at}|null}}], more: bool}`: `tasks` and `files` count the
+line's tasks merged in the window and the files they changed; a change's `files` are the ones it shares with them (20
+at most, `more_files` the rest) and its `tasks` the tasks that changed them. A project with no checkout or default
+branch has no changes.
+
+#### Lookups
+
+`GET /releases/which?q=T4|KEY-123` (`tb release which`): the task, or every task (not lost) whose ticket key is that
+key, any case: `{q, tasks: [{task, title, project, status, jira_key, pr_url, pr_num, finished_at, bits: [name],
+release: {ref, name}|null, stages: [stage]}]}`. `release` is its release in the project's own line, `stages` its stage on
+every line that takes it (see Nightly builds and stages). 400 for anything else, 404 for an unknown task or a key no
+task has.
+
+`GET /releases/build?name=` (`tb release build <name>`, and `tb release show` with a name): the project's release by
+name, any case and spaces squeezed (`nightly 20261203.1` finds `20261203.1`), with the project query of `GET /releases`
+and optional `line` (a line, or `none`) and `channel`. The response is that of `GET /releases/:ref`. A failed release
+gives way to a live one by the same name. 404 when none has it; 409 when releases on different lines or channels do,
+naming them, so the caller says `line` or `channel`.
 
 #### Nightly builds and stages
 
@@ -1491,15 +1525,17 @@ else `merged` once its PR merged or it landed a commit, else null. `stage`: `{li
 `release`: `{id, ref: "R3", project, name, notes, cut_at, cut_by, updated_at, tasks: int, line: str|null, channel:
 "nightly"|"early_access"|"official", version: str|null, shipped: bool|null, made_at: str|null, source: "tag"|"ci"|null}`
 (`line` and the rest are a line release's; the project's own releases have `line: null` and channel `official`). A group:
-`{goal: "G2"|null, name: str|null, tasks: [{id, ref, title, summary, goal, pr_url, pr_num, finished_at}]}`, goals in
-the order their first task finished, tasks with no goal last.
+`{goal: "G2"|null, name: str|null, tasks: [{id, ref, title, summary, goal, pr_url, pr_num, finished_at, bits: [name]}]}`,
+goals in the order their first task finished, tasks with no goal last; `bits` are the bits the task sits behind. In a
+line release each task also has `how` (`commit` or `key`: how the line found it) and `stage`, its furthest channel on
+the line.
 
 | Request | Body | What |
 |---|---|---|
 | `GET /releases` | query `project`, else `by_session` (that terminal's task's project) or `cwd`; `limit` (1–500), `before` (a release id); `line` (a line's name, or `none` for the project's own releases; 404 for an unknown line), `channel` (`nightly`, `early_access` or `official`) | `tb releases`. `{project, on: bool, unreleased: int, pending: pending\|null, dropped: {name, why, at, next}\|null, releases: [release], more: bool, counts: {total, recent, failed}}`, newest first; `limit` caps the page and `before` starts after that release, `more` saying older ones are left. `counts` is the whole project's: every release, those cut in the last 30 days, and those marked failed. `dropped` is the project's last dropped pending cut, why it dropped and `next`, the command that cuts it by hand; null once a release by that name is cut or a new cut is pending. With releases off, `on: false` and nothing else. |
 | `POST /releases` | `{name, project?, notes?, by_session?, cwd?, who?, after?: ["T4"\|"G2"]\|str, now?: bool, no_script?: bool, check?: bool}` | `tb release cut`. Cut a release holding every task in Unreleased; each gets a "release" log line. The name (80 characters at most, not "unreleased") is unique in the project, any case, and not held by its pending cut (409). 409 when Unreleased is empty. With `after` (`tb release cut <name> --after T4 --after G2`), nothing is cut now: the project gets a pending cut instead (see Pending cuts); with `now`, a pending cut that waits for nothing, cut in the background. **Response read:** as `GET /releases/:ref`; with `after` or `now`, the pending cut. |
 | `POST /releases/pending/cancel` | `{project?, by_session?, cwd?}` | `tb release cancel`. Drop the project's pending cut. 404 when there is none, 409 while it is cutting. `{project, name, cancelled: true}`. |
-| `GET /releases/:ref` | `R<n>`, or `unreleased` with the project query above | `tb release show`. The release (or `{ref: "unreleased", project, name: "Unreleased", tasks}`) with `groups: [group]` and `markdown`: a changelog ready to paste (`tb release show --markdown`): `## <name> (<date>)`, the notes, then `### <goal>` per group (`Other changes` for no goal) with `- <title> ([#<n>](<pr>))`. |
+| `GET /releases/:ref` | `R<n>`, or `unreleased` with the project query above | `tb release show`. The release (or `{ref: "unreleased", project, name: "Unreleased", tasks}`) with `groups: [group]`, `bits_on: [name]` (every bit its tasks sit behind), for a line release `tags: [{tag, sha, made_at}]` (the tags it came from) and, for a nightly, `sha` (the run's commit), and `markdown`: a changelog ready to paste (`tb release show --markdown`): `## <name> (<date>)`, the notes, then `### <goal>` per group (`Other changes` for no goal) with `- <title> ([#<n>](<pr>))`. |
 | `POST /releases/:ref` | `{name?, notes?}` | `tb release set`. Rename it or change its notes (2000 characters at most; `""` or null clears them). At least one key. |
 | `POST /releases/move` | `{task: "T4", release: "R3"\|"unreleased", who?}` | `tb release move`. Put a done task in another of its project's releases, or back in Unreleased. 409 when the task isn't done, the release is another project's, or the task is already there. `{task, release: "R3"\|null, text}`. |
 

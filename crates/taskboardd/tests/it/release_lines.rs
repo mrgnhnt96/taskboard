@@ -259,3 +259,83 @@ fn nightly_runs_hold_merged_work_until_a_tag_picks_it_up() {
 fn iso_ago(secs: f64) -> String {
     taskboardd::util::iso(taskboardd::util::now_ts() - secs)
 }
+
+/// Commits a change to `file` as someone else.
+fn commit_as(repo: &Path, who: &str, file: &str, subject: &str) {
+    std::fs::create_dir_all(repo.join(file).parent().unwrap()).unwrap();
+    std::fs::write(repo.join(file), format!("{subject}\n")).unwrap();
+    git(repo, &["add", file]);
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(["-c", &format!("user.name={who}"), "-c", &format!("user.email={}@example.com", who.to_lowercase()), "commit", "-q", "-m", subject])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn lookups_go_both_ways_and_others_changes_to_my_files_name_their_build() {
+    let (_d, app, repo) = new_board();
+    // The board's owner commits as the repo's own user.email.
+    git(&repo, &["config", "user.email", "t@example.com"]);
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "project": "mono"}));
+    call(&app, "POST", "/releases/lines", json!({"name": "desktop", "tags": "app_*", "project": "mono"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+    let mine = task(&app, "Retry the sync queue", m, Some(1), Some("MOB-412"));
+    let bit = app.db.insert("bits", taskboardd::fields!["name" => "offline_sync", "kind" => "local", "project" => "mono"]).unwrap();
+    app.db.insert("bit_links", taskboardd::fields!["bit_id" => bit, "task_id" => mine]).unwrap();
+
+    commit_as(&repo, "T", "lib/sync/queue.dart", "Retry the sync queue (#1)");
+    git(&repo, &["checkout", "-q", "-b", "backoff"]);
+    commit_as(&repo, "Dana", "lib/sync/queue.dart", "Tune the retry backoff");
+    git(&repo, &["checkout", "-q", "main"]);
+    git(&repo, &["merge", "-q", "--no-ff", "backoff", "-m", "Merge pull request #5 from o/backoff\n\nTune the retry backoff"]);
+    commit_as(&repo, "Lee", "lib/other.dart", "Unrelated (#6)");
+    commit_as(&repo, "T", "lib/sync/queue.dart", "My own tweak (#7)");
+    git(&repo, &["tag", "mobile_earlyaccess_1.88-build.1"]);
+    git(&repo, &["tag", "app_earlyaccess_1.88-build.1"]);
+    look(&app);
+
+    // Which builds have the task, by ref or ticket key: each line's furthest, with its bits.
+    let t = format!("T{mine}");
+    for asked in [t.as_str(), "mob-412"] {
+        let w = try_call(&app, "GET", "/releases/which", &q(&[("q", asked)]), json!({})).unwrap();
+        let found = &w["tasks"][0];
+        assert_eq!(found["task"], t.as_str());
+        assert_eq!(found["bits"], json!(["offline_sync"]));
+        let stages: Vec<(Value, Value, Value)> = found["stages"].as_array().unwrap().iter().map(|s| (s["line"].clone(), s["stage"].clone(), s["build"].clone())).collect();
+        assert_eq!(stages, vec![(json!("mobile"), json!("early_access"), json!("1.88 build 1")), (json!("desktop"), json!("early_access"), json!("1.88 build 1"))]);
+    }
+    assert_eq!(try_call(&app, "GET", "/releases/which", &q(&[("q", "MOB-1")]), json!({})).unwrap_err().0, 404);
+    assert_eq!(try_call(&app, "GET", "/releases/which", &q(&[("q", "sync queue")]), json!({})).unwrap_err().0, 400);
+
+    // What's in a build, by its name: two lines have one by that name, so it says which.
+    let build = |pairs: &[(&str, &str)]| try_call(&app, "GET", "/releases/build", &q(pairs), json!({}));
+    assert_eq!(build(&[("project", "mono"), ("name", "1.88 build 1")]).unwrap_err().0, 409);
+    assert_eq!(build(&[("project", "mono"), ("name", "1.88 build 9"), ("line", "mobile")]).unwrap_err().0, 404);
+    let b = build(&[("project", "mono"), ("name", "1.88 Build 1"), ("line", "mobile")]).unwrap();
+    assert_eq!(b["line"], "mobile");
+    assert_eq!(b["bits_on"], json!(["offline_sync"]));
+    assert_eq!(b["tags"][0]["tag"], "mobile_earlyaccess_1.88-build.1");
+    let task_in = &b["groups"][0]["tasks"][0];
+    assert_eq!((task_in["ref"].as_str(), task_in["how"].as_str(), task_in["stage"].as_str()), (Some(t.as_str()), Some("commit"), Some("early_access")));
+    assert_eq!(task_in["bits"], json!(["offline_sync"]));
+
+    // My work on the line carries its bits.
+    let work = try_call(&app, "GET", "/releases/lines/mobile/tasks", &q(&[("project", "mono")]), json!({})).unwrap();
+    assert_eq!(work["tasks"][0]["bits"], json!(["offline_sync"]));
+
+    // Others' changes to files my tasks changed: Dana's merged PR, not Lee's other file nor my own tweak.
+    let r = try_call(&app, "GET", "/releases/lines/mobile/related", &q(&[("project", "mono")]), json!({})).unwrap();
+    assert_eq!((r["tasks"].as_i64(), r["files"].as_i64()), (Some(1), Some(1)), "{r}");
+    let changes = r["changes"].as_array().unwrap();
+    assert_eq!(changes.len(), 1, "{r}");
+    let c = &changes[0];
+    assert_eq!((c["title"].as_str(), c["pr"].as_i64(), c["author"].as_str()), (Some("Tune the retry backoff"), Some(5), Some("Dana")));
+    assert_eq!(c["files"], json!(["lib/sync/queue.dart"]));
+    assert_eq!(c["tasks"], json!([t]));
+    assert_eq!((c["stage"].as_str(), c["build"].as_str()), (Some("early_access"), Some("1.88 build 1")));
+    assert_eq!(try_call(&app, "GET", "/releases/lines/tablet/related", &q(&[("project", "mono")]), json!({})).unwrap_err().0, 404);
+}
