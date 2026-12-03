@@ -1,0 +1,15 @@
+Review a UI design with the ultrahand review method. Don't edit any files.
+
+Design: /Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/index.html, an ultrahand canvas build. Drive it with
+/Users/mrgnhnt96/.claude/plugins/cache/mrgnhnt96/ultrahand/0.15.0/shared/input/drive.mjs (use --port 9476). Put screenshots under /Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/1/shots/.
+Platform and sizes: macOS desktop app, presets laptop-125 through desktop-qhd, plus the min-window check; initial preset MacBook 1440 × 900; limits 720 × 480 to 2560 × 1440.
+Screens (grouped): Today · Widgets at the bottom of the right column; Today · A past day; Today · Moved into the day, a new widget lands bottom right; Widget states · Failed run, last value blurred behind it; Widget states · Failed run, its output; Widget states · New widget from tb, waiting for your OK; Arrange · Every card collapses to a handle; Arrange · Moving a widget with the keyboard. States: default, loading, empty, down. The sidebar, toolbar and the built-in Days cards (stats, Agent hours by day, Timeline, How long tasks took, Done on the day, Notable, Waiting on you, Agent time by project, This week, Planning) are the existing app; the dark bar above the window (Size, Go to, State, Light/Dark, Text, Hit targets, Comment) is review chrome, not part of the app.
+Project records: /Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/LESSONS.md, /Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/redesign/DESIGN.md
+Product rules that apply: the Mac app is read-only apart from a short list of owner actions (approving a widget added from the command line is a proposed addition to that list); card order is a local app preference, not board data. Times are 12-hour with AM/PM. No helper or instruction labels that show no data.
+This round's request, in the user's words: "Design the Days page (today view) with owner-defined widget cards, using a 'PRs I'm reviewing' example (count, 30-day line, list of PRs) plus a breakdown (series) example. Decided with the owner: widgets default to the bottom right of the page and the owner can reposition them (design how moving works and how order is kept); a widget can set a goal line (e.g. under 5) drawn on its chart, with the card in a warning state when over it; a failing command shows a widget error state, and when a last known value exists the card shows it blurred behind the error. Past days show that day's value." From the layout options round, the owner chose "C · Arrange mode": widgets are cards like the built-in ones, and an Arrange mode collapses every card to a handle to move it.
+Scope: the whole design.
+Still open from the last round: none.
+
+Return the review method's report: verdict, findings with ID, severity, element, evidence,
+problem, principle and fix, then what you couldn't check. Name any problem outside the
+scope that you happened to see, but don't go looking for one.

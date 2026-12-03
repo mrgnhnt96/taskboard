@@ -1,0 +1,260 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.88,
+ "counts": {
+  "text": 8,
+  "controls": 7,
+  "tabStops": 7,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button[role=menuitem] \"Show last run\" @1254,519",
+  "2 button[role=menuitem] \"Run again\" @1254,544",
+  "3 button[role=menuitem] \"Copy command\" @1254,569",
+  "4 button[role=menuitem] \"Move up\" @1254,601",
+  "5 button[role=menuitem] \"Move down\" @1254,626",
+  "6 button[role=menuitem] \"Move to main column\" @1254,651",
+  "7 button[role=menuitem] \"Arrange cards ⌥⌘A\" @1254,683"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/2/shots/inspect-1600x1000.json",
+ "elements": [
+  {
+   "el": "span.lbl \"Show last run\"",
+   "uh": "days",
+   "text": "Show last run",
+   "font": "13/400",
+   "box": [
+    1261,
+    524,
+    72,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Run again\"",
+   "uh": "days",
+   "text": "Run again",
+   "font": "13/400",
+   "box": [
+    1261,
+    549,
+    53,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Copy command\"",
+   "uh": "days",
+   "text": "Copy command",
+   "font": "13/400",
+   "box": [
+    1261,
+    574,
+    83,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Move up\"",
+   "uh": "days",
+   "text": "Move up",
+   "font": "13/400",
+   "box": [
+    1261,
+    606,
+    45,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Move down\"",
+   "uh": "days",
+   "text": "Move down",
+   "font": "13/400",
+   "box": [
+    1261,
+    631,
+    61,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Move to main column\"",
+   "uh": "days",
+   "text": "Move to main column",
+   "font": "13/400",
+   "box": [
+    1261,
+    656,
+    113,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Arrange cards\"",
+   "uh": "days",
+   "text": "Arrange cards",
+   "font": "13/400",
+   "box": [
+    1261,
+    688,
+    75,
+    14
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"⌥⌘A\"",
+   "uh": "days",
+   "text": "⌥⌘A",
+   "font": "12/400",
+   "box": [
+    1397,
+    689,
+    19,
+    12
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=menuitem] \"Show last run\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    519,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Run again\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    544,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Copy command\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    569,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Move up\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    601,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Move down\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    626,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Move to main column\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    651,
+    169,
+    25
+   ]
+  },
+  {
+   "el": "button[role=menuitem] \"Arrange cards ⌥⌘A\"",
+   "uh": "days",
+   "control": true,
+   "size": [
+    192,
+    28
+   ],
+   "box": [
+    1254,
+    683,
+    169,
+    25
+   ]
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+diff --git a/design/today-widgets/canvas/src/8-widgets.js b/design/today-widgets/canvas/src/8-widgets.js
+index b18f5e42..1aaa9542 100644
+--- a/design/today-widgets/canvas/src/8-widgets.js
++++ b/design/today-widgets/canvas/src/8-widgets.js
+@@ -201,7 +201,7 @@ menuHtml = function (m) {
+   else if (id.startsWith('w:')) {
+     const k = id.slice(2), w = WG[k];
+     items = S.wpend === k ? `${MI('Approve', 'wapprove', k)}${MI('Don’t run', 'wdecline', k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`
+-      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
++      : `${MI(S.werr === k ? 'Show output' : 'Show last run', 'dlg', 'wout:' + k)}${MI('Run again', 'wrun', k, '', S.running === k || isDown() || S.day !== TODAY ? 'dis' : '')}${MI('Copy command', 'copy', 'the command')}<hr>${moveItems(k)}`;
+   } else if (id.startsWith('c:')) items = moveItems(id.slice(2));
+   if (items == null) return _menuHtml(m);
+   return `<div class="menu" role="menu" aria-label="${m.label || 'Menu'}" data-k="menu">${items}</div>`;
+@@ -245,6 +245,11 @@ run = function (act, arg, t) {
+       S.menu = null; const id = arg; S.wpend = null; S.wnew = id; S.running = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; toast(`Approved ${WG[id].title}`); render();
+       setTimeout(() => { S.running = null; render(); }, 900); return;
+     }
++    case 'wrun': {
++      if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
++      const id = arg; closeAll(); S.running = id; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; render();
++      setTimeout(() => { S.running = null; if (S.werr === id) S.werr = null; S.focusNext = `[data-card="${id}"] [data-act="menu"]`; render(); }, 900); return;
++    }
+     case 'wdecline': {
+       if (isDown()) { toast(OFFLINE, { err: true }); render(); return; }
+       const id = arg; const before = copyLay(S.lay); closeAll();

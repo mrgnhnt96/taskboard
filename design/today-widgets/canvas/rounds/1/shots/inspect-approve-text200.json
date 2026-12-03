@@ -1,0 +1,3581 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.88,
+ "counts": {
+  "text": 158,
+  "controls": 54,
+  "tabStops": 47,
+  "issues": 25,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.n \"4 of 4\"",
+   "by": "button.sf.warn \"Health: Midna is at its terminal limit\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "by": "span.lbl \"5h 7d\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"1 of 5\"",
+   "by": "span.lbl \"Work hours until 6:00 PM\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.lbl \"Faster sign-in\"",
+   "by": "span.lbl \"Settings\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"2 of 7\"",
+   "by": "div.side-foot \"Midna at its limit 5h 7d Work hours until 6:00 PM Settings\""
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T2 Passkey sign-in screen\"",
+   "by": "itself",
+   "px": 77
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T3 Passkey management page\"",
+   "by": "itself",
+   "px": 125
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T6 Cache session lookups\"",
+   "by": "itself",
+   "px": 79
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T10 Move sessions to Redis\"",
+   "by": "itself",
+   "px": 94
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T7 Per-key token bucket\"",
+   "by": "itself",
+   "px": 59
+  },
+  {
+   "kind": "cut",
+   "el": "button.nm[role=rowheader] \"T5 Profile the token refresh path\"",
+   "by": "itself",
+   "px": 138
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Done on the day\"",
+   "by": "header.tb[role=toolbar] \"Window\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"14\"",
+   "by": "header.tb[role=toolbar] \"Window\""
+  },
+  {
+   "kind": "covered",
+   "el": "dt \"Failed or retried\"",
+   "by": "span \"Search\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.t \"#1258 Look up builds by task\"",
+   "by": "itself",
+   "px": 67
+  },
+  {
+   "kind": "cut",
+   "el": "span.t \"#97 Retry a flaky upload\"",
+   "by": "itself",
+   "px": 8
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Search\"",
+   "with": "dt \"Failed or retried\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.kbd \"⌘K\"",
+   "with": "dt \"Failed or retried\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.n \"4 of 4\"",
+   "with": "span.lbl \"Midna at its limit\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "with": "span.lbl \"Midna at its limit\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "with": "span.lbl \"5h 7d\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.n \"1 of 5\"",
+   "with": "span.lbl \"Work hours until 6:00 PM\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lbl \"Faster sign-in\"",
+   "with": "span.lbl \"Settings\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "div.w-line[role=slider] \"PRs I'm reviewing, 30 days\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button[role=tab] \"Day\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @381,105",
+  "2 button.ib \"Back\" @409,105",
+  "3 button.ib \"Forward\" @437,105",
+  "4 button.find \"Search\" @1156,105",
+  "5 button.ib \"New idea\" @1371,105",
+  "6 button.ib \"Details panel\" @1399,105",
+  "7 button.scope \"Projects shown: all projects\" @173,107",
+  "8 a[role=link] \"Days, 1 new\" @173,317",
+  "9 a[role=link] \"Rate limits per key 1 of 5\" @173,490",
+  "10 button.sf.warn \"Health: Midna is at its terminal limit\" @173,695",
+  "11 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @173,735",
+  "12 button.sf \"Work hours: until 6:00 PM\" @173,774",
+  "13 button.sf \"Settings\" @173,844",
+  "14 button[role=tab] \"Day\" @1034,-1112",
+  "15 button[role=tab] \"Week in review\" @1098,-1112",
+  "16 button[role=tab] \"Recaps ·\" @1267,-1112",
+  "17 button.ib \"More for Days\" @1381,-1108",
+  "18 button.ib \"Previous day\" @398,-1040",
+  "19 button.ib \"Next day\" @650,-1040",
+  "20 button.btn \"Both projects\" @1229,-1045",
+  "21 button \"Mon, 5.0 hours\" @398,-834",
+  "22 button \"Tue, 8.0 hours\" @502,-834",
+  "23 button \"Wed, 6.4 hours\" @605,-834",
+  "24 button \"Thu, 7.2 hours\" @708,-834",
+  "25 button \"Fri, 5.8 hours\" @811,-834",
+  "26 button \"Sat, 0.0 hours\" @914,-834",
+  "27 button \"Sun, 0.0 hours\" @1017,-834",
+  "28 button.nm[role=rowheader] \"T2 Passkey sign-in screen\" @398,-587",
+  "29 button.nm[role=rowheader] \"T3 Passkey management page\" @398,-544",
+  "30 button.nm[role=rowheader] \"T6 Cache session lookups\" @398,-502",
+  "31 button.nm[role=rowheader] \"T10 Move sessions to Redis\" @398,-460",
+  "32 button.nm[role=rowheader] \"T7 Per-key token bucket\" @398,-418",
+  "33 button.nm[role=rowheader] \"T5 Profile the token refresh path\" @398,-376",
+  "34 button.btn.plain \"Show all 8\" @398,13",
+  "35 button.tt \"Passkey registration endpoint\" @427,136",
+  "36 button.tt \"Key usage counters\" @427,220",
+  "37 button.tt \"Trace the sign-in path\" @427,305",
+  "38 button.btn.plain \"Show all 14\" @398,389",
+  "39 button.ib \"More for PRs I'm reviewing\" @1366,462",
+  "40 div.w-line[role=slider] \"PRs I'm reviewing, 30 days\" @1157,623",
+  "41 a[role=link] \"#1258 Look up builds by task taskboard · 2 h\" @1153,724",
+  "42 a[role=link] \"#412 Offline banner mobile · yesterday\" @1153,801",
+  "43 a[role=link] \"#97 Retry a flaky upload gpui-kit · 2 d\" @1153,878",
+  "44 button.btn.plain \"Show all 7\" @1157,962",
+  "45 button.ib \"More for Open PRs by repo\" @1366,1062",
+  "46 button.ib \"More for Flaky tests on main\" @1366,1356",
+  "47 button.btn.pri \"Approve\" @1157,1626"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/1/shots/inspect-approve-text200.json",
+ "elements": [
+  {
+   "el": "span \"Search\"",
+   "uh": "approve",
+   "text": "Search",
+   "font": "26/400",
+   "box": [
+    1185,
+    103,
+    69,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "uh": "approve",
+   "text": "⌘K",
+   "font": "24/400",
+   "box": [
+    1275,
+    105,
+    25,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"All projects\"",
+   "uh": "approve",
+   "text": "All projects",
+   "font": "26/600",
+   "box": [
+    201,
+    107,
+    117,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Needs you\"",
+   "uh": "approve",
+   "text": "Needs you",
+   "font": "26/400",
+   "box": [
+    201,
+    156,
+    105,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n.hot \"10\"",
+   "uh": "approve",
+   "text": "10",
+   "font": "24/600",
+   "box": [
+    328,
+    157,
+    27,
+    25
+   ],
+   "fg": "#8f5200",
+   "bg": "#efece6",
+   "ratio": 5.28,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Goals\"",
+   "uh": "approve",
+   "text": "Goals",
+   "font": "26/400",
+   "box": [
+    201,
+    198,
+    57,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n \"4\"",
+   "uh": "approve",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    342,
+    199,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Backlog\"",
+   "uh": "approve",
+   "text": "Backlog",
+   "font": "26/400",
+   "box": [
+    201,
+    240,
+    79,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n \"23\"",
+   "uh": "approve",
+   "text": "23",
+   "font": "24/400",
+   "box": [
+    329,
+    241,
+    26,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Ideas\"",
+   "uh": "approve",
+   "text": "Ideas",
+   "font": "26/400",
+   "box": [
+    201,
+    282,
+    53,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Days\"",
+   "uh": "approve",
+   "text": "Days",
+   "font": "26/600",
+   "box": [
+    201,
+    324,
+    52,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#e3dfd5",
+   "ratio": 12.8,
+   "need": 3
+  },
+  {
+   "el": "span.n.hot \"1 new\"",
+   "uh": "approve",
+   "text": "1 new",
+   "font": "24/600",
+   "box": [
+    297,
+    325,
+    58,
+    25
+   ],
+   "fg": "#8f5200",
+   "bg": "#e3dfd5",
+   "ratio": 4.68,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Releases\"",
+   "uh": "approve",
+   "text": "Releases",
+   "font": "26/400",
+   "box": [
+    201,
+    366,
+    89,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Projects\"",
+   "uh": "approve",
+   "text": "Projects",
+   "font": "26/400",
+   "box": [
+    201,
+    408,
+    80,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n \"2\"",
+   "uh": "approve",
+   "text": "2",
+   "font": "24/400",
+   "box": [
+    342,
+    409,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Active goals\"",
+   "uh": "approve",
+   "text": "Active goals",
+   "font": "24/600",
+   "box": [
+    180,
+    458,
+    117,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Rate limits per key\"",
+   "uh": "approve",
+   "text": "Rate limits per key",
+   "font": "26/400",
+   "box": [
+    201,
+    496,
+    139,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "uh": "approve",
+   "text": "1 of 5",
+   "font": "24/400",
+   "box": [
+    306,
+    569,
+    50,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Password reset emails\"",
+   "uh": "approve",
+   "text": "Password reset emails",
+   "font": "26/400",
+   "box": [
+    201,
+    609,
+    149,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3
+  },
+  {
+   "el": "span.n \"4 of 4\"",
+   "uh": "approve",
+   "text": "4 of 4",
+   "font": "24/400",
+   "box": [
+    302,
+    682,
+    54,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3,
+   "covered": "button.sf.warn \"Health: Midna is at its terminal limit\""
+  },
+  {
+   "el": "span.lbl \"Sign-in with passkeys\"",
+   "uh": "approve",
+   "text": "Sign-in with passkeys",
+   "font": "26/400",
+   "box": [
+    201,
+    722,
+    118,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3,
+   "covered": "span.lbl \"5h 7d\""
+  },
+  {
+   "el": "span.n \"1 of 5\"",
+   "uh": "approve",
+   "text": "1 of 5",
+   "font": "24/400",
+   "box": [
+    306,
+    795,
+    50,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3,
+   "covered": "span.lbl \"Work hours until 6:00 PM\""
+  },
+  {
+   "el": "span.lbl \"Faster sign-in\"",
+   "uh": "approve",
+   "text": "Faster sign-in",
+   "font": "26/400",
+   "box": [
+    201,
+    835,
+    134,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#efece6",
+   "ratio": 14.44,
+   "need": 3,
+   "covered": "span.lbl \"Settings\""
+  },
+  {
+   "el": "span.n \"2 of 7\"",
+   "uh": "approve",
+   "text": "2 of 7",
+   "font": "24/400",
+   "box": [
+    304,
+    875,
+    51,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3,
+   "covered": "div.side-foot \"Midna at its limit 5h 7d Work hours until 6:00 PM Settings\""
+  },
+  {
+   "el": "span.lbl \"Midna at its limit\"",
+   "uh": "approve",
+   "text": "Midna at its limit",
+   "font": "24/400",
+   "box": [
+    201,
+    702,
+    147,
+    25
+   ],
+   "fg": "#8f5200",
+   "bg": "#efece6",
+   "ratio": 5.28,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"5h 7d\"",
+   "uh": "approve",
+   "text": "5h 7d",
+   "font": "24/400",
+   "box": [
+    201,
+    741,
+    97,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Work hours until 6:00 PM\"",
+   "uh": "approve",
+   "text": "Work hours until 6:00 PM",
+   "font": "24/400",
+   "box": [
+    201,
+    780,
+    147,
+    55
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "span.lbl \"Settings\"",
+   "uh": "approve",
+   "text": "Settings",
+   "font": "24/400",
+   "box": [
+    201,
+    851,
+    75,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#efece6",
+   "ratio": 5.81,
+   "need": 3
+  },
+  {
+   "el": "h1 \"Days\"",
+   "uh": "approve",
+   "text": "Days",
+   "font": "44/650",
+   "box": [
+    398,
+    -1114,
+    88,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button[role=tab] \"Day\"",
+   "uh": "approve",
+   "text": "Day",
+   "font": "26/600",
+   "box": [
+    1045,
+    -1110,
+    41,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "button[role=tab] \"Week in review\"",
+   "uh": "approve",
+   "text": "Week in review",
+   "font": "26/400",
+   "box": [
+    1108,
+    -1110,
+    147,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 3
+  },
+  {
+   "el": "button[role=tab] \"Recaps ·\"",
+   "uh": "approve",
+   "text": "Recaps ·",
+   "font": "26/400",
+   "box": [
+    1278,
+    -1110,
+    78,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 3
+  },
+  {
+   "el": "span.c-needs \"·\"",
+   "uh": "approve",
+   "text": "·",
+   "font": "26/400",
+   "box": [
+    1356,
+    -1110,
+    5,
+    26
+   ],
+   "fg": "#8f5200",
+   "bg": "#eeebe4",
+   "ratio": 5.23,
+   "need": 3
+  },
+  {
+   "el": "b \"Today, Fri, Nov 20\"",
+   "uh": "approve",
+   "text": "Today, Fri, Nov 20",
+   "font": "30/700",
+   "box": [
+    430,
+    -1043,
+    213,
+    31
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button.btn \"Both projects\"",
+   "uh": "approve",
+   "text": "Both projects",
+   "font": "26/500",
+   "box": [
+    1260,
+    -1041,
+    135,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "b \"6 h 40 m\"",
+   "uh": "approve",
+   "text": "6 h 40 m",
+   "font": "44/600",
+   "box": [
+    398,
+    -987,
+    154,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"agent time\"",
+   "uh": "approve",
+   "text": "agent time",
+   "font": "24/400",
+   "box": [
+    398,
+    -936,
+    96,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "b \"4\"",
+   "uh": "approve",
+   "text": "4",
+   "font": "44/600",
+   "box": [
+    581,
+    -987,
+    25,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"tasks done\"",
+   "uh": "approve",
+   "text": "tasks done",
+   "font": "24/400",
+   "box": [
+    581,
+    -936,
+    98,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "b \"3\"",
+   "uh": "approve",
+   "text": "3",
+   "font": "44/600",
+   "box": [
+    707,
+    -987,
+    25,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"PRs merged\"",
+   "uh": "approve",
+   "text": "PRs merged",
+   "font": "24/400",
+   "box": [
+    707,
+    -936,
+    110,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "b \"52 m\"",
+   "uh": "approve",
+   "text": "52 m",
+   "font": "44/600",
+   "box": [
+    845,
+    -987,
+    91,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"waiting on you\"",
+   "uh": "approve",
+   "text": "waiting on you",
+   "font": "24/400",
+   "box": [
+    845,
+    -936,
+    131,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "b \"2\"",
+   "uh": "approve",
+   "text": "2",
+   "font": "44/600",
+   "box": [
+    1004,
+    -987,
+    25,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"failed\"",
+   "uh": "approve",
+   "text": "failed",
+   "font": "24/400",
+   "box": [
+    1004,
+    -936,
+    49,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Agent hours by day\"",
+   "uh": "approve",
+   "text": "Agent hours by day",
+   "font": "30/650",
+   "box": [
+    398,
+    -876,
+    234,
+    31
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button \"Mon, 5.0 hours\"",
+   "uh": "approve",
+   "text": "Mon",
+   "font": "24/400",
+   "box": [
+    426,
+    -756,
+    41,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button \"Tue, 8.0 hours\"",
+   "uh": "approve",
+   "text": "Tue",
+   "font": "24/400",
+   "box": [
+    533,
+    -756,
+    33,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button \"Wed, 6.4 hours\"",
+   "uh": "approve",
+   "text": "Wed",
+   "font": "24/400",
+   "box": [
+    632,
+    -756,
+    42,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button \"Thu, 7.2 hours\"",
+   "uh": "approve",
+   "text": "Thu",
+   "font": "24/400",
+   "box": [
+    738,
+    -756,
+    36,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button \"Fri, 5.8 hours\"",
+   "uh": "approve",
+   "text": "Fri",
+   "font": "24/600",
+   "box": [
+    847,
+    -756,
+    24,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button \"Sat, 0.0 hours\"",
+   "uh": "approve",
+   "text": "Sat",
+   "font": "24/400",
+   "box": [
+    947,
+    -756,
+    30,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button \"Sun, 0.0 hours\"",
+   "uh": "approve",
+   "text": "Sun",
+   "font": "24/400",
+   "box": [
+    1048,
+    -756,
+    36,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Timeline\"",
+   "uh": "approve",
+   "text": "Timeline",
+   "font": "30/650",
+   "box": [
+    398,
+    -697,
+    103,
+    31
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"Working\"",
+   "uh": "approve",
+   "text": "Working",
+   "font": "24/400",
+   "box": [
+    673,
+    -687,
+    75,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"Waiting on you\"",
+   "uh": "approve",
+   "text": "Waiting on you",
+   "font": "24/400",
+   "box": [
+    779,
+    -687,
+    134,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"In review\"",
+   "uh": "approve",
+   "text": "In review",
+   "font": "24/400",
+   "box": [
+    942,
+    -687,
+    80,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"Merged\"",
+   "uh": "approve",
+   "text": "Merged",
+   "font": "24/400",
+   "box": [
+    1043,
+    -687,
+    70,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"9 AM\"",
+   "uh": "approve",
+   "text": "9 AM",
+   "font": "24/400",
+   "box": [
+    574,
+    -650,
+    49,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"10\"",
+   "uh": "approve",
+   "text": "10",
+   "font": "24/400",
+   "box": [
+    628,
+    -650,
+    22,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"11\"",
+   "uh": "approve",
+   "text": "11",
+   "font": "24/400",
+   "box": [
+    682,
+    -650,
+    19,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"12 PM\"",
+   "uh": "approve",
+   "text": "12 PM",
+   "font": "24/400",
+   "box": [
+    736,
+    -650,
+    30,
+    55
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"1\"",
+   "uh": "approve",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    790,
+    -650,
+    10,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"2\"",
+   "uh": "approve",
+   "text": "2",
+   "font": "24/400",
+   "box": [
+    844,
+    -650,
+    12,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"3\"",
+   "uh": "approve",
+   "text": "3",
+   "font": "24/400",
+   "box": [
+    898,
+    -650,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"4\"",
+   "uh": "approve",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    952,
+    -650,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"5\"",
+   "uh": "approve",
+   "text": "5",
+   "font": "24/400",
+   "box": [
+    1006,
+    -650,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"6\"",
+   "uh": "approve",
+   "text": "6",
+   "font": "24/400",
+   "box": [
+    1060,
+    -650,
+    13,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T2 Passkey sign-in screen\"",
+   "uh": "approve",
+   "text": "T2 Passkey sign-in screen",
+   "font": "24/400",
+   "box": [
+    398,
+    -579,
+    237,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 77
+   }
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T3 Passkey management page\"",
+   "uh": "approve",
+   "text": "T3 Passkey management page",
+   "font": "24/400",
+   "box": [
+    398,
+    -536,
+    279,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 125
+   }
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T6 Cache session lookups\"",
+   "uh": "approve",
+   "text": "T6 Cache session lookups",
+   "font": "24/400",
+   "box": [
+    398,
+    -494,
+    239,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 79
+   }
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T10 Move sessions to Redis\"",
+   "uh": "approve",
+   "text": "T10 Move sessions to Redis",
+   "font": "24/400",
+   "box": [
+    398,
+    -452,
+    251,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 94
+   }
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T7 Per-key token bucket\"",
+   "uh": "approve",
+   "text": "T7 Per-key token bucket",
+   "font": "24/400",
+   "box": [
+    398,
+    -410,
+    221,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 59
+   }
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T5 Profile the token refresh path\"",
+   "uh": "approve",
+   "text": "T5 Profile the token refresh path",
+   "font": "24/400",
+   "box": [
+    398,
+    -368,
+    290,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 138
+   }
+  },
+  {
+   "el": "h2 \"How long tasks took\"",
+   "uh": "approve",
+   "text": "How long tasks took",
+   "font": "30/650",
+   "box": [
+    398,
+    -302,
+    245,
+    31
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.n \"8\"",
+   "uh": "approve",
+   "text": "8",
+   "font": "26/400",
+   "box": [
+    650,
+    -299,
+    14,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"T6 Cache session lookups\"",
+   "uh": "approve",
+   "text": "T6 Cache session lookups",
+   "font": "24/400",
+   "box": [
+    398,
+    -258,
+    145,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.num \"2 h 10 m\"",
+   "uh": "approve",
+   "text": "2 h 10 m",
+   "font": "24/400",
+   "box": [
+    1057,
+    -258,
+    48,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"T18 Key usage counters\"",
+   "uh": "approve",
+   "text": "T18 Key usage counters",
+   "font": "24/400",
+   "box": [
+    398,
+    -189,
+    133,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.num \"1 h 35 m\"",
+   "uh": "approve",
+   "text": "1 h 35 m",
+   "font": "24/400",
+   "box": [
+    1057,
+    -189,
+    48,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"T1 Passkey registration\"",
+   "uh": "approve",
+   "text": "T1 Passkey registration",
+   "font": "24/400",
+   "box": [
+    398,
+    -121,
+    102,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.num \"1 h 15 m\"",
+   "uh": "approve",
+   "text": "1 h 15 m",
+   "font": "24/400",
+   "box": [
+    1057,
+    -121,
+    48,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span \"T13 Trace the sign-in path\"",
+   "uh": "approve",
+   "text": "T13 Trace the sign-in path",
+   "font": "24/400",
+   "box": [
+    398,
+    -53,
+    123,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.num \"48 m\"",
+   "uh": "approve",
+   "text": "48 m",
+   "font": "24/400",
+   "box": [
+    1057,
+    -38,
+    48,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button.btn.plain \"Show all 8\"",
+   "uh": "approve",
+   "text": "Show all 8",
+   "font": "26/500",
+   "box": [
+    410,
+    16,
+    104,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Done on the day\"",
+   "uh": "approve",
+   "text": "Done on the day",
+   "font": "30/650",
+   "box": [
+    398,
+    87,
+    196,
+    31
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3,
+   "covered": "header.tb[role=toolbar] \"Window\""
+  },
+  {
+   "el": "span.n \"14\"",
+   "uh": "approve",
+   "text": "14",
+   "font": "26/400",
+   "box": [
+    602,
+    90,
+    28,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3,
+   "covered": "header.tb[role=toolbar] \"Window\""
+  },
+  {
+   "el": "button.tt \"Passkey registration endpoint\"",
+   "uh": "approve",
+   "text": "Passkey registration endpoint",
+   "font": "26/600",
+   "box": [
+    427,
+    139,
+    307,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"T1\"",
+   "uh": "approve",
+   "text": "T1",
+   "font": "24/400",
+   "box": [
+    741,
+    142,
+    25,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"Merged #402 · 10:12 AM\"",
+   "uh": "approve",
+   "text": "Merged #402 · 10:12 AM",
+   "font": "24/400",
+   "box": [
+    427,
+    174,
+    225,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"webapp\"",
+   "uh": "approve",
+   "text": "webapp",
+   "font": "24/400",
+   "box": [
+    671,
+    174,
+    73,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button.tt \"Key usage counters\"",
+   "uh": "approve",
+   "text": "Key usage counters",
+   "font": "26/600",
+   "box": [
+    427,
+    223,
+    204,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"T18\"",
+   "uh": "approve",
+   "text": "T18",
+   "font": "24/400",
+   "box": [
+    638,
+    226,
+    38,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"Merged #88 · 8:40 AM\"",
+   "uh": "approve",
+   "text": "Merged #88 · 8:40 AM",
+   "font": "24/400",
+   "box": [
+    427,
+    258,
+    208,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"api\"",
+   "uh": "approve",
+   "text": "api",
+   "font": "24/400",
+   "box": [
+    653,
+    258,
+    27,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button.tt \"Trace the sign-in path\"",
+   "uh": "approve",
+   "text": "Trace the sign-in path",
+   "font": "26/600",
+   "box": [
+    427,
+    307,
+    227,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"T13\"",
+   "uh": "approve",
+   "text": "T13",
+   "font": "24/400",
+   "box": [
+    660,
+    310,
+    38,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"Merged #398 · Tue 2:40 PM\"",
+   "uh": "approve",
+   "text": "Merged #398 · Tue 2:40 PM",
+   "font": "24/400",
+   "box": [
+    427,
+    342,
+    257,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "span \"webapp\"",
+   "uh": "approve",
+   "text": "webapp",
+   "font": "24/400",
+   "box": [
+    702,
+    342,
+    73,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "button.btn.plain \"Show all 14\"",
+   "uh": "approve",
+   "text": "Show all 14",
+   "font": "26/500",
+   "box": [
+    410,
+    392,
+    115,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Notable\"",
+   "uh": "approve",
+   "text": "Notable",
+   "font": "26/650",
+   "box": [
+    1157,
+    -862,
+    83,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "li \"G9 finished its last wave\"",
+   "uh": "approve",
+   "text": "G9 finished its last wave",
+   "font": "24/400",
+   "box": [
+    1178,
+    -818,
+    168,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "li \"T7 failed under load\"",
+   "uh": "approve",
+   "text": "T7 failed under load",
+   "font": "24/400",
+   "box": [
+    1178,
+    -755,
+    179,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "li \"Midna hit its terminal limit at 1:20 PM\"",
+   "uh": "approve",
+   "text": "Midna hit its terminal limit at 1:20 PM",
+   "font": "24/400",
+   "box": [
+    1178,
+    -722,
+    188,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Waiting on you\"",
+   "uh": "approve",
+   "text": "Waiting on you",
+   "font": "26/650",
+   "box": [
+    1157,
+    -617,
+    155,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"52 m today · median wait 9 m\"",
+   "uh": "approve",
+   "text": "52 m today · median wait 9 m",
+   "font": "26/400",
+   "box": [
+    1157,
+    -573,
+    204,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "b.num \"52 m\"",
+   "uh": "approve",
+   "text": "52 m",
+   "font": "26/700",
+   "box": [
+    1157,
+    -573,
+    55,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Agent time by project\"",
+   "uh": "approve",
+   "text": "Agent time by project",
+   "font": "26/650",
+   "box": [
+    1157,
+    -463,
+    225,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"webapp\"",
+   "uh": "approve",
+   "text": "webapp",
+   "font": "24/400",
+   "box": [
+    1157,
+    -404,
+    73,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"3 h 52 m\"",
+   "uh": "approve",
+   "text": "3 h 52 m",
+   "font": "24/400",
+   "box": [
+    1334,
+    -419,
+    48,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"api\"",
+   "uh": "approve",
+   "text": "api",
+   "font": "24/400",
+   "box": [
+    1157,
+    -336,
+    27,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"2 h 48 m\"",
+   "uh": "approve",
+   "text": "2 h 48 m",
+   "font": "24/400",
+   "box": [
+    1334,
+    -351,
+    48,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"This week\"",
+   "uh": "approve",
+   "text": "This week",
+   "font": "26/650",
+   "box": [
+    1157,
+    -246,
+    106,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Hours saved\"",
+   "uh": "approve",
+   "text": "Hours saved",
+   "font": "26/400",
+   "box": [
+    1157,
+    -202,
+    123,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd.num \"31 h\"",
+   "uh": "approve",
+   "text": "31 h",
+   "font": "26/400",
+   "box": [
+    1157,
+    -169,
+    46,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Tasks done\"",
+   "uh": "approve",
+   "text": "Tasks done",
+   "font": "26/400",
+   "box": [
+    1157,
+    -128,
+    110,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd.num \"27\"",
+   "uh": "approve",
+   "text": "27",
+   "font": "26/400",
+   "box": [
+    1157,
+    -95,
+    28,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Planning · 30 days\"",
+   "uh": "approve",
+   "text": "Planning · 30 days",
+   "font": "26/650",
+   "box": [
+    1157,
+    -11,
+    192,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Added after planning\"",
+   "uh": "approve",
+   "text": "Added after planning",
+   "font": "26/400",
+   "box": [
+    1157,
+    33,
+    206,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd \"14%\"",
+   "uh": "approve",
+   "text": "14%",
+   "font": "26/400",
+   "box": [
+    1157,
+    66,
+    47,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Failed or retried\"",
+   "uh": "approve",
+   "text": "Failed or retried",
+   "font": "26/400",
+   "box": [
+    1157,
+    106,
+    152,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3,
+   "covered": "span \"Search\""
+  },
+  {
+   "el": "dd \"9%\"",
+   "uh": "approve",
+   "text": "9%",
+   "font": "26/400",
+   "box": [
+    1157,
+    139,
+    33,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Fix rounds a task\"",
+   "uh": "approve",
+   "text": "Fix rounds a task",
+   "font": "26/400",
+   "box": [
+    1157,
+    180,
+    165,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd \"1.3\"",
+   "uh": "approve",
+   "text": "1.3",
+   "font": "26/400",
+   "box": [
+    1157,
+    213,
+    33,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Questions a task\"",
+   "uh": "approve",
+   "text": "Questions a task",
+   "font": "26/400",
+   "box": [
+    1157,
+    253,
+    163,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd \"0.6\"",
+   "uh": "approve",
+   "text": "0.6",
+   "font": "26/400",
+   "box": [
+    1157,
+    286,
+    33,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "dt \"Time vs estimate\"",
+   "uh": "approve",
+   "text": "Time vs estimate",
+   "font": "26/400",
+   "box": [
+    1157,
+    326,
+    166,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "dd \"+12%\"",
+   "uh": "approve",
+   "text": "+12%",
+   "font": "26/400",
+   "box": [
+    1157,
+    360,
+    61,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"PRs I'm reviewing\"",
+   "uh": "approve",
+   "text": "PRs I'm reviewing",
+   "font": "26/650",
+   "box": [
+    1157,
+    444,
+    102,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.w-at \"1:38 PM\"",
+   "uh": "approve",
+   "text": "1:38 PM",
+   "font": "24/400",
+   "box": [
+    1280,
+    462,
+    79,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "b.num.c-needs \"7\"",
+   "uh": "approve",
+   "text": "7",
+   "font": "44/600",
+   "box": [
+    1157,
+    516,
+    25,
+    46
+   ],
+   "fg": "#8f5200",
+   "bg": "#ffffff",
+   "ratio": 6.22,
+   "need": 3
+  },
+  {
+   "el": "span.w-goal.over \"Over goal · under 5\"",
+   "uh": "approve",
+   "text": "Over goal · under 5",
+   "font": "24/600",
+   "box": [
+    1194,
+    574,
+    180,
+    25
+   ],
+   "fg": "#8f5200",
+   "bg": "#ffffff",
+   "ratio": 6.22,
+   "need": 3
+  },
+  {
+   "el": "span \"Oct 22\"",
+   "uh": "approve",
+   "text": "Oct 22",
+   "font": "24/400",
+   "box": [
+    1157,
+    686,
+    62,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span \"Today\"",
+   "uh": "approve",
+   "text": "Today",
+   "font": "24/400",
+   "box": [
+    1336,
+    686,
+    55,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.t \"#1258 Look up builds by task\"",
+   "uh": "approve",
+   "text": "#1258 Look up builds by task",
+   "font": "26/400",
+   "box": [
+    1227,
+    733,
+    223,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 67
+   }
+  },
+  {
+   "el": "span.num \"#1258\"",
+   "uh": "approve",
+   "text": "#1258",
+   "font": "26/400",
+   "box": [
+    1157,
+    733,
+    70,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.s \"taskboard · 2 h\"",
+   "uh": "approve",
+   "text": "taskboard · 2 h",
+   "font": "24/400",
+   "box": [
+    1157,
+    768,
+    134,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.t \"#412 Offline banner\"",
+   "uh": "approve",
+   "text": "#412 Offline banner",
+   "font": "26/400",
+   "box": [
+    1213,
+    810,
+    145,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"#412\"",
+   "uh": "approve",
+   "text": "#412",
+   "font": "26/400",
+   "box": [
+    1157,
+    810,
+    56,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.s \"mobile · yesterday\"",
+   "uh": "approve",
+   "text": "mobile · yesterday",
+   "font": "24/400",
+   "box": [
+    1157,
+    845,
+    164,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.t \"#97 Retry a flaky upload\"",
+   "uh": "approve",
+   "text": "#97 Retry a flaky upload",
+   "font": "26/400",
+   "box": [
+    1199,
+    887,
+    199,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 8
+   }
+  },
+  {
+   "el": "span.num \"#97\"",
+   "uh": "approve",
+   "text": "#97",
+   "font": "26/400",
+   "box": [
+    1157,
+    887,
+    42,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "span.s \"gpui-kit · 2 d\"",
+   "uh": "approve",
+   "text": "gpui-kit · 2 d",
+   "font": "24/400",
+   "box": [
+    1157,
+    922,
+    114,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "button.btn.plain \"Show all 7\"",
+   "uh": "approve",
+   "text": "Show all 7",
+   "font": "26/500",
+   "box": [
+    1168,
+    966,
+    103,
+    26
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Open PRs by repo\"",
+   "uh": "approve",
+   "text": "Open PRs by repo",
+   "font": "26/650",
+   "box": [
+    1157,
+    1044,
+    103,
+    60
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.w-at \"1:30 PM\"",
+   "uh": "approve",
+   "text": "1:30 PM",
+   "font": "24/400",
+   "box": [
+    1280,
+    1062,
+    79,
+    25
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "b.num \"11\"",
+   "uh": "approve",
+   "text": "11",
+   "font": "44/600",
+   "box": [
+    1157,
+    1117,
+    50,
+    46
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"taskboard\"",
+   "uh": "approve",
+   "text": "taskboard",
+   "font": "24/400",
+   "box": [
+    1157,
+    1174,
+    91,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"5\"",
+   "uh": "approve",
+   "text": "5",
+   "font": "24/400",
+   "box": [
+    1378,
+    1174,
+    13,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"midna\"",
+   "uh": "approve",
+   "text": "midna",
+   "font": "24/400",
+   "box": [
+    1157,
+    1212,
+    56,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"4\"",
+   "uh": "approve",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    1378,
+    1212,
+    13,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span \"gpui-kit\"",
+   "uh": "approve",
+   "text": "gpui-kit",
+   "font": "24/400",
+   "box": [
+    1157,
+    1250,
+    49,
+    55
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.num \"2\"",
+   "uh": "approve",
+   "text": "2",
+   "font": "24/400",
+   "box": [
+    1378,
+    1265,
+    13,
+    25
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "h3 \"Flaky tests on main\"",
+   "uh": "approve",
+   "text": "Flaky tests on main",
+   "font": "26/650",
+   "box": [
+    1157,
+    1355,
+    202,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 3
+  },
+  {
+   "el": "span.st.c-needs \"Waiting for your OK\"",
+   "uh": "approve",
+   "text": "Waiting for your OK",
+   "font": "24/600",
+   "box": [
+    1172,
+    1399,
+    185,
+    25
+   ],
+   "fg": "#8f5200",
+   "bg": "#ffffff",
+   "ratio": 6.22,
+   "need": 3
+  },
+  {
+   "el": "code.w-cmd \"scripts/flaky-tests --json --since 30d\"",
+   "uh": "approve",
+   "text": "scripts/flaky-tests --json --since 30d",
+   "font": "24/400",
+   "box": [
+    1167,
+    1447,
+    191,
+    86
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 3
+  },
+  {
+   "el": "span.lbl-s \"Every 1 h · added with tb at 1:12 PM\"",
+   "uh": "approve",
+   "text": "Every 1 h · added with tb at 1:12 PM",
+   "font": "24/400",
+   "box": [
+    1157,
+    1556,
+    220,
+    55
+   ],
+   "fg": "#5f5a51",
+   "bg": "#ffffff",
+   "ratio": 6.85,
+   "need": 3
+  },
+  {
+   "el": "button.btn.pri \"Approve\"",
+   "uh": "approve",
+   "text": "Approve",
+   "font": "26/500",
+   "box": [
+    1168,
+    1629,
+    85,
+    26
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#1d1c1a",
+   "ratio": 15.49,
+   "need": 3
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    381,
+    105,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    409,
+    105,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    240,
+    28
+   ],
+   "box": [
+    1156,
+    105,
+    211,
+    25
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1371,
+    105,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1399,
+    105,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    32
+   ],
+   "box": [
+    173,
+    107,
+    189,
+    28
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    149,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    191,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    233,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    275,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    317,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    359,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    46
+   ],
+   "box": [
+    173,
+    401,
+    189,
+    40
+   ]
+  },
+  {
+   "el": "a[role=link] \"Rate limits per key 1 of 5\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    126
+   ],
+   "box": [
+    173,
+    490,
+    189,
+    111
+   ]
+  },
+  {
+   "el": "a[role=link] \"Password reset emails 4 of 4\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    126
+   ],
+   "box": [
+    173,
+    603,
+    189,
+    111
+   ]
+  },
+  {
+   "el": "a[role=link] \"Sign-in with passkeys 1 of 5\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    126
+   ],
+   "box": [
+    173,
+    716,
+    189,
+    111
+   ]
+  },
+  {
+   "el": "a[role=link] \"Faster sign-in 2 of 7\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    88
+   ],
+   "box": [
+    173,
+    828,
+    189,
+    78
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    43
+   ],
+   "box": [
+    173,
+    695,
+    189,
+    38
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    43
+   ],
+   "box": [
+    173,
+    735,
+    189,
+    38
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    78
+   ],
+   "box": [
+    173,
+    774,
+    189,
+    68
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    215,
+    43
+   ],
+   "box": [
+    173,
+    844,
+    189,
+    38
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Day\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    70,
+    38
+   ],
+   "box": [
+    1034,
+    -1112,
+    62,
+    33
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Week in review\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    191,
+    38
+   ],
+   "box": [
+    1098,
+    -1112,
+    168,
+    33
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Recaps ·\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    119,
+    38
+   ],
+   "box": [
+    1267,
+    -1112,
+    105,
+    33
+   ]
+  },
+  {
+   "el": "button.ib \"More for Days\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1381,
+    -1108,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.ib \"Previous day\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    398,
+    -1040,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.btn \"Both projects\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    201,
+    40
+   ],
+   "box": [
+    1229,
+    -1045,
+    177,
+    35
+   ]
+  },
+  {
+   "el": "button \"Mon, 5.0 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    398,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Tue, 8.0 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    502,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Wed, 6.4 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    605,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Thu, 7.2 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    708,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Fri, 5.8 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    811,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Sat, 0.0 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    914,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button \"Sun, 0.0 hours\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    109,
+    120
+   ],
+   "box": [
+    1017,
+    -834,
+    96,
+    106
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T2 Passkey sign-in screen\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -587,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T3 Passkey management page\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -544,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T6 Cache session lookups\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -502,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T10 Move sessions to Redis\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -460,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T7 Per-key token bucket\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -418,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.nm[role=rowheader] \"T5 Profile the token refresh path\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    200,
+    48
+   ],
+   "box": [
+    398,
+    -376,
+    176,
+    42
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show all 8\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    144,
+    40
+   ],
+   "box": [
+    398,
+    13,
+    127,
+    35
+   ]
+  },
+  {
+   "el": "button.tt \"Passkey registration endpoint\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    349,
+    38
+   ],
+   "box": [
+    427,
+    136,
+    307,
+    33
+   ]
+  },
+  {
+   "el": "button.tt \"Key usage counters\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    232,
+    38
+   ],
+   "box": [
+    427,
+    220,
+    204,
+    33
+   ]
+  },
+  {
+   "el": "button.tt \"Trace the sign-in path\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    257,
+    38
+   ],
+   "box": [
+    427,
+    305,
+    227,
+    33
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show all 14\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    156,
+    40
+   ],
+   "box": [
+    398,
+    389,
+    138,
+    35
+   ]
+  },
+  {
+   "el": "button.ib \"More for PRs I'm reviewing\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1366,
+    462,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "div.w-line[role=slider] \"PRs I'm reviewing, 30 days\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    262,
+    64
+   ],
+   "box": [
+    1157,
+    623,
+    231,
+    56
+   ]
+  },
+  {
+   "el": "a[role=link] \"#1258 Look up builds by task taskboard · 2 h\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    274,
+    87
+   ],
+   "box": [
+    1153,
+    724,
+    241,
+    77
+   ]
+  },
+  {
+   "el": "a[role=link] \"#412 Offline banner mobile · yesterday\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    274,
+    87
+   ],
+   "box": [
+    1153,
+    801,
+    241,
+    77
+   ]
+  },
+  {
+   "el": "a[role=link] \"#97 Retry a flaky upload gpui-kit · 2 d\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    274,
+    87
+   ],
+   "box": [
+    1153,
+    878,
+    241,
+    77
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Show all 7\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    143,
+    40
+   ],
+   "box": [
+    1157,
+    962,
+    126,
+    35
+   ]
+  },
+  {
+   "el": "button.ib \"More for Open PRs by repo\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1366,
+    1062,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.ib \"More for Flaky tests on main\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1366,
+    1356,
+    25,
+    25
+   ]
+  },
+  {
+   "el": "button.btn.pri \"Approve\"",
+   "uh": "approve",
+   "control": true,
+   "size": [
+    123,
+    40
+   ],
+   "box": [
+    1157,
+    1626,
+    108,
+    35
+   ]
+  }
+ ]
+}

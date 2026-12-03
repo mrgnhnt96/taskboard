@@ -1,0 +1,1038 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "counts": {
+  "text": 28,
+  "controls": 35,
+  "tabStops": 30,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "focus-up",
+   "from": "button.sf \"Settings\"",
+   "to": "button[role=tab] \"Day\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.arr-h \"Done on the day\"",
+   "to": "button.arr-h \"Notable\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.arr-h \"Open PRs by repo\"",
+   "to": "button \"Dismiss\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.ib \"Sidebar\" @508,265",
+  "2 button.ib \"Back\" @540,265",
+  "3 button.ib \"Forward\" @572,265",
+  "4 button.find \"Search\" @1056,265",
+  "5 button.ib \"New idea\" @1088,265",
+  "6 button.ib \"Details panel\" @1120,265",
+  "7 button.scope \"Projects shown: all projects\" @448,267",
+  "8 a[role=link] \"Days, 1 new\" @448,471",
+  "9 button.sf.warn \"Health: Midna is at its terminal limit\" @448,577",
+  "10 button.sf \"Usage: 5-hour 62%, 7-day 41%\" @448,615",
+  "11 button.sf \"Work hours: until 6:00 PM\" @448,653",
+  "12 button.sf \"Settings\" @448,691",
+  "13 button[role=tab] \"Day\" @863,321",
+  "14 button[role=tab] \"Week in review\" @913,321",
+  "15 button[role=tab] \"Recaps ·\" @1030,321",
+  "16 button.ib \"More for Days\" @1116,319",
+  "17 button.btn.plain \"Reset layout\" @963,379",
+  "18 button.btn.pri \"Done\" @1078,379",
+  "19 button.arr-h \"Agent hours by day\" @521,503",
+  "20 button.arr-h \"PRs I'm reviewing\" @521,551",
+  "21 button.arr-h \"Timeline\" @521,599",
+  "22 button.arr-h \"How long tasks took\" @521,647",
+  "23 button.arr-h \"Done on the day\" @521,695",
+  "24 button.arr-h \"Notable\" @853,503",
+  "25 button.arr-h \"Waiting on you\" @853,551",
+  "26 button.arr-h \"Agent time by project\" @853,599",
+  "27 button.arr-h \"This week\" @853,647",
+  "28 button.arr-h \"Planning · 30 days\" @853,695",
+  "29 button.arr-h \"Open PRs by repo\" @853,743",
+  "30 button \"Dismiss\" @842,679"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/today-widgets/canvas/rounds/1/shots/inspect-arrange-720.json",
+ "elements": [
+  {
+   "el": "span.dotn \"10\"",
+   "uh": "arrange-move",
+   "text": "10",
+   "font": "10/700",
+   "box": [
+    467,
+    325,
+    12,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"4\"",
+   "uh": "arrange-move",
+   "text": "4",
+   "font": "10/700",
+   "box": [
+    472,
+    363,
+    7,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"23\"",
+   "uh": "arrange-move",
+   "text": "23",
+   "font": "10/700",
+   "box": [
+    466,
+    401,
+    13,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"1\"",
+   "uh": "arrange-move",
+   "text": "1",
+   "font": "10/700",
+   "box": [
+    473,
+    477,
+    5,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "span.dotn \"2\"",
+   "uh": "arrange-move",
+   "text": "2",
+   "font": "10/700",
+   "box": [
+    472,
+    553,
+    7,
+    12
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#8f5200",
+   "ratio": 5.66,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Days\"",
+   "uh": "arrange-move",
+   "text": "Days",
+   "font": "22/650",
+   "box": [
+    512,
+    319,
+    50,
+    26
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#f6f4ef",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Day\"",
+   "uh": "arrange-move",
+   "text": "Day",
+   "font": "13/600",
+   "box": [
+    875,
+    325,
+    24,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Week in review\"",
+   "uh": "arrange-move",
+   "text": "Week in review",
+   "font": "13/400",
+   "box": [
+    925,
+    325,
+    91,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Recaps ·\"",
+   "uh": "arrange-move",
+   "text": "Recaps ·",
+   "font": "13/400",
+   "box": [
+    1042,
+    325,
+    48,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5
+  },
+  {
+   "el": "span.c-needs \"·\"",
+   "uh": "arrange-move",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    1090,
+    325,
+    4,
+    16
+   ],
+   "fg": "#8f5200",
+   "bg": "#eeebe4",
+   "ratio": 5.23,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Arranging cards\"",
+   "uh": "arrange-move",
+   "text": "Arranging cards",
+   "font": "13/700",
+   "box": [
+    528,
+    385,
+    104,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#eeebe4",
+   "ratio": 14.3,
+   "need": 4.5
+  },
+  {
+   "el": "span.var.arr-msg \"PRs I'm reviewing · 2 of 5 in Day · ↑ ↓ ← → move · Space dro\"",
+   "uh": "arrange-move",
+   "text": "PRs I'm reviewing · 2 of 5 in Day · ↑ ↓ ← → move ·",
+   "font": "12/400",
+   "box": [
+    528,
+    420,
+    457,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.plain \"Reset layout\"",
+   "uh": "arrange-move",
+   "text": "Reset layout",
+   "font": "13/500",
+   "box": [
+    976,
+    385,
+    76,
+    16
+   ],
+   "fg": "#5f5a51",
+   "bg": "#eeebe4",
+   "ratio": 5.75,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.pri \"Done\"",
+   "uh": "arrange-move",
+   "text": "Done",
+   "font": "13/500",
+   "box": [
+    1091,
+    385,
+    32,
+    16
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#1d1c1a",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Day\"",
+   "uh": "arrange-move",
+   "text": "Day",
+   "font": "12/650",
+   "box": [
+    516,
+    469,
+    23,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Agent hours by day\"",
+   "uh": "arrange-move",
+   "text": "Agent hours by day",
+   "font": "13/400",
+   "box": [
+    554,
+    514,
+    117,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"PRs I'm reviewing\"",
+   "uh": "arrange-move",
+   "text": "PRs I'm reviewing",
+   "font": "13/400",
+   "box": [
+    554,
+    562,
+    107,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Timeline\"",
+   "uh": "arrange-move",
+   "text": "Timeline",
+   "font": "13/400",
+   "box": [
+    554,
+    610,
+    51,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"How long tasks took\"",
+   "uh": "arrange-move",
+   "text": "How long tasks took",
+   "font": "13/400",
+   "box": [
+    554,
+    658,
+    123,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Done on the day\"",
+   "uh": "arrange-move",
+   "text": "Done on the day",
+   "font": "13/400",
+   "box": [
+    554,
+    706,
+    99,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Day details\"",
+   "uh": "arrange-move",
+   "text": "Day details",
+   "font": "12/650",
+   "box": [
+    848,
+    469,
+    66,
+    15
+   ],
+   "fg": "#5f5a51",
+   "bg": "#f6f4ef",
+   "ratio": 6.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Notable\"",
+   "uh": "arrange-move",
+   "text": "Notable",
+   "font": "13/400",
+   "box": [
+    886,
+    514,
+    47,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Waiting on you\"",
+   "uh": "arrange-move",
+   "text": "Waiting on you",
+   "font": "13/400",
+   "box": [
+    886,
+    562,
+    89,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Agent time by project\"",
+   "uh": "arrange-move",
+   "text": "Agent time by project",
+   "font": "13/400",
+   "box": [
+    886,
+    610,
+    130,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"This week\"",
+   "uh": "arrange-move",
+   "text": "This week",
+   "font": "13/400",
+   "box": [
+    886,
+    658,
+    61,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Planning · 30 days\"",
+   "uh": "arrange-move",
+   "text": "Planning · 30 days",
+   "font": "13/400",
+   "box": [
+    886,
+    706,
+    111,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Open PRs by repo\"",
+   "uh": "arrange-move",
+   "text": "Open PRs by repo",
+   "font": "13/400",
+   "box": [
+    886,
+    754,
+    109,
+    16
+   ],
+   "fg": "#1d1c1a",
+   "bg": "#ffffff",
+   "ratio": 17.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Showing Nov 16\"",
+   "uh": "arrange-move",
+   "text": "Showing Nov 16",
+   "font": "13/400",
+   "box": [
+    734,
+    683,
+    97,
+    16
+   ],
+   "fg": "#f6f4ef",
+   "bg": "#1d1c1a",
+   "ratio": 15.49,
+   "need": 4.5
+  },
+  {
+   "el": "button.ib \"Sidebar\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    508,
+    265,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Back\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    540,
+    265,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1056,
+    265,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"New idea\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1088,
+    265,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.ib \"Details panel\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1120,
+    265,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.scope \"Projects shown: all projects\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    267,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Needs you, 10\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    319,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Goals, 4\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    357,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Backlog, 23\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    395,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Ideas\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    433,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Days, 1 new\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    471,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Releases\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    509,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "a[role=link] \"Projects, 2\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    547,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf.warn \"Health: Midna is at its terminal limit\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    577,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Usage: 5-hour 62%, 7-day 41%\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    615,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Work hours: until 6:00 PM\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    653,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button.sf \"Settings\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    40,
+    36
+   ],
+   "box": [
+    448,
+    691,
+    40,
+    36
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Day\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    48,
+    24
+   ],
+   "box": [
+    863,
+    321,
+    48,
+    24
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Week in review\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    115,
+    24
+   ],
+   "box": [
+    913,
+    321,
+    115,
+    24
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Recaps ·\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    76,
+    24
+   ],
+   "box": [
+    1030,
+    321,
+    76,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for Days\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1116,
+    319,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.plain \"Reset layout\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    102,
+    28
+   ],
+   "box": [
+    963,
+    379,
+    102,
+    28
+   ]
+  },
+  {
+   "el": "button.btn.pri \"Done\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    58,
+    28
+   ],
+   "box": [
+    1078,
+    379,
+    58,
+    28
+   ]
+  },
+  {
+   "el": "button.arr-h \"Agent hours by day\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    521,
+    503,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"PRs I'm reviewing\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    521,
+    551,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Timeline\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    521,
+    599,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"How long tasks took\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    521,
+    647,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Done on the day\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    521,
+    695,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Notable\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    503,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Waiting on you\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    551,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Agent time by project\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    599,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"This week\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    647,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Planning · 30 days\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    695,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button.arr-h \"Open PRs by repo\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    282,
+    40
+   ],
+   "box": [
+    853,
+    743,
+    282,
+    40
+   ]
+  },
+  {
+   "el": "button \"Dismiss\"",
+   "uh": "arrange-move",
+   "control": true,
+   "size": [
+    32,
+    24
+   ],
+   "box": [
+    842,
+    679,
+    32,
+    24
+   ]
+  }
+ ]
+}
