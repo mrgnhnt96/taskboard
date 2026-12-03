@@ -452,6 +452,7 @@ pub fn task_detail(app: &App, id: i64) -> Result<Value> {
             "attachments": atts,
             "estimate": crate::estimate::task_view(app, &t)?,
             "grants": crate::task_grants::view(app, id)?,
+            "stages": crate::release_stages::task_stages(app, &t)?,
         }),
     ))
     .and_then(|d| with_step_results(app, &t, d))

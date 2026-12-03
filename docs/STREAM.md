@@ -110,6 +110,7 @@ read, even while the poll rests.
 | `url?` | the build's link |
 | `build_id?` | the CI's id for the build (else the last number in `url`) |
 | `provider?` | the CI that ran it |
+| `name?` | the CI's build number (`20261203.1`); a passed build of a release line's nightly pipeline is that line's nightly build (API.md, Nightly builds and stages) |
 
 A `build` or `push` is the owner's when `mine` is `true`, or its `author` is one of `owner_emails` or
 `[reviewers] me`, or another name, email or host id of a roster row that names one of those (its aliases), in

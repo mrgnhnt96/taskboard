@@ -67,7 +67,7 @@ pub fn looking(r: &crate::util::Row) -> bool {
         && r.s("cut_at").and_then(parse_iso).is_some_and(|at| now_ts() - at < LOOK_SECS)
 }
 
-fn gh(app: &App, dir: &str, args: &[&str]) -> Option<Value> {
+pub(crate) fn gh(app: &App, dir: &str, args: &[&str]) -> Option<Value> {
     let gh = crate::proc::which(&app.cfg.pr.gh)?;
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     let o = crate::proc::run_with(&gh, &args, Some(Path::new(dir)), 20.0, &crate::accounts::gh_env(&app.cfg), None).ok()?;
