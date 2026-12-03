@@ -163,7 +163,8 @@ fn main() {
         cx.spawn(async move |cx| {
             while let Ok(urls) = link_rx.recv().await {
                 cx.update(|cx| {
-                    if !hidden::enabled() {
+                    // A link menu's act (Start, Mark done) leaves the app where it is.
+                    if !hidden::enabled() && !urls.iter().all(|u| app::link_act(u)) {
                         cx.activate(true);
                     }
                     for u in &urls {
