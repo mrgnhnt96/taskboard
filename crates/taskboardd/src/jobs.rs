@@ -23,6 +23,9 @@ pub fn take(app: &App) -> Result<Option<Row>> {
             let rows = app.db.q(&format!("SELECT * FROM jobs WHERE state = 'pending' AND kind IN {MIDNA_KINDS} ORDER BY id"), p![])?;
             let mut j = None;
             for r in rows {
+                if left_behind(app, &r)? {
+                    continue;
+                }
                 if dispatch::launch_ready(app, &r)? {
                     j = Some(r);
                     break;
@@ -49,6 +52,23 @@ pub fn take(app: &App) -> Result<Option<Row>> {
             }
         }
     }
+}
+
+/// A task's start job the task no longer points at (it was taken in another terminal, moved or
+/// started again meanwhile) is stale: it's dropped, never handed to Midna, so it can't open a second
+/// terminal on the task or hold up its next start.
+fn left_behind(app: &App, j: &Row) -> Result<bool> {
+    if j.s("kind") != Some("agent") || j.s("purpose") != Some("start") {
+        return Ok(false);
+    }
+    let Some(t) = board::find_task(app, j.i("task_id"))? else { return Ok(false) };
+    if t.i("start_job") == Some(j.id()) {
+        return Ok(false);
+    }
+    let res = json!({"ok": false, "exit_code": -1, "stdout": "", "stderr": "Its task had moved on, so the board dropped it."});
+    app.db.x("UPDATE jobs SET state = 'expired', result = ?, updated_at = ? WHERE id = ?", p![jdumps(&res), now_iso(), j.id()])?;
+    app.info(format!("job {} agent dropped: {} no longer waits on it", rf("job", j.id()), rf("task", t.id())));
+    Ok(true)
 }
 
 fn first_line(s: &str) -> String {
@@ -348,7 +368,44 @@ pub fn start_failed(app: &App, t: &Row, text: &str, counts: bool, retry: bool) -
     Ok(true)
 }
 
+/// A task's start job that's been ready to open for `unhanded_start` with Midna up, and still not
+/// taken, is lost: the board fails it with the reason on the task, and the task tries again from the
+/// queue, rather than sit "Starting in Midna…" with nothing opening.
+fn unhanded_starts(app: &App) -> Result<()> {
+    let ready: Vec<Row> = app
+        .db
+        .q("SELECT j.* FROM jobs j JOIN tasks t ON t.start_job = j.id WHERE j.state = 'pending' AND j.kind = 'agent' AND j.purpose = 'start'", p![])?
+        .into_iter()
+        .filter(|j| dispatch::launch_ready(app, j).unwrap_or(false))
+        .collect();
+    let down = app.shared.lock().midna_down;
+    let now = std::time::Instant::now();
+    let lost: Vec<Row> = {
+        let mut s = app.shared.lock();
+        s.start_ready_since.retain(|id, _| !down && ready.iter().any(|j| j.id() == *id));
+        if down {
+            return Ok(());
+        }
+        ready
+            .into_iter()
+            .filter(|j| now.duration_since(*s.start_ready_since.entry(j.id()).or_insert(now)).as_secs_f64() >= app.cfg.intervals.unhanded_start)
+            .collect()
+    };
+    for j in lost {
+        app.shared.lock().start_ready_since.remove(&j.id());
+        let why = "Midna didn't take its start";
+        let res = json!({"ok": false, "exit_code": -1, "stdout": "", "stderr": why});
+        app.db.x("UPDATE jobs SET state = 'expired', result = ?, updated_at = ? WHERE id = ?", p![jdumps(&res), now_iso(), j.id()])?;
+        app.info(format!("job {} agent expired: {why} though it was free to open", rf("job", j.id())));
+        if let Some(t) = board::find_task(app, j.i("task_id"))? {
+            start_failed(app, &t, &format!("Couldn't start: {why}"), true, true)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn expire(app: &App) -> Result<()> {
+    unhanded_starts(app)?;
     let running_max = app.cfg.intervals.running_job_expiry;
     let pending_max = app.cfg.intervals.pending_job_expiry;
     for j in app.db.q(

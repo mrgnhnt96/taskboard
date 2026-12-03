@@ -61,6 +61,8 @@ pub struct Shared {
     /// Some while held starts open one per reading after a hold cleared; true once one opened on the
     /// current reading (`pressure::pace_hold`).
     pub pressure_pace: Option<bool>,
+    /// Each task start job ready to open in Midna but not taken yet, and since when (`jobs::expire`).
+    pub start_ready_since: HashMap<i64, Instant>,
     pub recent_reports: VecDeque<String>,
     pub recent_set: HashSet<String>,
     pub prs_checked_at: Option<String>,

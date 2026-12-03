@@ -102,6 +102,9 @@ pub struct Intervals {
     pub midna_up: f64,
     pub running_job_expiry: f64,
     pub pending_job_expiry: f64,
+    /// How long a task's start may sit ready to open, with Midna up, before the board calls it lost
+    /// and puts the task back in the queue to try again (`jobs::expire`).
+    pub unhanded_start: f64,
     pub gone_after_missed: i64,
     /// How long a hook-only terminal Midna doesn't list stays quiet before it counts as gone.
     pub hook_gone_after_idle: f64,
@@ -119,6 +122,7 @@ impl Default for Intervals {
             midna_up: 20.0,
             running_job_expiry: 360.0,
             pending_job_expiry: 3600.0,
+            unhanded_start: 120.0,
             gone_after_missed: 2,
             hook_gone_after_idle: 7.0 * 86400.0,
             md_debounce: 1.0,
