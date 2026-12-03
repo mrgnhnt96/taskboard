@@ -937,7 +937,7 @@ pub fn panel(c: &Ctx) -> Node {
         "context" => context_tab(c, t),
         "log" => log_tab(c, t),
         // The one thing the owner can do, on top; the steps under it.
-        _ => banner(c, t, alert).into_iter().chain(timeline(c, t)).collect(),
+        _ => banner(c, t, alert).into_iter().chain(outdated_box(t)).chain(timeline(c, t)).collect(),
     };
     kids.push(el(K::Body, body));
     el(K::Col, kids)
@@ -1877,6 +1877,16 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
         bx.push(txt(or_empty(&a["text"]), if bx.is_empty() { St::BannerText } else { St::Small }));
     }
     (!bx.is_empty()).then(|| el(K::Banner(tone), bx))
+}
+
+/// A build task built from an older version of its design than the one approved since: when, which
+/// design, and the two versions, from its card's `design_built.outdated`. The owner settles it from its
+/// Needs you item (redo, adjust or keep).
+fn outdated_box(t: &Value) -> Option<Node> {
+    let f = obj(t, "design_built").and_then(|b| obj(b, "outdated"))?;
+    let words = |v: &str| if v.starts_with("round ") { v.to_string() } else { format!("version {v}") };
+    let line = format!("Built from {} of {}'s design; {} is approved now.", words(s(f, "built")), s(f, "design"), words(s(f, "now")));
+    Some(el(K::Box(BoxTone::Ask), vec![txt(stamp("Built from an older design", opt_s(f, "at")), St::BoxLabel), txt(line, St::Plain)]))
 }
 
 /// A design task waiting for the owner's approval: (round, since), from its card's `design_approval`.
