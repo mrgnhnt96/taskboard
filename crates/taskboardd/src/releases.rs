@@ -5,6 +5,11 @@
 //! A release whose build or publish failed is marked failed (`tb release fail R3`): its tasks go back
 //! in Unreleased and its name is free, so the next cut can take the same name. It keeps the list of
 //! tasks it held (`held`), so the app can say what was in it and where each went since.
+//!
+//! Those are the project's own line of releases, official ones with no line. A project can also have
+//! release lines (`release_lines.rs`), whose releases the board makes from tags on a channel (nightly beta,
+//! early access, official); a task is in one of those per channel of each line it reached, besides its
+//! one release here (`release_id`). `GET /releases` filters by `line` and `channel`.
 
 use std::collections::HashMap;
 
@@ -154,12 +159,12 @@ fn clean_notes(body: &Value) -> Result<Option<String>> {
 /// Whether the project has a release with this name (any case) besides release `but`. A failed release
 /// doesn't hold its name.
 pub(crate) fn named(app: &App, project: &str, name: &str, but: i64) -> Result<bool> {
-    Ok(app.db.count("SELECT COUNT(*) FROM releases WHERE project = ? AND name = ? COLLATE NOCASE AND id != ? AND failed_at IS NULL", p![project, name, but])? > 0)
+    Ok(app.db.count("SELECT COUNT(*) FROM releases WHERE project = ? AND name = ? COLLATE NOCASE AND id != ? AND failed_at IS NULL AND line_id IS NULL", p![project, name, but])? > 0)
 }
 
 /// Whether the project has a failed release with this name (any case): a cut by that name replaces it.
 pub(crate) fn failed_named(app: &App, project: &str, name: &str) -> Result<bool> {
-    Ok(app.db.count("SELECT COUNT(*) FROM releases WHERE project = ? AND name = ? COLLATE NOCASE AND failed_at IS NOT NULL", p![project, name])? > 0)
+    Ok(app.db.count("SELECT COUNT(*) FROM releases WHERE project = ? AND name = ? COLLATE NOCASE AND failed_at IS NOT NULL AND line_id IS NULL", p![project, name])? > 0)
 }
 
 fn name_taken(app: &App, project: &str, name: &str, but: i64) -> Result<()> {
@@ -175,8 +180,19 @@ fn name_taken(app: &App, project: &str, name: &str, but: i64) -> Result<()> {
     Ok(())
 }
 
-fn task_count(app: &App, id: i64) -> Result<i64> {
-    app.db.count("SELECT COUNT(*) FROM tasks WHERE release_id = ?", p![id])
+fn task_count(app: &App, r: &Row) -> Result<i64> {
+    match r.i("line_id") {
+        Some(_) => app.db.count("SELECT COUNT(*) FROM release_tasks WHERE release_id = ?", p![r.id()]),
+        None => app.db.count("SELECT COUNT(*) FROM tasks WHERE release_id = ?", p![r.id()]),
+    }
+}
+
+/// The release's tasks in the order they finished: a line release's from `release_tasks`.
+fn task_rows(app: &App, r: &Row) -> Result<Vec<Row>> {
+    match r.i("line_id") {
+        Some(_) => app.db.q("SELECT t.* FROM tasks t JOIN release_tasks rt ON rt.task_id = t.id WHERE rt.release_id = ? ORDER BY t.finished_at, t.id", p![r.id()]),
+        None => app.db.q("SELECT * FROM tasks WHERE release_id = ? ORDER BY finished_at, id", p![r.id()]),
+    }
 }
 
 pub(crate) fn unreleased_rows(app: &App, project: &str) -> Result<Vec<Row>> {
@@ -187,7 +203,7 @@ pub(crate) fn unreleased_rows(app: &App, project: &str) -> Result<Vec<Row>> {
 /// Unreleased, in two queries for every project at once (`GET /state`'s projects).
 pub(crate) fn latest_and_unreleased(app: &App) -> Result<(HashMap<String, Value>, HashMap<String, i64>)> {
     let mut latest = HashMap::new();
-    for r in app.db.q("SELECT * FROM releases WHERE id IN (SELECT MAX(id) FROM releases WHERE failed_at IS NULL GROUP BY project)", p![])? {
+    for r in app.db.q("SELECT * FROM releases WHERE id IN (SELECT MAX(id) FROM releases WHERE failed_at IS NULL AND line_id IS NULL GROUP BY project)", p![])? {
         latest.insert(r.st("project"), json!({"ref": rf("release", r.id()), "name": r.v("name"), "cut_at": r.v("cut_at")}));
     }
     let mut unreleased = HashMap::new();
@@ -202,7 +218,10 @@ pub fn dict(app: &App, r: &Row) -> Result<Value> {
         "id": r.id(), "ref": rf("release", r.id()), "project": r.v("project"), "name": r.v("name"),
         "notes": r.v("notes"), "cut_at": r.v("cut_at"), "cut_by": r.v("cut_by"), "updated_at": r.v("updated_at"),
         "failed_at": r.v("failed_at"), "failed_by": r.v("failed_by"), "failed_reason": r.v("failed_reason"),
-        "tasks": task_count(app, r.id())?,
+        "tasks": task_count(app, r)?,
+        "line": match r.i("line_id") { Some(l) => json!(crate::release_lines::line_name(app, l)?), None => Value::Null },
+        "channel": r.s("channel").unwrap_or(crate::release_lines::OFFICIAL), "version": r.v("version"),
+        "shipped": r.i("shipped").map(|n| n != 0), "made_at": r.v("made_at"), "source": r.v("source"),
         "run_url": r.v("run_url"), "run_looking": crate::release_run::looking(r), "page_url": r.v("page_url"),
     }))
 }
@@ -352,9 +371,9 @@ fn show(app: &App, r: &str, query: &crate::api::Query) -> Result<Value> {
     }
     let rel = get(app, r)?;
     need_on(app, rel.s("project").unwrap_or(""))?;
-    let tasks = app.db.q("SELECT * FROM tasks WHERE release_id = ? ORDER BY finished_at, id", p![rel.id()])?;
+    let tasks = task_rows(app, &rel)?;
     let gs = groups(app, &tasks)?;
-    let day = date(rel.s("cut_at"));
+    let day = date(rel.s("cut_at").or(rel.s("made_at")));
     let title = if day.is_empty() { rel.st("name") } else { format!("{} ({day})", rel.st("name")) };
     let mut v = dict(app, &rel)?;
     v["markdown"] = json!(markdown(&title, rel.s("notes"), &gs));
@@ -363,6 +382,33 @@ fn show(app: &App, r: &str, query: &crate::api::Query) -> Result<Value> {
         v["held"] = json!(group_by_goal(app, &held_rows(app, &rel)?, |t| held_brief(app, t))?);
     }
     Ok(v)
+}
+
+/// `GET /releases`'s `line` (a line's name, or `none` for the project's own) and `channel` filters, as SQL
+/// after the project's and the values it takes, the project first.
+fn line_filter(app: &App, project: &str, query: &crate::api::Query) -> Result<(String, Vec<Value>)> {
+    let q = |k: &str| query.get(k).map(|s| s.trim()).filter(|s| !s.is_empty());
+    let mut sql = String::new();
+    let mut args = p![project];
+    match q("line") {
+        Some(l) if l.eq_ignore_ascii_case("none") => sql.push_str(" AND line_id IS NULL"),
+        Some(l) => {
+            let id = crate::release_lines::lines_of(app, project)?
+                .into_iter()
+                .find(|r| r.st("name").eq_ignore_ascii_case(l))
+                .map(|r| r.id())
+                .ok_or_else(|| ApiError::new(404, format!("{project} has no release line called {l}.")))?;
+            sql.push_str(" AND line_id = ?");
+            args.push(json!(id));
+        }
+        None => {}
+    }
+    if let Some(c) = q("channel") {
+        let c = crate::release_lines::clean_channel(c)?;
+        sql.push_str(if c == crate::release_lines::OFFICIAL { " AND COALESCE(channel, 'official') = ?" } else { " AND channel = ?" });
+        args.push(json!(c));
+    }
+    Ok((sql, args))
 }
 
 /// How many releases one page of `GET /releases` holds at most.
@@ -380,7 +426,9 @@ fn list(app: &App, query: &crate::api::Query) -> Result<Value> {
     let num = |k: &str| query.get(k).and_then(|s| s.parse::<i64>().ok());
     let limit = num("limit").map(|n| n.clamp(1, PAGE_MAX));
     let before = query.get("before").and_then(|s| s.trim().trim_start_matches(['R', 'r']).parse::<i64>().ok()).unwrap_or(i64::MAX);
-    let mut rows = app.db.q("SELECT * FROM releases WHERE project = ? AND id < ? ORDER BY id DESC LIMIT ?", p![project, before, limit.map_or(-1, |n| n + 1)])?;
+    let (filter, mut args) = line_filter(app, &project, query)?;
+    args.extend(p![before, limit.map_or(-1, |n| n + 1)]);
+    let mut rows = app.db.q(&format!("SELECT * FROM releases WHERE project = ? {filter} AND id < ? ORDER BY id DESC LIMIT ?"), args)?;
     let more = limit.is_some_and(|n| rows.len() as i64 > n);
     if let Some(n) = limit {
         rows.truncate(n as usize);
@@ -470,7 +518,14 @@ fn set(app: &App, r: &str, body: &Value) -> Result<Value> {
     let mut f = fields![];
     if body.get("name").is_some_and(|v| !v.is_null()) {
         let name = clean_name(&body_str(body, "name"))?;
-        name_taken(app, &project, &name, rel.id())?;
+        match rel.i("line_id") {
+            Some(line) => {
+                if app.db.count("SELECT COUNT(*) FROM releases WHERE line_id = ? AND name = ? COLLATE NOCASE AND id != ?", p![line, name, rel.id()])? > 0 {
+                    return err(409, format!("That line already has a release called {name}."));
+                }
+            }
+            None => name_taken(app, &project, &name, rel.id())?,
+        }
         f.push(("name", json!(name)));
     }
     if body.get("notes").is_some() {
@@ -493,6 +548,9 @@ fn fail(app: &App, r: &str, body: &Value) -> Result<Value> {
     let r = rf("release", rel.id());
     if rel.s("failed_at").is_some() {
         return err(409, format!("{r} is already marked failed."));
+    }
+    if rel.i("line_id").is_some() {
+        return err(409, format!("{r} comes from a release line's tags; delete the tag and the board drops it."));
     }
     let reason = body_str(body, "reason").trim().to_string();
     if reason.chars().count() > REASON_MAX {
@@ -530,6 +588,9 @@ fn move_task(app: &App, body: &Value) -> Result<Value> {
         if rel.s("failed_at").is_some() {
             return err(409, format!("{} failed; put the task back in Unreleased, or in a release that went out.", rf("release", rel.id())));
         }
+        if rel.i("line_id").is_some() {
+            return err(409, format!("{} comes from a release line's tags, which say what's in it.", rf("release", rel.id())));
+        }
         if rel.s("project") != Some(project.as_str()) {
             return err(409, format!("{} is {}'s release; {} is in {project}.", rf("release", rel.id()), rel.st("project"), rf("task", tid)));
         }
@@ -546,6 +607,14 @@ fn move_task(app: &App, body: &Value) -> Result<Value> {
 pub fn route(app: &App, method: &str, rest: &[&str], query: &crate::api::Query, body: &Value) -> Result<Value> {
     match (method, rest) {
         ("GET", []) => list(app, query),
+        ("GET", ["lines"]) => crate::release_lines::list(app, &query_project(app, query)?),
+        ("POST", ["lines"]) => app.db.tx(|| {
+            let project = body_project(app, body)?;
+            need_on(app, &project)?;
+            crate::release_lines::add(app, &project, body)
+        }),
+        ("POST", ["lines", name]) => app.db.tx(|| crate::release_lines::set(app, &body_project(app, body)?, name, body)),
+        ("POST", ["lines", name, "remove"]) => app.db.tx(|| crate::release_lines::remove(app, &body_project(app, body)?, name)),
         ("POST", []) => app.db.tx(|| cut(app, body)),
         ("POST", ["move"]) => app.db.tx(|| move_task(app, body)),
         ("POST", ["pending", "cancel"]) => app.db.tx(|| crate::pending_cut::cancel(app, &body_project(app, body)?)),

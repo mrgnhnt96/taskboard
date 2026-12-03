@@ -111,6 +111,7 @@ mod rebase_ask;
 mod rebase_visit;
 mod recap;
 mod recap_page;
+mod release_lines;
 mod release_tags;
 mod releases;
 mod reply_questions;

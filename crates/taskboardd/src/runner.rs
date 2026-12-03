@@ -837,6 +837,7 @@ pub fn prs(app: &App) -> Result<()> {
     crate::setup::auto_sync(app)?;
     app.db.tx(|| crate::setup::sweep(app))?;
     crate::release_tags::sweep(app)?;
+    crate::release_lines::sweep(app)?;
     crate::default_sync::sweep(app)?;
     crate::stack_drop::sweep(app)?;
     crate::stack_carried::sweep(app)?;

@@ -110,6 +110,7 @@ pub mod qa;
 pub mod quality;
 pub mod quiet;
 pub mod pending_cut;
+pub mod release_lines;
 pub mod release_run;
 pub mod release_tags;
 pub mod releases;

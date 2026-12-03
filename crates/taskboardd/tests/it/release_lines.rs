@@ -1,0 +1,178 @@
+//! Release lines: one project's products, each with its own tags on any branch, whose releases hold the
+//! work a tag's history has (cherry-picks found by ticket key), one release per channel a task reached.
+
+use std::path::Path;
+use std::process::Command;
+
+use serde_json::{json, Value};
+use taskboardd::api::{self, Query};
+use taskboardd::app::App;
+use taskboardd::board;
+use taskboardd::config::Config;
+use taskboardd::p;
+use taskboardd::release_lines;
+
+fn git(repo: &Path, args: &[&str]) {
+    let out = Command::new("git").arg("-C").arg(repo).args(["-c", "user.name=T", "-c", "user.email=t@example.com"]).args(args).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+}
+
+fn commit(repo: &Path, subject: &str) {
+    git(repo, &["commit", "--allow-empty", "-q", "-m", subject]);
+}
+
+fn new_board() -> (tempfile::TempDir, std::sync::Arc<App>, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let app = App::for_tests(Config::for_tests(dir.path()));
+    let repo = dir.path().join("mono");
+    std::fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "-q", "-b", "main"]);
+    commit(&repo, "First");
+    let projects = json!([{"name": "mono", "path": repo.to_string_lossy()}]);
+    app.db.set_setting("midna_projects", Some(&projects.to_string())).unwrap();
+    (dir, app, repo)
+}
+
+fn q(pairs: &[(&str, &str)]) -> Query {
+    pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+fn try_call(app: &App, method: &str, path: &str, query: &Query, body: Value) -> Result<Value, (u16, String)> {
+    api::dispatch(app, method, path, query, &body).map_err(|e| (e.status, e.message))
+}
+
+fn call(app: &App, method: &str, path: &str, body: Value) -> Value {
+    try_call(app, method, path, &Query::new(), body).unwrap()
+}
+
+fn goal(app: &App, name: &str, product: &str) -> i64 {
+    let g = call(app, "POST", "/goals", json!({"name": name, "project": "mono"}))["id"].as_i64().unwrap();
+    app.db.x("UPDATE goals SET product = ? WHERE id = ?", p![product, g]).unwrap();
+    g
+}
+
+fn task(app: &App, title: &str, goal: i64, pr: Option<i64>, key: Option<&str>) -> i64 {
+    let id = call(app, "POST", "/tasks", json!({"title": title, "detail": "Do it.", "project": "mono", "goal": format!("G{goal}")}))["id"].as_i64().unwrap();
+    let mut f = vec![("status", json!("done")), ("finished_at", json!(taskboardd::util::now_iso())), ("goal_id", json!(goal))];
+    if let Some(n) = pr {
+        f.extend([("pr_num", json!(n)), ("pr_url", json!(format!("https://github.com/o/mono/pull/{n}"))), ("pr_phase", json!("merged"))]);
+    }
+    if let Some(k) = key {
+        f.push(("jira_key", json!(k)));
+    }
+    board::update_task(app, id, f).unwrap();
+    id
+}
+
+fn look(app: &App) {
+    for l in release_lines::lines_of(app, "mono").unwrap() {
+        while release_lines::look(app, taskboardd::util::RowExt::id(&l), false).unwrap() > 0 {}
+    }
+}
+
+/// (name, tasks) of the line's releases on a channel, oldest first.
+fn releases(app: &App, line: &str, channel: &str) -> Vec<(String, Vec<String>)> {
+    let v = try_call(app, "GET", "/releases", &q(&[("project", "mono"), ("line", line), ("channel", channel)]), json!({})).unwrap();
+    let mut out: Vec<(String, Vec<String>)> = v["releases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            let shown = try_call(app, "GET", &format!("/releases/{}", r["ref"].as_str().unwrap()), &Query::new(), json!({})).unwrap();
+            let tasks = shown["groups"].as_array().unwrap().iter().flat_map(|g| g["tasks"].as_array().unwrap().iter().map(|t| t["ref"].as_str().unwrap().to_string())).collect();
+            (r["name"].as_str().unwrap().to_string(), tasks)
+        })
+        .collect();
+    out.reverse();
+    out
+}
+
+#[test]
+fn a_line_reads_its_tags_on_any_branch_into_a_release_per_channel() {
+    let (_d, app, repo) = new_board();
+    let add = json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "project": "mono"});
+    assert_eq!(try_call(&app, "POST", "/releases/lines", &Query::new(), add.clone()).unwrap_err().0, 409, "releases are off");
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    let line = call(&app, "POST", "/releases/lines", add.clone());
+    assert_eq!(line["takes"], json!(["product:Mobile"]));
+    assert_eq!(try_call(&app, "POST", "/releases/lines", &Query::new(), add).unwrap_err().0, 409, "the name is taken");
+
+    let m = goal(&app, "Mobile work", "Mobile");
+    let d = goal(&app, "Desktop work", "Desktop");
+    let one = task(&app, "One", m, Some(1), None);
+    let picked = task(&app, "Picked", m, None, Some("MOB-7"));
+    let desk = task(&app, "Desk", d, Some(3), None);
+
+    commit(&repo, "Merge pull request #1 from o/feat/one");
+    commit(&repo, "Desk (#3)");
+    git(&repo, &["checkout", "-q", "-b", "release/1.88"]);
+    git(&repo, &["tag", "mobile_earlyaccess_1.88-build.1"]);
+    git(&repo, &["checkout", "-q", "main"]);
+    commit(&repo, "MOB-7: fix the crash");
+    git(&repo, &["checkout", "-q", "release/1.88"]);
+    commit(&repo, "Fix the crash\n\n(cherry picked for MOB-7)");
+    git(&repo, &["tag", "mobile_earlyaccess_1.88-build.2"]);
+    git(&repo, &["tag", "mobile_production_1.88-RC.1"]);
+    git(&repo, &["tag", "mobile_staging_1.88"]);
+    git(&repo, &["checkout", "-q", "main"]);
+    look(&app);
+
+    let (t1, tp) = (format!("T{one}"), format!("T{picked}"));
+    assert_eq!(
+        releases(&app, "mobile", "early_access"),
+        vec![("1.88 build 1".to_string(), vec![t1.clone()]), ("1.88 build 2".to_string(), vec![tp.clone()])],
+        "each task in its first early access build; the desktop task isn't the line's"
+    );
+    assert_eq!(releases(&app, "mobile", "official"), vec![("1.88 RC 1".to_string(), vec![t1.clone(), tp.clone()])], "the same tasks in an official release too");
+    let held = release_lines::task_releases(&app, picked).unwrap();
+    assert_eq!(held[0]["furthest"], "official");
+    assert_eq!(held[0]["releases"].as_array().unwrap().iter().find(|r| r["channel"] == "early_access").unwrap()["how"], "key");
+    assert!(release_lines::task_releases(&app, desk).unwrap().iter().all(|l| l["releases"].as_array().unwrap().is_empty()));
+
+    // The project's own line is untouched: the line's releases aren't in it, and the work is still unreleased there.
+    let own = try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("line", "none")]), json!({})).unwrap();
+    assert!(own["releases"].as_array().unwrap().is_empty());
+    assert_eq!(own["unreleased"], 3);
+
+    // The version ships: its official release takes the version's name.
+    git(&repo, &["tag", "mobile_production_1.88", "release/1.88"]);
+    look(&app);
+    let official = try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("line", "mobile"), ("channel", "official")]), json!({})).unwrap();
+    assert_eq!(official["releases"].as_array().unwrap().len(), 1);
+    assert_eq!(official["releases"][0]["name"], "1.88");
+    assert_eq!(official["releases"][0]["shipped"], true);
+    let r = official["releases"][0]["ref"].as_str().unwrap().to_string();
+
+    // Tags say what's in a line release, not people.
+    assert_eq!(try_call(&app, "POST", &format!("/releases/{r}/fail"), &Query::new(), json!({})).unwrap_err().0, 409);
+    assert_eq!(try_call(&app, "POST", "/releases/move", &Query::new(), json!({"task": t1, "release": r})).unwrap_err().0, 409);
+
+    // Taking every task reads the tags again.
+    let line = call(&app, "POST", "/releases/lines/mobile", json!({"takes": "all", "project": "mono"}));
+    assert_eq!(line["takes"], json!([]));
+    look(&app);
+    assert_eq!(releases(&app, "mobile", "early_access")[0].1, vec![t1.clone(), format!("T{desk}")]);
+
+    let listed = try_call(&app, "GET", "/releases/lines", &q(&[("project", "mono")]), json!({})).unwrap();
+    assert_eq!(listed["lines"][0]["channels"]["early_access"]["releases"], 2);
+    assert_eq!(listed["lines"][0]["channels"]["official"]["latest"]["name"], "1.88");
+    assert_eq!(listed["lines"][0]["waiting_tags"], 0);
+
+    call(&app, "POST", "/releases/lines/mobile/remove", json!({"project": "mono"}));
+    let all = try_call(&app, "GET", "/releases", &q(&[("project", "mono")]), json!({})).unwrap();
+    assert!(all["releases"].as_array().unwrap().is_empty(), "its releases went with it");
+}
+
+#[test]
+fn a_line_takes_tasks_by_area_and_unknown_lines_are_not_found() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    std::fs::write(repo.join(".taskboard.toml"), "[[areas]]\nname = \"Quill\"\npaths = [\"quill\"]\n").unwrap();
+    let line = call(&app, "POST", "/releases/lines", json!({"name": "app", "tags": "app_*", "takes": ["area:quill"], "project": "mono"}));
+    assert_eq!(line["takes"], json!(["area:Quill"]));
+    let bad = try_call(&app, "POST", "/releases/lines", &Query::new(), json!({"name": "x", "tags": "x_*", "takes": ["team:core"], "project": "mono"}));
+    assert_eq!(bad.unwrap_err().0, 400);
+    assert_eq!(try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("line", "desktop")]), json!({})).unwrap_err().0, 404);
+    assert_eq!(try_call(&app, "GET", "/releases", &q(&[("project", "mono"), ("channel", "beta")]), json!({})).unwrap_err().0, 400);
+    assert_eq!(try_call(&app, "POST", "/releases/lines/desktop", &Query::new(), json!({"tags": "d_*", "project": "mono"})).unwrap_err().0, 404);
+}

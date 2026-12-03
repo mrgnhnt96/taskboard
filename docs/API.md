@@ -1419,13 +1419,58 @@ done?, total?}], now: bool, no_script, made_at, made_by, running: bool, running_
 lines of its script's output and `log_lines` how many it has written). A task in `after`
 carries its `title`, `status` and `pr_phase`; a goal its name as `title` and how many of its tasks are `done` of `total`.
 
-`release`: `{id, ref: "R3", project, name, notes, cut_at, cut_by, updated_at, tasks: int}`. A group:
+### Release lines
+
+A project that ships several products from one repository (a monorepo) can give each a release line (`tb release line
+add mobile --tags 'mobile_*' --takes product:Mobile`); releases must be on for it. A line has a name (letters, digits,
+`_`, `.`, `-`; 40 characters at most, unique in the project), a tag pattern, and what it takes: `product:<name>` (the
+product of the task's goal, from the Jira setup) or `area:<name>` (the task's area), any of them; none takes every task
+of the project. Every 5 minutes the board fetches the project's tags and reads the line's new ones, on any branch
+(`release/*` included), 25 a time. A tag holds a task the line takes when the tag's history has its work (a commit
+naming its PR, as for release tags, or the commit it landed in) or names its ticket key (`KEY-123`), so cherry-picks
+count. A task with neither a PR, a landed commit nor a ticket key is never in a line's release.
+
+Each line release is on a channel, named from its tag:
+
+- `nightly` (nightly beta): a scheduled CI build of the default branch, with no tag, named from the run
+  (`nightly 2026-12-03 (run 1234)`).
+- `early_access`: a tag whose stage word after the pattern's fixed part is `earlyaccess` or `ea`
+  (`mobile_earlyaccess_1.88-build.3`), a release of its own named `1.88 build 3`.
+- `official`: `production`, `prod`, `release`, `official` or no stage word (`mobile_production_1.87-RC.1`,
+  `mobile_1.87`). One release per version, named after its newest candidate (`1.87 RC 1`) until a tag with no
+  candidate (`mobile_production_1.87`) ships it as `1.87` (`shipped: true`).
+
+A tag with another stage word, or none of these shapes, is noted and skipped. A line can name its own `early_access`
+and `official` patterns instead: regexes matched against the whole tag, with a `version` group and optional `kind` and
+`num` groups, 200 characters at most; `default` or `""` goes back to the stage words.
+
+A task is in one release on each channel of each line it reached, all at once: the earliest tag (by date) that holds
+it, and it gets a log line saying so. Its release in the project's own line (`release_id`, cut by `tb release cut`) is
+apart from these and unchanged; those releases have no line and count as official. Line releases leave `cut_at` null,
+so recaps and reviews don't list them; `tb release fail` and `tb release move` refuse them (409), since their tags say
+what's in them. A new tag pattern, takes or channel pattern drops what the line found, and the next sweep reads its
+tags again; removing a line removes its releases.
+
+`line`: `{name, project, tags, takes: ["product:Mobile", "area:Quill"], early_access: str|null, official: str|null,
+channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
+checked_at}` (`waiting_tags`: tags found but not read yet).
+
+| Request | Body | What |
+|---|---|---|
+| `GET /releases/lines` | the project query of `GET /releases` | `tb release line list`. `{project, lines: [line]}`. |
+| `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
+| `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. **Response read:** the line. |
+| `POST /releases/lines/:name/remove` | `{project?, by_session?, cwd?}` | `tb release line remove`. `{project, name, removed: true}`. |
+
+`release`: `{id, ref: "R3", project, name, notes, cut_at, cut_by, updated_at, tasks: int, line: str|null, channel:
+"nightly"|"early_access"|"official", version: str|null, shipped: bool|null, made_at: str|null, source: "tag"|"ci"|null}`
+(`line` and the rest are a line release's; the project's own releases have `line: null` and channel `official`). A group:
 `{goal: "G2"|null, name: str|null, tasks: [{id, ref, title, summary, goal, pr_url, pr_num, finished_at}]}`, goals in
 the order their first task finished, tasks with no goal last.
 
 | Request | Body | What |
 |---|---|---|
-| `GET /releases` | query `project`, else `by_session` (that terminal's task's project) or `cwd`; `limit` (1–500), `before` (a release id) | `tb releases`. `{project, on: bool, unreleased: int, pending: pending\|null, dropped: {name, why, at, next}\|null, releases: [release], more: bool, counts: {total, recent, failed}}`, newest first; `limit` caps the page and `before` starts after that release, `more` saying older ones are left. `counts` is the whole project's: every release, those cut in the last 30 days, and those marked failed. `dropped` is the project's last dropped pending cut, why it dropped and `next`, the command that cuts it by hand; null once a release by that name is cut or a new cut is pending. With releases off, `on: false` and nothing else. |
+| `GET /releases` | query `project`, else `by_session` (that terminal's task's project) or `cwd`; `limit` (1–500), `before` (a release id); `line` (a line's name, or `none` for the project's own releases; 404 for an unknown line), `channel` (`nightly`, `early_access` or `official`) | `tb releases`. `{project, on: bool, unreleased: int, pending: pending\|null, dropped: {name, why, at, next}\|null, releases: [release], more: bool, counts: {total, recent, failed}}`, newest first; `limit` caps the page and `before` starts after that release, `more` saying older ones are left. `counts` is the whole project's: every release, those cut in the last 30 days, and those marked failed. `dropped` is the project's last dropped pending cut, why it dropped and `next`, the command that cuts it by hand; null once a release by that name is cut or a new cut is pending. With releases off, `on: false` and nothing else. |
 | `POST /releases` | `{name, project?, notes?, by_session?, cwd?, who?, after?: ["T4"\|"G2"]\|str, now?: bool, no_script?: bool, check?: bool}` | `tb release cut`. Cut a release holding every task in Unreleased; each gets a "release" log line. The name (80 characters at most, not "unreleased") is unique in the project, any case, and not held by its pending cut (409). 409 when Unreleased is empty. With `after` (`tb release cut <name> --after T4 --after G2`), nothing is cut now: the project gets a pending cut instead (see Pending cuts); with `now`, a pending cut that waits for nothing, cut in the background. **Response read:** as `GET /releases/:ref`; with `after` or `now`, the pending cut. |
 | `POST /releases/pending/cancel` | `{project?, by_session?, cwd?}` | `tb release cancel`. Drop the project's pending cut. 404 when there is none, 409 while it is cutting. `{project, name, cancelled: true}`. |
 | `GET /releases/:ref` | `R<n>`, or `unreleased` with the project query above | `tb release show`. The release (or `{ref: "unreleased", project, name: "Unreleased", tasks}`) with `groups: [group]` and `markdown`: a changelog ready to paste (`tb release show --markdown`): `## <name> (<date>)`, the notes, then `### <goal>` per group (`Other changes` for no goal) with `- <title> ([#<n>](<pr>))`. |
