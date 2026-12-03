@@ -1,0 +1,239 @@
+//! What a Midna monitor tab should do with a terminal (`tb monitor advise <midna session | T<n>>`):
+//! the rules in the task-board skill's `monitor.md`. The board already moves most task terminals along
+//! by itself (it screens questions, brings waits back, closes idle terminals, nudges a stopped turn), so
+//! a monitor acting on its own there works against it. This maps the terminal to its task and says the
+//! one thing a monitor may do: leave it, nudge it with the words given, approve a prompt, or, for a tab
+//! that isn't a task's, use its own judgment. It never says close: the board's idle close owns that.
+//! Only reads.
+
+use once_cell::sync::Lazy;
+use regex::Regex;
+use serde_json::{json, Value};
+
+use crate::app::App;
+use crate::util::*;
+use crate::{board, code_review, midna, p, prflow, wait_until, waitsfor};
+
+static TASK_REF: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[TtHh]\d+$").unwrap());
+
+/// How far back a repeat of the same API error makes it the owner's rather than a monitor's nudge.
+const API_REPEAT_SECS: f64 = 30.0 * 60.0;
+
+/// What a monitor does with the terminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Leave,
+    Nudge,
+    Approve,
+    /// Not a task tab: the monitor's own rules decide.
+    Own,
+}
+
+impl Action {
+    pub fn word(self) -> &'static str {
+        match self {
+            Action::Leave => "leave",
+            Action::Nudge => "nudge",
+            Action::Approve => "approve",
+            Action::Own => "own judgment",
+        }
+    }
+}
+
+/// The state a task terminal is in and what the rules give for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Advice {
+    pub state: &'static str,
+    pub action: Action,
+    pub why: String,
+    /// The words to send, for a nudge.
+    pub text: Option<String>,
+}
+
+fn leave(state: &'static str, why: impl Into<String>) -> Advice {
+    Advice { state, action: Action::Leave, why: why.into(), text: None }
+}
+
+/// The advice for monitor target `target`: a Midna session id, or a task ref (`T12`).
+pub fn advise(app: &App, target: &str) -> Result<Value> {
+    let target = target.trim();
+    if target.is_empty() {
+        return err(400, "Say which terminal: tb monitor advise <midna session id | T<n>>.");
+    }
+    let (task, sid) = if TASK_REF.is_match(target) {
+        let t = board::get_task(app, parse_ref_str(target, "task")?.unwrap_or(0))?;
+        let sid = midna::tab_terminal(app, &t)?;
+        (Some(t), sid)
+    } else {
+        (task_of_terminal(app, target)?, Some(target.to_string()))
+    };
+    let session = board::get_session(app, sid.as_deref())?;
+    let advice = match &task {
+        Some(t) => for_task(app, t, session.as_ref())?,
+        None if session.as_ref().is_some_and(|s| midna::board_tab(s.s("name").unwrap_or(""))) => {
+            leave("board_tab", "The board runs this tab (planning, a talk or the Jira desk).")
+        }
+        None => Advice {
+            state: "not_task",
+            action: Action::Own,
+            why: "No board task runs in this terminal: your own rules and the owner's monitor rules decide.".into(),
+            text: None,
+        },
+    };
+    let command = match (&advice.text, &sid) {
+        (Some(text), Some(sid)) if advice.action == Action::Nudge => Value::String(format!("midna queue add --session {sid} {}", shell_quote(text))),
+        _ => Value::Null,
+    };
+    Ok(json!({
+        "session": sid,
+        "task": task.as_ref().map(|t| json!({"ref": rf("task", t.id()), "title": t.v("title"), "status": t.v("status")})),
+        "state": advice.state,
+        "action": advice.action.word(),
+        "why": advice.why,
+        "text": advice.text,
+        "command": command,
+    }))
+}
+
+/// The task terminal `sid` runs, or ran and still shows: its open task, a done task whose PR it's
+/// visiting, a task parked from it with `tb wait-for`, else the task it last handed in.
+fn task_of_terminal(app: &App, sid: &str) -> Result<Option<Row>> {
+    if let Some(t) = board::task_for_session(app, Some(sid))? {
+        return Ok(Some(t));
+    }
+    if let Some(t) = prflow::visited_by(app, sid)? {
+        return Ok(Some(t));
+    }
+    if let Some(t) = app.db.q1(
+        "SELECT * FROM tasks WHERE status = 'queued' AND json_extract(context, '$.parked.session') = ? ORDER BY updated_at DESC LIMIT 1",
+        p![sid],
+    )? {
+        return Ok(Some(t));
+    }
+    app.db.q1("SELECT * FROM tasks WHERE session_id = ? AND status = 'done' ORDER BY finished_at DESC, id DESC LIMIT 1", p![sid])
+}
+
+/// What the rules give for task `t`, whose terminal is `s`.
+pub fn for_task(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
+    let live = s.filter(|s| s.s("status") != Some("gone"));
+    if live.is_some_and(|s| s.s("status") == Some("working")) {
+        return Ok(leave("working", "A turn is running."));
+    }
+    let status = t.st("status");
+    match status.as_str() {
+        "done" => {
+            if midna::pr_asked(t) {
+                return Ok(leave("question", "Its PR visit stopped to ask the owner something; the owner answers it."));
+            }
+            if board::pr_still_open(t) {
+                return Ok(leave("waiting", "Its PR is in review or CI; the board brings the conversation back when there's news."));
+            }
+            return Ok(leave("done", "It's done. The board closes idle task terminals itself, after a checkpoint."));
+        }
+        "needs" => return needs(app, t, live),
+        "queued" if waitsfor::parked(t).is_some() => {
+            return Ok(leave("waiting", "It waits for another task (tb wait-for); the board carries it on once that's done."));
+        }
+        "queued" | "planned" => return Ok(leave("queued", "Its task hasn't started; the board starts it.")),
+        _ => {}
+    }
+    if wait_until::waiting(t) {
+        return Ok(leave("waiting", "It waits until a set time (tb wait-until); it wakes itself then."));
+    }
+    if code_review::in_review(t) {
+        return Ok(leave("waiting", "It's in code review; the board carries it on when the review is in."));
+    }
+    let Some(s) = live else {
+        return Ok(leave("lost", "The board has no live terminal for it; it retries on its own, then asks the owner."));
+    };
+    if board::limited(s) {
+        return Ok(leave("limit", "It hit a usage limit; Claude Code carries on at the reset."));
+    }
+    if board::offline(s) {
+        return Ok(leave("offline", "It lost its network connection; Midna resumes it when the network is back."));
+    }
+    if board::waiting_on_background(s) {
+        return Ok(leave("background", "Its own background commands or agents are still running."));
+    }
+    if on_permission_prompt(app, s)? {
+        return Ok(permission());
+    }
+    if s.s("status") == Some("needs") {
+        return Ok(leave("question", "It's waiting on the owner in its terminal; the owner answers it."));
+    }
+    Ok(leave(
+        "idle",
+        "Idle after a turn that asked nothing: the board reads the turn and nudges it once itself (Handled for you), then the owner.",
+    ))
+}
+
+/// A task on the owner's Needs you list.
+fn needs(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
+    let reason = t.st("needs_reason");
+    Ok(match reason.as_str() {
+        "question" | crate::design::REASON => leave("question", "It asked the owner; the board screens the question and sends the answer back."),
+        "lost" | "start_failed" => leave("lost", "The board lost its terminal or couldn't start it; it retries on its own, then asks the owner."),
+        "offline" => leave("offline", "It lost its network connection; Midna resumes it, then the owner."),
+        wait_until::OVERDUE => leave("question", "It missed the time it was waiting for; the owner decides."),
+        "api_error" => api_error(app, t)?,
+        "attention" if s.is_some_and(|s| on_permission_prompt(app, s).unwrap_or(false)) => permission(),
+        _ => leave("question", "It's waiting on the owner; the owner answers it."),
+    })
+}
+
+/// A permission prompt: the owner's, until the board gives a verdict.
+fn permission() -> Advice {
+    leave("prompt", "On a permission prompt: the owner answers it. Never deny a task tab's prompt.")
+}
+
+/// A turn stopped on an API error. A passing one (overloaded, a server error, a rate limit) gets one
+/// nudge to carry on; a login or account error, or the same error again soon after, is the owner's.
+fn api_error(app: &App, t: &Row) -> Result<Advice> {
+    let q = t.st("question");
+    if q.contains("isn't logged in") || q.contains("account needs attention") {
+        return Ok(leave("account", "Its Claude login or account needs the owner."));
+    }
+    let since = iso(now_ts() - API_REPEAT_SECS);
+    let times = app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND kind = 'question' AND text = ? AND at >= ?", p![t.id(), q, since])?;
+    if times > 1 {
+        return Ok(leave("api_error", "It stopped on the same API error again within 30 minutes; the owner decides."));
+    }
+    Ok(Advice {
+        state: "api_error",
+        action: Action::Nudge,
+        why: "Its last turn stopped on a passing Claude API error, and nothing else carries it on.".into(),
+        text: Some(format!("Carry on with {} where you left off: the last turn stopped on an API error.", rf("task", t.id()))),
+    })
+}
+
+/// Whether terminal `s` sits on a permission prompt: it's waiting on someone and the last thing its
+/// hooks said was Claude asking for permission.
+fn on_permission_prompt(app: &App, s: &Row) -> Result<bool> {
+    if s.s("status") != Some("needs") {
+        return Ok(false);
+    }
+    let last = app.db.q1("SELECT kind, text FROM session_events WHERE session_id = ? ORDER BY id DESC LIMIT 1", p![s.st("id")])?;
+    Ok(last.is_some_and(|e| e.s("kind") == Some("wait") && e.st("text").starts_with("Waiting for permission")))
+}
+
+fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn task_refs_and_session_ids_read_apart() {
+        assert!(TASK_REF.is_match("T12"));
+        assert!(TASK_REF.is_match("t7"));
+        assert!(!TASK_REF.is_match("44a1f883"));
+        assert!(!TASK_REF.is_match("12345678"));
+    }
+
+    #[test]
+    fn nudge_text_is_quoted_for_the_shell() {
+        assert_eq!(shell_quote("it's on"), r"'it'\''s on'");
+    }
+}

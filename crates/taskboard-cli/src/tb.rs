@@ -303,6 +303,11 @@ enum Cmd {
     },
     /// Named locks, who holds each, and tasks that run alone
     Locks,
+    /// For a Midna monitor tab: what to do with another terminal (the skill's monitor.md)
+    Monitor {
+        #[command(subcommand)]
+        action: MonitorCmd,
+    },
     /// Worktree slots: who holds each, who waits for one, when each was last used and its size
     Slots {
         /// Only this project's slots
@@ -870,6 +875,18 @@ enum EditsCmd {
         checkout: Option<String>,
         #[arg(long)]
         task: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum MonitorCmd {
+    /// The terminal's task, its state and the one thing a monitor may do with it, with the words to send for a nudge. Only reads
+    Advise {
+        /// The terminal's Midna session id, or a task (T<n>)
+        target: String,
+        /// Print the board's answer as JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -5495,6 +5512,21 @@ fn close_review_line(n: i64) -> String {
 }
 
 /// A query value, percent-encoded.
+/// `tb monitor advise` as text: the task and its state, then the action and why, then the command to run.
+fn advice_lines(v: &Value) -> Vec<String> {
+    let state = v["state"].as_str().unwrap_or("");
+    let mut lines = vec![match v["task"]["ref"].as_str() {
+        Some(r) => format!("{r} {} · {state}", v["task"]["title"].as_str().unwrap_or("")),
+        None if state == "not_task" => "Not a task tab.".to_string(),
+        None => format!("A board tab · {state}"),
+    }];
+    lines.push(format!("{}: {}", v["action"].as_str().unwrap_or("leave"), v["why"].as_str().unwrap_or("")));
+    if let Some(cmd) = v["command"].as_str() {
+        lines.push(format!("Run: {cmd}"));
+    }
+    lines
+}
+
 pub(crate) fn qv(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
@@ -6991,6 +7023,17 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             let v = c.call("POST", "/done/close-terminals", Some(json!({"project": project, "goal": goal, "review": review})))?;
             let n = v["jobs"].as_i64().unwrap_or(0);
             out(&if review { close_review_line(n) } else { close_done_line(n) });
+            Ok(0)
+        }
+        Cmd::Monitor { action: MonitorCmd::Advise { target, json } } => {
+            let v = c.call("GET", &format!("/monitor/advise?target={}", qv(&target)), None)?;
+            if json {
+                out(&serde_json::to_string_pretty(&v).unwrap_or_default());
+                return Ok(0);
+            }
+            for line in advice_lines(&v) {
+                out(&line);
+            }
             Ok(0)
         }
         Cmd::Locks => {
@@ -10367,6 +10410,25 @@ mod tests {
         let Cmd::Backlog { action: BacklogCmd::Task { planned, .. } } = Cli::try_parse_from(["tb", "backlog", "task", "B3", "--planned"]).unwrap().cmd else { panic!("not tb backlog task") };
         assert!(planned);
         assert!(Cli::try_parse_from(["tb", "backlog", "task", "B3", "--planned", "--board"]).is_err(), "planned is for its goal");
+    }
+
+    #[test]
+    fn monitor_advise_reads_a_session_or_a_task_and_prints_the_command() {
+        let Cmd::Monitor { action: MonitorCmd::Advise { target, json } } = Cli::try_parse_from(["tb", "monitor", "advise", "44a1f883", "--json"]).unwrap().cmd else {
+            panic!("not tb monitor advise")
+        };
+        assert_eq!((target.as_str(), json), ("44a1f883", true));
+        assert!(Cli::try_parse_from(["tb", "monitor", "advise", "T12"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "monitor", "advise"]).is_err());
+
+        let nudge = json!({"session": "s1", "task": {"ref": "T12", "title": "Add login"}, "state": "api_error", "action": "nudge",
+                           "why": "It stopped on an API error.", "text": "Carry on.", "command": "midna queue add --session s1 'Carry on.'"});
+        assert_eq!(
+            advice_lines(&nudge),
+            vec!["T12 Add login · api_error", "nudge: It stopped on an API error.", "Run: midna queue add --session s1 'Carry on.'"]
+        );
+        let own = json!({"session": "a1", "task": null, "state": "not_task", "action": "own judgment", "why": "No board task.", "command": null});
+        assert_eq!(advice_lines(&own), vec!["Not a task tab.", "own judgment: No board task."]);
     }
 
     #[test]

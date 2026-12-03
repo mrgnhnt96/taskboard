@@ -185,6 +185,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("GET", ["restart"]) => crate::code_review::restart_would_interrupt(app),
         ("GET", ["summary"]) => get_summary(app),
         ("GET", ["locks"]) => crate::locks::overview(app),
+        ("GET", ["monitor", "advise"]) => crate::monitor::advise(app, q(query, "target", "")),
         ("GET", ["slots"]) => crate::slots::overview(app, query.get("project").map(|s| s.as_str())),
         ("GET", ["slots", "at"]) => crate::slots::at(app, q(query, "path", "")),
         ("GET", ["slots", "sharing"]) => crate::slots::sharing(app, q(query, "path", ""), q(query, "session", "")),
