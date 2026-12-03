@@ -386,6 +386,11 @@ pub fn anchor(key: impl Into<SharedString>) -> impl IntoElement {
     canvas(move |bounds, _, _| ANCHORS.with(|a| a.borrow_mut().insert(key.clone(), bounds)), |_, _, _, _| {}).absolute().top_0().left_0().size_full()
 }
 
+/// Where the element holding [`anchor`]`(key)` was last drawn.
+pub fn anchor_bounds(key: &str) -> Option<Bounds<Pixels>> {
+    ANCHORS.with(|a| a.borrow().get(key).copied())
+}
+
 /// Which edge of its button a menu lines up with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {

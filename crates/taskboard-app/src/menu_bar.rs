@@ -287,6 +287,8 @@ pub fn on_actions(m: &MainWindow, d: Stateful<Div>, cx: &mut Context<MainWindow>
             d.on_action(cx.listener(|m, _: &app::EarlierWeek, _, cx| step_week(m, false, cx)))
                 .on_action(cx.listener(|m, _: &app::LaterWeek, _, cx| step_week(m, true, cx)))
         })
+        // ⌥⌘A: the Days page's Arrange cards, and its Done.
+        .when(keys && m.page == Page::Days && m.data.days.is_some(), |d| d.on_action(cx.listener(|m, _: &app::ArrangeCards, w, cx| ui::arrange::toggle(m, w, cx))))
         // ⌘7 and View › Releases sleep while the sidebar hides Releases.
         .when(keys && !m.releases_off(), |d| d.on_action(cx.listener(move |m, a: &app::GoReleases, w, cx| page(a, m, w, cx))))
         // Over New idea, ⌘N keeps the draft and puts focus back in Title; ⌘K puts the dialog

@@ -1,4 +1,5 @@
 //! The pages, panels and dialogs of the main window. See `app.rs` for how they fit together.
+pub mod arrange;
 pub mod backlog;
 pub mod backlog_closed;
 pub mod board;

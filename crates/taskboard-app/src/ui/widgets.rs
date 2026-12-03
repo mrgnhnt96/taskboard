@@ -338,8 +338,13 @@ fn item(v: &Value) -> Item {
 
 // ------------------------------------------------------------------ render
 
-/// The widget cards for the day shown, for the bottom of the side column.
-pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec<AnyElement> {
+/// The widgets on the day shown (id and title), once that day's answer is in.
+pub fn listed(m: &mut MainWindow) -> Option<Vec<(String, String)>> {
+    Some(m.days.widgets.cards(m.days.date)?.iter().map(|c| (c.id.clone(), c.title.clone())).collect())
+}
+
+/// The widget cards for the day shown, each under its id in the page's layout (`w:<id>`).
+pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec<(String, AnyElement)> {
     let past = m.days.date.is_some();
     let Some(cards) = m.days.widgets.cards(m.days.date) else { return vec![] };
     let s = &m.days.widgets;
@@ -347,7 +352,7 @@ pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec
         .iter()
         .map(|c| {
             let cur = s.cursor.as_ref().filter(|(id, _)| *id == c.id).map(|(_, i)| *i);
-            card(c, t, if past { "past-day" } else { "days" }, cur, s.open.contains(&c.id), cx).into_any_element()
+            (crate::ui::arrange::widget_id(&c.id), card(c, t, if past { "past-day" } else { "days" }, cur, s.open.contains(&c.id), cx).into_any_element())
         })
         .collect()
 }

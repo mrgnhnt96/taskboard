@@ -6,6 +6,7 @@
 use crate::app::MainWindow;
 use crate::fmt::{self, arr, s};
 use crate::theme::{Theme, ThemeMode};
+use crate::ui::arrange::Layout;
 use crate::ui::{focus, kit};
 use chrono::{Datelike, Duration, NaiveDate};
 use gpui_kit::prelude::*;
@@ -29,6 +30,9 @@ pub struct State {
     built: Option<(Rc<Value>, Option<Rc<View>>)>,
     /// The owner's widgets, at the bottom of the side column.
     pub widgets: crate::ui::widgets::State,
+    /// Where the owner put the cards (`None`: where they come by default), and Arrange mode.
+    pub layout: Option<Layout>,
+    pub arrange: crate::ui::arrange::State,
 }
 
 impl Default for State {
@@ -36,7 +40,7 @@ impl Default for State {
         let hidden = crate::prefs::get(PREF_HIDDEN)
             .and_then(|v| v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()))
             .unwrap_or_default();
-        State { date: None, hidden, finished_all: false, built: None, widgets: Default::default() }
+        State { date: None, hidden, finished_all: false, built: None, widgets: Default::default(), layout: Layout::saved(), arrange: Default::default() }
     }
 }
 
@@ -1015,18 +1019,41 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
                 set_date(m, Some(next), cx)
             }
         })))
-        .child(kit::btn(&t, "days-today", "Today").when(at_today, kit::disabled).on_click(cx.listener(|m, _, _, cx| set_date(m, None, cx))))
-        .child(crate::ui::review::day_week(&t, 0, cx));
+        .child(kit::btn(&t, "days-today", "Today").when(at_today, kit::disabled).on_click(cx.listener(|m, _, _, cx| set_date(m, None, cx))));
+    let tabs = div().flex().items_center().gap(px(6.)).child(crate::ui::review::day_week(&t, 0, cx)).child(crate::ui::arrange::more_button(m, &t, cx));
+    let menu = crate::ui::arrange::more_menu(m, &t, cx);
+    let title = div().text_size(px(22.)).font_weight(FontWeight::BOLD).child(v.title.clone());
+
+    // ---- Arrange: the bar in place of the day's controls, the cards as handles in two columns.
+    if m.days.arrange.on.is_some() {
+        let head = div().flex().flex_wrap().items_center().gap(px(14.)).child(title).child(div().flex_1()).child(tabs);
+        let wide = crate::ui::arrange::wide(crate::app::room(m, window));
+        let bar = crate::ui::arrange::bar(m, &t, cx);
+        let cols = crate::ui::arrange::columns(m, &t, wide, cx);
+        return div()
+            .id("days-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .size_full()
+            .on_drop(cx.listener(|m, d: &crate::ui::arrange::Dragged, window, cx| crate::ui::arrange::dropped(m, d, window, cx)))
+            .child(div().flex().flex_col().gap(px(16.)).px(px(28.)).pt(px(22.)).pb(px(8.)).child(head).child(bar))
+            .child(div().id("days-arrange").flex_1().min_h_0().overflow_y_scroll().px(px(28.)).pt(px(16.)).pb(px(22.)).child(cols))
+            .into_any_element();
+    }
+
     let header = div()
         .flex()
         .flex_wrap()
         .items_center()
         .gap(px(14.))
-        .child(div().text_size(px(22.)).font_weight(FontWeight::BOLD).child(v.title.clone()))
+        .child(title)
         .children(v.live.clone().map(|c| div().flex().items_center().gap(px(6.)).text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(t.up_fg).child(kit::dot(t.up, 8.)).child(c)))
         .child(div().flex_1())
         .child(toggles)
-        .child(nav);
+        .child(nav)
+        .child(tabs);
 
     // ---- key numbers
     let any_delta = v.kpis.iter().any(|k| !k.delta.is_empty());
@@ -1043,32 +1070,18 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
             .when(any_delta, |d| d.child(div().text_size(px(12.)).text_color(t.text_2).min_h(px(16.)).child(k.delta.clone())))
     }))));
 
-    let left = div()
-        .flex()
-        .flex_col()
-        .gap(px(16.))
-        .flex_1()
-        .min_w(px(420.))
-        .child(week_card(&v, &t, &pc, cx))
-        .child(timeline_card(&v, &t, &pc, cx))
-        .child(tasks_card(&v, &t, &pc, open.as_deref(), cx))
-        .child(finished_card(&v, &t, &pc, m.days.finished_all, open.as_deref(), cx));
-    let rail = div()
-        .flex()
-        .flex_col()
-        .gap(px(12.))
-        .w(px(300.))
-        .flex_none()
-        // The day's cards first, then the week's, then the last 30 days.
-        .children((!v.notes.is_empty()).then(|| notes_card(&v, &t)))
-        .child(waits_card(&v, &t))
-        .children((!v.split.is_empty()).then(|| split_card(&v, &t, &pc)))
-        .child(saved_card(&v, &t))
-        .child(done_card(&v, &t))
-        .children((!v.planning.is_empty()).then(|| planning_card(&v, &t, &pc)))
-        .children(v.accuracy.as_ref().map(|a| accuracy_card(a, &t, &pc)))
-        // The owner's widgets end the side column (bottom right).
-        .children(crate::ui::widgets::cards(m, &t, cx));
+    // The cards where the owner put them; by default the day's side cards first, then the
+    // week's, then the last 30 days, and the owner's widgets at the bottom right.
+    let (layout, _) = crate::ui::arrange::layout(m);
+    let mut widgets: std::collections::HashMap<String, AnyElement> = crate::ui::widgets::cards(m, &t, cx).into_iter().collect();
+    let finished_all = m.days.finished_all;
+    let mut column = |ids: &[String], cx: &mut Context<MainWindow>| -> Vec<AnyElement> {
+        ids.iter().filter_map(|id| built_in(id, &v, &t, &pc, finished_all, open.as_deref(), cx).or_else(|| widgets.remove(id))).collect()
+    };
+    let main = column(&layout.main, cx);
+    let side = column(&layout.rail, cx);
+    let left = div().flex().flex_col().gap(px(16.)).flex_1().min_w(px(420.)).children(main);
+    let rail = div().flex().flex_col().gap(px(12.)).w(px(300.)).flex_none().children(side);
 
     shell
         .child(
@@ -1083,7 +1096,27 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
                 .child(kpis)
                 .child(div().flex().flex_wrap().items_start().gap(px(16.)).child(left).child(rail)),
         )
+        .children(menu)
         .into_any_element()
+}
+
+/// A built-in card by its id in the layout; none for a widget, or a card with nothing to show.
+fn built_in(id: &str, v: &View, t: &Theme, pc: &impl Fn(usize) -> Hsla, finished_all: bool, open: Option<&str>, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
+    let el = match id {
+        "week" => week_card(v, t, pc, cx),
+        "timeline" => timeline_card(v, t, pc, cx),
+        "tasks" => tasks_card(v, t, pc, open, cx),
+        "finished" => finished_card(v, t, pc, finished_all, open, cx),
+        "notes" if !v.notes.is_empty() => notes_card(v, t),
+        "waits" => waits_card(v, t),
+        "split" if !v.split.is_empty() => split_card(v, t, pc),
+        "saved" => saved_card(v, t),
+        "done" => done_card(v, t),
+        "planning" if !v.planning.is_empty() => planning_card(v, t, pc),
+        "accuracy" => accuracy_card(v.accuracy.as_ref()?, t, pc),
+        _ => return None,
+    };
+    Some(el.into_any_element())
 }
 
 fn project_legend(v: &View, t: &Theme, pc: &impl Fn(usize) -> Hsla) -> Div {
