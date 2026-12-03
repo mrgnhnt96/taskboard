@@ -57,7 +57,11 @@ impl Board {
         id
     }
     fn advise(&self, target: &str) -> Value {
-        let q = Query::from([("target".to_string(), target.to_string())]);
+        self.advise_by(target, "")
+    }
+    /// The advice as monitor terminal `by` asks for it.
+    fn advise_by(&self, target: &str, by: &str) -> Value {
+        let q = Query::from([("target".to_string(), target.to_string()), ("by".to_string(), by.to_string())]);
         api::dispatch(&self.app, "GET", "/monitor/advise", &q, &json!({})).unwrap_or_else(|e| panic!("advise {target}: {}", e.message))
     }
 }
@@ -108,6 +112,7 @@ fn a_permission_prompt_is_left_for_the_owner() {
     let v = b.advise("s1");
     assert_eq!(said(&v), ("prompt", "leave"));
     assert!(v["why"].as_str().unwrap().contains("Never deny"));
+    assert!(!v["why"].as_str().unwrap().contains("still reading"), "screening is off, so no verdict is coming: {v}");
     assert!(v["command"].is_null());
 }
 
@@ -139,7 +144,7 @@ fn screening(verdict: Value, screen: &str, item: Option<&str>) -> Board {
         };
         std::fs::write(dir.join("items.json"), items.to_string()).unwrap();
         let body = format!(
-            "case \"$1 $2\" in\n  'call session.read') cat '{d}/screen.json' ;;\n  'call needs_you.list') cat '{d}/items.json' ;;\n  'monitor rules') echo '{r}' ;;\n  *) echo '{{}}' ;;\nesac\n",
+            "echo \"$2 $3\" >> '{d}/calls.txt'\ncase \"$1 $2\" in\n  'call session.read') cat '{d}/screen.json' ;;\n  'call needs_you.list') cat '{d}/items.json' ;;\n  'monitor rules') echo '{r}' ;;\n  *) echo '{{}}' ;;\nesac\n",
             d = dir.display(),
             r = rules.display()
         );
@@ -223,6 +228,59 @@ fn a_verdict_holds_only_for_its_own_prompt() {
     let t = taskboardd::board::get_task(&b.app, id).unwrap();
     assert!(taskboardd::monitor::verdict_on(&t, None).is_none());
     assert!(!b.card_question(id).contains("approve"));
+}
+
+impl Board {
+    /// Screening waits on the board's headless queue until [`Board::read_prompts`] runs it.
+    fn later(mut self) -> Self {
+        Arc::get_mut(&mut self.app).unwrap().inline_deferred = false;
+        self
+    }
+    fn read_prompts(&self) {
+        while let Some(f) = self.app.next_ai(std::time::Duration::ZERO) {
+            f(&self.app);
+        }
+    }
+    /// The messages queued to terminals through Midna.
+    fn queued(&self) -> Vec<Value> {
+        let all = std::fs::read_to_string(self.dir.path().join("calls.txt")).unwrap_or_default();
+        all.lines().filter_map(|l| l.strip_prefix("queue.add ")).map(|j| serde_json::from_str(j).unwrap()).collect()
+    }
+}
+
+#[test]
+fn a_monitor_that_left_a_prompt_being_read_hears_once_it_says_approve() {
+    let b = screening(json!({"verdict": "approve", "why": "Lists files."}), PUSH_SCREEN, Some("n7")).later();
+    let id = b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    // Midna's last sync listed g1 with a live monitor grant.
+    b.app.db.set_setting("midna_monitors", Some(&json!(["g1"]).to_string())).unwrap();
+    let v = b.advise_by("s1", "g1");
+    assert_eq!(said(&v), ("prompt", "leave"));
+    assert!(v["why"].as_str().unwrap().contains("still reading"), "{v}");
+    b.advise_by("s1", "g1");
+    b.advise_by("s1", "x9");
+    assert!(b.queued().is_empty(), "nothing to say before the verdict");
+
+    b.read_prompts();
+    let sent = b.queued();
+    assert_eq!(sent.len(), 1, "once, to the monitor with a grant, not x9: {sent:?}");
+    assert_eq!(sent[0]["session"], "g1");
+    let text = sent[0]["text"].as_str().unwrap();
+    assert!(text.contains(&format!("T{id}")) && text.contains("tb monitor advise s1"), "{text}");
+    assert_eq!(said(&b.advise_by("s1", "g1")), ("prompt", "approve"));
+}
+
+#[test]
+fn a_verdict_that_leaves_the_prompt_sends_no_note() {
+    let b = screening(json!({"verdict": "leave", "why": "It pushes."}), PUSH_SCREEN, Some("n7")).later();
+    b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    // Midna's last sync listed g1 with a live monitor grant.
+    b.app.db.set_setting("midna_monitors", Some(&json!(["g1"]).to_string())).unwrap();
+    assert_eq!(said(&b.advise_by("s1", "g1")), ("prompt", "leave"));
+    b.read_prompts();
+    assert!(b.queued().is_empty(), "the owner's prompt stays theirs");
 }
 
 #[test]

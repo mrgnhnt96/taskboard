@@ -4,7 +4,8 @@
 //! a monitor acting on its own there works against it. This maps the terminal to its task and says the
 //! one thing a monitor may do: leave it, nudge it with the words given, approve a prompt, or, for a tab
 //! that isn't a task's, use its own judgment. It never says close: the board's idle close owns that.
-//! Only reads.
+//! It only reads, but for one mark: a monitor told to leave a permission prompt the board is still
+//! reading is noted on the prompt, so the verdict, once it lands, brings that monitor back.
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -56,8 +57,9 @@ fn leave(state: &'static str, why: impl Into<String>) -> Advice {
     Advice { state, action: Action::Leave, why: why.into(), text: None, prompt: None }
 }
 
-/// The advice for monitor target `target`: a Midna session id, or a task ref (`T12`).
-pub fn advise(app: &App, target: &str) -> Result<Value> {
+/// The advice for monitor target `target`: a Midna session id, or a task ref (`T12`). `by` is the
+/// monitor's own terminal (empty when it didn't say).
+pub fn advise(app: &App, target: &str, by: &str) -> Result<Value> {
     let target = target.trim();
     if target.is_empty() {
         return err(400, "Say which terminal: tb monitor advise <midna session id | T<n>>.");
@@ -71,7 +73,17 @@ pub fn advise(app: &App, target: &str) -> Result<Value> {
     };
     let session = board::get_session(app, sid.as_deref())?;
     let advice = match &task {
-        Some(t) => for_task(app, t, session.as_ref())?,
+        Some(t) => {
+            let advice = for_task(app, t, session.as_ref())?;
+            match sid.as_deref() {
+                // Left while the board reads the prompt: marked so the verdict brings this monitor back,
+                // unless the verdict landed meanwhile, which then gives the advice.
+                Some(sid) if advice.state == "prompt" && advice.action == Action::Leave && reading(t, sid) && hold(app, t.id(), sid, by.trim())? => {
+                    for_task(app, &board::get_task(app, t.id())?, board::get_session(app, Some(sid))?.as_ref())?
+                }
+                _ => advice,
+            }
+        }
         None if session.as_ref().is_some_and(|s| midna::board_tab(s.s("name").unwrap_or(""))) => {
             leave("board_tab", "The board runs this tab (planning, a talk or the Jira desk).")
         }
@@ -193,8 +205,8 @@ fn needs(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
 /// owner's, with the verdict's why. Never denied.
 fn permission(t: &Row, s: &Row) -> Advice {
     let Some(v) = verdict_on(t, Some(s.st("id").as_str())) else {
-        let why = if t.s("status") == Some("needs") && board::task_context(t).get("permission").is_some_and(|p| p["sid"] == s.st("id")) {
-            "On a permission prompt the board is still reading: leave it for now. Never deny a task tab's prompt."
+        let why = if reading(t, &s.st("id")) {
+            "On a permission prompt the board is still reading: leave it for now; the board sends you a note when its verdict says approve. Never deny a task tab's prompt."
         } else {
             "On a permission prompt: the owner answers it. Never deny a task tab's prompt."
         };
@@ -206,6 +218,34 @@ fn permission(t: &Row, s: &Row) -> Advice {
         return Advice { state: "prompt", action: Action::Approve, why, text: None, prompt };
     }
     Advice { prompt, ..leave("prompt", format!("Leave it for the owner: {why} Never deny a task tab's prompt.")) }
+}
+
+/// Whether the board is still reading the permission prompt task `t` waits on in terminal `sid`: it
+/// marked the prompt, has no verdict on it yet and one is still coming.
+fn reading(t: &Row, sid: &str) -> bool {
+    t.s("status") == Some("needs")
+        && board::task_context(t).get("permission").is_some_and(|p| p["sid"] == sid && !p["verdict"].is_string() && p["unread"] != true)
+}
+
+/// Notes on task `tid`'s permission prompt in terminal `sid` that monitor `by` (empty: one that didn't
+/// say which) is leaving it while the board reads it, so an approve verdict sends it a note
+/// (`monitor_tab::verdict_landed`). True when the reading ended meanwhile, so the advice is read again.
+fn hold(app: &App, tid: i64, sid: &str, by: &str) -> Result<bool> {
+    app.db.tx(|| {
+        let t = board::get_task(app, tid)?;
+        if !reading(&t, sid) {
+            return Ok(true);
+        }
+        let mut ctx = board::task_context(&t);
+        let Some(p) = ctx.get_mut("permission").and_then(|p| p.as_object_mut()) else { return Ok(true) };
+        let mut held = str_list(p.get("held"));
+        if !held.iter().any(|h| h == by) {
+            held.push(by.to_string());
+            p.insert("held".into(), json!(held));
+            board::save_context(app, tid, &ctx, false)?;
+        }
+        Ok(false)
+    })
 }
 
 /// The board's verdict on the permission prompt task `t` waits on in terminal `sid` (its own when None):

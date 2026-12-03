@@ -185,7 +185,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("GET", ["restart"]) => crate::code_review::restart_would_interrupt(app),
         ("GET", ["summary"]) => get_summary(app),
         ("GET", ["locks"]) => crate::locks::overview(app),
-        ("GET", ["monitor", "advise"]) => crate::monitor::advise(app, q(query, "target", "")),
+        ("GET", ["monitor", "advise"]) => crate::monitor::advise(app, q(query, "target", ""), q(query, "by", "")),
         ("GET", ["monitor", "status"]) => crate::monitor_tab::status(app),
         ("POST", ["monitor", "start"]) => crate::monitor_tab::start(app),
         ("POST", ["monitor", "stop"]) => crate::monitor_tab::stop(app),
