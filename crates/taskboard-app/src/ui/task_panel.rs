@@ -721,6 +721,7 @@ fn go(m: &mut MainWindow, g: &Go, cx: &mut Context<MainWindow>) {
             m.go(Page::Board, cx);
             m.open_issue(r.clone(), cx);
         }
+        Go::Build(r) => m.go(Page::Build(r.clone()), cx),
         Go::Url(_) | Go::Findings => {}
     }
 }

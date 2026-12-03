@@ -4,6 +4,9 @@
 //! esc closes. Each kind shows five rows and a "Show all" row that opens the rest in place.
 //! Opened on a goal's page it searches that goal alone (its tasks' detail and summary too); ⌫ in
 //! the empty field, the chip's ×, or the last row widens it to everything.
+//! A task (T123) or ticket key (KEY-123) typed also asks which builds hold it (`GET
+//! /releases/which`), and a build's name ("1.88 build 3", "20261203.1") finds that build in each
+//! project with release lines (`GET /releases/build`): both list under Builds and open its page.
 use crate::app::MainWindow;
 use crate::fmt::{self, arr, i, opt_s, s};
 use crate::theme::Theme;
@@ -57,6 +60,44 @@ pub struct State {
     pub all: Option<Kind>,
     /// When the board stopped answering searches; its next answer clears it.
     failed: Option<String>,
+    /// The builds the board found for what's typed: which hold a task or ticket key, or one by name.
+    lookup: Option<Lookup>,
+}
+
+/// What a build lookup found for `q`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Lookup {
+    pub q: String,
+    /// The tasks a task ref or ticket key names, each with its furthest build on each line.
+    pub tasks: Vec<LookupTask>,
+    pub builds: Vec<Build>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LookupTask {
+    pub r: String,
+    pub title: String,
+    pub project: String,
+    /// "MOB-412 · furthest on mobile: Official 1.87 RC 1".
+    pub sub: String,
+}
+
+/// One build a lookup found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Build {
+    /// R12.
+    pub r: String,
+    pub name: String,
+    pub line: String,
+    pub channel: String,
+    pub made_at: Option<String>,
+}
+
+/// What's typed, as a build lookup: a task or ticket key, or what may be a build's name.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LookupAsk {
+    Which(String),
+    Build(String),
 }
 
 struct Found {
@@ -87,6 +128,7 @@ pub enum Kind {
     Backlog,
     Attachments,
     Terminals,
+    Builds,
 }
 
 impl Kind {
@@ -99,6 +141,7 @@ impl Kind {
             Kind::Backlog => "Backlog",
             Kind::Attachments => "Attachments",
             Kind::Terminals => "Terminals",
+            Kind::Builds => "Builds",
         }
     }
 
@@ -112,6 +155,7 @@ impl Kind {
             Kind::Backlog => "backlog issues",
             Kind::Attachments => "attachments",
             Kind::Terminals => "terminals",
+            Kind::Builds => "builds",
         }
     }
 
@@ -132,6 +176,8 @@ pub enum Target {
     /// Its link or file path.
     Attachment(String),
     Terminal(String),
+    /// A build's page, by its release ref (R12).
+    Build(String),
 }
 
 /// The colour of a status pill: a task status's own, or one of the board's named tones.
@@ -155,13 +201,20 @@ pub struct Hit {
     pub place: String,
     /// Under the title, when the words were found only in its description or details.
     pub why: Option<&'static str>,
+    /// Under the title otherwise: a build's line, channel and date, or where a task got to.
+    pub sub: Option<String>,
     /// A task's pull request, for ⌘↩.
     pub pr: Option<String>,
 }
 
 impl Hit {
     fn new(target: Target, r: String, title: String, hl: Vec<Range<usize>>) -> Hit {
-        Hit { target, r, title, hl, status: None, place: String::new(), why: None, pr: None }
+        Hit { target, r, title, hl, status: None, place: String::new(), why: None, sub: None, pr: None }
+    }
+
+    /// The muted line under the title, if any.
+    fn second(&self) -> Option<&str> {
+        self.why.or(self.sub.as_deref())
     }
 }
 
@@ -540,6 +593,151 @@ fn add_projects(groups: &mut Vec<Group>, rows: Vec<ProjectRow>, q: &str, all: Op
     groups.insert(at, found);
 }
 
+// ================================================================== builds
+
+/// What's typed as a build lookup: a task (T12) or ticket key (KEY-12) asks which builds hold it;
+/// other short words with a number in them may be a build's name. Another ref (G3, B7, I4) isn't.
+pub fn lookup_ask(q: &str) -> Option<LookupAsk> {
+    let q = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let digits = |x: &str| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit());
+    if let Some(n) = q.strip_prefix(['T', 't']).filter(|n| digits(n)) {
+        return Some(LookupAsk::Which(format!("T{n}")));
+    }
+    if let Some((key, n)) = q.split_once('-')
+        && key.len() >= 2
+        && key.starts_with(|c: char| c.is_ascii_alphabetic())
+        && key.chars().all(|c| c.is_ascii_alphanumeric())
+        && digits(n)
+    {
+        return Some(LookupAsk::Which(q.to_uppercase()));
+    }
+    let other_ref = q.len() > 1 && q.starts_with(['G', 'g', 'B', 'b', 'I', 'i', 'R', 'r']) && digits(&q[1..]);
+    (!other_ref && q.len() <= 40 && q.bytes().any(|b| b.is_ascii_digit())).then_some(LookupAsk::Build(q))
+}
+
+/// "nightly 20261203.1" for a nightly, else the build's own name.
+fn build_title(b: &Build) -> String {
+    if b.channel == "nightly" { format!("nightly {}", b.name) } else { b.name.clone() }
+}
+
+/// "mobile · Official · Dec 1, 11:30 AM".
+fn build_sub(b: &Build) -> String {
+    let when = b.made_at.as_deref().and_then(fmt::parse).map(|t| crate::ui::releases::cut_at(t, fmt::now()));
+    [Some(b.line.clone()), Some(crate::ui::lines::channel_label(&b.channel).to_string()), when].into_iter().flatten().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")
+}
+
+/// A build as `GET /releases/:ref` gives it.
+fn build_of(v: &Value) -> Build {
+    Build {
+        r: s(v, "ref").to_string(),
+        name: s(v, "name").to_string(),
+        line: s(v, "line").to_string(),
+        channel: opt_s(v, "channel").unwrap_or("official").to_string(),
+        made_at: opt_s(v, "made_at").or(opt_s(v, "cut_at")).map(str::to_string),
+    }
+}
+
+/// `GET /releases/which`'s answer: each task with where it got to, and every build that holds one,
+/// furthest stage first on each line.
+pub fn which_lookup(q: &str, v: &Value) -> Lookup {
+    let mut out = Lookup { q: q.to_string(), ..Default::default() };
+    for t in arr(v, "tasks") {
+        let mut furthest = vec![];
+        for st in arr(t, "stages") {
+            let line = s(st, "line").to_string();
+            for c in crate::ui::lines::CHANNELS.iter().rev() {
+                let Some(r) = st["reached"].get(*c).filter(|r| r.is_object()) else { continue };
+                let b = Build { r: s(r, "release").to_string(), name: s(r, "build").to_string(), line: line.clone(), channel: c.to_string(), made_at: opt_s(r, "made_at").map(str::to_string) };
+                if opt_s(st, "release") == Some(b.r.as_str()) {
+                    furthest.push(format!("furthest on {line}: {} {}", crate::ui::lines::channel_label(c), b.name));
+                }
+                if !out.builds.iter().any(|x| x.r == b.r) {
+                    out.builds.push(b);
+                }
+            }
+        }
+        let key = opt_s(t, "jira_key");
+        let sub = key.into_iter().map(str::to_string).chain(furthest).collect::<Vec<_>>().join(" · ");
+        out.tasks.push(LookupTask { r: s(t, "task").to_string(), title: s(t, "title").to_string(), project: s(t, "project").to_string(), sub });
+    }
+    out
+}
+
+/// Ask the board about `ask`: which builds hold a task or key; or, in each of `projects`, the build by
+/// that name (when more than one has it, each line's and channel's). Nothing found is an empty lookup.
+pub fn lookup(be: &dyn crate::backend::Backend, q: &str, ask: &LookupAsk, projects: &[String]) -> Result<Lookup, String> {
+    match ask {
+        LookupAsk::Which(x) => match be.get("releases/which", &[("q", x.clone())]) {
+            Ok(v) => Ok(which_lookup(q, &v)),
+            Err(e) if e.status == 404 || e.status == 400 => Ok(Lookup { q: q.to_string(), ..Default::default() }),
+            Err(e) => Err(e.message),
+        },
+        LookupAsk::Build(name) => {
+            let mut out = Lookup { q: q.to_string(), ..Default::default() };
+            let mut add = |v: &Value| {
+                let b = build_of(v);
+                if !out.builds.iter().any(|x| x.r == b.r) {
+                    out.builds.push(b);
+                }
+            };
+            for p in projects {
+                let ask = |extra: &[(&'static str, String)]| {
+                    let mut args = vec![("project", p.clone()), ("name", name.clone())];
+                    args.extend(extra.iter().cloned());
+                    be.get("releases/build", &args)
+                };
+                match ask(&[]) {
+                    Ok(v) => add(&v),
+                    Err(e) if e.status == 409 => {
+                        let lines = be.get("releases/lines", &[("project", p.clone())]).map_err(|e| e.message)?;
+                        for l in arr(&lines, "lines") {
+                            for c in crate::ui::lines::CHANNELS {
+                                if let Ok(v) = ask(&[("line", s(l, "name").to_string()), ("channel", c.to_string())]) {
+                                    add(&v);
+                                }
+                            }
+                        }
+                    }
+                    Err(e) if e.status == 0 => return Err(e.message),
+                    Err(_) => {}
+                }
+            }
+            Ok(out)
+        }
+    }
+}
+
+/// The lookup's builds as a group, and its tasks into Tasks: a task already there says where it got
+/// to; one the words didn't find (a ticket key) joins on top. Builds sit right after Tasks.
+fn add_builds(groups: &mut Vec<Group>, l: &Lookup, all: Option<Kind>) {
+    if !l.tasks.is_empty() {
+        let at = match groups.iter().position(|g| g.kind == Kind::Tasks) {
+            Some(at) => at,
+            None => {
+                groups.insert(0, Group { kind: Kind::Tasks, total: 0, hits: vec![], note: None });
+                0
+            }
+        };
+        let g = &mut groups[at];
+        for t in l.tasks.iter().rev() {
+            let sub = Some(t.sub.clone()).filter(|x| !x.is_empty());
+            match g.hits.iter_mut().find(|h| h.r.eq_ignore_ascii_case(&t.r)) {
+                Some(h) => h.sub = sub,
+                None => {
+                    g.hits.insert(0, Hit { place: t.project.clone(), sub, ..Hit::new(Target::Task(t.r.clone()), t.r.clone(), t.title.clone(), vec![]) });
+                    g.total += 1;
+                }
+            }
+        }
+    }
+    if l.builds.is_empty() {
+        return;
+    }
+    let hits = l.builds.iter().map(|b| Hit { sub: Some(build_sub(b)), ..Hit::new(Target::Build(b.r.clone()), String::new(), build_title(b), vec![]) }).collect();
+    let at = groups.iter().position(|g| g.kind == Kind::Tasks).map_or(0, |g| g + 1);
+    groups.insert(at, group(Kind::Builds, hits, all));
+}
+
 const MIDNA_DOWN: &str = "Midna isn’t running, so terminals can’t be shown";
 
 fn current(m: &MainWindow, cx: &App) -> Vec<Group> {
@@ -557,6 +755,9 @@ fn current(m: &MainWindow, cx: &App) -> Vec<Group> {
     if !scoped {
         let (open, idle) = projects::list(m.state(), &m.data.goals);
         add_projects(&mut groups, open.into_iter().chain(idle).collect(), &q, m.search.all);
+        if let Some(l) = m.search.lookup.as_ref().filter(|l| l.q == q) {
+            add_builds(&mut groups, l, m.search.all);
+        }
     }
     // The board sent the best few: its counts are the whole.
     if let Some(f) = m.search.found.as_ref().filter(|f| answers(m, f, &q)) {
@@ -623,8 +824,41 @@ pub fn land(m: &mut MainWindow, a: &Ask, v: Value, cx: &App) {
     m.data.backlog = Some(serde_json::json!({"issues": v["issues"]}));
 }
 
+/// Ask the board which builds what's typed names, when it looks like a task, ticket key or build.
+fn fetch_lookup(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
+    let q = typed(m, cx);
+    let ask = lookup_ask(&q).filter(|_| m.search.scope.is_none());
+    let Some(ask) = ask else {
+        m.search.lookup = None;
+        return;
+    };
+    if m.search.lookup.as_ref().is_some_and(|l| l.q == q) {
+        return;
+    }
+    let projects = crate::ui::releases::projects_on(m.state());
+    if matches!(ask, LookupAsk::Build(_)) && projects.is_empty() {
+        return;
+    }
+    let backend = m.backend.clone();
+    cx.spawn(async move |this, cx| {
+        let q2 = q.clone();
+        let got = cx.background_executor().spawn(async move { lookup(&*backend, &q2, &ask, &projects) }).await;
+        let _ = this.update(cx, |m, cx| {
+            if let Ok(l) = got
+                && is_open(m)
+                && typed(m, cx) == q
+            {
+                m.search.lookup = Some(l);
+                cx.notify();
+            }
+        });
+    })
+    .detach();
+}
+
 /// Ask the board about what's typed now, without waiting for the rest of a refresh.
 fn fetch(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
+    fetch_lookup(m, cx);
     let Some(q) = query(m, cx) else { return };
     let backend = m.backend.clone();
     cx.spawn(async move |this, cx| {
@@ -694,7 +928,7 @@ impl View {
     fn height(&self, l: &Line) -> f32 {
         match l {
             Line::Head(_) => HEAD_H,
-            Line::Hit(g, h) if self.groups[*g].hits[*h].why.is_some() => WHY_ROW_H,
+            Line::Hit(g, h) if self.groups[*g].hits[*h].second().is_some() => WHY_ROW_H,
             Line::Hit(..) | Line::Every => ROW_H,
             Line::More(_) => MORE_H,
         }
@@ -821,6 +1055,7 @@ fn go(m: &mut MainWindow, target: Target, window: &mut Window, cx: &mut Context<
         Target::Issue(r) => m.open_issue(r, cx),
         Target::Attachment(url) => crate::ui::goal::open_attachment(&url, cx),
         Target::Terminal(id) => m.show_in_midna(&id, cx),
+        Target::Build(r) => m.go(crate::app::Page::Build(r), cx),
     }
 }
 
@@ -1027,7 +1262,7 @@ fn result_row(t: &Theme, h: &Hit, k: usize, on: bool, cx: &mut Context<MainWindo
         }
         Tone::Named(n) => kit::tone_pill(t, n, label.clone()),
     });
-    pick_row(t, ("search-hit", k), k, on, if h.why.is_some() { WHY_ROW_H } else { ROW_H }, cx)
+    pick_row(t, ("search-hit", k), k, on, if h.second().is_some() { WHY_ROW_H } else { ROW_H }, cx)
         .gap(px(10.))
         .when(!h.r.is_empty(), |d| d.child(div().flex_none().min_w(px(38.)).whitespace_nowrap().font_family(t.mono_font.clone()).text_size(px(12.5)).text_color(t.muted).child(h.r.clone())))
         .child(
@@ -1037,7 +1272,7 @@ fn result_row(t: &Theme, h: &Hit, k: usize, on: bool, cx: &mut Context<MainWindo
                 .flex_1()
                 .min_w_0()
                 .child(div().truncate().child(title))
-                .when_some(h.why, |d, why| d.child(div().truncate().text_size(px(12.)).text_color(t.muted).child(why))),
+                .when_some(h.second().map(str::to_string), |d, why| d.child(div().truncate().text_size(px(12.)).text_color(t.muted).child(why))),
         )
         .when_some(status, |d, p| d.child(div().flex_none().child(p)))
         .when(!h.place.is_empty(), |d| d.child(div().flex_none().max_w(px(180.)).truncate().text_size(px(12.)).text_color(t.muted).child(h.place.clone())))
@@ -1510,5 +1745,103 @@ mod tests {
             assert!(arr(m.data.tasks.as_ref().unwrap(), "tasks").iter().any(|t| fmt::ref_of(&t["goal"], "G") != "G1"));
         })
         .unwrap();
+    }
+
+    #[test]
+    fn a_task_or_ticket_key_asks_which_builds_and_a_number_may_be_a_build() {
+        assert_eq!(lookup_ask("t412"), Some(LookupAsk::Which("T412".into())));
+        assert_eq!(lookup_ask(" mob-412 "), Some(LookupAsk::Which("MOB-412".into())));
+        assert_eq!(lookup_ask("1.88  build 3"), Some(LookupAsk::Build("1.88 build 3".into())));
+        assert_eq!(lookup_ask("20261203.1"), Some(LookupAsk::Build("20261203.1".into())));
+        for q in ["G3", "b12", "R7", "passkeys", "", "T"] {
+            assert_eq!(lookup_ask(q), None, "{q}");
+        }
+    }
+
+    fn which_412() -> Value {
+        let reach = |r: &str, b: &str| json!({"release": r, "build": b, "made_at": "2026-12-01T11:30:00Z"});
+        json!({"q": "MOB-412", "tasks": [{
+            "task": "T9", "title": "Retry the sync queue", "project": "webapp", "jira_key": "MOB-412",
+            "stages": [
+                {"line": "mobile", "stage": "official", "build": "1.87 RC 1", "release": "R6",
+                 "reached": {"nightly": reach("R4", "20261201.1"), "early_access": reach("R5", "1.87 build 4"), "official": reach("R6", "1.87 RC 1")}},
+                {"line": "desktop", "stage": "merged", "build": null, "release": null, "reached": {"nightly": null, "early_access": null, "official": null}},
+            ]}]})
+    }
+
+    #[test]
+    fn which_builds_hold_a_task_lists_the_furthest_first() {
+        let l = which_lookup("MOB-412", &which_412());
+        assert_eq!(l.tasks[0].sub, "MOB-412 · furthest on mobile: Official 1.87 RC 1");
+        assert_eq!(l.builds.iter().map(build_title).collect::<Vec<_>>(), vec!["1.87 RC 1", "1.87 build 4", "nightly 20261201.1"]);
+        assert!(build_sub(&l.builds[0]).starts_with("mobile · Official · "), "{}", build_sub(&l.builds[0]));
+        assert_eq!(l.builds[2].r, "R4");
+    }
+
+    #[test]
+    fn a_lookup_adds_its_task_and_a_builds_group_after_tasks() {
+        let (tasks, goals, sessions) = sample();
+        let l = which_lookup("MOB-412", &which_412());
+        let mut g = results("MOB-412", &src(&tasks, &goals, &sessions), false, None);
+        add_builds(&mut g, &l, None);
+        assert_eq!(g.iter().map(|g| g.kind).collect::<Vec<_>>(), vec![Kind::Tasks, Kind::Builds]);
+        assert_eq!((g[0].hits[0].r.as_str(), g[0].hits[0].second()), ("T9", Some("MOB-412 · furthest on mobile: Official 1.87 RC 1")));
+        assert_eq!(g[1].hits[0].target, Target::Build("R6".into()));
+        assert_eq!(titles(&g[1]), vec!["1.87 RC 1", "1.87 build 4", "nightly 20261201.1"]);
+
+        // A task the words found already says where it got to, once.
+        let t9 = json!({"tasks": [{"id": 9, "title": "Retry the sync queue", "project": "webapp", "status": "done"}]});
+        let mut g = results("T9", &src(&t9, &goals, &sessions), false, None);
+        add_builds(&mut g, &l, None);
+        assert_eq!(g[0].hits.len(), 1);
+        assert_eq!(g[0].hits[0].sub.as_deref(), Some("MOB-412 · furthest on mobile: Official 1.87 RC 1"));
+    }
+
+    /// The window on webapp's seeded release lines.
+    fn on_lines(cx: &mut gpui_kit::TestAppContext) -> (gpui_kit::WindowHandle<MainWindow>, std::sync::Arc<crate::parity::Recording>) {
+        let (w, rec) = crate::parity::window(cx);
+        crate::backend::seed_lines(rec.board().app());
+        w.update(cx, |m: &mut MainWindow, _, cx| m.refresh(cx)).unwrap();
+        crate::parity::settle(cx);
+        (w, rec)
+    }
+
+    /// Opens the palette and types `q`, without waiting out the pause.
+    fn typed_in(w: gpui_kit::WindowHandle<MainWindow>, q: &str, cx: &mut gpui_kit::TestAppContext) -> Vec<Group> {
+        w.update(cx, |m: &mut MainWindow, window, cx| {
+            open(m, window, cx);
+            m.search.input.as_ref().unwrap().set_text(q, cx);
+            fetch(m, cx);
+        })
+        .unwrap();
+        crate::parity::settle(cx);
+        w.update(cx, |m: &mut MainWindow, _, cx| current(m, cx)).unwrap()
+    }
+
+    #[gpui_kit::test]
+    fn a_ticket_key_finds_its_task_and_the_builds_that_hold_it(cx: &mut gpui_kit::TestAppContext) {
+        let (w, rec) = on_lines(cx);
+        let g = typed_in(w, "MOB-412", cx);
+        let tasks = g.iter().find(|g| g.kind == Kind::Tasks).expect("the task");
+        assert_eq!(tasks.hits[0].title, "Retry the sync queue after a reconnect");
+        assert_eq!(tasks.hits[0].sub.as_deref(), Some("MOB-412 · furthest on mobile: Official 1.87 RC 1"));
+        let builds = g.iter().find(|g| g.kind == Kind::Builds).expect("its builds");
+        assert_eq!(titles(builds), vec!["1.87 RC 1", "1.87 build 4", "nightly 20261201.1"]);
+        let Target::Build(r) = builds.hits[0].target.clone() else { panic!("a build") };
+        w.update(cx, |m: &mut MainWindow, window, cx| go(m, Target::Build(r.clone()), window, cx)).unwrap();
+        crate::parity::settle(cx);
+        w.update(cx, |m: &mut MainWindow, _, _| assert_eq!(m.page, crate::app::Page::Build(r))).unwrap();
+        assert!(rec.posts().is_empty(), "read-only");
+    }
+
+    #[gpui_kit::test]
+    fn a_build_name_finds_that_build(cx: &mut gpui_kit::TestAppContext) {
+        let (w, _) = on_lines(cx);
+        let g = typed_in(w, "1.88 build 3", cx);
+        let builds = g.iter().find(|g| g.kind == Kind::Builds).expect("the build");
+        assert_eq!(titles(builds), vec!["1.88 build 3"]);
+        assert!(builds.hits[0].second().unwrap().starts_with("mobile · Early access · "));
+        let g = typed_in(w, "1.99 build 1", cx);
+        assert!(!g.iter().any(|g| g.kind == Kind::Builds), "no build by that name");
     }
 }

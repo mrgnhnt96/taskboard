@@ -105,6 +105,8 @@ pub enum Go {
     Url(String),
     /// The task's step results that hold findings, opened: the PR bar's review step links here.
     Findings,
+    /// A build's page (a release line's release, R12).
+    Build(String),
 }
 
 /// A control: the web's `data-act` / `data-arg` / `data-id` / `data-grp`.
@@ -937,7 +939,7 @@ pub fn panel(c: &Ctx) -> Node {
         "context" => context_tab(c, t),
         "log" => log_tab(c, t),
         // The one thing the owner can do, on top; the steps under it.
-        _ => banner(c, t, alert).into_iter().chain(outdated_box(t)).chain(timeline(c, t)).collect(),
+        _ => banner(c, t, alert).into_iter().chain(outdated_box(t)).chain(timeline(c, t)).chain(builds_section(t)).collect(),
     };
     kids.push(el(K::Body, body));
     el(K::Col, kids)
@@ -2947,6 +2949,46 @@ fn grants_section(c: &Ctx, t: &Value) -> Option<Node> {
         })
         .collect();
     Some(el(K::Stack, vec![txt("Grants", St::H3), el(K::Stack, rows)]))
+}
+
+/// Where the task got to on each release line that takes it: the first build of each channel that
+/// holds it, earliest stage first, each opening its build's page, the furthest one marked.
+pub fn builds_section(t: &Value) -> Option<Node> {
+    let stages = arr(t, "stages");
+    if stages.is_empty() {
+        return None;
+    }
+    let rows = stages
+        .iter()
+        .map(|l| {
+            let furthest = opt_s(l, "release");
+            let mut builds: Vec<Node> = crate::ui::lines::CHANNELS
+                .iter()
+                .filter_map(|c| {
+                    let r = l["reached"].get(*c).filter(|r| r.is_object())?;
+                    let rel = s(r, "release");
+                    let mut kids = vec![Node::Link {
+                        s: format!("{} {}", crate::ui::lines::channel_label(c), s(r, "build")),
+                        go: Go::Build(rel.to_string()),
+                        tip: Some("Open the build".into()),
+                        look: LinkLook::Small,
+                    }];
+                    if let Some(at) = opt_s(r, "made_at").and_then(fmt::parse) {
+                        kids.push(txt(crate::ui::releases::cut_at(at, fmt::now()), St::Muted));
+                    }
+                    if furthest == Some(rel) {
+                        kids.push(txt("Furthest", St::Strong));
+                    }
+                    Some(el(K::Row, kids))
+                })
+                .collect();
+            if builds.is_empty() {
+                builds.push(txt(if s(l, "stage") == "merged" { "Merged, in no build yet" } else { "Not merged yet" }, St::Muted));
+            }
+            el(K::KvRow, vec![txt(s(l, "line"), St::LrowKey), el(K::Stack, builds)])
+        })
+        .collect();
+    Some(el(K::Stack, vec![txt("Builds", St::H3), el(K::Kv, rows)]))
 }
 
 /// `contextTab(t)`.

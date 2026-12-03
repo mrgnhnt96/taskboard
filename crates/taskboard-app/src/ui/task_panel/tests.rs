@@ -2229,3 +2229,30 @@ fn clicking_open_in_midna_in_the_docked_panel_opens_it_and_says_so(cx: &mut gpui
     let toasts = w.update(cx, |m, _, _| m.toasts.iter().map(|t| t.text.clone()).collect::<Vec<_>>()).unwrap();
     assert!(toasts.iter().any(|t| t.contains("Midna")), "{toasts:?}");
 }
+
+#[::core::prelude::v1::test]
+fn builds_say_where_the_task_got_on_each_line() {
+    assert!(view::builds_section(&json!({"stages": []})).is_none(), "no lines take it");
+    let reach = |r: &str, b: &str| json!({"release": r, "build": b, "made_at": "2026-12-01T11:30:00Z"});
+    let t = json!({"stages": [
+        {"line": "mobile", "stage": "official", "build": "1.87 RC 1", "release": "R6",
+         "reached": {"nightly": reach("R4", "20261201.1"), "early_access": reach("R5", "1.87 build 4"), "official": reach("R6", "1.87 RC 1")}},
+        {"line": "desktop", "stage": "merged", "build": null, "release": null, "reached": {"nightly": null, "early_access": null, "official": null}},
+    ]});
+    let n = view::builds_section(&t).unwrap();
+    let text = view::text(&n);
+    for want in ["Builds", "mobile", "Nightly beta 20261201.1", "Early access 1.87 build 4", "Official 1.87 RC 1", "Furthest", "desktop", "Merged, in no build yet"] {
+        assert!(text.contains(want), "{want} in {text}");
+    }
+    assert_eq!(text.matches("Furthest").count(), 1);
+    let mut gos = vec![];
+    fn links(n: &view::Node, out: &mut Vec<view::Go>) {
+        match n {
+            view::Node::Link { go, .. } => out.push(go.clone()),
+            view::Node::El { kids, .. } => kids.iter().for_each(|k| links(k, out)),
+            _ => {}
+        }
+    }
+    links(&n, &mut gos);
+    assert_eq!(gos, vec![view::Go::Build("R4".into()), view::Go::Build("R5".into()), view::Go::Build("R6".into())]);
+}
