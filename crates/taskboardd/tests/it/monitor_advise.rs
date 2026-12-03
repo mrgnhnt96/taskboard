@@ -2,6 +2,8 @@
 //! action the skill's monitor.md gives for its state (leave, or a nudge with its words); a tab with no
 //! task is left to the monitor's own judgment, and a board tab to the board.
 
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -16,8 +18,13 @@ struct Board {
 }
 
 fn new_board() -> Board {
+    board_with(|_, _| {})
+}
+
+fn board_with(tweak: impl FnOnce(&mut Config, &Path)) -> Board {
     let dir = tempfile::tempdir().unwrap();
-    let cfg = Config::for_tests(dir.path());
+    let mut cfg = Config::for_tests(dir.path());
+    tweak(&mut cfg, dir.path());
     let web = dir.path().join("webapp");
     std::fs::create_dir_all(&web).unwrap();
     let app = App::for_tests(cfg);
@@ -102,6 +109,120 @@ fn a_permission_prompt_is_left_for_the_owner() {
     assert_eq!(said(&v), ("prompt", "leave"));
     assert!(v["why"].as_str().unwrap().contains("Never deny"));
     assert!(v["command"].is_null());
+}
+
+fn script(dir: &Path, name: &str, body: &str) -> String {
+    let path = dir.join(name);
+    std::fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path.to_string_lossy().to_string()
+}
+
+const PUSH_SCREEN: &str = "● Pushing.\n────────────────────────────────────────\n Bash command\n\n   git status --short\n   Show the changes\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again\n   3. No (esc)\n";
+
+/// A board whose screener prints `verdict` (saving its prompt to `prompt.txt`) and whose Midna shows
+/// `screen` on terminal s1, lists `item` as its permission prompt, and keeps its monitor rules saying `rules`.
+fn screening(verdict: Value, screen: &str, item: Option<&str>) -> Board {
+    let screen = screen.to_string();
+    let item = item.map(str::to_string);
+    board_with(move |cfg, dir| {
+        let saved = dir.join("prompt.txt");
+        let out = json!({"structured_output": verdict});
+        cfg.claude = script(dir, "claude", &format!("printf '%s' \"$2\" > '{}'\necho '{out}'\n", saved.display()));
+        cfg.questions.screen = true;
+        let rules = dir.join("monitor-rules.md");
+        std::fs::write(&rules, "- Never approve a git push.\n").unwrap();
+        std::fs::write(dir.join("screen.json"), json!({"text": screen, "cols": 80, "rows": 24}).to_string()).unwrap();
+        let items = match item {
+            Some(id) => json!([{"id": id, "kind": "permission_prompt", "session_id": "s1", "title": "Bash", "asked_by": {}, "created_at": ""}]),
+            None => json!([]),
+        };
+        std::fs::write(dir.join("items.json"), items.to_string()).unwrap();
+        let body = format!(
+            "case \"$1 $2\" in\n  'call session.read') cat '{d}/screen.json' ;;\n  'call needs_you.list') cat '{d}/items.json' ;;\n  'monitor rules') echo '{r}' ;;\n  *) echo '{{}}' ;;\nesac\n",
+            d = dir.display(),
+            r = rules.display()
+        );
+        cfg.midna = script(dir, "midna", &body).into();
+    })
+}
+
+impl Board {
+    fn on_prompt(&self, sid: &str) {
+        self.report("hook.attention", sid, json!({"notification_type": "permission_prompt", "message": "Claude needs your permission to use Bash"}));
+        self.terminal(sid, &format!("Term {sid}"), "needs_you");
+    }
+    fn card_question(&self, id: i64) -> String {
+        let t = taskboardd::board::get_task(&self.app, id).unwrap();
+        taskboardd::board::task_card(&self.app, &t).unwrap()["question"].as_str().unwrap_or("").to_string()
+    }
+    fn screened(&self) -> String {
+        std::fs::read_to_string(self.dir.path().join("prompt.txt")).unwrap_or_default()
+    }
+}
+
+#[test]
+fn a_permission_prompt_the_screener_finds_safe_is_approved_once() {
+    let b = screening(json!({"verdict": "approve", "why": "It only lists the changed files."}), PUSH_SCREEN, Some("n7"));
+    let id = b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    let p = b.screened();
+    assert!(p.contains("git status --short"), "the screener reads the prompt off the screen: {p}");
+    assert!(p.contains("Never approve a git push."), "and Midna's monitor rules");
+    assert!(!p.contains("● Pushing."), "only the dialog, not the output above it");
+    let v = b.advise("s1");
+    assert_eq!(said(&v), ("prompt", "approve"));
+    assert_eq!(v["why"], "It only lists the changed files.");
+    assert_eq!(v["command"], "midna approve n7 --scope once");
+    assert!(v["prompt"].as_str().unwrap().contains("git status --short"));
+    assert_eq!(b.card_question(id), "Claude needs your permission to use Bash · safe to approve once: It only lists the changed files");
+}
+
+#[test]
+fn without_a_midna_item_the_approve_line_presses_enter_on_yes() {
+    let b = screening(json!({"verdict": "approve", "why": "Runs the tests."}), PUSH_SCREEN, None);
+    b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    assert_eq!(b.advise("s1")["command"], "midna key s1 enter");
+}
+
+#[test]
+fn a_permission_prompt_the_screener_leaves_says_why() {
+    let b = screening(json!({"verdict": "leave", "why": "It pushes to a branch others share."}), PUSH_SCREEN, Some("n7"));
+    let id = b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    let v = b.advise("s1");
+    assert_eq!(said(&v), ("prompt", "leave"));
+    assert!(v["why"].as_str().unwrap().contains("It pushes to a branch others share."));
+    assert!(v["command"].is_null());
+    assert!(b.card_question(id).ends_with("left for you: It pushes to a branch others share"));
+}
+
+#[test]
+fn the_safety_rules_leave_a_secret_whatever_the_screener_says() {
+    let screen = PUSH_SCREEN.replace("git status --short", "cat .env.production");
+    let b = screening(json!({"verdict": "approve", "why": "Reads a file."}), &screen, Some("n7"));
+    b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    assert_eq!(b.screened(), "", "the screener isn't asked");
+    let v = b.advise("s1");
+    assert_eq!(said(&v), ("prompt", "leave"));
+    assert!(v["why"].as_str().unwrap().contains("secret"), "{v}");
+}
+
+#[test]
+fn a_verdict_holds_only_for_its_own_prompt() {
+    let b = screening(json!({"verdict": "approve", "why": "Lists files."}), PUSH_SCREEN, Some("n7"));
+    let id = b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    assert_eq!(said(&b.advise("s1")), ("prompt", "approve"));
+
+    // Back to work, then an idle prompt: the old verdict is gone with its prompt.
+    b.report("hook.prompt", "s1", json!({"prompt": "go on"}));
+    b.report("hook.attention", "s1", json!({"notification_type": "idle_prompt", "message": "Claude is waiting for your input"}));
+    let t = taskboardd::board::get_task(&b.app, id).unwrap();
+    assert!(taskboardd::monitor::verdict_on(&t, None).is_none());
+    assert!(!b.card_question(id).contains("approve"));
 }
 
 #[test]

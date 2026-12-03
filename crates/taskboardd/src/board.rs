@@ -428,6 +428,10 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("ships_pr".into(), json!(crate::projects::task_ships_pr(app, t)?));
         o.insert("ships_pr_set".into(), t.i("ships_pr").map(|v| json!(v != 0)).unwrap_or(Value::Null));
         o.insert("no_pr".into(), t.v("no_pr"));
+        // A permission prompt it waits on, with the board's verdict and why (`monitor::permission_line`).
+        if let Some(line) = crate::monitor::permission_line(t) {
+            o.insert("question".into(), json!(line));
+        }
         // The commit its work landed in outside its PR (`declined.rs`).
         o.insert("landed".into(), t.v("landed"));
         // When this run began, which the Working time counts from; the first pickup on an older task.
