@@ -137,3 +137,24 @@ fn the_screener_judges_a_question_with_its_choices() {
     assert!(p.contains("How do I unblock the merge?\n\nIts choices:\n- Reset: move the branch back to the pushed commit\n- Force-push: push the rebase"), "{p}");
     assert!(p.contains("decide it yourself whenever you can"), "the screener may answer by judgment, not only from rules");
 }
+
+#[test]
+fn a_go_ahead_the_task_holds_for_the_owner_shows_the_screener_whether_the_owner_wrote() {
+    let b = board_screening(ask());
+    let owner = b.app.cfg.owner.clone();
+    let held = format!("Start only once {owner} writes to you: on the first message, just read calc.py and end your turn saying you're ready.");
+    b.app.db.x("UPDATE tasks SET detail = ? WHERE id = 1", p![format!("Add more.py with cube, half and double.\n\n{held}")]).unwrap();
+    // The board's own prompt (its handoff) isn't the owner's word.
+    b.report("hook.prompt", json!({"prompt": "[task-board:T1] You are picking up “Cap the retries” in webapp."}));
+    b.report("tb.question", json!({"text": "Shall I create more.py now?"}));
+    let p = b.screened_prompt();
+    assert!(p.contains(&format!("What the task's detail leaves to {owner}:\n- {held}")), "{p}");
+    assert!(p.contains(&format!("{owner} hasn't written in the agent's terminal since the task started.")), "{p}");
+    assert!(p.contains(&format!("a call the task leaves to {owner}")), "the screener is told it stays theirs");
+
+    b.report("hook.prompt", json!({"prompt": "Go ahead and make more.py"}));
+    b.stop("I read calc.py. Shall I create more.py now?");
+    let p = b.screened_prompt();
+    assert!(p.contains(&format!("{owner}'s own prompts in the agent's terminal since the task started, oldest first:\n- Go ahead and make more.py")), "{p}");
+    assert!(!p.contains("- [task-board:T1]"), "{p}");
+}
