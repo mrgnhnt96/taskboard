@@ -557,7 +557,9 @@ fn on_prompt(r: &mut Report) -> Result<Value> {
         crate::wait_until::resume(app, &t, &r.name(), "Back from waiting: a turn started")?;
     }
     if let Some(sid) = r.sid() {
-        app.db.x("UPDATE sessions SET board_prompt = ? WHERE id = ?", p![m.is_some() as i64, sid])?;
+        // The board's idle nudge starts a turn of its own: its end gets no second nudge (`stall.rs`).
+        let board_prompt = if crate::stall::is_nudge(&prompt) { crate::stall::NUDGE_PROMPT } else { m.is_some() as i64 };
+        app.db.x("UPDATE sessions SET board_prompt = ? WHERE id = ?", p![board_prompt, sid])?;
         if !r.spooled {
             let tree = r.body.get("tree").filter(|t| t.is_object()).map(jdumps);
             // A hook that stamps each Bash and subagent call says so: its turn starts with no windows.
@@ -1227,6 +1229,7 @@ fn nudge(r: &Report) -> Result<Option<Value>> {
     let Some(t) = r.task()? else { return Ok(None) };
     r.app.db.x("UPDATE sessions SET board_prompt = 0 WHERE id = ?", p![r.sid()])?;
     deliver::add(r.app, "carry_on", &carry_on_text(r.app, &rf("task", t.id())), t.id(), None, None)?;
+    crate::stall::record_turn_end(r.app, t.id())?;
     deliver::take(r.app, r.sid(), &r.event)
 }
 
@@ -1242,8 +1245,14 @@ fn idle_on(r: &Report, t: &Row) -> Result<Option<bool>> {
     Ok(Some(s.b("board_prompt")))
 }
 
+/// A turn the board started ended with nothing to wait for; not one its idle nudge started, which
+/// the idle sweep reads again (`stall.rs`).
 fn stalled(r: &Report, t: &Row) -> Result<bool> {
-    Ok(idle_on(r, t)? == Some(true))
+    if idle_on(r, t)? != Some(true) {
+        return Ok(false);
+    }
+    let s = board::get_session(r.app, r.sid())?;
+    Ok(s.is_some_and(|s| s.i("board_prompt") != Some(crate::stall::NUDGE_PROMPT)))
 }
 
 fn ship_text(app: &App, task: &str) -> String {
