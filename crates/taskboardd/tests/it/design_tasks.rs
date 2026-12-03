@@ -386,3 +386,28 @@ fn redo_and_adjust_make_a_task_against_the_approved_version() {
     assert!(b.row(made).st("title").starts_with("Adjust "));
     assert!(b.outdated_alert(two).is_none());
 }
+
+#[test]
+fn the_plan_check_warns_when_every_build_task_waits_for_the_design() {
+    let b = new_board();
+    let g = b.goal();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": g}));
+    let warnings = |v: &Value| v["warnings"].as_array().cloned().unwrap_or_default();
+    let check = || taskboardd::goal_check::plan_warnings(&b.app, &board::get_goal(&b.app, g).unwrap()).unwrap();
+    assert!(check().is_empty(), "a design on its own has no build to hold");
+
+    let build = b.task("Build the onboarding", json!({"goal_id": g}));
+    let then = b.task("Polish the onboarding", json!({"goal_id": g, "waits_for": [build]}));
+    let found = check();
+    assert!(found.len() == 1 && found[0].contains(&format!("T{d}")) && found[0].contains("--waits-for none"), "{found:?}");
+    let v = b.post(&format!("tasks/{then}"), json!({"waits_for": [build]})).unwrap();
+    assert_eq!(warnings(&v).len(), 1, "tb task set says so: {v}");
+
+    let free = b.task("Add the onboarding table", json!({"goal_id": g, "waits_for": "none"}));
+    assert!(check().is_empty(), "one build runs while the design waits");
+
+    b.post(&format!("tasks/{free}"), json!({"waits_for": [d]})).unwrap();
+    assert_eq!(check().len(), 1);
+    b.app_post(&format!("tasks/T{d}"), json!({"skip_approval": true})).unwrap();
+    assert!(check().is_empty(), "no approval to wait through");
+}

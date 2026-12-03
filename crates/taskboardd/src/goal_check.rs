@@ -2,6 +2,8 @@
 //! (`tb found --misses-goal`) the task can't finish, unless its own work fixes that miss (`--fixes B<n>`).
 //! Otherwise it's asked once to check the done-when against its results on each platform it names, so a miss
 //! is filed for the owner before the goal shows every task done.
+//!
+//! Also the plan check's warning for a goal whose design holds every build task ([`plan_warnings`]).
 
 use serde_json::json;
 
@@ -64,6 +66,39 @@ pub fn refusal(app: &App, t: &Row, fixes: &[i64]) -> Result<()> {
             one_line(&outcome, 1000)
         ),
     )
+}
+
+/// The plan check's warning: a design still to be approved, and every open build task in its goal waits
+/// for a design, so nothing is built while the owner looks.
+pub fn plan_warnings(app: &App, g: &Row) -> Result<Vec<String>> {
+    let open: Vec<Row> = board::goal_tasks(app, g.id())?.into_iter().filter(|t| t.s("status") != Some("done")).collect();
+    let mut designs = vec![];
+    for t in open.iter().filter(|t| crate::design::is(t)) {
+        if !crate::design::skips(app, t)? {
+            designs.push(t.id());
+        }
+    }
+    let builds: Vec<&Row> = open.iter().filter(|t| !crate::design::is(t) && !crate::human::is(t) && !crate::research::is(t)).collect();
+    if designs.is_empty() || builds.is_empty() {
+        return Ok(vec![]);
+    }
+    for b in builds {
+        let mut held = false;
+        for d in &designs {
+            held |= crate::waitsfor::reaches(app, b.id(), *d, &mut vec![])?;
+        }
+        if !held {
+            return Ok(vec![]);
+        }
+    }
+    let refs: Vec<String> = designs.iter().map(|d| rf("task", *d)).collect();
+    Ok(vec![format!(
+        "Every build task in {} waits for the approval of its design ({}), so nothing is built while it waits for {}. \
+         Split out the work the design can't change (data, daemon, CLI) and let it run meanwhile: --waits-for none on tb task new, or tb task set T<n> --waits-for none.",
+        rf("goal", g.id()),
+        refs.join(", "),
+        app.cfg.owner
+    )])
 }
 
 /// Every other task the goal counts is done (or a human task let go), so this one finishing ends its work.
