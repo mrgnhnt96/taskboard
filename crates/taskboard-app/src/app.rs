@@ -183,6 +183,25 @@ pub struct Toast {
     pub undo: Option<String>,
 }
 
+/// A task link's acts and a goal link's (`?do=`), as Midna's link menu sends them (`tb preview`).
+const TASK_ACTS: [&str; 5] = ["start", "stop", "stop-busy", "done", "cancel"];
+const GOAL_ACTS: [&str; 4] = ["run", "pause", "resume", "unpause"];
+/// How long after a link act an error toast still brings the window up.
+const LINK_ACT_ERR: Duration = Duration::from_secs(30);
+
+/// `taskboard://task/T12?do=done`, `goal/G3?do=pause`: a Midna link menu's act, done in the
+/// background without bringing the window forward.
+pub fn link_act(url: &str) -> bool {
+    let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
+    let Some((path, query)) = rest.split_once('?') else { return false };
+    let Some(act) = query.split('&').find_map(|kv| kv.strip_prefix("do=")) else { return false };
+    match path.trim_matches('/').split('/').next().unwrap_or("") {
+        "task" => TASK_ACTS.contains(&act),
+        "goal" | "goals" => GOAL_ACTS.contains(&act),
+        _ => false,
+    }
+}
+
 /// The main window, for the windows beside it (Settings) to open a task or a page in.
 pub struct MainHandle(pub WindowHandle<MainWindow>);
 impl Global for MainHandle {}
@@ -209,6 +228,9 @@ pub struct MainWindow {
     pub toasts: Vec<Toast>,
     /// The toast that offers back a New idea draft a link closed ("Reopen ⌘N").
     pub idea_toast: Option<Instant>,
+    /// When a Midna link menu's act (`link_act`) last came in: an error toast soon after it brings
+    /// the window up, since the act itself left the window where it was.
+    pub link_act_at: Option<Instant>,
     /// Why the last `GET /state` failed (the "isn't answering" banner).
     pub down: Option<String>,
     /// The board is up but the last `GET /state` timed out (the "slow" banner): what's shown is held.
@@ -331,6 +353,7 @@ impl MainWindow {
             menu: None,
             toasts: Vec::new(),
             idea_toast: None,
+            link_act_at: None,
             down: None,
             focus,
             modal_focus: cx.focus_handle(),
@@ -447,7 +470,7 @@ impl MainWindow {
                 i.set_text(&q, cx);
             }
         }
-        // Dev: `TASKBOARD_LINK=taskboard://task/T2?do=cancel` follows that link at startup (screenshots).
+        // Dev: `TASKBOARD_LINK=taskboard://task/T2` follows that link at startup (screenshots).
         if let Ok(u) = std::env::var("TASKBOARD_LINK") {
             m.open_link(&u, cx);
         }
@@ -726,8 +749,8 @@ impl MainWindow {
             self.menu = None;
             ui::ideas::put_away(self, window, cx);
         }
-        // A hidden run (Slate) never comes to the front.
-        if !crate::hidden::enabled() {
+        // A hidden run (Slate) never comes to the front, nor does a link menu's act.
+        if !crate::hidden::enabled() && !link_act(url) {
             window.activate_window();
         }
         self.open_link(url, cx);
@@ -735,8 +758,8 @@ impl MainWindow {
 
     /// A `taskboard://task/T12` / `goal/G3` / `release/R2` / `session/<id>` link (a clicked notification), or
     /// a web-board route after a `#` (`tasks#/goals/G3`, `#/?task=T6`), as `tb` prints them.
-    /// `task/T12?do=done|cancel|stop-busy` (a terminal link menu) opens the task with its confirm
-    /// over it; `?do=start|stop` on a task and `?do=run|pause|resume|unpause` on a goal act at once.
+    /// `?do=` on a task or goal (a Midna link menu's act, `link_act`) acts at once, with no dialog
+    /// and without opening the task or goal: Morgan chose it in Midna's menu.
     pub fn open_link(&mut self, url: &str, cx: &mut Context<Self>) {
         let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
         let (path, query) = match rest.split_once('#') {
@@ -753,33 +776,33 @@ impl MainWindow {
         match (kind, arg) {
             ("task", r) if !r.is_empty() => {
                 let r = r.to_uppercase();
-                self.open_task(r.clone(), cx);
-                // A link menu's Mark done / Cancel task… / Stop on a busy terminal: only asks; the
-                // dialog does it. Start and Stop on an idle terminal go at once, as the Task menu's do.
-                let ask = match param("do") {
-                    Some("done") => Some(ui::modals::Ask::Done),
-                    Some("cancel") => Some(ui::modals::Ask::Cancel),
-                    Some("stop-busy") => Some(ui::modals::Ask::CloseForce),
-                    Some("start") => {
+                let act = param("do").filter(|a| TASK_ACTS.contains(a));
+                let Some(act) = act else { return self.open_task(r, cx) };
+                self.link_act_at = Some(Instant::now());
+                match act {
+                    "start" => {
                         let r2 = r.clone();
                         self.post(format!("tasks/{r}/start"), json!({"mode": "new"}), cx, move |m, _, cx| m.toast(format!("Starting {r2}"), false, cx));
-                        None
                     }
-                    Some("stop") => {
-                        let r2 = r.clone();
-                        self.post(format!("tasks/{r}/close-terminal"), json!({"force": false}), cx, move |m, _, cx| m.toast(format!("Closing {r2}’s terminal"), false, cx));
-                        None
-                    }
-                    _ => None,
-                };
-                if let Some(ask) = ask {
-                    self.modal = Some(ui::modals::Modal::finish(r, ask));
-                    cx.notify();
+                    "stop" => ui::modals::finish_now(self, r, ui::modals::Ask::Close, cx),
+                    "stop-busy" => ui::modals::finish_now(self, r, ui::modals::Ask::CloseForce, cx),
+                    "done" => ui::modals::finish_now(self, r, ui::modals::Ask::Done, cx),
+                    _ => ui::modals::finish_now(self, r, ui::modals::Ask::Cancel, cx),
                 }
             }
             ("issue", r) if !r.is_empty() => self.open_issue(r.to_uppercase(), cx),
             ("goal" | "goals", r) if !r.is_empty() => {
                 let r = r.to_uppercase();
+                // A link menu's Start goal / Pause goal / Resume goal, as its page's buttons do them.
+                if let Some(act) = param("do").filter(|a| GOAL_ACTS.contains(a)) {
+                    self.link_act_at = Some(Instant::now());
+                    return match act {
+                        "run" => ui::goal::run_goal(self, &r, false, cx),
+                        "pause" => ui::goal::set_paused(self, &r, true, cx),
+                        "resume" => ui::goal::resume(self, &r, false, false, cx),
+                        _ => ui::goal::resume(self, &r, true, false, cx),
+                    };
+                }
                 ui::goal::open(self, &r, param("view") == Some("backlog"), cx);
                 // `#/goals/G5?show=not-done`: opened on that chip.
                 if let Some(sh) = param("show") {
@@ -787,14 +810,6 @@ impl MainWindow {
                 }
                 // `#/goals/G3?wave=2`: opened scrolled to wave 2's card.
                 self.goal_page.at_wave = param("wave").and_then(|w| w.parse().ok());
-                // A link menu's Start goal / Pause goal / Resume goal, as its page's buttons do them.
-                match param("do") {
-                    Some("run") => ui::goal::run_goal(self, &r, false, cx),
-                    Some("pause") => ui::goal::set_paused(self, &r, true, cx),
-                    Some("resume") => ui::goal::resume(self, &r, false, false, cx),
-                    Some("unpause") => ui::goal::resume(self, &r, true, false, cx),
-                    _ => {}
-                }
             }
             ("goals", _) => self.open_goals(cx),
             ("idea" | "ideas", r) if !r.is_empty() => ui::idea::open(self, &r.to_uppercase(), cx),
@@ -930,6 +945,10 @@ impl MainWindow {
         let err = toast.err;
         if err {
             ui::status::announce(&toast.text);
+            // A link menu's act went wrong while the window stayed put: show it.
+            if self.link_act_at.is_some_and(|at| at.elapsed() < LINK_ACT_ERR) && !crate::hidden::enabled() {
+                cx.activate(true);
+            }
             // The same failure twice shows once.
             self.toasts.retain(|t| !(t.err && t.text == toast.text));
         } else {

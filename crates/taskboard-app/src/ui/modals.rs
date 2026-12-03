@@ -16,9 +16,8 @@ pub enum Modal {
     Note(String),
     /// The Ideas page's New idea form (`ui::ideas::form`).
     NewIdea,
-    /// A terminal link menu's Mark done or Cancel task… (`taskboard://task/T6?do=done|cancel`).
-    /// The menu skips Midna's approval, so nothing happens until the owner confirms here. Also the
-    /// PR's Merge now, the owner's override.
+    /// The Task menu's or a card's Mark done or Cancel task…, asked before it's done. Also the PR's
+    /// Merge now, the owner's override.
     Finish(Finish),
     /// Settling a goal's last miss would finish the goal: ask first.
     LastMiss(LastMiss),
@@ -524,6 +523,54 @@ pub fn what_it_does(ask: Ask) -> &'static str {
     }
 }
 
+/// Looks task `task` up again and does `ask` while it still can: `Err((posted, why))`, where
+/// `posted` says the board refused the post itself rather than the task being past it.
+fn post_finish(backend: &dyn crate::backend::Backend, task: &str, ask: Ask) -> Result<serde_json::Value, (bool, String)> {
+    let t = backend.get(&format!("tasks/{task}"), &[]).map_err(|e| (false, e.message))?;
+    if let Some(note) = already(&t, ask) {
+        return Err((false, note));
+    }
+    let (path, body) = match ask {
+        Ask::Cancel => (format!("tasks/{task}/fail"), serde_json::json!({"reason": "Cancelled by you"})),
+        // A human task is done on the owner's Done, not an agent's hand-in.
+        Ask::Done if human(task) => (format!("tasks/{task}/did"), serde_json::json!({})),
+        Ask::Done => (format!("tasks/{task}/done"), serde_json::json!({})),
+        Ask::Merge => (format!("tasks/{task}/pr/merge"), serde_json::json!({"override": true})),
+        Ask::Close | Ask::CloseForce => (format!("tasks/{task}/close-terminal"), serde_json::json!({"force": ask == Ask::CloseForce})),
+    };
+    backend.post(&path, body).map_err(|e| (true, e.message))
+}
+
+/// What a finished `ask` on `r` says in its toast.
+fn said(r: &str, ask: Ask) -> String {
+    match ask {
+        Ask::Cancel => format!("Cancelled {r}"),
+        Ask::Done => format!("Marked {r} done"),
+        Ask::Merge => format!("Merged {r}'s PR"),
+        Ask::Close | Ask::CloseForce => format!("Closing {r}’s terminal"),
+    }
+}
+
+/// A Midna link menu's Mark done, Cancel task or Stop: done at once, with no dialog (Midna's menu
+/// is where Morgan already chose it). A task finished meanwhile only gets a note; a refusal is an
+/// error toast, which brings the window up (`MainWindow::show_toast`).
+pub fn finish_now(m: &mut MainWindow, r: String, ask: Ask, cx: &mut Context<MainWindow>) {
+    let backend = m.backend.clone();
+    cx.spawn(async move |this, cx| {
+        let task = r.clone();
+        let answer = cx.background_executor().spawn(async move { post_finish(&*backend, &task, ask) }).await;
+        let _ = this.update(cx, |m, cx| {
+            match answer {
+                Ok(_) => m.toast(said(&r, ask), false, cx),
+                Err((false, note)) => m.toast(note, false, cx),
+                Err((true, why)) => m.toast(why, true, cx),
+            }
+            m.refresh(cx);
+        });
+    })
+    .detach();
+}
+
 /// The owner's yes: looks the task up again and only marks it done (or failed) while it's still
 /// open; a task finished meanwhile gets a note in the dialog instead.
 pub fn confirm_finish(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
@@ -536,31 +583,9 @@ pub fn confirm_finish(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
     let (r, ask, backend) = (f.r.clone(), f.ask, m.backend.clone());
     cx.spawn(async move |this, cx| {
         let task = r.clone();
-        let answer = cx
-            .background_executor()
-            .spawn(async move {
-                let t = backend.get(&format!("tasks/{task}"), &[]).map_err(|e| (false, e.message))?;
-                if let Some(note) = already(&t, ask) {
-                    return Err((false, note));
-                }
-                let (path, body) = match ask {
-                    Ask::Cancel => (format!("tasks/{task}/fail"), serde_json::json!({"reason": "Cancelled by you"})),
-                    // A human task is done on the owner's Done, not an agent's hand-in.
-                    Ask::Done if human(&task) => (format!("tasks/{task}/did"), serde_json::json!({})),
-                    Ask::Done => (format!("tasks/{task}/done"), serde_json::json!({})),
-                    Ask::Merge => (format!("tasks/{task}/pr/merge"), serde_json::json!({"override": true})),
-                    Ask::Close | Ask::CloseForce => (format!("tasks/{task}/close-terminal"), serde_json::json!({"force": ask == Ask::CloseForce})),
-                };
-                backend.post(&path, body).map_err(|e| (true, e.message))
-            })
-            .await;
+        let answer = cx.background_executor().spawn(async move { post_finish(&*backend, &task, ask) }).await;
         let _ = this.update(cx, |m, cx| {
-            let said = match ask {
-                Ask::Cancel => format!("Cancelled {r}"),
-                Ask::Done => format!("Marked {r} done"),
-                Ask::Merge => format!("Merged {r}'s PR"),
-                Ask::Close | Ask::CloseForce => format!("Closing {r}’s terminal"),
-            };
+            let said = said(&r, ask);
             // Closed while it was busy: the answer still shows, as a toast.
             let Some(Modal::Finish(f)) = m.modal.as_mut().filter(|x| matches!(x, Modal::Finish(f) if f.r == r)) else {
                 match answer {

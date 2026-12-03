@@ -9,6 +9,8 @@
 //! registers (`taskboardd::midna::link_menus`). Midna runs a `run` item only when its program is one
 //! the registered menus use, so `tb focus` names this tb exactly as the board does. `primary` is
 //! the card's main button in place of Open: the ref's Start, Stop, Pause or Resume when it has one.
+//! An act (`?do=`) is `background`: Midna opens it without bringing Taskboard forward, and the app
+//! does it at once with no dialog of its own; Cancel task… asks in Midna's menu (`confirm`).
 
 use chrono::{DateTime, TimeZone};
 use serde_json::{json, Value};
@@ -104,7 +106,12 @@ pub fn focus(task: &str, port: Option<u16>) -> Result<i32, String> {
 pub fn primary(actions: &[Value]) -> Option<Value> {
     const RUN: [&str; 7] = ["start", "stop", "stop-busy", "run", "pause", "resume", "unpause"];
     let act = |i: &Value| i["open"].as_str()?.rsplit_once("?do=").map(|(_, a)| a.to_string());
-    actions.iter().find(|i| act(i).is_some_and(|a| RUN.contains(&a.as_str()))).map(|i| json!({"label": i["label"], "open": i["open"]}))
+    actions.iter().find(|i| act(i).is_some_and(|a| RUN.contains(&a.as_str()))).map(|i| json!({"label": i["label"], "open": i["open"], "background": true}))
+}
+
+/// A menu item that has the app do `act` on `page` in the background.
+fn act(label: &str, page: &str, act: &str) -> Value {
+    json!({"label": label, "open": format!("{page}?do={act}"), "background": true})
 }
 
 fn copy(r: &str) -> Value {
@@ -118,7 +125,7 @@ fn scheme(url: &str) -> String {
 
 /// Copy its ref; Go to its terminal while it has one; Open its PR once it has one; Start while
 /// it could start on its own, Stop while it has a terminal, Mark done and Cancel task… while it's
-/// open, all of which the app does (or confirms) as the owner.
+/// open, all of which the app does at once as the owner.
 pub fn task_actions(t: &Value, url: &str, tb: &str, port: u16) -> Vec<Value> {
     let r = s(t, "ref");
     let mut items = vec![copy(r)];
@@ -147,16 +154,21 @@ pub fn task_actions(t: &Value, url: &str, tb: &str, port: u16) -> Vec<Value> {
         items.push(json!({"divider": true}));
     }
     if start {
-        items.push(json!({"label": "Start", "open": format!("{page}?do=start")}));
+        items.push(act("Start", &page, "start"));
     }
     if live {
-        // A busy terminal asks first in the app; an idle one closes at once.
-        let act = if s(&t["session"], "status") == "idle" { "stop" } else { "stop-busy" };
-        items.push(json!({"label": "Stop", "detail": "Closes its terminal", "open": format!("{page}?do={act}")}));
+        // A busy terminal's stop also stops the command running in it.
+        let what = if s(&t["session"], "status") == "idle" { "stop" } else { "stop-busy" };
+        let mut stop = act("Stop", &page, what);
+        stop["detail"] = json!("Closes its terminal");
+        items.push(stop);
     }
     if open {
-        items.push(json!({"label": "Mark done", "open": format!("{page}?do=done")}));
-        items.push(json!({"label": "Cancel task…", "open": format!("{page}?do=cancel"), "style": "danger"}));
+        items.push(act("Mark done", &page, "done"));
+        let mut cancel = act("Cancel task…", &page, "cancel");
+        cancel["style"] = json!("danger");
+        cancel["confirm"] = json!(format!("Cancel {r}?"));
+        items.push(cancel);
     }
     items
 }
@@ -165,8 +177,8 @@ pub fn task_actions(t: &Value, url: &str, tb: &str, port: u16) -> Vec<Value> {
 pub fn goal_actions(g: &Value, url: &str) -> Vec<Value> {
     let r = s(g, "ref");
     let mut items = vec![copy(r), json!({"divider": true})];
-    if let Some((label, act)) = goal_run_action(g) {
-        items.push(json!({"label": label, "open": format!("{}goal/{r}?do={act}", scheme(url))}));
+    if let Some((label, what)) = goal_run_action(g) {
+        items.push(act(label, &format!("{}goal/{r}", scheme(url)), what));
     }
     items.push(json!({"label": "Open its backlog", "open": format!("{}#/goal/{r}?view=backlog", scheme(url))}));
     items
@@ -421,7 +433,7 @@ mod tests {
                 json!({"label": "Go to its terminal", "run": ["/Apps/tb", "focus", "T6", "--port", "7"]}),
                 json!({"label": "Open its PR", "open": "https://github.com/o/r/pull/9", "detail": "#9"}),
                 json!({"divider": true}),
-                json!({"label": "Stop", "detail": "Closes its terminal", "open": "taskboard://task/T6?do=stop-busy"}),
+                json!({"label": "Stop", "detail": "Closes its terminal", "open": "taskboard://task/T6?do=stop-busy", "background": true}),
             ]
         );
     }
@@ -430,7 +442,7 @@ mod tests {
     fn a_task_starts_or_stops_from_its_link() {
         let queued = json!({"ref": "T6", "status": "queued", "failed": false, "session": null, "pr": null, "goal": null});
         let a = task_actions(&queued, "taskboard://task/T6", "/Apps/tb", 7);
-        assert_eq!(a[2], json!({"label": "Start", "open": "taskboard://task/T6?do=start"}));
+        assert_eq!(a[2], json!({"label": "Start", "open": "taskboard://task/T6?do=start", "background": true}));
         assert_eq!(a[3]["label"], "Mark done");
         // A goal's task starts with its goal; one already starting or waiting to retry has no Start.
         for extra in [json!({"goal": {"ref": "G2"}}), json!({"starting": true}), json!({"start_retry_at": "2026-10-12T18:30:00Z"})] {
@@ -447,13 +459,13 @@ mod tests {
     #[test]
     fn the_cards_main_button_is_its_run_control() {
         let queued = json!({"ref": "T6", "status": "queued", "failed": false, "session": null, "pr": null, "goal": null});
-        assert_eq!(primary(&task_actions(&queued, "taskboard://task/T6", "tb", 7)), Some(json!({"label": "Start", "open": "taskboard://task/T6?do=start"})));
+        assert_eq!(primary(&task_actions(&queued, "taskboard://task/T6", "tb", 7)), Some(json!({"label": "Start", "open": "taskboard://task/T6?do=start", "background": true})));
         let busy = json!({"ref": "T6", "status": "working", "failed": false, "session": {"status": "working"}, "pr": null});
         assert_eq!(primary(&task_actions(&busy, "taskboard://task/T6", "tb", 7)).unwrap()["open"], "taskboard://task/T6?do=stop-busy");
         let open = json!({"ref": "T6", "status": "working", "failed": false, "session": null, "pr": null});
         assert_eq!(primary(&task_actions(&open, "taskboard://task/T6", "tb", 7)), None, "Mark done stays in the menu");
         let g = goal_actions(&json!({"ref": "G5", "active": 1}), "taskboard://goal/G5");
-        assert_eq!(primary(&g), Some(json!({"label": "Pause goal", "open": "taskboard://goal/G5?do=pause"})));
+        assert_eq!(primary(&g), Some(json!({"label": "Pause goal", "open": "taskboard://goal/G5?do=pause", "background": true})));
         assert_eq!(primary(&goal_actions(&json!({"ref": "G5", "done": 2, "total": 2}), "taskboard://goal/G5")), None);
     }
 
@@ -461,25 +473,25 @@ mod tests {
     fn a_goal_starts_pauses_or_resumes_from_its_link() {
         let act = |g: Value| goal_actions(&g, "taskboard://goal/G5").iter().find(|i| i["open"].as_str().is_some_and(|o| o.contains("?do="))).cloned();
         let planned = json!([{"status": "planned"}]);
-        assert_eq!(act(json!({"ref": "G5", "tasks": planned})), Some(json!({"label": "Start goal", "open": "taskboard://goal/G5?do=run"})));
+        assert_eq!(act(json!({"ref": "G5", "tasks": planned})), Some(json!({"label": "Start goal", "open": "taskboard://goal/G5?do=run", "background": true})));
         assert_eq!(act(json!({"ref": "G5", "active": 2})).unwrap()["label"], "Pause goal");
         assert_eq!(act(json!({"ref": "G5", "active": 2})).unwrap()["open"], "taskboard://goal/G5?do=pause");
         assert_eq!(act(json!({"ref": "G5", "queued": 1})).unwrap()["label"], "Pause goal");
-        assert_eq!(act(json!({"ref": "G5", "paused": true, "queued": 1})).unwrap(), json!({"label": "Resume goal", "open": "taskboard://goal/G5?do=resume"}));
+        assert_eq!(act(json!({"ref": "G5", "paused": true, "queued": 1})).unwrap(), json!({"label": "Resume goal", "open": "taskboard://goal/G5?do=resume", "background": true}));
         assert_eq!(act(json!({"ref": "G5", "paused": true, "tasks": planned})).unwrap()["open"], "taskboard://goal/G5?do=unpause");
         assert_eq!(act(json!({"ref": "G5", "done": 3, "total": 3})), None, "a finished goal has nothing to run");
     }
 
     #[test]
-    fn an_open_task_can_be_marked_done_or_cancelled_through_the_app() {
+    fn an_open_task_can_be_marked_done_or_cancelled_in_the_background() {
         let t = json!({"ref": "T6", "status": "working", "failed": false, "session": null, "pr": null});
         assert_eq!(
             task_actions(&t, "taskboard://#/?task=T6", "/Apps/tb", 7),
             vec![
                 json!({"label": "Copy T6", "copy": "T6"}),
                 json!({"divider": true}),
-                json!({"label": "Mark done", "open": "taskboard://task/T6?do=done"}),
-                json!({"label": "Cancel task…", "open": "taskboard://task/T6?do=cancel", "style": "danger"}),
+                json!({"label": "Mark done", "open": "taskboard://task/T6?do=done", "background": true}),
+                json!({"label": "Cancel task…", "open": "taskboard://task/T6?do=cancel", "background": true, "style": "danger", "confirm": "Cancel T6?"}),
             ]
         );
         let dev = task_actions(&json!({"ref": "T6", "status": "queued", "session": null, "pr": null}), "taskboard-dev://task/T6", "/Apps/tb", 7);

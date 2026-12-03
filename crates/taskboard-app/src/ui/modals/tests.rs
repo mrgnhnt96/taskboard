@@ -50,33 +50,14 @@ fn finish_note(m: &MainWindow) -> Option<String> {
 }
 
 #[gpui_kit::test]
-fn a_link_menus_mark_done_only_asks_until_confirmed(cx: &mut TestAppContext) {
+fn a_link_menus_mark_done_does_it_at_once(cx: &mut TestAppContext) {
     let (w, rec) = parity::window(cx);
     w.update(cx, |m, _, cx| m.open_link("taskboard-dev://task/t2?do=done", cx)).unwrap();
-    redraw(w, cx);
-    w.update(cx, |m, _, _| {
-        assert!(matches!(&m.panel, Some(crate::app::Panel::Task { r, .. }) if r == "T2"), "its panel opens under the confirm");
-        assert!(matches!(&m.modal, Some(Modal::Finish(f)) if f.r == "T2" && f.ask == Ask::Done));
-        assert_eq!(finish_note(m), None);
-    })
-    .unwrap();
-    assert!(rec.posts().is_empty(), "nothing is done before the confirm");
-    cx.simulate_keystrokes(w.into(), "escape");
-    parity::settle(cx);
-    w.update(cx, |m, _, _| {
-        assert!(m.modal.is_none());
-        assert!(m.task_panel_open(), "backing out leaves the panel open");
-    })
-    .unwrap();
-    assert!(rec.posts().is_empty());
-
-    w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=done", cx)).unwrap();
-    parity::settle(cx);
-    w.update(cx, |m, _, cx| confirm_finish(m, cx)).unwrap();
     parity::settle(cx);
     assert_eq!(rec.posts().iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(), ["tasks/T2/done"]);
     w.update(cx, |m, _, _| {
-        assert!(m.modal.is_none());
+        assert!(m.modal.is_none(), "no dialog: Midna's menu was the choice");
+        assert!(m.panel.is_none(), "the task doesn't open");
         assert_eq!(m.toasts.first().map(|t| t.text.as_str()), Some("Marked T2 done"));
     })
     .unwrap();
@@ -93,18 +74,12 @@ fn a_link_menu_starts_stops_and_pauses(cx: &mut TestAppContext) {
     parity::settle(cx);
     assert_eq!(rec.last("tasks/T2/close-terminal"), Some(json!({"force": false})));
 
-    // A busy terminal asks first.
-    let before = rec.posts().len();
+    // A busy terminal's Stop stops its command too, without asking.
     w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=stop-busy", cx)).unwrap();
     parity::settle(cx);
-    w.update(cx, |m, _, _| assert!(matches!(&m.modal, Some(Modal::Finish(f)) if f.ask == Ask::CloseForce))).unwrap();
-    assert_eq!(rec.posts().len(), before, "nothing is closed before the confirm");
+    assert_eq!(rec.last("tasks/T2/close-terminal"), Some(json!({"force": true})));
 
-    w.update(cx, |m, _, cx| {
-        m.modal = None;
-        m.open_link("taskboard://goal/G1?do=pause", cx)
-    })
-    .unwrap();
+    w.update(cx, |m, _, cx| m.open_link("taskboard://goal/G1?do=pause", cx)).unwrap();
     parity::settle(cx);
     assert_eq!(rec.posts().last().map(|(p, b)| (p.as_str(), b.clone())), Some(("goals/G1", json!({"paused": true}))));
     w.update(cx, |m, _, cx| m.open_link("taskboard://goal/G1?do=unpause", cx)).unwrap();
@@ -113,15 +88,28 @@ fn a_link_menu_starts_stops_and_pauses(cx: &mut TestAppContext) {
     w.update(cx, |m, _, cx| m.open_link("taskboard://goal/G1?do=run", cx)).unwrap();
     parity::settle(cx);
     assert_eq!(rec.posts().last().map(|(p, _)| p.as_str()), Some("goals/G1/run"));
+    w.update(cx, |m, _, _| {
+        assert!(m.modal.is_none() && m.panel.is_none());
+        assert!(!matches!(m.page, Page::Goal(_)), "the goal's page doesn't open");
+    })
+    .unwrap();
+}
+
+#[test]
+fn only_a_link_menus_acts_stay_in_the_background() {
+    use crate::app::link_act;
+    for u in ["taskboard://task/T2?do=start", "taskboard-dev://task/T2?do=stop-busy", "taskboard://task/T2?do=cancel", "taskboard://goal/G1?do=unpause"] {
+        assert!(link_act(u), "{u}");
+    }
+    for u in ["taskboard://task/T2", "taskboard://task/T2?do=delete", "taskboard://goal/G1?view=backlog", "taskboard://#/goal/G1?view=backlog", "taskboard://issue/B2?do=done"] {
+        assert!(!link_act(u), "{u}");
+    }
 }
 
 #[gpui_kit::test]
 fn cancel_task_fails_it_as_the_owner(cx: &mut TestAppContext) {
     let (w, rec) = parity::window(cx);
     w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=cancel", cx)).unwrap();
-    parity::settle(cx);
-    w.update(cx, |m, _, _| assert!(matches!(&m.modal, Some(Modal::Finish(f)) if f.ask == Ask::Cancel))).unwrap();
-    w.update(cx, |m, _, cx| confirm_finish(m, cx)).unwrap();
     parity::settle(cx);
     assert_eq!(rec.last("tasks/T2/fail"), Some(json!({"reason": "Cancelled by you"})));
     let t = rec.board().get("tasks/T2", &[]).unwrap();
@@ -131,7 +119,7 @@ fn cancel_task_fails_it_as_the_owner(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_task_finished_meanwhile_gets_a_note_not_a_post(cx: &mut TestAppContext) {
     let (w, rec) = parity::window(cx);
-    w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=done", cx)).unwrap();
+    w.update(cx, |m, _, _| m.modal = Some(Modal::finish("T2".into(), Ask::Done))).unwrap();
     parity::settle(cx);
     rec.board().post("tasks/T2/done", json!({"summary": "Done elsewhere"})).unwrap();
     w.update(cx, |m, _, cx| confirm_finish(m, cx)).unwrap();
@@ -139,10 +127,11 @@ fn a_task_finished_meanwhile_gets_a_note_not_a_post(cx: &mut TestAppContext) {
     assert!(rec.posts().is_empty(), "no POST for a task that's no longer open");
     w.update(cx, |m, _, _| assert_eq!(finish_note(m).as_deref(), Some("T2 is already done."))).unwrap();
 
-    // Opened on one that's already done, the dialog says so from the start.
+    // From a link menu, a task that's already done gets a plain note and no POST.
     w.update(cx, |m, _, cx| m.open_link("taskboard://task/T1?do=cancel", cx)).unwrap();
-    redraw(w, cx);
-    w.update(cx, |m, _, _| assert_eq!(super::shown_task(m, "T1").and_then(|t| super::already(t, Ask::Cancel)).as_deref(), Some("T1 is already done."))).unwrap();
+    parity::settle(cx);
+    assert!(rec.posts().is_empty());
+    w.update(cx, |m, _, _| assert_eq!(m.toasts.first().map(|t| (t.text.as_str(), t.err)), Some(("T1 is already done.", false)))).unwrap();
 }
 
 #[test]
@@ -348,9 +337,8 @@ fn the_merge_dialog_holds_its_answer_until_closed(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn closing_the_confirm_while_it_works_still_shows_the_answer(cx: &mut TestAppContext) {
     let (w, rec) = parity::window(cx);
-    w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=done", cx)).unwrap();
-    parity::settle(cx);
     w.update(cx, |m, _, cx| {
+        m.modal = Some(Modal::finish("T2".into(), Ask::Done));
         confirm_finish(m, cx);
         m.modal = None;
     })
@@ -370,9 +358,6 @@ fn mark_done_on_a_human_task_presses_its_done(cx: &mut TestAppContext) {
     human::ready(board, &b::get_task(board, t).unwrap()).unwrap();
     let r = format!("H{t}");
     w.update(cx, |m, _, cx| m.open_link(&format!("taskboard://task/{r}?do=done"), cx)).unwrap();
-    parity::settle(cx);
-    redraw(w, cx);
-    w.update(cx, |m, _, cx| confirm_finish(m, cx)).unwrap();
     parity::settle(cx);
     assert_eq!(rec.posts().iter().map(|(p, _)| p.clone()).collect::<Vec<_>>(), [format!("tasks/{r}/did")]);
     w.update(cx, |m, _, _| assert_eq!(m.toasts.first().map(|t| t.text.clone()), Some(format!("Marked {r} done")))).unwrap();
@@ -401,7 +386,7 @@ fn drawn(cx: &mut gpui_kit::VisualTestContext) -> (gpui_kit::Bounds<gpui_kit::Pi
 fn a_short_dialog_is_as_tall_as_its_content(cx: &mut TestAppContext) {
     use gpui_kit::{VisualTestContext, px, size};
     let (w, _) = parity::window(cx);
-    w.update(cx, |m, _, cx| m.open_link("taskboard://task/T2?do=done", cx)).unwrap();
+    w.update(cx, |m, _, _| m.modal = Some(Modal::finish("T2".into(), Ask::Done))).unwrap();
     parity::settle(cx);
     let cx = &mut VisualTestContext::from_window(w.into(), cx);
     cx.simulate_resize(size(px(1200.), px(900.)));
