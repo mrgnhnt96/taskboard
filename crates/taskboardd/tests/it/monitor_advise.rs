@@ -184,6 +184,37 @@ fn a_permission_prompt_the_screener_finds_safe_is_approved_once() {
 }
 
 #[test]
+fn every_midna_monitor_is_told_to_ask_the_board_about_task_tabs() {
+    let b = new_board();
+    let home = b.dir.path().join("midna-home");
+    std::fs::create_dir_all(&home).unwrap();
+    let rules = home.join("monitor-rules.md");
+    std::fs::write(&rules, "- Never approve a git push.").unwrap();
+    let info = json!({"home": home.to_string_lossy()});
+    taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
+    let text = std::fs::read_to_string(&rules).unwrap();
+    assert!(text.starts_with("- Never approve a git push.\n- Task tabs are the task board's"), "{text}");
+    assert!(text.contains("run `tb monitor advise <its id>` and do only what it says"), "{text}");
+    taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
+    assert_eq!(std::fs::read_to_string(&rules).unwrap(), text, "kept once");
+    std::fs::write(&rules, "- Never approve a git push.\n").unwrap();
+    taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
+    assert_eq!(std::fs::read_to_string(&rules).unwrap(), "- Never approve a git push.\n", "the owner took it out, so it stays out");
+}
+
+#[test]
+fn the_screener_reads_the_owners_monitor_rules_without_the_boards_line() {
+    let b = screening(json!({"verdict": "approve", "why": "It only lists the changed files."}), PUSH_SCREEN, Some("n7"));
+    let line = taskboardd::monitor_tab::rule(&b.app);
+    std::fs::write(b.dir.path().join("monitor-rules.md"), format!("- Never approve a git push.\n- {line}\n")).unwrap();
+    b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    let p = b.screened();
+    assert!(p.contains("Never approve a git push."), "{p}");
+    assert!(!p.contains("Task tabs are the task board's"), "the board's line isn't the owner's words: {p}");
+}
+
+#[test]
 fn without_a_midna_item_the_approve_line_presses_enter_on_yes() {
     let b = screening(json!({"verdict": "approve", "why": "Runs the tests."}), PUSH_SCREEN, None);
     b.task_on("s1", "Add login");

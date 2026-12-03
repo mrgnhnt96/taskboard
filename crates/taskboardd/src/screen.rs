@@ -359,12 +359,14 @@ fn permission_schema() -> Value {
         "verdict": {"enum": ["approve", "leave"]}, "why": {"type": "string"}}})
 }
 
-/// Midna's monitor rules (`midna monitor rules path`): what the owner lets a monitor tab answer.
+/// Midna's monitor rules (`midna monitor rules path`): what the owner lets a monitor tab answer, less
+/// the line the board keeps there.
 fn monitor_rules(app: &App) -> Option<(String, String)> {
     let out = proc::run(&app.cfg.midna, &["monitor".into(), "rules".into(), "path".into()], None, 5.0).ok().filter(|o| o.code == Some(0))?;
     let path = out.stdout.trim().to_string();
-    let text = std::fs::read_to_string(&path).ok().filter(|t| !t.trim().is_empty())?;
-    Some((path, clip(&text, 8000)))
+    let text = std::fs::read_to_string(&path).ok()?;
+    let text = crate::monitor_tab::owners_rules(&text, &crate::monitor_tab::rule(app));
+    (!text.is_empty()).then(|| (path, clip(&text, 8000)))
 }
 
 fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<String> {
