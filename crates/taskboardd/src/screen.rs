@@ -2,15 +2,45 @@
 //! answer and the owner isn't asked. A headless `claude -p` reads the question with the rules.
 
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use regex::Regex;
 use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::util::*;
-use crate::{board, handoff, proc};
+use crate::{board, design, handoff, proc};
 
 const SKILL_QUESTIONS: &str = include_str!("../../../plugin/task-board/skills/task-board/questions.md");
+
+/// A design's approval, or a pick between designs, asked in words.
+static DESIGN_ASK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\bapprov\w*\b[^.?!\n]{0,60}\b(design|mock-?up|layout|wireframe)s?\b|\b(design|mock-?up|layout|wireframe)s?\b[^.?!\n]{0,60}\bapprov|\b(which|pick|choose|prefer)\b[^.?!\n]{0,60}\b(design|mock-?up|layout|wireframe)s?\b",
+    )
+    .unwrap()
+});
+
+/// What makes a question's choices design options.
+static DESIGN_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(design|mock-?up|layout|wireframe)s?\b").unwrap());
+
+/// A design question is the owner's alone, so the screener never answers it: any question on a design
+/// task, one asking to approve or pick a design, or one whose option buttons are designs.
+fn owners_design_call(t: Option<&Row>, text: &str) -> bool {
+    // `tb question`'s buttons follow its text, or sit in the task's `ask` once it's filed.
+    let buttons = text.contains("\nIts choices:\n") || t.is_some_and(|t| t.s("ask").is_some());
+    let filed = t.and_then(|t| t.s("ask")).unwrap_or("");
+    t.is_some_and(design::is) || DESIGN_ASK.is_match(text) || (buttons && (DESIGN_WORD.is_match(text) || DESIGN_WORD.is_match(filed)))
+}
+
+/// An "answered" verdict on the owner's design call becomes `to_owner`; other verdicts stand.
+fn keep_for_owner(verdict: Value, design: bool, to_owner: &str) -> Value {
+    if design && verdict["verdict"] == "answered" {
+        json!({"verdict": to_owner})
+    } else {
+        verdict
+    }
+}
 
 fn verdict_schema(reply: bool) -> Value {
     let verdicts = if reply { json!(["answered", "ask", "none"]) } else { json!(["answered", "ask"]) };
@@ -211,6 +241,7 @@ fn screen(app: &App, t: Option<&Row>, text: &str, reply: bool, model: &str) -> O
     }
     let p = prompt(app, t, text, reply).ok()?;
     let v = ask_claude(app, p, model, &verdict_schema(reply), "the question")?;
+    let v = keep_for_owner(v, owners_design_call(t, text), "ask");
     match v["verdict"].as_str() {
         Some("answered") if v["answer"].as_str().map(|a| !a.trim().is_empty()).unwrap_or(false) => Some(json!({
             "verdict": "answered", "answer": v["answer"], "source": v["source"].as_str().filter(|s| !s.is_empty()).unwrap_or("the rules")})),
@@ -325,7 +356,9 @@ pub fn human_task_by(app: &App, t: Option<&Row>, sid: Option<&str>, title: &str,
         return None;
     }
     let p = human_prompt(app, t, sid, title, detail).ok()?;
-    human_verdict(&ask_claude(app, p, model, &human_schema(), "the human task")?)
+    let v = human_verdict(&ask_claude(app, p, model, &human_schema(), "the human task")?)?;
+    // A design task's own human task, or one asking to approve or pick a design.
+    Some(keep_for_owner(v, owners_design_call(t, &format!("{title}\n{detail}")), "owner"))
 }
 
 fn human_verdict(v: &Value) -> Option<Value> {
@@ -371,6 +404,26 @@ mod tests {
         assert_eq!(human_verdict(&json!({"verdict": "answered", "answer": "MRGNHNT, LLC"}))
                    .unwrap()["source"], "the rules");
         assert_eq!(human_verdict(&json!({"verdict": "maybe"})), None);
+    }
+
+    #[test]
+    fn design_calls_are_never_answered() {
+        let task = |v: Value| -> Row { serde_json::from_value(v).unwrap() };
+        let design = task(json!({"kind": "design"}));
+        let build = task(json!({"kind": null}));
+        assert!(owners_design_call(Some(&design), "10 or 30 rows?"), "any question on a design task");
+        assert!(owners_design_call(Some(&build), "Do you approve the design?"));
+        assert!(owners_design_call(None, "Which layout should the panel use?"));
+        assert!(owners_design_call(Some(&build), "A or B?\n\nIts choices:\n- A: sidebar layout\n- B: tabs"));
+        let filed = task(json!({"ask": r#"{"questions":[{"options":[{"label":"Mockup A"}]}]}"#}));
+        assert!(owners_design_call(Some(&filed), "A or B?"), "the re-check reads the filed buttons");
+        assert!(!owners_design_call(Some(&build), "10 or 30?\n\nIts choices:\n- 10\n- 30"));
+        assert!(!owners_design_call(Some(&build), "The design says 10 rows; keep that?"));
+
+        let answered = json!({"verdict": "answered", "answer": "A"});
+        assert_eq!(keep_for_owner(answered.clone(), true, "ask"), json!({"verdict": "ask"}));
+        assert_eq!(keep_for_owner(answered.clone(), false, "ask"), answered);
+        assert_eq!(keep_for_owner(json!({"verdict": "none"}), true, "ask")["verdict"], "none");
     }
 
     #[test]
