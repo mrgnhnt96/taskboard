@@ -48,10 +48,12 @@ pub struct Advice {
     pub why: String,
     /// The words to send, for a nudge.
     pub text: Option<String>,
+    /// The permission prompt the verdict was given on, which the screen must still show to approve it.
+    pub prompt: Option<String>,
 }
 
 fn leave(state: &'static str, why: impl Into<String>) -> Advice {
-    Advice { state, action: Action::Leave, why: why.into(), text: None }
+    Advice { state, action: Action::Leave, why: why.into(), text: None, prompt: None }
 }
 
 /// The advice for monitor target `target`: a Midna session id, or a task ref (`T12`).
@@ -78,10 +80,12 @@ pub fn advise(app: &App, target: &str) -> Result<Value> {
             action: Action::Own,
             why: "No board task runs in this terminal: your own rules and the owner's monitor rules decide.".into(),
             text: None,
+            prompt: None,
         },
     };
     let command = match (&advice.text, &sid) {
         (Some(text), Some(sid)) if advice.action == Action::Nudge => Value::String(format!("midna queue add --session {sid} {}", shell_quote(text))),
+        (_, Some(sid)) if advice.action == Action::Approve => Value::String(approve_line(app, sid)),
         _ => Value::Null,
     };
     Ok(json!({
@@ -92,6 +96,7 @@ pub fn advise(app: &App, target: &str) -> Result<Value> {
         "why": advice.why,
         "text": advice.text,
         "command": command,
+        "prompt": advice.prompt,
     }))
 }
 
@@ -156,7 +161,7 @@ pub fn for_task(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
         return Ok(leave("background", "Its own background commands or agents are still running."));
     }
     if on_permission_prompt(app, s)? {
-        return Ok(permission());
+        return Ok(permission(t, s));
     }
     if s.s("status") == Some("needs") {
         return Ok(leave("question", "It's waiting on the owner in its terminal; the owner answers it."));
@@ -176,14 +181,65 @@ fn needs(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
         "offline" => leave("offline", "It lost its network connection; Midna resumes it, then the owner."),
         wait_until::OVERDUE => leave("question", "It missed the time it was waiting for; the owner decides."),
         "api_error" => api_error(app, t)?,
-        "attention" if s.is_some_and(|s| on_permission_prompt(app, s).unwrap_or(false)) => permission(),
+        "attention" => match s.filter(|s| on_permission_prompt(app, s).unwrap_or(false)) {
+            Some(s) => permission(t, s),
+            None => leave("question", "It's waiting on the owner; the owner answers it."),
+        },
         _ => leave("question", "It's waiting on the owner; the owner answers it."),
     })
 }
 
-/// A permission prompt: the owner's, until the board gives a verdict.
-fn permission() -> Advice {
-    leave("prompt", "On a permission prompt: the owner answers it. Never deny a task tab's prompt.")
+/// A permission prompt: approved once when the board's verdict on this very prompt says so, else the
+/// owner's, with the verdict's why. Never denied.
+fn permission(t: &Row, s: &Row) -> Advice {
+    let Some(v) = verdict_on(t, Some(s.st("id").as_str())) else {
+        let why = if t.s("status") == Some("needs") && board::task_context(t).get("permission").is_some_and(|p| p["sid"] == s.st("id")) {
+            "On a permission prompt the board is still reading: leave it for now. Never deny a task tab's prompt."
+        } else {
+            "On a permission prompt: the owner answers it. Never deny a task tab's prompt."
+        };
+        return leave("prompt", why);
+    };
+    let why = v["why"].as_str().unwrap_or("").to_string();
+    let prompt = v["prompt"].as_str().map(str::to_string);
+    if v["verdict"] == "approve" {
+        return Advice { state: "prompt", action: Action::Approve, why, text: None, prompt };
+    }
+    Advice { prompt, ..leave("prompt", format!("Leave it for the owner: {why} Never deny a task tab's prompt.")) }
+}
+
+/// The board's verdict on the permission prompt task `t` waits on in terminal `sid` (its own when None):
+/// `{verdict, why, prompt}`, only while that prompt is the one the task waits on.
+pub fn verdict_on(t: &Row, sid: Option<&str>) -> Option<Value> {
+    if t.s("status") != Some("needs") || t.s("needs_reason") != Some("attention") {
+        return None;
+    }
+    let p = board::task_context(t).get("permission").cloned()?;
+    let sid = sid.or(t.s("session_id"))?;
+    let current = p["sid"] == sid && p["message"].as_str() == t.s("question") && p["verdict"].is_string();
+    current.then_some(p)
+}
+
+/// The task card's waiting line for a permission prompt the board has a verdict on: the prompt, then
+/// whether it's safe to approve once or left for the owner, and why.
+pub fn permission_line(t: &Row) -> Option<String> {
+    let v = verdict_on(t, None)?;
+    let why = v["why"].as_str().unwrap_or("").trim_end_matches('.');
+    let said = if v["verdict"] == "approve" { "safe to approve once" } else { "left for you" };
+    Some(format!("{} · {said}: {why}", t.st("question").trim_end_matches('.')))
+}
+
+/// The line that approves the prompt in terminal `sid` once: Midna's own permission item when it has
+/// one, else Enter on the dialog's first choice (Yes), once the screen shows the same prompt.
+fn approve_line(app: &App, sid: &str) -> String {
+    let items = midna::call_timeout(app, "needs_you.list", json!({"session_id": sid}), 5.0).ok();
+    let item = items.as_ref().and_then(|v| v.as_array()).and_then(|a| {
+        a.iter().find(|n| n["kind"] == "permission_prompt" && n["session_id"] == sid).and_then(|n| n["id"].as_str().map(str::to_string))
+    });
+    match item {
+        Some(id) => format!("midna approve {id} --scope once"),
+        None => format!("midna key {sid} enter"),
+    }
 }
 
 /// A turn stopped on an API error. A passing one (overloaded, a server error, a rate limit) gets one
@@ -203,6 +259,7 @@ fn api_error(app: &App, t: &Row) -> Result<Advice> {
         action: Action::Nudge,
         why: "Its last turn stopped on a passing Claude API error, and nothing else carries it on.".into(),
         text: Some(format!("Carry on with {} where you left off: the last turn stopped on an API error.", rf("task", t.id()))),
+        prompt: None,
     })
 }
 

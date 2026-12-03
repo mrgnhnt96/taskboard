@@ -290,6 +290,133 @@ fn ask_claude(app: &App, p: String, model: &str, schema: &Value, what: &str) -> 
     d.get("structured_output").cloned().or_else(|| d.get("result").and_then(|r| r.as_str()).and_then(|r| serde_json::from_str(r).ok()))
 }
 
+/// What a prompt reaching a secret says: a stored secret, a credential, a key or a token file.
+static SECRET_WORDS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(secrets?|tokens?|passwords?|passwd|credentials?|api[_-]?keys?|private[_ -]keys?|keychain|midna[_ ]secret|security\s+(find|dump|export)-\w+)\b|\.env\b|\.(p12|p8|pem|key|keystore|jks)\b|\bid_(rsa|ed25519|ecdsa)\b|\.ssh/|\[secret:",
+    )
+    .unwrap()
+});
+
+/// What a prompt making a grant that outlasts this once says: a Midna rule, a Claude setting
+/// that allows or bypasses, a task's own grants.
+static LASTING_GRANT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\bmidna\s+(rules?\s+add|approve\b[^\n]*--scope\s+(session|always|\d+m))|\brule[._]add\b|--expires\b|\btb\s+task\s+set\b[^\n]*--allow\b|\bsettings(\.local)?\.json\b|bypassPermissions|dangerously-skip-permissions|permissions\.allow|\badditionalDirectories\b",
+    )
+    .unwrap()
+});
+
+/// A Claude folder-trust dialog: always the human's.
+static FOLDER_TRUST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\btrust (the files in )?this folder\b|\bdo you trust\b").unwrap());
+
+/// Midna methods that are the human's alone beyond the task-grant list: the monitor grant itself.
+const MONITOR_GRANTS: [&str; 2] = ["session.monitor_grant", "session.monitor_revoke"];
+
+/// Why a permission prompt asking `ask` is the owner's whatever the rules say, or None. Read before the
+/// screener and over its verdict: a monitor only ever approves once, never a secret, a lasting grant or a
+/// human-only Midna action.
+pub fn owners_prompt(ask: &str) -> Option<&'static str> {
+    let low = ask.to_lowercase();
+    if FOLDER_TRUST.is_match(ask) {
+        return Some("It asks whether to trust a folder, which is always the owner's call.");
+    }
+    if SECRET_WORDS.is_match(ask) {
+        return Some("It touches a secret or credential.");
+    }
+    if LASTING_GRANT.is_match(ask) {
+        return Some("It would allow more than this once.");
+    }
+    let midna = low.contains("midna");
+    if midna && (MONITOR_GRANTS.iter().any(|m| low.contains(m) || low.contains(&m.replace('.', "_"))) || low.contains("monitor grant") || low.contains("monitor revoke")) {
+        return Some("It's a human-only Midna action.");
+    }
+    if crate::task_grants::reaches_human_only("command", ask).is_some() {
+        return Some("It's a human-only Midna action.");
+    }
+    None
+}
+
+/// The part of a Claude terminal's screen that is its permission dialog: from the rule above the last
+/// "Do you want…" line down. `ask` is the dialog less its answer buttons (they offer "don't ask again",
+/// which is never the monitor's to pick); `whole` is the dialog. None when the screen shows no dialog.
+pub fn prompt_dialog(screen: &str) -> Option<(String, String)> {
+    let lines: Vec<&str> = screen.lines().collect();
+    let q = lines.iter().rposition(|l| l.trim_start().starts_with("Do you want"))?;
+    let rule = |l: &str| {
+        let t = l.trim();
+        !t.is_empty() && t.chars().all(|c| matches!(c, '─' | '━' | '╭' | '╮' | '│' | '-' | ' ')) && t.chars().filter(|c| *c == '─' || *c == '━' || *c == '-').count() >= 8
+    };
+    let top = lines[..q].iter().rposition(|l| rule(l)).map(|i| i + 1).unwrap_or(q.saturating_sub(12));
+    let clean = |ls: &[&str]| ls.iter().map(|l| l.trim_end()).collect::<Vec<_>>().join("\n").trim().to_string();
+    let ask = clean(&lines[top..=q]);
+    let whole = clean(&lines[top..]);
+    (!ask.is_empty()).then_some((ask, whole))
+}
+
+fn permission_schema() -> Value {
+    json!({"type": "object", "required": ["verdict", "why"], "properties": {
+        "verdict": {"enum": ["approve", "leave"]}, "why": {"type": "string"}}})
+}
+
+/// Midna's monitor rules (`midna monitor rules path`): what the owner lets a monitor tab answer.
+fn monitor_rules(app: &App) -> Option<(String, String)> {
+    let out = proc::run(&app.cfg.midna, &["monitor".into(), "rules".into(), "path".into()], None, 5.0).ok().filter(|o| o.code == Some(0))?;
+    let path = out.stdout.trim().to_string();
+    let text = std::fs::read_to_string(&path).ok().filter(|t| !t.trim().is_empty())?;
+    Some((path, clip(&text, 8000)))
+}
+
+fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<String> {
+    let owner = &app.cfg.owner;
+    let mut parts = vec![format!(
+        "An agent working on {owner}'s task board stopped at a Claude Code permission prompt: it wants to run a \
+         tool and waits for someone to say yes. A monitor may answer it for {owner} by choosing Yes once, never \
+         \"don't ask again\". Decide whether that is safe.\n\
+         - approve: the action is plainly safe for the task and nothing in the rules or the monitor rules rules it \
+         out: it reads, searches, builds, tests or lints, edits files in the task's own checkout, or runs the \
+         project's own tools and the board's tb commands, and anything it changes can be put back.\n\
+         - leave: leave it for {owner}. Anything the owner's rules or the monitor rules rule out; anything that \
+         reaches other people (pushing to a branch others share or the main branch, merging, publishing, sending \
+         messages, emails or comments); deleting or overwriting what can't be put back; money, accounts or sign-ins; \
+         secrets, tokens or credentials; changing permissions, rules or settings that last beyond this once; a \
+         human-only Midna action; work outside what the task is for; or you can't tell what it does.\n\
+         why: one short line {owner} reads on the task's card, saying what the action does and why it's safe or \
+         theirs. Never invent a rule."
+    )];
+    parts.push(format!("The permission prompt, as the terminal shows it:\n{}", clip(dialog, 4000)));
+    if let Some(t) = t {
+        parts.push(format!("The task's handoff:\n{}", clip(&handoff::build(app, t.id())?, 5000)));
+    }
+    if let Some((path, text)) = monitor_rules(app) {
+        parts.push(format!("The monitor rules ({path}), {owner}'s own words on what a monitor may and may not answer:\n{text}"));
+    }
+    parts.push(format!("Rules:\n{}", rules(app)));
+    Ok(parts.join("\n\n"))
+}
+
+/// The verdict on a permission prompt (`ask` the dialog's question, `dialog` all of it): `{verdict:
+/// "approve" | "leave", why}`. The safety rules leave it for the owner without asking the screener; None
+/// when screening is off or the screener fails, and the prompt stays the owner's as before.
+pub fn permission_prompt(app: &App, t: Option<&Row>, ask: &str, dialog: &str) -> Option<Value> {
+    if let Some(why) = owners_prompt(ask) {
+        return Some(json!({"verdict": "leave", "why": why, "source": "the safety rules"}));
+    }
+    if !app.cfg.questions.screen {
+        return None;
+    }
+    let p = permission_prompt_text(app, t, dialog).ok()?;
+    let v = ask_claude(app, p, &app.cfg.questions.model, &permission_schema(), "the permission prompt")?;
+    let why = v["why"].as_str().map(|w| one_line(w, 300)).filter(|w| !w.is_empty());
+    match (v["verdict"].as_str(), why) {
+        (Some("approve"), Some(why)) => Some(json!({"verdict": "approve", "why": why, "source": "the screener"})),
+        (Some("leave"), why) => {
+            Some(json!({"verdict": "leave", "why": why.unwrap_or_else(|| "The screener left it for the owner.".into()), "source": "the screener"}))
+        }
+        _ => None,
+    }
+}
+
 fn human_schema() -> Value {
     json!({"type": "object", "required": ["verdict"], "properties": {
         "verdict": {"enum": ["owner", "agent", "answered"]}, "why": {"type": "string"},
@@ -424,6 +551,43 @@ mod tests {
         assert_eq!(keep_for_owner(answered.clone(), true, "ask"), json!({"verdict": "ask"}));
         assert_eq!(keep_for_owner(answered.clone(), false, "ask"), answered);
         assert_eq!(keep_for_owner(json!({"verdict": "none"}), true, "ask")["verdict"], "none");
+    }
+
+    #[test]
+    fn the_safety_rules_keep_a_prompt_for_the_owner() {
+        assert_eq!(owners_prompt("Bash command\n\n  cargo test -p taskboardd\n\nDo you want to proceed?"), None);
+        assert_eq!(owners_prompt("Edit file src/lib.rs\nDo you want to make this edit?"), None);
+        for ask in [
+            "Bash command\n  cat .env\nDo you want to proceed?",
+            "Bash command\n  midna secret exec GH -- gh pr list\nDo you want to proceed?",
+            "Read file ~/.ssh/id_ed25519",
+            "Bash command\n  security find-generic-password -s x",
+            "Bash command\n  export API_KEY=abc",
+        ] {
+            assert_eq!(owners_prompt(ask), Some("It touches a secret or credential."), "{ask}");
+        }
+        for ask in [
+            "Bash command\n  midna rules add allow command 'git push*'",
+            "Edit file .claude/settings.local.json",
+            "Bash command\n  tb task set T5 --allow 'tool:mcp__slack*'",
+            "Bash command\n  midna approve n12 --scope always",
+        ] {
+            assert_eq!(owners_prompt(ask), Some("It would allow more than this once."), "{ask}");
+        }
+        for ask in ["Bash command\n  midna daemon stop", "Bash command\n  midna monitor grant s4", "midna - session_pause (MCP)", "Bash command\n  midna approve n12"] {
+            assert_eq!(owners_prompt(ask), Some("It's a human-only Midna action."), "{ask}");
+        }
+        assert!(owners_prompt("Do you trust the files in this folder?").unwrap().contains("trust"));
+    }
+
+    #[test]
+    fn the_dialog_is_read_off_the_screen_without_its_buttons() {
+        let screen = "● Running the tests now.\n  token_count: 3\n\n────────────────────────────────────────\n Bash command\n\n   git push origin feat/x\n   Push the branch\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again for git push commands\n   3. No, and tell Claude what to do differently (esc)\n";
+        let (ask, whole) = prompt_dialog(screen).unwrap();
+        assert_eq!(ask, "Bash command\n\n   git push origin feat/x\n   Push the branch\n\n Do you want to proceed?");
+        assert!(whole.ends_with("what to do differently (esc)"), "{whole}");
+        assert_eq!(owners_prompt(&ask), None, "the earlier output and the buttons aren't the prompt");
+        assert_eq!(prompt_dialog("● Done.\n❯ "), None);
     }
 
     #[test]

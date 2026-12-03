@@ -5521,6 +5521,9 @@ fn advice_lines(v: &Value) -> Vec<String> {
         None => format!("A board tab · {state}"),
     }];
     lines.push(format!("{}: {}", v["action"].as_str().unwrap_or("leave"), v["why"].as_str().unwrap_or("")));
+    if let Some(prompt) = v["prompt"].as_str().filter(|_| v["action"] == "approve") {
+        lines.push(format!("Only while its screen still shows this prompt:\n{prompt}"));
+    }
     if let Some(cmd) = v["command"].as_str() {
         lines.push(format!("Run: {cmd}"));
     }
@@ -10429,6 +10432,12 @@ mod tests {
         );
         let own = json!({"session": "a1", "task": null, "state": "not_task", "action": "own judgment", "why": "No board task.", "command": null});
         assert_eq!(advice_lines(&own), vec!["Not a task tab.", "own judgment: No board task."]);
+        let approve = json!({"session": "s1", "task": {"ref": "T12", "title": "Add login"}, "state": "prompt", "action": "approve",
+                             "why": "Runs the tests.", "prompt": "Bash command\n  cargo test", "command": "midna key s1 enter"});
+        assert_eq!(
+            advice_lines(&approve),
+            vec!["T12 Add login · prompt", "approve: Runs the tests.", "Only while its screen still shows this prompt:\nBash command\n  cargo test", "Run: midna key s1 enter"]
+        );
     }
 
     #[test]

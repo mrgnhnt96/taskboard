@@ -4,11 +4,11 @@ Read this when you watch other terminals under a Midna monitor grant (`midna ski
 
 ## Ask the board first
 
-Before you act on any tab, run `tb monitor advise <id>` with the Midna session id from the note (or `tb monitor advise T<n>` for a task). It only reads. It prints the task, the state its terminal is in and the one thing to do, with the exact command when there is one; `--json` gives the same as `{session, task, state, action, why, text, command}`. Do what it says and nothing more:
+Before you act on any tab, run `tb monitor advise <id>` with the Midna session id from the note (or `tb monitor advise T<n>` for a task). It only reads. It prints the task, the state its terminal is in and the one thing to do, with the exact command when there is one; `--json` gives the same as `{session, task, state, action, why, text, command, prompt}`. Do what it says and nothing more:
 
 - **leave**: do nothing with the tab. The board, the owner or the agent itself has it.
 - **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
-- **approve**: approve that one prompt once, as the `command` it prints says. Never for longer than once.
+- **approve**: approve that one prompt once, as the `command` it prints says, and only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
 - **own judgment**: not a task tab. Your own rules and the owner's `monitor-rules.md` decide.
 
 When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
@@ -20,7 +20,7 @@ When the board is down (`tb` can't reach it), treat every tab whose name starts 
 | working (a turn is running) | leave | The agent is busy; the board checks on long turns itself. |
 | waiting on background work it started | leave | Its own commands or agents are still running. |
 | on a question to the owner (Question or Needs you on the board, a design waiting for approval, Claude's question picker) | leave | The board screens questions against the owner's rules and sends the answer back. Never answer one yourself. |
-| on a permission prompt | leave, until the board gives a verdict | The owner answers it. Approve only when `tb monitor advise` says **approve**. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
+| on a permission prompt | approve once when the board's verdict says so, else leave | The board reads the prompt against the owner's rules and `monitor-rules.md` and says approve or leave, with why. It never approves a secret, a grant longer than once or a human-only Midna action. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
 | waiting: `tb wait-for` (Waiting on the board), `tb wait-until`, in code review, or its PR in review or CI | leave | The board brings the conversation back when the wait is over. |
 | idle at its prompt after a turn that asked nothing and handed nothing in | leave | The board reads the turn after a while and nudges it once (submit if finished, carry on if it stopped short). Each nudge shows in Handled for you. A second stop goes to the owner. |
 | stopped on a passing Claude API error (overloaded, server error, rate limit) | nudge, once | Nothing else carries it on. Words: `Carry on with T<n> where you left off: the last turn stopped on an API error.` A second stop on the same error within 30 minutes is the owner's. |

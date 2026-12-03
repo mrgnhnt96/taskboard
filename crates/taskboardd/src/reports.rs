@@ -1740,12 +1740,61 @@ fn on_attention(r: &mut Report) -> Result<Value> {
         Some(_) => return Ok(ok(Some(&t), None)),
         None => one_line(if raw.is_empty() { default } else { &raw }, 500),
     };
+    // Each permission prompt gets a fresh verdict; any other wait drops the last one.
+    if kind == "permission_prompt" {
+        screen_permission_later(r, &t, &message, &raw)?;
+    } else if board::task_context(&t).contains_key("permission") {
+        let mut ctx = board::task_context(&t);
+        ctx.remove("permission");
+        board::save_context(app, t.id(), &ctx, false)?;
+    }
     if t.s("status") == Some("needs") && t.s("question") == Some(message.as_str()) {
         return Ok(ok(Some(&t), None));
     }
     board::update_task(app, t.id(), fields!["status" => "needs", "needs_reason" => "attention", "question" => message, "answered_at" => null])?;
     r.log(t.id(), "question", &format!("Waiting for you: {message}"), None)?;
     Ok(ok(Some(&t), None))
+}
+
+/// Marks task `t`'s permission prompt (its card line `message`, the hook's own words `said`) as being
+/// read, and screens it off the hook's clock. A later prompt replaces the mark, so a verdict lands only
+/// on the prompt it was given for.
+fn screen_permission_later(r: &Report, t: &Row, message: &str, said: &str) -> Result<()> {
+    let Some(sid) = r.sid.clone() else { return Ok(()) };
+    let id = format!("{:08x}", rand::random::<u32>());
+    let mut ctx = board::task_context(t);
+    ctx.insert("permission".into(), json!({"sid": sid, "id": id, "message": message, "at": now_iso()}));
+    board::save_context(r.app, t.id(), &ctx, false)?;
+    let (tid, said) = (t.id(), said.to_string());
+    r.app.queue_ai(Box::new(move |a: &App| {
+        if let Err(e) = screen_permission(a, tid, &sid, &id, &said) {
+            a.info(format!("permission prompt: {e}"));
+        }
+    }));
+    Ok(())
+}
+
+/// Reads the permission prompt off terminal `sid`'s screen (the hook's words `said` when Midna can't
+/// show it) and stores the board's verdict on it: approve once, or leave for the owner, with why.
+fn screen_permission(app: &App, tid: i64, sid: &str, id: &str, said: &str) -> Result<()> {
+    let screen = crate::midna::call_timeout(app, "session.read", json!({"id": sid, "screen": true}), 10.0).ok();
+    let shown = screen.as_ref().and_then(|v| v["text"].as_str()).and_then(screen::prompt_dialog);
+    let (ask, dialog) = shown.unwrap_or_else(|| (said.to_string(), said.to_string()));
+    let t = board::get_task(app, tid)?;
+    let Some(v) = screen::permission_prompt(app, Some(&t), &ask, &dialog) else { return Ok(()) };
+    app.db.tx(|| {
+        let t = board::get_task(app, tid)?;
+        let mut ctx = board::task_context(&t);
+        let Some(p) = ctx.get_mut("permission").filter(|p| p["id"] == id).and_then(|p| p.as_object_mut()) else { return Ok(()) };
+        for k in ["verdict", "why", "source"] {
+            p.insert(k.into(), v[k].clone());
+        }
+        p.insert("prompt".into(), json!(clip(&ask, 1500)));
+        board::save_context(app, tid, &ctx, false)?;
+        let said = if v["verdict"] == "approve" { "safe to approve once" } else { "left for you" };
+        board::log_event(app, tid, board::BOARD, "note", &format!("Read its permission prompt, {said}: {}", v["why"].as_str().unwrap_or("")))?;
+        Ok(())
+    })
 }
 
 /// The last paragraph of a reply, where it says what it waits for.
