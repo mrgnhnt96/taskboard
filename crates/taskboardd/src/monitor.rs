@@ -90,7 +90,7 @@ pub fn advise(app: &App, target: &str, by: &str) -> Result<Value> {
         None => Advice {
             state: "not_task",
             action: Action::Own,
-            why: "No board task runs in this terminal: your own rules and the owner's monitor rules decide.".into(),
+            why: "No board task runs in this terminal: it's the owner's own. Leave it open and never close or nudge it; for anything else, your own rules and the owner's monitor rules decide.".into(),
             text: None,
             prompt: None,
         },

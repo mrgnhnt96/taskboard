@@ -137,6 +137,39 @@ fn start_opens_the_tab_and_asks_the_owner_for_its_grant_once() {
 }
 
 #[test]
+fn a_grant_ask_past_its_time_is_lapsed_and_asked_again() {
+    let b = new_board();
+    b.call("POST", "/monitor/start");
+    b.tab_opened();
+    monitor_tab::tick(&b.app).unwrap();
+    assert_eq!(b.calls("session.monitor_grant").len(), 1);
+
+    // Asked last night until 4 AM; nobody answered and it's morning now.
+    b.app.db.set_setting("monitor_tab_asked", Some(&json!({"session": "m1", "needs_you": "n_old", "until": "2026-12-03T04:00:00-07:00", "at": "2026-12-03T06:37:00Z"}).to_string())).unwrap();
+    let v = b.call("GET", "/monitor/status");
+    assert_eq!(v["lapsed"], true);
+    let said = v["said"].as_str().unwrap();
+    assert!(said.contains("its ask (needs-you n_old) ran to") && said.contains("asks you again"), "{said}");
+    assert!(!said.contains("waits on your Midna grant"), "{said}");
+
+    monitor_tab::tick(&b.app).unwrap();
+    let asks = b.calls("session.monitor_grant");
+    assert_eq!(asks.len(), 2, "asked again: {asks:?}");
+    let v = b.call("GET", "/monitor/status");
+    assert_eq!((v["lapsed"].as_bool(), v["asked"]["needs_you"].as_str()), (Some(false), Some("n_42")));
+    assert!(v["said"].as_str().unwrap().contains("waits on your Midna grant (needs-you n_42)"), "{v}");
+    monitor_tab::tick(&b.app).unwrap();
+    assert_eq!(b.calls("session.monitor_grant").len(), 2, "the new ask isn't over yet");
+
+    // A grant that's live isn't asked for again, whatever the old ask said.
+    b.app.db.set_setting("monitor_tab_asked", Some(&json!({"session": "m1", "needs_you": "n_old", "until": "2026-12-03T04:00:00-07:00"}).to_string())).unwrap();
+    std::fs::write(b.dir.path().join("grant.json"), json!({"id": "m1", "monitor_grant": grant_of("m1")}).to_string()).unwrap();
+    monitor_tab::tick(&b.app).unwrap();
+    assert_eq!(b.calls("session.monitor_grant").len(), 2);
+    assert_eq!(b.call("GET", "/monitor/status")["lapsed"], false);
+}
+
+#[test]
 fn stop_closes_the_tab() {
     let b = new_board();
     b.call("POST", "/monitor/start");

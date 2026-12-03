@@ -96,7 +96,7 @@ pub fn intro(app: &App) -> String {
         "You are the task board's monitor tab: you watch the owner's other Midna terminals and move them along under the monitor grant the owner gives this terminal.".to_string(),
         "Until the grant comes, there's nothing to do: end your turn. Once it does, Midna types its own monitor briefing here and then a note whenever another tab needs you (`midna skill monitor` has it). Handle each note, end your turn, and the next one comes; never run a watch loop of your own.".into(),
         format!("For a task tab (a terminal the board runs a task in; its name starts with `T<number> ` or `TB `), run `{tb} monitor advise <id>` first and do only what it says: leave it, send the one nudge it gives, or approve the one prompt it gives once. Never more than that, and never on your own judgment."),
-        "For any other tab, Midna's own monitor rules and the owner's monitor-rules.md decide.".into(),
+        "Any other tab is the owner's own terminal: leave it open and never close or nudge it. For anything else there, Midna's own monitor rules and the owner's monitor-rules.md decide.".into(),
         "Everything you do to a task tab shows on the board as Handled for you, by monitor.".into(),
         String::new(),
         include_str!("../../../plugin/task-board/skills/task-board/monitor.md").trim().to_string(),
@@ -171,6 +171,12 @@ fn asked(app: &App) -> Value {
     Value::Object(jloads_obj(app.db.get_setting(ASKED).ok().flatten().as_deref()))
 }
 
+/// Whether grant ask `a` (the [`ASKED`] setting) ran past the `until` it asked for: a grant given
+/// now would end before it starts (Midna turns that down), so the board asks again.
+fn lapsed(a: &Value) -> bool {
+    a["until"].as_str().and_then(parse_iso).is_some_and(|t| t <= now_ts())
+}
+
 /// Terminal `sid`'s monitor grant as Midna has it now: `{scope, until, live}`, or None without one.
 fn grant(app: &App, sid: &str) -> Option<Value> {
     let s = midna::call_timeout(app, "session.get", json!({"id": sid}), 5.0).ok()?;
@@ -218,6 +224,8 @@ pub fn status(app: &App) -> Result<Value> {
     let grant = sid.as_deref().and_then(|s| grant(app, s));
     let asked = asked(app);
     let asked = (sid.is_some() && asked["session"].as_str() == sid.as_deref()).then_some(asked);
+    let live = grant.as_ref().is_some_and(|g| g["live"] == true);
+    let lapsed = !live && asked.as_ref().is_some_and(lapsed);
     let tab = match (&sid, opening) {
         (Some(_), _) => "open",
         (None, true) => "opening",
@@ -229,7 +237,12 @@ pub fn status(app: &App) -> Result<Value> {
         (Some(_), Some(g), _) if g["live"] == true => format!(
             "The board's monitor tab is open with a live grant ({}){}.",
             g["scope"].as_str().unwrap_or("all"),
-            g["until"].as_str().and_then(|u| parse_iso(u)).map(|t| format!(" until {}", local_hhmm(Some(&iso(t))))).unwrap_or_default()
+            g["until"].as_str().and_then(|u| parse_iso(u)).map(|t| format!(" until {}", local_clock(Some(&iso(t))))).unwrap_or_default()
+        ),
+        (Some(_), _, Some(a)) if lapsed => format!(
+            "The board's monitor tab is open with no live grant: its ask{} ran to {} with no grant, so the board asks you again with Midna's next sync.",
+            a["needs_you"].as_str().map(|n| format!(" (needs-you {n})")).unwrap_or_default(),
+            local_clock(a["until"].as_str())
         ),
         (Some(_), _, Some(a)) if a["needs_you"].is_string() && grant.is_none() => {
             format!("The board's monitor tab is open and waits on your Midna grant (needs-you {}).", a["needs_you"].as_str().unwrap_or(""))
@@ -237,13 +250,16 @@ pub fn status(app: &App) -> Result<Value> {
         (Some(_), ..) => "The board's monitor tab is open with no live grant: tb monitor start asks you for one.".to_string(),
     };
     let name = sid.as_deref().map(|s| board::session_name(app, Some(s), None));
-    Ok(json!({"tab": tab, "session": sid, "name": name, "grant": grant, "asked": asked, "said": said}))
+    Ok(json!({"tab": tab, "session": sid, "name": name, "grant": grant, "asked": asked, "lapsed": lapsed, "said": said}))
 }
 
-/// Asks for the grant once the tab Midna opened is synced. Runs with Midna's sync.
+/// Asks for the grant once the tab Midna opened is synced, and again once that ask (or the grant it
+/// brought) ran past its `until` with no live grant. Midna withdraws an ask whose time is over, so
+/// only the new one waits on the owner. Runs with Midna's sync.
 pub fn tick(app: &App) -> Result<()> {
     let Some(sid) = session(app)? else { return Ok(()) };
-    if asked(app)["session"].as_str() == Some(sid.as_str()) {
+    let last = asked(app);
+    if last["session"].as_str() == Some(sid.as_str()) && (!lapsed(&last) || grant(app, &sid).is_some_and(|g| g["live"] == true)) {
         return Ok(());
     }
     if let Err(e) = ask_grant(app, &sid) {
@@ -257,7 +273,7 @@ pub fn tick(app: &App) -> Result<()> {
 /// board about task tabs too, not only the board's own tab.
 pub fn rule(app: &App) -> String {
     format!(
-        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, or approve its one prompt once). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it.",
+        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, or approve its one prompt once). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
         board::tb_cmd(app)
     )
 }
