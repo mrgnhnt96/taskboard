@@ -182,6 +182,7 @@ pub mod wait_until;
 pub mod notify_me;
 pub mod waitsfor;
 pub mod waves;
+pub mod widgets;
 pub mod worklane;
 pub mod worktrees;
 
@@ -241,6 +242,7 @@ pub fn start_threads(app: &Arc<App>) {
         }
     });
     spawn(app, "midna-sync", midna::sync_loop);
+    spawn(app, "widgets", widgets::run_loop);
     if app.cfg.runner {
         spawn(app, "midna-jobs", midna::jobs_loop);
         spawn(app, "runner", runner::run);

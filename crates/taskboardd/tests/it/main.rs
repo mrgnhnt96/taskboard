@@ -160,5 +160,6 @@ mod wait_merged;
 mod wait_until;
 mod wait_until_replies;
 mod waves;
+mod widgets;
 mod worktree_projects;
 mod zz_probe;

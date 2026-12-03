@@ -351,6 +351,11 @@ enum Cmd {
         #[command(subcommand)]
         action: DeviceCmd,
     },
+    /// Widgets on the Today page: commands the board runs on a schedule, keeping each result to graph
+    Widget {
+        #[command(subcommand)]
+        action: WidgetCmd,
+    },
     /// Bits (feature flags): each one, local or backend, whether it's made, and what uses it
     Bits {
         #[arg(long)]
@@ -931,6 +936,50 @@ enum SlotCmd {
     Discard {
         /// A folder in the slot; here when left out
         path: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum WidgetCmd {
+    /// Add a widget: a shell command that prints {"value": n}, {"series": [{"label", "value"}]} or a list [{"title", "url", "sub"}]
+    Add {
+        /// Letters, digits, - and _: prs-reviewing
+        id: String,
+        /// The shell command to run
+        #[arg(long)]
+        run: String,
+        #[arg(long)]
+        title: Option<String>,
+        /// How often it runs: 15m, 1h, 1h30m (at least 1m)
+        #[arg(long, default_value = "15m")]
+        every: String,
+        /// count, line:30d, bars or list
+        #[arg(long, default_value = "count")]
+        show: String,
+        /// A goal line: under:5 or over:10
+        #[arg(long)]
+        goal: Option<String>,
+        /// How long one run may take: 30s, 2m (default 1m, or its every when shorter)
+        #[arg(long)]
+        timeout: Option<String>,
+        /// Put it in place of the widget with this id
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Each widget with its latest value and any error
+    #[command(alias = "ls")]
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Take a widget off the Today page and drop its history
+    #[command(alias = "rm")]
+    Remove { id: String },
+    /// Run a widget now and print its result or error
+    Run {
+        id: String,
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -4455,6 +4504,120 @@ fn disk_size(kb: i64) -> String {
     }
 }
 
+fn widget_cmd(c: &Ctx, action: WidgetCmd) -> Result<i32, String> {
+    match action {
+        WidgetCmd::Add { id, run, title, every, show, goal, timeout, replace } => {
+            let v = c.call(
+                "POST",
+                "/widgets",
+                Some(json!({"id": id, "run": run, "title": title, "every": every, "show": show, "goal": goal, "timeout": timeout, "replace": replace})),
+            )?;
+            out(&format!("{} {}.", if replace { "Set" } else { "Added" }, widget_line(&v["widget"])));
+            out(&format!("tb widget run {} runs it now and prints what it read.", v["widget"]["id"].as_str().unwrap_or(&id)));
+        }
+        WidgetCmd::List { json } => {
+            let v = c.call("GET", "/widgets", None)?;
+            if json {
+                out(&serde_json::to_string_pretty(&v).unwrap_or_default());
+                return Ok(0);
+            }
+            out(&widget_list_lines(&v).join("\n"));
+        }
+        WidgetCmd::Remove { id } => {
+            let v = c.call("POST", &format!("/widgets/{id}/remove"), Some(json!({})))?;
+            let runs = v["runs"].as_i64().unwrap_or(0);
+            out(&format!("Removed widget {id} and its {runs} {}.", if runs == 1 { "run" } else { "runs" }));
+        }
+        WidgetCmd::Run { id, json } => {
+            let v = c.call_progress("POST", &format!("/widgets/{id}/run"), Some(json!({})))?;
+            if json {
+                out(&serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                out(&widget_run_lines(&v).join("\n"));
+            }
+            return Ok(if v["run"]["ok"] == true { 0 } else { 1 });
+        }
+    }
+    Ok(0)
+}
+
+/// 3, 2.5: a widget's number without a trailing .0.
+fn widget_number(v: &Value) -> String {
+    match v.as_f64() {
+        Some(n) if n.fract() == 0.0 && n.abs() < 1e15 => format!("{}", n as i64),
+        Some(n) => format!("{:.2}", n).trim_end_matches('0').trim_end_matches('.').to_string(),
+        None => "no value".into(),
+    }
+}
+
+/// "prs · PRs I'm reviewing · list every 15m · 3 at Dec 3, 2:15 PM · goal under 5, met".
+fn widget_line(w: &Value) -> String {
+    let id = w["id"].as_str().unwrap_or("");
+    let title = w["title"].as_str().filter(|t| *t != id).map(|t| format!(" · {t}")).unwrap_or_default();
+    let value = match w["at"].as_str() {
+        Some(at) => format!("{} at {}", widget_number(&w["value"]), local_when(at)),
+        None if w["error"].is_null() => "not run yet".into(),
+        None => "no good run yet".into(),
+    };
+    let goal = match w["goal"]["direction"].as_str() {
+        Some(d) => {
+            let met = match w["goal"]["met"].as_bool() {
+                Some(true) => ", met",
+                Some(false) => ", missed",
+                None => "",
+            };
+            format!(" · goal {d} {}{met}", widget_number(&w["goal"]["value"]))
+        }
+        None => String::new(),
+    };
+    format!("{id}{title} · {} every {} · {value}{goal}", w["show"].as_str().unwrap_or(""), w["every"].as_str().unwrap_or(""))
+}
+
+fn widget_list_lines(v: &Value) -> Vec<String> {
+    let mut lines = vec![];
+    if let Some(e) = v["file_error"].as_str() {
+        lines.push(format!("widgets.toml can't be read: {e}"));
+    }
+    let list = v["widgets"].as_array().cloned().unwrap_or_default();
+    for w in &list {
+        lines.push(widget_line(w));
+        if let (Some(e), Some(at)) = (w["error"].as_str(), w["error_at"].as_str()) {
+            lines.push(format!("  failing since {}: {e}", local_when(at)));
+        }
+    }
+    for b in v["invalid"].as_array().cloned().unwrap_or_default() {
+        lines.push(format!("{} doesn't run: {}", b["id"].as_str().unwrap_or("?"), b["error"].as_str().unwrap_or("")));
+    }
+    if list.is_empty() && lines.is_empty() {
+        lines.push("No widgets yet. Add one with tb widget add prs --run \"gh search prs --review-requested=@me --state=open --json title,url\" --show list".into());
+    } else if v["scheduled"] == false {
+        lines.push("The runner is off, so they only run with tb widget run (or run_when_runner_off = true in widgets.toml).".into());
+    }
+    lines
+}
+
+fn widget_run_lines(v: &Value) -> Vec<String> {
+    let w = &v["widget"];
+    let id = w["id"].as_str().unwrap_or("");
+    if v["run"]["ok"] != true {
+        return vec![format!("{id} failed: {}", v["run"]["error"].as_str().unwrap_or("no reason given"))];
+    }
+    let mut lines = vec![format!("{id}: {}", widget_number(&v["run"]["value"]))];
+    for it in w["items"].as_array().into_iter().flatten().take(20) {
+        let sub = it["sub"].as_str().map(|s| format!(" · {s}")).unwrap_or_default();
+        let url = it["url"].as_str().map(|u| format!("  {u}")).unwrap_or_default();
+        lines.push(format!("  {}{sub}{url}", it["title"].as_str().unwrap_or("")));
+    }
+    for pt in w["series"].as_array().into_iter().flatten().take(40) {
+        lines.push(format!("  {}: {}", pt["label"].as_str().unwrap_or(""), widget_number(&pt["value"])));
+    }
+    if let Some(g) = w["goal"]["direction"].as_str() {
+        let met = if w["goal"]["met"] == true { "met" } else { "missed" };
+        lines.push(format!("Goal {g} {}: {met}.", widget_number(&w["goal"]["value"])));
+    }
+    lines
+}
+
 fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
     match action {
         DeviceCmd::Add { name, tags, focus, note, kind, target, start, stop } => {
@@ -7592,6 +7755,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Device { action } => device_cmd(c, action),
+        Cmd::Widget { action } => widget_cmd(c, action),
         Cmd::Feed { action } => feed_cmd(c, action),
         Cmd::Stream { action: Some(StreamCmd::Send { json }), .. } => stream_send(c, json),
         Cmd::Stream { action: Some(StreamCmd::Mode { source, mode }), .. } => {
@@ -10982,6 +11146,10 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "goal", "wave", "G1", "2", "--name", "API", "--hold"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "wave", "G1", "2", "--hold", "off"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "devices"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "widget", "add", "prs", "--run", "echo 1", "--show", "line:30d", "--goal", "under:5"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "widget", "run", "prs"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "widget", "ls"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "widget", "rm", "prs"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "feed"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "stop", "--reason", "CI is out of minutes", "--who", "Sam"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "resume"]).is_ok());
