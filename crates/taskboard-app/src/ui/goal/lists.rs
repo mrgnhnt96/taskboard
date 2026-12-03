@@ -155,6 +155,10 @@ impl NoteCache {
 
 #[derive(Clone, Copy)]
 enum WItem {
+    /// The page's top: breadcrumb, header, bands and plan review.
+    Top,
+    /// The chips and search over the cards.
+    Chips,
     /// Piece `k` of card `c`.
     Piece(usize, usize),
     /// Nothing left under the chip picked or the search.
@@ -263,8 +267,13 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     let found = waves::search(raw, &view.q);
     let counts = waves::counts(&found);
     let cards = waves::shape(found, show, &view.folds, view.q.is_empty());
-    let mut wi = vec![];
-    let mut wk = vec![];
+    let chips = all[5] >= waves::CHIPS_FROM || picked.is_some_and(|p| p != waves::Show::All) || !view.q.is_empty();
+    let mut wi = vec![WItem::Top];
+    let mut wk = vec!["top".to_string()];
+    if chips {
+        wi.push(WItem::Chips);
+        wk.push("chips".into());
+    }
     for (c, card) in cards.iter().enumerate() {
         let head = (card.head.is_some() || card.gate.is_some()) as usize;
         for k in 0..waves::pieces(card) {
@@ -282,7 +291,7 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     }
     let live = cards.iter().position(|c| c.wave.is_some_and(|w| !w.1)).filter(|c| *c > 0);
     let jump = live.and_then(|c| Some((cards[c].wave?.0, wi.iter().position(|x| matches!(x, WItem::Piece(cc, 0) if *cc == c))?)));
-    let bar = (all[5] >= waves::CHIPS_FROM || picked.is_some_and(|p| p != waves::Show::All) || !view.q.is_empty()).then_some(Bar { counts, show, jump });
+    let bar = chips.then_some(Bar { counts, show, jump });
     wi.push(WItem::End);
     wk.push("end".into());
 
@@ -417,20 +426,17 @@ fn load_older_notes(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
 pub fn body(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -> Div {
     measure(m, window);
     let l = &m.goal_page.lists;
-    let mut out = div().flex_1().min_h_0().flex().gap(px(ASIDE_GAP)).pt(px(16.)).px(px(BODY_X));
+    let mut out = div().flex_1().min_h_0().flex().gap(px(ASIDE_GAP)).pt(px(20.)).px(px(BODY_X));
     out = if l.narrow { out.debug_selector(|| "goal-body-stacked".into()) } else { out.debug_selector(|| "goal-body-beside".into()) };
-    let t = cx.global::<Theme>().clone();
     waves::ensure_search(m, cx);
-    let chips = waves::chips(m, &t, window, cx);
     let l = &m.goal_page.lists;
-    // The chips sit over the list they narrow and stay put as it scrolls.
-    let column = |chips: Option<Div>, body: List| div().flex_1().min_w_0().h_full().flex().flex_col().children(chips).child(body.flex_1().min_h_0().w_full());
+    let column = |body: List| div().flex_1().min_w_0().h_full().flex().flex_col().child(body.flex_1().min_h_0().w_full());
     if l.narrow {
         if let Some(st) = &l.stack {
-            out = out.child(column(chips, list(st.state.clone(), cx.processor(stack_item))));
+            out = out.child(column(list(st.state.clone(), cx.processor(stack_item))));
         }
     } else if let (Some(w), Some(a)) = (&l.waves, &l.aside) {
-        out = out.child(column(chips, list(w.state.clone(), cx.processor(wave_item)))).child(list(a.state.clone(), cx.processor(aside_item)).flex_none().w(px(ASIDE_W)).h_full());
+        out = out.child(column(list(w.state.clone(), cx.processor(wave_item)))).child(list(a.state.clone(), cx.processor(aside_item)).flex_none().w(px(ASIDE_W)).h_full());
     }
     out
 }
@@ -453,27 +459,32 @@ fn measure(m: &mut MainWindow, window: &Window) {
     l.stack_rows = waves_width(room) < waves::ROWS_STACK_BELOW;
 }
 
-fn stack_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
+fn stack_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let waves = wave_pieces(&m.goal_page.lists);
-    let el = if ix < waves { wave_el(m, ix, cx) } else { aside_el(m, ix - waves, cx) };
+    let el = if ix < waves { wave_el(m, ix, window, cx) } else { aside_el(m, ix - waves, cx) };
     // The aside's card sits apart from the last wave card, as the cards do from each other.
     div().w_full().when(ix == waves, |d| d.pt(px(16.))).child(el).into_any_element()
 }
 
-fn wave_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
-    wave_el(m, ix, cx)
+fn wave_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
+    wave_el(m, ix, window, cx)
 }
 
 fn aside_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     aside_el(m, ix, cx)
 }
 
-fn wave_el(m: &mut MainWindow, ix: usize, cx: &mut Context<MainWindow>) -> AnyElement {
+fn wave_el(m: &mut MainWindow, ix: usize, window: &Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
     let l = &m.goal_page.lists;
     let (items, cards) = (l.wave_items.clone(), l.cards.clone());
     let gr = l.cache.goal.clone();
     match items.get(ix) {
+        Some(WItem::Top) => match l.built.as_ref().map(|(g, _)| g.clone()) {
+            Some(g) => top(m, &t, &g, true, cx).pb(px(16.)).into_any_element(),
+            None => div().into_any_element(),
+        },
+        Some(WItem::Chips) => waves::chips(m, &t, window, cx).unwrap_or_else(div).into_any_element(),
         Some(WItem::Piece(c, k)) => waves::piece(m, &t, &gr, &cards, *c, *k, cx),
         Some(WItem::Empty) => div().px(px(18.)).py(px(14.)).rounded(px(12.)).border_1().border_color(t.border).bg(t.card).text_size(px(13.)).text_color(t.muted).child(l.empty.clone()).into_any_element(),
         _ => div().h(px(48.)).into_any_element(),
@@ -742,7 +753,7 @@ mod tests {
     #[gpui_kit::test]
     fn the_page_opens_scrolled_to_the_wave_asked_for(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = crate::parity::window(cx);
-        for wave in 1..=8 {
+        for wave in 1..=14 {
             for k in 0..4 {
                 let body = json!({"title": format!("Wave {wave} work {k}"), "detail": "Sample.", "project": "webapp", "goal_id": 1, "wave": wave, "pickup": {"mode": "manual"}});
                 rec.board().post("tasks", body).unwrap();
@@ -780,6 +791,38 @@ mod tests {
         crate::parity::settle(cx);
         draw(cx);
         assert_eq!(top(cx).0, 0, "opened plainly, the page starts at the top");
+    }
+
+    /// The header is the first item of the waves list and of the stacked one, so the whole page
+    /// scrolls as one: scrolled down, the header goes off the top with the cards.
+    #[gpui_kit::test]
+    fn the_header_scrolls_with_the_cards(cx: &mut gpui_kit::TestAppContext) {
+        let (w, rec) = crate::parity::window(cx);
+        for wave in 1..=6 {
+            for k in 0..4 {
+                let body = json!({"title": format!("Wave {wave} work {k}"), "detail": "Sample.", "project": "webapp", "goal_id": 1, "wave": wave, "pickup": {"mode": "manual"}});
+                rec.board().post("tasks", body).unwrap();
+            }
+        }
+        w.update(cx, |m, _, cx| crate::ui::goal::open(m, "G1", false, cx)).unwrap();
+        crate::parity::settle(cx);
+        let draw = |cx: &mut gpui_kit::TestAppContext| {
+            let _ = cx.update_window(w.into(), |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            crate::parity::settle(cx);
+        };
+        draw(cx);
+        let firsts = w.update(cx, |m, _, _| {
+            let l = &m.goal_page.lists;
+            (matches!(l.wave_items.first(), Some(WItem::Top)), l.waves.as_ref().unwrap().keys[0].clone(), l.stack.as_ref().unwrap().keys[0].clone())
+        });
+        assert_eq!(firsts.unwrap(), (true, "top".to_string(), "top".to_string()));
+        w.update(cx, |m, _, _| scroll_waves_to(m, 5)).unwrap();
+        draw(cx);
+        let ix = w.update(cx, |m, _, _| m.goal_page.lists.waves.as_ref().unwrap().state.logical_scroll_top().item_ix).unwrap();
+        assert_eq!(ix, 5, "scrolled past the header");
     }
 
     #[test]

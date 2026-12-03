@@ -2196,3 +2196,26 @@ fn design_approval_buttons_post_to_the_board(cx: &mut gpui_kit::TestAppContext) 
     let sent: Vec<Value> = rec.posts().into_iter().filter(|(p, _)| p == "tasks/T5/design/changes").map(|(_, b)| b).collect();
     assert_eq!(sent, vec![json!({"note": "Make the header smaller"})]);
 }
+
+/// Clicking Open in Midna in the panel docked beside a goal page asks the board to open it, and
+/// says so in a toast (the header has no note of its own).
+#[gpui_kit::test]
+fn clicking_open_in_midna_in_the_docked_panel_opens_it_and_says_so(cx: &mut gpui_kit::TestAppContext) {
+    use gpui_kit::{Modifiers, VisualTestContext, px, size};
+    let (w, rec) = parity::window(cx);
+    w.update(cx, |m, _, cx| m.go(crate::app::Page::Goal("G1".into()), cx)).unwrap();
+    settle(cx);
+    open(cx, &w, "T2");
+    let cx = &mut VisualTestContext::from_window(w.into(), cx);
+    cx.simulate_resize(size(px(1360.), px(860.)));
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    });
+    let b = cx.debug_bounds("panel-btn:open-midna").expect("drawn");
+    cx.simulate_click(b.center(), Modifiers::default());
+    cx.run_until_parked();
+    assert!(rec.posts().iter().any(|(p, _)| p == "tasks/T2/open"), "{:?}", rec.posts());
+    let toasts = w.update(cx, |m, _, _| m.toasts.iter().map(|t| t.text.clone()).collect::<Vec<_>>()).unwrap();
+    assert!(toasts.iter().any(|t| t.contains("Midna")), "{toasts:?}");
+}

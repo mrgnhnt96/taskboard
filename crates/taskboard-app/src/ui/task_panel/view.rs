@@ -723,7 +723,7 @@ fn top_row(c: &Ctx, t: Option<&Value>) -> Node {
     // Whatever state it's in: its open terminal, else a new one to look at it in.
     if let Some(t) = t {
         let tip = if session_live(t) { "Focus in Midna" } else { "Open in Midna" };
-        top.push(c.btn("", Act::new("open-midna", "", rf(t, "T"), format!("top:{}", rf(t, "T"))), Look::Icon(Icon::Focus), false, Some(tip)));
+        top.push(c.btn("", Act::new("open-midna", "", rf(t, "T"), ""), Look::Icon(Icon::Focus), false, Some(tip)));
     }
     top.push(close_btn(c));
     el(K::Top, top)

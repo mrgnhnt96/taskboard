@@ -30,6 +30,7 @@ const WAIT_MENU: &str = "goal-wait";
 const AT_MENU: &str = "goal-start-at";
 const SCHED_MENU: &str = "goal-scheduled";
 const MISSES_MENU: &str = "goal-misses";
+const MORE_MENU: &str = "goal-more";
 /// How many open issues the Backlog section lists before "N more".
 const BACKLOG_SHOWN: usize = 5;
 
@@ -536,8 +537,8 @@ fn with_waits(said: String, v: &Value) -> String {
 }
 
 /// The header's buttons: the run signals, said for this goal. A paused goal's Start says it resumes
-/// it too, and its plain Resume moves to the Paused band; a goal stopped for the owner offers no
-/// Pause; a goal chained after another shows "Starts after G7" in place of Start.
+/// it too, and its plain Resume says what it starts; a goal stopped for the owner offers no Pause;
+/// a goal chained after another shows "Starts after G7" in place of Start.
 pub fn header_buttons(g: &Value, hours: &Value) -> (bool, Vec<RunButton>) {
     let (split, list) = run_buttons_view(g, hours);
     let (paused, stopped) = (b(g, "paused"), crate::ui::stop::of(g).is_some());
@@ -545,7 +546,10 @@ pub fn header_buttons(g: &Value, hours: &Value) -> (bool, Vec<RunButton>) {
     let mut out = vec![];
     for mut bt in list {
         match bt.act {
-            "goal-run" if paused && bt.label == "Resume" => continue,
+            "goal-run" if paused && bt.label == "Resume" => {
+                out.push(RunButton { act: "goal-resume", label: resume_label(g), title: bt.title, busy_label: "Sending…" });
+                continue;
+            }
             "goal-run" if after.is_some() && bt.label.starts_with("Start") => {
                 let r = after.clone().unwrap_or_default();
                 out.push(RunButton { act: "after-goal", label: format!("Starts after {r}"), title: format!("It starts once {r} is finished"), busy_label: "" });
@@ -1155,10 +1159,12 @@ fn buttons(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -
     let gr = fmt::ref_of(g, "G");
     let (split, list) = header_buttons(g, &hours(m));
     let planned = arr(g, "tasks").iter().any(|x| s(x, "status") == "planned");
+    let runs = list.iter().any(|x| x.act == "goal-run");
     let mut row = div().flex().flex_none().items_center().gap(px(8.));
     for bt in list {
         let key = match bt.act {
             "goal-pause" => format!("goal-pause:on:{gr}"),
+            "goal-resume" => String::new(),
             a => format!("{a}::{gr}"),
         };
         let is_busy = busy(m, &key);
@@ -1192,8 +1198,14 @@ fn buttons(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -
                     main.into_any_element()
                 }
             }
+            "goal-resume" => {
+                let is_busy = resume_busy(m, &gr, planned);
+                let b = kit::btn_primary(t, "goal-resume", if is_busy { bt.busy_label.to_string() } else { format!("▶  {label}") }).tooltip(kit::tip(bt.title.clone()));
+                if is_busy { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| resume(m, &gr2, planned, true, cx))) }.into_any_element()
+            }
             "goal-pause" => {
-                let b = kit::btn(t, "goal-pause", label).tooltip(kit::tip(bt.title.clone()));
+                let label = if is_busy { label } else { format!("‖  {label}") };
+                let b = if runs { kit::btn(t, "goal-pause", label) } else { kit::btn_primary(t, "goal-pause", label) }.tooltip(kit::tip(bt.title.clone()));
                 if is_busy { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| set_paused(m, &gr2, true, cx))) }.into_any_element()
             }
             "after-goal" => {
@@ -1227,9 +1239,18 @@ fn buttons(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -
                 }
                 .into_any_element()
             }
+            // The rest of the goal's actions sit in the ⋯ menu.
             _ => {
-                let b = kit::btn(t, "goal-plan", label).tooltip(kit::tip(bt.title.clone()));
-                if is_busy { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| plan_goal(m, &gr2, cx))) }.into_any_element()
+                let b = kit::btn(t, "goal-more", if is_busy { label } else { "⋯".to_string() }).px(px(10.)).child(kit::anchor(MORE_MENU)).tooltip(kit::tip("More actions"));
+                if is_busy {
+                    kit::disabled(b)
+                } else {
+                    b.on_click(cx.listener(|m, e: &ClickEvent, _, cx| {
+                        let p = e.position();
+                        m.toggle_menu(MORE_MENU, point(p.x - px(240.), p.y + px(14.)), cx);
+                    }))
+                }
+                .into_any_element()
             }
         };
         row = row.child(el);
@@ -1269,6 +1290,36 @@ fn start_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>
         );
     }
     Some(kit::menu_under(START_MENU, kit::Align::Right, at, menu))
+}
+
+/// The header's ⋯ menu: Open in Claude.
+fn more_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
+    let at = m.menu_open(MORE_MENU)?;
+    let gr = fmt::ref_of(g, "G");
+    let (_, list) = header_buttons(g, &hours(m));
+    let mut menu = kit::menu_box(t, 290.).id("goal-more-menu").on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+    for bt in list.into_iter().filter(|x| x.act == "goal-plan-edit") {
+        let hover = t.panel_2;
+        let gr = gr.clone();
+        menu = menu.child(
+            focus::stop(t, div().id("goal-plan"))
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .px(px(10.))
+                .py(px(7.))
+                .rounded(px(6.))
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover))
+                .child(div().text_size(px(13.)).font_weight(FontWeight::BOLD).child(bt.label))
+                .child(div().text_size(px(12.)).text_color(t.muted).child(bt.title))
+                .on_click(cx.listener(move |m, _, _, cx| {
+                    m.menu = None;
+                    plan_goal(m, &gr, cx)
+                })),
+        );
+    }
+    Some(kit::menu_under(MORE_MENU, kit::Align::Right, at, menu))
 }
 
 fn wait_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
@@ -1520,40 +1571,40 @@ fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<M
         .child(
             div()
                 .flex()
-                .items_start()
-                .gap(px(16.))
+                .flex_col()
+                .gap(px(6.))
                 .child(
                     div()
                         .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .gap(px(6.))
+                        .items_center()
+                        .gap(px(16.))
                         .child(
                             div()
                                 .flex()
+                                .flex_1()
+                                .min_w_0()
                                 .items_center()
                                 .gap(px(10.))
                                 .child(div().text_size(px(12.)).font_family(t.mono_font.clone()).text_color(t.muted).child(sel(t, "goal-ref", gr)))
                                 .children(project)
                                 .children(epic),
                         )
-                        .child(div().text_size(px(26.)).font_weight(FontWeight::BOLD).line_height(relative(1.2)).child(sel(t, "goal-name", s(g, "name").to_string())))
-                        .when_some(fmt::opt_s(g, "tldr").map(str::to_string), |d, tl| {
-                            d.child(div().max_w(px(820.)).text_size(px(14.)).line_height(relative(1.5)).text_color(t.text_2).child(sel(t, "goal-tldr", tl)))
-                        })
-                        .when_some(estimate_line(g), |d, line| {
-                            d.child(
-                                div()
-                                    .id("goal-estimate")
-                                    .text_size(px(12.))
-                                    .text_color(t.muted)
-                                    .child(line)
-                                    .tooltip(kit::tip("The agents’ estimate of the goal’s running time (while any of its tasks was working), against the time it has run; then its tasks’ working time added up. Time waiting on you or a review doesn’t count.")),
-                            )
-                        }),
+                        .when(loaded, |d| d.child(buttons(m, t, g, cx))),
                 )
-                .when(loaded, |d| d.child(buttons(m, t, g, cx))),
+                .child(div().text_size(px(26.)).font_weight(FontWeight::BOLD).line_height(relative(1.2)).child(sel(t, "goal-name", s(g, "name").to_string())))
+                .when_some(fmt::opt_s(g, "tldr").map(str::to_string), |d, tl| {
+                    d.child(div().max_w(px(880.)).text_size(px(14.)).line_height(relative(1.5)).text_color(t.text_2).child(sel(t, "goal-tldr", tl)))
+                })
+                .when_some(estimate_line(g), |d, line| {
+                    d.child(
+                        div()
+                            .id("goal-estimate")
+                            .text_size(px(12.))
+                            .text_color(t.muted)
+                            .child(line)
+                            .tooltip(kit::tip("The agents’ estimate of the goal’s running time (while any of its tasks was working), against the time it has run; then its tasks’ working time added up. Time waiting on you or a review doesn’t count.")),
+                    )
+                }),
         )
         .child(
             div()
@@ -1607,14 +1658,10 @@ fn gate(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> O
     if let Some(st) = crate::ui::stop::of(g) {
         bands.push(stop_band(m, t, &gr, st, cx));
     }
+    // Resume is the header's main button; the band says what the pause holds.
     if b(g, "paused") {
-        let planned = arr(g, "tasks").iter().any(|x| s(x, "status") == "planned");
-        let is_busy = resume_busy(m, &gr, planned);
-        let gr2 = gr.clone();
-        let bt = kit::btn_primary(t, "goal-gate-resume", if is_busy { "Sending…".to_string() } else { resume_label(g) });
-        let bt = if is_busy { kit::disabled(bt) } else { bt.on_click(cx.listener(move |m, _, _, cx| resume(m, &gr2, planned, true, cx))) };
         let text = "Nothing new starts in this goal. Tasks already running carry on.".to_string();
-        bands.push(band(t, (t.warn_fg, t.warn_soft, t.warn_line), "‖ PAUSED".into(), None, text, div().flex_none().child(bt)));
+        bands.push(band(t, (t.warn_fg, t.warn_soft, t.warn_line), "‖ PAUSED".into(), None, text, div().flex_none()));
     }
     if bands.is_empty() {
         return note.map(|n| div().child(n));
@@ -1874,14 +1921,14 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
     let Some(g) = (if loaded { m.data.goal.clone() } else { row() }) else {
         return div().flex_1().pt(px(20.)).px(px(36.)).child(loading(m, &t)).into_any_element();
     };
+    // Loaded, the header is the waves list's first item, so the whole page scrolls as one and the
+    // list still draws only what's in view. Until then it stands over the loading line.
     let body = if loaded {
         lists::sync(m, &g, cx);
         lists::body(m, window, cx)
     } else {
-        div().pt(px(20.)).px(px(36.)).child(loading(m, &t))
+        div().flex().flex_col().pt(px(20.)).px(px(36.)).child(top(m, &t, &g, false, cx)).child(div().pt(px(16.)).child(loading(m, &t)))
     };
-    // The header stays put; under it the wave cards and the aside each scroll as a list that
-    // draws only what's in view.
     div()
         .id("goal-page")
         .flex_1()
@@ -1889,22 +1936,21 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
         .flex()
         .flex_col()
         .line_height(relative(1.5))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_none()
-                .gap(px(16.))
-                .pt(px(20.))
-                .px(px(36.))
-                .child(crumbs(&t, &g, cx))
-                .child(header(m, &t, &g, loaded, cx))
-                .children(gate(m, &t, &g, cx))
-                .children(review::section(m, &t, &g, cx)),
-        )
         .child(body)
-        .when(loaded, |d| d.children(start_menu(m, &t, &g, cx)).children(attached::menu(m, &t, &g, cx)).children(wait_menu(m, &t, &g, cx)).children(misses_menu(m, &t, &g, cx)).children(stop_review_menu(m, &t, &g, cx)).children(at_menu(m, &t, &g, cx)).children(sched_menu(m, &t, &g, cx)))
+        .when(loaded, |d| d.children(start_menu(m, &t, &g, cx)).children(attached::menu(m, &t, &g, cx)).children(wait_menu(m, &t, &g, cx)).children(more_menu(m, &t, &g, cx)).children(misses_menu(m, &t, &g, cx)).children(stop_review_menu(m, &t, &g, cx)).children(at_menu(m, &t, &g, cx)).children(sched_menu(m, &t, &g, cx)))
         .into_any_element()
+}
+
+/// The top of the page: the breadcrumb, the header, its bands and the plan review.
+fn top(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<MainWindow>) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.))
+        .child(crumbs(t, g, cx))
+        .child(header(m, t, g, loaded, cx))
+        .children(gate(m, t, g, cx))
+        .children(review::section(m, t, g, cx))
 }
 
 /// Where the goal's answer will show: why it failed, or that it's on its way.
@@ -2000,15 +2046,15 @@ mod tests {
         assert_eq!(acts(&merged).len(), 1, "only Open in Claude with nothing left to hold");
     }
 
-    /// The header says what Start does to a paused goal and leaves its plain Resume to the band; a
-    /// goal stopped for the owner offers no Pause; a chained goal shows what it starts after.
+    /// The header says what Start and Resume do to a paused goal; a goal stopped for the owner
+    /// offers no Pause; a chained goal shows what it starts after.
     #[test]
     fn the_header_says_what_start_and_resume_do() {
         let hours = json!({"on": false, "open": true});
         let acts = |g: &Value| header_buttons(g, &hours).1.iter().map(|b| (b.act, b.label.clone())).collect::<Vec<_>>();
         let in_review = json!({"status": "done", "pr": {"num": 5, "state": "OPEN"}});
         let paused = json!({"paused": true, "tasks": [{"status": "done"}, in_review]});
-        assert_eq!(acts(&paused), [("goal-plan-edit", "Open in Claude".to_string())]);
+        assert_eq!(acts(&paused), [("goal-resume", "Resume: PRs move again".to_string()), ("goal-plan-edit", "Open in Claude".to_string())]);
         assert_eq!(resume_label(&paused), "Resume: PRs move again");
         let planned = json!({"paused": true, "tasks": [{"status": "planned"}, {"status": "queued"}, {"status": "queued"}]});
         assert_eq!(acts(&planned)[0], ("goal-run", "Resume and start 1 more task".to_string()));
