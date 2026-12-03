@@ -75,6 +75,7 @@ mod master_azure;
 mod merge_retry;
 mod merged_note;
 mod models;
+mod monitor_advise;
 mod moved_history;
 mod multi_project_goals;
 mod midna_sync;

@@ -9,6 +9,8 @@ You're on it at once; from then on follow "When you're on a task". Take it to th
 
 Finding work: `tb search "<words>"` finds tasks, backlog items, goals and notes, and a ref (`tb search H605`) finds that object in any project; `--kind human` keeps only human tasks; `tb tasks` (`--goal G<n>`, `--status`) and `tb backlog list` list them; `tb task show T<n>` and `tb backlog show B<n>` read one. Search before making a task or backlog item that may already be there.
 
+A Midna monitor tab (watching other terminals under a `midna skill monitor` grant): before you act on a task's terminal, read `monitor.md` and run `tb monitor advise <midna session id>`.
+
 A question for the owner goes through the board, never straight to Midna (`midna attention`, `needs_you_raise`): `tb question "<the question>"` (with `--option "<label>: <what it means>"` for its likely answers), then stop. The board may answer it from the owner's rules and print the answer, so carry on with it; otherwise it raises Needs you on this terminal and the owner answers here. Read `questions.md` first: most calls are yours.
 
 Telling the owner you'll report back when a task finishes (one you started, one in another terminal): run `tb notify-me T<n>` (`--merged` to hear once its PR merges, `--why "<what you'll do then>"`) as you say it, then end your turn. The board types a note into this terminal when the task is done or fails, and you carry on from there; the owner needn't come back to ask. `tb notify-me --list` shows what this terminal waits to hear about, `tb notify-me none` stops. Never promise to report back without it.

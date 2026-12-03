@@ -1,0 +1,38 @@
+# A Midna monitor and the board's task tabs
+
+Read this when you watch other terminals under a Midna monitor grant (`midna skill monitor`) and one of them is a task tab: a terminal the board runs a task in. The board already moves most of them along by itself, so a monitor that acts on its own here works against it: it answers questions the owner should see, nudges terminals the board is about to nudge, and closes terminals that still have work parked in them.
+
+## Ask the board first
+
+Before you act on any tab, run `tb monitor advise <id>` with the Midna session id from the note (or `tb monitor advise T<n>` for a task). It only reads. It prints the task, the state its terminal is in and the one thing to do, with the exact command when there is one; `--json` gives the same as `{session, task, state, action, why, text, command}`. Do what it says and nothing more:
+
+- **leave**: do nothing with the tab. The board, the owner or the agent itself has it.
+- **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
+- **approve**: approve that one prompt once, as the `command` it prints says. Never for longer than once.
+- **own judgment**: not a task tab. Your own rules and the owner's `monitor-rules.md` decide.
+
+When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
+
+## What each state gets
+
+| The task tab is | What a monitor does | Why |
+|---|---|---|
+| working (a turn is running) | leave | The agent is busy; the board checks on long turns itself. |
+| waiting on background work it started | leave | Its own commands or agents are still running. |
+| on a question to the owner (Question or Needs you on the board, a design waiting for approval, Claude's question picker) | leave | The board screens questions against the owner's rules and sends the answer back. Never answer one yourself. |
+| on a permission prompt | leave, until the board gives a verdict | The owner answers it. Approve only when `tb monitor advise` says **approve**. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
+| waiting: `tb wait-for` (Waiting on the board), `tb wait-until`, in code review, or its PR in review or CI | leave | The board brings the conversation back when the wait is over. |
+| idle at its prompt after a turn that asked nothing and handed nothing in | leave | The board reads the turn after a while and nudges it once (submit if finished, carry on if it stopped short). Each nudge shows in Handled for you. A second stop goes to the owner. |
+| stopped on a passing Claude API error (overloaded, server error, rate limit) | nudge, once | Nothing else carries it on. Words: `Carry on with T<n> where you left off: the last turn stopped on an API error.` A second stop on the same error within 30 minutes is the owner's. |
+| stopped on a usage limit, or offline | leave | Claude Code carries on at the reset; Midna resumes it when the network is back. |
+| stopped on a login or account error | leave | Only the owner can fix it. |
+| done (handed in, merged, failed) | leave | The board closes idle task terminals itself, after a checkpoint. |
+| lost (the board lost its terminal, or it couldn't start) | leave | The board retries on its own, then puts it on the owner's Needs you. |
+| a board tab with no task (`TB …`: planning, a talk, the Jira desk) | leave | The board runs it. |
+
+## Never, on a task tab
+
+- Close it (`midna close`). The board's idle close owns that: it saves a checkpoint first, keeps the task's worktree and reopens the conversation when there's news for it. Closing it yourself loses that.
+- Answer its questions, pick an option in its question picker, or type into it anything but the nudge text the board gave.
+- Deny its prompts, or approve one for longer than once.
+- Nudge it when the advice says **leave**, even when it has sat idle a long time.
