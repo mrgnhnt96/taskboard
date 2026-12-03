@@ -1372,25 +1372,48 @@ fn deny(reason: &str) {
 /// `read` or an interactive prompt meets the end of its input and fails at once instead of waiting
 /// for typing that never comes, which holds the turn (and its task) open for good. Heredocs and pipes
 /// in the command still feed what they name. Only the input changes: Claude Code still asks for the
-/// call as it would have.
+/// call as it would have, except for a monitor's read of the board (`monitor_tab::is_read`), which
+/// runs without asking: outside `bypassPermissions` Claude can't match an allow rule to the group, so
+/// the read would otherwise wait on the owner's OK, in the board's monitor tab and in a monitor the
+/// owner granted from Midna alike.
 ///
 /// In a board terminal (`session`), a command that builds in a pool slot also builds into the slot's
 /// own `target/` (`builds::slot_target`), whatever folder the terminal opened in: a task that claimed
 /// its slot after it started would otherwise build into the shared checkout's.
 fn close_stdin(payload: &Value, session: &str) {
-    if payload["tool_name"] != "Bash" {
-        return;
-    }
-    let Some(command) = payload["tool_input"]["command"].as_str() else { return };
-    let cwd = payload["cwd"].as_str().unwrap_or("");
-    let target = if session.is_empty() { None } else { taskboardd::builds::slot_target(&client::config().builds, command, cwd) };
-    let Some(command) = stdin_closed(command, target.as_deref()) else { return };
-    let mut input = payload["tool_input"].clone();
-    input["command"] = json!(command);
-    let o = json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": input}});
+    let target = |command: &str| {
+        let cwd = payload["cwd"].as_str().unwrap_or("");
+        if session.is_empty() { None } else { taskboardd::builds::slot_target(&client::config().builds, command, cwd) }
+    };
+    let Some(o) = bash_input(payload, target) else { return };
     let mut so = std::io::stdout();
     let _ = so.write_all(o.to_string().as_bytes());
     let _ = so.flush();
+}
+
+/// What [`close_stdin`] says to Claude for tool call `payload`, with `target` the build folder for a
+/// command: its input from /dev/null, and an allow for a monitor's read. None for anything but Bash.
+fn bash_input(payload: &Value, target: impl Fn(&str) -> Option<String>) -> Option<Value> {
+    if payload["tool_name"] != "Bash" {
+        return None;
+    }
+    let command = payload["tool_input"]["command"].as_str()?;
+    let read = taskboardd::monitor_tab::is_read(command);
+    let closed = stdin_closed(command, target(command).as_deref());
+    if closed.is_none() && !read {
+        return None;
+    }
+    let mut out = json!({"hookEventName": "PreToolUse"});
+    if let Some(command) = closed {
+        let mut input = payload["tool_input"].clone();
+        input["command"] = json!(command);
+        out["updatedInput"] = input;
+    }
+    if read {
+        out["permissionDecision"] = json!("allow");
+        out["permissionDecisionReason"] = json!("A monitor's read of the task board");
+    }
+    Some(json!({"hookSpecificOutput": out}))
 }
 
 const STDIN_CLOSED_END: &str = "\n} < /dev/null";
@@ -2069,6 +2092,19 @@ mod tests {
         };
         assert_eq!(sh(&stdin_closed("echo \"$CARGO_TARGET_DIR\"", Some("/r/it's/target")).unwrap()), "/r/it's/target\n");
         assert_eq!(sh(&stdin_closed("export CARGO_TARGET_DIR=/own; echo $CARGO_TARGET_DIR", Some("/r/s/target")).unwrap()), "/own\n");
+    }
+
+    #[test]
+    fn a_monitors_read_runs_without_asking_and_still_reads_from_dev_null() {
+        let call = |c: &str| bash_input(&json!({"tool_name": "Bash", "tool_input": {"command": c, "description": "d"}}), |_| None).unwrap();
+        let o = &call("tb monitor advise 44a1f883 --json")["hookSpecificOutput"];
+        assert_eq!(o["permissionDecision"], "allow");
+        assert_eq!(o["updatedInput"]["command"], "{ tb monitor advise 44a1f883 --json\n} < /dev/null");
+        assert_eq!(o["updatedInput"]["description"], "d");
+        // Anything else is only grouped: Claude's own check still asks for it as it would have.
+        let o = &call("tb monitor stop")["hookSpecificOutput"];
+        assert!(o.get("permissionDecision").is_none(), "{o}");
+        assert!(bash_input(&json!({"tool_name": "Read", "tool_input": {}}), |_| None).is_none());
     }
 
     #[test]

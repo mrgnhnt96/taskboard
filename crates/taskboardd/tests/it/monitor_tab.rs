@@ -111,7 +111,9 @@ fn start_opens_the_tab_and_asks_the_owner_for_its_grant_once() {
     let prompt = args.s("prompt").unwrap();
     assert!(prompt.contains("run `tb monitor advise <id>` first and do only what it says"), "{prompt}");
     assert!(prompt.contains("## Never, on a task tab"), "the skill's monitor.md");
-    assert!(args.s("flags").unwrap().contains("Bash(tb monitor:*)"));
+    let flags = args.s("flags").unwrap();
+    assert!(flags.contains("Bash(tb monitor:*)"));
+    assert!(flags.contains("--permission-mode default"), "never the owner's bypassPermissions: {flags}");
     b.call("POST", "/monitor/start");
     assert_eq!(b.app.db.count("SELECT COUNT(*) FROM jobs WHERE kind = 'agent' AND purpose = ?", p![monitor_tab::PURPOSE]).unwrap(), 1, "one tab");
 
