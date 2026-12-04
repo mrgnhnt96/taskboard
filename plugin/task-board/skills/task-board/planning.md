@@ -9,6 +9,7 @@ Every goal gets a TLDR for the owner: `tb goal new … --tldr "…"`. It sits at
 - Two to four short sentences in plain words: what the problem is, what's going on, and what will change.
 - No file names, function names, flags or jargon. Say what a user or developer would notice.
 - The outcome (`--outcome`, or `tb goal set G<n> --outcome "…"`) is where "done when" goes, for the agents. Keep it testable; it doesn't need to read well.
+- A goal made for a GitHub issue names it in the TLDR, as its link or "GitHub issue #<n>". Each task's PR then says "Part of #<n>", never "Closes #<n>". Once every task is done with its PR merged, the board closes the issue and comments with the merged PRs. If any task failed, the issue stays open. A goal with one task can still say "Closes #<n>" in its PR.
 
 ## Say which product
 

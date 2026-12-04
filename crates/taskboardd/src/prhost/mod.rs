@@ -487,6 +487,11 @@ pub trait PrHost: Send + Sync {
     fn comment(&self, _pr: &PrRef, _body: &str) -> HostResult<()> {
         Err(format!("the board can't comment on a {} PR", self.id()))
     }
+    /// Closes issue `num` in `repo` as completed, posting `comment` on it first; false when it's closed
+    /// already or isn't an issue (a PR).
+    fn close_issue(&self, _repo: &str, _num: i64, _comment: &str) -> HostResult<bool> {
+        Err(format!("the board can't close a {} issue", self.id()))
+    }
     fn retarget(&self, pr: &PrRef, base: &str) -> HostResult<()>;
     /// Opens a PR in `repo` from the pushed `branch` into `base`; the new PR.
     fn open(&self, repo: &str, base: &str, branch: &str, title: &str, body: &str) -> HostResult<PrRef>;
@@ -778,6 +783,10 @@ impl PrHost for FakeHost {
     fn comment(&self, _pr: &PrRef, body: &str) -> HostResult<()> {
         self.log(format!("comment: {body}"));
         Ok(())
+    }
+    fn close_issue(&self, repo: &str, num: i64, comment: &str) -> HostResult<bool> {
+        self.log(format!("close issue {repo}#{num}: {comment}"));
+        Ok(true)
     }
     fn open(&self, repo: &str, base: &str, branch: &str, title: &str, _body: &str) -> HostResult<PrRef> {
         self.log(format!("open {repo} {branch} into {base}: {title}"));

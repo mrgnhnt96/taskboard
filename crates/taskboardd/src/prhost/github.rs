@@ -316,6 +316,17 @@ impl PrHost for GithubHost {
         self.gh(s(&["pr", "comment", &pr.num.to_string(), "-R", &pr.repo, "--body", body])).map(|_| ())
     }
 
+    fn close_issue(&self, repo: &str, num: i64, comment: &str) -> HostResult<bool> {
+        let path = format!("repos/{repo}/issues/{num}");
+        let v = self.api("GET", &path, &[])?;
+        if v["state"] != "open" || !v["pull_request"].is_null() {
+            return Ok(false);
+        }
+        self.api("POST", &format!("{path}/comments"), &[("body", comment)])?;
+        self.api("PATCH", &path, &[("state", "closed"), ("state_reason", "completed")])?;
+        Ok(true)
+    }
+
     fn open(&self, repo: &str, base: &str, branch: &str, title: &str, body: &str) -> HostResult<PrRef> {
         let v = self.api("POST", &format!("repos/{repo}/pulls"), &[("title", title), ("head", branch), ("base", base), ("body", body)])?;
         let num = v["number"].as_i64().ok_or_else(|| "GitHub didn't say which PR it opened".to_string())?;

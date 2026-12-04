@@ -44,6 +44,7 @@ mod estimates;
 mod feed;
 mod flow;
 mod goal_accept;
+mod goal_issue;
 mod goal_last_update;
 mod goal_play;
 mod goal_summaries;
