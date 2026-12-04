@@ -57,7 +57,7 @@ pub fn update_task(app: &App, id: i64, mut f: Vec<(&str, Value)>) -> Result<()> 
     Ok(())
 }
 
-/// What runs once a goal finishes: its hook, the goals chained after it, its quality and retro.
+/// What runs once a goal finishes: its hook, the goals chained after it, its quality and retro, and the close of the GitHub issue it was made for.
 pub fn on_goal_finished(app: &App, goal_id: i64, task: Option<&Row>) -> Result<()> {
     app.db.update("goals", &json!(goal_id), fields!["ran_at" => null])?;
     crate::dispatch::bring_back_after_goals(app)?;
@@ -66,6 +66,7 @@ pub fn on_goal_finished(app: &App, goal_id: i64, task: Option<&Row>) -> Result<(
     crate::chain::finished(app, &goal)?;
     crate::quality::finished(app, &goal)?;
     crate::retro::finished(app, &goal)?;
+    crate::goal_issue::finished(app, &goal)?;
     Ok(())
 }
 
