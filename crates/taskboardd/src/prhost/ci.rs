@@ -92,7 +92,11 @@ pub fn pick(project: &PrProject, check: &Check) -> Option<Kind> {
     if project.failures_cmd.as_deref().is_some_and(|c| !c.trim().is_empty()) {
         return Some(Kind::Command);
     }
-    let url = check.url.as_deref().unwrap_or("");
+    kind_of(check.url.as_deref().unwrap_or(""))
+}
+
+/// The CI a build's link is on: GitHub Actions, Bitbucket Pipelines, Azure Pipelines, or none.
+pub fn kind_of(url: &str) -> Option<Kind> {
     if github::run_id(url).is_some() {
         return Some(Kind::GithubActions);
     }
@@ -103,6 +107,32 @@ pub fn pick(project: &PrProject, check: &Check) -> Option<Kind> {
         return Some(Kind::Azure);
     }
     None
+}
+
+impl Kind {
+    /// The CI's name in `[pr_builds.cancel]` and a project's `ci`: github, bitbucket or azure.
+    pub fn provider(&self) -> Option<&'static str> {
+        match self {
+            Kind::GithubActions => Some("github"),
+            Kind::BitbucketPipelines => Some("bitbucket"),
+            Kind::Azure => Some("azure"),
+            Kind::Command => None,
+        }
+    }
+}
+
+/// The CI that runs a project's builds, by its checks' links: the one most of them are on (the first
+/// to come, on a tie). None: no check links to a CI the board knows.
+pub fn kind_by_checks<'a>(urls: impl IntoIterator<Item = &'a str>) -> Option<Kind> {
+    let mut counts: Vec<(Kind, usize)> = vec![];
+    for k in urls.into_iter().filter_map(kind_of) {
+        match counts.iter_mut().find(|(c, _)| *c == k) {
+            Some((_, n)) => *n += 1,
+            None => counts.push((k, 1)),
+        }
+    }
+    let most = counts.iter().map(|(_, n)| *n).max()?;
+    counts.into_iter().find(|(_, n)| *n == most).map(|(k, _)| k)
 }
 
 pub fn provider_for(app: &App, project: &PrProject, check: &Check) -> HostResult<Option<Box<dyn CiProvider>>> {
@@ -489,6 +519,21 @@ mod tests {
         let cmd = PrProject { failures_cmd: Some("ci-why".into()), ..Default::default() };
         assert_eq!(pick(&cmd, &check("https://github.com/a/b/actions/runs/1")), Some(Kind::Command), "the project's command wins");
         assert_eq!(azure_build("https://acme.visualstudio.com/Proj/_build/results?view=x&buildId=9"), Some(("https://acme.visualstudio.com/Proj".into(), "9".into())));
+    }
+
+    #[test]
+    fn picks_a_project_s_ci_by_most_of_its_checks() {
+        let az = "https://dev.azure.com/org/Proj/_build/results?buildId=55";
+        let bb = "https://bitbucket.org/w/r/pipelines/results/3";
+        let gh = "https://github.com/a/b/actions/runs/1";
+        assert_eq!(kind_by_checks([bb, az, "https://sonar.example.com/x", az]), Some(Kind::Azure));
+        assert_eq!(kind_by_checks([gh, bb]), Some(Kind::GithubActions), "a tie goes to the first");
+        assert_eq!(kind_by_checks(["", "https://jenkins.example.com/job/1"]), None);
+        assert_eq!(kind_by_checks([]), None);
+        assert_eq!(Kind::Azure.provider(), Some("azure"));
+        assert_eq!(Kind::BitbucketPipelines.provider(), Some("bitbucket"));
+        assert_eq!(Kind::GithubActions.provider(), Some("github"));
+        assert_eq!(Kind::Command.provider(), None);
     }
 
     #[test]

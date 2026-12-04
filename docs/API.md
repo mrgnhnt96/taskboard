@@ -995,10 +995,16 @@ pull-request pipelines). Those PRs are read from the host on each repo the board
 Bitbucket's open PRs by the board's account) every `owner_prs_secs` (120 s; 0: never) while builds are stopped, and
 noted from the feed's PR events; a repo a healthy prs relay covers is read only to reconcile (`[feed] reconcile_secs`,
 and once after the relay connects or comes back). After a cancel the push is swept again after each of `follow_up_secs` (10, 30, 60,
-120 s) for builds queued just after it. It runs `[pr_builds.cancel].<provider>` (the event's `provider`, else read from `build_url`: github,
-bitbucket or azure, else the PR's host), else the PR host's own (`gh run cancel`, `stopPipeline`). A failed cancel is
-tried again after each of `retry_secs` (0, 10, 30, 60, 120 s), then raises an alert keyed `pr-builds:<…>`; a CI with no
-way to cancel alerts at once. A cancel command may write the builds it stopped, one name per line, to the file named by
+120 s) for builds queued just after it. A cancel goes only through the CI that runs the project's builds: `ci` in
+`[projects.<name>.pr_builds]` (azure, bitbucket or github), else on `auto` (the default) the event's `provider`, else
+the CI most of the PR's checks link to, else azure when `[pr.projects.<name>]` sets `azure_project`, else read from
+`build_url`, else the PR's host (a PR opened by hand goes by the project of the board's latest PR in its repo). A poll's
+running check that links to another CI is left alone. It runs `[pr_builds.cancel].<provider>`, else the PR host's own
+when the provider is that host (`gh run cancel`, `stopPipeline`). The command gets `TB_PROVIDER`, `TB_PR_URL`,
+`TB_PR_REPO`, `TB_PR_NUM` and `TB_PR`, `TB_HEAD` and `TB_SHA`, `TB_BRANCH`, `TB_BUILD_URL`, `TB_BUILD_ID` and
+`TB_CANCEL_REASON` (`stopped` for `tb pr-builds stop`). A failed cancel is tried again after each of `retry_secs` (0,
+10, 30, 60, 120 s), then raises an alert keyed `pr-builds:<…>`; a failed command's error keeps the last lines of its
+stderr (else stdout) in server.log, the give-up alert and `recent`. A CI with no way to cancel alerts at once. A cancel command may write the builds it stopped, one name per line, to the file named by
 `$TB_CANCELLED`. A cancelled push is logged on its task and kept in `recent`; a follow-up only when it stopped a build (a
 cancel command's follow-up that writes nothing to `$TB_CANCELLED` is left out of both, and so is any round, the first
 too, that writes it empty, or a host cancel that stops none: it stopped nothing; the push is still marked cancelled). An entry with no builds of its

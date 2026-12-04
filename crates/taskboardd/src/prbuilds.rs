@@ -10,9 +10,12 @@
 //!   stopped, and notes the ones the feed's PR events say are the owner's (`author` the owner's, as
 //!   above, or `mine: true`). A build on one of those is cancelled by its PR's number too
 //!   (pull-request pipelines);
-//! - a cancel runs the CI's command from `[pr_builds.cancel]` (by provider: `github`, `bitbucket`,
-//!   `azure`, or any name an event gives), else the PR host's own (`gh run cancel`, Pipelines'
-//!   `stopPipeline`); a failed one is tried again after each of `retry_secs` (0, 10, 30, 60 and 120
+//! - a cancel goes only through the CI that runs the project's builds: its `ci` in
+//!   `[projects.<name>.pr_builds]`, else (auto) the one most of its checks link to, else azure when it
+//!   sets `azure_project`, else the PR host's own ([`project_ci`]). It runs that CI's command from
+//!   `[pr_builds.cancel]` (by provider: `github`, `bitbucket`, `azure`, or any name an event gives),
+//!   else the PR host's own (`gh run cancel`, Pipelines' `stopPipeline`); a failed one (its stderr in
+//!   the cancel log) is tried again after each of `retry_secs` (0, 10, 30, 60 and 120
 //!   seconds by default), then raises an alert. A host cancel while the host has the account
 //!   rate-limited waits for the limit to end, without counting a try. Every try is logged in server.log;
 //! - a poll's running checks are cancelled build by build when they name one (an Azure link's
@@ -58,8 +61,8 @@ pub struct PrBuildsConfig {
     /// Seconds before each try to cancel a build: the first, then each retry. After the last, an alert.
     pub retry_secs: Vec<f64>,
     /// The command that cancels builds, by CI provider. Run with `/bin/sh -c`, with TB_PROVIDER,
-    /// TB_PR_URL, TB_PR_REPO, TB_PR_NUM, TB_HEAD, TB_BRANCH, TB_BUILD_URL and TB_BUILD_ID set; exit 0
-    /// when it cancelled them. It may write the builds it stopped, a name per line, to $TB_CANCELLED.
+    /// TB_PR_URL, TB_PR_REPO, TB_PR_NUM (and TB_PR), TB_HEAD (and TB_SHA), TB_BRANCH, TB_BUILD_URL,
+    /// TB_BUILD_ID and TB_CANCEL_REASON set; exit 0 when it cancelled them. It may write the builds it stopped, a name per line, to $TB_CANCELLED.
     /// Unset for github or bitbucket: the PR host's own.
     pub cancel: BTreeMap<String, String>,
     /// How long a cancel command may run.
@@ -151,15 +154,32 @@ pub fn set(app: &App, body: &Value) -> Result<Value> {
 
 /// A build's CI from its link: github (Actions), bitbucket (Pipelines), azure, or none.
 pub fn provider_of(url: &str) -> Option<&'static str> {
-    if prhost::github::run_id(url).is_some() {
-        Some("github")
-    } else if prhost::bitbucket::pipeline_build(url).is_some() {
-        Some("bitbucket")
-    } else if prhost::ci::azure_build(url).is_some() {
-        Some("azure")
-    } else {
-        None
+    prhost::ci::kind_of(url).and_then(|k| k.provider())
+}
+
+/// The CI that runs a project's builds, the only one the board cancels them through: the project's
+/// `ci` (`[projects.<name>.pr_builds]`); on auto, the one most of `checks` link to, else azure when
+/// it sets `azure_project` (`[pr.projects.<name>]`). None: auto, and nothing tells.
+pub fn project_ci(app: &App, project: Option<&str>, checks: &[Value]) -> Option<&'static str> {
+    let project = project.filter(|n| !n.is_empty());
+    if let Some(ci) = project.and_then(|n| app.cfg.projects.get(n)).and_then(|c| c.pr_builds.ci.provider()) {
+        return Some(ci);
     }
+    if let Some(ci) = prhost::ci::kind_by_checks(checks.iter().filter_map(|c| c["url"].as_str())).and_then(|k| k.provider()) {
+        return Some(ci);
+    }
+    let azure = project.is_some_and(|n| crate::projects::pr_rules(app, Some(n)).azure_project.is_some_and(|a| !a.trim().is_empty()));
+    azure.then_some("azure")
+}
+
+/// A board task's checks, as its last poll read them.
+fn checks_of(t: &Row) -> Vec<Value> {
+    flow(t).get("rec").and_then(|r| r["checks"].as_array()).cloned().unwrap_or_default()
+}
+
+/// The CI a board task's builds run on ([`project_ci`], by its project and its checks).
+fn task_ci(app: &App, t: &Row) -> Option<&'static str> {
+    project_ci(app, t.s("project"), &checks_of(t))
 }
 
 fn is_running(state: &str) -> bool {
@@ -198,8 +218,10 @@ fn push_key(head: &str, build: &str) -> String {
 
 fn pr_item(app: &App, t: &Row, head: &str, provider: &str, body: &Value) -> Value {
     let build = build_id(body);
+    // The event's branch, else the PR's as its last poll read it (a sweep's cancel).
+    let branch = { let b = body_str(body, "branch"); if b.is_empty() { flow(t).get("rec").and_then(|r| r["branch"].as_str()).unwrap_or("").to_string() } else { b } };
     json!({"key": format!("T{}:{}", t.id(), push_key(head, &build)), "task_id": t.id(), "repo": t.v("pr_repo"), "host": t.v("pr_host"), "num": t.v("pr_num"),
-           "url": t.v("pr_url"), "head": head, "branch": body.get("branch").cloned().unwrap_or(Value::Null), "provider": provider,
+           "url": t.v("pr_url"), "head": head, "branch": if branch.is_empty() { Value::Null } else { json!(branch) }, "provider": provider,
            "build_url": body.get("build_url").cloned().unwrap_or(Value::Null), "build_id": if build.is_empty() { Value::Null } else { json!(build) },
            "pipeline": pipeline_of(body), "tries": 0, "round": 0, "next_at": iso(now_ts() + app.cfg.pr_builds.retry_secs.first().copied().unwrap_or(0.0))})
 }
@@ -218,7 +240,7 @@ pub fn on_build_event(app: &App, t: &Row, body: &Value) -> Result<Value> {
     let head = { let h = body_str(body, "head"); if h.is_empty() { flow(t).get("rec").and_then(|r| r["head"].as_str()).unwrap_or("").to_string() } else { h } };
     let mut out = json!({"state": state});
     if is_running(&state) && stopped(app) {
-        let provider = provider_for(t, body);
+        let provider = provider_for(app, Some(t), body);
         out["cancel"] = json!(if enqueue(app, pr_item(app, t, &head, &provider, body))? { "queued" } else { "waiting" });
     }
     if !prhost::watched(t.s("pr_host")) {
@@ -229,15 +251,37 @@ pub fn on_build_event(app: &App, t: &Row, body: &Value) -> Result<Value> {
     Ok(out)
 }
 
-fn provider_for(t: &Row, body: &Value) -> String {
+/// The CI a build event's builds are cancelled through: the project's own `ci` when it names one,
+/// else the event's `provider`, else the project's by its checks ([`project_ci`]), else its link's,
+/// else the PR host's. `t`: the board task the build is for, or the last one in its repo.
+fn provider_for(app: &App, t: Option<&Row>, body: &Value) -> String {
+    let project = t.and_then(|t| t.s("project")).filter(|n| !n.is_empty());
+    if let Some(ci) = project.and_then(|n| app.cfg.projects.get(n)).and_then(|c| c.pr_builds.ci.provider()) {
+        return ci.into();
+    }
     let p = body_str(body, "provider").to_lowercase();
     if !p.is_empty() {
         return p;
     }
+    if let Some(ci) = t.and_then(|t| task_ci(app, t)) {
+        return ci.into();
+    }
     if let Some(p) = provider_of(&body_str(body, "build_url")) {
         return p.into();
     }
-    t.st("pr_host")
+    t.map(|t| t.st("pr_host")).unwrap_or_default()
+}
+
+/// The board's latest task with a PR in `repo` (on `host`, when it's known): whose project and checks
+/// say which CI a PR opened by hand there builds on.
+fn repo_task(app: &App, host: &str, repo: &str) -> Result<Option<Row>> {
+    if repo.is_empty() {
+        return Ok(None);
+    }
+    let tasks = app.db.q("SELECT * FROM tasks WHERE pr_repo IS NOT NULL AND pr_repo != '' ORDER BY id DESC", p![])?;
+    let on: Vec<Row> = tasks.into_iter().filter(|t| host.is_empty() || t.s("pr_host").is_none_or(|h| h.eq_ignore_ascii_case(host))).collect();
+    let Some(r) = pick_repo(on.iter().filter_map(|t| t.s("pr_repo")), repo) else { return Ok(None) };
+    Ok(on.into_iter().find(|t| t.s("pr_repo").is_some_and(|x| x.eq_ignore_ascii_case(&r))))
 }
 
 /// The board's open PR in `repo` (any repo, when it's not given) from `branch`: one of the owner's PRs.
@@ -457,7 +501,7 @@ pub fn on_push_build(app: &App, body: &Value) -> Result<Value> {
         return Ok(json!({"state": state, "owners": mine}));
     }
     if let Some(t) = pr {
-        let provider = provider_for(&t, body);
+        let provider = provider_for(app, Some(&t), body);
         let queued = enqueue(app, pr_item(app, &t, &head, &provider, body))?;
         return Ok(json!({"state": state, "owners": true, "task": rf("task", t.id()), "cancel": if queued { "queued" } else { "waiting" }}));
     }
@@ -465,13 +509,13 @@ pub fn on_push_build(app: &App, body: &Value) -> Result<Value> {
         // Cancelled as that PR's, by its number (pull-request pipelines) as well as the push.
         Some(p) => {
             let (h, r, n) = (p["host"].as_str().unwrap_or("").to_string(), p["repo"].as_str().unwrap_or("").to_string(), p["num"].as_i64().unwrap_or(0));
-            let provider = { let x = provider_for(&Row::new(), body); if x.is_empty() { h.clone() } else { x } };
+            let provider = { let x = provider_for(app, repo_task(app, &h, &r)?.as_ref(), body); if x.is_empty() { h.clone() } else { x } };
             json!({"key": format!("{r}#{n}:{head}"), "task_id": null, "repo": r, "host": h, "num": n, "url": p["url"],
                    "head": head, "branch": if branch.is_empty() { p["branch"].clone() } else { json!(branch) }, "provider": provider,
                    "build_url": body.get("build_url"), "build_id": body.get("build_id"), "pipeline": pipeline_of(body), "tries": 0, "round": 0, "next_at": now_iso()})
         }
         None => {
-            let provider = { let x = provider_for(&Row::new(), body); if x.is_empty() { host.clone() } else { x } };
+            let provider = { let x = provider_for(app, repo_task(app, &host, &repo)?.as_ref(), body); if x.is_empty() { host.clone() } else { x } };
             json!({"key": format!("{repo}:{branch}:{head}"), "task_id": null, "repo": repo, "host": host, "num": 0,
                    "url": url, "head": head, "branch": body.get("branch"), "provider": provider, "build_url": body.get("build_url"),
                    "build_id": body.get("build_id"), "pipeline": pipeline_of(body), "tries": 0, "round": 0, "next_at": now_iso()})
@@ -485,8 +529,9 @@ pub fn on_push_build(app: &App, body: &Value) -> Result<Value> {
     Ok(out)
 }
 
-/// After a poll: a watched PR with checks running while PR builds are stopped gets its builds cancelled,
-/// one cancel per running build that names its build (#799), else one for the push.
+/// After a poll: a watched PR with checks running while PR builds are stopped gets its builds cancelled
+/// through its project's CI ([`project_ci`]), one cancel per running build that names its build (#799),
+/// else one for the push. A running check another CI links to isn't the project's to cancel.
 pub fn sweep(app: &App) -> Result<()> {
     if !stopped(app) {
         return Ok(());
@@ -503,18 +548,22 @@ pub fn sweep(app: &App) -> Result<()> {
             continue;
         }
         let done = |key: &str| f.get("builds_cancelled").and_then(|m| m.get(key)).is_some();
-        let mut running: Vec<Value> = rec["checks"].as_array().map(|a| a.iter().filter(|c| c["state"] == "running").cloned().collect()).unwrap_or_default();
+        let checks = rec["checks"].as_array().cloned().unwrap_or_default();
+        let ci = project_ci(app, t.s("project"), &checks).map(str::to_string).unwrap_or_else(|| t.st("pr_host"));
+        let mut running: Vec<Value> = checks.into_iter().filter(|c| c["state"] == "running").collect();
         if running.is_empty() {
             running.push(json!({}));
         }
         for c in running {
             let url = c["url"].as_str().unwrap_or("");
+            if provider_of(url).is_some_and(|p| p != ci) {
+                continue;
+            }
             let body = json!({"build_url": url, "pipeline": c["name"]});
             if done(&push_key(head, &build_id(&body))) {
                 continue;
             }
-            let provider = provider_of(url).map(|p| p.to_string()).unwrap_or_else(|| t.st("pr_host"));
-            enqueue(app, pr_item(app, &t, head, &provider, &body))?;
+            enqueue(app, pr_item(app, &t, head, &ci, &body))?;
         }
     }
     Ok(())
@@ -613,15 +662,19 @@ fn attempt(app: &App, item: &Value) -> std::result::Result<Done, (String, Again)
     let s = |k: &str| item[k].as_str().unwrap_or("").to_string();
     let provider = s("provider");
     if let Some(cmd) = app.cfg.pr_builds.cancel.get(&provider).map(|c| c.trim()).filter(|c| !c.is_empty()) {
+        let num = item["num"].as_i64().filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default();
         let env: Vec<(String, String)> = [
             ("TB_PROVIDER", provider.clone()),
             ("TB_PR_URL", s("url")),
             ("TB_PR_REPO", s("repo")),
-            ("TB_PR_NUM", item["num"].as_i64().filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default()),
+            ("TB_PR_NUM", num.clone()),
+            ("TB_PR", num),
             ("TB_HEAD", s("head")),
+            ("TB_SHA", s("head")),
             ("TB_BRANCH", s("branch")),
             ("TB_BUILD_URL", s("build_url")),
             ("TB_BUILD_ID", build_id(item)),
+            ("TB_CANCEL_REASON", reason(item)),
         ]
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
@@ -636,7 +689,7 @@ fn attempt(app: &App, item: &Value) -> std::result::Result<Done, (String, Again)
         let _ = std::fs::remove_file(&report);
         let o = o.map_err(|_| (format!("the {provider} cancel command didn't finish in {timeout} seconds"), Again::Retry))?;
         if o.code != Some(0) {
-            let why = o.stderr.lines().chain(o.stdout.lines()).find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
+            let why = command_said(&o.stderr, &o.stdout);
             // A command's guard on an empty build exits without a word: say which the board had no value for.
             let empty: Vec<&str> = env.iter().filter(|(k, v)| matches!(k.as_str(), "TB_BUILD_URL" | "TB_BUILD_ID") && v.is_empty()).map(|(k, _)| k.as_str()).collect();
             let empty = if empty.is_empty() { String::new() } else { format!(" ({} {} empty)", empty.join(" and "), if empty.len() == 1 { "was" } else { "were" }) };
@@ -668,6 +721,24 @@ fn attempt(app: &App, item: &Value) -> std::result::Result<Done, (String, Again)
         Err(e) => Err(held(e)),
     }
 }
+
+/// Why a cancel is asked for (`TB_CANCEL_REASON`): its `reason`, else "stopped" (`tb pr-builds stop`).
+fn reason(item: &Value) -> String {
+    item["reason"].as_str().map(str::trim).filter(|r| !r.is_empty()).unwrap_or("stopped").to_string()
+}
+
+/// What a failed cancel command said, for the cancel log: its stderr's last few lines (where curl, az
+/// and the like say why), on one line; its stdout's when stderr is empty.
+fn command_said(stderr: &str, stdout: &str) -> String {
+    let lines = |t: &str| t.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect::<Vec<_>>();
+    let out = { let e = lines(stderr); if e.is_empty() { lines(stdout) } else { e } };
+    let last = &out[out.len().saturating_sub(CMD_LINES)..];
+    one_line(&last.join(" · "), CMD_CHARS)
+}
+
+/// How many lines of a failed cancel command's output the cancel log keeps, and how many characters.
+const CMD_LINES: usize = 5;
+const CMD_CHARS: usize = 600;
 
 fn short_head(item: &Value) -> String {
     item["head"].as_str().unwrap_or("").chars().take(8).collect()
@@ -813,5 +884,22 @@ mod tests {
         assert_eq!(provider_of("https://bitbucket.org/ws/repo/pipelines/results/77"), Some("bitbucket"));
         assert_eq!(provider_of("https://jenkins.example.com/job/x/1"), None);
         assert!(is_running("started") && !is_running("passed"));
+        assert_eq!(provider_of("https://dev.azure.com/acme/web/_build/results?buildId=9"), Some("azure"));
+    }
+
+    #[test]
+    fn a_cancel_s_reason_is_its_item_s_else_stopped() {
+        assert_eq!(reason(&json!({"reason": "merged"})), "merged");
+        assert_eq!(reason(&json!({"reason": "  "})), "stopped");
+        assert_eq!(reason(&json!({"reason": null})), "stopped");
+        assert_eq!(reason(&json!({})), "stopped");
+    }
+
+    #[test]
+    fn a_failed_command_is_logged_by_its_stderr_s_last_lines() {
+        assert_eq!(command_said("a\n\n b \nc\nd\ne\nf\n", "ignored"), "b · c · d · e · f");
+        assert_eq!(command_said("", "only stdout\n"), "only stdout");
+        assert_eq!(command_said(" \n", ""), "");
+        assert!(command_said(&"x".repeat(2000), "").chars().count() <= CMD_CHARS);
     }
 }

@@ -276,13 +276,20 @@ follow_up_secs = [10.0, 30.0, 60.0, 120.0]   # after a cancel, sweep the push ag
 owner_prs_secs = 120.0               # while stopped, read your open PRs on each known repo (ones opened by hand); 0: never
 
 # The command that cancels builds, by CI provider (github, bitbucket, azure, or the `provider` a
-# build event names). Run with `sh -c` and TB_PROVIDER, TB_PR_URL, TB_PR_REPO, TB_PR_NUM, TB_HEAD,
-# TB_BRANCH, TB_BUILD_URL, TB_BUILD_ID; exit 0 once they're cancelled, and write the builds it
+# build event names). Run with `sh -c` and TB_PROVIDER, TB_PR_URL, TB_PR_REPO, TB_PR_NUM (TB_PR too),
+# TB_HEAD (TB_SHA too), TB_BRANCH, TB_BUILD_URL, TB_BUILD_ID and TB_CANCEL_REASON (why: "stopped"
+# for `tb pr-builds stop`); exit 0 once they're cancelled, and write the builds it
 # stopped (one name per line) to "$TB_CANCELLED" so follow-ups show in `tb pr-builds` (left empty: it stopped nothing,
-# and nothing is recorded). Unset for github and
+# and nothing is recorded). A failed one's stderr goes in the cancel log. Unset for github and
 # bitbucket: the PR host's own (gh run cancel, Pipelines' stopPipeline).
 [pr_builds.cancel]
 # azure = "az pipelines runs cancel --id \"$TB_BUILD_ID\""   # example
+
+# The CI that runs a project's builds, by the project's name: the board cancels its PR builds only
+# through that one (azure, bitbucket or github). auto (the default): the CI most of its checks link to,
+# else azure when [pr.projects.<name>] sets azure_project, else its PR host's own.
+# [projects.webapp.pr_builds]
+# ci = "azure"
 
 # Master breaks: watch each listed project's default branch. A failed check on its head opens a
 # break (M<n>, `tb master`); it's yours when your commits (owner_emails) are among the suspects and
