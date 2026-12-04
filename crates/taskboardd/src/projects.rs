@@ -517,6 +517,8 @@ pub fn describe(app: &App, p: &Value) -> Result<Value> {
     o.insert("release_script".into(), json!(crate::releases::script(app, name)?));
     o.insert("code_review".into(), json!(crate::code_review::command(app, name)?));
     o.insert("code_review_set".into(), json!(crate::code_review::setting(app, name)?));
+    // The CI its PR builds are cancelled through, and their auto-cancel (`tb project set --ci / --auto-cancel-builds`).
+    o.insert("pr_builds".into(), crate::prbuilds::describe_project(app, name));
     o.insert("waits_on".into(), json!(waits_on(app, name)));
     o.insert("devices".into(), json!(crate::devices::needs_text(&crate::devices::project_needs(app, Some(name))?)));
     // Worktrees of its repo that the clean-up matched to no task (`worktrees::others`).

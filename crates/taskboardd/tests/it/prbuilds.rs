@@ -881,7 +881,7 @@ fn auto_cancel_is_off_unless_turned_on() {
     h.rec.lock().state = "MERGED".into();
     prflow::refresh(&b.app).unwrap();
     assert!(b.queue().is_empty());
-    assert_eq!(b.get("/pr-builds")["auto_cancel"], json!({"on": false, "when": ["merged", "changes_requested", "declined", "superseded", "task_failed"]}));
+    assert_eq!(b.get("/pr-builds")["auto_cancel"], json!({"on": false, "when": ["merged", "changes_requested", "declined", "superseded", "task_failed"], "projects": {}}));
     assert_eq!(b.task(id).st("pr_phase"), "landing", "the merged PR's checks still run");
 }
 
@@ -1044,4 +1044,83 @@ fn an_owner_pr_off_the_board_is_auto_cancelled_when_it_merges_and_kept_through_a
     prbuilds::tick(&b.app).unwrap();
     let calls = h.calls();
     assert!(calls.contains(&"cancel h1 sparing main".to_string()) && calls.contains(&"cancel h2 sparing main".to_string()), "{calls:?}");
+}
+
+/// #1271: `tb project set --ci` names the CI a project's builds are cancelled through, over
+/// config.toml's; `default` goes back to it; `tb project show` says which.
+#[test]
+fn a_project_s_own_ci_beats_config_toml_s_and_shows() {
+    let b = board_with(|c, dir| {
+        c.projects.entry("webapp".into()).or_default().pr_builds.ci = taskboardd::config::CiChoice::Azure;
+        c.pr_builds.cancel.insert("github".into(), env_line(dir));
+    });
+    let shown = |b: &Board| b.get("/projects")["projects"].as_array().unwrap().iter().find(|p| p["name"] == "webapp").unwrap()["pr_builds"].clone();
+    assert_eq!((shown(&b)["ci"].as_str(), &shown(&b)["ci_set"]), (Some("azure"), &Value::Null), "config.toml's");
+
+    let v = b.post("/projects/webapp", json!({"ci": "GitHub"}));
+    assert_eq!((v["pr_builds"]["ci"].as_str(), v["pr_builds"]["ci_set"].as_str()), (Some("github"), Some("github")));
+    b.pr_task(BB);
+    let h = FakeHost::new("bitbucket", Record { branch: "feat/x".into(), ..running() });
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    b.post("/pr-builds", json!({"stopped": true}));
+    assert!(b.queue().iter().all(|x| x["provider"] == "github"), "{:?}", b.queue());
+
+    let v = b.post("/projects/webapp", json!({"ci": "default"}));
+    assert_eq!((v["pr_builds"]["ci"].as_str(), &v["pr_builds"]["ci_set"]), (Some("azure"), &Value::Null));
+    b.post("/projects/webapp", json!({"ci": "auto"}));
+    assert_eq!((shown(&b)["ci"].as_str(), shown(&b)["ci_set"].as_str()), (Some("auto"), Some("auto")), "auto over config.toml's azure");
+    let e = api::dispatch(&b.app, "POST", "/projects/webapp", &Query::new(), &json!({"ci": "jenkins"})).unwrap_err();
+    assert_eq!(e.status, 400, "{}", e.message);
+}
+
+/// #1271: `tb project set --auto-cancel-builds` turns auto-cancel on for one project, for the triggers
+/// it names, or off over `[pr_builds.auto_cancel]`; `tb pr-builds` lists the projects that say.
+#[test]
+fn a_project_s_own_auto_cancel_beats_the_board_s() {
+    let b = board_with(|_, _| {});
+    let v = b.post("/projects/webapp", json!({"auto_cancel_builds": "merged, superseded"}));
+    assert_eq!(v["pr_builds"]["auto_cancel"], json!({"on": true, "when": ["merged", "superseded"]}));
+    assert_eq!(v["pr_builds"]["auto_cancel_set"], true);
+    assert_eq!(b.get("/pr-builds")["auto_cancel"]["projects"], json!({"webapp": {"on": true, "when": ["merged", "superseded"]}}));
+
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    request_changes(&h);
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty(), "changes requested isn't one of its triggers");
+    h.rec.lock().state = "MERGED".into();
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.queue().iter().map(|x| x["reason"].as_str().unwrap()).collect::<Vec<_>>(), vec!["merged"], "on for this project though the board's is off");
+    assert_eq!(b.flow(id)["auto_cancelled"]["h1"]["reason"], "merged");
+
+    let e = api::dispatch(&b.app, "POST", "/projects/webapp", &Query::new(), &json!({"auto_cancel_builds": "merged,landed"})).unwrap_err();
+    assert_eq!(e.status, 400);
+    assert!(e.message.contains("landed"), "{}", e.message);
+    let v = b.post("/projects/webapp", json!({"auto_cancel_builds": "default"}));
+    assert_eq!((v["pr_builds"]["auto_cancel"]["on"].as_bool(), v["pr_builds"]["auto_cancel_set"].as_bool()), (Some(false), Some(false)));
+    assert_eq!(b.get("/pr-builds")["auto_cancel"]["projects"], json!({}));
+}
+
+/// #1271: a project set off keeps its PRs' builds though the board auto-cancels.
+#[test]
+fn a_project_with_auto_cancel_off_keeps_its_builds() {
+    let b = auto_board();
+    b.post("/projects/webapp", json!({"auto_cancel_builds": "off"}));
+    b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    h.rec.lock().state = "MERGED".into();
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty(), "{:?}", b.queue());
+    let pr = json!({"url": "https://github.com/acme/webapp/pull/5", "kind": "pr", "mine": true, "state": "open", "branch": "feat", "head": "h1", "base": "main"});
+    b.post("/prs/event", pr.clone());
+    let mut merged = pr;
+    merged["state"] = json!("merged");
+    let v = b.post("/prs/event", merged);
+    assert!(v["owner_pr"].get("auto_cancel").is_none(), "a hand-opened PR in its repo goes by its project too: {v}");
+    assert!(b.queue().is_empty());
 }
