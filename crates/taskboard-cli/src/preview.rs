@@ -2,7 +2,7 @@
 //!
 //! Midna runs the command the app's Info.plist names (`MidnaLinkPreview`) with the URL and reads one
 //! JSON object: {title, subtitle?, status?: {label, tone: ok|warn|err|busy|idle}, fields?: [[label,
-//! value]] (≤6), lines?: [str] (≤4), progress?: {done, total}, open_label?, primary?: item, actions?: [item]}. A
+//! value]] (≤6), lines?: [str] (≤4), progress?: {done, working?, total}, open_label?, primary?: item, actions?: [item]}. A
 //! non-zero exit (unknown ref, board down) makes Midna fall back to "Opens in Taskboard". It only reads.
 //!
 //! `actions` is the link menu for this ref as it stands now, in place of the static one the board
@@ -369,7 +369,10 @@ pub fn goal_preview(g: &Value) -> Value {
         "open_label": "Open goal",
     });
     if total > 0 {
-        card["progress"] = json!({"done": done.min(total), "total": total});
+        // Running tasks fill the bar after the done ones, in the work color.
+        let done = done.min(total);
+        let working = g["active"].as_i64().unwrap_or(0).clamp(0, total - done);
+        card["progress"] = json!({"done": done, "working": working, "total": total});
     }
     card
 }
@@ -658,7 +661,7 @@ mod tests {
                 "status": {"label": "1 running", "tone": "busy"},
                 "fields": [["Tasks", "2 of 4 done"], ["Open PRs", "1"]],
                 "lines": ["T3 · Running one"],
-                "progress": {"done": 2, "total": 4},
+                "progress": {"done": 2, "working": 1, "total": 4},
                 "open_label": "Open goal",
             })
         );
