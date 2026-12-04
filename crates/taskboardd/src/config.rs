@@ -99,6 +99,18 @@ pub enum CiChoice {
 }
 
 impl CiChoice {
+    pub const ALL: [CiChoice; 4] = [CiChoice::Auto, CiChoice::Azure, CiChoice::Bitbucket, CiChoice::Github];
+
+    /// Its word in config.toml and `tb project set --ci`: auto, azure, bitbucket or github.
+    pub fn name(self) -> &'static str {
+        self.provider().unwrap_or("auto")
+    }
+
+    /// From its word, any case.
+    pub fn parse(s: &str) -> Option<CiChoice> {
+        CiChoice::ALL.into_iter().find(|c| c.name().eq_ignore_ascii_case(s.trim()))
+    }
+
     /// The CI's name in `[pr_builds.cancel]`; None for auto.
     pub fn provider(self) -> Option<&'static str> {
         match self {
@@ -1412,6 +1424,9 @@ mod tests {
         assert_eq!(c.projects["app"].pr_builds.ci, CiChoice::Auto, "unset: by its checks");
         assert_eq!(CiChoice::Github.provider(), Some("github"));
         assert_eq!(CiChoice::Auto.provider(), None);
+        assert_eq!(CiChoice::parse(" Bitbucket"), Some(CiChoice::Bitbucket));
+        assert_eq!(CiChoice::parse("auto").map(CiChoice::name), Some("auto"));
+        assert_eq!(CiChoice::parse("jenkins"), None);
         assert!(toml::from_str::<FileConfig>("[projects.web.pr_builds]\nci = \"jenkins\"").is_err(), "an unknown CI doesn't load");
     }
 

@@ -2488,6 +2488,12 @@ enum ProjectCmd {
         /// The reviewer the board runs on a task's code before its PR (docs/REVIEW-PROTOCOL.md): a command, none, or default (config.toml's [code_review] command)
         #[arg(long = "code-review")]
         code_review: Option<String>,
+        /// The CI its builds run on, the only one the board cancels them through; auto: by its checks (default: config.toml's [projects.<name>.pr_builds] ci)
+        #[arg(long, value_parser = ["auto", "azure", "bitbucket", "github", "default"])]
+        ci: Option<String>,
+        /// Auto-cancel its PRs' builds when they no longer need them: on, off, default ([pr_builds.auto_cancel]), or the triggers, comma-separated (merged,changes_requested,declined,superseded,task_failed)
+        #[arg(long = "auto-cancel-builds", value_name = "on|off|default|TRIGGERS")]
+        auto_cancel_builds: Option<String>,
     },
     /// Whether agents merge approved, green PRs on every project that doesn't say (default: config.toml's pr.agents_merge)
     AgentsMerge {
@@ -9198,12 +9204,50 @@ fn project_line(p: &Value) -> String {
         .as_array()
         .map(|a| a.iter().filter_map(|w| w.as_str()).map(|w| format!("\n  Worktree no task claims (left for you): {w}")).collect())
         .unwrap_or_default();
+    let builds = project_builds(&p["pr_builds"]);
     format!(
-        "{} · PR flow {} · {} · {remote}{terminals}{slots}{releases}{review}{waits_on}{stacks}{devices}{approvals}{expected}{switches}{gaps}{stray}",
+        "{} · PR flow {} · {} · {remote}{terminals}{slots}{releases}{review}{waits_on}{stacks}{devices}{approvals}{expected}{switches}{builds}{gaps}{stray}",
         p["name"].as_str().unwrap_or(""),
         p["pr_flow"].as_str().unwrap_or("auto"),
         if p["ships_prs"] == true { "work ends in PRs" } else { "no PRs" }
     )
+}
+
+/// " · CI azure · auto-cancels builds (merged, superseded)" for `tb project show`: the CI its PR
+/// builds are cancelled through (on auto, the one its rules pick, if any) and its own auto-cancel.
+fn project_builds(b: &Value) -> String {
+    let Some(ci) = b["ci"].as_str() else { return String::new() };
+    let mut line = match b["ci_now"].as_str() {
+        Some(now) if ci == "auto" => format!(" · CI auto ({now})"),
+        _ => format!(" · CI {ci}"),
+    };
+    if b["auto_cancel_set"] == true {
+        line += &if b["auto_cancel"]["on"] == true {
+            format!(" · auto-cancels builds ({})", auto_cancel_triggers(&b["auto_cancel"]))
+        } else {
+            " · no build auto-cancel".to_string()
+        };
+    }
+    line
+}
+
+/// "merged, changes requested, superseded": an auto-cancel's triggers in words.
+fn auto_cancel_triggers(a: &Value) -> String {
+    let when: Vec<String> = a["when"].as_array().map(|l| l.iter().filter_map(|w| w.as_str()).map(|w| w.replace('_', " ")).collect()).unwrap_or_default();
+    if when.is_empty() { "no triggers".into() } else { when.join(", ") }
+}
+
+/// "Auto-cancel: on (merged, changes requested, …)." for `tb pr-builds`, with the projects that say otherwise.
+fn auto_cancel_line(a: &Value) -> Option<String> {
+    let on = a.get("on")?.as_bool()?;
+    let mut line = if on { format!("Auto-cancel: on ({}).", auto_cancel_triggers(a)) } else { "Auto-cancel: off.".to_string() };
+    let mut own: Vec<(&String, &Value)> = a["projects"].as_object().map(|m| m.iter().collect()).unwrap_or_default();
+    own.sort_by_key(|(n, _)| n.to_lowercase());
+    let own: Vec<String> = own.into_iter().map(|(n, p)| if p["on"] == true { format!("{n} on ({})", auto_cancel_triggers(p)) } else { format!("{n} off") }).collect();
+    if !own.is_empty() {
+        line += &format!(" Projects that say: {}.", own.join("; "));
+    }
+    Some(line)
 }
 
 /// `tb project set`'s PR-rule flags as the API's body: `default` sends null (back to config.toml's).
@@ -9272,7 +9316,7 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             }
             Ok(0)
         }
-        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, code_review } => {
+        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, code_review, ci, auto_cancel_builds } => {
             let mut body = project_rules(approvals, expected_check, expected_wait, required_check)?;
             for (key, flag, v) in [
                 ("min_slots", "--min-slots", min_slots),
@@ -9320,6 +9364,12 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             }
             if let Some(s) = code_review {
                 body.insert("code_review".into(), json!(s));
+            }
+            if let Some(ci) = ci {
+                body.insert("ci".into(), if ci == "default" { Value::Null } else { json!(ci) });
+            }
+            if let Some(a) = auto_cancel_builds {
+                body.insert("auto_cancel_builds".into(), if a.trim().eq_ignore_ascii_case("default") { Value::Null } else { json!(a.trim()) });
             }
             if let Some(flow) = pr_flow {
                 body.insert("pr_flow".into(), json!(flow));
@@ -9747,6 +9797,9 @@ fn pr_builds_cmd(c: &Ctx, action: Option<PrBuildsCmd>) -> Result<i32, String> {
         Some(PrBuildsCmd::Resume { who }) => c.call("POST", "/pr-builds", Some(json!({"stopped": false, "who": who})))?,
     };
     out(&pr_builds_line(&v));
+    if let Some(l) = auto_cancel_line(&v["auto_cancel"]) {
+        out(&l);
+    }
     let recent = v["recent"].as_array().cloned().unwrap_or_default();
     if !recent.is_empty() {
         out("Recent cancels:");
@@ -9773,7 +9826,9 @@ fn pr_builds_recent_line(r: &Value) -> String {
         (true, None) => r["what"].as_str().unwrap_or("").to_string(),
         (false, _) => format!("gave up: {}", r["what"].as_str().unwrap_or("")),
     };
-    format!("  {when}  {what}{at}{again}: {how}")
+    // An auto-cancel says why; a cancel while builds are stopped has no reason.
+    let why = r["reason"].as_str().filter(|x| !x.is_empty()).map(|x| format!(" (auto-cancel: {})", taskboardd::prbuilds::trigger_label(x))).unwrap_or_default();
+    format!("  {when}  {what}{at}{again}: {how}{why}")
 }
 
 fn break_ref(v: &str) -> Option<String> {
@@ -11160,6 +11215,19 @@ mod tests {
         assert!(line.ends_with("acme/web wip: gave up: no command"), "{line}");
         let line = pr_builds_recent_line(&json!({"ok": true, "what": "stopped 2 builds", "build": "CI #12", "repo": "acme/web", "num": 14}));
         assert!(line.ends_with("PR #14: stopped CI #12"), "one line per build, by its pipeline's name: {line}");
+        let line = pr_builds_recent_line(&json!({"ok": true, "build": "CI #13", "num": 14, "reason": "merged"}));
+        assert!(line.ends_with("PR #14: stopped CI #13 (auto-cancel: PR merged)"), "an auto-cancel says why: {line}");
+        assert_eq!(auto_cancel_line(&json!({"on": true, "when": ["merged", "changes_requested"], "projects": {}})).as_deref(), Some("Auto-cancel: on (merged, changes requested)."));
+        assert_eq!(
+            auto_cancel_line(&json!({"on": false, "when": [], "projects": {"web": {"on": true, "when": ["superseded"]}, "api": {"on": false, "when": []}}})).as_deref(),
+            Some("Auto-cancel: off. Projects that say: api off; web on (superseded).")
+        );
+        assert_eq!(auto_cancel_line(&json!(null)), None, "an older board doesn't say");
+        assert!(Cli::try_parse_from(["tb", "project", "set", "web", "--ci", "azure", "--auto-cancel-builds", "merged,superseded"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "project", "set", "web", "--ci", "jenkins"]).is_err());
+        assert_eq!(project_builds(&json!({"ci": "auto", "ci_now": "azure", "auto_cancel_set": false})), " · CI auto (azure)");
+        assert_eq!(project_builds(&json!({"ci": "github", "ci_now": null, "auto_cancel_set": true, "auto_cancel": {"on": false}})), " · CI github · no build auto-cancel");
+        assert_eq!(project_builds(&json!({"ci": "auto", "ci_now": null, "auto_cancel_set": true, "auto_cancel": {"on": true, "when": ["merged"]}})), " · CI auto · auto-cancels builds (merged)");
         assert!(Cli::try_parse_from(["tb", "feed", "event", "https://github.com/acme/web/pull/14", "--mine", "--branch", "hand"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "master"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "master", "M3", "not-ours", "--why", "flaky", "--proof", "https://ci/1", "--proof", "https://ci/2"]).is_ok());

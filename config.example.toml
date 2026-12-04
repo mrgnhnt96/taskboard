@@ -288,14 +288,16 @@ owner_prs_secs = 120.0               # while stopped, read your open PRs on each
 # Auto-cancel one PR's running and queued builds when it no longer needs them, whether or not PR
 # builds are stopped: it merged, a reviewer requested changes, it was declined or closed, a newer push
 # superseded a commit (only that older commit's builds), or its task failed. Never a build on the PR's
-# base branch. The cancelled checks count as passed. See docs/API.md ("PR builds").
+# base branch. The cancelled checks count as passed. A project's own (tb project set <name>
+# --auto-cancel-builds on|off|default|merged,superseded) beats this. See docs/API.md ("PR builds").
 [pr_builds.auto_cancel]
 on = false
 when = ["merged", "changes_requested", "declined", "superseded", "task_failed"]
 
 # The CI that runs a project's builds, by the project's name: the board cancels its PR builds only
 # through that one (azure, bitbucket or github). auto (the default): the CI most of its checks link to,
-# else azure when [pr.projects.<name>] sets azure_project, else its PR host's own.
+# else azure when [pr.projects.<name>] sets azure_project, else its PR host's own. tb project set
+# <name> --ci azure|bitbucket|github|auto|default beats this; tb project show says which.
 # [projects.webapp.pr_builds]
 # ci = "azure"
 

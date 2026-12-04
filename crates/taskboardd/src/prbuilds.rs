@@ -39,7 +39,8 @@
 //! provider, build_url, build_id, pipeline, tries, next_at, error, round, first_at}]` (`round`: 0 for the
 //! first cancel, then each follow-up); `pr_build_recent` the last cancels, one per build stopped (with
 //! its pipeline's name, `build`), newest first; `pr_builds_owner_prs` the owner's open PRs off the
-//! board, `{read_at, prs: [{host, repo, num, branch, url, from: "host"|"feed"}]}`. A task's
+//! board, `{read_at, prs: [{host, repo, num, branch, url, from: "host"|"feed"}]}`; `project_ci` and
+//! `project_auto_cancel` what `tb project set --ci / --auto-cancel-builds` put on each project. A task's
 //! `pr_flow.builds_cancelled` maps a head (and `head:build` for one build) to when its builds were
 //! cancelled, and `pr_flow.hooked` the build hooks already asked.
 
@@ -50,6 +51,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::config::CiChoice;
 use crate::prhost::{self, Cancelled, PrRef};
 use crate::util::*;
 use crate::{board, dispatch, hooks, p, prflow};
@@ -127,6 +129,130 @@ pub fn trigger_label(trigger: &str) -> &'static str {
     }
 }
 
+/// `tb project set --ci`: project name → the CI its builds run on, over `[projects.<name>.pr_builds] ci`.
+const CI_SETTING: &str = "project_ci";
+/// `tb project set --auto-cancel-builds`: project name → `{on, when?}`, over `[pr_builds.auto_cancel]`
+/// (`when` left out: its triggers).
+const AUTO_SETTING: &str = "project_auto_cancel";
+
+fn obj_setting(app: &App, key: &str) -> Row {
+    jloads_obj(app.db.get_setting(key).ok().flatten().as_deref())
+}
+
+/// What `tb project set --ci` put on a project, if anything.
+pub fn ci_set(app: &App, project: &str) -> Option<CiChoice> {
+    obj_setting(app, CI_SETTING).get(project).and_then(|v| v.as_str()).and_then(CiChoice::parse)
+}
+
+/// The CI a project says its builds run on: `tb project set --ci`, else config.toml's; auto when neither says.
+pub fn ci_choice(app: &App, project: &str) -> CiChoice {
+    ci_set(app, project).unwrap_or_else(|| app.cfg.projects.get(project).map(|c| c.pr_builds.ci).unwrap_or_default())
+}
+
+/// The CI a project names for its builds; None on auto.
+fn configured_ci(app: &App, project: Option<&str>) -> Option<&'static str> {
+    project.filter(|n| !n.is_empty()).and_then(|n| ci_choice(app, n).provider())
+}
+
+/// What `tb project set --auto-cancel-builds` put on a project, if anything: its own on/off and triggers.
+pub fn auto_cancel_set(app: &App, project: &str) -> Option<AutoCancel> {
+    let v = obj_setting(app, AUTO_SETTING).get(project).cloned()?;
+    let on = v["on"].as_bool()?;
+    let when = match v["when"].as_array() {
+        Some(a) => a.iter().filter_map(|w| w.as_str()).map(str::to_string).collect(),
+        None => app.cfg.pr_builds.auto_cancel.when.clone(),
+    };
+    Some(AutoCancel { on, when })
+}
+
+/// A project's auto-cancel: its own, else `[pr_builds.auto_cancel]`.
+pub fn auto_cancel_for(app: &App, project: Option<&str>) -> AutoCancel {
+    project.filter(|n| !n.is_empty()).and_then(|n| auto_cancel_set(app, n)).unwrap_or_else(|| app.cfg.pr_builds.auto_cancel.clone())
+}
+
+/// Its triggers in the board's order, the known ones only.
+pub fn when_of(a: &AutoCancel) -> Vec<&'static str> {
+    TRIGGERS.iter().copied().filter(|t| a.when.iter().any(|w| w.trim().eq_ignore_ascii_case(t))).collect()
+}
+
+fn auto_json(a: &AutoCancel) -> Value {
+    json!({"on": a.on, "when": when_of(a)})
+}
+
+/// Reads `auto_cancel_builds` from `tb project set`: on, off, default (config.toml's), or the
+/// triggers to auto-cancel on, comma-separated (on, for those only). None: config.toml's.
+fn parse_auto(v: &Value) -> Result<Option<Value>> {
+    const SAY: &str = "auto_cancel_builds is on, off, default, or the triggers to cancel on: merged, changes_requested, declined, superseded, task_failed.";
+    let s = match v {
+        Value::Null => return Ok(None),
+        Value::Bool(b) => return Ok(Some(json!({"on": b}))),
+        Value::String(s) => s.trim().to_lowercase(),
+        _ => return err(400, SAY),
+    };
+    match s.as_str() {
+        "" | "default" => Ok(None),
+        "on" => Ok(Some(json!({"on": true}))),
+        "off" => Ok(Some(json!({"on": false}))),
+        list => {
+            let mut when = vec![];
+            for w in list.split([',', ' ']).map(|w| w.trim().replace('-', "_")).filter(|w| !w.is_empty()) {
+                let Some(t) = TRIGGERS.iter().find(|t| **t == w) else { return err(400, format!("“{w}” isn't an auto-cancel trigger. {SAY}")) };
+                if !when.contains(t) {
+                    when.push(*t);
+                }
+            }
+            let when: Vec<&str> = TRIGGERS.iter().copied().filter(|t| when.contains(t)).collect();
+            Ok(Some(json!({"on": true, "when": when})))
+        }
+    }
+}
+
+/// `tb project set --ci / --auto-cancel-builds`: a project's own CI and auto-cancel, from a body's
+/// `ci` (auto, azure, bitbucket, github, or default/null: config.toml's) and `auto_cancel_builds`
+/// ([`parse_auto`]). False when the body names neither.
+pub fn set_project(app: &App, project: &str, body: &Value) -> Result<bool> {
+    let mut any = false;
+    if let Some(v) = body.get("ci") {
+        let to = match v {
+            Value::Null => None,
+            Value::String(s) if s.trim().is_empty() || s.trim().eq_ignore_ascii_case("default") => None,
+            Value::String(s) => match CiChoice::parse(s) {
+                Some(c) => Some(c),
+                None => return err(400, format!("“{}” isn't a CI the board cancels through: give auto, azure, bitbucket, github or default.", s.trim())),
+            },
+            _ => return err(400, "ci is auto, azure, bitbucket, github or default."),
+        };
+        let mut all = obj_setting(app, CI_SETTING);
+        match to {
+            Some(c) => all.insert(project.into(), json!(c.name())),
+            None => all.remove(project),
+        };
+        app.db.set_setting(CI_SETTING, Some(&jdumps(&Value::Object(all))))?;
+        any = true;
+    }
+    if let Some(v) = body.get("auto_cancel_builds") {
+        let to = parse_auto(v)?;
+        let mut all = obj_setting(app, AUTO_SETTING);
+        match to {
+            Some(v) => all.insert(project.into(), v),
+            None => all.remove(project),
+        };
+        app.db.set_setting(AUTO_SETTING, Some(&jdumps(&Value::Object(all))))?;
+        any = true;
+    }
+    Ok(any)
+}
+
+/// A project's CI and auto-cancel for `tb project show`: `ci` (auto, azure, …), `ci_set` (its own,
+/// else null: config.toml's), `ci_now` (on auto, the CI its rules alone pick, before any checks),
+/// `auto_cancel` ({on, when}) and `auto_cancel_set` (whether it has its own).
+pub fn describe_project(app: &App, project: &str) -> Value {
+    let ci = ci_choice(app, project);
+    json!({"ci": ci.name(), "ci_set": ci_set(app, project).map(CiChoice::name),
+           "ci_now": if ci == CiChoice::Auto { json!(project_ci(app, Some(project), &[])) } else { Value::Null },
+           "auto_cancel": auto_json(&auto_cancel_for(app, Some(project))), "auto_cancel_set": auto_cancel_set(app, project).is_some()})
+}
+
 const KEY: &str = "pr_builds";
 const QUEUE: &str = "pr_build_cancels";
 const RECENT: &str = "pr_build_recent";
@@ -156,9 +282,11 @@ pub fn status(app: &App) -> Value {
     let s = setting(app, KEY);
     let q = queue(app);
     let cancelling = q.iter().filter(|x| x["round"].as_i64().unwrap_or(0) == 0).count();
-    let auto = &app.cfg.pr_builds.auto_cancel;
-    let when: Vec<&str> = TRIGGERS.iter().copied().filter(|t| auto.when.iter().any(|w| w.trim().eq_ignore_ascii_case(t))).collect();
-    json!({"stopped": s["stopped"] == true, "auto_cancel": {"on": auto.on, "when": when}, "by": s.get("by"), "at": s.get("at"), "reason": s.get("reason"),
+    let mut auto = auto_json(&app.cfg.pr_builds.auto_cancel);
+    // The projects with their own (`tb project set --auto-cancel-builds`).
+    let own: serde_json::Map<String, Value> = obj_setting(app, AUTO_SETTING).keys().filter_map(|n| auto_cancel_set(app, n).map(|a| (n.clone(), auto_json(&a)))).collect();
+    auto["projects"] = Value::Object(own);
+    json!({"stopped": s["stopped"] == true, "auto_cancel": auto, "by": s.get("by"), "at": s.get("at"), "reason": s.get("reason"),
            "resumed_by": s.get("resumed_by"), "resumed_at": s.get("resumed_at"), "cancelling": cancelling,
            "recent": setting(app, RECENT).as_array().cloned().unwrap_or_default(),
            "owner_prs": owner_prs(app).iter().map(|p| json!({"repo": p["repo"], "num": p["num"], "branch": p["branch"], "url": p["url"]})).collect::<Vec<_>>()})
@@ -212,7 +340,7 @@ pub fn provider_of(url: &str) -> Option<&'static str> {
 /// it sets `azure_project` (`[pr.projects.<name>]`). None: auto, and nothing tells.
 pub fn project_ci(app: &App, project: Option<&str>, checks: &[Value]) -> Option<&'static str> {
     let project = project.filter(|n| !n.is_empty());
-    if let Some(ci) = project.and_then(|n| app.cfg.projects.get(n)).and_then(|c| c.pr_builds.ci.provider()) {
+    if let Some(ci) = configured_ci(app, project) {
         return Some(ci);
     }
     if let Some(ci) = prhost::ci::kind_by_checks(checks.iter().filter_map(|c| c["url"].as_str())).and_then(|k| k.provider()) {
@@ -305,8 +433,7 @@ pub fn on_build_event(app: &App, t: &Row, body: &Value) -> Result<Value> {
 /// else the event's `provider`, else the project's by its checks ([`project_ci`]), else its link's,
 /// else the PR host's. `t`: the board task the build is for, or the last one in its repo.
 fn provider_for(app: &App, t: Option<&Row>, body: &Value) -> String {
-    let project = t.and_then(|t| t.s("project")).filter(|n| !n.is_empty());
-    if let Some(ci) = project.and_then(|n| app.cfg.projects.get(n)).and_then(|c| c.pr_builds.ci.provider()) {
+    if let Some(ci) = configured_ci(app, t.and_then(|t| t.s("project"))) {
         return ci.into();
     }
     let p = body_str(body, "provider").to_lowercase();
@@ -676,7 +803,7 @@ fn own_branch(branch: &str, base: &str) -> bool {
 /// finished, whose verdicts stand; every other check on that head the board stopped, and its cancel
 /// counts as passed ([`auto_stopped`]).
 pub fn auto_cancel(app: &App, t: &Row, f: &Row, rec: &Value, trigger: &str) -> Result<Option<Value>> {
-    if !app.cfg.pr_builds.auto_cancel.on_for(trigger) {
+    if !auto_cancel_for(app, t.s("project")).on_for(trigger) {
         return Ok(None);
     }
     let field = |k: &str| rec[k].as_str().unwrap_or("").trim().to_string();
@@ -730,7 +857,7 @@ pub fn auto_stopped(f: &Row, rec: &Value, names: &[String]) -> Vec<String> {
 /// auto-cancels the older commit's builds when a newer push superseded it, and the PR's builds when it
 /// merged, was declined or closed, or a reviewer requested changes. Returns the `auto_cancelled` to save.
 pub fn on_pr_step(app: &App, t: &Row, f: &Row, rec: &Value) -> Result<Option<Value>> {
-    if !app.cfg.pr_builds.auto_cancel.on {
+    if !auto_cancel_for(app, t.s("project")).on {
         return Ok(None);
     }
     let prior = f.get("rec").filter(|r| r.is_object()).cloned().unwrap_or(Value::Null);
@@ -781,7 +908,7 @@ pub fn on_pr_step(app: &App, t: &Row, f: &Row, rec: &Value) -> Result<Option<Val
 /// A board task with an open PR was deleted: its PR's builds are auto-cancelled as for a failed task,
 /// by the PR's number and head, as a PR off the board.
 pub fn on_task_deleted(app: &App, t: &Row) -> Result<()> {
-    if !app.cfg.pr_builds.auto_cancel.on_for("task_failed") || !board::pr_still_open(t) {
+    if !auto_cancel_for(app, t.s("project")).on_for("task_failed") || !board::pr_still_open(t) {
         return Ok(());
     }
     let f = flow(t);
@@ -797,7 +924,7 @@ pub fn on_task_deleted(app: &App, t: &Row) -> Result<()> {
 
 /// A board task failed (`tb fail`, or the owner's Fail): its open PR's builds are auto-cancelled.
 pub fn on_task_failed(app: &App, t: &Row) -> Result<()> {
-    if !app.cfg.pr_builds.auto_cancel.on_for("task_failed") || t.i("pr_num").is_none() || !board::pr_still_open(t) {
+    if !auto_cancel_for(app, t.s("project")).on_for("task_failed") || t.i("pr_num").is_none() || !board::pr_still_open(t) {
         return Ok(());
     }
     let f = flow(t);
@@ -813,11 +940,16 @@ pub fn on_task_failed(app: &App, t: &Row) -> Result<()> {
 fn auto_cancel_hand(app: &App, pr: &Value, head: &str, base: &str, trigger: &str) -> Result<bool> {
     let branch = pr["branch"].as_str().unwrap_or("").trim();
     let num = pr["num"].as_i64().unwrap_or(0);
-    if !app.cfg.pr_builds.auto_cancel.on_for(trigger) || !own_branch(branch, base) || (head.is_empty() && (num <= 0 || trigger == "superseded")) {
+    if !own_branch(branch, base) || (head.is_empty() && (num <= 0 || trigger == "superseded")) {
         return Ok(false);
     }
     let (host, repo) = (pr["host"].as_str().unwrap_or(""), pr["repo"].as_str().unwrap_or(""));
-    let provider = { let x = provider_for(app, repo_task(app, host, repo)?.as_ref(), &json!({})); if x.is_empty() { host.to_string() } else { x } };
+    // Its repo's project, by the board's latest task there, says whether and how.
+    let known = repo_task(app, host, repo)?;
+    if !auto_cancel_for(app, known.as_ref().and_then(|t| t.s("project"))).on_for(trigger) {
+        return Ok(false);
+    }
+    let provider = { let x = provider_for(app, known.as_ref(), &json!({})); if x.is_empty() { host.to_string() } else { x } };
     let mut item = json!({"key": format!("{repo}#{num}:{head}"), "task_id": null, "repo": repo, "host": host, "num": num, "url": pr["url"],
                           "head": head, "branch": branch, "provider": provider, "build_url": null, "build_id": null, "pipeline": null,
                           "tries": 0, "round": 0, "next_at": now_iso()});
@@ -1159,6 +1291,17 @@ fn build_hooks(app: &App, t: &Row, state: &str, head: &str) -> Result<Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_project_s_auto_cancel_reads_on_off_default_or_its_triggers() {
+        assert_eq!(parse_auto(&json!("on")).unwrap(), Some(json!({"on": true})));
+        assert_eq!(parse_auto(&json!(" OFF ")).unwrap(), Some(json!({"on": false})));
+        assert_eq!(parse_auto(&json!("default")).unwrap(), None);
+        assert_eq!(parse_auto(&Value::Null).unwrap(), None);
+        assert_eq!(parse_auto(&json!("superseded, merged,changes-requested")).unwrap(), Some(json!({"on": true, "when": ["merged", "changes_requested", "superseded"]})), "in the board's order");
+        assert!(parse_auto(&json!("merged,landed")).is_err());
+        assert!(parse_auto(&json!(3)).is_err());
+    }
 
     #[test]
     fn auto_cancel_triggers_toggle_one_by_one() {

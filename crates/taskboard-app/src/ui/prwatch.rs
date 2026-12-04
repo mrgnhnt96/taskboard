@@ -27,7 +27,27 @@ pub fn feed_pill(f: &Value) -> Option<Pill> {
     Some(Pill { cls: "down", label: format!("PR feed {}", s(f, "problem")), title: title.join("\n") })
 }
 
-/// "PR builds stopped" while the owner has them stopped, with who and when.
+/// How many of the recent cancels the "PR builds stopped" pill lists.
+const RECENT_SHOWN: usize = 5;
+
+/// "3:04 PM  PR #9 (T12): stopped CI #12 (PR merged)": one of `state.pr_builds.recent`, with an
+/// auto-cancel's reason.
+pub fn recent_cancel(r: &Value) -> String {
+    let what = match (r["num"].as_i64().filter(|n| *n > 0), fmt::opt_s(r, "task")) {
+        (Some(n), Some(t)) => format!("PR #{n} ({t})"),
+        (Some(n), None) => format!("PR #{n}"),
+        _ => format!("{} {}", s(r, "repo"), s(r, "branch")).trim().to_string(),
+    };
+    let how = match (r["ok"] == true, fmt::opt_s(r, "build")) {
+        (true, Some(b)) => format!("stopped {b}"),
+        (true, None) => s(r, "what").to_string(),
+        (false, _) => format!("gave up: {}", s(r, "what")),
+    };
+    let why = fmt::opt_s(r, "reason").map(|x| format!(" ({})", taskboardd::prbuilds::trigger_label(x))).unwrap_or_default();
+    format!("{}  {what}: {how}{why}", fmt::hhmm(s(r, "at"))).trim().to_string()
+}
+
+/// "PR builds stopped" while the owner has them stopped, with who and when, and the last cancels.
 pub fn builds_pill(v: &Value) -> Option<Pill> {
     if v["stopped"] != true {
         return None;
@@ -38,6 +58,13 @@ pub fn builds_pill(v: &Value) -> Option<Pill> {
     }
     if let Some(r) = fmt::opt_s(v, "reason") {
         title += &format!(": {r}");
+    }
+    let recent = arr(v, "recent");
+    if !recent.is_empty() {
+        title += "\nRecent cancels:";
+        for r in recent.iter().take(RECENT_SHOWN) {
+            title += &format!("\n{}", recent_cancel(r));
+        }
     }
     Some(Pill { cls: "hours", label: "PR builds stopped".into(), title })
 }
@@ -314,5 +341,21 @@ mod tests {
         let p = builds_pill(&json!({"stopped": true, "by": "Sam", "reason": "CI minutes ran out"})).unwrap();
         assert_eq!(p.label, "PR builds stopped");
         assert_eq!(p.title, "Stopped by Sam: CI minutes ran out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_builds_pill_lists_recent_cancels_with_each_auto_cancel_s_reason() {
+        let recent = json!([
+            {"ok": true, "build": "CI #12", "task": "T12", "num": 9, "reason": "merged"},
+            {"ok": true, "what": "cancelled", "num": 14, "reason": null},
+            {"ok": false, "what": "no command", "repo": "acme/web", "branch": "wip", "num": 0, "reason": "superseded"}]);
+        let p = builds_pill(&json!({"stopped": true, "by": "Sam", "recent": recent})).unwrap();
+        let lines: Vec<&str> = p.title.lines().collect();
+        assert_eq!(lines[..2], ["Stopped by Sam", "Recent cancels:"]);
+        assert_eq!(lines[2], "PR #9 (T12): stopped CI #12 (PR merged)");
+        assert_eq!(lines[3], "PR #14: cancelled", "a cancel while builds are stopped has no reason");
+        assert_eq!(lines[4], "acme/web wip: gave up: no command (superseded by a newer push)");
+        let many: Vec<Value> = (1..=8).map(|n| json!({"ok": true, "num": n, "what": "cancelled"})).collect();
+        assert_eq!(builds_pill(&json!({"stopped": true, "recent": many})).unwrap().title.lines().count(), 2 + RECENT_SHOWN);
     }
 }
