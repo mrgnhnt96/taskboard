@@ -178,3 +178,39 @@ fn tb_close_review_closes_idle_in_review_terminals_that_wait_on_nobody() {
     b.app.db.x("UPDATE tasks SET pr_phase = 'merged', pr_state = 'MERGED' WHERE id = ?", p![id]).unwrap();
     assert_eq!(b.post("/done/close-terminals", json!({"review": true})).unwrap()["jobs"], 0);
 }
+
+fn advise(b: &Board, sid: &str) -> (String, String, Value) {
+    let q = Query::from([("target".to_string(), sid.to_string())]);
+    let v = api::dispatch(&b.app, "GET", "/monitor/advise", &q, &json!({})).unwrap();
+    (v["state"].as_str().unwrap_or("").into(), v["action"].as_str().unwrap_or("").into(), v["command"].clone())
+}
+
+#[test]
+fn a_monitor_closes_an_idle_tab_whose_pr_waits_on_review_or_ci() {
+    let b = board();
+    let id = b.new_task();
+    b.report("s1", "tb.take", json!({"task": format!("T{id}")}));
+    b.report("s1", "tb.done", json!({"summary": "Done", "pr": PR}));
+    // Kept open by the board's own pass (auto-close off), it still holds nothing.
+    b.app.db.x("UPDATE tasks SET auto_close = 0 WHERE id = ?", p![id]).unwrap();
+    b.idle("s1");
+    let (state, action, command) = advise(&b, "s1");
+    assert_eq!((state.as_str(), action.as_str()), ("in_review", "close"));
+    assert_eq!(command, json!("midna close s1"));
+
+    // At work in it again: left.
+    b.app.db.x("UPDATE sessions SET status = 'working' WHERE id = 's1'", p![]).unwrap();
+    assert_eq!(advise(&b, "s1").1, "leave");
+}
+
+#[test]
+fn a_monitor_leaves_a_tab_a_pr_visit_is_still_on_in() {
+    let b = board();
+    let id = b.visiting_in_s2();
+    b.idle("s2");
+    assert_eq!(advise(&b, "s2").1, "leave", "the fix visit is still on");
+
+    b.post(&format!("/tasks/{id}/pr/wait"), json!({"by_session": "s2"})).unwrap();
+    b.idle("s2");
+    assert_eq!(advise(&b, "s2").1, "close", "the visit ended");
+}

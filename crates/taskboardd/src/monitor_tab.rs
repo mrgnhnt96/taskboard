@@ -95,7 +95,7 @@ pub fn intro(app: &App) -> String {
     [
         "You are the task board's monitor tab: you watch the owner's other Midna terminals and move them along under the monitor grant the owner gives this terminal.".to_string(),
         "Until the grant comes, there's nothing to do: end your turn. Once it does, Midna types its own monitor briefing here and then a note whenever another tab needs you (`midna skill monitor` has it). Handle each note, end your turn, and the next one comes; never run a watch loop of your own.".into(),
-        format!("For a task tab (a terminal the board runs a task in; its name starts with `T<number> ` or `TB `), run `{tb} monitor advise <id>` first and do only what it says: leave it, send the one nudge it gives, or approve the one prompt it gives once. Never more than that, and never on your own judgment."),
+        format!("For a task tab (a terminal the board runs a task in; its name starts with `T<number> ` or `TB `), run `{tb} monitor advise <id>` first and do only what it says: leave it, send the one nudge it gives, approve the one prompt it gives once, or close it when it says close. Never more than that, and never on your own judgment."),
         "Any other tab is the owner's own terminal: leave it open and never close or nudge it. For anything else there, Midna's own monitor rules and the owner's monitor-rules.md decide.".into(),
         "Everything you do to a task tab shows on the board as Handled for you, by monitor.".into(),
         String::new(),
@@ -307,7 +307,7 @@ pub fn tick(app: &App) -> Result<()> {
 /// board about task tabs too, not only the board's own tab.
 pub fn rule(app: &App) -> String {
     format!(
-        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, or approve its one prompt once). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
+        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, approve its one prompt once, or close it when it says close). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
         board::tb_cmd(app)
     )
 }
