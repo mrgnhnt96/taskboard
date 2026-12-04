@@ -9,6 +9,7 @@ Before you act on any tab, run `tb monitor advise <id>` with the Midna session i
 - **leave**: do nothing with the tab. The board, the owner or the agent itself has it.
 - **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
 - **approve**: approve that one prompt once, as the `command` it prints says, and only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
+- **close**: close the tab with the `command` it prints (`midna close <id>`). It's only given for an idle tab whose task is handed in and whose PR waits on review or CI, with no PR visit on in it.
 - **own judgment**: not a task tab, so it's the owner's own terminal. Leave it open and never close or nudge it; for anything else there, your own rules and the owner's `monitor-rules.md` decide.
 
 When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
@@ -27,7 +28,8 @@ Whichever tab you are, the board reads what you do to a task tab from Midna's ev
 | waiting on background work it started | leave | Its own commands or agents are still running. |
 | on a question to the owner (Question or Needs you on the board, a design waiting for approval, Claude's question picker) | leave | The board screens questions against the owner's rules and sends the answer back. Never answer one yourself. |
 | on a permission prompt | approve once when the board's verdict says so, else leave | The board reads the prompt against the owner's rules and `monitor-rules.md` and says approve or leave, with why. Told to leave while it's still reading, end your turn: when the verdict says approve, the board queues you a note to ask it again. It never approves a secret, a grant longer than once or a human-only Midna action. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
-| waiting: `tb wait-for` (Waiting on the board), `tb wait-until`, in code review, or its PR in review or CI | leave | The board brings the conversation back when the wait is over. |
+| waiting: `tb wait-for` (Waiting on the board), `tb wait-until`, or in code review | leave | The board brings the conversation back when the wait is over. |
+| handed in, idle, its PR in review or CI | close | Nothing needs the tab, and kept open it holds back other work. The board brings the work back in a new tab when the PR has news. A tab a PR visit (a fix, a rebase, review comments) is still on in is left: the board closes it once the visit ends. |
 | idle at its prompt after a turn that asked nothing and handed nothing in | leave | The board reads the turn after a while and nudges it once (submit if finished, carry on if it stopped short). Each nudge shows in Handled for you. A second stop goes to the owner. |
 | stopped on a passing Claude API error (overloaded, server error, rate limit) | nudge, once | Nothing else carries it on. Words: `Carry on with T<n> where you left off: the last turn stopped on an API error.` A second stop on the same error within 30 minutes is the owner's. |
 | stopped on a usage limit, or offline | leave | Claude Code carries on at the reset; Midna resumes it when the network is back. |
@@ -38,7 +40,7 @@ Whichever tab you are, the board reads what you do to a task tab from Midna's ev
 
 ## Never, on a task tab
 
-- Close it (`midna close`). The board's idle close owns that: it saves a checkpoint first, keeps the task's worktree and reopens the conversation when there's news for it. Closing it yourself loses that.
+- Close it (`midna close`) unless the advice says **close**. The board's idle close owns that: it saves a checkpoint first, keeps the task's worktree and reopens the conversation when there's news for it. Closing it yourself loses that.
 - Answer its questions, pick an option in its question picker, or type into it anything but the nudge text the board gave.
 - Deny its prompts, or approve one for longer than once.
 - Nudge it when the advice says **leave**, even when it has sat idle a long time.

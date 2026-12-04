@@ -2,8 +2,9 @@
 //! the rules in the task-board skill's `monitor.md`. The board already moves most task terminals along
 //! by itself (it screens questions, brings waits back, closes idle terminals, nudges a stopped turn), so
 //! a monitor acting on its own there works against it. This maps the terminal to its task and says the
-//! one thing a monitor may do: leave it, nudge it with the words given, approve a prompt, or, for a tab
-//! that isn't a task's, use its own judgment. It never says close: the board's idle close owns that.
+//! one thing a monitor may do: leave it, nudge it with the words given, approve a prompt, close an idle
+//! tab whose task is handed in and whose PR only waits on review or CI, or, for a tab that isn't a
+//! task's, use its own judgment. A tab still at work keeps its close to the board's idle close.
 //! It only reads, but for one mark: a monitor told to leave a permission prompt the board is still
 //! reading is noted on the prompt, so the verdict, once it lands, brings that monitor back.
 
@@ -26,6 +27,8 @@ pub enum Action {
     Leave,
     Nudge,
     Approve,
+    /// An idle tab nothing needs any more: its task is handed in and its PR waits on review or CI.
+    Close,
     /// Not a task tab: the monitor's own rules decide.
     Own,
 }
@@ -36,6 +39,7 @@ impl Action {
             Action::Leave => "leave",
             Action::Nudge => "nudge",
             Action::Approve => "approve",
+            Action::Close => "close",
             Action::Own => "own judgment",
         }
     }
@@ -98,6 +102,7 @@ pub fn advise(app: &App, target: &str, by: &str) -> Result<Value> {
     let command = match (&advice.text, &sid) {
         (Some(text), Some(sid)) if advice.action == Action::Nudge => Value::String(format!("midna queue add --session {sid} {}", shell_quote(text))),
         (_, Some(sid)) if advice.action == Action::Approve => Value::String(approve_line(app, sid)),
+        (_, Some(sid)) if advice.action == Action::Close => Value::String(format!("midna close {sid}")),
         _ => Value::Null,
     };
     Ok(json!({
@@ -143,7 +148,7 @@ pub fn for_task(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
                 return Ok(leave("question", "Its PR visit stopped to ask the owner something; the owner answers it."));
             }
             if board::pr_still_open(t) {
-                return Ok(leave("waiting", "Its PR is in review or CI; the board brings the conversation back when there's news."));
+                return review_tab(app, t, live);
             }
             return Ok(leave("done", "It's done. The board closes idle task terminals itself, after a checkpoint."));
         }
@@ -182,6 +187,26 @@ pub fn for_task(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
         "idle",
         "Idle after a turn that asked nothing: the board reads the turn and nudges it once itself (Handled for you), then the owner.",
     ))
+}
+
+/// The tab of a handed-in task whose PR is in review or CI. Idle with no PR visit on in it, it holds
+/// nothing, and kept open it only holds a terminal other work could use: closed. The board brings the
+/// work back in a new terminal when the PR has news.
+fn review_tab(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
+    let Some(s) = s else {
+        return Ok(leave("waiting", "Its PR is in review or CI; the board brings the work back when there's news."));
+    };
+    let sid = s.st("id");
+    if board::close_rule(Some(s)) != Some("close") || crate::lines::busy(app, &sid)? || !prflow::visit_done_with(app, t, &sid)? {
+        return Ok(leave("waiting", "A visit to its PR is still on in this tab; the board closes it once the visit ends."));
+    }
+    Ok(Advice {
+        state: "in_review",
+        action: Action::Close,
+        why: "It's handed in and its PR waits on review or CI. Nothing needs this tab: close it so other work can go on; the board brings the work back in a new tab when the PR has news.".into(),
+        text: None,
+        prompt: None,
+    })
 }
 
 /// A task on the owner's Needs you list.

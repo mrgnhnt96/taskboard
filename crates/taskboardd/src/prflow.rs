@@ -1268,6 +1268,15 @@ fn woke_for_a_visit(f: &Row) -> bool {
     f.s("woke").is_some_and(|k| WAKE.contains(&k.split(':').next().unwrap_or("")))
 }
 
+/// Whether no PR visit of task `t` needs terminal `sid` any more: none is on in it, and none waits for
+/// its prompt to land there. Closing it then loses nothing: the board brings the work back in a new
+/// terminal when the PR has news.
+pub fn visit_done_with(app: &App, t: &Row, sid: &str) -> Result<bool> {
+    let f = flow(t);
+    let still_needed = f.s("session") == Some(sid) && (woke_for_a_visit(&f) || live_job(app, t)?.is_some());
+    Ok(!still_needed && !unprompted_tab(app, t)?.is_some_and(|u| u.s("id") == Some(sid)))
+}
+
 /// Idle terminals of In review tasks that wait on nobody, for the owner's sweep (`tb close --review`):
 /// whoever opened them and whatever the task's auto-close says, but never one its visit still needs.
 pub fn idle_review_tabs(app: &App) -> Result<Vec<(Row, Row)>> {
@@ -1287,9 +1296,7 @@ pub fn idle_review_tabs(app: &App) -> Result<Vec<(Row, Row)>> {
         if FINISHED.contains(&t.s("pr_phase").unwrap_or("")) || board::close_rule(Some(&s)) != Some("close") || crate::lines::busy(app, &s.st("id"))? {
             continue;
         }
-        let f = flow(&t);
-        let still_needed = f.s("session") == s.s("id") && (woke_for_a_visit(&f) || live_job(app, &t)?.is_some());
-        if still_needed || unprompted_tab(app, &t)?.is_some_and(|u| u.s("id") == s.s("id")) {
+        if !visit_done_with(app, &t, &s.st("id"))? {
             continue;
         }
         out.push((s, t));
