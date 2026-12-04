@@ -72,11 +72,58 @@ pub struct PrBuildsConfig {
     /// While builds are stopped, how often the owner's open PRs are read on each repo the board knows,
     /// for the ones opened by hand. 0: never (only the feed's PR events name them).
     pub owner_prs_secs: f64,
+    /// `[pr_builds.auto_cancel]`: cancels one PR's builds when it no longer needs them.
+    pub auto_cancel: AutoCancel,
 }
 
 impl Default for PrBuildsConfig {
     fn default() -> Self {
-        PrBuildsConfig { retry_secs: vec![0.0, 10.0, 30.0, 60.0, 120.0], cancel: BTreeMap::new(), timeout_secs: 30.0, follow_up_secs: vec![10.0, 30.0, 60.0, 120.0], owner_prs_secs: 120.0 }
+        PrBuildsConfig {
+            retry_secs: vec![0.0, 10.0, 30.0, 60.0, 120.0],
+            cancel: BTreeMap::new(),
+            timeout_secs: 30.0,
+            follow_up_secs: vec![10.0, 30.0, 60.0, 120.0],
+            owner_prs_secs: 120.0,
+            auto_cancel: AutoCancel::default(),
+        }
+    }
+}
+
+/// `[pr_builds.auto_cancel]`: while `on`, a PR's running and queued builds are cancelled on each of
+/// the `when` triggers ([`TRIGGERS`]), whether or not PR builds are stopped.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct AutoCancel {
+    pub on: bool,
+    pub when: Vec<String>,
+}
+
+impl Default for AutoCancel {
+    fn default() -> Self {
+        AutoCancel { on: false, when: TRIGGERS.iter().map(|t| t.to_string()).collect() }
+    }
+}
+
+impl AutoCancel {
+    /// Whether builds are auto-cancelled on `trigger`.
+    pub fn on_for(&self, trigger: &str) -> bool {
+        self.on && self.when.iter().any(|w| w.trim().eq_ignore_ascii_case(trigger))
+    }
+}
+
+/// What auto-cancels a PR's builds: it merged, a reviewer requested changes, it was declined or
+/// closed, a newer push superseded a commit's builds, or its task failed.
+pub const TRIGGERS: [&str; 5] = ["merged", "changes_requested", "declined", "superseded", "task_failed"];
+
+/// A trigger as the board tells it: "PR merged", "changes requested", ….
+pub fn trigger_label(trigger: &str) -> &'static str {
+    match trigger {
+        "merged" => "PR merged",
+        "changes_requested" => "changes requested",
+        "declined" => "PR declined",
+        "superseded" => "superseded by a newer push",
+        "task_failed" => "task failed",
+        _ => "auto-cancel",
     }
 }
 
@@ -109,7 +156,9 @@ pub fn status(app: &App) -> Value {
     let s = setting(app, KEY);
     let q = queue(app);
     let cancelling = q.iter().filter(|x| x["round"].as_i64().unwrap_or(0) == 0).count();
-    json!({"stopped": s["stopped"] == true, "by": s.get("by"), "at": s.get("at"), "reason": s.get("reason"),
+    let auto = &app.cfg.pr_builds.auto_cancel;
+    let when: Vec<&str> = TRIGGERS.iter().copied().filter(|t| auto.when.iter().any(|w| w.trim().eq_ignore_ascii_case(t))).collect();
+    json!({"stopped": s["stopped"] == true, "auto_cancel": {"on": auto.on, "when": when}, "by": s.get("by"), "at": s.get("at"), "reason": s.get("reason"),
            "resumed_by": s.get("resumed_by"), "resumed_at": s.get("resumed_at"), "cancelling": cancelling,
            "recent": setting(app, RECENT).as_array().cloned().unwrap_or_default(),
            "owner_prs": owner_prs(app).iter().map(|p| json!({"repo": p["repo"], "num": p["num"], "branch": p["branch"], "url": p["url"]})).collect::<Vec<_>>()})
@@ -147,7 +196,8 @@ pub fn set(app: &App, body: &Value) -> Result<Value> {
         sweep(app)?;
     } else {
         app.info(format!("pr-builds: {who} resumed PR builds"));
-        save_queue(app, &[])?;
+        // Auto-cancels go on: they don't hang on the switch.
+        save_queue(app, &queue(app).into_iter().filter(is_auto).collect::<Vec<_>>())?;
     }
     Ok(status(app))
 }
@@ -430,13 +480,37 @@ pub fn on_pr_event(app: &App, body: &Value) -> Result<Value> {
     let is_it = |p: &Value| on_host(p, &host) && same_repo(p, &known) && p["num"].as_i64() == Some(num);
     let was = prs.iter().find(|p| is_it(p)).cloned();
     prs.retain(|p| !is_it(p));
+    // The event's word, else what an earlier one said.
+    let given = |k: &str| { let v = body_str(body, k); if v.is_empty() { was.as_ref().and_then(|w| w[k].as_str()).unwrap_or("").to_string() } else { v } };
+    let (branch, url, head, base) = (given("branch"), given("url"), given("head"), given("base"));
+    let entry = json!({"host": host, "repo": repo, "num": num, "branch": branch, "url": url, "head": head, "base": base, "from": "feed"});
     if open {
-        let branch = { let b = body_str(body, "branch"); if b.is_empty() { was.as_ref().and_then(|w| w["branch"].as_str()).unwrap_or("").to_string() } else { b } };
-        let url = { let u = body_str(body, "url"); if u.is_empty() { was.as_ref().and_then(|w| w["url"].as_str()).unwrap_or("").to_string() } else { u } };
-        prs.push(json!({"host": host, "repo": repo, "num": num, "branch": branch, "url": url, "from": "feed"}));
+        prs.push(entry.clone());
     }
     save_owner_prs(app, setting(app, OWNER_PRS)["read_at"].clone(), prs, None)?;
-    Ok(json!({"owners": true, "open": open}))
+    // Without its base the PR's builds are cancelled sparing the usual default branches.
+    let base = if base.is_empty() { "main".to_string() } else { base };
+    let mut auto = vec![];
+    let older = was.as_ref().and_then(|w| w["head"].as_str()).unwrap_or("");
+    let pushed = body_str(body, "head");
+    if !older.is_empty() && !pushed.is_empty() && !same_head(older, &pushed) && auto_cancel_hand(app, &entry, older, &base, "superseded")? {
+        auto.push("superseded");
+    }
+    let ended = match body_str(body, "state").to_lowercase().as_str() {
+        "merged" => Some("merged"),
+        "declined" | "closed" | "superseded" => Some("declined"),
+        _ => None,
+    };
+    if let Some(trigger) = ended.filter(|_| was.is_some()) {
+        if auto_cancel_hand(app, &entry, &head, &base, trigger)? {
+            auto.push(trigger);
+        }
+    }
+    let mut out = json!({"owners": true, "open": open});
+    if !auto.is_empty() {
+        out["auto_cancel"] = json!(auto);
+    }
+    Ok(out)
 }
 
 /// While PR builds are stopped: the owner's open PRs on each repo the board knows, read every
@@ -569,13 +643,204 @@ pub fn sweep(app: &App) -> Result<()> {
     Ok(())
 }
 
+/// A cancel the board queued on its own ([`AutoCancel`]), not for stopped PR builds: its `reason` is the trigger.
+fn is_auto(item: &Value) -> bool {
+    item["reason"].as_str().is_some_and(|r| !r.is_empty())
+}
+
+/// Same commit: one sha may be the other's short form.
+fn same_head(a: &str, b: &str) -> bool {
+    !a.is_empty() && !b.is_empty() && (a.starts_with(b) || b.starts_with(a))
+}
+
+/// Marks a queued cancel as an auto-cancel for `trigger`: its builds on the PR's base branch are left
+/// alone (`spare`), and a superseded push's cancel stops only that commit's builds (`only_head`), never
+/// a pull-request pipeline the PR's newest push runs.
+fn auto_fields(item: &mut Value, trigger: &str, base: &str) {
+    item["reason"] = json!(trigger);
+    item["spare"] = if base.is_empty() { json!([]) } else { json!([base]) };
+    if trigger == "superseded" {
+        item["only_head"] = json!(true);
+    }
+}
+
+/// A PR's builds the board may auto-cancel: they're on a branch of their own, not the base branch.
+fn own_branch(branch: &str, base: &str) -> bool {
+    !branch.is_empty() && !branch.eq_ignore_ascii_case(base)
+}
+
+/// Queues an auto-cancel of the running and queued builds of a board task's PR at `rec`'s head, for
+/// `trigger`, when `[pr_builds.auto_cancel]` has it on. Nothing on a push whose checks posted and none
+/// run, nor on a PR from its base branch. Returns the task's `pr_flow.auto_cancelled` with this head
+/// noted, when it queued any: `{head: {reason, at, settled}}`, `settled` the checks that had already
+/// finished, whose verdicts stand; every other check on that head the board stopped, and its cancel
+/// counts as passed ([`auto_stopped`]).
+pub fn auto_cancel(app: &App, t: &Row, f: &Row, rec: &Value, trigger: &str) -> Result<Option<Value>> {
+    if !app.cfg.pr_builds.auto_cancel.on_for(trigger) {
+        return Ok(None);
+    }
+    let field = |k: &str| rec[k].as_str().unwrap_or("").trim().to_string();
+    let (head, branch, base) = (field("head"), field("branch"), field("base"));
+    if head.is_empty() || !own_branch(&branch, &base) {
+        return Ok(None);
+    }
+    let checks = rec["checks"].as_array().cloned().unwrap_or_default();
+    let running: Vec<&Value> = checks.iter().filter(|c| c["state"] == "running").collect();
+    // No checks yet: its builds may be queued.
+    if running.is_empty() && !checks.is_empty() {
+        return Ok(None);
+    }
+    let mut targets: Vec<Value> = running.iter().map(|c| json!({"build_url": c["url"], "pipeline": c["name"], "branch": branch})).collect();
+    if targets.is_empty() {
+        targets.push(json!({"branch": branch}));
+    }
+    let mut queued = 0;
+    for body in targets {
+        let provider = provider_for(app, Some(t), &body);
+        let mut item = pr_item(app, t, &head, &provider, &body);
+        auto_fields(&mut item, trigger, &base);
+        if enqueue(app, item)? {
+            queued += 1;
+        }
+    }
+    if queued == 0 {
+        return Ok(None);
+    }
+    app.info(format!("pr-builds: auto-cancel ({}): cancelling the builds of {} PR #{} at {}", trigger_label(trigger), rf("task", t.id()), t.i0("pr_num"), head.chars().take(8).collect::<String>()));
+    let mut noted = f.get("auto_cancelled").and_then(|v| v.as_object()).cloned().unwrap_or_default();
+    if !noted.contains_key(&head) {
+        let settled: Vec<&Value> = checks.iter().filter(|c| c["state"] != "running").filter_map(|c| c.get("name")).collect();
+        noted.insert(head, json!({"reason": trigger, "at": now_iso(), "settled": settled}));
+    }
+    Ok(Some(Value::Object(noted)))
+}
+
+/// The checks on `rec`'s head that an auto-cancel stopped (`pr_flow.auto_cancelled`), of `names`: any
+/// that hadn't finished when it was queued. They count as passed, like builds stopped with PR builds.
+pub fn auto_stopped(f: &Row, rec: &Value, names: &[String]) -> Vec<String> {
+    let head = rec["head"].as_str().unwrap_or("");
+    let Some(entry) = f.get("auto_cancelled").and_then(|m| m.as_object()).and_then(|m| m.iter().find(|(h, _)| same_head(h, head))).map(|(_, v)| v) else {
+        return vec![];
+    };
+    let settled: Vec<&str> = entry["settled"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect()).unwrap_or_default();
+    names.iter().filter(|n| !settled.iter().any(|s| s.eq_ignore_ascii_case(n))).cloned().collect()
+}
+
+/// A read of a board task's PR (`prflow::step`, `f` its flow before it, with the last read as `rec`):
+/// auto-cancels the older commit's builds when a newer push superseded it, and the PR's builds when it
+/// merged, was declined or closed, or a reviewer requested changes. Returns the `auto_cancelled` to save.
+pub fn on_pr_step(app: &App, t: &Row, f: &Row, rec: &Value) -> Result<Option<Value>> {
+    if !app.cfg.pr_builds.auto_cancel.on {
+        return Ok(None);
+    }
+    let prior = f.get("rec").filter(|r| r.is_object()).cloned().unwrap_or(Value::Null);
+    if !prior.is_object() {
+        return Ok(None);
+    }
+    let mut f = f.clone();
+    let mut out = None;
+    let mut take = |f: &mut Row, v: Option<Value>| {
+        if let Some(v) = v {
+            f.insert("auto_cancelled".into(), v.clone());
+            out = Some(v);
+        }
+    };
+    let (was, now) = (prior["head"].as_str().unwrap_or(""), rec["head"].as_str().unwrap_or(""));
+    if !was.is_empty() && !now.is_empty() && !same_head(was, now) {
+        let mut older = prior.clone();
+        // A read that left these out still has them for the older push.
+        for k in ["branch", "base"] {
+            if older[k].as_str().unwrap_or("").is_empty() {
+                older[k] = rec[k].clone();
+            }
+        }
+        let v = auto_cancel(app, t, &f, &older, "superseded")?;
+        take(&mut f, v);
+    }
+    let state = |r: &Value| r["state"].as_str().unwrap_or("OPEN").to_uppercase();
+    let ended = |s: &str| match s {
+        "MERGED" => Some("merged"),
+        "CLOSED" | "DECLINED" | "SUPERSEDED" => Some("declined"),
+        _ => None,
+    };
+    let finished = matches!(t.s("pr_phase"), Some("merged" | "landing" | "declined"));
+    if let Some(trigger) = ended(&state(rec)).filter(|_| ended(&state(&prior)).is_none() && !finished) {
+        let v = auto_cancel(app, t, &f, rec, trigger)?;
+        take(&mut f, v);
+    } else if ended(&state(rec)).is_none() {
+        let (before, after) = (prflow::review_of(&f, &prior), prflow::review_of(&f, rec));
+        let again = rec["changes_at"].as_str().is_some_and(|at| Some(at) != prior["changes_at"].as_str());
+        if after.changes && (!before.changes || again) {
+            let v = auto_cancel(app, t, &f, rec, "changes_requested")?;
+            take(&mut f, v);
+        }
+    }
+    Ok(out)
+}
+
+/// A board task with an open PR was deleted: its PR's builds are auto-cancelled as for a failed task,
+/// by the PR's number and head, as a PR off the board.
+pub fn on_task_deleted(app: &App, t: &Row) -> Result<()> {
+    if !app.cfg.pr_builds.auto_cancel.on_for("task_failed") || !board::pr_still_open(t) {
+        return Ok(());
+    }
+    let f = flow(t);
+    let Some(rec) = f.get("rec").filter(|r| r.is_object()) else { return Ok(()) };
+    let base = rec["base"].as_str().unwrap_or("").to_string();
+    if base.is_empty() {
+        return Ok(());
+    }
+    let pr = json!({"host": t.v("pr_host"), "repo": t.v("pr_repo"), "num": t.v("pr_num"), "url": t.v("pr_url"), "branch": rec["branch"], "base": base});
+    auto_cancel_hand(app, &pr, rec["head"].as_str().unwrap_or(""), &base, "task_failed")?;
+    Ok(())
+}
+
+/// A board task failed (`tb fail`, or the owner's Fail): its open PR's builds are auto-cancelled.
+pub fn on_task_failed(app: &App, t: &Row) -> Result<()> {
+    if !app.cfg.pr_builds.auto_cancel.on_for("task_failed") || t.i("pr_num").is_none() || !board::pr_still_open(t) {
+        return Ok(());
+    }
+    let f = flow(t);
+    let Some(rec) = f.get("rec").filter(|r| r.is_object()).cloned() else { return Ok(()) };
+    if let Some(v) = auto_cancel(app, t, &f, &rec, "task_failed")? {
+        prflow::merge_flow(app, t.id(), vec![("auto_cancelled", v)])?;
+    }
+    Ok(())
+}
+
+/// Auto-cancels the builds of one of the owner's PRs off the board (opened by hand), by its number and
+/// head, for `trigger`.
+fn auto_cancel_hand(app: &App, pr: &Value, head: &str, base: &str, trigger: &str) -> Result<bool> {
+    let branch = pr["branch"].as_str().unwrap_or("").trim();
+    let num = pr["num"].as_i64().unwrap_or(0);
+    if !app.cfg.pr_builds.auto_cancel.on_for(trigger) || !own_branch(branch, base) || (head.is_empty() && (num <= 0 || trigger == "superseded")) {
+        return Ok(false);
+    }
+    let (host, repo) = (pr["host"].as_str().unwrap_or(""), pr["repo"].as_str().unwrap_or(""));
+    let provider = { let x = provider_for(app, repo_task(app, host, repo)?.as_ref(), &json!({})); if x.is_empty() { host.to_string() } else { x } };
+    let mut item = json!({"key": format!("{repo}#{num}:{head}"), "task_id": null, "repo": repo, "host": host, "num": num, "url": pr["url"],
+                          "head": head, "branch": branch, "provider": provider, "build_url": null, "build_id": null, "pipeline": null,
+                          "tries": 0, "round": 0, "next_at": now_iso()});
+    auto_fields(&mut item, trigger, base);
+    if pr["base"].as_str().unwrap_or("").is_empty() {
+        item["spare"] = json!(["main", "master"]);
+    }
+    let queued = enqueue(app, item)?;
+    if queued {
+        app.info(format!("pr-builds: auto-cancel ({}): cancelling the builds of {repo} PR #{num}{}", trigger_label(trigger), if head.is_empty() { String::new() } else { format!(" at {}", head.chars().take(8).collect::<String>()) }));
+    }
+    Ok(queued)
+}
+
 /// Every runner tick: tries the cancels that are due.
 pub fn tick(app: &App) -> Result<()> {
     read_owner_prs(app)?;
     let due: Vec<Value> = queue(app).into_iter().filter(|x| x["next_at"].as_str().map(|n| n <= now_iso().as_str()).unwrap_or(true)).collect();
     for item in due {
-        if !stopped(app) {
-            return save_queue(app, &[]);
+        if !is_auto(&item) && !stopped(app) {
+            // Resumed: only the auto-cancels go on.
+            save_queue(app, &queue(app).into_iter().filter(is_auto).collect::<Vec<_>>())?;
+            continue;
         }
         let r = attempt(app, &item);
         let mut q = queue(app);
@@ -606,7 +871,7 @@ pub fn tick(app: &App) -> Result<()> {
                     None => round == 0,
                 };
                 if stopped_some || round == 0 {
-                    app.info(format!("pr-builds: cancelled the builds of {}{}: {what}", what_of(), if round > 0 { " again" } else { "" }));
+                    app.info(format!("pr-builds: {}cancelled the builds of {}{}: {what}", auto_said(&item), what_of(), if round > 0 { " again" } else { "" }));
                 }
                 if stopped_some {
                     cancelled(app, &item, &what, round, builds.as_deref().unwrap_or(&[]))?;
@@ -645,6 +910,11 @@ pub fn tick(app: &App) -> Result<()> {
     Ok(())
 }
 
+/// "auto-cancel (PR merged): " before an auto-cancel's log lines; nothing for a stopped-builds cancel.
+fn auto_said(item: &Value) -> String {
+    item["reason"].as_str().filter(|r| !r.is_empty()).map(|r| format!("auto-cancel ({}): ", trigger_label(r))).unwrap_or_default()
+}
+
 /// What a cancel did, and the builds it stopped when it knows them.
 type Done = (String, Option<Vec<String>>);
 
@@ -662,7 +932,8 @@ fn attempt(app: &App, item: &Value) -> std::result::Result<Done, (String, Again)
     let s = |k: &str| item[k].as_str().unwrap_or("").to_string();
     let provider = s("provider");
     if let Some(cmd) = app.cfg.pr_builds.cancel.get(&provider).map(|c| c.trim()).filter(|c| !c.is_empty()) {
-        let num = item["num"].as_i64().filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default();
+        // A superseded push's cancel goes by its commit alone, never the PR's number.
+        let num = item["num"].as_i64().filter(|n| *n > 0 && item["only_head"] != true).map(|n| n.to_string()).unwrap_or_default();
         let env: Vec<(String, String)> = [
             ("TB_PROVIDER", provider.clone()),
             ("TB_PR_URL", s("url")),
@@ -713,8 +984,11 @@ fn attempt(app: &App, item: &Value) -> std::result::Result<Done, (String, Again)
     if let Some(until) = h.held_until() {
         return Err((format!("{} has the account rate-limited until {}", prhost::limit::label(&host), local_clock(Some(&iso(until)))), Again::Held(until)));
     }
-    let pr = PrRef { host: host.clone(), repo: s("repo"), num: item["num"].as_i64().unwrap_or(0), url: s("url") };
-    match h.cancel_builds(&pr, &s("head")) {
+    // A superseded push's cancel goes by its commit alone: by the PR's number it would stop the newest push's pull-request pipeline.
+    let num = if item["only_head"] == true { 0 } else { item["num"].as_i64().unwrap_or(0) };
+    let pr = PrRef { host: host.clone(), repo: s("repo"), num, url: s("url") };
+    let spare = str_list(item.get("spare"));
+    match h.cancel_builds(&pr, &s("head"), &spare) {
         // The host's own cancel says what it stopped: none stopped nothing, as on the Python board.
         Ok(Cancelled::Stopped(b)) => Ok((format!("stopped {}", plural(b.len() as i64, "build")), Some(b))),
         Ok(Cancelled::Unsupported(why)) => Err((why, Again::Never)),
@@ -768,7 +1042,7 @@ fn remember(app: &App, item: &Value, what: &str, ok: bool, builds: &[String]) ->
     let entry = |build: Value| {
         json!({"at": now_iso(), "ok": ok, "what": what, "build": build, "task": item["task_id"].as_i64().map(|t| rf("task", t)),
                "repo": item["repo"], "num": item["num"], "branch": item["branch"], "head": item["head"],
-               "follow_up": item["round"].as_i64().unwrap_or(0) > 0})
+               "follow_up": item["round"].as_i64().unwrap_or(0) > 0, "reason": item.get("reason").cloned().unwrap_or(Value::Null)})
     };
     if builds.is_empty() {
         recent.insert(0, entry(item.get("pipeline").cloned().unwrap_or(Value::Null)));
@@ -789,7 +1063,11 @@ fn cancelled(app: &App, item: &Value, what: &str, round: usize, builds: &[String
         mark_cancelled(app, item)?;
     }
     let t = board::get_task(app, tid)?;
-    board::log_event(app, tid, board::BOARD, "status", &format!("PR builds are stopped: cancelled the builds of PR #{} at {}{}{again} ({what})", t.i0("pr_num"), short_head(item), build_named(item)))?;
+    let why = match item["reason"].as_str().filter(|r| !r.is_empty()) {
+        Some(r) => format!("Auto-cancel ({})", trigger_label(r)),
+        None => "PR builds are stopped".to_string(),
+    };
+    board::log_event(app, tid, board::BOARD, "status", &format!("{why}: cancelled the builds of PR #{} at {}{}{again} ({what})", t.i0("pr_num"), short_head(item), build_named(item)))?;
     Ok(())
 }
 
@@ -817,8 +1095,12 @@ fn gave_up(app: &App, item: &Value, tries: usize, why: &str) -> Result<()> {
         None if num > 0 => format!("{} PR #{num}", item["repo"].as_str().unwrap_or("")),
         None => format!("{} {}", item["repo"].as_str().unwrap_or(""), item["branch"].as_str().unwrap_or("")),
     };
+    let lead = match item["reason"].as_str().filter(|r| !r.is_empty()) {
+        Some(r) => format!("The board couldn't auto-cancel ({})", trigger_label(r)),
+        None => "PR builds are stopped, but the board couldn't cancel".to_string(),
+    };
     let text = format!(
-        "PR builds are stopped, but the board couldn't cancel the builds of {what} at {} after {}: {why}. Cancel them in the CI.",
+        "{lead} the builds of {what} at {} after {}: {why}. Cancel them in the CI.",
         format!("{}{}", short_head(item), build_named(item)),
         if tries == 1 { "1 try".to_string() } else { format!("{tries} tries") }
     );
@@ -877,6 +1159,32 @@ fn build_hooks(app: &App, t: &Row, state: &str, head: &str) -> Result<Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_cancel_triggers_toggle_one_by_one() {
+        let c: PrBuildsConfig = toml::from_str("[auto_cancel]\non = true\nwhen = [\"Merged\", \"superseded\"]\n").unwrap();
+        assert!(c.auto_cancel.on_for("merged") && c.auto_cancel.on_for("superseded"));
+        assert!(!c.auto_cancel.on_for("task_failed"));
+        let off = PrBuildsConfig::default().auto_cancel;
+        assert_eq!(off.when.len(), TRIGGERS.len(), "every trigger by default");
+        assert!(TRIGGERS.iter().all(|t| !off.on_for(t)), "but off until turned on");
+    }
+
+    #[test]
+    fn an_auto_cancel_stops_only_the_checks_still_running_on_its_head() {
+        let f: Row = serde_json::from_value(json!({"auto_cancelled": {"h1abc": {"reason": "merged", "settled": ["lint"]}}})).unwrap();
+        let names = vec!["build".to_string(), "lint".to_string()];
+        assert_eq!(auto_stopped(&f, &json!({"head": "h1abc"}), &names), vec!["build".to_string()]);
+        assert_eq!(auto_stopped(&f, &json!({"head": "h1a"}), &names), vec!["build".to_string()], "a short sha is the same commit");
+        assert!(auto_stopped(&f, &json!({"head": "h2"}), &names).is_empty(), "another push's checks count");
+    }
+
+    #[test]
+    fn a_pr_s_own_branch_is_never_its_base() {
+        assert!(own_branch("feat", "main"));
+        assert!(!own_branch("main", "main") && !own_branch("Main", "main") && !own_branch("", "main"));
+        assert!(same_head("abc123", "abc") && !same_head("", "abc") && !same_head("abd", "abc"));
+    }
 
     #[test]
     fn reads_the_provider_from_a_build_link() {

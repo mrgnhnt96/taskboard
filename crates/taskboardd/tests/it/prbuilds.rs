@@ -848,3 +848,200 @@ fn a_refused_merge_is_kept_with_its_reason() {
     let why = refused["why"].as_str().unwrap();
     assert!(!why.is_empty() && e.message.contains(why), "{why} / {}", e.message);
 }
+
+/// `[pr_builds.auto_cancel]` on with every trigger, and a PR from `feat` into `main`.
+fn auto_board() -> Board {
+    board_with(|c, _| c.pr_builds.auto_cancel.on = true)
+}
+
+fn on_feat() -> Record {
+    Record { branch: "feat".into(), ..running() }
+}
+
+/// A reviewer asks for changes and says what on the PR, so the request counts.
+fn request_changes(h: &FakeHost) {
+    let mut r = h.rec.lock();
+    r.review_decision = "CHANGES_REQUESTED".into();
+    r.changes_at = Some("t1".into());
+    r.reviewers = vec![prhost::Reviewer { user: "rev".into(), name: "Rev".into(), state: "changes".into(), requested: true, ..Default::default() }];
+    r.threads = vec![prhost::Thread { id: "1".into(), kind: "summary".into(), author: "rev".into(), last_author: "rev".into(), last_id: "1".into(), text: "Rename this".into(), ..Default::default() }];
+}
+
+fn auto_logged(b: &Board, id: i64, like: &str) -> i64 {
+    b.app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND text LIKE ?", vec![json!(id), json!(like)]).unwrap()
+}
+
+#[test]
+fn auto_cancel_is_off_unless_turned_on() {
+    let b = board_with(|_, _| {});
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    h.rec.lock().state = "MERGED".into();
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty());
+    assert_eq!(b.get("/pr-builds")["auto_cancel"], json!({"on": false, "when": ["merged", "changes_requested", "declined", "superseded", "task_failed"]}));
+    assert_eq!(b.task(id).st("pr_phase"), "landing", "the merged PR's checks still run");
+}
+
+#[test]
+fn a_merge_auto_cancels_the_pr_s_builds_sparing_its_base_and_raises_no_alert() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    *h.stops.lock() = vec!["CI #55".into()];
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty(), "nothing to cancel while the PR needs its builds");
+
+    h.rec.lock().state = "MERGED".into();
+    prflow::refresh(&b.app).unwrap();
+    let q = b.queue();
+    assert_eq!(q.len(), 1, "{q:?}");
+    assert_eq!((q[0]["reason"].as_str(), &q[0]["spare"]), (Some("merged"), &json!(["main"])));
+    assert_eq!(b.flow(id)["auto_cancelled"]["h1"]["reason"], "merged");
+    assert_eq!(b.task(id).st("pr_phase"), "merged", "the cancelled checks owe the merge nothing");
+
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    assert!(h.calls().contains(&"cancel h1 sparing main".to_string()), "{:?}", h.calls());
+    let recent = &b.get("/pr-builds")["recent"];
+    assert_eq!((recent[0]["build"].as_str(), recent[0]["reason"].as_str()), (Some("CI #55"), Some("merged")), "{recent}");
+    assert_eq!(auto_logged(&b, id, "Auto-cancel (PR merged): cancelled the builds of PR #9%"), 1);
+
+    // The host reads the cancelled build as stopped: no "may be broken" alert.
+    h.rec.lock().checks[0].state = "stopped".into();
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.task(id).st("pr_phase"), "merged");
+    assert!(dispatch::alerts(&b.app).iter().all(|a| !a["text"].as_str().unwrap_or("").contains("merged before its checks finished")), "{:?}", dispatch::alerts(&b.app));
+    assert!(!b.get("/pr-builds")["stopped"].as_bool().unwrap(), "auto-cancel doesn't stop PR builds");
+}
+
+#[test]
+fn a_newer_push_cancels_only_the_older_commit_s_builds() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+
+    h.rec.lock().head = "h2".into();
+    prflow::refresh(&b.app).unwrap();
+    let q = b.queue();
+    assert_eq!(q.len(), 1, "{q:?}");
+    assert_eq!((q[0]["head"].as_str(), q[0]["reason"].as_str(), &q[0]["only_head"]), (Some("h1"), Some("superseded"), &json!(true)));
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    let calls = h.calls();
+    assert!(calls.contains(&"cancel h1 sparing main".to_string()), "{calls:?}");
+    assert!(!calls.iter().any(|c| c.contains("h2") && c.starts_with("cancel")), "the newest push's builds run on: {calls:?}");
+    assert_eq!(b.task(id).st("pr_phase"), "checks", "the newest push's checks still count");
+    assert!(b.flow(id)["auto_cancelled"].get("h2").is_none());
+}
+
+#[test]
+fn changes_requested_cancels_the_builds_and_their_stop_is_no_failure() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    request_changes(&h);
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.queue().len(), 1);
+    assert_eq!(b.queue()[0]["reason"], "changes_requested");
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.queue().iter().filter(|x| x["round"] == 0).count(), 0, "asked once per request");
+
+    // A CI that reads a cancelled build as failed.
+    h.rec.lock().checks[0].state = "failed".into();
+    prflow::refresh(&b.app).unwrap();
+    assert_ne!(b.task(id).st("pr_phase"), "fix", "the board stopped that build");
+    let status = taskboardd::prcmds::status(&b.app, id).unwrap();
+    assert_eq!(status["failures"], json!([]), "{status}");
+}
+
+#[test]
+fn a_check_that_failed_before_the_auto_cancel_still_counts() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let mut rec = on_feat();
+    rec.checks.push(Check { name: "lint".into(), state: "failed".into(), url: None, at: None });
+    let h = FakeHost::new("github", rec);
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    request_changes(&h);
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.flow(id)["auto_cancelled"]["h1"]["settled"], json!(["lint"]));
+    h.rec.lock().checks[0].state = "failed".into();
+    prflow::refresh(&b.app).unwrap();
+    let status = taskboardd::prcmds::status(&b.app, id).unwrap();
+    let failed: Vec<&str> = status["failures"].as_array().unwrap().iter().map(|f| f["check"].as_str().unwrap()).collect();
+    assert_eq!(failed, vec!["lint"], "{status}");
+}
+
+#[test]
+fn a_failed_task_auto_cancels_its_open_pr_s_builds() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    *h.stops.lock() = vec!["CI #55".into()];
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    reports::finish_task(&b.app, &b.task(id), "owner", "Not needed", true, None).unwrap();
+    let q = b.queue();
+    assert_eq!((q.len(), q[0]["reason"].as_str(), q[0]["task_id"].as_i64()), (1, Some("task_failed"), Some(id)), "{q:?}");
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    assert!(h.calls().contains(&"cancel h1 sparing main".to_string()), "{:?}", h.calls());
+    assert_eq!(auto_logged(&b, id, "Auto-cancel (task failed): cancelled%"), 1);
+}
+
+#[test]
+fn a_trigger_turned_off_or_a_pr_from_its_base_branch_cancels_nothing() {
+    let b = board_with(|c, _| {
+        c.pr_builds.auto_cancel.on = true;
+        c.pr_builds.auto_cancel.when = vec!["merged".into()];
+    });
+    b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    h.rec.lock().head = "h2".into();
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty(), "superseded is off");
+    {
+        let mut r = h.rec.lock();
+        r.branch = "main".into();
+        r.state = "MERGED".into();
+    }
+    prflow::refresh(&b.app).unwrap();
+    assert!(b.queue().is_empty(), "a PR from its base branch: its builds are the base's");
+}
+
+#[test]
+fn an_owner_pr_off_the_board_is_auto_cancelled_when_it_merges_and_kept_through_a_resume() {
+    let b = auto_board();
+    let h = FakeHost::new("github", on_feat());
+    prhost::install(&b.app, h.clone());
+    let pr = |state: &str, head: &str| json!({"url": "https://github.com/acme/webapp/pull/5", "kind": "pr", "mine": true, "state": state, "branch": "feat", "head": head, "base": "main"});
+    b.post("/prs/event", pr("open", "h1"));
+    let v = b.post("/prs/event", pr("open", "h2"));
+    assert_eq!(v["owner_pr"]["auto_cancel"], json!(["superseded"]));
+    let v = b.post("/prs/event", pr("merged", "h2"));
+    assert_eq!(v["owner_pr"]["auto_cancel"], json!(["merged"]));
+    let q = b.queue();
+    assert_eq!(q.iter().map(|x| (x["head"].as_str().unwrap(), x["reason"].as_str().unwrap(), x["num"].as_i64().unwrap())).collect::<Vec<_>>(),
+               vec![("h1", "superseded", 5), ("h2", "merged", 5)]);
+
+    b.post("/pr-builds", json!({"stopped": true, "who": "Sam"}));
+    b.post("/pr-builds", json!({"stopped": false, "who": "Sam"}));
+    assert_eq!(b.queue().len(), 2, "a resume keeps the auto-cancels");
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    let calls = h.calls();
+    assert!(calls.contains(&"cancel h1 sparing main".to_string()) && calls.contains(&"cancel h2 sparing main".to_string()), "{calls:?}");
+}

@@ -2648,6 +2648,7 @@ fn delete_task(app: &App, id: i64) -> Result<Value> {
         Ok(t)
     })?;
     remove_md(app, &[id]);
+    crate::prbuilds::on_task_deleted(app, &t)?;
     app.info(format!("deleted {} ({})", rf("task", id), t.st("title")));
     Ok(json!({"ok": true, "task": rf("task", id), "goal": rf_opt("goal", t.i("goal_id"))}))
 }

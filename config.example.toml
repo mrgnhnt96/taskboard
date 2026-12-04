@@ -278,12 +278,20 @@ owner_prs_secs = 120.0               # while stopped, read your open PRs on each
 # The command that cancels builds, by CI provider (github, bitbucket, azure, or the `provider` a
 # build event names). Run with `sh -c` and TB_PROVIDER, TB_PR_URL, TB_PR_REPO, TB_PR_NUM (TB_PR too),
 # TB_HEAD (TB_SHA too), TB_BRANCH, TB_BUILD_URL, TB_BUILD_ID and TB_CANCEL_REASON (why: "stopped"
-# for `tb pr-builds stop`); exit 0 once they're cancelled, and write the builds it
+# for `tb pr-builds stop`, else the auto-cancel trigger); exit 0 once they're cancelled, and write the builds it
 # stopped (one name per line) to "$TB_CANCELLED" so follow-ups show in `tb pr-builds` (left empty: it stopped nothing,
 # and nothing is recorded). A failed one's stderr goes in the cancel log. Unset for github and
 # bitbucket: the PR host's own (gh run cancel, Pipelines' stopPipeline).
 [pr_builds.cancel]
 # azure = "az pipelines runs cancel --id \"$TB_BUILD_ID\""   # example
+
+# Auto-cancel one PR's running and queued builds when it no longer needs them, whether or not PR
+# builds are stopped: it merged, a reviewer requested changes, it was declined or closed, a newer push
+# superseded a commit (only that older commit's builds), or its task failed. Never a build on the PR's
+# base branch. The cancelled checks count as passed. See docs/API.md ("PR builds").
+[pr_builds.auto_cancel]
+on = false
+when = ["merged", "changes_requested", "declined", "superseded", "task_failed"]
 
 # The CI that runs a project's builds, by the project's name: the board cancels its PR builds only
 # through that one (azure, bitbucket or github). auto (the default): the CI most of its checks link to,

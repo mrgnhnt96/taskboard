@@ -1851,13 +1851,15 @@ fn held_alert(app: &App, t: &Row, rec: &Value, since: f64) -> Result<()> {
 
 /// The failed checks that are builds the board stopped, which count as passed: a cancelled build reads
 /// as failed on the host. While PR builds are stopped (`prbuilds.rs`) that's every failed check; after
-/// a resume, the ones `tb pr skip-checks` counted as stopped on this push (its entry's `stopped`).
+/// a resume, the ones `tb pr skip-checks` counted as stopped on this push (its entry's `stopped`), and
+/// any an auto-cancel stopped on it ([`crate::prbuilds::auto_stopped`]).
 pub fn board_stopped(app: &App, f: &Row, rec: &Value) -> Vec<String> {
     let failed = str_list(&rec["failed"]);
     if crate::prbuilds::stopped(app) {
         return failed;
     }
-    let listed = skip_entry(f, rec).map(|v| str_list(&v["stopped"])).unwrap_or_default();
+    let mut listed = skip_entry(f, rec).map(|v| str_list(&v["stopped"])).unwrap_or_default();
+    listed.extend(crate::prbuilds::auto_stopped(f, rec, &failed));
     failed.into_iter().filter(|c| listed.iter().any(|x| x.eq_ignore_ascii_case(c))).collect()
 }
 
@@ -2342,8 +2344,8 @@ impl Landing {
 }
 
 /// What the head's checks still owe a merged PR, by the merge gates' own rules: a skip (`tb pr
-/// skip-checks`, a hook) or stopped PR builds count as passed, a skip covers failures only when a
-/// hook gave it. A PR whose project posts no checks has nothing to wait for.
+/// skip-checks`, a hook), stopped PR builds or an auto-cancel's builds count as passed, a skip covers
+/// failures only when a hook gave it. A PR whose project posts no checks has nothing to wait for.
 pub fn landing(app: &App, t: &Row, f: &Row, rec: &Value) -> Landing {
     let mut out = Landing::default();
     if crate::prbuilds::stopped(app) {
@@ -2356,8 +2358,13 @@ pub fn landing(app: &App, t: &Row, f: &Row, rec: &Value) -> Landing {
         return out;
     }
     let checks = rec["checks"].as_array().cloned().unwrap_or_default();
+    let names: Vec<String> = checks.iter().filter_map(|c| c["name"].as_str().map(str::to_string)).collect();
+    let auto = crate::prbuilds::auto_stopped(f, rec, &names);
     for c in &checks {
         let Some(name) = c["name"].as_str() else { continue };
+        if auto.iter().any(|a| a.eq_ignore_ascii_case(name)) {
+            continue;
+        }
         let list = match c["state"].as_str() {
             Some("running") => &mut out.pending,
             Some("stopped") => &mut out.failed,
@@ -2579,6 +2586,11 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
     let (mut f, heads) = with_head(t, rec);
     let head = rec["head"].as_str().unwrap_or("").to_string();
     let mut changes: Vec<(&str, Value)> = vec![("rec", rec.clone()), ("checked_at", json!(now_iso()))];
+    // A newer push, a merge, a decline or changes requested: the builds it no longer needs are cancelled.
+    if let Some(auto) = crate::prbuilds::on_pr_step(app, t, &f, rec)? {
+        f.insert("auto_cancelled".into(), auto.clone());
+        changes.push(("auto_cancelled", auto));
+    }
     // The owner's review is off: a green PR that would wait for them is marked reviewed by the board.
     if t.s("status") == Some("done")
         && !f.contains_key("reviewed")

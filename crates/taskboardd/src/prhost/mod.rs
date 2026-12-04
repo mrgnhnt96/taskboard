@@ -418,6 +418,11 @@ pub struct MergeOpts {
     pub head: Option<String>,
 }
 
+/// A CI run on one of the `spare` branches, which a cancel leaves alone.
+pub(crate) fn spared(spare: &[String], branch: Option<&str>) -> bool {
+    branch.is_some_and(|b| spare.iter().any(|s| s.eq_ignore_ascii_case(b)))
+}
+
 /// What [`PrHost::cancel_builds`] did.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cancelled {
@@ -506,7 +511,9 @@ pub trait PrHost: Send + Sync {
     fn lines(&self, _pr: &PrRef) -> HostResult<(i64, i64)> {
         Err(format!("the board can't count a {} PR's lines", self.id()))
     }
-    fn cancel_builds(&self, pr: &PrRef, head: &str) -> HostResult<Cancelled>;
+    /// Cancels the PR's running and queued builds of `head` (and, with `pr.num` set, its pull-request
+    /// pipelines), leaving alone any run on a branch in `spare` (the PR's base, for an auto-cancel).
+    fn cancel_builds(&self, pr: &PrRef, head: &str, spare: &[String]) -> HostResult<Cancelled>;
     /// Names of the checks that failed on any of the base branch's last `commits` commits.
     fn base_failures(&self, pr: &PrRef, base: &str, commits: usize) -> HostResult<Vec<String>>;
     /// People who can review in `repo` (`user` and `name`; `state` is empty): the reviewer picker
@@ -789,8 +796,9 @@ impl PrHost for FakeHost {
         self.rec.lock().base = base.to_string();
         Ok(())
     }
-    fn cancel_builds(&self, pr: &PrRef, head: &str) -> HostResult<Cancelled> {
-        self.log(if head.is_empty() { format!("cancel #{}", pr.num) } else { format!("cancel {head}") });
+    fn cancel_builds(&self, pr: &PrRef, head: &str, spare: &[String]) -> HostResult<Cancelled> {
+        let what = if head.is_empty() { format!("cancel #{}", pr.num) } else { format!("cancel {head}") };
+        self.log(if spare.is_empty() { what } else { format!("{what} sparing {}", spare.join(",")) });
         Ok(Cancelled::Stopped(self.stops.lock().clone()))
     }
     fn commits(&self, pr: &PrRef) -> HostResult<Vec<String>> {
