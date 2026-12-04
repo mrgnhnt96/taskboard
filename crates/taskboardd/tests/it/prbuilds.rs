@@ -1124,3 +1124,28 @@ fn a_project_with_auto_cancel_off_keeps_its_builds() {
     assert!(v["owner_pr"].get("auto_cancel").is_none(), "a hand-opened PR in its repo goes by its project too: {v}");
     assert!(b.queue().is_empty());
 }
+
+/// #1271: a declined PR's builds are auto-cancelled, sparing its base, and its stopped checks raise no alert.
+#[test]
+fn a_declined_pr_s_builds_are_auto_cancelled() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    *h.stops.lock() = vec!["CI #55".into()];
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    h.rec.lock().state = "CLOSED".into();
+    prflow::refresh(&b.app).unwrap();
+    let q = b.queue();
+    assert_eq!(q.iter().map(|x| (x["reason"].as_str().unwrap(), x["spare"].clone())).collect::<Vec<_>>(), vec![("declined", json!(["main"]))], "{q:?}");
+    assert_eq!(b.flow(id)["auto_cancelled"]["h1"]["reason"], "declined");
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    assert!(h.calls().contains(&"cancel h1 sparing main".to_string()), "{:?}", h.calls());
+    assert_eq!(b.get("/pr-builds")["recent"][0]["reason"], "declined");
+    h.rec.lock().checks[0].state = "stopped".into();
+    prflow::refresh(&b.app).unwrap();
+    // Only the closed PR's own alert: none for its stopped build.
+    let alerts = dispatch::alerts(&b.app);
+    assert!(alerts.iter().all(|a| a["key"] == "pr-closed:1"), "{alerts:?}");
+}
