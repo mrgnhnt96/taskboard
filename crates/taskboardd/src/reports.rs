@@ -2449,6 +2449,9 @@ pub fn finish_task(app: &App, t: &Row, who: &str, summary: &str, failed: bool, a
     crate::dispatch::clear_alert_key(app, &outside_key(t.id()))?;
     let t = board::get_task(app, t.id())?;
     deliver::drop(app, t.id(), "the task is done")?;
+    if failed {
+        crate::prbuilds::on_task_failed(app, &t)?;
+    }
     if let (Some(gid), false) = (t.i("goal_id"), failed) {
         let have: Vec<String> = board::goal_notes(app, gid)?.iter().map(|n| n.st("text").trim().to_lowercase()).collect();
         for d in str_list(board::task_context(&t).get("decisions")) {

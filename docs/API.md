@@ -981,8 +981,8 @@ A board-wide switch for when CI time is scarce, set only on the owner's word (`p
 
 | Path | Body | Notes |
 |---|---|---|
-| `GET /pr-builds` | | `tb pr-builds`. **Response:** `{stopped, by, at, reason, resumed_by, resumed_at, cancelling: int, recent: [{at, ok, what, build, task, repo, num, branch, head, follow_up}], owner_prs: [{repo, num, branch, url}]}` (`recent`: the last 20, newest first: one per build stopped, `build` its pipeline's name, else one per cancel or give-up; `owner_prs`: the owner's open PRs off the board, opened by hand); also `state.pr_builds` (the app's "PR builds stopped" pill). |
-| `POST /pr-builds` | `{stopped: bool, who?, reason?}` | `tb pr-builds stop [--reason] [--who]` / `resume`. `who` defaults to the owner. Stopping cancels what's running now; resuming drops the cancels still waiting. Both take down the `pr-builds:*` give-up alerts. **Response:** as `GET`. |
+| `GET /pr-builds` | | `tb pr-builds`. **Response:** `{stopped, by, at, reason, resumed_by, resumed_at, cancelling: int, auto_cancel: {on, when: [<trigger>]}, recent: [{at, ok, what, build, task, repo, num, branch, head, follow_up, reason}], owner_prs: [{repo, num, branch, url, head?, base?}]}` (`recent`: the last 20, newest first: one per build stopped, `build` its pipeline's name, else one per cancel or give-up; `reason`: the auto-cancel's trigger, null for a cancel while builds are stopped; `owner_prs`: the owner's open PRs off the board, opened by hand); also `state.pr_builds` (the app's "PR builds stopped" pill). |
+| `POST /pr-builds` | `{stopped: bool, who?, reason?}` | `tb pr-builds stop [--reason] [--who]` / `resume`. `who` defaults to the owner. Stopping cancels what's running now; resuming drops the cancels still waiting, except auto-cancels. Both take down the `pr-builds:*` give-up alerts. **Response:** as `GET`. |
 
 While stopped: a build event (`POST /prs/event` with `kind: build`, a running `state` such as `started`) on one of the
 board's PRs, a running check seen on a poll, or a push build that's the owner's (`mine: true`, or an `author` that is
@@ -1002,7 +1002,7 @@ the CI most of the PR's checks link to, else azure when `[pr.projects.<name>]` s
 running check that links to another CI is left alone. It runs `[pr_builds.cancel].<provider>`, else the PR host's own
 when the provider is that host (`gh run cancel`, `stopPipeline`). The command gets `TB_PROVIDER`, `TB_PR_URL`,
 `TB_PR_REPO`, `TB_PR_NUM` and `TB_PR`, `TB_HEAD` and `TB_SHA`, `TB_BRANCH`, `TB_BUILD_URL`, `TB_BUILD_ID` and
-`TB_CANCEL_REASON` (`stopped` for `tb pr-builds stop`). A failed cancel is tried again after each of `retry_secs` (0,
+`TB_CANCEL_REASON` (`stopped` for `tb pr-builds stop`, else the auto-cancel's trigger). A failed cancel is tried again after each of `retry_secs` (0,
 10, 30, 60, 120 s), then raises an alert keyed `pr-builds:<…>`; a failed command's error keeps the last lines of its
 stderr (else stdout) in server.log, the give-up alert and `recent`. A CI with no way to cancel alerts at once. A cancel command may write the builds it stopped, one name per line, to the file named by
 `$TB_CANCELLED`. A cancelled push is logged on its task and kept in `recent`; a follow-up only when it stopped a build (a
@@ -1013,6 +1013,26 @@ board task's PR, or one the owner opened by hand, by its repo in any case, or by
 `/`) when one side gives no org, so `ACME/repo`, `repo` and `acme/repo` are one; only among the board's PRs with that
 number on the event's host, and `globex/repo` is never `acme/repo` (when the board has both, `repo` names neither). The PRs' checks count as passed: the build
 reads "Builds stopped" and the PR moves on to review.
+
+Auto-cancel (`[pr_builds.auto_cancel] on = true`, off by default; `when` picks the triggers, all five by default:
+`merged`, `changes_requested`, `declined`, `superseded`, `task_failed`) cancels one PR's running and queued builds when it
+no longer needs them, whether or not PR builds are stopped:
+- `merged` / `declined`: a board task's PR read as merged, or declined or closed, for the first time; or a PR event
+  with that `state` for one of the owner's PRs off the board the board already noted.
+- `changes_requested`: a request for changes that counts (see the PR feed), each new one.
+- `superseded`: a newer push on the PR: only the older commit's builds, by its commit alone (not the PR's number,
+  `TB_PR_NUM` is empty), never the newest push's. For a PR off the board, its PR events' `head`.
+- `task_failed`: the task failed (`tb fail`, the owner's Fail) or was deleted with its PR open.
+
+Each queues a cancel like the ones above with `reason` (its trigger) and `spare: [<the PR's base>]` (`main` and `master`
+for a PR off the board whose events gave no `base`): the host's own cancel leaves runs on those branches alone, and a
+PR from its base branch, or a push with all its checks finished, isn't cancelled. The checks still running on that
+push when it's queued (`pr_flow.auto_cancelled.<head>`: `{reason, at, settled: [<checks already finished>]}`) count as
+passed, as with PR builds stopped: a cancelled build that reads as failed or stopped doesn't move the PR to fixing, hold
+its merge, or raise the "merged before its checks finished" alert; checks that had finished keep their verdict. The task
+logs "Auto-cancel (PR merged): cancelled the builds of PR #9 at …", `recent` keeps `reason`, and a give-up alert reads
+"The board couldn't auto-cancel (…)". `owner_prs_secs` reads still run only while builds are stopped, so a PR off the
+board needs PR events for its auto-cancels.
 
 A build event for a PR on a host the board doesn't read (GitLab, …) asks the owner's `pr.checks` hooks (a build
 started) or `pr.fix` hooks (a build failed), once per push; a skip counts that push's checks as passed. The response's

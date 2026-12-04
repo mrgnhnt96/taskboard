@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use super::{gist, whole, Cancelled, Check, Comment, HostResult, Look, MergeOpts, OpenPr, PrHost, PrRef, Record, Reply, Reviewer, Thread, REPLY_MAX};
+use super::{gist, spared, whole, Cancelled, Check, Comment, HostResult, Look, MergeOpts, OpenPr, PrHost, PrRef, Record, Reply, Reviewer, Thread, REPLY_MAX};
 
 /// Runs `gh` with these arguments and answers its stdout.
 pub trait Gh: Send + Sync {
@@ -370,14 +370,14 @@ impl PrHost for GithubHost {
         Ok(out)
     }
 
-    fn cancel_builds(&self, pr: &PrRef, head: &str) -> HostResult<Cancelled> {
+    fn cancel_builds(&self, pr: &PrRef, head: &str, spare: &[String]) -> HostResult<Cancelled> {
         if head.is_empty() {
             return Ok(Cancelled::Stopped(vec![]));
         }
-        let runs = parse(&self.gh(s(&["run", "list", "-R", &pr.repo, "--commit", head, "--json", "databaseId,status,workflowName,number", "--limit", "50"]))?)?;
+        let runs = parse(&self.gh(s(&["run", "list", "-R", &pr.repo, "--commit", head, "--json", "databaseId,status,workflowName,number,headBranch", "--limit", "50"]))?)?;
         let mut stopped = vec![];
         for r in runs.as_array().cloned().unwrap_or_default() {
-            if !matches!(r["status"].as_str(), Some("queued" | "in_progress" | "waiting" | "requested" | "pending")) {
+            if !matches!(r["status"].as_str(), Some("queued" | "in_progress" | "waiting" | "requested" | "pending")) || spared(spare, r["headBranch"].as_str()) {
                 continue;
             }
             let Some(id) = r["databaseId"].as_i64() else { continue };
@@ -861,7 +861,7 @@ pub(crate) mod tests {
                 ("pr merge", String::new()),
                 ("pr comment", String::new()),
                 ("requested_reviewers", "{}".into()),
-                ("run list", json!([{"databaseId": 5, "status": "in_progress", "workflowName": "CI", "number": 12}, {"databaseId": 6, "status": "completed"}]).to_string()),
+                ("run list", json!([{"databaseId": 5, "status": "in_progress", "workflowName": "CI", "number": 12, "headBranch": "feat"}, {"databaseId": 6, "status": "completed"}]).to_string()),
                 ("pr list", json!([{"number": 9, "headRefName": "feat", "url": "https://github.com/acme/webapp/pull/9"}]).to_string()),
                 ("run cancel", String::new()),
                 ("pr edit", String::new()),
@@ -879,7 +879,7 @@ pub(crate) mod tests {
         h.reply(&pr(), c, "Because.").unwrap();
         h.merge(&pr(), &MergeOpts { strategy: None, close_source_branch: true, head: Some("abc".into()) }).unwrap();
         h.re_request_reviews(&pr(), &["rev".into()]).unwrap();
-        assert_eq!(h.cancel_builds(&pr(), "abc").unwrap(), Cancelled::Stopped(vec!["CI #12".into()]));
+        assert_eq!(h.cancel_builds(&pr(), "abc", &[]).unwrap(), Cancelled::Stopped(vec!["CI #12".into()]));
         assert_eq!(
             h.my_open_prs("acme/webapp").unwrap(),
             vec![OpenPr { num: 9, branch: "feat".into(), url: "https://github.com/acme/webapp/pull/9".into() }]

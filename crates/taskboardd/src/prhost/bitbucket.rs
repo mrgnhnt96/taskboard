@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::{gist, whole, Cancelled, Check, Comment, HostResult, Look, MergeOpts, OpenPr, PrHost, PrRef, Record, Reply, Reviewer, Thread, REPLY_MAX};
+use super::{gist, spared, whole, Cancelled, Check, Comment, HostResult, Look, MergeOpts, OpenPr, PrHost, PrRef, Record, Reply, Reviewer, Thread, REPLY_MAX};
 
 /// One HTTP call: method, full URL and JSON body; answers the JSON reply (Null when it's empty). An
 /// error starts with "Bitbucket answered <code>" when Bitbucket answered.
@@ -516,7 +516,7 @@ impl PrHost for BitbucketHost {
         Ok(list.iter().filter_map(|c| c["hash"].as_str()).map(str::to_string).collect())
     }
 
-    fn cancel_builds(&self, pr: &PrRef, head: &str) -> HostResult<Cancelled> {
+    fn cancel_builds(&self, pr: &PrRef, head: &str, spare: &[String]) -> HostResult<Cancelled> {
         let runs = match self.get_all(&format!("{}/pipelines/?sort=-created_on&pagelen=50", self.repo_url(&pr.repo)), 1) {
             Ok(r) => r,
             Err(e) if e.contains("answered 404") || e.contains("answered 403") => {
@@ -531,7 +531,7 @@ impl PrHost for BitbucketHost {
             let same = !hash.is_empty() && !head.is_empty() && (hash.starts_with(head) || head.starts_with(hash));
             // A pull-request pipeline runs for the PR by its number, whatever commit it built.
             let this_pr = pr.num > 0 && [&target["pullrequest"], &target["pull_request"]].iter().any(|p| p["id"].as_i64() == Some(pr.num));
-            if !(same || this_pr) || !matches!(r["state"]["name"].as_str(), Some("PENDING" | "IN_PROGRESS")) {
+            if !(same || this_pr) || !matches!(r["state"]["name"].as_str(), Some("PENDING" | "IN_PROGRESS")) || spared(spare, target["ref_name"].as_str()) {
                 continue;
             }
             let uuid = r["uuid"].as_str().unwrap_or("");
@@ -1217,7 +1217,7 @@ pub(crate) mod tests {
         h.request_reviews(&pr(), &["557058:abc".to_string()]).unwrap();
         h.merge(&pr(), &MergeOpts { strategy: Some("squash".into()), close_source_branch: true, head: None }).unwrap();
         h.retarget(&pr(), "develop").unwrap();
-        assert_eq!(h.cancel_builds(&pr(), "abc123").unwrap(), Cancelled::Stopped(vec!["feat #41".into(), "** #42".into()]), "the head's builds and the PR's own");
+        assert_eq!(h.cancel_builds(&pr(), "abc123", &[]).unwrap(), Cancelled::Stopped(vec!["feat #41".into(), "** #42".into()]), "the head's builds and the PR's own");
         assert_eq!(h.base_failures(&pr(), "main", 5).unwrap(), vec!["Tests".to_string()]);
         assert_eq!(
             h.base_failed_checks(&pr(), "main", 5).unwrap(),
