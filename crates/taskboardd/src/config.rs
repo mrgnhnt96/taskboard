@@ -67,6 +67,47 @@ pub struct FileConfig {
     pub agent_starts: crate::agent_starts::AgentStartsConfig,
     /// The owner's commit emails: their own pushes (`prbuilds.rs`) and commits on a red default branch.
     pub owner_emails: Vec<String>,
+    /// `[projects.<name>]`: per-project settings beside the PR rules (`[pr.projects.<name>]`).
+    pub projects: BTreeMap<String, ProjectConfig>,
+}
+
+/// One project's settings in `[projects.<name>]`.
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct ProjectConfig {
+    pub pr_builds: ProjectPrBuilds,
+}
+
+/// `[projects.<name>.pr_builds]`: how the board cancels the project's PR builds.
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct ProjectPrBuilds {
+    /// The CI that runs the project's builds: the board cancels them only through it.
+    pub ci: CiChoice,
+}
+
+/// The CI a project's builds run on (`[projects.<name>.pr_builds] ci`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CiChoice {
+    /// By the project's checks: the CI most of their links are on.
+    #[default]
+    Auto,
+    Azure,
+    Bitbucket,
+    Github,
+}
+
+impl CiChoice {
+    /// The CI's name in `[pr_builds.cancel]`; None for auto.
+    pub fn provider(self) -> Option<&'static str> {
+        match self {
+            CiChoice::Auto => None,
+            CiChoice::Azure => Some("azure"),
+            CiChoice::Bitbucket => Some("bitbucket"),
+            CiChoice::Github => Some("github"),
+        }
+    }
 }
 
 /// Alerts' desktop notifications.
@@ -920,6 +961,7 @@ pub struct Config {
     pub code_review: crate::code_review::CodeReviewConfig,
     pub agent_starts: crate::agent_starts::AgentStartsConfig,
     pub owner_emails: Vec<String>,
+    pub projects: BTreeMap<String, ProjectConfig>,
     /// Accounts in memory instead of the Keychain, `gh` and git (tests, the sample board).
     pub accounts_sandbox: bool,
     pub config_path: PathBuf,
@@ -1112,6 +1154,7 @@ impl Config {
             code_review: f.code_review,
             agent_starts: f.agent_starts,
             owner_emails: f.owner_emails,
+            projects: f.projects,
             accounts_sandbox: env("TASKBOARD_ACCOUNTS").as_deref() == Some("sandbox"),
             config_path,
         }
@@ -1359,6 +1402,17 @@ mod tests {
         ] {
             assert_eq!(migrate_text(own), None, "the owner's own list stays: {own}");
         }
+    }
+
+    #[test]
+    fn a_project_names_the_ci_its_builds_run_on() {
+        let f: FileConfig = toml::from_str("[projects.web.pr_builds]\nci = \"azure\"\n[projects.app]\n").unwrap();
+        let c = Config::from_file(f, PathBuf::from("/tmp/x.toml"));
+        assert_eq!(c.projects["web"].pr_builds.ci, CiChoice::Azure);
+        assert_eq!(c.projects["app"].pr_builds.ci, CiChoice::Auto, "unset: by its checks");
+        assert_eq!(CiChoice::Github.provider(), Some("github"));
+        assert_eq!(CiChoice::Auto.provider(), None);
+        assert!(toml::from_str::<FileConfig>("[projects.web.pr_builds]\nci = \"jenkins\"").is_err(), "an unknown CI doesn't load");
     }
 
     #[test]

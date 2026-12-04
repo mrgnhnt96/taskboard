@@ -602,6 +602,106 @@ fn a_failed_cancel_command_names_the_empty_build_values() {
     assert_eq!(b.queue()[0]["error"], "the azure cancel command exited 1 (TB_BUILD_URL and TB_BUILD_ID were empty)");
 }
 
+const BB: &str = "https://bitbucket.org/acme/webapp/pull-requests/9";
+
+/// The env a cancel command writes to `cancels.log`, one line per run.
+fn env_line(dir: &std::path::Path) -> String {
+    format!(
+        "echo \"$TB_PROVIDER|$TB_PR|$TB_PR_NUM|$TB_BRANCH|$TB_SHA|$TB_HEAD|$TB_BUILD_ID|$TB_CANCEL_REASON\" >> '{}'",
+        dir.join("cancels.log").display()
+    )
+}
+
+fn cancels_log(b: &Board) -> Vec<String> {
+    let mut ran: Vec<String> = std::fs::read_to_string(b.dir.path().join("cancels.log")).unwrap_or_default().lines().map(String::from).collect();
+    ran.sort();
+    ran
+}
+
+/// #1271: a project whose builds run on Azure Pipelines is cancelled through Azure alone, never its PR
+/// host's Pipelines, even for a running check with no link; the command gets the PR, branch, commit
+/// and reason.
+#[test]
+fn a_project_s_ci_is_the_only_one_its_builds_are_cancelled_through() {
+    let b = board_with(|c, dir| {
+        c.projects.entry("webapp".into()).or_default().pr_builds.ci = taskboardd::config::CiChoice::Azure;
+        c.pr_builds.cancel.insert("azure".into(), env_line(dir));
+    });
+    let id = b.pr_task(BB);
+    let unlinked = Check { name: "ci".into(), state: "running".into(), url: None, at: None };
+    let h = FakeHost::new("bitbucket", Record { branch: "feat/x".into(), checks: vec![unlinked], ..running() });
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    b.post("/pr-builds", json!({"stopped": true}));
+    let q = b.queue();
+    assert_eq!(q.len(), 1, "{q:?}");
+    assert_eq!(q[0]["provider"], "azure", "not the PR host's Pipelines");
+
+    prbuilds::tick(&b.app).unwrap();
+    assert!(!h.calls().iter().any(|c| c.starts_with("cancel")), "no Bitbucket Pipelines attempt: {:?}", h.calls());
+    assert_eq!(cancels_log(&b), vec!["azure|9|9|feat/x|h1|h1||stopped"]);
+    assert!(dispatch::alerts(&b.app).is_empty());
+    assert!(b.flow(id)["builds_cancelled"]["h1"].is_string());
+
+    // A build event naming another CI still goes through the project's.
+    b.post("/prs/event", json!({"url": BB, "kind": "build", "state": "started", "head": "h2", "branch": "feat/x", "provider": "bitbucket"}));
+    assert_eq!(b.queue().iter().find(|x| x["head"] == "h2").unwrap()["provider"], "azure");
+}
+
+/// #1271: on auto, the CI most of the PR's checks link to is the project's; a running check another CI
+/// links to is left alone, and one with no link goes through the project's.
+#[test]
+fn on_auto_the_project_s_checks_pick_its_ci() {
+    let b = board_with(|c, dir| {
+        c.pr_builds.cancel.insert("azure".into(), env_line(dir));
+    });
+    b.pr_task(BB);
+    let check = |name: &str, url: Option<&str>| Check { name: name.into(), state: "running".into(), url: url.map(String::from), at: None };
+    let rec = Record {
+        branch: "feat/y".into(),
+        checks: vec![
+            check("ci", Some("https://dev.azure.com/acme/webapp/_build/results?buildId=101")),
+            check("e2e", Some("https://dev.azure.com/acme/webapp/_build/results?buildId=102")),
+            check("pipelines", Some("https://bitbucket.org/acme/webapp/pipelines/results/7")),
+            check("lint", None),
+        ],
+        ..running()
+    };
+    let h = FakeHost::new("bitbucket", rec);
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    b.post("/pr-builds", json!({"stopped": true}));
+    let q = b.queue();
+    assert!(q.iter().all(|x| x["provider"] == "azure"), "{q:?}");
+    assert_eq!(q.len(), 3, "both Azure builds and the push, not the Pipelines run: {q:?}");
+
+    prbuilds::tick(&b.app).unwrap();
+    assert!(!h.calls().iter().any(|c| c.starts_with("cancel")), "{:?}", h.calls());
+    assert_eq!(cancels_log(&b), vec!["azure|9|9|feat/y|h1|h1|101|stopped", "azure|9|9|feat/y|h1|h1|102|stopped", "azure|9|9|feat/y|h1|h1||stopped"]);
+}
+
+/// #1271: a failed cancel command's stderr stays in the cancel log: its last lines, where curl or az
+/// says why, not only its exit code.
+#[test]
+fn a_failed_cancel_command_keeps_its_stderr() {
+    let b = board_with(|c, _| {
+        c.pr_builds.cancel.insert("azure".into(), "echo 'Cancelling build 55' >&2; echo 'curl: (22) The requested URL returned error: 401' >&2; exit 1".into());
+        c.pr_builds.retry_secs = vec![0.0];
+    });
+    let id = b.pr_task(GH);
+    b.post("/pr-builds", json!({"stopped": true}));
+    b.post("/prs/event", json!({"url": GH, "kind": "build", "state": "started", "head": "h8", "provider": "azure",
+                                "build_url": "https://dev.azure.com/acme/webapp/_build/results?buildId=55"}));
+    prbuilds::tick(&b.app).unwrap();
+    let why = "the azure cancel command exited 1: Cancelling build 55 · curl: (22) The requested URL returned error: 401";
+    let recent = &b.get("/pr-builds")["recent"];
+    assert_eq!(recent[0]["ok"], false);
+    assert_eq!(recent[0]["what"], why, "{recent}");
+    let alerts = dispatch::alerts(&b.app);
+    assert!(alerts[0]["text"].as_str().unwrap().contains(why), "{}", alerts[0]);
+    assert_eq!(alerts[0]["task"], format!("T{id}"));
+}
+
 /// #799: a host that has the account rate-limited holds the cancel until the limit ends, without spending a try.
 #[test]
 fn a_rate_limited_host_s_cancel_waits_for_the_limit_without_giving_up() {
