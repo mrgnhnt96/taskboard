@@ -199,7 +199,7 @@ fn an_approval_through_a_grant_shows_in_handled_for_you_with_the_boards_verdict(
     b.report("hook.attention", "s1", json!({"notification_type": "permission_prompt", "message": "Claude needs your permission to use Bash"}));
     let t = board::get_task(&b.app, id).unwrap();
     let mut ctx = board::task_context(&t);
-    ctx.insert("permission".into(), json!({"sid": "s1", "id": "p1", "verdict": "leave", "why": "It pushes to a shared branch."}));
+    ctx.insert("permission".into(), json!({"sid": "s1", "id": "p1", "verdict": "leave", "why": "It pushes to a shared branch.", "source": "the safety rules"}));
     board::save_context(&b.app, id, &ctx, false).unwrap();
 
     let resolution = json!({"kind": "approve", "scope": {"kind": "once"}, "monitor_grant": grant_of("g1")});

@@ -10,7 +10,7 @@ Before you act on any tab, run `tb monitor advise <id>` with the Midna session i
 - **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
 - **approve**: approve that one prompt once, as the `command` it prints says, and only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
 - **close**: close the tab with the `command` it prints (`midna close <id>`). It's only given for an idle tab whose task is handed in and whose PR waits on review or CI, with no PR visit on in it.
-- **own judgment**: not a task tab, so it's the owner's own terminal. Leave it open and never close or nudge it; for anything else there, your own rules and the owner's `monitor-rules.md` decide.
+- **own judgment**: you decide, in the owner's place. On a tab that isn't a task's, it's the owner's own terminal: leave it open and never close or nudge it; for anything else there, your own rules and the owner's `monitor-rules.md` decide. On a task tab's permission prompt the board didn't approve, answer it as the owner would: read the whole command (a long one runs past the top of the screen, so read back with `midna read <id> --lines 200`), approve it once if it's safe by your rules and `monitor-rules.md` (the advice gives the line), else leave it for the owner. Never deny it, and never approve for longer than once.
 
 When the board is down (`tb` can't reach it), treat every tab whose name starts with `T<number> ` or `TB ` as **leave**.
 
@@ -27,7 +27,7 @@ Whichever tab you are, the board reads what you do to a task tab from Midna's ev
 | working (a turn is running) | leave | The agent is busy; the board checks on long turns itself. |
 | waiting on background work it started | leave | Its own commands or agents are still running. |
 | on a question to the owner (Question or Needs you on the board, a design waiting for approval, Claude's question picker) | leave | The board screens questions against the owner's rules and sends the answer back. Never answer one yourself. |
-| on a permission prompt | approve once when the board's verdict says so, else leave | The board reads the prompt against the owner's rules and `monitor-rules.md` and says approve or leave, with why. Told to leave while it's still reading, end your turn: when the verdict says approve, the board queues you a note to ask it again. It never approves a secret, a grant longer than once or a human-only Midna action. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
+| on a permission prompt | approve once when the board's verdict says so; own judgment when its screener left it or it has no verdict; leave when the safety rules keep it the owner's | The board reads the prompt against the owner's rules and `monitor-rules.md`. Approve means approve once. When its screener doesn't approve (it reads only the screen, so a long command can look unreadable to it), you answer in the owner's place, with its why to weigh. Told to leave while it's still reading, end your turn: the board queues you a note to ask it again once its verdict is in. A secret, a grant longer than once or a human-only Midna action stays the owner's. Never deny a task tab's prompt: a denial stops the agent mid-step with nothing telling the board why. |
 | waiting: `tb wait-for` (Waiting on the board), `tb wait-until`, or in code review | leave | The board brings the conversation back when the wait is over. |
 | handed in, idle, its PR in review or CI | close | Nothing needs the tab, and kept open it holds back other work. The board brings the work back in a new tab when the PR has news. A tab a PR visit (a fix, a rebase, review comments) is still on in is left: the board closes it once the visit ends. |
 | idle at its prompt after a turn that asked nothing and handed nothing in | leave | The board reads the turn after a while and nudges it once (submit if finished, carry on if it stopped short). Each nudge shows in Handled for you. A second stop goes to the owner. |
@@ -42,5 +42,5 @@ Whichever tab you are, the board reads what you do to a task tab from Midna's ev
 
 - Close it (`midna close`) unless the advice says **close**. The board's idle close owns that: it saves a checkpoint first, keeps the task's worktree and reopens the conversation when there's news for it. Closing it yourself loses that.
 - Answer its questions, pick an option in its question picker, or type into it anything but the nudge text the board gave.
-- Deny its prompts, or approve one for longer than once.
+- Deny its prompts, approve one for longer than once, or approve one the advice says to leave.
 - Nudge it when the advice says **leave**, even when it has sat idle a long time.

@@ -3,8 +3,9 @@
 //! by itself (it screens questions, brings waits back, closes idle terminals, nudges a stopped turn), so
 //! a monitor acting on its own there works against it. This maps the terminal to its task and says the
 //! one thing a monitor may do: leave it, nudge it with the words given, approve a prompt, close an idle
-//! tab whose task is handed in and whose PR only waits on review or CI, or, for a tab that isn't a
-//! task's, use its own judgment. A tab still at work keeps its close to the board's idle close.
+//! tab whose task is handed in and whose PR only waits on review or CI, or use its own judgment: on a
+//! tab that isn't a task's, and on a task tab's permission prompt the board didn't approve, which the
+//! monitor answers in the owner's place. A tab still at work keeps its close to the board's idle close.
 //! It only reads, but for one mark: a monitor told to leave a permission prompt the board is still
 //! reading is noted on the prompt, so the verdict, once it lands, brings that monitor back.
 
@@ -178,7 +179,7 @@ pub fn for_task(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
         return Ok(leave("background", "Its own background commands or agents are still running."));
     }
     if on_permission_prompt(app, s)? {
-        return Ok(permission(t, s));
+        return Ok(permission(app, t, s));
     }
     if s.s("status") == Some("needs") {
         return Ok(leave("question", "It's waiting on the owner in its terminal; the owner answers it."));
@@ -219,30 +220,49 @@ fn needs(app: &App, t: &Row, s: Option<&Row>) -> Result<Advice> {
         wait_until::OVERDUE => leave("question", "It missed the time it was waiting for; the owner decides."),
         "api_error" => api_error(app, t)?,
         "attention" => match s.filter(|s| on_permission_prompt(app, s).unwrap_or(false)) {
-            Some(s) => permission(t, s),
+            Some(s) => permission(app, t, s),
             None => leave("question", "It's waiting on the owner; the owner answers it."),
         },
         _ => leave("question", "It's waiting on the owner; the owner answers it."),
     })
 }
 
-/// A permission prompt: approved once when the board's verdict on this very prompt says so, else the
-/// owner's, with the verdict's why. Never denied.
-fn permission(t: &Row, s: &Row) -> Advice {
-    let Some(v) = verdict_on(t, Some(s.st("id").as_str())) else {
-        let why = if reading(t, &s.st("id")) {
-            "On a permission prompt the board is still reading: leave it for now; the board sends you a note when its verdict says approve. Never deny a task tab's prompt."
-        } else {
-            "On a permission prompt: the owner answers it. Never deny a task tab's prompt."
-        };
-        return leave("prompt", why);
-    };
-    let why = v["why"].as_str().unwrap_or("").to_string();
-    let prompt = v["prompt"].as_str().map(str::to_string);
-    if v["verdict"] == "approve" {
-        return Advice { state: "prompt", action: Action::Approve, why, text: None, prompt };
+/// A permission prompt: approved once when the board's verdict on this very prompt says so, left for
+/// the owner when the safety rules keep it theirs (a secret, a lasting grant, a human-only Midna
+/// action), and left for now while the board still reads it. Otherwise, the screener's leave or no
+/// verdict at all, the monitor answers it in the owner's place on its own judgment. Never denied.
+fn permission(app: &App, t: &Row, s: &Row) -> Advice {
+    let sid = s.st("id");
+    let v = verdict_on(t, Some(sid.as_str()));
+    if v.is_none() && reading(t, &sid) {
+        return leave(
+            "prompt",
+            "On a permission prompt the board is still reading: leave it for now; the board sends you a note when its verdict is in. Never deny a task tab's prompt.",
+        );
     }
-    Advice { prompt, ..leave("prompt", format!("Leave it for the owner: {why} Never deny a task tab's prompt.")) }
+    let prompt = v.as_ref().and_then(|v| v["prompt"].as_str()).map(str::to_string);
+    let why = v.as_ref().and_then(|v| v["why"].as_str()).unwrap_or("").to_string();
+    match &v {
+        Some(v) if v["verdict"] == "approve" => return Advice { state: "prompt", action: Action::Approve, why, text: None, prompt },
+        Some(v) if v["source"] == "the safety rules" => {
+            return Advice { prompt, ..leave("prompt", format!("Leave it for the owner: {why} Never deny a task tab's prompt.")) };
+        }
+        _ => {}
+    }
+    let said = match why.trim_end_matches('.') {
+        "" => "The board has no verdict on it".to_string(),
+        w => format!("The board's screener didn't approve it ({w})"),
+    };
+    Advice {
+        state: "prompt",
+        action: Action::Own,
+        why: format!(
+            "{said}, so it's yours to answer in the owner's place. Read the whole command first: a long one runs past the top of the screen, so read back (`midna read {sid} --lines 200`) until you've seen where the dialog starts. Approve it once if it's safe by your rules and the owner's monitor rules: `{}`. If it isn't, leave it for the owner. Never deny a task tab's prompt, and never approve one for longer than once.",
+            approve_line(app, &sid)
+        ),
+        text: None,
+        prompt,
+    }
 }
 
 /// Whether the board is still reading the permission prompt task `t` waits on in terminal `sid`: it
@@ -328,14 +348,20 @@ fn api_error(app: &App, t: &Row) -> Result<Advice> {
     })
 }
 
-/// Whether terminal `s` sits on a permission prompt: it's waiting on someone and the last thing its
-/// hooks said was Claude asking for permission.
+/// Whether terminal `s` sits on a permission prompt: it's waiting on someone, and the last thing its
+/// hooks said was Claude asking for permission or Midna lists a permission prompt for it (its note can
+/// reach a monitor before the hook reaches the board).
 fn on_permission_prompt(app: &App, s: &Row) -> Result<bool> {
     if s.s("status") != Some("needs") {
         return Ok(false);
     }
     let last = app.db.q1("SELECT kind, text FROM session_events WHERE session_id = ? ORDER BY id DESC LIMIT 1", p![s.st("id")])?;
-    Ok(last.is_some_and(|e| e.s("kind") == Some("wait") && e.st("text").starts_with("Waiting for permission")))
+    if last.is_some_and(|e| e.s("kind") == Some("wait") && e.st("text").starts_with("Waiting for permission")) {
+        return Ok(true);
+    }
+    let sid = s.st("id");
+    let items = midna::call_timeout(app, "needs_you.list", json!({"session_id": sid}), 5.0).ok();
+    Ok(items.as_ref().and_then(|v| v.as_array()).is_some_and(|a| a.iter().any(|n| n["kind"] == "permission_prompt" && n["session_id"] == sid)))
 }
 
 fn shell_quote(s: &str) -> String {
