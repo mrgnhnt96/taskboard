@@ -62,12 +62,16 @@ fn leave(state: &'static str, why: impl Into<String>) -> Advice {
     Advice { state, action: Action::Leave, why: why.into(), text: None, prompt: None }
 }
 
-/// The advice for monitor target `target`: a Midna session id, or a task ref (`T12`). `by` is the
-/// monitor's own terminal (empty when it didn't say).
+/// The advice for monitor target `target`: a Midna session id, a task ref (`T12`), or the id of the
+/// Midna item a note named (`n_…`): a permission prompt's is its terminal's advice, an approval's is
+/// about the approval itself. `by` is the monitor's own terminal (empty when it didn't say).
 pub fn advise(app: &App, target: &str, by: &str) -> Result<Value> {
     let target = target.trim();
     if target.is_empty() {
-        return err(400, "Say which terminal: tb monitor advise <midna session id | T<n>>.");
+        return err(400, "Say which terminal or item: tb monitor advise <midna session id | T<n> | n_id>.");
+    }
+    if target.starts_with("n_") {
+        return advise_item(app, target, by);
     }
     let (task, sid) = if TASK_REF.is_match(target) {
         let t = board::get_task(app, parse_ref_str(target, "task")?.unwrap_or(0))?;
@@ -116,6 +120,83 @@ pub fn advise(app: &App, target: &str, by: &str) -> Result<Value> {
         "command": command,
         "prompt": advice.prompt,
     }))
+}
+
+/// The advice on Midna item `id`, from a monitor's note. Asked about the tab an approval came from, a
+/// monitor would get that tab's state ("a turn is running") and leave the approval, which isn't
+/// what the state is about, so an approval gets advice of its own.
+fn advise_item(app: &App, id: &str, by: &str) -> Result<Value> {
+    let got = midna::call_timeout(app, "needs_you.get", json!({"id": id}), 5.0).map_err(|e| ApiError::new(502, format!("Midna can't say what {id} is: {e}")))?;
+    let item = &got["item"];
+    let gone = |why: &str| json!({"item": {"id": id}, "session": null, "task": null, "state": "answered", "action": "leave", "why": why, "text": null, "command": null, "prompt": null});
+    if got["state"] != "open" || !item.is_object() {
+        return Ok(gone("It's already answered or withdrawn: nothing to do."));
+    }
+    let asker = item["session_id"].as_str().unwrap_or("");
+    if item["kind"] == "permission_prompt" && !asker.is_empty() {
+        return advise(app, asker, by);
+    }
+    let title = item["title"].as_str().unwrap_or("").lines().next().unwrap_or("").to_string();
+    let summary = json!({"id": id, "kind": item["kind"], "title": title, "asked_by": asker});
+    if item["kind"] != "approval" {
+        let mut v = gone("Not a prompt or an approval: Midna's note says what it wants.");
+        v["item"] = summary;
+        v["state"] = json!("other");
+        return Ok(v);
+    }
+    let target = item["approval"]["target_session"].as_str().filter(|s| !s.is_empty()).map(str::to_string);
+    let task = match &target {
+        Some(t) => task_of_terminal(app, t)?,
+        None => None,
+    };
+    let advice = approval(app, item, target.as_deref(), task.as_ref())?;
+    let command = (advice.action == Action::Approve).then(|| format!("midna approve {id} --scope once"));
+    Ok(json!({
+        "item": summary,
+        "session": target,
+        "task": task.as_ref().map(|t| json!({"ref": rf("task", t.id()), "title": t.v("title"), "status": t.v("status")})),
+        "state": advice.state,
+        "action": advice.action.word(),
+        "why": advice.why,
+        "text": null,
+        "command": command,
+        "prompt": null,
+    }))
+}
+
+/// An approval Midna asks a monitor to answer. A force-close of a task tab is the board's to judge:
+/// once its task is over the tab holds nothing, while a task still on would lose work the board
+/// carries on. Anything else is the monitor's call in the owner's place; Midna itself refuses what a
+/// grant may not approve (a human-only action, unless the owner turned that on).
+fn approval(app: &App, item: &Value, target: Option<&str>, task: Option<&Row>) -> Result<Advice> {
+    let closes = item["approval"]["action"]["value"].as_str().is_some_and(|v| v.trim_start().starts_with("close"));
+    let own = |why: String| Advice { state: "approval", action: Action::Own, why, text: None, prompt: None };
+    let Some(target) = target.filter(|_| closes) else {
+        return Ok(own("An approval for the owner's place: judge what it would do by your rules and the owner's monitor rules, and approve it once if it's safe, else leave it for the owner. Midna refuses what your grant may not answer.".into()));
+    };
+    let Some(t) = task else {
+        let tab = board::get_session(app, Some(target))?;
+        if tab.as_ref().is_some_and(|s| midna::board_tab(s.s("name").unwrap_or(""))) {
+            return Ok(leave("approval", "It closes a tab the board runs (planning, a talk or the Jira desk): the board closes those itself."));
+        }
+        return Ok(own(format!(
+            "It force-closes {target}, which runs no board task: one of the owner's own terminals. Approve it once only when your rules or the owner's monitor rules say that tab can go; else leave it for the owner."
+        )));
+    };
+    let r = rf("task", t.id());
+    if t.s("status") == Some("done") {
+        return Ok(Advice {
+            state: "approval",
+            action: Action::Approve,
+            why: format!("It force-closes the tab of {r}, which is over (handed in, merged, failed or dropped): whatever still runs there is work nobody needs, and the board brings the task back in a new tab if its PR has news."),
+            text: None,
+            prompt: None,
+        });
+    }
+    Ok(leave(
+        "approval",
+        format!("It force-closes the tab of {r}, which is still on ({}): closing it would stop work the board carries on. The owner decides.", t.st("status")),
+    ))
 }
 
 /// The task terminal `sid` runs, or ran and still shows: its open task, a done task whose PR it's

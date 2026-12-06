@@ -307,7 +307,7 @@ pub fn tick(app: &App) -> Result<()> {
 /// board about task tabs too, not only the board's own tab.
 pub fn rule(app: &App) -> String {
     format!(
-        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, approve its one prompt once, close it when it says close, or answer its permission prompt in the owner's place when it says own judgment). Never close, nudge, answer or approve a task tab on your own judgment otherwise; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
+        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, or on any prompt or approval line (it names an `n_` id; for an approval, even one about a tab that isn't the board's), run `{0} monitor advise <that n_ id, else the tab's id>` and do only what it says (leave it, send the one nudge it gives, approve its one prompt or approval once, close it when it says close, or answer the prompt or approval in the owner's place when it says own judgment). Never close, nudge, answer or approve a task tab on your own judgment otherwise; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
         board::tb_cmd(app)
     )
 }
