@@ -1447,6 +1447,8 @@ fn board_event(hook: &str) -> Option<&'static str> {
         "PostToolUse" => "hook.commit",
         "SessionEnd" => "hook.session_end",
         "Notification" => "hook.attention",
+        // Claude is about to show a permission dialog: the tool call it asks about, in full.
+        "PermissionRequest" => "hook.permission",
         // Claude's question picker (`AskUserQuestion`) opens, and closes.
         "AskUser" => "hook.ask",
         "AskUserDone" => "hook.ask_done",
@@ -1677,6 +1679,16 @@ pub fn run(event_arg: Option<&str>) -> i32 {
         }
         "AskUser" => {
             extra.insert("tool_input".into(), payload["tool_input"].clone());
+        }
+        "PermissionRequest" => {
+            // The question picker asks for permission too, but it's a question (`AskUser`).
+            if s("tool_name") == "AskUserQuestion" {
+                return 0;
+            }
+            let (request, clipped) = taskboardd::screen::permission_request(&s("tool_name"), &payload["tool_input"]);
+            extra.insert("tool_name".into(), json!(s("tool_name")));
+            extra.insert("request".into(), json!(request));
+            extra.insert("clipped".into(), json!(clipped));
         }
         "SessionEnd" => {
             let reason = if s("reason").is_empty() { "other".to_string() } else { s("reason") };

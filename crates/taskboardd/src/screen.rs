@@ -536,6 +536,25 @@ fn commands(s: &str) -> Vec<(Vec<Word>, bool)> {
     out
 }
 
+/// The most of a permission request's tool input the screener reads. A longer one isn't read whole,
+/// so it's the owner's.
+pub const MAX_REQUEST: usize = 20_000;
+
+/// A permission request as the screener reads it: the tool, then its command (a Bash call's, with its
+/// description) or its whole input. True when it ran past [`MAX_REQUEST`] and was cut.
+pub fn permission_request(tool: &str, input: &Value) -> (String, bool) {
+    let tool = if tool.is_empty() { "tool" } else { tool };
+    let text = match input["command"].as_str() {
+        Some(cmd) => {
+            let about = input["description"].as_str().filter(|d| !d.is_empty()).map(|d| format!("\nIts description: {d}")).unwrap_or_default();
+            format!("{tool} command:\n{cmd}{about}")
+        }
+        None => format!("{tool}:\n{}", serde_json::to_string_pretty(input).unwrap_or_default()),
+    };
+    let clipped = text.chars().count() > MAX_REQUEST;
+    (if clipped { text.chars().take(MAX_REQUEST).collect() } else { text }, clipped)
+}
+
 /// The part of a Claude terminal's screen that is its permission dialog: from the rule above the last
 /// "Do you want…" line down. `ask` is the dialog less its answer buttons (they offer "don't ask again",
 /// which is never the monitor's to pick); `whole` is the dialog. None when the screen shows no dialog.
@@ -568,7 +587,7 @@ fn monitor_rules(app: &App) -> Option<(String, String)> {
     (!text.is_empty()).then(|| (path, clip(&text, 8000)))
 }
 
-fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<String> {
+fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str, request: Option<&str>) -> Result<String> {
     let owner = &app.cfg.owner;
     let mut parts = vec![format!(
         "An agent working on {owner}'s task board stopped at a Claude Code permission prompt: it wants to run a \
@@ -589,7 +608,13 @@ fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<St
          why: one short line {owner} reads on the task's card, saying what the action does and why it's safe or \
          theirs. Never invent a rule."
     )];
-    parts.push(format!("The permission prompt, as the terminal shows it:\n{}", clip(dialog, 4000)));
+    match request {
+        Some(r) => {
+            parts.push(format!("What it asks to run, in full (judge this):\n{r}"));
+            parts.push(format!("The dialog as the terminal shows it (a long command runs past its top):\n{}", clip(dialog, 4000)));
+        }
+        None => parts.push(format!("The permission prompt, as the terminal shows it:\n{}", clip(dialog, 4000))),
+    }
     if let Some(t) = t {
         parts.push(format!("The task's handoff:\n{}", clip(&handoff::build(app, t.id())?, 5000)));
     }
@@ -603,14 +628,21 @@ fn permission_prompt_text(app: &App, t: Option<&Row>, dialog: &str) -> Result<St
 /// The verdict on a permission prompt (`ask` the dialog's question, `dialog` all of it): `{verdict:
 /// "approve" | "leave", why}`. The safety rules leave it for the owner without asking the screener; None
 /// when screening is off or the screener fails, and the prompt stays the owner's as before.
-pub fn permission_prompt(app: &App, t: Option<&Row>, ask: &str, dialog: &str) -> Option<Value> {
-    if let Some(why) = owners_prompt(ask) {
+/// `request` is the tool call in full, from Claude's PermissionRequest hook (None when it didn't
+/// come: a terminal on older hooks), with whether it was cut. The safety rules and the screener read
+/// it whole; the screen alone can cut a long command off at its top.
+pub fn permission_prompt(app: &App, t: Option<&Row>, ask: &str, dialog: &str, request: Option<(&str, bool)>) -> Option<Value> {
+    if let Some(why) = owners_prompt(ask).or_else(|| request.and_then(|(r, _)| owners_prompt(r))) {
+        return Some(json!({"verdict": "leave", "why": why, "source": "the safety rules"}));
+    }
+    if request.is_some_and(|(_, clipped)| clipped) {
+        let why = format!("Its command is longer than the {MAX_REQUEST} characters the board reads, so it can't be read whole.");
         return Some(json!({"verdict": "leave", "why": why, "source": "the safety rules"}));
     }
     if !app.cfg.questions.screen {
         return None;
     }
-    let p = permission_prompt_text(app, t, dialog).ok()?;
+    let p = permission_prompt_text(app, t, dialog, request.map(|(r, _)| r)).ok()?;
     let v = ask_claude(app, p, &app.cfg.questions.model, &permission_schema(), "the permission prompt")?;
     let why = v["why"].as_str().map(|w| one_line(w, 300)).filter(|w| !w.is_empty());
     match (v["verdict"].as_str(), why) {
@@ -730,6 +762,20 @@ pub fn human_refusal(app: &App, screened: &Value) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_permission_request_reads_as_its_whole_command() {
+        let cmd = format!("python3 - <<'EOF'\n{}\nEOF", "x = 1\n".repeat(200));
+        let (text, clipped) = super::permission_request("Bash", &serde_json::json!({"command": cmd, "description": "Edit the canvas"}));
+        assert!(text.starts_with("Bash command:\npython3 - <<'EOF'\nx = 1"), "{text}");
+        assert!(text.ends_with("EOF\nIts description: Edit the canvas"), "{text}");
+        assert!(!clipped);
+        let (text, _) = super::permission_request("Write", &serde_json::json!({"file_path": "/a/b.txt", "content": "hi"}));
+        assert!(text.starts_with("Write:\n{") && text.contains("\"file_path\": \"/a/b.txt\""), "{text}");
+        let (text, clipped) = super::permission_request("Bash", &serde_json::json!({"command": "y".repeat(super::MAX_REQUEST + 10)}));
+        assert!(clipped);
+        assert_eq!(text.chars().count(), super::MAX_REQUEST);
+    }
+
     use super::*;
 
     #[test]

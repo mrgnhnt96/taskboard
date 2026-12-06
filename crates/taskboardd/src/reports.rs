@@ -1793,8 +1793,10 @@ fn screen_permission(app: &App, tid: i64, sid: &str, id: &str, said: &str) -> Re
     let screen = crate::midna::call_timeout(app, "session.read", json!({"id": sid, "screen": true}), 10.0).ok();
     let shown = screen.as_ref().and_then(|v| v["text"].as_str()).and_then(screen::prompt_dialog);
     let (ask, dialog) = shown.unwrap_or_else(|| (said.to_string(), said.to_string()));
+    let marked = board::task_context(&board::get_task(app, tid)?).get("permission").and_then(|p| p["at"].as_str()).and_then(parse_iso);
+    let request = permission_request(app, tid, sid, marked.unwrap_or_else(now_ts) - REQUEST_BEFORE_SECS);
     let t = board::get_task(app, tid)?;
-    let Some(v) = screen::permission_prompt(app, Some(&t), &ask, &dialog) else {
+    let Some(v) = screen::permission_prompt(app, Some(&t), &ask, &dialog, request.as_ref().map(|(r, c)| (r.as_str(), *c))) else {
         // No verdict is coming (screening is off, or the screener failed): the prompt is the owner's.
         return app.db.tx(|| {
             let mut ctx = board::task_context(&board::get_task(app, tid)?);
@@ -1819,6 +1821,43 @@ fn screen_permission(app: &App, tid: i64, sid: &str, id: &str, said: &str) -> Re
     })?;
     crate::monitor_tab::verdict_landed(app, tid, sid, &held);
     Ok(())
+}
+
+/// Claude is about to ask for permission (its PermissionRequest hook): keeps the tool call it asks
+/// about, in full, so the board screens the whole command and not only what fits on the screen.
+fn on_permission(r: &mut Report) -> Result<Value> {
+    let app = r.app;
+    r.touch_session(true)?;
+    let (Some(sid), Some(t)) = (r.sid().map(str::to_string), r.task()?) else { return Ok(ok(None, None)) };
+    let request = json!({"sid": sid, "tool": r.b("tool_name"), "text": r.b("request"), "clipped": as_bool(r.body.get("clipped"), false), "at": now_ts()});
+    app.db.tx(|| {
+        let mut ctx = board::task_context(&board::get_task(app, t.id())?);
+        ctx.insert("permission_request".into(), request.clone());
+        board::save_context(app, t.id(), &ctx, false)
+    })?;
+    Ok(ok(Some(&t), None))
+}
+
+/// How long the screener waits for the PermissionRequest hook's full tool call once the prompt's
+/// notification is in (the two hooks run side by side), and how far before the notification it counts.
+const REQUEST_WAIT_SECS: f64 = 3.0;
+const REQUEST_BEFORE_SECS: f64 = 60.0;
+
+/// The tool call in full that task `tid`'s terminal `sid` asked permission for, since `since`: its
+/// text and whether it was cut. None when it never came (a terminal on hooks older than the board's).
+fn permission_request(app: &App, tid: i64, sid: &str, since: f64) -> Option<(String, bool)> {
+    let deadline = now_ts() + REQUEST_WAIT_SECS;
+    loop {
+        let t = board::get_task(app, tid).ok()?;
+        let r = board::task_context(&t).get("permission_request").cloned();
+        if let Some(r) = r.filter(|r| r["sid"] == sid && r["at"].as_f64().unwrap_or(0.0) >= since) {
+            return r["text"].as_str().filter(|s| !s.is_empty()).map(|s| (s.to_string(), r["clipped"] == true));
+        }
+        if now_ts() >= deadline {
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
 }
 
 /// The last paragraph of a reply, where it says what it waits for.
@@ -3965,6 +4004,7 @@ fn handler(event: &str) -> Option<Handler> {
         "hook.session_end" => on_session_end,
         "hook.attention" => on_attention,
         "hook.ask" => on_ask,
+        "hook.permission" => on_permission,
         "hook.ask_done" => on_ask_done,
         "hook.api_error" => on_api_error,
         "hook.delivered" => on_delivered,

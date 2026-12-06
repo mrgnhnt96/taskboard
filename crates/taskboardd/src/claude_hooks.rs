@@ -77,6 +77,7 @@ const ENTRIES: &[Entry] = &[
     on("PostToolUseFailure", Some("AskUserQuestion"), Run::Tb("AskUserDone"), true),
     Entry { timeout: None, ..on("SessionEnd", None, Run::Tb("SessionEnd"), false) },
     on("Notification", Some("permission_prompt|idle_prompt"), Run::Tb("Notification"), true),
+    on("PermissionRequest", None, Run::Tb("PermissionRequest"), true),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -468,8 +469,9 @@ mod tests {
         let events: Vec<&str> = v["hooks"].as_object().unwrap().keys().map(String::as_str).collect();
         assert_eq!(
             events,
-            ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure", "PreCompact", "PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionEnd", "Notification"]
+            ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure", "PreCompact", "PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionEnd", "Notification", "PermissionRequest"]
         );
+        assert_eq!(v["hooks"]["PermissionRequest"][0]["hooks"][0]["async"], true, "it only reports; it never answers the prompt");
         assert_eq!(v["hooks"]["Stop"][0], json!({"hooks": [{"type": "command", "command": format!("[ -x '{CLI}' ] && exec '{CLI}' hook Stop || true"), "timeout": 5}]}));
         let git = &v["hooks"]["PostToolUse"][0];
         assert_eq!(git["matcher"], "Bash");

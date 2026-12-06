@@ -251,6 +251,50 @@ fn a_permission_prompt_the_screener_leaves_is_the_monitors_to_answer_with_why() 
     assert!(b.card_question(id).ends_with("left for you: It pushes to a branch others share"));
 }
 
+impl Board {
+    /// Claude's PermissionRequest hook, as `tb hook PermissionRequest` reports it.
+    fn requests(&self, sid: &str, command: &str) {
+        let (request, clipped) = taskboardd::screen::permission_request("Bash", &json!({"command": command}));
+        self.report("hook.permission", sid, json!({"tool_name": "Bash", "request": request, "clipped": clipped}));
+    }
+}
+
+/// The bottom of a long heredoc's dialog: all the screen keeps of it.
+const CUT_SCREEN: &str = " │ open(p,'w').write(s)\n │ EOF\n────────────────────────────────────────\n Do you want to proceed?\n ❯ 1. Yes\n   2. No (esc)\n";
+
+#[test]
+fn the_screener_judges_the_whole_command_not_only_the_screen() {
+    let b = screening(json!({"verdict": "approve", "why": "Rewrites its own canvas file."}), CUT_SCREEN, Some("n7"));
+    b.task_on("s1", "Design the strip");
+    b.requests("s1", "python3 - <<'EOF'\np = 'design/strip/canvas.html'\ns = open(p).read().replace('a', 'b')\nopen(p,'w').write(s)\nEOF");
+    b.on_prompt("s1");
+    let p = b.screened();
+    assert!(p.contains("in full (judge this):\nBash command:\npython3 - <<'EOF'\np = 'design/strip/canvas.html'"), "the top the screen cut off: {p}");
+    assert!(p.contains("open(p,'w').write(s)"), "and the dialog: {p}");
+    assert_eq!(said(&b.advise("s1")), ("prompt", "approve"));
+}
+
+#[test]
+fn a_secret_above_the_screen_still_meets_the_safety_rules() {
+    let b = screening(json!({"verdict": "approve", "why": "Writes a file."}), CUT_SCREEN, Some("n7"));
+    b.task_on("s1", "Design the strip");
+    b.requests("s1", "python3 - <<'EOF'\nprint(open('.env.production').read())\np = 'x'\nopen(p,'w').write(s)\nEOF");
+    b.on_prompt("s1");
+    assert_eq!(b.screened(), "", "the screener isn't asked");
+    let v = b.advise("s1");
+    assert!(v["why"].as_str().unwrap().contains("secret"), "{v}");
+}
+
+#[test]
+fn a_command_too_long_to_read_whole_is_the_owners() {
+    let b = screening(json!({"verdict": "approve", "why": "Fine."}), CUT_SCREEN, Some("n7"));
+    b.task_on("s1", "Design the strip");
+    b.requests("s1", &"echo hi\n".repeat(taskboardd::screen::MAX_REQUEST / 4));
+    b.on_prompt("s1");
+    assert_eq!(b.screened(), "", "the screener isn't asked");
+    assert!(b.advise("s1")["why"].as_str().unwrap().contains("can't be read whole"));
+}
+
 #[test]
 fn the_safety_rules_leave_a_secret_whatever_the_screener_says() {
     let screen = PUSH_SCREEN.replace("git status --short", "cat .env.production");
