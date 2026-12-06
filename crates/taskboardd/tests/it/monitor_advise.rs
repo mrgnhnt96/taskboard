@@ -105,16 +105,28 @@ fn a_question_to_the_owner_is_left_for_them() {
 }
 
 #[test]
-fn a_permission_prompt_is_left_for_the_owner() {
+fn a_permission_prompt_with_no_verdict_is_the_monitors_to_answer() {
     let b = new_board();
     b.task_on("s1", "Add login");
     b.report("hook.attention", "s1", json!({"notification_type": "permission_prompt", "message": "Claude needs your permission to use Bash"}));
     b.terminal("s1", "Term s1", "needs_you");
     let v = b.advise("s1");
-    assert_eq!(said(&v), ("prompt", "leave"));
-    assert!(v["why"].as_str().unwrap().contains("Never deny"));
-    assert!(!v["why"].as_str().unwrap().contains("still reading"), "screening is off, so no verdict is coming: {v}");
+    assert_eq!(said(&v), ("prompt", "own judgment"), "screening is off, so no verdict is coming and the monitor answers in the owner's place");
+    let why = v["why"].as_str().unwrap();
+    assert!(why.contains("in the owner's place") && why.contains("Never deny") && why.contains("longer than once"), "{why}");
+    assert!(why.contains("midna read s1 --lines 200"), "it reads the whole command, not only the screen: {why}");
     assert!(v["command"].is_null());
+}
+
+#[test]
+fn a_prompt_midna_lists_before_the_board_hears_of_it_is_still_a_prompt() {
+    let b = screening(json!({"verdict": "approve", "why": "Lists files."}), PUSH_SCREEN, Some("n7"));
+    b.task_on("s1", "Add login");
+    // Midna's note reached the monitor; the board's hook hasn't landed yet.
+    b.terminal("s1", "Term s1", "needs_you");
+    let v = b.advise("s1");
+    assert_eq!(said(&v), ("prompt", "own judgment"), "not a question for the owner: {v}");
+    assert!(v["why"].as_str().unwrap().contains("midna approve n7 --scope once"), "{v}");
 }
 
 fn script(dir: &Path, name: &str, body: &str) -> String {
@@ -225,14 +237,17 @@ fn without_a_midna_item_the_approve_line_presses_enter_on_yes() {
 }
 
 #[test]
-fn a_permission_prompt_the_screener_leaves_says_why() {
+fn a_permission_prompt_the_screener_leaves_is_the_monitors_to_answer_with_why() {
     let b = screening(json!({"verdict": "leave", "why": "It pushes to a branch others share."}), PUSH_SCREEN, Some("n7"));
     let id = b.task_on("s1", "Add login");
     b.on_prompt("s1");
     let v = b.advise("s1");
-    assert_eq!(said(&v), ("prompt", "leave"));
-    assert!(v["why"].as_str().unwrap().contains("It pushes to a branch others share."));
-    assert!(v["command"].is_null());
+    assert_eq!(said(&v), ("prompt", "own judgment"), "a monitor acts in the owner's place: {v}");
+    let why = v["why"].as_str().unwrap();
+    assert!(why.contains("didn't approve it (It pushes to a branch others share)"), "{why}");
+    assert!(why.contains("midna approve n7 --scope once") && why.contains("Never deny"), "{why}");
+    assert!(v["command"].is_null(), "no command: approving is the monitor's call");
+    assert!(v["prompt"].as_str().unwrap().contains("git status --short"));
     assert!(b.card_question(id).ends_with("left for you: It pushes to a branch others share"));
 }
 
@@ -305,7 +320,7 @@ fn a_monitor_that_left_a_prompt_being_read_hears_once_it_says_approve() {
 }
 
 #[test]
-fn a_verdict_that_leaves_the_prompt_sends_no_note() {
+fn a_monitor_that_left_a_prompt_being_read_hears_when_the_screener_leaves_it_too() {
     let b = screening(json!({"verdict": "leave", "why": "It pushes."}), PUSH_SCREEN, Some("n7")).later();
     b.task_on("s1", "Add login");
     b.on_prompt("s1");
@@ -313,7 +328,22 @@ fn a_verdict_that_leaves_the_prompt_sends_no_note() {
     b.app.db.set_setting("midna_monitors", Some(&json!(["g1"]).to_string())).unwrap();
     assert_eq!(said(&b.advise_by("s1", "g1")), ("prompt", "leave"));
     b.read_prompts();
+    let sent = b.queued();
+    assert_eq!(sent.len(), 1, "the prompt is now the monitor's to answer: {sent:?}");
+    assert_eq!(said(&b.advise_by("s1", "g1")), ("prompt", "own judgment"));
+}
+
+#[test]
+fn a_prompt_the_safety_rules_leave_sends_no_note() {
+    let screen = PUSH_SCREEN.replace("git status --short", "cat .env.production");
+    let b = screening(json!({"verdict": "approve", "why": "Reads a file."}), &screen, Some("n7")).later();
+    b.task_on("s1", "Add login");
+    b.on_prompt("s1");
+    b.app.db.set_setting("midna_monitors", Some(&json!(["g1"]).to_string())).unwrap();
+    b.advise_by("s1", "g1");
+    b.read_prompts();
     assert!(b.queued().is_empty(), "the owner's prompt stays theirs");
+    assert_eq!(said(&b.advise_by("s1", "g1")), ("prompt", "leave"));
 }
 
 #[test]

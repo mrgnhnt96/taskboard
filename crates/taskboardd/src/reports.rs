@@ -1811,7 +1811,7 @@ fn screen_permission(app: &App, tid: i64, sid: &str, id: &str, said: &str) -> Re
             p.insert(k.into(), v[k].clone());
         }
         p.insert("prompt".into(), json!(clip(&ask, 1500)));
-        let held = if v["verdict"] == "approve" { str_list(p.get("held")) } else { vec![] };
+        let held = if v["source"] != "the safety rules" { str_list(p.get("held")) } else { vec![] };
         board::save_context(app, tid, &ctx, false)?;
         let said = if v["verdict"] == "approve" { "safe to approve once" } else { "left for you" };
         board::log_event(app, tid, board::BOARD, "note", &format!("Read its permission prompt, {said}: {}", v["why"].as_str().unwrap_or("")))?;

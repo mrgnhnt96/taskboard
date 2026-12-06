@@ -307,7 +307,7 @@ pub fn tick(app: &App) -> Result<()> {
 /// board about task tabs too, not only the board's own tab.
 pub fn rule(app: &App) -> String {
     format!(
-        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, approve its one prompt once, or close it when it says close). Never close, nudge, answer or approve a task tab on your own judgment; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
+        "Task tabs are the task board's (a name starting `T<number> ` or `TB `): before you act on one, run `{} monitor advise <its id>` and do only what it says (leave it, send the one nudge it gives, approve its one prompt once, close it when it says close, or answer its permission prompt in the owner's place when it says own judgment). Never close, nudge, answer or approve a task tab on your own judgment otherwise; when the board can't be reached, leave it. A tab that isn't the board's is the owner's own terminal: leave it open, and never close or nudge it.",
         board::tb_cmd(app)
     )
 }
@@ -401,8 +401,8 @@ fn listed(app: &App) -> Result<Vec<String>> {
     Ok(app.db.get_setting(MONITORS)?.map(|s| str_list(serde_json::from_str::<Value>(&s).ok().as_ref())).unwrap_or_default())
 }
 
-/// The board's verdict on task `tid`'s permission prompt in terminal `sid` says approve, and the
-/// monitors in `held` left that prompt while the board was still reading it. Midna notes a needs-you
+/// The board's verdict on task `tid`'s permission prompt in terminal `sid` is in (approve, or the
+/// screener's leave, which makes the prompt the monitor's to answer), and the monitors in `held` left that prompt while the board was still reading it. Midna notes a needs-you
 /// to a monitor only once, so each that can still approve (one Midna lists with a live grant, or the
 /// board's tab while its grant is live) gets a note to ask the board again. An empty entry is a
 /// monitor that didn't say which it was: the board's tab.
@@ -531,6 +531,10 @@ fn advice(t: Row, sid: &str, prompt: bool, approved: bool, rec: &mut Value) -> S
     rec["advised"] = v["verdict"].clone();
     rec["advised_why"] = v["why"].clone();
     if approved && v["verdict"] != "approve" {
+        // The screener's leave makes the prompt the monitor's to answer; only the safety rules keep it the owner's.
+        if v["source"] != "the safety rules" {
+            return " on its own judgment, where the board's screener didn't approve it".into();
+        }
         rec["against"] = json!(true);
         return " though the board left it for you".into();
     }
