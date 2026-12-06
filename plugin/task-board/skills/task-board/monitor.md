@@ -4,11 +4,11 @@ Read this when you watch other terminals under a Midna monitor grant (`midna ski
 
 ## Ask the board first
 
-Before you act on any tab, run `tb monitor advise <id>` with the Midna session id from the note (or `tb monitor advise T<n>` for a task). It only reads. It prints the task, the state its terminal is in and the one thing to do, with the exact command when there is one; `--json` gives the same as `{session, task, state, action, why, text, command, prompt}`. Do what it says and nothing more:
+Before you act on any tab, run `tb monitor advise <id>` with the Midna session id from the note (or `tb monitor advise T<n>` for a task). For a note's permission prompt or approval line, pass the item's `n_` id instead: a prompt gets its tab's advice, and an approval gets advice about the approval itself, not about the state of the tab that asked (a tab mid-turn can still ask for an approval that needs an answer). It only reads. It prints the task, the state its terminal is in and the one thing to do, with the exact command when there is one; `--json` gives the same as `{item, session, task, state, action, why, text, command, prompt}`. Do what it says and nothing more:
 
 - **leave**: do nothing with the tab. The board, the owner or the agent itself has it.
 - **nudge**: send the text it gives, once: `midna queue add --session <id> "<text>"` (the `command` it prints).
-- **approve**: approve that one prompt once, as the `command` it prints says, and only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
+- **approve**: approve that one prompt or approval once, as the `command` it prints says; for a prompt, only while `midna read <id> --screen` still shows the prompt it gives. Never for longer than once.
 - **close**: close the tab with the `command` it prints (`midna close <id>`). It's only given for an idle tab whose task is handed in and whose PR waits on review or CI, with no PR visit on in it.
 - **own judgment**: you decide, in the owner's place. On a tab that isn't a task's, it's the owner's own terminal: leave it open and never close or nudge it; for anything else there, your own rules and the owner's `monitor-rules.md` decide. On a task tab's permission prompt the board didn't approve, answer it as the owner would: read the whole command (a long one runs past the top of the screen, so read back with `midna read <id> --lines 200`), approve it once if it's safe by your rules and `monitor-rules.md` (the advice gives the line), else leave it for the owner. Never deny it, and never approve for longer than once.
 
@@ -37,6 +37,7 @@ Whichever tab you are, the board reads what you do to a task tab from Midna's ev
 | done (handed in, merged, failed) | leave | The board closes idle task terminals itself, after a checkpoint. |
 | lost (the board lost its terminal, or it couldn't start) | leave | The board retries on its own, then puts it on the owner's Needs you. |
 | a board tab with no task (`TB …`: planning, a talk, the Jira desk) | leave | The board runs it. |
+| an approval to force-close a task tab (`close --force`), whoever asks | approve once when its task is over (done, failed or dropped); leave when it's still on | A task that's over needs nothing its tab still runs, and the board brings the work back in a new tab when its PR has news. A task still on would lose work the board carries on, so the owner decides. Any other approval is your own judgment in the owner's place; Midna refuses what your grant may not answer. |
 
 ## Never, on a task tab
 

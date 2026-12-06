@@ -6137,10 +6137,13 @@ fn close_review_line(n: i64) -> String {
 /// `tb monitor advise` as text: the task and its state, then the action and why, then the command to run.
 fn advice_lines(v: &Value) -> Vec<String> {
     let state = v["state"].as_str().unwrap_or("");
-    let mut lines = vec![match v["task"]["ref"].as_str() {
-        Some(r) => format!("{r} {} · {state}", v["task"]["title"].as_str().unwrap_or("")),
-        None if state == "not_task" => "Not a task tab.".to_string(),
-        None => format!("A board tab · {state}"),
+    let mut lines = vec![match (v["item"]["title"].as_str(), v["task"]["ref"].as_str()) {
+        (Some(item), Some(r)) => format!("{} {item} · about {r} {} · {state}", v["item"]["id"].as_str().unwrap_or(""), v["task"]["title"].as_str().unwrap_or("")),
+        (Some(item), None) => format!("{} {item} · {state}", v["item"]["id"].as_str().unwrap_or("")),
+        (None, _) if v["item"]["id"].is_string() => format!("{} · {state}", v["item"]["id"].as_str().unwrap_or("")),
+        (None, Some(r)) => format!("{r} {} · {state}", v["task"]["title"].as_str().unwrap_or("")),
+        (None, None) if state == "not_task" => "Not a task tab.".to_string(),
+        (None, None) => format!("A board tab · {state}"),
     }];
     lines.push(format!("{}: {}", v["action"].as_str().unwrap_or("leave"), v["why"].as_str().unwrap_or("")));
     if let Some(prompt) = v["prompt"].as_str().filter(|_| v["action"] == "approve") {

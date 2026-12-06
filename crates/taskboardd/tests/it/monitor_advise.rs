@@ -207,7 +207,7 @@ fn every_midna_monitor_is_told_to_ask_the_board_about_task_tabs() {
     taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
     let text = std::fs::read_to_string(&rules).unwrap();
     assert!(text.starts_with("- Never approve a git push.\n- Task tabs are the task board's"), "{text}");
-    assert!(text.contains("run `tb monitor advise <its id>` and do only what it says"), "{text}");
+    assert!(text.contains("run `tb monitor advise <that n_ id, else the tab's id>` and do only what it says"), "{text}");
     assert!(text.contains("the owner's own terminal: leave it open, and never close or nudge it"), "{text}");
     taskboardd::monitor_tab::keep_rule(&b.app, &info).unwrap();
     assert_eq!(std::fs::read_to_string(&rules).unwrap(), text, "kept once");
@@ -448,4 +448,68 @@ fn a_done_task_terminal_is_never_closed_by_a_monitor() {
     b.terminal("s1", "Term s1", "idle");
     let v = b.advise("s1");
     assert_eq!(said(&v), ("done", "leave"));
+}
+
+/// A board whose Midna answers `needs_you.get` with `got` (the item a monitor's note named).
+fn with_item(got: Value) -> Board {
+    board_with(move |cfg, dir| {
+        std::fs::write(dir.join("got.json"), got.to_string()).unwrap();
+        let body = format!("case \"$1 $2\" in\n  'call needs_you.get') cat '{d}/got.json' ;;\n  'call needs_you.list') echo '[]' ;;\n  *) echo '{{}}' ;;\nesac\n", d = dir.display());
+        cfg.midna = script(dir, "midna", &body).into();
+    })
+}
+
+fn close_approval(id: &str, asker: &str, target: &str) -> Value {
+    json!({"id": id, "state": "open", "item": {"id": id, "kind": "approval", "title": format!("Allow `close --force {target}`?"), "session_id": asker,
+        "asked_by": {}, "created_at": "", "approval": {"action": {"kind": "command", "value": format!("close --force {target}")}, "target_session": target}}})
+}
+
+#[test]
+fn an_approval_is_judged_on_itself_not_on_the_asking_tabs_turn() {
+    // T3702 asked mid-turn to force-close the tab of a task that's over: its turn running says
+    // nothing about the approval.
+    let b = with_item(close_approval("n_9182db", "s1", "s2"));
+    b.task_on("s1", "Verify the follow-ups");
+    let over = b.task_on("s2", "Scratch: hand in");
+    taskboardd::board::update_task(&b.app, over, taskboardd::fields!["status" => "done"]).unwrap();
+    let v = b.advise("n_9182db");
+    assert_eq!(said(&v), ("approval", "approve"), "{v}");
+    assert_eq!(v["command"], "midna approve n_9182db --scope once");
+    assert_eq!(v["task"]["ref"], format!("T{over}"), "the task it's about is the closed tab's");
+    assert_eq!(v["item"]["title"], "Allow `close --force s2`?");
+}
+
+#[test]
+fn a_force_close_of_a_task_still_on_is_the_owners() {
+    let b = with_item(close_approval("n_5f66ee", "s9", "s2"));
+    b.task_on("s2", "Phone search chips");
+    let v = b.advise("n_5f66ee");
+    assert_eq!(said(&v), ("approval", "leave"));
+    assert!(v["why"].as_str().unwrap().contains("still on (working)"), "{v}");
+    assert!(v["command"].is_null());
+}
+
+#[test]
+fn any_other_approval_is_the_monitors_call() {
+    let got = json!({"id": "n_1", "state": "open", "item": {"id": "n_1", "kind": "approval", "title": "Agent asks to run project.remove", "session_id": "s1",
+        "asked_by": {}, "created_at": "", "approval": {"action": {"kind": "rpc", "value": "project.remove"}}}});
+    let b = with_item(got);
+    b.task_on("s1", "Clean up");
+    let v = b.advise("n_1");
+    assert_eq!(said(&v), ("approval", "own judgment"));
+    assert!(v["why"].as_str().unwrap().contains("Midna refuses what your grant may not answer"), "{v}");
+}
+
+#[test]
+fn an_answered_item_needs_nothing() {
+    let b = with_item(json!({"id": "n_2", "state": "resolved", "resolution": {"kind": "approve"}}));
+    assert_eq!(said(&b.advise("n_2")), ("answered", "leave"));
+}
+
+#[test]
+fn a_prompts_id_gets_its_tabs_advice() {
+    let got = json!({"id": "n_3", "state": "open", "item": {"id": "n_3", "kind": "permission_prompt", "title": "permission Bash(ls)", "session_id": "s1", "asked_by": {}, "created_at": ""}});
+    let b = with_item(got);
+    b.task_on("s1", "Add login");
+    assert_eq!(said(&b.advise("n_3")), ("working", "leave"), "the same as asking about s1");
 }
