@@ -190,6 +190,13 @@ fn a_design_no_build_task_waits_for_is_never_handed_in() {
     assert_eq!(b.waits(then), [first]);
     b.report("tb.done", json!({"summary": "Three concepts"})).unwrap();
     assert_eq!(b.row(d).st("status"), "needs", "it waits for the owner's approval");
+
+    // Its build stopped waiting before the approval: the approval stands, the hand-in goes back to the terminal.
+    b.app.db.x("UPDATE tasks SET waits_for = NULL WHERE id = ?", p![first]).unwrap();
+    b.app_post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap();
+    assert_eq!((b.row(d).st("status"), b.approval(d)["state"].clone()), ("working".to_string(), json!("approved")));
+    let sent = b.jobs(d, "design_changes");
+    assert!(sent.iter().any(|j| j.contains("No build task waits for")), "{sent:?}");
 }
 
 #[test]
