@@ -450,6 +450,33 @@ fn a_new_goal_runs_in_any_order_unless_asked() {
 }
 
 #[test]
+fn a_task_parked_until_a_time_doesnt_hold_back_an_in_order_goal() {
+    let b = new_board();
+    let g = b.post("/goals", json!({"name": "Texts", "project": "webapp", "run_in_order": true, "max_terminals": 3}));
+    let gid = g["id"].as_i64().unwrap();
+    let parked = new_task(&b, "Send a real text", json!({"goal_id": gid, "status": "planned"}));
+    let next = new_task(&b, "Photo page", json!({"goal_id": gid, "status": "planned"}));
+    let after = new_task(&b, "Use the sent text", json!({"goal_id": gid, "status": "planned"}));
+    b.post(&format!("/tasks/T{after}"), json!({"waits_for": format!("T{parked}")}));
+    api::dispatch(&b.app, "POST", &format!("/goals/G{gid}/run"), &[(api::FROM.to_string(), "app".to_string())].into_iter().collect::<Query>(), &json!({})).unwrap();
+    assert_eq!(runner::start_queued(&b.app).unwrap(), vec![parked]);
+    assert!(b.get(&format!("/tasks/T{next}"))["waiting"].as_str().unwrap().contains(&format!("T{parked} to finish first")));
+
+    // Working, then parked until tomorrow waiting on an outside provider.
+    b.app.db.x("UPDATE tasks SET status = 'working', start_job = NULL, waiting_until = '2099-01-01T09:00:00Z' WHERE id = ?", p![parked]).unwrap();
+    assert_eq!(runner::start_queued(&b.app).unwrap(), vec![next], "the next task starts; the one that waits for the parked task doesn't");
+    assert!(b.task(after).i("start_job").is_none());
+    let card = b.get(&format!("/tasks/T{after}"));
+    assert!(card["waiting"].as_str().unwrap().contains(&format!("T{parked}")), "{card}");
+
+    // Back from its wait, it holds the order again.
+    b.app.db.x("UPDATE tasks SET waiting_until = NULL WHERE id = ?", p![parked]).unwrap();
+    let card = b.get(&format!("/tasks/T{after}"));
+    assert!(card["waiting"].as_str().unwrap().contains(&format!("T{parked}")), "{card}");
+    assert!(runner::start_queued(&b.app).unwrap().is_empty());
+}
+
+#[test]
 fn spooled_reports_are_read_in_order_and_deduplicated() {
     let b = new_board();
     new_task(&b, "Spooled", json!({}));

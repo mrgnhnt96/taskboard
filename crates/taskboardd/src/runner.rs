@@ -342,7 +342,10 @@ impl<'a> GoalOrder<'a> {
     }
 
     /// Why the goal's order holds `t` back: paused, a goal it runs after not finished, or an earlier
-    /// wave or task not done. Waves take the place of running in order.
+    /// wave or task not done. Waves take the place of running in order. An earlier task that holds
+    /// nothing back doesn't hold the order either: a human task the owner said not to wait for, or one
+    /// parked until a set time (`tb wait-until`) on an outside wait that can take days. A task that
+    /// waits for it (`waits_for`) is still held by that.
     pub fn blocker(&self, t: &Row) -> Result<Option<String>> {
         if let Some(why) = &self.kept.why {
             return Ok(Some(why.clone()));
@@ -358,7 +361,7 @@ impl<'a> GoalOrder<'a> {
                 if x.id() == t.id() {
                     break;
                 }
-                if !matches!(x.s("status"), Some("done") | Some("planned")) && !crate::human::released(x) {
+                if !matches!(x.s("status"), Some("done") | Some("planned")) && !crate::human::released(x) && !crate::wait_until::waiting(x) {
                     return Ok(Some(format!("Waits for {} to finish first", rf("task", x.id()))));
                 }
             }
