@@ -3356,9 +3356,78 @@ fn earlier_refs(value: &Value, created: &[String]) -> Result<Value> {
     Ok(json!(out))
 }
 
+/// Whether task `t` belongs to goal `gid`: its home goal, or one it also finishes.
+fn in_goal(app: &App, t: &Row, gid: i64) -> Result<bool> {
+    Ok(t.i("goal_id") == Some(gid) || crate::shared::goal_ids(app, t.id())?.contains(&gid))
+}
+
+/// The task of goal `g` that new work follows up (`--follow-up T<n>`), checked to be in `g`.
+fn follow_up_of(r: &Report, g: &Row) -> Result<Option<Row>> {
+    if !body_has(&r.body, "follow_up") {
+        return Ok(None);
+    }
+    let t = board::get_task(r.app, need_ref(&r.body["follow_up"], "task")?)?;
+    if !in_goal(r.app, &t, g.id())? {
+        let gr = rf("goal", g.id());
+        return err(400, format!("{} isn't in {gr}: --follow-up names the task of {gr} whose work this follows up.", rf("task", t.id())));
+    }
+    Ok(Some(t))
+}
+
+/// Who may add tasks to goal `g` while it's running: only its own work joins it. Through are a terminal on
+/// one of its tasks (now or last), the one that made it or ran it, one where the owner named it in a prompt
+/// they typed, a call from outside any terminal, and a follow-up of one of its tasks (`follow`). A terminal
+/// a Midna trigger opened (a status check, a backlog sweep) has no one typing in it: its prompt is the
+/// trigger's, so a goal named there isn't the owner's word for this run.
+fn refuse_running_join(r: &Report, g: &Row, follow: Option<&Row>) -> Result<()> {
+    let Some(sid) = r.sid().filter(|s| !s.is_empty()) else { return Ok(()) };
+    if follow.is_some() || !board::goal_running(r.app, g.id())? {
+        return Ok(());
+    }
+    for t in [board::task_for_session(r.app, Some(sid))?, board::last_task_of(r.app, sid)?].into_iter().flatten() {
+        if in_goal(r.app, &t, g.id())? {
+            return Ok(());
+        }
+    }
+    let gr = rf("goal", g.id());
+    let own = r.app.db.q1(
+        "SELECT 1 FROM session_events WHERE session_id = ? AND kind IN (?, ?) AND data = ? LIMIT 1",
+        p![sid, crate::startword::MADE, crate::startword::RAN, gr.as_str()],
+    )?;
+    if own.is_some() {
+        return Ok(());
+    }
+    if crate::start_grants::opened_by(r.app, sid)?.is_none() {
+        let named = Regex::new(&format!(r"(?i)\b{gr}\b")).map_err(|e| ApiError::new(500, e.to_string()))?;
+        if crate::startword::prompts(r.app, sid)?.iter().any(|p| !p.board && named.is_match(&p.text)) {
+            return Ok(());
+        }
+    }
+    err(
+        409,
+        format!(
+            "{gr} is running, so only its own work joins it now: nothing was added. Put other work in a goal of its own \
+             (tb goal new \"<name>\" --outcome \"…\" --est <len> --task \"title::what to do::est=<len>\"), or file it with tb found. \
+             For a follow-up of one of {gr}'s tasks, add --follow-up T<n> naming that task. {} can add to {gr} by naming it here.",
+            r.app.cfg.owner
+        ),
+    )
+}
+
 /// Adds `items` to goal `g` with `status`: planned, or queued when they join a goal that's running.
 fn planned(r: &Report, g: &Row, items: &Value, status: &str, warnings: &mut Vec<String>) -> Result<Vec<String>> {
-    let log = if status == "planned" { format!("Planned by {}", r.name()) } else { format!("Added by {} and queued: {} is running", r.name(), rf("goal", g.id())) };
+    let follow = follow_up_of(r, g)?;
+    refuse_running_join(r, g, follow.as_ref())?;
+    let gr = rf("goal", g.id());
+    let log = match (status, &follow) {
+        ("planned", _) => format!("Planned by {}", r.name()),
+        (_, Some(f)) => format!("Added by {} as a follow-up of {} and queued: {gr} is running", r.name(), rf("task", f.id())),
+        _ => format!("Added by {} and queued: {gr} is running", r.name()),
+    };
+    let from = match &follow {
+        Some(f) => format!("Follow-up of {} in {gr}", rf("task", f.id())),
+        None => format!("Planned in {gr}"),
+    };
     let mut created: Vec<String> = vec![];
     let waves_before = crate::pace::waves_left(r.app, g)?;
     let items = items.as_array().cloned().unwrap_or_default();
@@ -3402,7 +3471,7 @@ fn planned(r: &Report, g: &Row, items: &Value, status: &str, warnings: &mut Vec<
                     "from_issue_id": item.get("from_issue_id"), "latest": item.get("latest"), "kind": item.get("kind"), "est": est,
                     "not_backlog": item.get("not_backlog").filter(|v| !v.is_null()).or(r.body.get("not_backlog")),
                     "origin": item.get("origin").filter(|o| !o.is_null()).cloned()
-                        .unwrap_or_else(|| json!({"from": format!("Planned in {}", rf("goal", g.id())), "by": r.name()}))}),
+                        .unwrap_or_else(|| json!({"from": from.clone(), "by": r.name()}))}),
             &r.name(),
             Some(&log),
         )?;

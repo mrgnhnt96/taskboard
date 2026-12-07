@@ -24,7 +24,8 @@ fn new_board() -> Board {
     std::fs::create_dir_all(&repo).unwrap();
     let app = App::for_tests(cfg);
     app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
-    midna::sync(&app, &[json!({"id": "s1", "name": "Planner", "agent": "claude", "cwd": repo.to_string_lossy(), "status": {"state": "idle"}})], &[]).unwrap();
+    let term = |id: &str, name: &str| json!({"id": id, "name": name, "agent": "claude", "cwd": repo.to_string_lossy(), "status": {"state": "idle"}});
+    midna::sync(&app, &[term("s1", "Planner"), term("s2", "Session status check")], &[]).unwrap();
     Board { app, dir }
 }
 
@@ -37,15 +38,19 @@ impl Board {
         api::dispatch(&self.app, "POST", path, &Query::new(), &body).unwrap_or_else(|e| panic!("POST {path}: {}", e.message))
     }
     fn report(&self, event: &str, extra: Value) -> Value {
-        let mut body = json!({"event": event, "session": "s1"});
-        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-        reports::handle(&self.app, body, false).unwrap()
+        self.report_in("s1", event, extra).unwrap_or_else(|(_, m)| panic!("{event}: {m}"))
     }
-    /// A goal with tasks in waves 1 and 2, run or not.
+    /// A report from terminal `sid`, or the board's refusal.
+    fn report_in(&self, sid: &str, event: &str, extra: Value) -> Result<Value, (u16, String)> {
+        let mut body = json!({"event": event, "session": sid});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        reports::handle(&self.app, body, false).map_err(|e| (e.status, e.message))
+    }
+    /// A goal with tasks in waves 1 and 2, made in terminal s1, run or not.
     fn goal(&self, name: &str, run: bool) -> (i64, Vec<i64>) {
         let _ = &self.dir;
-        let g = self.post("/goals", json!({"name": name, "project": "webapp"}))["id"].as_i64().unwrap();
-        let r = self.report("tb.propose", json!({"goal": format!("G{g}"), "tasks": ["One::do it::1::est=1h", "Two::do it too::2::est=1h"]}));
+        let r = self.report("tb.goal", json!({"name": name, "project": "webapp", "est": "2h", "tasks": ["One::do it::1::est=1h", "Two::do it too::2::est=1h"]}));
+        let g: i64 = r["goal"].as_str().unwrap()[1..].parse().unwrap();
         if run {
             api::dispatch(&self.app, "POST", &format!("goals/G{g}/run"), &[(api::FROM.to_string(), "app".to_string())].into_iter().collect::<Query>(), &json!({})).unwrap();
         }
@@ -227,4 +232,122 @@ fn a_running_goal_starts_a_task_that_waited_for_start() {
     let (_, kept) = b.goal("Signup", false);
     board::update_task(&b.app, kept[0], fields!["status" => "queued", "pickup" => "manual"]).unwrap();
     assert_eq!(waitsfor::waiting_line(&b.app, &b.task(kept[0])).unwrap(), "Waits for you to press Start", "its goal wasn't run");
+}
+
+impl Board {
+    /// Midna's event that trigger `name` opened terminal `sid` (a status check, a backlog sweep).
+    fn opened_by_trigger(&self, sid: &str, name: &str) {
+        let e = json!({"seq": 1, "at": "2026-12-07T17:00:00Z", "kind": "session.opened", "session_id": sid,
+                       "actor": {"kind": "trigger", "name": name, "trigger": "t_417ac5"}});
+        midna::closed_events(&self.app, &[e]).unwrap();
+    }
+    fn prompt_in(&self, sid: &str, text: &str) {
+        self.report_in(sid, "hook.prompt", json!({"prompt": text})).unwrap();
+    }
+    fn tasks_in(&self, g: i64) -> usize {
+        self.app.db.q("SELECT id FROM tasks WHERE goal_id = ?", p![g]).unwrap().len()
+    }
+    fn log_of(&self, id: i64) -> Vec<String> {
+        self.app.db.q("SELECT text FROM events WHERE task_id = ? ORDER BY id", p![id]).unwrap().iter().map(|r| r.st("text")).collect()
+    }
+}
+
+#[test]
+fn a_job_terminal_cant_add_unrelated_work_to_a_running_goal() {
+    let b = new_board();
+    let (g, _) = b.goal("Login", true);
+    b.opened_by_trigger("s2", "Claude cron: backlog sweep");
+    // The trigger's prompt names the goal, but no one typed it.
+    b.prompt_in("s2", &format!("Sweep the backlog: group items into a task in G{g}"));
+    let before = b.tasks_in(g);
+
+    let (code, why) = b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Unrelated fix"})).unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.starts_with(&format!("G{g} is running, so only its own work joins it now: nothing was added.")), "{why}");
+    assert!(why.contains("tb goal new") && why.contains("--follow-up T<n>"), "says where the work goes instead: {why}");
+    let (code, _) = b.report_in("s2", "tb.propose", json!({"goal": format!("G{g}"), "tasks": ["Unrelated::fix::est=1h"]})).unwrap_err();
+    assert_eq!(code, 409);
+    let (code, _) = b.report_in("s2", "tb.propose", json!({"goal": format!("G{g}"), "tasks": ["Unrelated::fix::est=1h"], "planned": true})).unwrap_err();
+    assert_eq!(code, 409, "planned for its next run is still the running goal");
+    assert_eq!(b.tasks_in(g), before, "nothing joined");
+
+    // A goal of its own takes the work, and the job may keep filling the goal it made.
+    let r = b.report_in("s2", "tb.goal", json!({"name": "Backlog fixes", "project": "webapp", "est": "2h", "tasks": ["Unrelated::fix::est=1h"]})).unwrap();
+    let own = r["goal"].as_str().unwrap().to_string();
+    api::dispatch(&b.app, "POST", &format!("goals/{own}/run"), &[(api::FROM.to_string(), "app".to_string())].into_iter().collect::<Query>(), &json!({})).unwrap();
+    let r = b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": own, "title": "Another fix"})).unwrap();
+    assert_eq!(r["status"], "queued");
+}
+
+#[test]
+fn a_goal_that_isnt_running_still_takes_a_jobs_tasks() {
+    let b = new_board();
+    let (g, _) = b.goal("Later", false);
+    b.opened_by_trigger("s2", "Claude cron: backlog sweep");
+    let r = b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Fix it"})).unwrap();
+    assert_eq!(r["status"], "planned");
+}
+
+#[test]
+fn an_owners_terminal_adds_to_a_running_goal_only_when_they_name_it() {
+    let b = new_board();
+    let (g, _) = b.goal("Login", true);
+    b.prompt_in("s2", "is there going to be a task that does a full e2e?");
+    let add = || b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Full e2e run"}));
+    assert_eq!(add().unwrap_err().0, 409, "the agent picked the running goal on its own");
+
+    b.prompt_in("s2", &format!("add a task for the e2e to G{g}0"));
+    assert_eq!(add().unwrap_err().0, 409, "another goal's ref isn't this one");
+
+    b.prompt_in("s2", &format!("yes, put the e2e in g{g}"));
+    let r = add().unwrap();
+    assert_eq!(r["status"], "queued");
+}
+
+#[test]
+fn a_running_goals_own_task_terminal_adds_its_follow_ups() {
+    let b = new_board();
+    let (g, t) = b.goal("Login", true);
+    board::update_task(&b.app, t[0], fields!["status" => "working", "session_id" => "s2"]).unwrap();
+    let r = b.report_in("s2", "tb.propose", json!({"goal": format!("G{g}"), "tasks": ["Rest of the form::found while fixing it::est=1h"]})).unwrap();
+    assert_eq!(r["status"], "queued");
+
+    // Still its own work once that task is handed in.
+    board::update_task(&b.app, t[0], fields!["status" => "done", "finished_at" => "2026-12-07T18:00:00Z"]).unwrap();
+    assert!(b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Its review fix"})).is_ok());
+
+    // A task of another goal isn't.
+    let (other, _) = b.goal("Signup", true);
+    assert_eq!(b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{other}"), "title": "Not mine"})).unwrap_err().0, 409);
+}
+
+#[test]
+fn a_named_follow_up_of_a_goals_task_joins_it_from_any_terminal() {
+    let b = new_board();
+    let (g, t) = b.goal("Login", true);
+    let (other, o) = b.goal("Signup", true);
+    b.opened_by_trigger("s2", "Claude cron: status check");
+
+    let r = b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Retry the login fix", "follow_up": format!("T{}", t[0])})).unwrap();
+    assert_eq!(r["status"], "queued");
+    let id = ids(&r)[0];
+    assert!(b.log_of(id).iter().any(|l| l == &format!("Added by Session status check as a follow-up of T{} and queued: G{g} is running", t[0])), "{:?}", b.log_of(id));
+
+    let r = b.report_in("s2", "tb.propose", json!({"goal": format!("G{g}"), "tasks": ["More::of it::est=1h"], "follow_up": format!("T{}", t[1])})).unwrap();
+    assert_eq!(r["status"], "queued");
+
+    let (code, why) = b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Sneak in", "follow_up": format!("T{}", o[0])})).unwrap_err();
+    assert_eq!(code, 400);
+    assert_eq!(why, format!("T{} isn't in G{g}: --follow-up names the task of G{g} whose work this follows up.", o[0]));
+    assert_eq!(b.tasks_in(other), 2);
+}
+
+#[test]
+fn the_terminal_that_ran_a_goal_adds_to_it() {
+    let b = new_board();
+    let (g, _) = b.goal("Login", true);
+    let add = || b.report_in("s2", "tb.new_task", json!({"est": "1h", "goal": format!("G{g}"), "title": "Full e2e run"}));
+    assert_eq!(add().unwrap_err().0, 409);
+    taskboardd::startword::note_ran_goal(&b.app, "s2", g).unwrap();
+    assert_eq!(add().unwrap()["status"], "queued");
 }
