@@ -2308,6 +2308,9 @@ fn on_withdraw(r: &mut Report) -> Result<Value> {
         }
     }
     let Some(t) = t else { return Ok(ok(None, None)) };
+    if let Some(v) = crate::design::withdraw(app, &t, r.sid(), &why)? {
+        return Ok(v);
+    }
     if t.s("status") != Some("needs") || t.s("needs_reason") != Some("question") {
         return err(409, format!("{} has no question waiting on {}, so there's nothing to withdraw.", rf("task", t.id()), app.cfg.owner));
     }
@@ -4051,6 +4054,7 @@ fn session_history(r: &Report, out: &Value) -> Option<(&'static str, String)> {
                 Some(("ask", format!("Asked you: {}", out.get("question").and_then(|q| q.as_str()).map(|s| s.to_string()).unwrap_or_else(|| r.b("text")))))
             }
         }
+        "tb.withdraw" if out["design_approved"] == true => Some(("ask", format!("Recorded the approval of {}'s design on the owner's word here", out["task"].as_str().unwrap_or("its task")))),
         "tb.withdraw" => Some(("ask", format!("Withdrew its question: {}", r.b("why")))),
         "tb.done" => Some(("done", format!("Finished {}: {}", out["task"].as_str().unwrap_or("its task"), r.b("summary")))),
         "tb.step" if out["passed"] == false => out["step"].as_str().map(|s| ("step", format!("The step {s} didn't pass"))),

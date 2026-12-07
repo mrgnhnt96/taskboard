@@ -735,9 +735,10 @@ pub static APPROVES: Lazy<Kind> = Lazy::new(|| {
 });
 
 /// A prompt that's only an approval ("approved", "lgtm", "looks good", "ship it", "👍"), with filler
-/// around it ("ok, approved!", "approved, thanks").
+/// around it ("ok, approved!", "approved, thanks"), and a slip of the keys glued on before it
+/// ("a\approved", "\approved"): one mark, with at most one letter beside it, so "unapproved" isn't one.
 static BARE_APPROVAL_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:approved?(?:\s+(?:it|this|that))?|lgtm|looks\s+(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|👍|✅))*[\s.!]*$").unwrap()
+    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:\w?[^\w\s?]\w?)?(?:approved?(?:\s+(?:it|this|that))?|lgtm|looks\s+(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|👍|✅))*[\s.!]*$").unwrap()
 });
 /// A bare yes ("yes", "yep go ahead", "👍"): an approval only as the answer to the agent asking for one.
 static BARE_YES_RE: Lazy<Regex> = Lazy::new(|| {
@@ -762,6 +763,62 @@ pub fn approve_word_in(prompts: &[Prompt], id: i64, own: bool) -> Option<usize> 
         }
     }
     word_in(&APPROVES, prompts, id, own)
+}
+
+/// A question that asks the owner to approve a design, or a withdraw that says they did.
+static APPROVAL_TALK_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\bapprov|\bsign(?:ed)?\s+off|\blgtm\b|\bbuild\s+(?:it|this|the\s+design)\b").unwrap());
+
+/// `tb withdraw` on design task `t`, from terminal `sid`: its approval is recorded only by
+/// `tb design approve` (or the app), never by withdrawing a question. While the gate holds its submit,
+/// the withdraw is refused and points to `tb design approve`, or, when the owner's latest prompt in its
+/// own terminal approves it, records the approval as that would. A question asked before the design was
+/// handed in that asks for approval (or a withdraw after the owner approved it here) is refused too, with
+/// the way through: `tb submit`, then `tb design approve`. `None` lets any other withdraw go on.
+pub fn withdraw(app: &App, t: &Row, sid: Option<&str>, why: &str) -> Result<Option<Value>> {
+    if !is(t) || t.s("status") != Some("needs") {
+        return Ok(None);
+    }
+    let me = rf("task", t.id());
+    let owner = app.cfg.owner.clone();
+    let own = sid.filter(|s| t.s("session_id") == Some(*s));
+    let approved_here = match own {
+        Some(sid) => approve_word_in(&crate::startword::prompts(app, sid)?, t.id(), true).is_some(),
+        None => false,
+    };
+    if t.s("needs_reason") == Some(REASON) {
+        if let (Some(sid), true) = (own, approved_here) {
+            let word = Word::Terminal(sid.to_string());
+            approve(app, t.id(), "", &word.who(app))?;
+            return Ok(Some(json!({
+                "ok": true, "task": me, "design_approved": true,
+                "message": format!(
+                    "{me} waited for {owner}'s approval, which isn't a question to withdraw. {owner} approved it in this terminal, \
+                     so the board recorded the approval as tb design approve {me} does: it's done, and the build tasks waiting on it can start. \
+                     Next time run tb design approve {me}."
+                ),
+            })));
+        }
+        return err(
+            409,
+            format!(
+                "{me} waits for {owner}'s approval of its design, which isn't a question to withdraw, so nothing changed. \
+                 If {owner} approved it in this terminal, run tb design approve {me}: the approval counts only once that succeeds. \
+                 Otherwise end your turn; a change request comes back here."
+            ),
+        );
+    }
+    let asks = APPROVAL_TALK_RE.is_match(t.s("question").unwrap_or("")) || APPROVAL_TALK_RE.is_match(why);
+    if t.s("needs_reason") == Some("question") && approval(t)["state"] != "approved" && (asks || approved_here) {
+        return err(
+            409,
+            format!(
+                "{me} is a design task, and {owner} approves a design only on the board, never by withdrawing a question, so nothing changed. \
+                 Hand the design in with tb submit \"<summary>\" (it waits for {owner}'s approval); then, if {owner} approved it in this terminal, \
+                 run tb design approve {me}. Don't tell {owner} it's approved until tb design approve succeeds, and don't build it here."
+            ),
+        );
+    }
+    Ok(None)
 }
 
 /// Change requests on a design (`tb design changes`): "request changes on T8", "send T8 back", "revise the design".
@@ -900,14 +957,14 @@ mod tests {
 
     #[test]
     fn a_bare_approval_approves_the_terminals_design() {
-        for said in ["approved", "Approved!", "ok, approved", "approve", "approve it", "lgtm", "looks good", "looks great to me", "ship it", "👍", "approved, thanks", "yes, approved"] {
+        for said in ["approved", "Approved!", "ok, approved", "approve", "approve it", "lgtm", "looks good", "looks great to me", "ship it", "👍", "approved, thanks", "yes, approved", "a\\approved", "\\approved", "ok, a\\approved!"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), Some(0), "{said}");
         }
         assert_eq!(approve_word_in(&[prompt("approved", None)], 8, false), None, "not this terminal's task, and not talked of");
         assert_eq!(approve_word_in(&[prompt("approved", Some("T8 is ready for your approval."))], 8, false), Some(0), "the agent named it");
         assert_eq!(approve_word_in(&[prompt("yes", Some("Next is your approval, which starts the build."))], 8, true), Some(0));
         assert_eq!(approve_word_in(&[prompt("yes", Some("Want me to rename it?"))], 8, true), None, "a yes to something else");
-        for said in ["approved?", "not approved", "looks fine, what's next?", "approved but change the header first", "is it approved"] {
+        for said in ["approved?", "not approved", "looks fine, what's next?", "approved but change the header first", "is it approved", "unapproved", "disapproved", "a\\approved?", "not a\\approved"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), None, "{said}");
         }
         assert_eq!(approve_word_in(&[prompt("what's next?", None), prompt("approved", None)], 8, true), None, "only the latest prompt");
