@@ -103,6 +103,7 @@ pub fn new_task(app: &App, body: &Value, who: &str, log_text: Option<&str>) -> R
     }
     refuse_backlog_match(app, body, &title, &project, goal_id)?;
     let kind = crate::design::clean_kind(body.get("kind"))?;
+    crate::design::refuse_goalless(kind, goal_id)?;
     let human = kind == Some(crate::human::KIND);
     if human {
         crate::human::refuse_bare(body)?;

@@ -110,6 +110,20 @@ pub fn clean_kind(v: Option<&Value>) -> Result<Option<&'static str>> {
     }
 }
 
+/// Why a design task can't be without a goal, and what to do instead.
+pub const GOALLESS: &str = "A design task needs a goal: approving it starts the build tasks that follow it in that goal, so with \
+     none, nothing would start. Make the goal first (tb goal new), then put the design task and its build tasks in it (--goal G<n>).";
+
+/// Refuses a design task (`kind`) that would end up in no goal (`goal`): made with none, made a design
+/// while in none, or moved out of its goal. Its approval starts the build tasks waiting on it in its goal;
+/// with no goal there are none, and its agent ends up building the feature itself.
+pub fn refuse_goalless(kind: Option<&str>, goal: Option<i64>) -> Result<()> {
+    if kind == Some(KIND) && goal.is_none() {
+        return err(400, GOALLESS);
+    }
+    Ok(())
+}
+
 /// Sets a task's kind from `tb task set --kind design|research|none`, logging the change. False when it didn't change.
 pub fn set(app: &App, t: &Row, v: &Value, who: &str) -> Result<bool> {
     let want = clean_kind(Some(v))?;

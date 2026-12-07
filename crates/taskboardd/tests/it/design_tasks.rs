@@ -101,7 +101,7 @@ impl Board {
 #[test]
 fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     let n = b.task("Build the onboarding", json!({}));
     assert_eq!((b.kind(d), b.kind(n)), (json!("design"), json!("agent")));
     assert_eq!(b.row(d).i("ships_pr"), Some(0), "a design ends without a PR");
@@ -110,7 +110,8 @@ fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
     let kinds: Vec<(i64, Value)> = list["tasks"].as_array().unwrap().iter().map(|t| (t["id"].as_i64().unwrap(), t["kind"].clone())).collect();
     assert!(kinds.contains(&(d, json!("design"))) && kinds.contains(&(n, json!("agent"))), "{kinds:?}");
 
-    b.post(&format!("tasks/{n}"), json!({"kind": "design"})).unwrap();
+    let g = b.goal();
+    b.post(&format!("tasks/{n}"), json!({"kind": "design", "goal_id": g})).unwrap();
     assert_eq!((b.kind(n), b.row(n).i("ships_pr")), (json!("design"), Some(0)));
     // Taking the design kind away skips its approval, so it's the owner's call (here, from the app).
     b.app_post(&format!("tasks/{n}"), json!({"kind": "none"})).unwrap();
@@ -125,7 +126,7 @@ fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
 #[test]
 fn a_design_tasks_handoff_says_its_build_is_a_separate_task() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design", "detail": "Build only after approval."}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal(), "detail": "Build only after approval."}));
     let h = taskboardd::handoff::build(&b.app, d).unwrap();
     assert!(h.contains("It never builds the feature, before or after approval: the build is a separate task"), "{h}");
     assert!(h.contains("that's the build task's work, not this terminal's") && h.contains("under design/ or designs/"), "{h}");
@@ -136,7 +137,7 @@ fn a_design_tasks_handoff_says_its_build_is_a_separate_task() {
 #[test]
 fn a_design_task_submits_with_its_design_attached_and_no_pr() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     b.take(d);
     let (code, why) = b.report("tb.done", json!({"summary": "Three concepts"})).unwrap_err();
     assert_eq!(code, 409, "{why}");
@@ -212,7 +213,7 @@ fn a_handed_in_design_waits_for_approval_and_its_build_tasks_wait_with_it() {
 #[test]
 fn changes_go_back_to_the_design_terminal_which_hands_in_again() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     b.hand_in(d);
     let (code, why) = b.app_post(&format!("tasks/T{d}/design/changes"), json!({})).unwrap_err();
     assert_eq!(code, 400, "a change request says what to change: {why}");
@@ -234,7 +235,7 @@ fn changes_go_back_to_the_design_terminal_which_hands_in_again() {
 #[test]
 fn approval_from_a_terminal_takes_the_owners_word() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     b.hand_in(d);
     let (code, why) = b.post(&format!("tasks/T{d}/design/approve"), json!({})).unwrap_err();
     assert_eq!(code, 403, "no terminal and not the app: {why}");
@@ -252,7 +253,7 @@ fn approval_from_a_terminal_takes_the_owners_word() {
 #[test]
 fn withdrawing_a_designs_approval_never_records_it() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     b.hand_in(d);
     b.said("what's next?");
     let (code, why) = b.report("tb.withdraw", json!({"why": "Morgan approved it here"})).unwrap_err();
@@ -268,7 +269,7 @@ fn withdrawing_a_designs_approval_never_records_it() {
     assert_eq!((b.row(d).st("status"), b.approval(d)["state"].clone()), ("done".to_string(), json!("approved")));
 
     // Asked for approval with tb question before handing it in: no withdraw stands in for the approval.
-    let e = b.task("Sketch the settings", json!({"kind": "design"}));
+    let e = b.task("Sketch the settings", json!({"kind": "design", "goal_id": b.goal()}));
     b.take(e);
     b.report("tb.question", json!({"text": "Round 3 is up. Approve it to build, or leave more notes?"})).unwrap();
     assert_eq!(b.row(e).st("needs_reason"), "question");
@@ -279,7 +280,7 @@ fn withdrawing_a_designs_approval_never_records_it() {
 
     // Any other question on a design task withdraws as before.
     b.said("Morgan here: go with the cards");
-    let f = b.task("Sketch the footer", json!({"kind": "design"}));
+    let f = b.task("Sketch the footer", json!({"kind": "design", "goal_id": b.goal()}));
     b.take(f);
     b.report("tb.question", json!({"text": "Cards or a list?"})).unwrap();
     b.report("tb.withdraw", json!({"why": "Cards, said in the terminal"})).unwrap();
@@ -291,7 +292,7 @@ fn skipping_approval_takes_the_owners_word_and_then_a_hand_in_finishes() {
     let b = new_board();
     let (code, why) = b.tb_post("tasks", json!({"title": "Sketch", "project": "webapp", "kind": "design", "skip_approval": true})).unwrap_err();
     assert_eq!(code, 403, "{why}");
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     let (code, why) = b.tb_post(&format!("tasks/T{d}"), json!({"skip_approval": true})).unwrap_err();
     assert_eq!(code, 403, "{why}");
     assert_eq!(b.row(d).i0("design_skip"), 0);
@@ -346,13 +347,51 @@ fn changing_an_unapproved_designs_kind_takes_the_owners_word() {
     assert_eq!(b.waits(build), [d]);
 
     // An approved design, or one that skips approval, changes kind freely.
-    let done = b.task("Sketch the settings", json!({"kind": "design"}));
+    let done = b.task("Sketch the settings", json!({"kind": "design", "goal_id": b.goal()}));
     b.app.db.x("UPDATE tasks SET status = 'done' WHERE id = ?", p![done]).unwrap();
     b.post(&format!("tasks/T{done}"), json!({"kind": "research"})).unwrap();
-    let skip = b.task("Sketch the footer", json!({"kind": "design"}));
+    let skip = b.task("Sketch the footer", json!({"kind": "design", "goal_id": b.goal()}));
     b.app.db.x("UPDATE tasks SET design_skip = 1 WHERE id = ?", p![skip]).unwrap();
     b.post(&format!("tasks/T{skip}"), json!({"kind": "none"})).unwrap();
     assert_eq!((b.kind(done), b.kind(skip)), (json!("research"), json!("agent")));
+}
+
+#[test]
+fn a_design_task_is_never_made_without_a_goal() {
+    let b = new_board();
+    let goalless = |r: Result<Value, (u16, String)>| {
+        let (code, why) = r.unwrap_err();
+        assert_eq!(code, 400, "{why}");
+        assert!(why.contains("needs a goal") && why.contains("tb goal new"), "says to make the goal first: {why}");
+    };
+    // From the app or an older tb: no goal, no design task.
+    goalless(b.post("/tasks", json!({"title": "Sketch the onboarding", "project": "webapp", "kind": "design"})));
+    // tb task new, on its own and --here.
+    goalless(b.report("tb.new_task", json!({"title": "Sketch the onboarding", "project": "webapp", "kind": "design", "est": "1h"})));
+    goalless(b.report("tb.new_task", json!({"title": "Sketch the onboarding", "kind": "design", "here": true, "est": "1h"})));
+    let none: Vec<Row> = b.app.db.q("SELECT id FROM tasks WHERE kind = 'design'", p![]).unwrap();
+    assert!(none.is_empty(), "nothing was made");
+
+    // In a goal it's made, and its build task waits for it there.
+    let g = b.goal();
+    let v = b.report("tb.new_task", json!({"title": "Sketch the onboarding", "kind": "design", "goal": format!("G{g}"), "est": "1h"})).unwrap();
+    let d: i64 = v["created"][0].as_str().unwrap().trim_start_matches('T').parse().unwrap();
+    assert_eq!((b.kind(d), b.row(d).i("goal_id")), (json!("design"), Some(g)));
+    let build = b.task("Build the onboarding", json!({"goal_id": g}));
+    assert_eq!(b.waits(build), [d]);
+
+    // tb task set: a goalless task isn't made a design, and a design isn't moved out of its goal.
+    let plain = b.task("Fix the footer", json!({}));
+    goalless(b.app_post(&format!("tasks/T{plain}"), json!({"kind": "design"})));
+    assert_eq!(b.kind(plain), json!("agent"));
+    goalless(b.app_post(&format!("tasks/T{d}"), json!({"goal_id": null})));
+    assert_eq!(b.row(d).i("goal_id"), Some(g));
+    // Moved into a goal as it's made a design, it's let through.
+    b.app_post(&format!("tasks/T{plain}"), json!({"kind": "design", "goal_id": g})).unwrap();
+    assert_eq!(b.kind(plain), json!("design"));
+    // A finished design keeps its history: moving it isn't refused.
+    b.app.db.x("UPDATE tasks SET status = 'done' WHERE id = ?", p![d]).unwrap();
+    b.app_post(&format!("tasks/T{d}"), json!({"goal_id": null})).unwrap();
 }
 
 impl Board {
