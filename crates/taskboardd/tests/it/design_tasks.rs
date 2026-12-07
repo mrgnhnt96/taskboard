@@ -126,7 +126,7 @@ fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
 #[test]
 fn a_design_tasks_handoff_says_its_build_is_a_separate_task() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design", "detail": "Build only after approval."}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal(), "detail": "Build only after approval."}));
     let h = taskboardd::handoff::build(&b.app, d).unwrap();
     assert!(h.contains("It never builds the feature, before or after approval: the build is a separate task"), "{h}");
     assert!(h.contains("that's the build task's work, not this terminal's") && h.contains("under design/ or designs/"), "{h}");
@@ -253,7 +253,7 @@ fn approval_from_a_terminal_takes_the_owners_word() {
 #[test]
 fn withdrawing_a_designs_approval_never_records_it() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
     b.hand_in(d);
     b.said("what's next?");
     let (code, why) = b.report("tb.withdraw", json!({"why": "Morgan approved it here"})).unwrap_err();
@@ -269,7 +269,7 @@ fn withdrawing_a_designs_approval_never_records_it() {
     assert_eq!((b.row(d).st("status"), b.approval(d)["state"].clone()), ("done".to_string(), json!("approved")));
 
     // Asked for approval with tb question before handing it in: no withdraw stands in for the approval.
-    let e = b.task("Sketch the settings", json!({"kind": "design"}));
+    let e = b.task("Sketch the settings", json!({"kind": "design", "goal_id": b.goal()}));
     b.take(e);
     b.report("tb.question", json!({"text": "Round 3 is up. Approve it to build, or leave more notes?"})).unwrap();
     assert_eq!(b.row(e).st("needs_reason"), "question");
@@ -280,7 +280,7 @@ fn withdrawing_a_designs_approval_never_records_it() {
 
     // Any other question on a design task withdraws as before.
     b.said("Morgan here: go with the cards");
-    let f = b.task("Sketch the footer", json!({"kind": "design"}));
+    let f = b.task("Sketch the footer", json!({"kind": "design", "goal_id": b.goal()}));
     b.take(f);
     b.report("tb.question", json!({"text": "Cards or a list?"})).unwrap();
     b.report("tb.withdraw", json!({"why": "Cards, said in the terminal"})).unwrap();
