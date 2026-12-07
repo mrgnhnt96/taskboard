@@ -123,6 +123,17 @@ fn kind_is_set_on_create_and_with_set_and_shows_in_the_list() {
 }
 
 #[test]
+fn a_design_tasks_handoff_says_its_build_is_a_separate_task() {
+    let b = new_board();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design", "detail": "Build only after approval."}));
+    let h = taskboardd::handoff::build(&b.app, d).unwrap();
+    assert!(h.contains("It never builds the feature, before or after approval: the build is a separate task"), "{h}");
+    assert!(h.contains("that's the build task's work, not this terminal's") && h.contains("under design/ or designs/"), "{h}");
+    let n = b.task("Build the onboarding", json!({"ships_pr": false}));
+    assert!(!taskboardd::handoff::build(&b.app, n).unwrap().contains("It's a design task"), "only a design task's handoff says so");
+}
+
+#[test]
 fn a_design_task_submits_with_its_design_attached_and_no_pr() {
     let b = new_board();
     let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
