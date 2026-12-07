@@ -1578,10 +1578,13 @@ pub const COMPACT_CLOSE: &str = "compact_close";
 /// Closed after sitting idle `idle_close_mins` to free its memory; the task keeps its status and slot
 /// and carries on in a new terminal when the board next has something for it (`idle_close.rs`).
 pub const IDLE_CLOSE: &str = "idle_close";
+/// An open design task's idle terminal, closed while the owner is away (`runner::close_design_while_away`).
+pub const AWAY_CLOSE: &str = "away_close";
 
 fn requeue_reason(purpose: &str) -> (&'static str, &'static str) {
     match purpose {
         USAGE_CLOSE => ("when the usage ran out", "when the usage resets"),
+        AWAY_CLOSE => ("idle while you were away", "once you're back in Midna or Taskboard"),
         COMPACT_CLOSE => ("after compacting its conversation too many times", "in a fresh terminal"),
         _ => ("idle after work hours", "when the work hours open"),
     }
@@ -1589,8 +1592,8 @@ fn requeue_reason(purpose: &str) -> (&'static str, &'static str) {
 
 pub fn requeue_close(app: &App, sid: &str) -> Result<Option<String>> {
     for j in app.db.q(
-        "SELECT args, purpose FROM jobs WHERE kind = 'close' AND purpose IN (?, ?, ?, ?) ORDER BY id DESC LIMIT 50",
-        p![USAGE_CLOSE, HOURS_CLOSE, COMPACT_CLOSE, IDLE_CLOSE],
+        "SELECT args, purpose FROM jobs WHERE kind = 'close' AND purpose IN (?, ?, ?, ?, ?) ORDER BY id DESC LIMIT 50",
+        p![USAGE_CLOSE, HOURS_CLOSE, COMPACT_CLOSE, IDLE_CLOSE, AWAY_CLOSE],
     )? {
         if job_args(&j).get("session").and_then(|v| v.as_str()) == Some(sid) {
             return Ok(j.s("purpose").map(|s| s.to_string()));
@@ -1914,16 +1917,32 @@ pub fn detach_closed(app: &App, t: &Row) -> Result<()> {
         return crate::idle_close::detached(app, t, &name);
     }
     if let Some(purpose) = purpose {
-        let (why, until) = requeue_reason(&purpose);
+        let (why, mut until) = requeue_reason(&purpose);
         let asked = t.s("status") == Some("needs") && t.s("needs_reason") == Some("question");
+        // A design waiting on approval keeps waiting: approving finishes it, and a change request opens it again.
+        let approving = crate::design::waiting(t);
+        // A design needs the owner's review, so it starts again only once they're back.
+        let await_owner = crate::design::is(t) && !asked && !approving && matches!(purpose.as_str(), HOURS_CLOSE | AWAY_CLOSE);
+        if await_owner {
+            until = "once you're back in Midna or Taskboard";
+        }
+        let then = if asked {
+            "It starts again once you answer.".to_string()
+        } else if approving {
+            "It waits for your approval; asking for changes opens it again.".to_string()
+        } else {
+            format!("It starts again from its handoff {until}.")
+        };
         let pickup = if matches!(t.s("pickup"), Some("manual") | Some("attach")) { "new".to_string() } else { t.st("pickup") };
         let mut f = fields!["session_id" => null, "start_job" => null, "lost" => 0, "pickup" => pickup,
-                            "pickup_session" => null,
-                            "latest" => format!("Closed {why}. {}", if asked { "It starts again once you answer.".to_string() } else { format!("It starts again from its handoff {until}.") })];
-        if !asked {
+                            "pickup_session" => null, "latest" => format!("Closed {why}. {then}")];
+        if !asked && !approving {
             f.extend(fields!["status" => "queued", "needs_reason" => null, "question" => null]);
         }
         update_task(app, t.id(), f)?;
+        if await_owner {
+            crate::design::await_owner(app, &get_task(app, t.id())?)?;
+        }
         log_event(app, t.id(), MIDNA, "status", &format!("Closed {name} {why}"))?;
         return Ok(());
     }

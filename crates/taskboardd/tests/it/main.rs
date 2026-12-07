@@ -32,6 +32,7 @@ mod critical_hold;
 mod cross_project_waits;
 mod day_waits;
 mod days;
+mod design_away;
 mod design_comments;
 mod design_tasks;
 mod device_fields;

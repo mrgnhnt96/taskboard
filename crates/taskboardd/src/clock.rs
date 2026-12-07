@@ -8,6 +8,10 @@
 //! The owner can be away with the Mac awake (keep-awake holds it up for agents at night), so the
 //! watcher also notes each stretch with no keyboard or mouse input for `AWAY_SECS`: `away_spans`
 //! gives those with the sleeps, for the Days page's waits on the owner.
+//!
+//! It also notes when the owner was last in Midna or Taskboard (`seen_since`): keyboard or mouse input
+//! while one of them is the front app. A design task whose terminal closed while they
+//! were away starts again only after that (`design::awaits_owner`).
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -29,6 +33,11 @@ const SETTING: &str = "sleeps";
 /// No input for this long and the owner is away, from their last input.
 const AWAY_SECS: f64 = 15.0 * 60.0;
 const AWAY_SETTING: &str = "aways";
+const SEEN_SETTING: &str = "owner_seen";
+/// How often the watcher asks macOS for the front app, while the owner's input goes on.
+const FRONT_EVERY_SECS: f64 = 10.0;
+/// The owner's own apps: Midna and Taskboard (and their dev builds).
+const OWNER_APPS: &[&str] = &["com.mrgnhnt.midna", "com.mrgnhnt.taskboard"];
 
 #[derive(Default)]
 struct Logs {
@@ -36,6 +45,8 @@ struct Logs {
     aways: Vec<(f64, f64)>,
     /// When the owner's current stretch away began, while it goes on.
     away_now: Option<f64>,
+    /// When the owner was last in Midna or Taskboard.
+    seen: Option<f64>,
 }
 
 static BOARD: Lazy<Mutex<Logs>> = Lazy::new(Default::default);
@@ -94,6 +105,63 @@ pub fn set_away_now(from: Option<f64>) {
     logs(|l| l.away_now = from)
 }
 
+/// When the owner's current stretch away began, while it goes on.
+pub fn away_since() -> Option<f64> {
+    logs(|l| l.away_now)
+}
+
+/// Remembers that the owner was in Midna or Taskboard at `at`.
+pub fn note_seen(at: f64) {
+    logs(|l| l.seen = Some(l.seen.map_or(at, |s| s.max(at))))
+}
+
+/// Whether the owner was in Midna or Taskboard after `ts`.
+pub fn seen_since(ts: f64) -> bool {
+    logs(|l| l.seen.is_some_and(|s| s > ts))
+}
+
+/// Whether `bundle` (`lsappinfo`'s line for the front app) is Midna or Taskboard.
+fn owners_app(bundle: &str) -> bool {
+    OWNER_APPS.iter().any(|id| bundle.contains(&format!("\"{id}\"")) || bundle.contains(&format!("\"{id}.")))
+}
+
+/// The front app's bundle id line, from `lsappinfo`.
+#[cfg(target_os = "macos")]
+fn front_app() -> Option<String> {
+    let out = std::process::Command::new("/bin/sh").args(["-c", "lsappinfo info -only bundleid \"$(lsappinfo front)\""]).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn front_app() -> Option<String> {
+    None
+}
+
+/// Notes the owner seen when they gave input since the last look and Midna or Taskboard is in front.
+fn check_seen(app: &App, last_look: &mut f64) {
+    let now = now_ts();
+    if now - *last_look < FRONT_EVERY_SECS {
+        return;
+    }
+    let Some(idle) = idle_secs() else { return };
+    if idle > now - *last_look {
+        return;
+    }
+    *last_look = now;
+    if front_app().is_some_and(|b| owners_app(&b)) {
+        note_seen(now - idle);
+        save_seen(app);
+    }
+}
+
+fn save_seen(app: &App) {
+    if let Some(at) = logs(|l| l.seen) {
+        if let Err(e) = app.db.set_setting(SEEN_SETTING, Some(&at.to_string())) {
+            app.info(format!("clock: couldn't save when the owner was last seen: {e}"));
+        }
+    }
+}
+
 pub fn forget_aways() {
     logs(|l| {
         l.aways.clear();
@@ -142,6 +210,9 @@ fn load(app: &App) {
     }
     for (a, b) in load_log(app, AWAY_SETTING) {
         note_away(a, b);
+    }
+    if let Some(at) = app.db.get_setting(SEEN_SETTING).ok().flatten().and_then(|s| s.parse::<f64>().ok()) {
+        note_seen(at);
     }
 }
 
@@ -202,6 +273,7 @@ pub fn watch(app: Arc<App>) {
     load(&app);
     // Real time, not `now_ts`: the tests move the board's clock forward, and that isn't sleep.
     let real = || Utc::now().timestamp_millis() as f64 / 1000.0;
+    let mut last_look = 0.0;
     while !app.stopping() {
         let (wall, mono) = (real(), Instant::now());
         app.sleep(2.0);
@@ -214,6 +286,7 @@ pub fn watch(app: Arc<App>) {
             app.wake_runner();
         }
         check_away(&app);
+        check_seen(&app, &mut last_look);
     }
 }
 
@@ -248,6 +321,20 @@ mod tests {
         assert_eq!(away_step(None, idle, now), (Some(now - idle), None));
         assert_eq!(away_step(Some(5_000.0), idle, now), (Some(5_000.0), None), "still away");
         assert_eq!(away_step(Some(5_000.0), 3.0, now), (None, Some((5_000.0, now - 3.0))), "back: it ends at the input");
+    }
+
+    #[test]
+    fn seen_in_midna_or_taskboard() {
+        own_logs();
+        assert!(!seen_since(0.0));
+        note_seen(500.0);
+        note_seen(400.0);
+        assert!(seen_since(450.0), "the latest sighting holds");
+        assert!(!seen_since(500.0));
+        assert!(owners_app("\"CFBundleIdentifier\"=\"com.mrgnhnt.midna\""));
+        assert!(owners_app("\"CFBundleIdentifier\"=\"com.mrgnhnt.taskboard.dev\""));
+        assert!(!owners_app("\"CFBundleIdentifier\"=\"com.apple.Safari\""));
+        assert!(!owners_app("\"CFBundleIdentifier\"=\"com.mrgnhnt.midnaish\""));
     }
 
     #[test]

@@ -453,6 +453,10 @@ pub fn start_queued(app: &App) -> Result<Vec<i64>> {
         if crate::scheduled::waiting(&t) || (!due && !in_hours && !hours::goal_open(app, g.as_ref())) {
             continue;
         }
+        // A design closed while its owner was away starts again once they're back.
+        if crate::design::awaits_owner(&t) {
+            continue;
+        }
         if t.s("retry_at").map(|r| r > now_iso().as_str()).unwrap_or(false) {
             continue;
         }
@@ -714,15 +718,47 @@ pub fn close_idle_after_hours(app: &App) -> Result<()> {
         return Ok(());
     }
     for (s, t) in task_terminals(app)? {
-        if s.s("status") != Some("idle") || board::offline(&s) || board::limited(&s) || board::waiting_on_background(&s) || age_secs(s.s("status_at")).unwrap_or(0.0) < IDLE_CLOSE_SECS {
+        if !idle_for_owner(&s, &t) || board::offline(&s) || board::limited(&s) || board::waiting_on_background(&s) || age_secs(s.s("status_at")).unwrap_or(0.0) < IDLE_CLOSE_SECS {
             continue;
         }
         // Parked until a set time: closing its terminal would lose what wakes it.
-        // A design task's terminal stays for the owner's review (`design::keeps_terminal`).
-        if crate::design::keeps_terminal(&t) || crate::wait_until::waiting(&t) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
+        if crate::wait_until::waiting(&t) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
             continue;
         }
         app.db.tx(|| close_for(app, &s, &t, board::HOURS_CLOSE, "It's idle after work hours"))?;
+    }
+    Ok(())
+}
+
+/// Whether terminal `s` sits at its prompt: idle, or (a design task's) marked as waiting on the owner.
+fn idle_for_owner(s: &Row, t: &Row) -> bool {
+    s.s("status") == Some("idle") || (crate::design::keeps_terminal(t) && s.s("status") == Some("needs"))
+}
+
+/// An open design task's terminal stays while the owner is around to review it (`design::keeps_terminal`),
+/// but not while they're away: once they've had no input for `[limits] idle_close_mins` and it has sat
+/// idle as long, it closes. A design waiting on approval keeps waiting; one still being worked on starts
+/// again once they're back in Midna or Taskboard (`design::awaits_owner`).
+pub fn close_design_while_away(app: &App) -> Result<()> {
+    let mins = limits::get(app).idle_close_mins;
+    let Some(away) = crate::clock::away_since() else { return Ok(()) };
+    if mins <= 0 || now_ts() - away < mins as f64 * 60.0 {
+        return Ok(());
+    }
+    for (s, t) in task_terminals(app)? {
+        if !crate::design::keeps_terminal(&t) || t.b("lost") || t.s("session_id") != s.s("id") || crate::wait_until::waiting(&t) {
+            continue;
+        }
+        if !idle_for_owner(&s, &t) || board::offline(&s) || board::limited(&s) || board::waiting_on_background(&s) {
+            continue;
+        }
+        if age_secs(s.s("status_at")).unwrap_or(0.0) < mins as f64 * 60.0 || !board::opened_by_board(app, s.s("id"))? {
+            continue;
+        }
+        if !close_worth_trying(app, &s.st("id"), board::AWAY_CLOSE)? {
+            continue;
+        }
+        app.db.tx(|| close_for(app, &s, &t, board::AWAY_CLOSE, "It sat idle while you were away").map(|_| ()))?;
     }
     Ok(())
 }
@@ -793,6 +829,7 @@ pub fn tick(app: &App) -> Result<Vec<i64>> {
     close_idle_after_hours(app)?;
     close_compacted(app)?;
     crate::idle_close::sweep(app)?;
+    close_design_while_away(app)?;
     close_pr_tabs(app)?;
     // Before queued starts: an open PR visit waiting on a slot is mid-work. Outside a transaction (git).
     crate::slots::resume_pr_waits(app)?;

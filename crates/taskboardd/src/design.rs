@@ -282,11 +282,31 @@ pub fn waiting(t: &Row) -> bool {
     is(t) && approval(t)["state"] == "waiting"
 }
 
-/// Whether the board keeps task `t`'s terminal open rather than closing it to free memory (sat idle,
-/// compacted too often, after work hours, out of usage): an open design task waits on the owner's review
-/// (a pick, canvas notes, approval), and its conversation holds the design's rounds. It closes once done.
+/// Whether the board keeps task `t`'s terminal open while the owner is around, rather than closing it
+/// to free memory (sat idle, compacted too often, out of usage): an open design task waits on the owner's
+/// review (a pick, canvas notes, approval), and its conversation holds the design's rounds. It closes
+/// once done, after work hours, or when the owner is away (`runner::close_design_while_away`).
 pub fn keeps_terminal(t: &Row) -> bool {
     is(t) && t.s("status") != Some("done")
+}
+
+/// The context key of a design task whose terminal closed after hours or while the owner was away:
+/// `{since}`. Its start waits for the owner to be back in Midna or Taskboard ([`awaits_owner`]).
+pub const AWAITS_OWNER: &str = "awaits_owner";
+
+/// Marks design task `t`, its terminal just closed, to start again only once the owner is back.
+pub fn await_owner(app: &App, t: &Row) -> Result<()> {
+    let mut ctx = board::task_context(t);
+    ctx.insert(AWAITS_OWNER.into(), json!({"since": now_iso()}));
+    board::save_context(app, t.id(), &ctx, false)
+}
+
+/// Whether queued design task `t` still waits for the owner to be back in Midna or Taskboard before it
+/// starts again: its review needs them, so it doesn't hold a terminal or a slot while they're away.
+pub fn awaits_owner(t: &Row) -> bool {
+    let ctx = board::task_context(t);
+    let Some(since) = ctx.get(AWAITS_OWNER).and_then(|a| a.get("since")).and_then(|v| v.as_str()).and_then(parse_iso) else { return false };
+    is(t) && !crate::clock::seen_since(since)
 }
 
 /// Whether the owner said this design task (or every one in its goal) needs no approval.
