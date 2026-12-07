@@ -2070,7 +2070,8 @@ enum TaskCmd {
         #[arg(long, conflicts_with_all = ["here", "pr", "stack_on", "same_pr", "model", "effort", "lock", "alone", "kind"], requires = "detail")]
         human: bool,
         /// design: its work is a design (concepts, a canvas, mockups). It ends without a PR once its design
-        /// is attached (tb attach <link> --kind design), and in a goal the other tasks wait for it.
+        /// is attached (tb attach <link> --kind design). It needs --goal: make the goal first, and its build
+        /// tasks join it and wait for the design's approval.
         /// research: its work is answering a question. It ends without a PR once its findings are attached
         #[arg(long, value_parser = ["design", "research", "none"], conflicts_with = "pr")]
         kind: Option<String>,
@@ -2171,8 +2172,9 @@ enum TaskCmd {
         /// Whether it ends in a PR: yes, no, or auto (its project's default)
         #[arg(long, value_parser = ["yes", "no", "auto"])]
         pr: Option<String>,
-        /// design or research (it ends with its design or findings attached, not a PR) or none. Taking an
-        /// unapproved design's kind away skips its approval: only on the human's word, never while it waits
+        /// design or research (it ends with its design or findings attached, not a PR) or none. A design task
+        /// needs a goal. Taking an unapproved design's kind away skips its approval: only on the human's
+        /// word, never while it waits
         #[arg(long, value_parser = ["design", "research", "none"])]
         kind: Option<String>,
         /// on: its design finishes when it's handed in, without waiting for the human's approval (only when
@@ -8158,6 +8160,11 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 allow_args(&allow)?;
                 if skip_approval && kind.as_deref() != Some("design") {
                     return Err("--skip-approval is for a design task: add --kind design".into());
+                }
+                if kind.as_deref() == Some("design") && goal.is_none() {
+                    return Err("a design task needs a goal: approving it starts the build tasks that follow it there. \
+                                Make the goal first (tb goal new), then add the design task and its build tasks with --goal G<n>"
+                        .into());
                 }
                 if human && !allow.is_empty() {
                     return Err("--allow is for a task a terminal works on; a human task has none".into());

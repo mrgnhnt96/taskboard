@@ -3607,6 +3607,8 @@ fn on_goal(r: &mut Report) -> Result<Value> {
 fn on_new_task(r: &mut Report) -> Result<Value> {
     // A design that skips approval (--skip-approval) takes the owner's word, checked before anything's made.
     let goal = if body_has(&r.body, "goal") { Some(need_ref(&r.body["goal"], "goal")?) } else { None };
+    // Before anything's made or switched (--here --now): a design task needs its goal.
+    crate::design::refuse_goalless(crate::design::clean_kind(r.body.get("kind"))?, goal)?;
     let word = crate::design::Word::from(false, r.sid().unwrap_or(""));
     crate::design::refuse_new_skip(r.app, &r.body, &word, goal)?;
     crate::review_skip::refuse_new(r.app, &r.body, &word, goal)?;

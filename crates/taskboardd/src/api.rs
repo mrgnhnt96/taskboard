@@ -1409,6 +1409,11 @@ fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
         if let Some(Some(g)) = new_goal_id {
             refuse_running_move(app, body, &t, g)?;
         }
+        // Made a design, or moved out of its goal: an open design task stays in a goal.
+        if (has_key("kind") || new_goal_id.is_some()) && t.s("status") != Some("done") {
+            let kind = if has_key("kind") { crate::design::clean_kind(body.get("kind"))? } else { t.s("kind") };
+            crate::design::refuse_goalless(kind, new_goal_id.unwrap_or(t.i("goal_id")))?;
+        }
         let also = shared::clean(app, body.get("also"), Some(&t))?;
         let not_also = shared::clean(app, body.get("not_also"), Some(&t))?;
         if let Some(g) = new_goal_id {
