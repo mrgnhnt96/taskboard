@@ -649,6 +649,10 @@ pub fn close_compacted(app: &App) -> Result<()> {
         if n < max || t.s("status") != Some("working") || t.b("lost") || t.s("session_id") != s.s("id") || crate::wait_until::waiting(&t) {
             continue;
         }
+        // A design task's terminal stays for the owner's review (`design::keeps_terminal`).
+        if crate::design::keeps_terminal(&t) {
+            continue;
+        }
         if board::compacting_since(&s).is_string() || !settled(&s) || board::limited(&s) {
             continue;
         }
@@ -665,7 +669,7 @@ pub fn close_for_usage(app: &App) -> Result<()> {
     let Some(out) = usage::out_until(app) else { return Ok(()) };
     let mut made = 0;
     for (s, t) in task_terminals(app)? {
-        if s.s("status") != Some("idle") || board::limited(&s) {
+        if s.s("status") != Some("idle") || board::limited(&s) || crate::design::keeps_terminal(&t) {
             continue;
         }
         app.db.tx(|| close_for(app, &s, &t, board::USAGE_CLOSE, "The usage ran out"))?;
@@ -714,7 +718,8 @@ pub fn close_idle_after_hours(app: &App) -> Result<()> {
             continue;
         }
         // Parked until a set time: closing its terminal would lose what wakes it.
-        if crate::wait_until::waiting(&t) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
+        // A design task's terminal stays for the owner's review (`design::keeps_terminal`).
+        if crate::design::keeps_terminal(&t) || crate::wait_until::waiting(&t) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
             continue;
         }
         app.db.tx(|| close_for(app, &s, &t, board::HOURS_CLOSE, "It's idle after work hours"))?;

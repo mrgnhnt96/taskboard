@@ -282,6 +282,13 @@ pub fn waiting(t: &Row) -> bool {
     is(t) && approval(t)["state"] == "waiting"
 }
 
+/// Whether the board keeps task `t`'s terminal open rather than closing it to free memory (sat idle,
+/// compacted too often, after work hours, out of usage): an open design task waits on the owner's review
+/// (a pick, canvas notes, approval), and its conversation holds the design's rounds. It closes once done.
+pub fn keeps_terminal(t: &Row) -> bool {
+    is(t) && t.s("status") != Some("done")
+}
+
 /// Whether the owner said this design task (or every one in its goal) needs no approval.
 pub fn skips(app: &App, t: &Row) -> Result<bool> {
     if t.i0("design_skip") != 0 {

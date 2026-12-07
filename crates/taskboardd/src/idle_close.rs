@@ -31,8 +31,12 @@ fn ask_text(app: &App, t: &Row, mins: i64) -> String {
 }
 
 /// A task the board may close the idle terminal of: on it now, not waiting on a set time, and either
-/// working or waiting on the owner's answer (which reopens it).
+/// working or waiting on the owner's answer (which reopens it). Never a design task's: it waits on the
+/// owner's review in its terminal (`design::keeps_terminal`).
 fn may_close(t: &Row, s: &Row) -> bool {
+    if crate::design::keeps_terminal(t) {
+        return false;
+    }
     let asked = t.s("status") == Some("needs") && t.s("needs_reason") == Some("question");
     (t.s("status") == Some("working") || asked)
         && !t.b("lost")

@@ -502,6 +502,20 @@ impl Board {
 }
 
 #[test]
+fn a_design_task_terminal_stays_open_however_often_it_compacted() {
+    let b = board_with(|_| {});
+    let id = b.new_task();
+    b.app.db.x("UPDATE tasks SET kind = 'design' WHERE id = ?", p![id]).unwrap();
+    b.opened_by_board(id);
+    for _ in 0..4 {
+        b.compact();
+    }
+    b.settle();
+    taskboardd::runner::close_compacted(&b.app).unwrap();
+    assert!(b.close_jobs().is_empty(), "its conversation holds the design's rounds, and the owner reviews in it");
+}
+
+#[test]
 fn a_task_terminal_that_compacted_three_times_carries_on_in_a_fresh_one() {
     let b = board_with(|_| {});
     let id = b.new_task();
