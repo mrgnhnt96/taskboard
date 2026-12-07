@@ -53,6 +53,47 @@ pub fn is(t: &Row) -> bool {
     t.s("kind") == Some(KIND)
 }
 
+/// The top folders a repository keeps its designs in (the design skills' specs, screens, theme and
+/// lessons). A design task's commits take files in these and nothing else.
+pub const DESIGN_DIRS: &[&str] = &["design", "designs"];
+/// What a design task's own branch is named after, when its design files need one.
+pub const BRANCH_PREFIX: &str = "design/";
+
+/// Whether `rel`, a path from the repository's top folder, is a design file: one in [`DESIGN_DIRS`].
+pub fn is_design_file(rel: &str) -> bool {
+    let rel = rel.trim_start_matches("./");
+    rel.split_once('/').is_some_and(|(top, rest)| DESIGN_DIRS.contains(&top) && !rest.is_empty())
+}
+
+/// Whether `name` is a branch a design task may make: one for its design files, named `design/<slug>`.
+pub fn is_design_branch(name: &str) -> bool {
+    name.strip_prefix(BRANCH_PREFIX).is_some_and(|slug| !slug.is_empty())
+}
+
+/// How a design task ends, for its handoff: the design, never the build, even once approved.
+pub fn how_it_ends(owner: &str) -> String {
+    format!(
+        "It's a design task: its work is the design, attached with tb attach <link> --kind design, then tb submit, which waits for \
+         {owner}'s approval. It never builds the feature, before or after approval: the build is a separate task, which the board \
+         starts in its own terminal once {owner} approves. Where this task's detail says to build after approval, that's the build \
+         task's work, not this terminal's. Commit only the design's own files here (under {}/), on a branch named {BRANCH_PREFIX}<slug> \
+         if they need one; the board refuses any other commit, branch or worktree.",
+        DESIGN_DIRS.join("/ or ")
+    )
+}
+
+/// The refusal the hook gives design task `task` for `what`, a commit, branch or worktree that builds.
+pub fn build_refusal(task: &str, what: &str, owner: &str, tb: &str) -> String {
+    format!(
+        "{task} is a design task, so it doesn't build, before or after approval ({what}). The build is a separate task: the board \
+         starts it in its own terminal once {owner} approves the design, and it builds there from the attached design. Here, \
+         attach the design ({tb} attach <link> --kind design) and {tb} submit. Commits here take only the design's own files \
+         (under {}/), on a branch named {BRANCH_PREFIX}<slug> if they need one; leave other changes uncommitted, and stage only the \
+         design files (git add design/…) before you commit.",
+        DESIGN_DIRS.join("/ or ")
+    )
+}
+
 /// `kind` from a body: `human`, `design`, `research`, or none for an agent's task.
 pub fn clean_kind(v: Option<&Value>) -> Result<Option<&'static str>> {
     match v {
@@ -251,7 +292,7 @@ pub fn gate(app: &App, body: &Value, t: &Row, sid: Option<&str>) -> Result<Optio
         "message": format!(
             "{me}'s design waits for {owner}'s approval; nothing that builds on it starts until then. End your turn now. \
              If {owner} asks for changes, their note comes back to this terminal: revise the design, attach the new version and run tb submit again. \
-             Don't build here: the build tasks run in their own terminals."
+             Don't build here, even once it's approved: each build is a separate task, which the board starts in its own terminal."
         ),
     })))
 }
@@ -888,5 +929,16 @@ mod tests {
     fn a_round_with_no_version_named_reads_as_its_round() {
         assert_eq!(version_words("v2"), "version v2");
         assert_eq!(version_words("round 2"), "round 2");
+    }
+
+    #[test]
+    fn design_files_are_the_ones_in_the_top_design_folders() {
+        for f in ["design/THEME.md", "design/booth-light/screen.html", "./designs/a.png", "design/reviews/r.json"] {
+            assert!(is_design_file(f), "{f}");
+        }
+        for f in ["lib/admin/check/exposure_controls.dart", "design", "THEME.md", "lib/design/tokens.dart", "designer/x.md", "design.md"] {
+            assert!(!is_design_file(f), "{f}");
+        }
+        assert!(is_design_branch("design/booth-light") && !is_design_branch("design/") && !is_design_branch("feat/booth-light"));
     }
 }

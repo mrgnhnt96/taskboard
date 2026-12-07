@@ -1019,6 +1019,134 @@ fn stray_worktree_refused(payload: &Value, session: &str, cfg: &Config, cwd: &st
     true
 }
 
+/// A git command that commits or may make a branch: `commit`, `switch`, `checkout` or `branch`, up to
+/// its verb (its arguments follow the match).
+static DESIGN_GIT_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\bgit\b(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(commit|switch|checkout|branch)\b").unwrap());
+
+/// `git branch` options that list, delete, move or describe branches rather than make one.
+const BRANCH_NOT_MADE: &[&str] = &[
+    "-d", "-D", "--delete", "-m", "-M", "--move", "-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "--show-current", "--contains",
+    "--no-contains", "--merged", "--no-merged", "--points-at", "--edit-description", "--unset-upstream", "-u", "--set-upstream-to", "--format", "--sort", "-h",
+    "--help",
+];
+
+/// The branch a `git switch`, `git checkout` or `git branch` with arguments `args` makes: "" for one it
+/// makes without naming it. None when it makes none.
+fn made_branch(verb: &str, args: &[&str]) -> Option<String> {
+    let after = |flags: &[&str]| {
+        args.iter().enumerate().find_map(|(i, a)| {
+            if flags.contains(a) {
+                return Some(args.get(i + 1).filter(|n| !n.starts_with('-')).map(|n| n.to_string()).unwrap_or_default());
+            }
+            flags.iter().filter(|f| f.starts_with("--")).find_map(|f| a.strip_prefix(&format!("{f}="))).map(str::to_string)
+        })
+    };
+    match verb {
+        "switch" => after(&["-c", "-C", "--create", "--force-create", "--orphan"]),
+        "checkout" => after(&["-b", "-B", "--orphan"]),
+        "branch" => {
+            let lists = |a: &&str| BRANCH_NOT_MADE.contains(a) || BRANCH_NOT_MADE.iter().any(|f| f.starts_with("--") && a.starts_with(&format!("{f}=")));
+            if args.iter().any(lists) {
+                return None;
+            }
+            let names: Vec<&str> = args.iter().copied().filter(|a| !a.starts_with('-')).collect();
+            // A copy (`-c old new`) makes its last name; anything else its first.
+            let name = if args.iter().any(|a| matches!(*a, "-c" | "-C" | "--copy")) { names.last() } else { names.first() };
+            name.map(|n| n.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// The files a `git commit` with arguments `args`, at `at` in `cmd` and run in `dir`, takes that aren't
+/// design files (`taskboardd::design::is_design_file`): what `committed` finds, plus the paths it names
+/// (after `--`, or a word that's a path there). None outside a repository.
+fn built_files(cmd: &str, at: usize, args: &[&str], dir: &Path) -> Option<Vec<String>> {
+    let (_, top) = repo_of(dir)?;
+    let list = changes(&top)?;
+    let real = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let dashes = args.iter().position(|a| *a == "--");
+    let named: Vec<String> = args
+        .iter()
+        .enumerate()
+        .filter(|(i, a)| dashes.is_some_and(|d| *i > d) || (!a.starts_with('-') && real.join(a).exists()))
+        .map(|(_, a)| from_top(a, &real, &top))
+        .collect();
+    let mut taken: Vec<String> = committed(cmd, at, &real, &top, &list).into_iter().map(|(p, _)| p).collect();
+    taken.extend(list.iter().filter(|c| covered(&named, &c.path)).map(|c| c.path.clone()));
+    taken.retain(|p| !taskboardd::design::is_design_file(p));
+    taken.sort();
+    taken.dedup();
+    Some(taken)
+}
+
+/// Up to three files, and how many more.
+fn some_files(files: &[String]) -> String {
+    let shown = files.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+    match files.len() {
+        n if n > 3 => format!("{shown} and {} more", n - 3),
+        _ => shown,
+    }
+}
+
+/// What a tool call in a design task's terminal does that builds, for the refusal: a commit that takes
+/// files outside the design folders, a new branch not named `design/<slug>`, or a new worktree (`git
+/// worktree add`, `EnterWorktree` making one, a subagent with `isolation: worktree`). None for anything
+/// else, a commit of design files only among them.
+fn design_build(tool: &str, input: &Value, cwd: &str) -> Option<String> {
+    match tool {
+        "Bash" => {
+            let cmd = input["command"].as_str().unwrap_or("");
+            let masked = unquoted(cmd);
+            if WORKTREE_ADD_RE.is_match(&masked) {
+                return Some("git worktree add makes a new worktree".to_string());
+            }
+            DESIGN_GIT_RE.captures_iter(&masked).find_map(|c| {
+                let (m, verb) = (c.get(0)?, c.get(1)?.as_str());
+                let rest = &masked[m.end()..];
+                let args = words_of(cmd, &rest[..rest.find([';', '&', '|']).unwrap_or(rest.len())], m.end());
+                if verb == "commit" {
+                    let code = built_files(cmd, m.end(), &args, &runs_in(cmd, Some(m), cwd))?;
+                    return (!code.is_empty()).then(|| format!("git commit takes {}", some_files(&code)));
+                }
+                let name = made_branch(verb, &args)?;
+                (!taskboardd::design::is_design_branch(&name)).then(|| match name.as_str() {
+                    "" => format!("git {verb} makes a new branch"),
+                    n => format!("git {verb} makes branch {n}"),
+                })
+            })
+        }
+        "EnterWorktree" if input["path"].as_str().is_none_or(str::is_empty) => Some("EnterWorktree makes a new worktree".to_string()),
+        _ if SUBAGENT_TOOLS.contains(&tool) && input["isolation"] == "worktree" => Some("a subagent with isolation: worktree makes a new worktree".to_string()),
+        _ => None,
+    }
+}
+
+/// `PreToolUse`: refuses a design task's commit of anything but its design files, its new branch (one
+/// named `design/<slug>` aside) and any new worktree: a design task never builds, and its build is a
+/// task of its own once the owner approves. Another kind of task, no task, or no board: carry on.
+fn design_build_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str) -> bool {
+    let tool = payload["tool_name"].as_str().unwrap_or("");
+    let input = &payload["tool_input"];
+    let cmd = unquoted(input["command"].as_str().unwrap_or(""));
+    let may = match tool {
+        "Bash" => DESIGN_GIT_RE.is_match(&cmd) || WORKTREE_ADD_RE.is_match(&cmd),
+        _ => design_build(tool, input, cwd).is_some(),
+    };
+    if !may {
+        return false;
+    }
+    let refusal = judged(cfg, session, "", |v| {
+        if v["kind"] != taskboardd::design::KIND {
+            return None;
+        }
+        Some((v["task"].as_str()?.to_string(), design_build(tool, input, cwd)?))
+    });
+    let Some((task, what)) = refusal else { return false };
+    deny(&taskboardd::design::build_refusal(&task, &what, &cfg.owner, &tb_path()));
+    true
+}
+
 /// Subagent types that go and find things out; reviewers and the like work on the change at hand.
 const RESEARCH_AGENTS: &[&str] = &["", "general-purpose", "Explore", "claude"];
 /// How many subagents in `FAN_OUT_WINDOW` seconds are a batch.
@@ -1239,7 +1367,7 @@ fn pre_tool_use(payload: &Value, session: &str) -> bool {
     if default_branch_refused(payload, &cfg, here) {
         return true;
     }
-    if elsewhere_refused(payload, session, &cfg, here) || stray_worktree_refused(payload, session, &cfg, here) || shared_branch_refused(payload, session, &cfg, here) || shared_checkout_refused(payload, session, &cfg, here) || fan_out_refused(payload, session, &cfg) {
+    if elsewhere_refused(payload, session, &cfg, here) || design_build_refused(payload, session, &cfg, here) || stray_worktree_refused(payload, session, &cfg, here) || shared_branch_refused(payload, session, &cfg, here) || shared_checkout_refused(payload, session, &cfg, here) || fan_out_refused(payload, session, &cfg) {
         return true;
     }
     let opening = opens_pr(tool, &payload["tool_input"]);
@@ -2709,6 +2837,61 @@ mod tests {
         let why = stray_refusal("T5", "a subagent with isolation: worktree", "tb");
         assert!(why.contains("T5") && why.contains("tb slot claim --bring <files>") && why.contains("isolation: worktree"), "{why}");
         assert!(!why.contains("doesn't work in a worktree"), "any task can claim a slot now: {why}");
+    }
+
+    #[test]
+    fn a_design_task_commits_only_its_design_files() {
+        let root = std::env::temp_dir().join(format!("tb-design-build-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        git_repo(&root);
+        let git = |args: &[&str]| assert!(std::process::Command::new("git").arg("-C").arg(&root).args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).status().unwrap().success());
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        std::fs::write(root.join("lib/controls.dart"), "old").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "one"]);
+        std::fs::create_dir_all(root.join("design/booth-light")).unwrap();
+        std::fs::write(root.join("design/booth-light/screen.html"), "<p>").unwrap();
+        std::fs::write(root.join("design/LESSONS.md"), "L1").unwrap();
+        std::fs::write(root.join("lib/controls.dart"), "built").unwrap();
+        let cwd = root.to_string_lossy().to_string();
+        let bash = |c: &str| design_build("Bash", &json!({"command": c}), &cwd);
+
+        assert_eq!(bash("git add design && git commit -m \"design: booth light, see lib/controls.dart\""), None, "the design's own files");
+        assert_eq!(bash("git add design/booth-light/screen.html design/LESSONS.md; git commit -m round"), None);
+        assert_eq!(bash("git commit -m nothing-staged"), None);
+        assert_eq!(bash("git add lib/controls.dart && git commit -m build").as_deref(), Some("git commit takes lib/controls.dart"));
+        assert!(bash("git add -A && git commit -m all").is_some_and(|w| w.contains("lib/controls.dart") && !w.contains("design/")));
+        assert!(bash("git commit -am build").is_some(), "every tracked change");
+        assert!(bash("git commit -m build -- lib/controls.dart").is_some(), "a path it names");
+        assert!(bash("git commit -m build lib").is_some(), "a folder it names");
+        assert!(bash(&format!("cd /tmp && git -C {cwd} add lib && git -C {cwd} commit -m build")).is_some(), "run in the repository by -C");
+        git(&["add", "lib/controls.dart"]);
+        assert!(bash("git commit -m staged").is_some(), "what's staged already");
+        assert_eq!(bash("tb note \"git commit -am x\""), None, "words in an argument");
+
+        assert_eq!(bash("git switch -c feat/booth-light").as_deref(), Some("git switch makes branch feat/booth-light"));
+        assert!(bash("git checkout -b feat/x origin/main").is_some());
+        assert!(bash("git switch --create=feat/x").is_some());
+        assert!(bash("git branch feat/x").is_some());
+        assert!(bash("git branch -c main feat/x").is_some_and(|w| w.contains("feat/x")));
+        assert!(bash("git checkout -b").is_some_and(|w| w.contains("a new branch")));
+        assert_eq!(bash("git switch -c design/booth-light"), None, "a branch for the design files");
+        assert_eq!(bash("git checkout -B design/booth-light"), None);
+        for c in ["git switch main", "git checkout -- lib/controls.dart", "git branch", "git branch -D feat/x", "git branch --show-current", "git branch -m old new", "git status"] {
+            assert_eq!(bash(c), None, "{c}");
+        }
+
+        assert!(bash("git worktree add .claude/worktrees/slot-3 --detach").is_some(), "no new worktree, a slot's either");
+        assert!(design_build("EnterWorktree", &json!({"name": "booth-light"}), &cwd).is_some());
+        assert_eq!(design_build("EnterWorktree", &json!({"path": ".claude/worktrees/slot-3"}), &cwd), None, "entering one there is");
+        assert!(design_build("Agent", &json!({"prompt": "build it", "isolation": "worktree"}), &cwd).is_some());
+        assert_eq!(design_build("Agent", &json!({"prompt": "look"}), &cwd), None);
+        assert_eq!(design_build("Edit", &json!({"file_path": root.join("lib/controls.dart")}), &cwd), None, "edits aren't refused");
+
+        let why = taskboardd::design::build_refusal("T3916", "git commit takes lib/controls.dart", "Morgan", "tb");
+        assert!(why.contains("T3916 is a design task") && why.contains("before or after approval") && why.contains("its own terminal once Morgan approves"), "{why}");
+        assert!(why.contains("git commit takes lib/controls.dart") && why.contains("under design/ or designs/") && why.contains("design/<slug>"), "{why}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
