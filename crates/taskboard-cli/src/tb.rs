@@ -300,6 +300,10 @@ enum Cmd {
         /// Only when the open backlog items whose titles look like it name different work: the board refuses it otherwise and says which item to take
         #[arg(long = "not-backlog")]
         not_backlog: bool,
+        /// While the goal is running, only its own work joins it: name the task of that goal whose work this
+        /// follows up. Other work goes in a goal of its own (tb goal new)
+        #[arg(long = "follow-up", value_name = "T12")]
+        follow_up: Option<String>,
     },
     /// Named locks, who holds each, and tasks that run alone
     Locks,
@@ -1961,6 +1965,10 @@ enum TaskCmd {
         /// The goal it's in; with --here, this terminal does it and the goal's runner leaves it alone
         #[arg(long)]
         goal: Option<String>,
+        /// With --goal: while the goal is running, only its own work joins it: name the task of that goal whose work this
+        /// follows up. Other work goes in a goal of its own (tb goal new)
+        #[arg(long = "follow-up", value_name = "T12")]
+        follow_up: Option<String>,
         /// Its work also finishes this goal (counted there, run by --goal); repeat for more
         #[arg(long)]
         also: Vec<String>,
@@ -7604,11 +7612,15 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             }
             c.run_report("tb.wait_until", json!({"at": at, "then": then}), t.task, true, |v| v["context"].as_str().unwrap_or("Noted.").to_string())
         }
-        Cmd::Propose { goal, tasks, planned, not_backlog } => {
+        Cmd::Propose { goal, tasks, planned, not_backlog, follow_up } => {
             let g = goal_ref(&goal)?;
             propose_tasks(&tasks)?;
             short_task_titles(&tasks)?;
-            match c.report("tb.propose", json!({"goal": g, "tasks": tasks, "planned": planned, "not_backlog": not_backlog}), None, TB_TIMEOUT)? {
+            let mut body = json!({"goal": g, "tasks": tasks, "planned": planned, "not_backlog": not_backlog});
+            if let Some(f) = follow_up {
+                body["follow_up"] = json!(task_ref(&f)?);
+            }
+            match c.report("tb.propose", body, None, TB_TIMEOUT)? {
                 None => out(SAVED),
                 Some(v) => {
                     out(&format!("Added {} to {g} ({}).", v["created"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default(),
@@ -8137,7 +8149,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Task { action } => match action {
-            TaskCmd::New { title, issue, detail, goal, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
+            TaskCmd::New { title, issue, detail, goal, follow_up, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
                 allow_args(&allow)?;
                 if skip_approval && kind.as_deref() != Some("design") {
                     return Err("--skip-approval is for a design task: add --kind design".into());
@@ -8157,6 +8169,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 if !also.is_empty() && goal.is_none() {
                     return Err("--also needs --goal: the task's home goal, which runs it".into());
                 }
+                if follow_up.is_some() && goal.is_none() {
+                    return Err("--follow-up needs --goal: the goal whose task this follows up".into());
+                }
                 let goal = goal.map(|g| goal_ref(&g)).transpose()?;
                 let also = also.iter().map(|g| goal_ref(g)).collect::<Result<Vec<_>, _>>()?;
                 let title = title.as_deref().map(short_title).transpose()?.unwrap_or_default();
@@ -8169,6 +8184,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if !also.is_empty() {
                     body["also"] = json!(also);
+                }
+                if let Some(x) = &follow_up {
+                    body["follow_up"] = json!(task_ref(x)?);
                 }
                 if here {
                     body["here"] = json!(true);
