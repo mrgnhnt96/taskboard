@@ -201,6 +201,43 @@ pub fn refuse_bare_submit(app: &App, t: &Row) -> Result<()> {
     )
 }
 
+/// Whether a build task follows design task `t`: an open task that waits for it, directly or through
+/// another task, or one built from an earlier version of it (approving a new version flags that one).
+fn has_build(app: &App, t: &Row) -> Result<bool> {
+    let id = t.id();
+    let build = |o: &Row| !is(o) && !human::is(o) && !research::is(o);
+    if builds_of(app, id)?.iter().any(build) {
+        return Ok(true);
+    }
+    if let Some(g) = t.i("goal_id") {
+        for o in board::goal_tasks(app, g)? {
+            if o.id() != id && build(&o) && o.s("status") != Some("done") && crate::waitsfor::reaches(app, o.id(), id, &mut vec![])? {
+                return Ok(true);
+            }
+        }
+    }
+    let rows = app.db.q("SELECT * FROM tasks WHERE design_built IS NOT NULL AND design_built != ''", p![])?;
+    Ok(rows.iter().any(|o| built(o).contains_key(&id.to_string())))
+}
+
+/// The refusal for `tb submit` on a design task no build task follows: approving it (or handing in one
+/// that skips approval) would start nothing, and its agent would be left to build the feature itself.
+pub fn refuse_no_build(app: &App, t: &Row) -> Result<()> {
+    if !is(t) || has_build(app, t)? {
+        return Ok(());
+    }
+    let me = rf("task", t.id());
+    let goal = t.i("goal_id").map(|g| rf("goal", g)).unwrap_or_else(|| "G<n>".into());
+    err(
+        409,
+        format!(
+            "No build task waits for {me}'s design, so approving it would start nothing. Add the build first: \
+             tb task new \"<what it builds>\" --goal {goal} (a build task joining the goal waits for its open design tasks), \
+             then run tb submit again."
+        ),
+    )
+}
+
 /// The line `tb submit` logs on a design task: the design it ends with.
 pub fn done_text(app: &App, t: &Row) -> Result<Option<String>> {
     if !is(t) {
