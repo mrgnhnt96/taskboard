@@ -2110,6 +2110,10 @@ enum TaskCmd {
         detail: Option<String>,
         #[arg(long)]
         goal: Option<String>,
+        /// With --goal: while the goal is running, only its own work joins it: name the task of that goal whose work this
+        /// follows up. Other work goes in a goal of its own (tb goal new)
+        #[arg(long = "follow-up", value_name = "T12")]
+        follow_up: Option<String>,
         /// Its work also finishes this goal: one task, counted in both; its own goal still runs it. Repeat for more
         #[arg(long)]
         also: Vec<String>,
@@ -8304,7 +8308,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, follow_up, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -8323,6 +8327,12 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(x) = goal {
                     b["goal_id"] = if x.eq_ignore_ascii_case("none") { Value::Null } else { json!(goal_ref(&x)?) };
+                }
+                if let Some(x) = follow_up {
+                    if b["goal_id"].as_str().is_none() {
+                        return Err("--follow-up needs --goal G<n>: the goal whose task this follows up".into());
+                    }
+                    b["follow_up"] = json!(task_ref(&x)?);
                 }
                 if !also.is_empty() {
                     b["also"] = json!(also.iter().map(|g| goal_ref(g)).collect::<Result<Vec<_>, _>>()?);

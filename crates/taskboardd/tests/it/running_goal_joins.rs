@@ -351,3 +351,82 @@ fn the_terminal_that_ran_a_goal_adds_to_it() {
     taskboardd::startword::note_ran_goal(&b.app, "s2", g).unwrap();
     assert_eq!(add().unwrap()["status"], "queued");
 }
+
+impl Board {
+    /// An API call from terminal `sid` (what `tb` sends as `by_session`), or the board's refusal.
+    fn post_in(&self, sid: &str, path: &str, mut body: Value) -> Result<Value, (u16, String)> {
+        body["by_session"] = json!(sid);
+        api::dispatch(&self.app, "POST", path, &Query::new(), &body).map_err(|e| (e.status, e.message))
+    }
+    /// A backlog item in goal `g`, found by task `by` when given.
+    fn item_in(&self, g: i64, title: &str, by: Option<i64>) -> i64 {
+        let mut body = json!({"title": title, "goal_id": format!("G{g}"), "kind": "bug"});
+        if let Some(t) = by {
+            body["task"] = json!(format!("T{t}"));
+        }
+        self.post("/backlog", body)["id"].as_i64().unwrap()
+    }
+}
+
+#[test]
+fn a_job_terminal_cant_make_an_unrelated_backlog_item_a_task_in_a_running_goal() {
+    let b = new_board();
+    let (g, t) = b.goal("Login", true);
+    b.opened_by_trigger("s2", "Claude cron: backlog sweep");
+    let before = b.tasks_in(g);
+
+    let stray = b.item_in(g, "Unrelated crash", None);
+    let (code, why) = b.post_in("s2", &format!("backlog/B{stray}/promote"), json!({"where": "goal"})).unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.starts_with(&format!("G{g} is running, so only its own work joins it now: B{stray} is still open.")), "{why}");
+    assert!(why.contains(&format!("tb backlog move B{stray} G<n>")) && why.contains(&format!("tb backlog move B{stray} none")), "says where it goes instead: {why}");
+    let (code, _) = b.post_in("s2", "backlog/bulk", json!({"action": "task", "ids": [format!("B{stray}")], "where": "goal", "planned": true})).unwrap_err();
+    assert_eq!(code, 409, "tb backlog task, planned for its next run, is still the running goal");
+    assert_eq!(b.tasks_in(g), before, "nothing joined");
+    assert_eq!(board::get_issue(&b.app, stray).unwrap().st("state"), "open");
+
+    // One a task of the goal found follows up its work.
+    let found = b.item_in(g, "Rest of the form", Some(t[0]));
+    let r = b.post_in("s2", &format!("backlog/B{found}/promote"), json!({"where": "goal"})).unwrap();
+    assert_eq!(r["why"], format!("queued: G{g} is running"));
+
+    // Moved out of the goal, it's a task of its own.
+    b.post(&format!("backlog/B{stray}/move"), json!({"goal_id": null}));
+    let r = b.post_in("s2", &format!("backlog/B{stray}/promote"), json!({"where": "board"})).unwrap();
+    assert_eq!(b.task(r["task"]["id"].as_i64().unwrap()).i("goal_id"), None);
+}
+
+#[test]
+fn a_job_terminal_cant_move_unrelated_work_into_a_running_goal() {
+    let b = new_board();
+    let (g, t) = b.goal("Login", true);
+    let (later, o) = b.goal("Later", false);
+    b.opened_by_trigger("s2", "Claude cron: status check");
+    let mv = |id: i64, extra: Value| {
+        let mut body = json!({"goal_id": format!("G{g}")});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        b.post_in("s2", &format!("tasks/T{id}"), body)
+    };
+
+    let (code, why) = mv(o[0], json!({})).unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.starts_with(&format!("G{g} is running, so only its own work joins it now: T{} wasn't moved.", o[0])), "{why}");
+    assert!(why.contains("tb goal new") && why.contains("--follow-up T<n>"), "says where it goes instead: {why}");
+    assert_eq!(b.task(o[0]).i("goal_id"), Some(later));
+
+    let (code, why) = mv(o[0], json!({"follow_up": format!("T{}", o[1])})).unwrap_err();
+    assert_eq!(code, 400);
+    assert_eq!(why, format!("T{} isn't in G{g}: --follow-up names the task of G{g} whose work this follows up.", o[1]));
+
+    // A named follow-up of one of its tasks joins it.
+    let d = mv(o[0], json!({"follow_up": format!("T{}", t[0])})).unwrap();
+    assert_eq!(d["why"], format!("queued: G{g} is running"));
+    assert_eq!(b.task(o[0]).i("goal_id"), Some(g));
+
+    // So does a task that already finishes it, made its home.
+    b.post(&format!("tasks/T{}", o[1]), json!({"also": [format!("G{g}")]}));
+    assert!(mv(o[1], json!({})).is_ok());
+
+    // Out of a running goal is always fine.
+    assert!(b.post_in("s2", &format!("tasks/T{}", o[0]), json!({"goal_id": format!("G{later}")})).is_ok());
+}
