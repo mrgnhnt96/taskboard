@@ -250,6 +250,43 @@ fn approval_from_a_terminal_takes_the_owners_word() {
 }
 
 #[test]
+fn withdrawing_a_designs_approval_never_records_it() {
+    let b = new_board();
+    let d = b.task("Sketch the onboarding", json!({"kind": "design"}));
+    b.hand_in(d);
+    b.said("what's next?");
+    let (code, why) = b.report("tb.withdraw", json!({"why": "Morgan approved it here"})).unwrap_err();
+    assert_eq!(code, 409, "{why}");
+    assert!(why.contains(&format!("tb design approve T{d}")), "points to tb design approve: {why}");
+    assert_eq!((b.row(d).st("status"), b.approval(d)["state"].clone()), ("needs".to_string(), json!("waiting")), "nothing changed");
+
+    // The owner's latest prompt approves it (with a slip of the keys): the withdraw records it as tb design approve does.
+    b.said("a\\approved");
+    let v = b.report("tb.withdraw", json!({"why": "Morgan approved it here"})).unwrap();
+    assert_eq!(v["design_approved"], json!(true), "{v}");
+    assert!(v["message"].as_str().unwrap().contains("tb design approve"), "{v}");
+    assert_eq!((b.row(d).st("status"), b.approval(d)["state"].clone()), ("done".to_string(), json!("approved")));
+
+    // Asked for approval with tb question before handing it in: no withdraw stands in for the approval.
+    let e = b.task("Sketch the settings", json!({"kind": "design"}));
+    b.take(e);
+    b.report("tb.question", json!({"text": "Round 3 is up. Approve it to build, or leave more notes?"})).unwrap();
+    assert_eq!(b.row(e).st("needs_reason"), "question");
+    let (code, why) = b.report("tb.withdraw", json!({"why": "Answered in the terminal"})).unwrap_err();
+    assert_eq!(code, 409, "{why}");
+    assert!(why.contains("tb submit") && why.contains(&format!("tb design approve T{e}")), "{why}");
+    assert_eq!(b.row(e).st("status"), "needs", "nothing changed");
+
+    // Any other question on a design task withdraws as before.
+    b.said("Morgan here: go with the cards");
+    let f = b.task("Sketch the footer", json!({"kind": "design"}));
+    b.take(f);
+    b.report("tb.question", json!({"text": "Cards or a list?"})).unwrap();
+    b.report("tb.withdraw", json!({"why": "Cards, said in the terminal"})).unwrap();
+    assert_eq!(b.row(f).st("status"), "working");
+}
+
+#[test]
 fn skipping_approval_takes_the_owners_word_and_then_a_hand_in_finishes() {
     let b = new_board();
     let (code, why) = b.tb_post("tasks", json!({"title": "Sketch", "project": "webapp", "kind": "design", "skip_approval": true})).unwrap_err();
