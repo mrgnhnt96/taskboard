@@ -657,10 +657,12 @@ pub fn how_runs(g: &Value) -> Vec<(&'static str, String)> {
         _ => 0,
     };
     let max = if max <= 0 { 2 } else { max };
-    // A lost terminal, or one closed by hand, isn't in use, though it holds its slot until it's restarted.
+    // Only an open terminal is in use and takes a slot; a task whose terminal closed (idle, after hours,
+    // lost, closed by hand) is counted as closed and frees its slot (`runner::goal_blocker`).
     let open = |t: &&Value| matches!(s(t, "status"), "working" | "needs");
-    let in_use = arr(g, "tasks").iter().filter(open).filter(|t| !b(t, "lost")).count();
-    let closed = arr(g, "tasks").iter().filter(open).filter(|t| b(t, "lost")).count();
+    let has_terminal = |t: &&Value| !s(t, "session_id").is_empty() && !b(t, "lost");
+    let in_use = arr(g, "tasks").iter().filter(open).filter(has_terminal).count();
+    let closed = arr(g, "tasks").iter().filter(open).filter(|t| !has_terminal(t)).count();
     let on = |k: &str| !matches!(g.get(k), Some(Value::Bool(false))) && !matches!(g.get(k), Some(Value::Number(x)) if x.as_f64() == Some(0.));
     let waved = !arr(g, "waves").is_empty();
     let order = match (on("run_in_order"), waved) {
@@ -2169,10 +2171,11 @@ mod tests {
     }
 
     #[test]
-    fn closed_terminals_hold_their_slot_but_arent_in_use() {
-        let closed = json!({"status": "needs", "needs_reason": "lost", "lost": true, "closed_by_hand": true});
-        let g = json!({"max_terminals": 2, "tasks": [closed.clone(), closed, {"status": "working"}]});
-        assert_eq!(how_runs(&g)[0].1, "2 at most · 1 in use · 2 closed");
+    fn closed_terminals_arent_in_use() {
+        let closed = json!({"status": "needs", "needs_reason": "lost", "lost": true, "closed_by_hand": true, "session_id": "s1"});
+        let idle_closed = json!({"status": "working", "session_id": null});
+        let g = json!({"max_terminals": 2, "tasks": [closed.clone(), closed, idle_closed, {"status": "working", "session_id": "s2"}]});
+        assert_eq!(how_runs(&g)[0].1, "2 at most · 1 in use · 3 closed");
     }
 
     #[test]
@@ -2232,7 +2235,7 @@ mod tests {
     fn how_it_runs_shows_the_rules_and_the_stops_ahead() {
         let g = json!({
             "max_terminals": 3, "run_in_order": true, "auto_close": false,
-            "tasks": [{"status": "working"}, {"status": "needs"}, {"status": "queued"}],
+            "tasks": [{"status": "working", "session_id": "s1"}, {"status": "needs", "session_id": "s2"}, {"status": "queued"}],
             "waves": [{"wave": 1, "stop_after": true, "state": "done"}, {"wave": 2, "stop_after": true, "state": "running"}, {"wave": 3}],
         });
         assert_eq!(

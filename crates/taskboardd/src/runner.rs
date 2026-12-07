@@ -251,19 +251,22 @@ pub fn goal_blocker(app: &App, t: &Row, g: &Row) -> Result<Option<String>> {
         return Ok(Some(why));
     }
     let max = g.i("max_terminals").unwrap_or(2).max(1);
-    let active = order
-        .tasks()
-        .iter()
-        .filter(|x| x.id() != t.id())
-        .filter(|x| {
-            (matches!(x.s("status"), Some("working") | Some("needs")) && !matches!(x.s("needs_reason"), Some("start_failed") | Some(human::NEEDS)))
-                || (x.s("status") == Some("queued") && x.i("start_job").is_some())
-        })
-        .count() as i64;
+    let active = order.tasks().iter().filter(|x| x.id() != t.id()).filter(|x| holds_terminal(x)).count() as i64;
     if active >= max {
         return Ok(Some(format!("Waits for a free slot: its goal runs {} at a time", plural(max, "terminal"))));
     }
     Ok(None)
+}
+
+/// Whether task `x` takes one of its goal's terminals: it has one open, or one on its way. A task whose
+/// terminal was closed (idle, after hours, while the owner was away, lost, closed by hand) doesn't,
+/// even while it's still working or waiting on the owner.
+fn holds_terminal(x: &Row) -> bool {
+    let open = matches!(x.s("status"), Some("working") | Some("needs"))
+        && !matches!(x.s("needs_reason"), Some("start_failed") | Some(human::NEEDS))
+        && has(x.s("session_id"))
+        && !x.b("lost");
+    open || (x.s("status") != Some("done") && x.i("start_job").is_some())
 }
 
 /// `goal_blocker` without the terminal limit: paused, a goal it runs after not finished, or an earlier

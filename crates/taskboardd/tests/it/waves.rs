@@ -214,6 +214,7 @@ fn an_earlier_task_waiting_only_on_a_terminal_starts_before_later_waves() {
     let b = new_board();
     let (g, t) = plan(&b, &["Model::add it::1", "Form::build it::1", "Wire::connect them::2"], 1);
     b.set(t[0], "working", false);
+    b.app.db.x("UPDATE tasks SET session_id = 's1' WHERE id = ?", p![t[0]]).unwrap();
     assert_eq!(b.goal_hold(t[1]).unwrap(), "Waits for a free slot: its goal runs 1 terminal at a time");
     assert_eq!(b.waves(g)[0]["passed"], false);
     assert_eq!(b.waiting(t[2]), format!("Waits for wave 1 to start T{}", t[1]));
@@ -223,6 +224,22 @@ fn an_earlier_task_waiting_only_on_a_terminal_starts_before_later_waves() {
     assert_eq!(runner::start_queued(&b.app).unwrap(), vec![t[1]], "the free terminal goes to wave 1");
     assert_eq!(b.waves(g)[0]["passed"], true);
     assert_eq!(b.goal_hold(t[2]).unwrap(), "Waits for a free slot: its goal runs 1 terminal at a time");
+}
+
+#[test]
+fn a_task_whose_terminal_closed_frees_its_goals_slot() {
+    let b = new_board();
+    let (_g, t) = plan(&b, &["Model::add it::1", "Form::build it::1"], 1);
+    b.set(t[0], "working", false);
+    b.app.db.x("UPDATE tasks SET session_id = 's1' WHERE id = ?", p![t[0]]).unwrap();
+    assert_eq!(b.goal_hold(t[1]).unwrap(), "Waits for a free slot: its goal runs 1 terminal at a time");
+
+    b.app.db.x("UPDATE tasks SET status = 'needs', needs_reason = 'question', session_id = NULL WHERE id = ?", p![t[0]]).unwrap();
+    assert_eq!(b.goal_hold(t[1]), None, "closed while it waits on the owner: no terminal, no slot");
+    b.app.db.x("UPDATE tasks SET status = 'working', needs_reason = NULL, session_id = 's1', lost = 1 WHERE id = ?", p![t[0]]).unwrap();
+    assert_eq!(b.goal_hold(t[1]), None, "a lost terminal holds no slot");
+    b.app.db.x("UPDATE tasks SET lost = 0, session_id = NULL, start_job = 99 WHERE id = ?", p![t[0]]).unwrap();
+    assert!(b.goal_hold(t[1]).is_some(), "a start on its way takes the slot");
 }
 
 #[test]
