@@ -3503,7 +3503,8 @@ fn on_goal(r: &mut Report) -> Result<Value> {
     let g = ops::new_goal(
         r.app,
         &json!({"name": r.body.get("name"), "outcome": r.b("outcome"), "tldr": r.b("tldr"), "project": project, "product": r.body.get("product"),
-                "after": r.body.get("after"), "area": r.body.get("area"), "pr_base": r.body.get("pr_base"), "est": est}),
+                "after": r.body.get("after"), "area": r.body.get("area"), "pr_base": r.body.get("pr_base"), "est": est,
+                "run_in_order": r.body.get("run_in_order")}),
     )?;
     let gid = g["id"].as_i64().unwrap_or(0);
     let tasks = r.body.get("tasks").cloned().unwrap_or(json!([]));

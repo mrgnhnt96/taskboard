@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS events_kind ON events(kind);
 CREATE TABLE IF NOT EXISTS goals(
   id INTEGER PRIMARY KEY, name TEXT, outcome TEXT, tldr TEXT, project TEXT, repo_path TEXT,
   epic_key TEXT, epic_status TEXT, product TEXT,
-  run_in_order INT DEFAULT 1, max_terminals INT DEFAULT 2, auto_close INT DEFAULT 1,
+  run_in_order INT DEFAULT 0, max_terminals INT DEFAULT 2, auto_close INT DEFAULT 1,
   paused INT DEFAULT 0, deprioritized INT DEFAULT 0, hours_until TEXT, worktree_base TEXT,
   created_at TEXT, updated_at TEXT, archived INT DEFAULT 0);
 
