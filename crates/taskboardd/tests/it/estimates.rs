@@ -72,8 +72,10 @@ fn agent_tasks_goals_and_planned_items_are_refused_without_an_estimate_and_say_w
     let (code, why) = b.report("tb.new_task", json!({"title": "Fix the footer", "detail": "Do it."})).unwrap_err();
     assert_eq!(code, 400);
     assert!(why.contains("--est <len>") && why.contains("compares"), "{why}");
+    // A design task needs a goal before its estimate is checked.
+    let g = b.app.db.insert("goals", fields!["name" => "Onboarding"]).unwrap();
     for kind in ["design", "research"] {
-        let (code, why) = b.report("tb.new_task", json!({"title": "Look into it", "detail": "Do it.", "kind": kind})).unwrap_err();
+        let (code, why) = b.report("tb.new_task", json!({"title": "Look into it", "detail": "Do it.", "kind": kind, "goal": format!("G{g}")})).unwrap_err();
         assert_eq!(code, 400, "{kind}");
         assert!(why.contains("--est"), "{kind}: {why}");
     }
@@ -95,7 +97,7 @@ fn agent_tasks_goals_and_planned_items_are_refused_without_an_estimate_and_say_w
     let (code, why) = b.report("tb.goal", json!({"name": "Dark mode", "est": "3h", "tasks": ["Colors::pick them::est=1h", "Toggle::add it", {"title": "Docs"}]})).unwrap_err();
     assert_eq!(code, 400);
     assert!(why.contains("::est=<len>") && why.contains("“Toggle”") && why.contains("“Docs”") && !why.contains("Colors"), "{why}");
-    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM goals", p![]).unwrap(), 0, "nothing is made");
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM goals WHERE name = 'Dark mode'", p![]).unwrap(), 0, "nothing is made");
 
     let r = b.report("tb.goal", json!({"name": "Dark mode", "est": "3h", "tasks": ["Colors::pick them::1::est=45m", {"title": "Docs", "est": "20m"}]})).unwrap();
     let g: i64 = r["goal"].as_str().unwrap()[1..].parse().unwrap();

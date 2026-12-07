@@ -291,7 +291,7 @@ fn making_a_worktree_says_each_stage_on_the_progress_stream() {
 }
 
 #[test]
-fn a_worktree_base_is_checked_and_a_missing_one_fails_the_start_with_retries() {
+fn a_worktree_base_is_checked_and_a_missing_one_starts_from_the_default_branch() {
     let b = new_board();
     git_repo(&b);
     let g = b.side_by_side();
@@ -302,15 +302,15 @@ fn a_worktree_base_is_checked_and_a_missing_one_fails_the_start_with_retries() {
     b.post(&format!("goals/G{g}"), json!({"worktree_base": "off"}));
     assert!(b.get(&format!("goals/G{g}"))["worktree_base"].is_null());
 
+    // A base that's gone (merged and deleted, say) would fail every start: the slot starts from
+    // origin's default branch instead, and keeps that as the task's base.
     b.post(&format!("goals/G{g}"), json!({"worktree_base": "origin/nope"}));
     let t = b.task("Fix", json!({"goal_id": g}));
     runner::start_queued(&b.app).unwrap();
-    assert!(b.started().is_empty());
-    let row = board::get_task(&b.app, t).unwrap();
-    assert!(row.s("retry_at").is_some(), "it tries again later");
-    assert!(row.st("latest").contains("Couldn't make its worktree from origin/nope"), "{}", row.st("latest"));
-    runner::start_queued(&b.app).unwrap();
-    assert!(b.started().is_empty(), "it waits for the retry");
+    assert_eq!(b.started(), vec![t]);
+    let made = b.app.db.q("SELECT text FROM events WHERE task_id = ? AND text LIKE 'Made worktree%'", p![t]).unwrap();
+    assert!(made.iter().any(|e| e.st("text").contains("from origin/main")), "{made:?}");
+    assert_eq!(board::task_context(&board::get_task(&b.app, t).unwrap())["worktree_base"], "origin/main");
 }
 
 #[test]
