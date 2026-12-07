@@ -1316,6 +1316,33 @@ fn meta(v: Option<&Value>) -> Result<Value> {
     Ok(Value::Array(out))
 }
 
+/// Moving task `t` into goal `g` while it's running: only the goal's own work joins it. Through are a task
+/// that already finishes `g`, a follow-up of one of its tasks (`follow_up`), and a move from a terminal
+/// [`reports::may_join_running`] lets through.
+fn refuse_running_move(app: &App, body: &Value, t: &Row, g: i64) -> Result<()> {
+    let gr = rf("goal", g);
+    if body_has(body, "follow_up") {
+        let f = board::get_task(app, need_ref(&body["follow_up"], "task")?)?;
+        if !reports::in_goal(app, &f, g)? {
+            return err(400, format!("{} isn't in {gr}: --follow-up names the task of {gr} whose work this follows up.", rf("task", f.id())));
+        }
+        return Ok(());
+    }
+    if reports::in_goal(app, t, g)? || reports::may_join_running(app, body["by_session"].as_str(), g)? {
+        return Ok(());
+    }
+    let me = rf("task", t.id());
+    err(
+        409,
+        format!(
+            "{gr} is running, so only its own work joins it now: {me} wasn't moved. Put it in a goal of its own \
+             (tb goal new \"<name>\" --outcome \"…\" --est <len>, then tb task set {me} --goal G<n>), or leave it where it is. \
+             For a follow-up of one of {gr}'s tasks, add --follow-up T<n> naming that task. {} can move it to {gr} by naming it here.",
+            app.cfg.owner
+        ),
+    )
+}
+
 fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
     let mut warnings: Vec<String> = vec![];
     let mut joined: Option<String> = None;
@@ -1378,6 +1405,9 @@ fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
                 new_goal_id = Some(g);
                 bump = true;
             }
+        }
+        if let Some(Some(g)) = new_goal_id {
+            refuse_running_move(app, body, &t, g)?;
         }
         let also = shared::clean(app, body.get("also"), Some(&t))?;
         let not_also = shared::clean(app, body.get("not_also"), Some(&t))?;
@@ -3680,6 +3710,30 @@ pub(crate) fn link_issues(app: &App, t: &Row, ids: &[i64], who: &str) -> Result<
     Ok(true)
 }
 
+/// Making issue `b` a task in its goal `g` while that goal is running: only the goal's own work joins it.
+/// Through are an issue one of the goal's tasks found (a follow-up of its work) and a call from a terminal
+/// [`reports::may_join_running`] lets through.
+fn refuse_running_promote(app: &App, body: &Value, b: &Row, g: i64) -> Result<()> {
+    if let Some(t) = b.i("found_by_task").map(|t| board::get_task(app, t)).transpose()? {
+        if reports::in_goal(app, &t, g)? {
+            return Ok(());
+        }
+    }
+    if reports::may_join_running(app, body["by_session"].as_str(), g)? {
+        return Ok(());
+    }
+    let (gr, br) = (rf("goal", g), rf("issue", b.id()));
+    err(
+        409,
+        format!(
+            "{gr} is running, so only its own work joins it now: {br} is still open. None of {gr}'s tasks found it, so it goes \
+             somewhere else: tb backlog move {br} G<n> to a goal that isn't running (or a new one from tb goal new), or \
+             tb backlog move {br} none for a task with no goal, then tb backlog task {br}. {} can make it a task in {gr} by naming it here.",
+            app.cfg.owner
+        ),
+    )
+}
+
 pub(crate) fn promote(app: &App, id: i64, body: &Value) -> Result<Value> {
     let who = issue_actor(body);
     let where_ = { let w = body_str(body, "where"); if w.is_empty() { "board".to_string() } else { w } };
@@ -3688,6 +3742,9 @@ pub(crate) fn promote(app: &App, id: i64, body: &Value) -> Result<Value> {
     }
     let b = board::get_issue(app, id)?;
     need_open(&b)?;
+    if let Some(g) = b.i("goal_id") {
+        refuse_running_promote(app, body, &b, g)?;
+    }
     // In its goal, from either place: planned, or queued when the goal is running so its run picks the task up.
     let join = match b.i("goal_id") {
         Some(g) => Some(board::joining_status(app, g, as_bool(body.get("planned"), false))?),
@@ -3923,7 +3980,7 @@ fn backlog_bulk(app: &App, body: &Value) -> Result<Value> {
                     let gid = opt_goal(body, "goal_id")?.unwrap_or(0);
                     let wave = triage::last_wave(app, gid)?;
                     let high = triage::fields(&b)["priority"] == "p1";
-                    let made = promote(app, *id, &json!({"where": "goal", "priority": if high { "high" } else { "normal" }, "who": body.get("who")}))?;
+                    let made = promote(app, *id, &json!({"where": "goal", "priority": if high { "high" } else { "normal" }, "who": body.get("who"), "by_session": body.get("by_session")}))?;
                     if let (Some(w), Some(tid)) = (wave, made["task"]["id"].as_i64()) {
                         app.db.update("tasks", &json!(tid), fields!["wave" => w])?;
                     }

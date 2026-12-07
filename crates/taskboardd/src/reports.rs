@@ -3357,7 +3357,7 @@ fn earlier_refs(value: &Value, created: &[String]) -> Result<Value> {
 }
 
 /// Whether task `t` belongs to goal `gid`: its home goal, or one it also finishes.
-fn in_goal(app: &App, t: &Row, gid: i64) -> Result<bool> {
+pub(crate) fn in_goal(app: &App, t: &Row, gid: i64) -> Result<bool> {
     Ok(t.i("goal_id") == Some(gid) || crate::shared::goal_ids(app, t.id())?.contains(&gid))
 }
 
@@ -3374,35 +3374,46 @@ fn follow_up_of(r: &Report, g: &Row) -> Result<Option<Row>> {
     Ok(Some(t))
 }
 
-/// Who may add tasks to goal `g` while it's running: only its own work joins it. Through are a terminal on
-/// one of its tasks (now or last), the one that made it or ran it, one where the owner named it in a prompt
-/// they typed, a call from outside any terminal, and a follow-up of one of its tasks (`follow`). A terminal
-/// a Midna trigger opened (a status check, a backlog sweep) has no one typing in it: its prompt is the
-/// trigger's, so a goal named there isn't the owner's word for this run.
-fn refuse_running_join(r: &Report, g: &Row, follow: Option<&Row>) -> Result<()> {
-    let Some(sid) = r.sid().filter(|s| !s.is_empty()) else { return Ok(()) };
-    if follow.is_some() || !board::goal_running(r.app, g.id())? {
-        return Ok(());
+/// Whether terminal `sid` may add work to goal `gid`: yes while the goal isn't running; while it is, only
+/// its own work joins it. Through are a terminal on one of its tasks (now or last), the one that made it or
+/// ran it, one where the owner named it in a prompt they typed, and a call from outside any terminal. A
+/// terminal a Midna trigger opened (a status check, a backlog sweep) has no one typing in it: its prompt is
+/// the trigger's, so a goal named there isn't the owner's word for this run. A follow-up of one of the
+/// goal's tasks is the caller's to let through.
+pub(crate) fn may_join_running(app: &App, sid: Option<&str>, gid: i64) -> Result<bool> {
+    let Some(sid) = sid.filter(|s| !s.is_empty()) else { return Ok(true) };
+    if !board::goal_running(app, gid)? {
+        return Ok(true);
     }
-    for t in [board::task_for_session(r.app, Some(sid))?, board::last_task_of(r.app, sid)?].into_iter().flatten() {
-        if in_goal(r.app, &t, g.id())? {
-            return Ok(());
+    for t in [board::task_for_session(app, Some(sid))?, board::last_task_of(app, sid)?].into_iter().flatten() {
+        if in_goal(app, &t, gid)? {
+            return Ok(true);
         }
     }
-    let gr = rf("goal", g.id());
-    let own = r.app.db.q1(
+    let gr = rf("goal", gid);
+    let own = app.db.q1(
         "SELECT 1 FROM session_events WHERE session_id = ? AND kind IN (?, ?) AND data = ? LIMIT 1",
         p![sid, crate::startword::MADE, crate::startword::RAN, gr.as_str()],
     )?;
     if own.is_some() {
-        return Ok(());
+        return Ok(true);
     }
-    if crate::start_grants::opened_by(r.app, sid)?.is_none() {
+    if crate::start_grants::opened_by(app, sid)?.is_none() {
         let named = Regex::new(&format!(r"(?i)\b{gr}\b")).map_err(|e| ApiError::new(500, e.to_string()))?;
-        if crate::startword::prompts(r.app, sid)?.iter().any(|p| !p.board && named.is_match(&p.text)) {
-            return Ok(());
+        if crate::startword::prompts(app, sid)?.iter().any(|p| !p.board && named.is_match(&p.text)) {
+            return Ok(true);
         }
     }
+    Ok(false)
+}
+
+/// Refuses adding tasks to running goal `g` from a terminal [`may_join_running`] keeps out, unless they
+/// follow up one of its tasks (`follow`).
+fn refuse_running_join(r: &Report, g: &Row, follow: Option<&Row>) -> Result<()> {
+    if follow.is_some() || may_join_running(r.app, r.sid(), g.id())? {
+        return Ok(());
+    }
+    let gr = rf("goal", g.id());
     err(
         409,
         format!(
