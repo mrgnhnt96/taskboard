@@ -49,6 +49,13 @@ impl Board {
         }
         self.post("/tasks", body).unwrap()["id"].as_i64().unwrap()
     }
+    /// A design task in a goal of its own, with a build task waiting on it: a design no build follows can't be handed in.
+    fn design(&self, title: &str) -> i64 {
+        let g = self.goal();
+        let d = self.task(title, json!({"kind": "design", "goal_id": g}));
+        self.task("Build it", json!({"goal_id": g}));
+        d
+    }
     fn goal(&self) -> i64 {
         self.post("/goals", json!({"name": "Onboarding", "project": "webapp"})).unwrap()["id"].as_i64().unwrap()
     }
@@ -88,7 +95,7 @@ impl Board {
 #[test]
 fn a_waiting_design_is_asked_to_read_its_comments_every_half_hour() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
+    let d = b.design("Sketch the onboarding");
     b.hand_in(d, "https://claude.ai/artifact/Q717mEz7A2Lq");
 
     design_comments::tick(&b.app).unwrap();
@@ -114,13 +121,13 @@ fn a_waiting_design_is_asked_to_read_its_comments_every_half_hour() {
 #[test]
 fn no_ask_for_a_design_whose_comments_the_terminal_cant_read() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
+    let d = b.design("Sketch the onboarding");
     b.hand_in(d, "https://www.figma.com/file/abc");
     b.age(d, 60);
     design_comments::tick(&b.app).unwrap();
     assert!(b.jobs(d, design_comments::NUDGE).is_empty(), "only a claude.ai artifact has comments it can read");
 
-    let shut = b.task("Sketch the footer", json!({"kind": "design", "goal_id": b.goal()}));
+    let shut = b.design("Sketch the footer");
     b.hand_in(shut, "https://claude.ai/artifact/Zz");
     b.age(shut, 60);
     let day = hours::weekday_key(chrono::Datelike::weekday(&chrono::Local::now()).succ().succ());
@@ -162,7 +169,7 @@ fn a_relayed_comment_reaches_the_design_and_its_build_tasks_once() {
 #[test]
 fn a_comment_is_relayed_only_to_a_design_task_with_its_words() {
     let b = new_board();
-    let d = b.task("Sketch the onboarding", json!({"kind": "design", "goal_id": b.goal()}));
+    let d = b.design("Sketch the onboarding");
     let plain = b.task("Build it", json!({}));
     assert_eq!(b.comment(plain, json!({"text": "Hi", "comment_id": "c1"})).unwrap_err().0, 400);
     assert_eq!(b.comment(d, json!({"text": "  ", "comment_id": "c1"})).unwrap_err().0, 400);

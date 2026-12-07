@@ -2702,7 +2702,8 @@ fn done_refusals(r: &Report, t: Option<&Row>) -> Result<()> {
     }
     // A design task's design is what it delivers: it needs one attached, and no evidence of building to it.
     if crate::design::is(t) {
-        return crate::design::refuse_bare_submit(app, t);
+        crate::design::refuse_bare_submit(app, t)?;
+        return crate::design::refuse_no_build(app, t);
     }
     if crate::research::is(t) {
         return crate::research::refuse_bare_submit(app, t);

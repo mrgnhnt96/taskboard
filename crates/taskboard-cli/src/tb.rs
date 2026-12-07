@@ -2071,7 +2071,7 @@ enum TaskCmd {
         human: bool,
         /// design: its work is a design (concepts, a canvas, mockups). It ends without a PR once its design
         /// is attached (tb attach <link> --kind design). It needs --goal: make the goal first, and its build
-        /// tasks join it and wait for the design's approval.
+        /// tasks join it and wait for the design's approval; it can't be handed in until one does.
         /// research: its work is answering a question. It ends without a PR once its findings are attached
         #[arg(long, value_parser = ["design", "research", "none"], conflicts_with = "pr")]
         kind: Option<String>,
