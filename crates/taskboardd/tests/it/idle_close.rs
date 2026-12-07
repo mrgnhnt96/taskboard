@@ -114,6 +114,24 @@ impl Board {
 }
 
 #[test]
+fn a_design_task_terminal_stays_open_while_it_sits_idle() {
+    let b = idle_board();
+    let id = b.new_task();
+    b.app.db.x("UPDATE tasks SET kind = 'design' WHERE id = ?", p![id]).unwrap();
+    b.idle_for(5.0 * 3600.0);
+    b.sweep();
+    b.sweep();
+    assert!(b.jobs("deliver", idle_close::CHECKPOINT).is_empty(), "a design waits on the owner's review: no checkpoint ask");
+    assert!(b.close_jobs().is_empty(), "its terminal stays for the owner's review");
+
+    b.report("tb.question", json!({"text": "A or B?"})).unwrap();
+    b.idle_for(5.0 * 3600.0);
+    b.sweep();
+    b.sweep();
+    assert!(b.close_jobs().is_empty(), "nor while it asks the owner");
+}
+
+#[test]
 fn an_idle_task_terminal_saves_a_checkpoint_then_closes_and_the_task_keeps_its_place() {
     let b = idle_board();
     let id = b.new_task();
