@@ -503,7 +503,7 @@ pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> R
     match action {
         "approve" => {
             need_waiting(app, &t)?;
-            word.refuse(app, &format!("approves {me}'s design"), &format!("approve {me}"), |p| word_in(&APPROVES, p, id, own))?;
+            word.refuse(app, &format!("approves {me}'s design"), &format!("approve {me}"), |p| approve_word_in(p, id, own))?;
             approve(app, id, note, &word.who(app)).map(|_| None)
         }
         "changes" => {
@@ -693,6 +693,36 @@ pub static APPROVES: Lazy<Kind> = Lazy::new(|| {
     Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
 });
 
+/// A prompt that's only an approval ("approved", "lgtm", "looks good", "ship it", "👍"), with filler
+/// around it ("ok, approved!", "approved, thanks").
+static BARE_APPROVAL_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:approved?(?:\s+(?:it|this|that))?|lgtm|looks\s+(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|👍|✅))*[\s.!]*$").unwrap()
+});
+/// A bare yes ("yes", "yep go ahead", "👍"): an approval only as the answer to the agent asking for one.
+static BARE_YES_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^(?:yes|yep|yeah|yup|y|sure|ok(?:ay)?|go\s+ahead|do\s+it|👍|✅)(?:[\s,.!]+(?:go\s+ahead|do\s+it|please|thanks))*[\s.!]*$").unwrap()
+});
+/// The agent's message asks for the owner's approval ("Next is your approval", "Approve it?").
+static ASKS_APPROVAL_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\bapprov").unwrap());
+
+/// The owner's approval of design task `id`, as [`word_in`] reads [`APPROVES`], or the latest of their
+/// prompts when it's only an approval ("approved", "lgtm"), or a yes to the agent asking for one, and it
+/// means this task: the terminal's own, the last one talked of, or the one the agent's message named.
+pub fn approve_word_in(prompts: &[Prompt], id: i64, own: bool) -> Option<usize> {
+    if let Some(i) = prompts.iter().position(|p| !p.boards()) {
+        let p = &prompts[i];
+        let text = p.text.trim();
+        let reply = p.reply.as_deref().unwrap_or("");
+        let names = |s: &str| Regex::new(&format!(r"\b[Tt]{id}\b")).unwrap().is_match(s);
+        let ours = own || p.talked.last() == Some(&id) || names(reply);
+        let bare = BARE_APPROVAL_RE.is_match(text) || (BARE_YES_RE.is_match(text) && ASKS_APPROVAL_RE.is_match(reply));
+        if bare && ours && !p.clipped {
+            return Some(i);
+        }
+    }
+    word_in(&APPROVES, prompts, id, own)
+}
+
 /// Change requests on a design (`tb design changes`): "request changes on T8", "send T8 back", "revise the design".
 pub static CHANGE_ASKS: Lazy<Kind> = Lazy::new(|| {
     let on = format!(
@@ -821,6 +851,25 @@ mod tests {
         assert_eq!(says(&GOAL_SKIPS, "skip the approvals for all the designs in this goal", 4), Some(true));
         assert_eq!(says(&GOAL_SKIPS, "skip the approval for T8", 4), None, "one design's skip isn't the goal's");
         assert_eq!(says(&GOAL_SKIPS, "skip design approval", 4), None);
+    }
+
+    fn prompt(text: &str, reply: Option<&str>) -> Prompt {
+        Prompt { reply: reply.map(str::to_string), ..Prompt::new(text) }
+    }
+
+    #[test]
+    fn a_bare_approval_approves_the_terminals_design() {
+        for said in ["approved", "Approved!", "ok, approved", "approve", "approve it", "lgtm", "looks good", "looks great to me", "ship it", "👍", "approved, thanks", "yes, approved"] {
+            assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), Some(0), "{said}");
+        }
+        assert_eq!(approve_word_in(&[prompt("approved", None)], 8, false), None, "not this terminal's task, and not talked of");
+        assert_eq!(approve_word_in(&[prompt("approved", Some("T8 is ready for your approval."))], 8, false), Some(0), "the agent named it");
+        assert_eq!(approve_word_in(&[prompt("yes", Some("Next is your approval, which starts the build."))], 8, true), Some(0));
+        assert_eq!(approve_word_in(&[prompt("yes", Some("Want me to rename it?"))], 8, true), None, "a yes to something else");
+        for said in ["approved?", "not approved", "looks fine, what's next?", "approved but change the header first", "is it approved"] {
+            assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), None, "{said}");
+        }
+        assert_eq!(approve_word_in(&[prompt("what's next?", None), prompt("approved", None)], 8, true), None, "only the latest prompt");
     }
 
     #[test]
