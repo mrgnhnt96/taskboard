@@ -403,7 +403,7 @@ fn closing_a_terminal_midna_never_had_marks_it_gone() {
 #[test]
 fn a_task_waits_for_another_and_a_goal_runs_in_order() {
     let b = new_board();
-    let g = b.post("/goals", json!({"name": "Checkout", "project": "webapp", "outcome": "people can pay", "max_terminals": 2}));
+    let g = b.post("/goals", json!({"name": "Checkout", "project": "webapp", "outcome": "people can pay", "run_in_order": true, "max_terminals": 2}));
     let gid = g["id"].as_i64().unwrap();
     let t1 = new_task(&b, "Cart", json!({"goal_id": gid, "status": "planned"}));
     let t2 = new_task(&b, "Pay", json!({"goal_id": gid, "status": "planned"}));
@@ -427,6 +427,26 @@ fn a_task_waits_for_another_and_a_goal_runs_in_order() {
     let prompt = taskboardd::handoff::build_starting(&b.app, t1).unwrap();
     assert!(prompt.contains("This task needs work from another task, and it's ready"));
     assert!(prompt.contains("It is part of the goal “Checkout”, done when people can pay."));
+}
+
+#[test]
+fn a_new_goal_runs_in_any_order_unless_asked() {
+    let b = new_board();
+    let in_order = |id: &Value| board::get_goal(&b.app, id.as_i64().unwrap()).unwrap().b("run_in_order");
+    assert!(!in_order(&b.post("/goals", json!({"name": "Checkout", "project": "webapp"}))["id"]));
+    assert!(in_order(&b.post("/goals", json!({"name": "Refunds", "project": "webapp", "run_in_order": true}))["id"]));
+
+    let made = |name: &str, extra: Value| {
+        let mut body = json!({"name": name, "project": "webapp", "est": "2h"});
+        for (k, v) in extra.as_object().unwrap() {
+            body[k] = v.clone();
+        }
+        let r = b.report("tb.goal", "s1", body);
+        let gid: i64 = r["goal"].as_str().unwrap()[1..].parse().unwrap();
+        board::get_goal(&b.app, gid).unwrap().b("run_in_order")
+    };
+    assert!(!made("Wallet", json!({})), "tb goal new runs its tasks in any order");
+    assert!(made("Gift cards", json!({"run_in_order": true})), "tb goal new --in-order");
 }
 
 #[test]

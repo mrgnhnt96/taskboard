@@ -18,7 +18,7 @@ pub fn seed(app: &App) -> Result<()> {
         let g = ops::new_goal(
             app,
             &json!({"name": "Sign-in with passkeys", "project": "webapp", "outcome": "users can sign in with a passkey on web",
-                    "tldr": "Add WebAuthn passkeys next to passwords.", "max_terminals": 2}),
+                    "tldr": "Add WebAuthn passkeys next to passwords.", "max_terminals": 2, "run_in_order": true}),
         )?;
         let gid = g["id"].as_i64().unwrap_or(0);
         board::add_goal_note(app, gid, "decision", "Keep passwords working; passkeys are an extra option.", Some("you"), true, None)?;

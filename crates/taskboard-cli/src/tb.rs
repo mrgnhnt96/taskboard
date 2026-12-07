@@ -1746,6 +1746,10 @@ enum GoalCmd {
         /// Only when the open backlog items whose titles look like it name different work: the board refuses it otherwise and says which item to take
         #[arg(long = "not-backlog")]
         not_backlog: bool,
+        /// Run its tasks one after another, each waiting for the one before; without it they run in any order.
+        /// Only in a goal without waves (waves set the start order otherwise)
+        #[arg(long = "in-order")]
+        in_order: bool,
     },
     /// The goal, its tasks and why each queued one waits
     Show { goal: String },
@@ -1771,7 +1775,7 @@ enum GoalCmd {
         tldr: Option<String>,
         #[arg(long, value_parser = ["on", "off"])]
         paused: Option<String>,
-        /// Run tasks one after another; only in a goal without waves (waves set the start order otherwise)
+        /// Run tasks one after another (new goals run them in any order); only in a goal without waves (waves set the start order otherwise)
         #[arg(long, value_parser = ["on", "off"])]
         in_order: Option<String>,
         #[arg(long)]
@@ -7818,10 +7822,10 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Goal { action } => match action {
-            GoalCmd::New { name, outcome, tldr, project, product, after, tasks, area, base, not_backlog, est } => {
+            GoalCmd::New { name, outcome, tldr, project, product, after, tasks, area, base, not_backlog, est, in_order } => {
                 short_task_titles(&tasks)?;
                 let after = if after.is_empty() { Value::Null } else { json!(after) };
-                let body = json!({"name": name, "outcome": outcome, "tldr": tldr, "project": project, "product": product, "after": after, "tasks": tasks, "area": area, "pr_base": base, "not_backlog": not_backlog, "est": est});
+                let body = json!({"name": name, "outcome": outcome, "tldr": tldr, "project": project, "product": product, "after": after, "tasks": tasks, "area": area, "pr_base": base, "not_backlog": not_backlog, "est": est, "run_in_order": in_order});
                 match c.report("tb.goal", body, None, TB_TIMEOUT)? {
                     None => out(SAVED),
                     Some(v) => {

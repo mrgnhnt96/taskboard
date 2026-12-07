@@ -346,7 +346,7 @@ pub fn new_goal(app: &App, body: &Value) -> Result<Value> {
         fields!["name" => name, "outcome" => body_str(body, "outcome"), "tldr" => if tldr.is_empty() { None } else { Some(tldr) },
                 "project" => project, "repo_path" => projects::project_path(app, Some(&project))?,
                 "area" => area.clone(), "area_source" => if area.is_null() { None } else { Some("set") }, "epic_key" => ekey,
-                "run_in_order" => as_bool(body.get("run_in_order"), true) as i64, "max_terminals" => max_t,
+                "run_in_order" => as_bool(body.get("run_in_order"), false) as i64, "max_terminals" => max_t,
                 "auto_close" => as_bool(body.get("auto_close"), true) as i64, "product" => product,
                 "worktree_base" => base, "lane" => lane, "pr_base" => pr_base,
                 "setup" => clean_setup(body), "est_min" => est, "est_at" => est.map(|_| now.clone()),
