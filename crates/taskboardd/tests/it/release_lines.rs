@@ -215,6 +215,46 @@ fn a_line_takes_tasks_by_area_and_unknown_lines_are_not_found() {
     assert_eq!(try_call(&app, "POST", "/releases/lines/desktop", &Query::new(), json!({"tags": "d_*", "project": "mono"})).unwrap_err().0, 404);
 }
 
+#[test]
+fn a_task_of_its_own_product_keeps_off_its_goals_line_and_leaves_releases_it_was_in() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    std::fs::write(repo.join(".taskboard.toml"), "[[areas]]\nname = \"Tooling\"\npaths = [\"ci\"]\n").unwrap();
+    call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "project": "mono"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+    let app_task = task(&app, "Screen", m, Some(1), None);
+    let harness = task(&app, "Test harness", m, Some(2), None);
+    let ci = task(&app, "CI setup", m, Some(3), None);
+    commit(&repo, "Merge pull request #1 from o/feat/screen");
+    commit(&repo, "Merge pull request #2 from o/feat/harness");
+    commit(&repo, "Merge pull request #3 from o/feat/ci");
+    git(&repo, &["tag", "mobile_earlyaccess_1.0-build.1"]);
+    look(&app);
+    let (ta, th, tc) = (format!("T{app_task}"), format!("T{harness}"), format!("T{ci}"));
+    assert_eq!(releases(&app, "mobile", "early_access"), vec![("1.0 build 1".to_string(), vec![ta.clone(), th.clone(), tc.clone()])], "the goal's product takes them all");
+
+    // The harness takes no product of its own: off the line at once, and the board says whose product it is.
+    let shown = call(&app, "POST", &format!("/tasks/{th}"), json!({"product": "none"}));
+    assert_eq!(shown["product"], json!({"product": null, "from": "task"}));
+    assert!(shown["stages"].as_array().unwrap().is_empty(), "no line takes it: {}", shown["stages"]);
+    assert_eq!(call(&app, "GET", &format!("/tasks/{ta}"), json!({}))["product"], json!({"product": "Mobile", "from": "goal"}));
+    assert_eq!(releases(&app, "mobile", "early_access"), vec![("1.0 build 1".to_string(), vec![ta.clone(), tc.clone()])]);
+
+    // A line can skip an area too; a membership recorded before it is dropped at the line's next look.
+    app.db.x("UPDATE tasks SET area = 'Tooling' WHERE id = ?", p![ci]).unwrap();
+    look(&app);
+    assert_eq!(releases(&app, "mobile", "early_access"), vec![("1.0 build 1".to_string(), vec![ta.clone(), tc.clone()])], "the line still takes the area");
+    let line = call(&app, "POST", "/releases/lines/mobile", json!({"takes": ["product:Mobile", "!area:tooling"], "project": "mono"}));
+    assert_eq!(line["takes"], json!(["product:Mobile", "!area:Tooling"]));
+    look(&app);
+    assert_eq!(releases(&app, "mobile", "early_access"), vec![("1.0 build 1".to_string(), vec![ta.clone()])], "the skipped area keeps off");
+
+    // Back to its goal's product: later builds take it again.
+    let shown = call(&app, "POST", &format!("/tasks/{th}"), json!({"product": "goal"}));
+    assert_eq!(shown["product"], json!({"product": "Mobile", "from": "goal"}));
+    assert_eq!(shown["stages"][0]["line"], "mobile");
+}
+
 fn head(repo: &Path) -> String {
     let out = Command::new("git").arg("-C").arg(repo).args(["rev-parse", "HEAD"]).output().unwrap();
     String::from_utf8_lossy(&out.stdout).trim().to_string()

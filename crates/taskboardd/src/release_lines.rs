@@ -13,8 +13,11 @@
 //! commit that merged its PR into the default branch, or the one it landed in, is an ancestor), or its
 //! history merged the PR or names the ticket key, so cherry-picks onto a release branch count. Work on a
 //! branch whose PR is still open is in no release.
-//! A line takes the project's tasks whose goal has one of its products or whose area is one of its
-//! areas; with none named, every task of the project.
+//! A line takes the project's tasks whose product is one of its products or whose area is one of its
+//! areas; with none named, every task of the project. A task's product is its own when it has one
+//! (`tb task set --product`, none for no product), else its goal's, so a tooling task in an app's goal
+//! keeps off the app's line. A take may also skip (`!area:tooling`): a task it matches is never taken.
+//! A task a line no longer takes leaves the line's releases at its next look (`prune`).
 //!
 //! The channel and name come from the tag: the stage word after the tag pattern's fixed part
 //! (`earlyaccess`, `production`, …; none means official), then the version and candidate. A line can
@@ -60,6 +63,8 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("releases", "made_at", "TEXT"),
     ("releases", "source", "TEXT"),
     ("release_tasks", "untold", "INT"),
+    // The task's own product for release lines: null for its goal's, empty for none.
+    ("tasks", "product", "TEXT"),
 ];
 
 pub const INDEXES: &str = "CREATE INDEX IF NOT EXISTS releases_line ON releases(line_id, channel, version);";
@@ -217,8 +222,8 @@ fn clean_regex(v: &Value, what: &str) -> Result<Option<String>> {
     Ok(Some(s.to_string()))
 }
 
-/// The tasks a line takes, from a body's `takes`: `product:<name>` or `area:<name>` each; all or none
-/// for every task of the project.
+/// The tasks a line takes, from a body's `takes`: `product:<name>` or `area:<name>` each, or one of
+/// those after `!` for tasks it skips; all or none for every task of the project.
 fn clean_takes(app: &App, project: &str, v: Option<&Value>) -> Result<Vec<Value>> {
     let mut out: Vec<Value> = vec![];
     for t in str_list(v) {
@@ -226,14 +231,18 @@ fn clean_takes(app: &App, project: &str, v: Option<&Value>) -> Result<Vec<Value>
         if t.eq_ignore_ascii_case("all") || t.eq_ignore_ascii_case("none") {
             continue;
         }
-        let (by, name) = t.split_once(':').map(|(a, b)| (a.trim().to_lowercase(), b.trim())).unwrap_or_default();
+        let (skip, take) = match t.strip_prefix('!') {
+            Some(rest) => (true, rest.trim()),
+            None => (false, t),
+        };
+        let (by, name) = take.split_once(':').map(|(a, b)| (a.trim().to_lowercase(), b.trim())).unwrap_or_default();
         let name = match by.as_str() {
             "product" => crate::jira::clean_product(app, name)?,
             "area" => crate::areas::clean(app, project, &json!(name))?.as_str().map(str::to_string),
-            _ => return err(400, format!("takes is product:<name> or area:<name>, not {t:?}.")),
+            _ => return err(400, format!("takes is product:<name> or area:<name>, or !area:<name> to skip, not {t:?}.")),
         };
         let Some(name) = name else { return err(400, format!("takes {t:?} names nothing.")) };
-        let item = json!({"by": by, "name": name});
+        let item = if skip { json!({"by": by, "name": name, "skip": true}) } else { json!({"by": by, "name": name}) };
         if !out.contains(&item) {
             out.push(item);
         }
@@ -242,21 +251,76 @@ fn clean_takes(app: &App, project: &str, v: Option<&Value>) -> Result<Vec<Value>
 }
 
 fn takes_text(takes: &[Value]) -> Vec<String> {
-    takes.iter().map(|t| format!("{}:{}", t["by"].as_str().unwrap_or(""), t["name"].as_str().unwrap_or(""))).collect()
+    takes
+        .iter()
+        .map(|t| format!("{}{}:{}", if t["skip"] == true { "!" } else { "" }, t["by"].as_str().unwrap_or(""), t["name"].as_str().unwrap_or("")))
+        .collect()
 }
 
-/// Whether a line taking these takes a task with this goal product and area.
+/// SQL for the product a line reads for task `t` with its goal joined as `g`: the task's own (empty
+/// for none), else its goal's. Selected `AS line_product` (the task's own `product` column is in `t.*`).
+pub(crate) const TASK_PRODUCT: &str = "CASE WHEN t.product IS NULL THEN g.product ELSE NULLIF(t.product, '') END";
+
+/// A task's own product from a body: `goal` or nothing for its goal's (null), `none` for none (empty),
+/// else one of the products.
+pub fn clean_task_product(app: &App, v: &Value) -> Result<Option<String>> {
+    let s = match v {
+        Value::Null => return Ok(None),
+        v => v.as_str().map(str::trim).unwrap_or_default().to_string(),
+    };
+    if s.is_empty() || s.eq_ignore_ascii_case("goal") {
+        return Ok(None);
+    }
+    if s.eq_ignore_ascii_case("none") {
+        return Ok(Some(String::new()));
+    }
+    crate::jira::clean_product(app, &s).map(|p| Some(p.unwrap_or_default()))
+}
+
+/// Whether a line taking these takes a task with this product and area: one of its takes matches (or it
+/// names none) and none of its skips does.
 pub(crate) fn takes_task(takes: &[Value], product: Option<&str>, area: Option<&str>) -> bool {
-    takes.is_empty()
-        || takes.iter().any(|t| {
-            let want = t["name"].as_str().unwrap_or("");
-            let have = match t["by"].as_str() {
-                Some("product") => product,
-                Some("area") => area,
-                _ => None,
-            };
-            have.is_some_and(|h| h.eq_ignore_ascii_case(want))
-        })
+    let matches = |t: &Value| {
+        let want = t["name"].as_str().unwrap_or("");
+        let have = match t["by"].as_str() {
+            Some("product") => product,
+            Some("area") => area,
+            _ => None,
+        };
+        have.is_some_and(|h| h.eq_ignore_ascii_case(want))
+    };
+    let (skips, picks): (Vec<&Value>, Vec<&Value>) = takes.iter().partition(|t| t["skip"] == true);
+    (picks.is_empty() || picks.iter().any(|t| matches(t))) && !skips.iter().any(|t| matches(t))
+}
+
+/// Drops the line's hold on tasks it no longer takes (their product, area or project changed), from
+/// every channel's release. How many tasks left it.
+pub(crate) fn prune(app: &App, line: &Row) -> Result<usize> {
+    let takes = jloads_arr(line.s("takes"));
+    let rows = app.db.q(
+        &format!(
+            "SELECT DISTINCT t.id, t.project, t.area, {TASK_PRODUCT} AS line_product FROM release_tasks rt JOIN tasks t ON t.id = rt.task_id
+               LEFT JOIN goals g ON g.id = t.goal_id WHERE rt.line_id = ?"
+        ),
+        p![line.id()],
+    )?;
+    let gone: Vec<i64> = rows
+        .iter()
+        .filter(|t| t.s("project") != line.s("project") || !takes_task(&takes, t.s("line_product"), t.s("area")))
+        .map(|t| t.id())
+        .collect();
+    for id in &gone {
+        app.db.x("DELETE FROM release_tasks WHERE line_id = ? AND task_id = ?", p![line.id(), id])?;
+    }
+    Ok(gone.len())
+}
+
+/// Prunes each of the project's lines: after a task's or goal's product, area or project changed.
+pub(crate) fn prune_project(app: &App, project: &str) -> Result<()> {
+    for l in lines_of(app, project)? {
+        prune(app, &l)?;
+    }
+    Ok(())
 }
 
 pub fn lines_of(app: &App, project: &str) -> Result<Vec<Row>> {
@@ -490,6 +554,7 @@ pub fn look_line(app: &App, line_id: i64, fetch: bool, poll: bool) -> Result<usi
     let Some(l) = app.db.q1("SELECT * FROM release_lines WHERE id = ?", p![line_id])? else { return Ok(0) };
     let project = l.st("project");
     let Some(repo) = crate::projects::project_path(app, Some(&project))?.filter(|p| Path::new(p).is_dir()) else { return Ok(0) };
+    app.db.tx(|| prune(app, &l))?;
     if fetch && has_origin(&repo) {
         let _ = git(&repo, &["fetch", "--quiet", "--tags", "origin"], 60.0);
     }
@@ -570,14 +635,16 @@ fn note_tags(app: &App, line: i64, tags: &[Tag], pattern: &str, ea: Option<&Rege
 /// read again (`again`) doesn't count as an earlier one.
 pub(crate) fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str, takes: &[Value], again: Option<i64>) -> Result<Vec<Row>> {
     let rows = app.db.q(
-        "SELECT t.*, g.product AS goal_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
-          WHERE t.project = ? AND COALESCE(t.lost, 0) = 0
-            AND (t.pr_num IS NOT NULL OR COALESCE(t.pr_url, '') != '' OR COALESCE(t.jira_key, '') != '' OR COALESCE(t.landed, '') != '')
-            AND NOT EXISTS (SELECT 1 FROM release_tasks rt JOIN releases r ON r.id = rt.release_id
-                             WHERE rt.task_id = t.id AND rt.line_id = ? AND rt.channel = ? AND COALESCE(r.made_at, '') <= ? AND r.id != ?)",
+        &format!(
+            "SELECT t.*, {TASK_PRODUCT} AS line_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
+              WHERE t.project = ? AND COALESCE(t.lost, 0) = 0
+                AND (t.pr_num IS NOT NULL OR COALESCE(t.pr_url, '') != '' OR COALESCE(t.jira_key, '') != '' OR COALESCE(t.landed, '') != '')
+                AND NOT EXISTS (SELECT 1 FROM release_tasks rt JOIN releases r ON r.id = rt.release_id
+                                 WHERE rt.task_id = t.id AND rt.line_id = ? AND rt.channel = ? AND COALESCE(r.made_at, '') <= ? AND r.id != ?)"
+        ),
         p![project, line, channel, made_at, again.unwrap_or(0)],
     )?;
-    Ok(rows.into_iter().filter(|t| takes_task(takes, t.s("goal_product"), t.s("area"))).collect())
+    Ok(rows.into_iter().filter(|t| takes_task(takes, t.s("line_product"), t.s("area"))).collect())
 }
 
 /// A commit may be dated this far after a later commit whose history has it (clocks disagree).
@@ -834,5 +901,16 @@ mod tests {
         assert!(takes_task(&takes, None, Some("Quill")));
         assert!(!takes_task(&takes, Some("Desktop"), Some("Art")));
         assert!(takes_task(&[], None, None));
+    }
+
+    #[test]
+    fn a_skip_keeps_out_what_the_takes_would_take() {
+        let skip = json!({"by": "area", "name": "Tooling", "skip": true});
+        let takes = vec![json!({"by": "product", "name": "Mobile"}), skip.clone()];
+        assert!(takes_task(&takes, Some("Mobile"), Some("Screens")));
+        assert!(!takes_task(&takes, Some("Mobile"), Some("tooling")));
+        assert!(!takes_task(&takes, None, Some("Screens")));
+        assert!(takes_task(std::slice::from_ref(&skip), None, None), "only skips: every task but those");
+        assert!(!takes_task(&[skip], None, Some("Tooling")));
     }
 }
