@@ -356,3 +356,62 @@ fn an_unleased_emulator_waits_as_long_as_the_owner_set() {
     assert_eq!(b.pass(&[emu(90141, 3600.0, 5570)]), vec![]);
     assert_eq!(b.pass(&[emu(90142, 3.0 * 3600.0, 5570)]), vec![Act::Stop("adb -s emulator-5570 emu kill".into())]);
 }
+
+fn companion(pid: i64, ago: f64, udid: &str) -> Proc {
+    proc(pid, ago, None, &["/opt/homebrew/bin/idb_companion", "--udid", udid])
+}
+
+#[test]
+fn a_devices_helpers_stop_when_its_loan_ends_and_other_devices_keep_theirs() {
+    let b = new_board();
+    b.pool_sim("kaepora-iphone-2", SIM_A);
+    b.pool_sim("kaepora-iphone-3", SIM_B);
+    b.pool_emu("kaepora-pixel-1", 5570);
+    let first = b.task("Phone check", "aa000020", 600.0);
+    let other = b.task("Other phone", "aa000021", 600.0);
+    b.lend("kaepora-iphone-2", first);
+    b.lend("kaepora-pixel-1", first);
+    b.lend("kaepora-iphone-3", other);
+    let procs = [
+        companion(90201, 100.0, SIM_A),
+        companion(90202, 100.0, SIM_B),
+        proc(90203, 100.0, None, &["/sdk/platform-tools/adb", "-s", "emulator-5570", "logcat"]),
+        proc(90204, 100.0, None, &["/sdk/platform-tools/adb", "-L", "tcp:5037", "fork-server", "server"]),
+    ];
+
+    assert_eq!(b.pass(&procs), vec![], "both loans are on");
+    b.set(first, "done");
+    assert_eq!(b.pass(&procs), vec![Act::Term(90201), Act::Term(90203)]);
+    assert_eq!(b.notes(first), vec!["Stopped what was left running: idb_companion for kaepora-iphone-2, adb for kaepora-pixel-1"]);
+    assert_eq!(b.notes(other), Vec::<String>::new());
+}
+
+#[test]
+fn a_helper_stops_once_its_device_is_shut_down_and_the_owners_own_stays() {
+    let b = new_board();
+    b.pool_sim("kaepora-iphone-2", SIM_A);
+    b.pool_sim("kaepora-iphone-3", SIM_B);
+    let t = b.task("Phone check", "aa000022", 600.0);
+    b.lend("kaepora-iphone-2", t);
+    let (s, h) = (sim(90211, 300.0, SIM_A), companion(90212, 100.0, SIM_A));
+    let owners = companion(90213, 100.0, SIM_B);
+
+    assert_eq!(b.pass(&[s, h.clone(), owners.clone()]), vec![]);
+    assert_eq!(b.pass(&[h, owners]), vec![Act::Term(90212)], "the simulator has gone, though the loan is still on");
+}
+
+#[test]
+fn a_real_helper_process_is_ended_when_its_loan_ends() {
+    use std::os::unix::process::CommandExt;
+    let b = new_board();
+    b.pool_sim("kaepora-iphone-2", SIM_A);
+    let t = b.task("Phone check", "aa000023", 600.0);
+    b.lend("kaepora-iphone-2", t);
+    let mut child = std::process::Command::new("/bin/sleep").arg0("idb_companion").arg("60").spawn().unwrap();
+    let mut fake = companion(child.id() as i64, 100.0, SIM_A);
+    fake.ppid = std::process::id() as i64;
+    b.set(t, "done");
+
+    pass(&b.app, &[fake], &mut |a| taskboardd::leftovers::perform(&b.app, a)).unwrap();
+    assert!(!child.wait().unwrap().success(), "ended by SIGTERM");
+}

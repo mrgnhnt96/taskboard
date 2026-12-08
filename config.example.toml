@@ -508,6 +508,7 @@ goal_pool_only = true                # a goal with devices of its own (tb goal d
 # too) is shut down once it's been up unleased_simulator_mins, and at once while more simulators are booted
 # than the pool has. A pool emulator no task has leased is shut down once it's been up
 # unleased_emulator_mins; an emulator outside the pool is never touched.
+# A device's helpers (idb_companion, adb -s and scrcpy clients) stop with its loan or once it's shut down.
 [cleanup]
 on = true
 orphan_hours = 12.0

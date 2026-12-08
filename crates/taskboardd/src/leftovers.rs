@@ -26,6 +26,11 @@
 //! shut down once it's been up `[cleanup] unleased_emulator_mins`; an emulator outside the pool is never
 //! touched.
 //!
+//! A device's helpers (`idb_companion --udid`, `adb -s <serial>` and `scrcpy` clients) are stopped,
+//! for that device only, once the loan they were started under ends, or once the device they serve is
+//! shut down (its stop command ran, lent or not). One started under no loan, for a device the board
+//! hasn't seen go down, is the owner's and stays.
+//!
 //! The orphan sweep: a recorded Chrome with no task, or one from a terminal that's gone, is cleaned up
 //! once it's older than `[cleanup] orphan_hours`. A Gradle or Kotlin daemon or Android
 //! Studio with no task is never touched: it may be the owner's own. Nothing outside an agent's reach
@@ -144,6 +149,8 @@ pub enum Kind {
     Studio,
     Simulator,
     Emulator,
+    /// A process serving one device, by its UDID or serial.
+    Helper,
     /// Anything else a gone terminal left running.
     Left,
 }
@@ -157,12 +164,13 @@ impl Kind {
             Kind::Studio => "studio",
             Kind::Simulator => "simulator",
             Kind::Emulator => "emulator",
+            Kind::Helper => "helper",
             Kind::Left => "left",
         }
     }
 
     fn from_name(s: &str) -> Option<Kind> {
-        [Kind::Chrome, Kind::Gradle, Kind::Kotlin, Kind::Studio, Kind::Simulator, Kind::Emulator, Kind::Left]
+        [Kind::Chrome, Kind::Gradle, Kind::Kotlin, Kind::Studio, Kind::Simulator, Kind::Emulator, Kind::Helper, Kind::Left]
             .into_iter()
             .find(|k| k.name() == s)
     }
@@ -194,6 +202,9 @@ pub fn kind_of(p: &Proc) -> Option<Kind> {
     if base.starts_with("qemu-system") {
         return Some(Kind::Emulator);
     }
+    if helper_target(p).is_some() {
+        return Some(Kind::Helper);
+    }
     let main = !p.args.iter().any(|a| a.starts_with("--type="));
     let driven = p.args.iter().any(|a| a.starts_with("--remote-debugging-port") || a.starts_with("--remote-debugging-pipe"));
     (CHROMES.contains(&base) && main && driven).then_some(Kind::Chrome)
@@ -207,11 +218,25 @@ fn pool_simulator(d: &Row) -> bool {
     SIM_ID.is_match(&d.st("target").trim().to_uppercase())
 }
 
+/// The UDID or serial a device's helper serves: `idb_companion --udid`, an `adb -s` client (never the
+/// `emu` console commands, which stop the emulator itself) or `scrcpy`.
+fn helper_target(p: &Proc) -> Option<String> {
+    let t = match p.base() {
+        "idb_companion" => p.flag("--udid"),
+        "adb" => (p.args.get(1).is_some_and(|a| a == "-s") && p.args.get(3).is_some_and(|a| a != "emu")).then(|| p.args[2].clone()),
+        "scrcpy" => p.flag("-s").or_else(|| p.flag("--serial")),
+        _ => None,
+    };
+    // `--udid only` and the like name no one device.
+    t.filter(|t| t.chars().any(|c| c.is_ascii_digit()))
+}
+
 /// The id a booted simulator or emulator goes by in the pool: its UDID, or `emulator-<port>`.
 pub fn device_target(p: &Proc, kind: Kind) -> Option<String> {
     match kind {
         Kind::Simulator => p.args.iter().find_map(|a| UDID.captures(a).map(|c| c[1].to_uppercase())),
         Kind::Emulator => p.flag("-port").map(|port| format!("emulator-{port}")),
+        Kind::Helper => helper_target(p),
         _ => None,
     }
 }
@@ -230,6 +255,7 @@ fn describe(p: &Proc, kind: Kind, device: Option<&str>, target: Option<&str>) ->
             (None, Some(t)) => format!("simulator {t}"),
             (None, None) => "a device".into(),
         },
+        Kind::Helper => format!("{} for {}", p.base(), device.or(target).unwrap_or("a device")),
         Kind::Left => format!("{} (pid {})", p.base(), p.pid),
     }
 }
@@ -264,6 +290,8 @@ struct Board {
     devices: HashMap<String, Row>,
     /// Device name → the active task it's lent to.
     lent: HashMap<String, i64>,
+    /// The booted simulators' and emulators' targets, uppercased.
+    booted: HashSet<String>,
     live: HashMap<i64, bool>,
 }
 
@@ -326,6 +354,11 @@ impl Board {
             slots,
             devices,
             lent,
+            booted: procs
+                .iter()
+                .filter_map(|p| device_target(p, kind_of(p).filter(|k| k.device())?))
+                .map(|t| t.to_uppercase())
+                .collect(),
             live: HashMap::new(),
         })
     }
@@ -355,8 +388,34 @@ impl Board {
         l
     }
 
+    /// The tasks that had `device` lent to them when a process started at `at`.
+    fn lent_at(&self, app: &App, device: &str, at: f64) -> Vec<i64> {
+        let loans = app.db.q("SELECT task_id, at, released_at FROM device_loans WHERE device = ?", p![device]).unwrap_or_default();
+        loans
+            .iter()
+            .filter(|l| l.s("at").and_then(parse_iso).is_some_and(|from| from <= at + 5.0))
+            .filter(|l| l.s("released_at").and_then(parse_iso).is_none_or(|to| to >= at))
+            .map(|l| l.i0("task_id"))
+            .collect()
+    }
+
+    /// The device a helper serves was booted while it ran and has been shut down since.
+    fn shut_down(&self, app: &App, target: &str, since: i64) -> bool {
+        if self.booted.contains(&target.to_uppercase()) {
+            return false;
+        }
+        let sql = "SELECT cleaned_at FROM leftovers WHERE kind IN ('simulator', 'emulator') AND UPPER(target) = ? AND cleaned_at IS NOT NULL";
+        let rows = app.db.q(sql, p![target.to_uppercase()]).unwrap_or_default();
+        rows.iter().any(|r| r.s("cleaned_at").and_then(parse_iso).is_some_and(|at| at >= since as f64))
+    }
+
     /// Whose a process just seen is: the task and the terminal it was started from.
-    fn owner(&self, p: &Proc, kind: Kind, device: Option<&Row>) -> (Option<i64>, Option<String>) {
+    fn owner(&self, app: &App, p: &Proc, kind: Kind, device: Option<&Row>) -> (Option<i64>, Option<String>) {
+        if kind == Kind::Helper {
+            let loan = device.and_then(|d| self.lent_at(app, &d.st("name"), p.started as f64).pop());
+            let on = p.session.as_deref().and_then(|s| self.task_on(s, p.started as f64));
+            return (loan.or(on), p.session.clone());
+        }
         if kind.device() {
             return (device.and_then(|d| self.lent.get(&d.st("name")).copied()), None);
         }
@@ -383,6 +442,13 @@ fn due(app: &App, b: &mut Board, r: &Row, kind: Kind) -> bool {
             Kind::Simulator => b.too_many_sims || up >= b.unleased_secs,
             _ => up >= b.unleased_emulator_secs,
         };
+    }
+    if kind == Kind::Helper {
+        let device = r.st("device");
+        let loans = b.lent_at(app, &device, r.i0("started") as f64);
+        let over = !loans.is_empty() && !b.lent.get(&device).is_some_and(|t| loans.contains(t));
+        let terminal_gone = r.i("task_id").is_some() && r.s("session_id").is_some_and(|s| b.gone(s));
+        return over || terminal_gone || b.shut_down(app, &r.st("target"), r.i0("started"));
     }
     let session = r.s("session_id").map(str::to_string);
     let gone = session.as_deref().is_some_and(|s| b.gone(s));
@@ -445,13 +511,13 @@ pub fn pass(app: &App, procs: &[Proc], act: &mut dyn FnMut(&Act) -> bool) -> Res
             // The pool is keyed by its targets uppercased (a simulator's UDID already is; `emulator-<port>` isn't).
             Some(t) => match b.devices.get(&t.to_uppercase()) {
                 Some(d) => Some(d.clone()),
-                None if kind == Kind::Simulator => None,
+                None if kind == Kind::Simulator || kind == Kind::Helper => None,
                 None => continue,
             },
             None if kind.device() => continue,
             None => None,
         };
-        let (task, session) = b.owner(p, kind, device.as_ref());
+        let (task, session) = b.owner(app, p, kind, device.as_ref());
         if kind == Kind::Left && task.is_none() {
             continue;
         }
