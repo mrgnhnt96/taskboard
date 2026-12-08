@@ -19,6 +19,8 @@ pub struct DeviceRow {
     /// In this goal's own pool: its purpose and whether it's reserved here ("for measure, reserved");
     /// reserved for another goal: "reserved for G4".
     pub pool: String,
+    /// "booted" or "shut down", as simctl and adb say; empty when the board can't tell.
+    pub booted: String,
 }
 
 pub fn device_rows(g: &Value) -> Vec<DeviceRow> {
@@ -50,6 +52,7 @@ pub fn device_rows(g: &Value) -> Vec<DeviceRow> {
                 held_by,
                 state,
                 can_focus: b(d, "can_focus"),
+                booted: s(d, "booted").to_string(),
             }
         })
         .collect()
@@ -142,7 +145,7 @@ pub fn devices_aside(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<Main
         };
         let name = d.name.clone();
         let busy = m.goal_page.busy.contains(&format!("device-focus:{name}"));
-        let sub = [d.tags.clone(), d.pool.clone()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+        let sub = [d.tags.clone(), d.pool.clone(), d.booted.clone()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
         list = list.child(
             div()
                 .flex()
@@ -208,7 +211,7 @@ mod tests {
         let g = json!({
             "tasks": [{"ref": "T4"}],
             "devices": {"needs_text": "ios", "devices": [
-                {"name": "sim-a", "label": "sim-a (iOS simulator, iOS 17.5)", "tags": ["ios"], "held_by": {"ref": "T4", "title": "Sim test"}, "can_focus": true},
+                {"name": "sim-a", "label": "sim-a (iOS simulator, iOS 17.5)", "tags": ["ios"], "held_by": {"ref": "T4", "title": "Sim test"}, "can_focus": true, "booted": "shut down"},
                 {"name": "pixel-7", "tags": ["android", "phone"], "held_by": null, "off": true, "can_focus": false, "in_pool": true, "purpose": "measure", "reserved": true},
                 {"name": "pixel-9", "tags": [], "held_by": null, "reserved_for": "G4"},
                 {"name": "pixel-8", "tags": [], "held_by": {"ref": "T9", "title": "Other"}}]},
@@ -218,7 +221,8 @@ mod tests {
                 {"name": "oldCheckout", "kind": "backend", "made": true, "create_url": null, "tasks": [], "goals": []}]},
         });
         let d = device_rows(&g);
-        assert_eq!(d[0], DeviceRow { name: "sim-a".into(), label: "sim-a (iOS simulator, iOS 17.5)".into(), tags: "ios".into(), held_by: Some("T4".into()), state: "Sim test".into(), ours: true, can_focus: true, pool: String::new() });
+        assert_eq!(d[0], DeviceRow { name: "sim-a".into(), label: "sim-a (iOS simulator, iOS 17.5)".into(), tags: "ios".into(), held_by: Some("T4".into()), state: "Sim test".into(), ours: true, can_focus: true, pool: String::new(), booted: "shut down".into() });
+        assert_eq!(d[1].booted, "", "a device the board can't read says nothing");
         assert_eq!((d[1].state.as_str(), d[1].tags.as_str(), d[1].pool.as_str()), ("Off", "android, phone", "for measure, reserved"));
         assert_eq!(d[2].pool, "reserved for G4");
         assert!(!d[3].ours);

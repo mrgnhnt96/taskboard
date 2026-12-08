@@ -24,6 +24,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::devboot::{self, Room};
 use crate::util::*;
 use crate::{board, p};
 
@@ -46,7 +47,15 @@ CREATE TABLE IF NOT EXISTS goal_devices(
 
 /// Device columns added since the first schema: what it is (a label, not a tag), and how to boot it
 /// and shut it down.
-pub const ADDED: &[(&str, &str, &str)] = &[("devices", "kind", "TEXT"), ("devices", "target", "TEXT"), ("devices", "start_cmd", "TEXT"), ("devices", "stop_cmd", "TEXT")];
+/// Also whether it's booted (1, 0 shut down, NULL unknown) and when that last changed (`devboot`).
+pub const ADDED: &[(&str, &str, &str)] = &[
+    ("devices", "kind", "TEXT"),
+    ("devices", "target", "TEXT"),
+    ("devices", "start_cmd", "TEXT"),
+    ("devices", "stop_cmd", "TEXT"),
+    ("devices", "booted", "INT"),
+    ("devices", "booted_at", "TEXT"),
+];
 
 /// Kinds the board names in words ("android" → "Android emulator"); any other kind shows as it was
 /// given. The first four are the Python board's kinds, named as it named them: `android`, `ios`,
@@ -111,11 +120,16 @@ pub struct DevicesConfig {
     /// A goal with devices of its own lends its tasks only those (the Python board's rule); false
     /// lends from its own first, then the rest of the pool.
     pub goal_pool_only: bool,
+    /// The most devices of a kind or tag booted at once: `{ "ios simulator" = 2, "android emulator" = 1 }`.
+    /// Empty (the default): no cap. `tb devices --max-booted` changes it on the board (`devboot`).
+    pub max_booted: std::collections::BTreeMap<String, i64>,
+    /// How often, in seconds, the board asks simctl and adb which devices are booted (0: never).
+    pub probe_secs: f64,
 }
 
 impl Default for DevicesConfig {
     fn default() -> Self {
-        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true }
+        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0 }
     }
 }
 
@@ -133,7 +147,7 @@ pub struct Need {
     pub n: i64,
 }
 
-fn tags_of(d: &Row) -> Vec<String> {
+pub(crate) fn tags_of(d: &Row) -> Vec<String> {
     jloads_arr(d.s("tags")).into_iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect()
 }
 
@@ -484,11 +498,13 @@ pub fn lent(app: &App, task_id: i64) -> Result<Vec<String>> {
 
 /// Picks devices for the needs from the free ones, preferring those listed in `prefer` (the ones it
 /// had), then those in `first` (its goal's own). Each need takes its count; a device answers one
-/// need. The picks, and the needs left short.
-fn fill(needs: &[Need], free: &[Row], prefer: &[String], first: &[String]) -> (Vec<String>, Vec<Need>) {
+/// need. With a cap on booted devices (`room` not empty), a device lending would boot past a cap is
+/// passed over, and booted ones go before shut-down ones. The picks, and the needs left short.
+fn fill(needs: &[Need], free: &[Row], prefer: &[String], first: &[String], room: &mut Room) -> (Vec<String>, Vec<Need>) {
     let mut order: Vec<&Row> = free.iter().collect();
     let has = |l: &[String], d: &Row| l.iter().any(|p| Some(p.as_str()) == d.s("name"));
-    order.sort_by_key(|d| (!has(prefer, d), !has(first, d), tags_of(d).len(), d.st("name")));
+    let capped = !room.is_empty();
+    order.sort_by_key(|d| (!has(prefer, d), !has(first, d), capped && !room.counts(&d.st("name")), tags_of(d).len(), d.st("name")));
     let mut picked: Vec<String> = vec![];
     let mut short: Vec<Need> = vec![];
     for need in needs {
@@ -498,7 +514,8 @@ fn fill(needs: &[Need], free: &[Row], prefer: &[String], first: &[String]) -> (V
                 break;
             }
             let name = d.st("name");
-            if !picked.contains(&name) && answers(d, &need.tag) {
+            if !picked.contains(&name) && answers(d, &need.tag) && room.blocks(&name).is_none() {
+                room.take(&name);
                 picked.push(name);
                 got += 1;
             }
@@ -523,8 +540,19 @@ pub fn blocker(app: &App, t: &Row) -> Result<Option<String>> {
         return Ok(None);
     }
     let (all, ours) = view(app, t.i("goal_id"))?;
-    let (_, short) = fill(&needs, &free_in(app, &all, t.id())?, &[], &ours);
+    let free = free_in(app, &all, t.id())?;
+    // What it holds already is its own, cap or not (as in `relend`).
+    let room = devboot::room(app)?.exempting(&lent(app, t.id())?);
+    let (_, short) = fill(&needs, &free, &[], &ours, &mut room.clone());
     let Some(first) = short.first() else { return Ok(None) };
+    // Enough free devices, but booting one would pass a cap: it waits in the device queue.
+    if !room.is_empty() && fill(&needs, &free, &[], &ours, &mut Room::default()).1.is_empty() {
+        let cap = free.iter().filter(|d| answers(d, &first.tag)).find_map(|d| room.blocks(&d.st("name")));
+        return Ok(Some(match cap {
+            Some(cap) => format!("Waits for a device ({})", devboot::cap_text(&cap)),
+            None => "Waits for a device (booting one would pass [devices] max_booted)".to_string(),
+        }));
+    }
     let have = all.iter().filter(|d| !d.b("off") && answers(d, &first.tag)).count() as i64;
     let want = needs.iter().find(|x| x.tag == first.tag).map(|x| x.n).unwrap_or(first.n);
     // A device asked for by name, or a name the pool has no device or tag for, before the goal's own
@@ -641,7 +669,7 @@ pub fn lend(app: &App, t: &Row) -> Result<Vec<String>> {
         return Ok(vec![]);
     }
     let (seen, ours) = view(app, t.i("goal_id"))?;
-    let (picked, short) = fill(&needs, &free_in(app, &seen, t.id())?, &before, &ours);
+    let (picked, short) = fill(&needs, &free_in(app, &seen, t.id())?, &before, &ours, &mut devboot::room(app)?);
     for d in &picked {
         app.db.insert("device_loans", crate::fields!["device" => d, "task_id" => t.id(), "at" => now])?;
     }
@@ -671,7 +699,8 @@ fn relend(app: &App, t: &Row, fresh: bool) -> Result<Vec<String>> {
     if !fresh {
         free.extend(seen.iter().filter(|d| d.b("off") && had.contains(&d.st("name"))).cloned());
     }
-    let (picked, _) = fill(&needs, &free, &had, &ours);
+    // What it holds already stays its own, cap or not; only a device it gains must fit the cap.
+    let (picked, _) = fill(&needs, &free, &had, &ours, &mut devboot::room(app)?.exempting(&had));
     let now = now_iso();
     if fresh {
         for d in had.iter().filter(|d| !picked.contains(d)) {
@@ -751,7 +780,8 @@ fn device_dict(d: &Row, held: &HashMap<String, i64>, app: &App) -> Result<Value>
     let kind = kind_label(d.s("kind").unwrap_or(""));
     Ok(json!({"id": d.id(), "name": d.v("name"), "label": label(d), "kind": d.v("kind"), "kind_label": kind, "target": d.v("target"),
               "tags": tags_of(d), "note": d.v("note"), "off": d.b("off"), "focus": d.v("focus"), "can_focus": focus,
-              "start_cmd": d.v("start_cmd"), "stop_cmd": d.v("stop_cmd"), "held_by": holder, "goals": goals, "reserved_for": reserved_for}))
+              "start_cmd": d.v("start_cmd"), "stop_cmd": d.v("stop_cmd"), "held_by": holder, "goals": goals, "reserved_for": reserved_for,
+              "booted": devboot::state_word(d)}))
 }
 
 /// `GET /devices`: the pool, who has each device, and the tasks waiting for one: queued ones, and
@@ -775,7 +805,7 @@ pub fn overview(app: &App) -> Result<Value> {
             projects.push(json!({"name": owner.trim_start_matches("project:"), "needs": needs_json(&needs), "needs_text": needs_text(&needs)}));
         }
     }
-    Ok(json!({"devices": devices, "waiting": waiting, "projects": projects}))
+    Ok(json!({"devices": devices, "waiting": waiting, "projects": projects, "max_booted": devboot::caps_json(app)?}))
 }
 
 /// A goal page's devices aside: what the goal asks for and the pool, with who has each device.
@@ -1195,6 +1225,7 @@ pub fn route(app: &App, method: &str, rest: &[&str], body: &Value) -> Result<Val
     match (method, rest) {
         ("GET", []) => overview(app),
         ("POST", []) => app.db.tx(|| add(app, body)),
+        ("POST", ["max-booted"]) => devboot::set(app, body),
         ("GET", [name]) => device_dict(&get(app, name)?, &held(app)?, app),
         ("POST", [name]) => app.db.tx(|| set(app, name, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| remove(app, name, body)),
@@ -1439,13 +1470,13 @@ mod tests {
     fn fill_prefers_the_devices_it_had_and_narrow_ones() {
         let free = vec![dev("pixel-7", &["android"]), dev("pixel-8", &["android", "tablet"]), dev("iphone", &["ios"])];
         let needs = vec![Need { tag: "android".into(), n: 1 }, Need { tag: "ios".into(), n: 1 }];
-        assert_eq!(fill(&needs, &free, &[], &[]), (vec!["pixel-7".to_string(), "iphone".to_string()], vec![]));
-        assert_eq!(fill(&needs, &free, &["pixel-8".to_string()], &[]).0, vec!["pixel-8".to_string(), "iphone".to_string()]);
-        let (picked, short) = fill(&[Need { tag: "android".into(), n: 3 }], &free, &[], &[]);
+        assert_eq!(fill(&needs, &free, &[], &[], &mut Room::default()), (vec!["pixel-7".to_string(), "iphone".to_string()], vec![]));
+        assert_eq!(fill(&needs, &free, &["pixel-8".to_string()], &[], &mut Room::default()).0, vec!["pixel-8".to_string(), "iphone".to_string()]);
+        let (picked, short) = fill(&[Need { tag: "android".into(), n: 3 }], &free, &[], &[], &mut Room::default());
         assert_eq!(picked.len(), 2);
         assert_eq!(short, vec![Need { tag: "android".into(), n: 1 }]);
-        assert_eq!(fill(&[Need { tag: "iphone".into(), n: 1 }], &free, &[], &[]).0, vec!["iphone".to_string()], "a name answers too");
-        assert_eq!(fill(&needs, &free, &[], &["pixel-8".to_string()]).0[0], "pixel-8", "the goal's own devices go first");
-        assert_eq!(fill(&needs, &free, &["pixel-7".to_string()], &["pixel-8".to_string()]).0[0], "pixel-7", "after the ones it had");
+        assert_eq!(fill(&[Need { tag: "iphone".into(), n: 1 }], &free, &[], &[], &mut Room::default()).0, vec!["iphone".to_string()], "a name answers too");
+        assert_eq!(fill(&needs, &free, &[], &["pixel-8".to_string()], &mut Room::default()).0[0], "pixel-8", "the goal's own devices go first");
+        assert_eq!(fill(&needs, &free, &["pixel-7".to_string()], &["pixel-8".to_string()], &mut Room::default()).0[0], "pixel-7", "after the ones it had");
     }
 }

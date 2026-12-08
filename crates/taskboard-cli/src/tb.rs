@@ -348,10 +348,15 @@ enum Cmd {
         #[arg(long)]
         goal: Option<String>,
     },
-    /// The device pool: each device, its tags, who has it, and the tasks waiting for one
+    /// The device pool: each device, its tags, who has it, whether it's booted, and the tasks waiting for one
+    #[command(args_conflicts_with_subcommands = true)]
     Devices {
         #[command(subcommand)]
         action: Option<DevicesCmd>,
+        /// The most devices of a kind or tag booted at once, on the owner's word: ios=2,android=1
+        /// (a key's off drops it; off clears every cap; config goes back to config.toml's). Off by default
+        #[arg(long, value_name = "KIND=N,…")]
+        max_booted: Option<String>,
     },
     /// Add, change, remove or focus a device in the pool
     Device {
@@ -4408,6 +4413,10 @@ fn device_line(d: &Value) -> String {
         None if d["off"] == true => " · off".to_string(),
         None => " · free".to_string(),
     };
+    // Booted or shut down, as simctl and adb say (nothing for a device the board can't read).
+    if let Some(b) = d["booted"].as_str() {
+        line += &format!(" · {b}");
+    }
     if let Some(g) = d["reserved_for"].as_str() {
         line += &format!(" · reserved for {g}");
     }
@@ -4424,6 +4433,17 @@ fn device_line(d: &Value) -> String {
         line += &format!(" · stop: {x}");
     }
     line
+}
+
+/// "Booted at most: ios 2 (1 now), android emulator 1 (0 now)" for `tb devices`; None with no cap.
+fn caps_line(caps: &Value) -> Option<String> {
+    let list: Vec<String> = caps
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|c| format!("{} {} ({} now)", c["key"].as_str().unwrap_or(""), c["max"], c["booted"]))
+        .collect();
+    (!list.is_empty()).then(|| format!("Booted at most: {}. A task that would boot past a cap waits for a device.", list.join(", ")))
 }
 
 /// "pixel-7 · for measure · reserved · android · lent to T4" for `tb goal devices`.
@@ -7840,20 +7860,26 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             out(&hook::stage_own(&c.cfg.data, &t, std::path::Path::new(&c.cwd), &files)?);
             Ok(0)
         }
-        Cmd::Devices { action: Some(DevicesCmd::Doctor { name, json }) } => {
+        Cmd::Devices { action: Some(DevicesCmd::Doctor { name, json }), .. } => {
             let path = name.map(|n| format!("/device-doctor/{}", n.trim().to_lowercase())).unwrap_or_else(|| "/device-doctor".into());
             let v = c.call("GET", &path, None)?;
             out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { doctor_lines(&v) });
             Ok(if v["ok"] == true { 0 } else { 1 })
         }
-        Cmd::Devices { action: None } => {
-            let v = c.call("GET", "/devices", None)?;
+        Cmd::Devices { action: None, max_booted } => {
+            let v = match max_booted {
+                Some(m) => c.call("POST", "/devices/max-booted", Some(json!({"max_booted": m})))?,
+                None => c.call("GET", "/devices", None)?,
+            };
             let devices = v["devices"].as_array().cloned().unwrap_or_default();
             if devices.is_empty() {
                 out("The device pool is empty. Add one with tb device add NAME --tag android.");
             }
             for d in devices {
                 out(&device_line(&d));
+            }
+            if let Some(l) = caps_line(&v["max_booted"]) {
+                out(&l);
             }
             for p in v["projects"].as_array().cloned().unwrap_or_default() {
                 out(&format!("{}'s tasks ask for {} unless they or their goal say otherwise", p["name"].as_str().unwrap_or(""), p["needs_text"].as_str().unwrap_or("")));
@@ -11323,6 +11349,7 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "devices"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "devices", "doctor"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "devices", "doctor", "sim-a", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "--max-booted", "ios=2,android=1"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "add", "prs", "--run", "echo 1", "--show", "line:30d", "--goal", "under:5"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "run", "prs"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "ls"]).is_ok());
@@ -11587,6 +11614,11 @@ mod tests {
         assert_eq!(device_arg(&["android:2, ios".into()]), json!(["android:2", "ios"]));
         let lent_off = json!({"name": "pixel-7", "tags": ["android"], "off": true, "held_by": {"ref": "T2", "title": "Sim test"}});
         assert_eq!(device_line(&lent_off), "pixel-7 · android · off, still lent to T2 Sim test");
+        let parked = json!({"name": "sim-a", "tags": ["ios"], "booted": "shut down", "held_by": {"ref": "T3", "title": "Sim"}});
+        assert_eq!(device_line(&parked), "sim-a · ios · lent to T3 Sim · shut down");
+        assert_eq!(device_line(&json!({"name": "sim-b", "tags": [], "booted": "booted"})), "sim-b · free · booted");
+        assert_eq!(caps_line(&json!([{"key": "ios", "max": 2, "booted": 1}])).unwrap(), "Booted at most: ios 2 (1 now). A task that would boot past a cap waits for a device.");
+        assert_eq!(caps_line(&json!([])), None, "no cap, no line");
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3", "--add", "rig", "--purpose", "measure", "--reserve"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3", "--reserve"]).is_err(), "reserve says which device");

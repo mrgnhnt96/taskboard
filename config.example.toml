@@ -499,6 +499,11 @@ branch = ""                          # example: "{type}/{key}-{slug}"
 focus = ""                           # example: "open -a Simulator"
 focus_timeout_secs = 15.0
 goal_pool_only = true                # a goal with devices of its own (tb goal devices) lends its tasks only those; false: those first, then the rest
+probe_secs = 15.0                    # how often the board asks simctl and adb which pool devices are booted (tb devices shows it); 0: never
+# The most devices of a kind or tag booted at once; off (empty) by default. A task that would boot one past a
+# cap waits for a device; a lent device that's shut down doesn't count. tb devices --max-booted ios=2 sets it
+# on the board over this, --max-booted off clears it, --max-booted config goes back to this.
+max_booted = {}                      # example: { "ios simulator" = 2, "android emulator" = 1 }
 
 # Stopping what a task's agent left running (Chrome on a debugging port, Gradle and Kotlin daemons, the
 # pool's booted simulators and emulators, and what its terminal left behind) once the task is done with it.
