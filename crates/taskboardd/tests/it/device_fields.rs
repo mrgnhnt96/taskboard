@@ -215,7 +215,7 @@ fn one_device_goes_back_and_the_others_in_use_are_named() {
     let mine = taskboardd::devices::lent(&b.app, a).unwrap();
     let theirs = taskboardd::devices::lent(&b.app, c).unwrap();
     let h = handoff::build(&b.app, a).unwrap();
-    assert!(h.contains("use only that one. It goes back when the task is done."), "{h}");
+    assert!(h.contains("use only that one. It goes back when the task is done. If it needs another, tb device request --kind ios|android"), "{h}");
     assert!(h.contains(&format!("Leave these devices alone, other tasks or goals have them: {}.", theirs[0])), "{h}");
     assert!(!h.contains(&format!("have them: {}", mine[0])), "its own device isn't listed as another's: {h}");
 
@@ -367,6 +367,7 @@ fn a_task_with_no_device_lent_still_hears_which_to_leave_alone() {
     board::update_task(&b.app, c, fields!["started_at" => taskboardd::util::now_iso()]).unwrap();
     for h in [starting, handoff::build(&b.app, c).unwrap()] {
         assert!(h.contains("but none were free when it started."), "{h}");
+        assert!(h.contains("If none will fit, tb device request --kind ios|android"), "{h}");
         assert!(!h.contains("lends it to this task when it starts") && h.contains(others), "{h}");
     }
 }
@@ -380,7 +381,8 @@ fn a_task_with_no_device_needs_is_told_never_to_hunt_for_one_once_the_pool_has_a
         "Never look for, start or boot an emulator, simulator or phone yourself (no adb devices, xcrun simctl or emulator \
          commands): the board's devices stay shut down until it lends one. If this task needs one, run {tb} task set T{t} \
          --device tag:<tag> ({tb} devices lists the tags) and the board lends you a free one and says how to start it. \
-         Otherwise don't use any."
+         If none fits, {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner for a \
+         new one, which the board makes and lends to this task. Otherwise don't use any."
     );
     assert!(!handoff::build(&b.app, t).unwrap().contains("Never look for, start or boot"), "an empty pool says nothing");
     b.post("devices", json!({"name": "pixel-a", "tags": "android"}));

@@ -35,6 +35,7 @@ fn what(purpose: &str) -> &'static str {
         crate::stall::CARRY_ON => "the nudge to carry on after it stopped short",
         "slot_free" => "the worktree slot that freed",
         crate::devpark::BACK => "the word that its device is booted again",
+        crate::devrequest::ANSWERED => "the owner's answer on its device request",
         _ => "the board's message",
     }
 }
@@ -59,6 +60,7 @@ fn done_text(purpose: &str, to: &str) -> String {
         crate::stall::CARRY_ON => format!("{to} sat idle after stopping short, so the board told it to carry on"),
         "slot_free" => format!("Told {to} a worktree slot freed for its PR work"),
         crate::devpark::BACK => format!("Told {to} its device is booted again"),
+        crate::devrequest::ANSWERED => format!("Told {to} the owner's answer on its device request"),
         _ => format!("Delivered a message to {to}"),
     }
 }

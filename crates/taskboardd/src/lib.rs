@@ -44,6 +44,7 @@ pub mod devfocus;
 pub mod device_doctor;
 pub mod devices;
 pub mod devslim;
+pub mod devrequest;
 pub mod dig;
 pub mod digest;
 pub mod dispatch;

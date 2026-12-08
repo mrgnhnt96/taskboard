@@ -371,6 +371,193 @@ fn android_booted(tools: &Tools, d: &Row) -> Option<bool> {
     Some(serial_of(env, &adb, &avd).is_some())
 }
 
+// ---- Creating a device (on the owner's approval of `tb device request`) ----
+
+/// A simulator or emulator the board makes for `tb device request`.
+#[derive(Debug, Clone)]
+pub struct NewDevice {
+    pub kind: Kind,
+    /// "iPhone 16", "Pixel 9": the device type. None: the newest iPhone, or the AVD's default.
+    pub model: Option<String>,
+    /// "18.2", "iOS 18.2", "35", "android-35". None: the newest installed.
+    pub runtime: Option<String>,
+}
+
+/// What a create picked before it runs: the device type and runtime, by id and in words.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    pub kind: Kind,
+    pub model_id: Option<String>,
+    pub model: String,
+    pub runtime_id: String,
+    pub runtime: String,
+}
+
+/// How long making a simulator or an AVD may take.
+const CREATE_TIMEOUT: f64 = 180.0;
+
+/// "18.2" from "iOS 18.2", "35" from "android-35": the version a runtime word names.
+fn version_word(s: &str) -> String {
+    let low = s.trim().to_lowercase();
+    let rest = ["ios", "android", "api"].iter().find_map(|p| low.strip_prefix(p)).unwrap_or(&low);
+    rest.trim_start_matches(['-', ' ', '_']).replace('-', ".").to_string()
+}
+
+fn version_key(v: &str) -> Vec<u64> {
+    v.split('.').map(|p| p.parse().unwrap_or(0)).collect()
+}
+
+/// The device type and runtime `n` asks for, from what's installed.
+pub fn plan_with(tools: &Tools, n: &NewDevice) -> Result<Plan> {
+    match n.kind {
+        Kind::Ios => plan_sim(&tools.env, n),
+        Kind::Android => plan_avd(&tools.env, n),
+    }
+}
+
+fn plan_sim(env: &Env, n: &NewDevice) -> Result<Plan> {
+    let mut runtimes: Vec<(String, String)> = device_doctor::ios_runtimes(env);
+    runtimes.sort_by_key(|(_, name)| version_key(&version_word(name)));
+    let names = || runtimes.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ");
+    let rt = match n.runtime.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+        Some(want) => {
+            let w = version_word(want);
+            runtimes.iter().rev().find(|(id, name)| id == want || { let v = version_word(name); v == w || v.starts_with(&format!("{w}.")) })
+        }
+        None => runtimes.last(),
+    };
+    let Some((runtime_id, runtime)) = rt.cloned() else {
+        return refuse(match &n.runtime {
+            Some(want) if !runtimes.is_empty() => format!("There's no iOS {want} runtime on this Mac. Installed: {}.", names()),
+            _ => "There's no iOS runtime on this Mac. Install one in Xcode → Settings → Components.".to_string(),
+        });
+    };
+    let out = call(&env.xcrun, &["simctl", "list", "devicetypes", "--json"], env.timeout).or_else(|e| refuse(format!("Can't ask simctl for its device types: {e}")))?;
+    let v: Value = serde_json::from_str(&out).unwrap_or(Value::Null);
+    let types: Vec<(String, String)> = v["devicetypes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| Some((t["identifier"].as_str()?.to_string(), t["name"].as_str()?.to_string())))
+        .collect();
+    let iphones = || types.iter().filter(|(_, n)| n.starts_with("iPhone")).map(|(_, n)| n.as_str()).collect::<Vec<_>>();
+    let picked = match n.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        Some(want) => types.iter().find(|(id, name)| name.eq_ignore_ascii_case(want) || id == want),
+        None => types.iter().rev().find(|(_, name)| name.starts_with("iPhone")),
+    };
+    let Some((model_id, model)) = picked.cloned() else {
+        return refuse(match &n.model {
+            Some(want) => format!("Xcode has no device type called “{want}”. iPhones it has: {}.", iphones().join(", ")),
+            None => "Xcode lists no iPhone device types.".to_string(),
+        });
+    };
+    Ok(Plan { kind: Kind::Ios, model_id: Some(model_id), model, runtime_id, runtime })
+}
+
+/// The ABI this Mac's emulator runs natively.
+fn host_abi() -> &'static str {
+    if std::env::consts::ARCH == "aarch64" { "arm64-v8a" } else { "x86_64" }
+}
+
+/// The installed system images: (api, tag, abi), from `<sdk>/system-images/android-<api>/<tag>/<abi>`.
+fn system_images(sdk: &Path) -> Vec<(String, String, String)> {
+    let dirs = |p: &Path| -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(p).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        v.sort();
+        v
+    };
+    let root = sdk.join("system-images");
+    let mut out = vec![];
+    for api in dirs(&root) {
+        let Some(level) = api.strip_prefix("android-") else { continue };
+        for tag in dirs(&root.join(&api)) {
+            for abi in dirs(&root.join(&api).join(&tag)) {
+                out.push((level.to_string(), tag.clone(), abi));
+            }
+        }
+    }
+    out
+}
+
+/// "pixel_9" from "Pixel 9": avdmanager's id for a device profile.
+fn profile_id(model: &str) -> String {
+    model.trim().to_lowercase().split_whitespace().collect::<Vec<_>>().join("_")
+}
+
+fn plan_avd(env: &Env, n: &NewDevice) -> Result<Plan> {
+    let Some(sdk) = device_doctor::android_sdk(env) else { return refuse("There's no Android SDK on this Mac. Install Android Studio, or set ANDROID_HOME.") };
+    let images = system_images(&sdk);
+    let want = n.runtime.as_deref().map(version_word).filter(|w| !w.is_empty());
+    let rank = |(api, tag, abi): &(String, String, String)| {
+        let tag_rank = ["google_apis_playstore", "google_apis", "default"].iter().position(|t| t == tag).map_or(0, |i| 3 - i);
+        (version_key(api), (abi == host_abi()) as u8, tag_rank)
+    };
+    let picked = images.iter().filter(|(api, _, _)| want.as_ref().is_none_or(|w| api == w)).max_by_key(|i| rank(i));
+    let Some((api, tag, abi)) = picked.cloned() else {
+        let have: Vec<String> = images.iter().map(|(a, _, _)| format!("android-{a}")).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        return refuse(match (&n.runtime, have.is_empty()) {
+            (_, true) => format!("There's no Android system image in {}. Install one: Android Studio → Settings → Android SDK → SDK Platforms.", sdk.display()),
+            (Some(r), false) => format!("There's no Android {r} system image installed. Installed: {}.", have.join(", ")),
+            (None, false) => "No Android system image fits.".to_string(),
+        });
+    };
+    let model = n.model.as_deref().map(str::trim).filter(|m| !m.is_empty());
+    Ok(Plan {
+        kind: Kind::Android,
+        model_id: model.map(profile_id),
+        model: model.unwrap_or("the default device").to_string(),
+        runtime_id: format!("system-images;android-{api};{tag};{abi}"),
+        runtime: format!("Android {api} ({tag})"),
+    })
+}
+
+/// Makes the simulator or AVD `plan` picked, called `name`: its target, a simulator's UDID or the
+/// AVD's name.
+pub fn create_with(tools: &Tools, plan: &Plan, name: &str) -> Result<String> {
+    match plan.kind {
+        Kind::Ios => {
+            let model = plan.model_id.as_deref().unwrap_or_default();
+            let out = call(&tools.env.xcrun, &["simctl", "create", name, model, &plan.runtime_id], CREATE_TIMEOUT)
+                .or_else(|e| refuse(format!("simctl couldn't make {name}: {e}")))?;
+            let udid = out.trim().lines().last().unwrap_or("").trim().to_string();
+            if udid.is_empty() {
+                return refuse(format!("simctl made {name} but didn't say its UDID."));
+            }
+            Ok(udid)
+        }
+        Kind::Android => {
+            let Some(avdmanager) = device_doctor::android_tools(&tools.env).and_then(|t| t.avdmanager) else {
+                return refuse("There's no avdmanager: Android Studio → Settings → Android SDK → SDK Tools → Android SDK Command-line Tools (latest).");
+            };
+            let mut args: Vec<String> = ["create", "avd", "-n", name, "-k", &plan.runtime_id].iter().map(|s| s.to_string()).collect();
+            if let Some(id) = &plan.model_id {
+                args.extend(["-d".to_string(), id.clone()]);
+            }
+            // avdmanager asks whether to make a custom hardware profile: no.
+            match run_with(&avdmanager, &args, None, CREATE_TIMEOUT, &[], Some(b"no\n")) {
+                Ok(o) if o.code == Some(0) => Ok(name.to_string()),
+                Ok(o) => refuse(format!("avdmanager couldn't make {name}: {}", one_line(if o.stderr.trim().is_empty() { &o.stdout } else { &o.stderr }, 300))),
+                Err(crate::proc::RunError::TimedOut) => refuse(format!("avdmanager took over {CREATE_TIMEOUT} seconds making {name}.")),
+                Err(crate::proc::RunError::Spawn(e)) => refuse(format!("avdmanager couldn't start: {e}")),
+            }
+        }
+    }
+}
+
+/// Deletes a simulator or AVD the board just made, when its check fails. Best effort.
+pub fn discard_with(tools: &Tools, kind: Kind, target: &str) {
+    match kind {
+        Kind::Ios => {
+            let _ = call(&tools.env.xcrun, &["simctl", "delete", target], tools.env.timeout);
+        }
+        Kind::Android => {
+            if let Some(m) = device_doctor::android_tools(&tools.env).and_then(|t| t.avdmanager) {
+                let _ = call(&m, &["delete", "avd", "-n", target], tools.env.timeout);
+            }
+        }
+    }
+}
+
 // ---- Custom: the owner's commands ----
 
 /// The device's command filled for the task it's lent to (or for the device alone).

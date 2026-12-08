@@ -110,7 +110,7 @@ static WORD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\S+").unwrap());
 /// `cmd` with what's inside its quotes blanked to `_`, byte for byte, so a pattern matched on it finds
 /// only the command's own words, not words in an argument (`tb question "… git commit …"`). A string
 /// a shell runs (`bash -c "…"`) is left as it is. Every place in it is a place in `cmd`.
-fn unquoted(cmd: &str) -> String {
+pub(crate) fn unquoted(cmd: &str) -> String {
     let b = cmd.as_bytes();
     let mut out = b.to_vec();
     let mut i = 0;
@@ -138,7 +138,7 @@ fn unquoted(cmd: &str) -> String {
 }
 
 /// The words of `text`, a part of `unquoted(cmd)` starting at `at`, each as `cmd` has it (quotes trimmed).
-fn words_of<'a>(cmd: &'a str, text: &str, at: usize) -> Vec<&'a str> {
+pub(crate) fn words_of<'a>(cmd: &'a str, text: &str, at: usize) -> Vec<&'a str> {
     WORD_RE.find_iter(text).map(|w| cmd.get(at + w.start()..at + w.end()).unwrap_or("").trim_matches(['"', '\''])).collect()
 }
 
@@ -1019,6 +1019,19 @@ fn stray_worktree_refused(payload: &Value, session: &str, cfg: &Config, cwd: &st
     true
 }
 
+/// `PreToolUse`: refuses a board task's shell command that makes, boots, shuts down or deletes a
+/// simulator or emulator itself (`xcrun simctl boot`, `emulator -avd`, `avdmanager create avd`, …),
+/// and says which `tb device` command does it through the board. No task, no board: carry on.
+fn device_bypass_refused(payload: &Value, session: &str, cfg: &Config) -> bool {
+    if payload["tool_name"] != "Bash" {
+        return false;
+    }
+    let Some(b) = crate::devguard::bypass(payload["tool_input"]["command"].as_str().unwrap_or("")) else { return false };
+    let Some(task) = judged(cfg, session, "", |v| v["task"].as_str().filter(|t| !t.is_empty()).map(str::to_string)) else { return false };
+    deny(&crate::devguard::refusal(&task, &b, &tb_path()));
+    true
+}
+
 /// A git command that commits or may make a branch: `commit`, `switch`, `checkout` or `branch`, up to
 /// its verb (its arguments follow the match).
 static DESIGN_GIT_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\bgit\b(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(commit|switch|checkout|branch)\b").unwrap());
@@ -1367,7 +1380,7 @@ fn pre_tool_use(payload: &Value, session: &str) -> bool {
     if default_branch_refused(payload, &cfg, here) {
         return true;
     }
-    if elsewhere_refused(payload, session, &cfg, here) || design_build_refused(payload, session, &cfg, here) || stray_worktree_refused(payload, session, &cfg, here) || shared_branch_refused(payload, session, &cfg, here) || shared_checkout_refused(payload, session, &cfg, here) || fan_out_refused(payload, session, &cfg) {
+    if elsewhere_refused(payload, session, &cfg, here) || design_build_refused(payload, session, &cfg, here) || stray_worktree_refused(payload, session, &cfg, here) || shared_branch_refused(payload, session, &cfg, here) || shared_checkout_refused(payload, session, &cfg, here) || fan_out_refused(payload, session, &cfg) || device_bypass_refused(payload, session, &cfg) {
         return true;
     }
     let opening = opens_pr(tool, &payload["tool_input"]);

@@ -143,7 +143,7 @@ fn xcode_dir(env: &Env) -> Option<PathBuf> {
 }
 
 /// The installed, available iOS runtimes: (identifier, name).
-fn ios_runtimes(env: &Env) -> Vec<(String, String)> {
+pub fn ios_runtimes(env: &Env) -> Vec<(String, String)> {
     let Some(out) = env.output(&env.xcrun, &["simctl", "list", "runtimes", "--json"]) else { return vec![] };
     let v: Value = serde_json::from_str(&out).unwrap_or(Value::Null);
     v["runtimes"]
@@ -376,7 +376,7 @@ pub fn slim_check(env: &Env, kind: Kind, needed: bool) -> Check {
 
 // ---- Putting it together ----
 
-fn kind_checks(env: &Env, kind: Kind) -> Vec<Check> {
+pub fn kind_checks(env: &Env, kind: Kind) -> Vec<Check> {
     match kind {
         Kind::Ios => ios_checks(env),
         Kind::Android => android_checks(env),
