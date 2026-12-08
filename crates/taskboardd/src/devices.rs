@@ -57,6 +57,9 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("devices", "stop_cmd", "TEXT"),
     ("devices", "booted", "INT"),
     ("devices", "booted_at", "TEXT"),
+    ("devices", "slim", "INT"),
+    ("devices", "slim_keep", "TEXT"),
+    ("devices", "slim_applied", "TEXT"),
 ];
 
 /// Kinds the board names in words ("android" → "Android emulator"); any other kind shows as it was
@@ -129,11 +132,13 @@ pub struct DevicesConfig {
     pub probe_secs: f64,
     /// Seconds the board waits for a device to boot (`tb device start`).
     pub boot_timeout_secs: f64,
+    /// `[devices.slim]`: slim mode for each kind and the features it keeps (`devslim`).
+    pub slim: crate::devslim::SlimConfig,
 }
 
 impl Default for DevicesConfig {
     fn default() -> Self {
-        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0 }
+        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0, slim: Default::default() }
     }
 }
 
@@ -166,7 +171,7 @@ fn clean_name(s: &str) -> Result<String> {
     if !NAME.is_match(&v) {
         return err(400, format!("“{v}” can't be a device name. Use lowercase letters, numbers, dots, dashes, colons or underscores, like pixel-7."));
     }
-    if ["power", "max-booted"].contains(&v.as_str()) {
+    if ["power", "max-booted", "slim", "keep"].contains(&v.as_str()) {
         return err(400, format!("“{v}” can't be a device name: the board uses it. Pick another, like {v}-1."));
     }
     Ok(v)
@@ -770,11 +775,12 @@ pub fn card(app: &App, t: &Row) -> Result<Value> {
 }
 
 fn device_dict(d: &Row, held: &HashMap<String, i64>, app: &App) -> Result<Value> {
-    let holder = match held.get(&d.st("name")) {
-        Some(tid) => match board::find_task(app, Some(*tid))? {
-            Some(t) => json!({"ref": rf("task", t.id()), "title": t.v("title"), "goal": rf_opt("goal", t.i("goal_id"))}),
-            None => Value::Null,
-        },
+    let task = match held.get(&d.st("name")) {
+        Some(tid) => board::find_task(app, Some(*tid))?,
+        None => None,
+    };
+    let holder = match &task {
+        Some(t) => json!({"ref": rf("task", t.id()), "title": t.v("title"), "goal": rf_opt("goal", t.i("goal_id"))}),
         None => Value::Null,
     };
     let focus = d.s("focus").filter(|f| !f.trim().is_empty()).is_some()
@@ -789,7 +795,7 @@ fn device_dict(d: &Row, held: &HashMap<String, i64>, app: &App) -> Result<Value>
               "tags": tags_of(d), "note": d.v("note"), "off": d.b("off"), "focus": d.v("focus"), "can_focus": focus,
               "start_cmd": d.v("start_cmd"), "stop_cmd": d.v("stop_cmd"), "held_by": holder, "goals": goals, "reserved_for": reserved_for,
               "booted": devboot::state_word(d), "adapter": crate::devadapter::adapter_of(d).word(),
-              "builtin_kind": crate::device_doctor::kind_of(d).is_some()}))
+              "builtin_kind": crate::device_doctor::kind_of(d).is_some(), "slim": crate::devslim::device_json(app, d, task.as_ref())}))
 }
 
 /// `GET /devices`: the pool, who has each device, and the tasks waiting for one: queued ones, and
@@ -813,7 +819,7 @@ pub fn overview(app: &App) -> Result<Value> {
             projects.push(json!({"name": owner.trim_start_matches("project:"), "needs": needs_json(&needs), "needs_text": needs_text(&needs)}));
         }
     }
-    Ok(json!({"devices": devices, "waiting": waiting, "projects": projects, "max_booted": devboot::caps_json(app)?}))
+    Ok(json!({"devices": devices, "waiting": waiting, "projects": projects, "max_booted": devboot::caps_json(app)?, "slim": crate::devslim::overview_json(app)?}))
 }
 
 /// A goal page's devices aside: what the goal asks for and the pool, with who has each device.
@@ -1065,8 +1071,14 @@ fn set(app: &App, name: &str, body: &Value) -> Result<Value> {
             f.push((k, json!(clean_cmd(body, k))));
         }
     }
+    // Slim mode is checked against the kind it has after this change.
+    let mut after = d.clone();
+    for (k, v) in &f {
+        after.insert(k.to_string(), v.clone());
+    }
+    f.extend(crate::devslim::device_fields(&after, body)?);
     if f.is_empty() {
-        return err(400, "Say what to change: name, tags, kind, target, start_cmd, stop_cmd, focus, note or off.");
+        return err(400, "Say what to change: name, tags, kind, target, start_cmd, stop_cmd, focus, note, off, slim or slim_keep.");
     }
     f.push(("updated_at", json!(now_iso())));
     app.db.update("devices", &json!(d.id()), f)?;
@@ -1235,6 +1247,8 @@ pub fn route(app: &App, method: &str, rest: &[&str], body: &Value) -> Result<Val
         ("POST", []) => app.db.tx(|| add(app, body)),
         ("POST", ["max-booted"]) => devboot::set(app, body),
         ("POST", ["power"]) => crate::devadapter::power(app, body),
+        ("POST", ["slim"]) => crate::devslim::set_slim(app, body),
+        ("POST", ["keep"]) => crate::devslim::set_keep(app, body),
         ("GET", [name]) => device_dict(&get(app, name)?, &held(app)?, app),
         ("POST", [name]) => app.db.tx(|| set(app, name, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| remove(app, name, body)),

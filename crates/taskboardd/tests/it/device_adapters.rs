@@ -22,7 +22,7 @@ struct Board {
     tools: Tools,
 }
 
-fn exe(path: &Path, body: &str) {
+pub(crate) fn exe(path: &Path, body: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -33,7 +33,7 @@ const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.
 /// A fake Mac in `dir`: Xcode whose simctl boots one simulator (AAAA-1111, booted while `booted`
 /// exists), `open`, and an Android SDK whose emulator runs while `emu-running` holds its port, with
 /// an AVD called Pixel_7. Every tool logs its arguments to `<tool>.log`.
-fn fake(dir: &Path) -> Tools {
+pub(crate) fn fake(dir: &Path) -> Tools {
     let d = dir.display();
     let dev = dir.join("Xcode.app/Contents/Developer");
     std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();

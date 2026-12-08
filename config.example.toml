@@ -505,6 +505,19 @@ probe_secs = 15.0                    # how often the board asks simctl and adb w
 # cap waits for a device; a lent device that's shut down doesn't count. tb devices --max-booted ios=2 sets it
 # on the board over this, --max-booted off clears it, --max-booted config goes back to this.
 max_booted = {}                      # example: { "ios simulator" = 2, "android emulator" = 1 }
+# Slim mode: the board boots simulators through simslim and emulators through avdslim, which turn off
+# background services a test run doesn't need; off by default. keep names the features left working, for
+# both kinds (a list) or each ({ ios = [...], android = [...] }): push, icloud, photos, store, storekit,
+# universal-links, siri, search, health, widgets, maps, wallet, bluetooth, location, sync, background,
+# setup, animations, audio, camera, dpad, boot-animation, android-auto, or ios:<simslim category or
+# launchd label>, android:<package>. A repo's .taskboard.toml can say the same under [devices] (slim, keep)
+# for its tasks, and tb device set NAME --slim on|off|default --keep … for one device; the narrowest that
+# says slim on or off wins, and kept features add up. tb devices slim ios on and tb devices keep android
+# android-auto set these on the board over this file (config goes back to it).
+[devices.slim]
+ios = false
+android = false
+keep = []                            # example: ["push"], or { ios = ["push"], android = ["android-auto"] }
 
 # Stopping what a task's agent left running (Chrome on a debugging port, Gradle and Kotlin daemons, the
 # pool's booted simulators and emulators, and what its terminal left behind) once the task is done with it.

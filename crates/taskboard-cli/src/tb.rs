@@ -1005,6 +1005,30 @@ enum DevicesCmd {
         #[arg(long)]
         json: bool,
     },
+    /// Boot a kind's simulators or emulators slim (simslim, avdslim), on the owner's word: tb devices
+    /// slim ios on. config goes back to config.toml's [devices.slim] (or the repo's file, with --project)
+    Slim {
+        /// ios, android or all
+        kind: String,
+        /// on, off or config
+        state: String,
+        /// Only this project's tasks (over its .taskboard.toml)
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// The features a kind's slim boots keep working, replacing that level's list: tb devices keep
+    /// android android-auto. none for none; config goes back to config.toml's (or the repo's file)
+    Keep {
+        /// ios, android or all
+        kind: String,
+        /// Board features (push, icloud, photos, store, bluetooth, location, camera, android-auto…),
+        /// ios:<simslim category or launchd label>, android:<package>; or none, or config
+        #[arg(required = true, value_delimiter = ',')]
+        features: Vec<String>,
+        /// Only this project's tasks (over its .taskboard.toml)
+        #[arg(long)]
+        project: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1064,6 +1088,13 @@ enum DeviceCmd {
         /// Switch it back on
         #[arg(long)]
         on: bool,
+        /// Boot it slim: on, off, or default (its project's and the board's setting)
+        #[arg(long, value_name = "on|off|default")]
+        slim: Option<String>,
+        /// The features its slim boots keep, on top of its project's and the board's (comma list or
+        /// repeated); none for none of its own
+        #[arg(long = "keep", value_delimiter = ',', value_name = "FEATURES")]
+        keep: Vec<String>,
     },
     /// Take a device out of the pool
     Remove {
@@ -4471,7 +4502,79 @@ fn device_line(d: &Value) -> String {
     if let Some(x) = d["stop_cmd"].as_str() {
         line += &format!(" · stop: {x}");
     }
+    line += &device_slim(&d["slim"]);
     line
+}
+
+/// `tb devices`: each device, the cap, slim mode, the projects' needs and the tasks waiting.
+fn print_devices(v: &Value) {
+    let devices = v["devices"].as_array().cloned().unwrap_or_default();
+    if devices.is_empty() {
+        out("The device pool is empty. Add one with tb device add NAME --tag android.");
+    }
+    for d in devices {
+        out(&device_line(&d));
+    }
+    if let Some(l) = caps_line(&v["max_booted"]) {
+        out(&l);
+    }
+    for l in slim_lines(&v["slim"]) {
+        out(&l);
+    }
+    for p in v["projects"].as_array().cloned().unwrap_or_default() {
+        out(&format!("{}'s tasks ask for {} unless they or their goal say otherwise", p["name"].as_str().unwrap_or(""), p["needs_text"].as_str().unwrap_or("")));
+    }
+    for w in v["waiting"].as_array().cloned().unwrap_or_default() {
+        out(&format!("{} {} · needs {} — {}", w["ref"].as_str().unwrap_or(""), w["title"].as_str().unwrap_or(""), w["needs"].as_str().unwrap_or(""), w["why"].as_str().unwrap_or("")));
+    }
+}
+
+fn strs(v: &Value) -> Vec<&str> {
+    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default()
+}
+
+/// "iOS slim on, keeps push": one kind's word at a level.
+fn slim_say(title: &str, on: &Value, keep: &Value) -> Option<String> {
+    let mut parts = vec![];
+    if let Some(b) = on.as_bool() {
+        parts.push(format!("{title} slim {}", if b { "on" } else { "off" }));
+    }
+    if keep.is_array() {
+        let k = strs(keep);
+        let list = if k.is_empty() { "nothing extra".to_string() } else { k.join(", ") };
+        parts.push(if parts.is_empty() { format!("{title} keeps {list}") } else { format!("keeps {list}") });
+    }
+    (!parts.is_empty()).then(|| parts.join(", "))
+}
+
+/// "Slim mode: iOS slim on, keeps push · Android slim off" and each project's own word, for `tb devices`.
+fn slim_lines(v: &Value) -> Vec<String> {
+    if !v.is_object() {
+        return vec![];
+    }
+    let kinds = [("ios", "iOS"), ("android", "Android")];
+    let global: Vec<String> = kinds.iter().filter_map(|(k, t)| slim_say(t, &v["kinds"][k]["on"], &v["kinds"][k]["keep"])).collect();
+    let mut lines = vec![format!("Slim mode: {}", global.join(" · "))];
+    for p in v["projects"].as_array().into_iter().flatten() {
+        let said: Vec<String> = kinds.iter().filter_map(|(k, t)| slim_say(t, &p[k]["slim"], &p[k]["keep"])).collect();
+        if !said.is_empty() {
+            lines.push(format!("  {}: {}", p["name"].as_str().unwrap_or(""), said.join(" · ")));
+        }
+    }
+    lines
+}
+
+/// " · slim, keeps push, icloud" for a device booted slim (nothing for one that isn't).
+fn device_slim(s: &Value) -> String {
+    let mut out = String::new();
+    if s["on"] == true {
+        let k = strs(&s["features"]);
+        out += &if k.is_empty() { " · slim".to_string() } else { format!(" · slim, keeps {}", k.join(", ")) };
+    }
+    if let Some(p) = s["problem"].as_str() {
+        out += &format!(" · slim setting can't be read: {p}");
+    }
+    out
 }
 
 /// "Booted at most: ios 2 (1 now), android emulator 1 (0 now)" for `tb devices`; None with no cap.
@@ -4771,7 +4874,7 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
             )?;
             out(&format!("Added {}.", device_line(&v)));
         }
-        DeviceCmd::Set { name, rename, tags, focus, note, kind, target, start, stop, off, on } => {
+        DeviceCmd::Set { name, rename, tags, focus, note, kind, target, start, stop, off, on, slim, keep } => {
             let mut b = json!({});
             if let Some(x) = rename {
                 b["name"] = json!(x);
@@ -4792,6 +4895,12 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
             }
             if off || on {
                 b["off"] = json!(off);
+            }
+            if let Some(x) = slim {
+                b["slim"] = json!(x);
+            }
+            if !keep.is_empty() {
+                b["slim_keep"] = json!(keep);
             }
             if b.as_object().map(|o| o.is_empty()).unwrap_or(true) {
                 return Err("say what to change, for example: tb device set pixel-7 --tag android --tag phone".into());
@@ -4851,11 +4960,11 @@ fn status_line(v: &Value) -> String {
         None => String::new(),
     });
     if v["slim"] == true {
-        parts.push("slim".into());
+        let features = strs(&v["features"]);
+        parts.push(if features.is_empty() { "slim".into() } else { format!("slim, keeps {}", features.join(", ")) });
     }
-    let features: Vec<&str> = v["features"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
-    if !features.is_empty() {
-        parts.push(format!("features: {}", features.join(", ")));
+    if let Some(p) = v["slim_problem"].as_str() {
+        parts.push(format!("slim setting can't be read: {p}"));
     }
     parts.push(match v["lent_to"].as_str() {
         Some(r) => format!("lent to {r}"),
@@ -7988,27 +8097,22 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { doctor_lines(&v) });
             Ok(if v["ok"] == true { 0 } else { 1 })
         }
+        Cmd::Devices { action: Some(DevicesCmd::Slim { kind, state, project }), .. } => {
+            let v = c.call("POST", "/devices/slim", Some(json!({"kind": kind, "slim": state, "project": project})))?;
+            print_devices(&v);
+            Ok(0)
+        }
+        Cmd::Devices { action: Some(DevicesCmd::Keep { kind, features, project }), .. } => {
+            let v = c.call("POST", "/devices/keep", Some(json!({"kind": kind, "keep": features, "project": project})))?;
+            print_devices(&v);
+            Ok(0)
+        }
         Cmd::Devices { action: None, max_booted } => {
             let v = match max_booted {
                 Some(m) => c.call("POST", "/devices/max-booted", Some(json!({"max_booted": m})))?,
                 None => c.call("GET", "/devices", None)?,
             };
-            let devices = v["devices"].as_array().cloned().unwrap_or_default();
-            if devices.is_empty() {
-                out("The device pool is empty. Add one with tb device add NAME --tag android.");
-            }
-            for d in devices {
-                out(&device_line(&d));
-            }
-            if let Some(l) = caps_line(&v["max_booted"]) {
-                out(&l);
-            }
-            for p in v["projects"].as_array().cloned().unwrap_or_default() {
-                out(&format!("{}'s tasks ask for {} unless they or their goal say otherwise", p["name"].as_str().unwrap_or(""), p["needs_text"].as_str().unwrap_or("")));
-            }
-            for w in v["waiting"].as_array().cloned().unwrap_or_default() {
-                out(&format!("{} {} · needs {} — {}", w["ref"].as_str().unwrap_or(""), w["title"].as_str().unwrap_or(""), w["needs"].as_str().unwrap_or(""), w["why"].as_str().unwrap_or("")));
-            }
+            print_devices(&v);
             Ok(0)
         }
         Cmd::Device { action } => device_cmd(c, action),
@@ -11467,6 +11571,29 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "device", "restart"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "device", "status", "sim-a", "--json"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "device", "start", "a", "b"]).is_err(), "one device at a time");
+    }
+
+    #[test]
+    fn parses_and_shows_slim_mode() {
+        assert!(Cli::try_parse_from(["tb", "devices", "slim", "ios", "on"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "slim", "android", "off", "--project", "webapp"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "slim", "ios"]).is_err(), "on, off or config");
+        assert!(Cli::try_parse_from(["tb", "devices", "keep", "android", "android-auto", "push"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "keep", "android"]).is_err(), "names a feature, none or config");
+        let Ok(Cli { cmd: Cmd::Device { action: DeviceCmd::Set { slim, keep, .. } }, .. }) =
+            Cli::try_parse_from(["tb", "device", "set", "sim-a", "--slim", "on", "--keep", "push,icloud", "--keep", "photos"])
+        else {
+            panic!("tb device set --slim --keep")
+        };
+        assert_eq!((slim.as_deref(), keep), (Some("on"), vec!["push".to_string(), "icloud".into(), "photos".into()]));
+
+        let d = json!({"name": "sim-a", "tags": ["ios"], "slim": {"on": true, "features": ["push", "icloud"]}});
+        assert!(device_line(&d).ends_with(" · slim, keeps push, icloud"), "{}", device_line(&d));
+        let plain = json!({"name": "sim-a", "tags": ["ios"], "slim": {"on": false, "features": []}});
+        assert!(!device_line(&plain).contains("slim"));
+        let o = json!({"kinds": {"ios": {"on": true, "keep": ["push"]}, "android": {"on": false, "keep": []}},
+                       "projects": [{"name": "webapp", "android": {"slim": true, "keep": null}}]});
+        assert_eq!(slim_lines(&o), vec!["Slim mode: iOS slim on, keeps push · Android slim off, keeps nothing extra", "  webapp: Android slim on"]);
     }
 
     #[test]
