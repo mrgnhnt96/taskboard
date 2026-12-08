@@ -42,6 +42,29 @@ pub fn clean_base(value: Option<&Value>) -> Result<Option<String>> {
     Ok(Some(v))
 }
 
+/// Refuses goal worktree base `base` when repo `repo` doesn't have it, after a fetch for an `origin/`
+/// one: a mistyped base would otherwise start every slot from the default branch, the fallback meant
+/// for a base that was merged and deleted (`slots::live_start`). Lets it through when there's no repo
+/// to check, it has no commits yet, or origin can't be reached (offline): it can't tell.
+pub fn refuse_missing_base(repo: Option<&str>, base: &str) -> Result<()> {
+    let Some(repo) = repo.filter(|r| Path::new(r).join(".git").exists()) else { return Ok(()) };
+    let has = || git(repo, &["rev-parse", "--verify", "--quiet", &format!("{base}^{{commit}}")], GIT_SECS).code == 0;
+    // A repo with no commits has no branch yet; its start says so (`is_no_commits`).
+    if has() || git(repo, &["rev-parse", "--verify", "--quiet", "HEAD"], GIT_SECS).code != 0 {
+        return Ok(());
+    }
+    if let Some(branch) = base.strip_prefix("origin/") {
+        if git(repo, &["fetch", "-q", "origin", branch], 30.0).code == 0 && has() {
+            return Ok(());
+        }
+        // The fetch says whether origin has it; one that couldn't reach origin can't tell.
+        if git(repo, &["ls-remote", "--exit-code", "origin"], 30.0).code != 0 {
+            return Ok(());
+        }
+    }
+    err(400, format!("{repo} has no branch “{base}” to make worktrees from. Check the name (like origin/main), or give off."))
+}
+
 pub(crate) struct Git {
     pub code: i32,
     pub out: String,
