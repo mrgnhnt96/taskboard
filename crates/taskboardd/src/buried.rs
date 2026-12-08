@@ -35,7 +35,8 @@ pub fn set_settings(app: &App, body: &Value) -> Result<Value> {
     settings(app)
 }
 
-/// The reply with what isn't the agent asking left out: fenced code, inline code and quoted lines.
+/// The reply with what isn't the agent asking left out: fenced code, inline code, quoted lines and
+/// short quoted text (a label like "Still there?" names a prompt; it doesn't ask one).
 fn own_words(reply: &str) -> String {
     let mut fence: Option<&str> = None;
     let mut kept = vec![];
@@ -53,13 +54,21 @@ fn own_words(reply: &str) -> String {
             }
             (Some(_), _) => kept.push(String::new()),
             (None, None) if t.starts_with('>') => kept.push(String::new()),
-            (None, None) => kept.push(INLINE_CODE.replace_all(line, "").into_owned()),
+            (None, None) => kept.push(QUOTED.replace_all(&INLINE_CODE.replace_all(line, ""), "").into_owned()),
         }
     }
     kept.join("\n")
 }
 
 static INLINE_CODE: Lazy<Regex> = Lazy::new(|| Regex::new(r"`+[^`\n]*`+").unwrap());
+static QUOTED: Lazy<Regex> = Lazy::new(|| Regex::new(r#""[^"\n]{0,80}"|“[^”\n]{0,80}”"#).unwrap());
+static SENTENCE: Lazy<Regex> = Lazy::new(|| Regex::new(r"[^\n]*?([.!?]+[*_)\x22'”]*(\s|$)|\n|$)").unwrap());
+
+/// The sentence (or line) of `para` that asks, so the agent sees what was read as a question;
+/// the whole paragraph when no one sentence does.
+fn asking_sentence(para: &str) -> &str {
+    SENTENCE.find_iter(para).map(|m| m.as_str().trim()).find(|s| !s.is_empty() && crate::reports::asks_owner(s)).unwrap_or(para)
+}
 
 /// The question a reply asks the owner above its last paragraph, when its last paragraph asks
 /// nothing: `reply` is the whole reply, `end` its end (what `ends_on_question` reads).
@@ -67,7 +76,7 @@ pub fn buried_question(reply: &str, end: &str) -> Option<String> {
     if crate::reports::ends_on_question(end).is_some() {
         return None;
     }
-    own_words(reply).split("\n\n").map(str::trim).find(|p| !p.is_empty() && crate::reports::asks_owner(p)).map(|p| one_line(p, 300))
+    own_words(reply).split("\n\n").map(str::trim).find(|p| !p.is_empty() && crate::reports::asks_owner(p)).map(|p| one_line(asking_sentence(p), 300))
 }
 
 /// What the Stop hook tells an agent it sends back.
@@ -117,6 +126,21 @@ mod tests {
         assert_eq!(buried("You asked:\n> Should I keep it?\n\nI kept it."), None);
         assert_eq!(buried("~~~\nwhy?\n~~~\n\nDone."), None);
         assert!(buried("```\ncode\n```\nShould I ship it?\n\nDone.").is_some(), "the question after the fence counts");
+    }
+
+    #[test]
+    fn quoted_labels_ask_nothing() {
+        assert_eq!(buried("Every 6th guest walks away, so the \"Still there?\" check runs.\n\nDone."), None);
+        assert_eq!(buried("The button reads “Ready?” now.\n\nDone."), None);
+        assert!(buried("Should I rename it to \"foo\"?\n\nDone.").is_some(), "the ? outside the quotes still asks");
+    }
+
+    #[test]
+    fn the_asking_sentence_is_quoted_back() {
+        let long = "x ".repeat(200);
+        let reply = format!("**Status:** {long}done.\n- It runs.\n- Should I keep the old endpoint? It costs little.\n\nDone.");
+        assert_eq!(buried(&reply), Some("- Should I keep the old endpoint?".into()));
+        assert_eq!(buried("Want me to split the parser too\n\nNext."), Some("Want me to split the parser too".into()));
     }
 
     #[test]
