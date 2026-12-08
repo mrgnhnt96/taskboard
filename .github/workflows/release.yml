@@ -81,9 +81,13 @@ jobs:
           (umask 077; echo "$API_KEY" > "$RUNNER_TEMP/AuthKey.p8")
           echo "TASKBOARD_NOTARY_KEY=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
 
+      # It also fetches the latest simslim and avdslim releases with gh, verifies them (digests,
+      # avdslim's checksums.txt and build attestation) and signs them into the app; the step fails
+      # if they can't be fetched or verified.
       - name: Build and sign app
         env:
           TASKBOARD_SIGN_IDENTITY: ${{ vars.DEVELOPER_ID_IDENTITY }}
+          GH_TOKEN: ${{ github.token }}
         run: packaging/build-app.sh --version "${RELEASE_TAG#v}" --out dist/release
 
       # Notarized and stapled before it goes in the DMG, so the ticket
