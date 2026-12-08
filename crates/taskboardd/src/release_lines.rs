@@ -59,6 +59,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("releases", "shipped", "INT"),
     ("releases", "made_at", "TEXT"),
     ("releases", "source", "TEXT"),
+    ("release_tasks", "untold", "INT"),
 ];
 
 pub const INDEXES: &str = "CREATE INDEX IF NOT EXISTS releases_line ON releases(line_id, channel, version);";
@@ -71,7 +72,7 @@ pub const CHANNELS: [&str; 3] = [NIGHTLY, EARLY_ACCESS, OFFICIAL];
 
 /// How often a line's tags are looked at.
 const EVERY_SECS: f64 = 300.0;
-/// Tags whose history one look reads at most; a line with more catches up on the next sweeps.
+/// Tags whose history one look reads (and any more of the same date), newest first; the older ones fill in on the next sweeps.
 const SCAN_MAX: i64 = 25;
 const NAME_MAX: usize = 40;
 const REGEX_MAX: usize = 200;
@@ -475,8 +476,8 @@ fn list_tags(repo: &str, pattern: &str) -> Vec<Tag> {
         .collect()
 }
 
-/// Looks at one line's tags now: notes new ones and drops gone ones, then reads the history of up to
-/// `SCAN_MAX` tags not read yet, oldest first, putting each in its release with the tasks it holds.
+/// Looks at one line's tags now: notes new ones and drops gone ones, then reads the history of the
+/// `SCAN_MAX` newest tags not read yet, putting each in its release with the tasks it holds.
 /// How many tags it read.
 pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
     let Some(l) = app.db.q1("SELECT * FROM release_lines WHERE id = ?", p![line_id])? else { return Ok(0) };
@@ -492,21 +493,33 @@ pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
     app.db.tx(|| note_tags(app, line_id, &tags, &pattern, ea.as_ref(), official.as_ref()))?;
 
     let origin = git(&repo, &["remote", "get-url", "origin"], 5.0).and_then(|u| repo_slug(&u));
-    let todo = app.db.q("SELECT * FROM line_tags WHERE line_id = ? AND scanned_at IS NULL ORDER BY COALESCE(made_at, ''), id LIMIT ?", p![line_id, SCAN_MAX])?;
+    // The newest unread tags, read oldest first among themselves. Tags of one date stay in one look, so
+    // which of them holds a task first doesn't depend on where the batch ends.
+    let todo = app.db.q(
+        "SELECT * FROM line_tags WHERE line_id = ?1 AND scanned_at IS NULL AND COALESCE(made_at, '') >= COALESCE(
+           (SELECT COALESCE(made_at, '') FROM line_tags WHERE line_id = ?1 AND scanned_at IS NULL ORDER BY 1 DESC LIMIT 1 OFFSET ?2), '')
+          ORDER BY COALESCE(made_at, ''), id",
+        p![line_id, SCAN_MAX - 1],
+    )?;
     let takes = jloads_arr(l.s("takes"));
     for t in &todo {
         let Some(channel) = t.s("channel").and_then(|c| CHANNELS.iter().find(|x| **x == c).copied()) else {
             app.db.update("line_tags", &json!(t.id()), fields!["scanned_at" => now_iso()])?;
             continue;
         };
-        let made_at = t.st("made_at");
+        // An official release dates from its version's first tag, read or not.
+        let made_at = match channel {
+            OFFICIAL => app.db.q1("SELECT MIN(made_at) AS first FROM line_tags WHERE line_id = ? AND channel = ? AND version = ?", p![line_id, channel, t.st("version")])?.map(|r| r.st("first")).unwrap_or_default(),
+            _ => t.st("made_at"),
+        };
         let tasks = candidates(app, &project, line_id, channel, &made_at, &takes, None)?;
         let held = holds(&repo, &t.st("sha"), &tasks, origin.as_deref(), true);
-        app.db.tx(|| put_tag(app, &l, t, channel, &held))?;
+        app.db.tx(|| put_tag(app, &l, t, channel, &made_at, &held))?;
     }
     let left = app.db.count("SELECT COUNT(*) FROM line_tags WHERE line_id = ? AND scanned_at IS NULL", p![line_id])?;
     let mut runs = 0;
     if left == 0 {
+        app.db.tx(|| tell(app, &l))?;
         // Nightly builds once the tags are read, so a task a tag already holds keeps out of them.
         if fetch {
             crate::release_stages::poll(app, &l, &repo)?;
@@ -689,10 +702,10 @@ pub(crate) fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>, 
 
 /// Puts a read tag in its release, making it first, and the tasks it holds in that release unless they're
 /// in an earlier one on the channel.
-fn put_tag(app: &App, l: &Row, t: &Row, channel: &'static str, held: &[(i64, &str)]) -> Result<()> {
+fn put_tag(app: &App, l: &Row, t: &Row, channel: &'static str, first_at: &str, held: &[(i64, &str)]) -> Result<()> {
     let line = l.id();
     let version = t.st("version");
-    let made_at = t.s("made_at");
+    let made_at = Some(first_at).filter(|m| !m.is_empty());
     let existing = match channel {
         OFFICIAL => app.db.q1("SELECT * FROM releases WHERE line_id = ? AND channel = ? AND version = ?", p![line, channel, version])?,
         _ => None,
@@ -718,8 +731,6 @@ fn put_tag(app: &App, l: &Row, t: &Row, channel: &'static str, held: &[(i64, &st
         name_official(app, rid, &version)?;
     }
     let rel = app.db.q1("SELECT * FROM releases WHERE id = ?", p![rid])?.unwrap();
-    let r = rf("release", rid);
-    let text = format!("In {} {} ({r}) of {}", channel_label(channel), rel.st("name"), l.st("name"));
     for (task, how) in held {
         let had = app.db.q1(
             "SELECT rt.release_id, r.made_at FROM release_tasks rt JOIN releases r ON r.id = rt.release_id WHERE rt.task_id = ? AND rt.line_id = ? AND rt.channel = ?",
@@ -727,8 +738,7 @@ fn put_tag(app: &App, l: &Row, t: &Row, channel: &'static str, held: &[(i64, &st
         )?;
         match had {
             None => {
-                app.db.insert("release_tasks", fields!["task_id" => task, "line_id" => line, "channel" => channel, "release_id" => rid, "how" => how, "at" => now_iso()])?;
-                board::log_event(app, *task, board::BOARD, "release", &text)?;
+                app.db.insert("release_tasks", fields!["task_id" => task, "line_id" => line, "channel" => channel, "release_id" => rid, "how" => how, "at" => now_iso(), "untold" => 1])?;
             }
             Some(h) if h.i("release_id") != Some(rid) && rel.s("made_at").is_some_and(|m| h.s("made_at").is_none_or(|have| m < have)) => {
                 app.db.x("UPDATE release_tasks SET release_id = ?, how = ?, at = ? WHERE task_id = ? AND line_id = ? AND channel = ?", p![rid, how, now_iso(), task, line, channel])?;
@@ -736,6 +746,22 @@ fn put_tag(app: &App, l: &Row, t: &Row, channel: &'static str, held: &[(i64, &st
             Some(_) => {}
         }
     }
+    Ok(())
+}
+
+/// Says on each task newly in a release which one, once every tag is read: until then an older tag may
+/// still move it to an earlier one.
+fn tell(app: &App, l: &Row) -> Result<()> {
+    let rows = app.db.q(
+        "SELECT rt.task_id, rt.channel, r.id AS rid, r.name AS rname FROM release_tasks rt JOIN releases r ON r.id = rt.release_id
+          WHERE rt.line_id = ? AND rt.untold = 1 ORDER BY r.made_at, r.id, rt.task_id",
+        p![l.id()],
+    )?;
+    for t in &rows {
+        let text = format!("In {} {} ({}) of {}", channel_label(&t.st("channel")), t.st("rname"), rf("release", t.i("rid").unwrap_or(0)), l.st("name"));
+        board::log_event(app, t.i("task_id").unwrap_or(0), board::BOARD, "release", &text)?;
+    }
+    app.db.x("UPDATE release_tasks SET untold = NULL WHERE line_id = ?", p![l.id()])?;
     Ok(())
 }
 

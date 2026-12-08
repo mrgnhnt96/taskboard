@@ -164,6 +164,44 @@ fn a_line_reads_its_tags_on_any_branch_into_a_release_per_channel() {
 }
 
 #[test]
+fn a_new_line_reads_newest_tags_first_and_tasks_still_land_in_their_first_build() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+    let one = task(&app, "One", m, Some(1), None);
+    let tag = |name: &str, day: u32| {
+        let date = format!("2026-01-{day:02}T12:00:00Z");
+        let out = Command::new("git").arg("-C").arg(&repo).env("GIT_COMMITTER_DATE", &date).args(["-c", "user.name=T", "-c", "user.email=t@example.com", "tag", "-a", "-m", name, name]).output().unwrap();
+        assert!(out.status.success());
+    };
+    commit(&repo, "One (#1)");
+    // 2.0's first candidate predates 2.1's, which predates 2.0's last: 2.0 is still the earlier release.
+    tag("m_2.0-RC.1", 1);
+    tag("m_2.1-RC.1", 2);
+    tag("m_2.0-RC.2", 3);
+    for n in 1..=27 {
+        tag(&format!("m_earlyaccess_3.0-build.{n:02}"), 3 + n.min(25));
+    }
+    let id = call(&app, "POST", "/releases/lines", json!({"name": "m", "tags": "m_*", "project": "mono"}));
+    assert_eq!(id["waiting_tags"], 0, "not looked at yet");
+    let line = taskboardd::util::RowExt::id(&release_lines::lines_of(&app, "mono").unwrap()[0]);
+    let told = || app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND kind = 'release'", p![one]).unwrap();
+
+    release_lines::look(&app, line, false).unwrap();
+    let listed = try_call(&app, "GET", "/releases/lines", &q(&[("project", "mono")]), json!({})).unwrap();
+    assert_eq!(listed["lines"][0]["waiting_tags"], 5);
+    assert_eq!(listed["lines"][0]["channels"]["early_access"]["latest"]["name"], "3.0 build 27", "the newest build is there at once");
+    assert_eq!(told(), 0, "an older tag may still hold it");
+
+    look(&app);
+    let t1 = format!("T{one}");
+    let holding = |channel: &str| releases(&app, "m", channel).into_iter().filter(|(_, tasks)| tasks.contains(&t1)).map(|(name, _)| name).collect::<Vec<_>>();
+    assert_eq!(holding("early_access"), vec!["3.0 build 1"]);
+    assert_eq!(holding("official"), vec!["2.0 RC 2"]);
+    assert_eq!(told(), 2, "said once for each channel");
+}
+
+#[test]
 fn a_line_takes_tasks_by_area_and_unknown_lines_are_not_found() {
     let (_d, app, repo) = new_board();
     call(&app, "POST", "/projects/mono", json!({"releases": "on"}));

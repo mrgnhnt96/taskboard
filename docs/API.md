@@ -1520,7 +1520,7 @@ tags again; removing a line removes its releases.
 `line`: `{name, project, tags, takes: ["product:Mobile", "area:Quill"], early_access: str|null, official: str|null,
 nightly: str|null, nightly_window: "05:00-06:00"|null, nightly_by: str|null,
 channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
-checked_at}` (`waiting_tags`: tags found but not read yet).
+checked_at}` (`waiting_tags`: tags found but not read yet; they are read newest first).
 
 | Request | Body | What |
 |---|---|---|
