@@ -1570,20 +1570,30 @@ naming them, so the caller says `line` or `channel`.
 
 A line's `nightly` names its nightly CI source: the workflow or pipeline (file or name, 100 characters at most) that
 builds the default branch; `none` or `""` for none. The board keeps each passed run on the default branch, its built
-commit and its name, from GitHub Actions (`gh run list --workflow <nightly> --branch <default> --status success`, the
-newest 20, when the line is looked at and the origin is GitHub; a run whose `event` is a pull request's, or whose branch
-isn't the default, is left out) or from the work event stream, for Azure Pipelines and other CI: a `build` event with
+commit and its name, read from the project's CI each time the line is due (every 5 minutes, each line of a project on
+its own): from Azure Pipelines when that is the project's CI (`ci` azure, or auto with `azure_project` set in
+`[pr.projects.<name>]`; the Build API with the board's CI token, through the Azure DevOps rate-limit gate as "Release
+line nightlies": the pipeline is the nightly's id, the id `azure_pipelines` gives that name, else the pipeline Azure has
+by that name; its completed `succeeded` or `partiallySucceeded` builds of `refs/heads/<default>`, `id` the run,
+`buildNumber` its build number, `startTime` (else `queueTime`) when it started, `requestedFor` who asked for it, kept as
+`Display Name <unique name>`), else from GitHub Actions when the origin is GitHub (`gh run list --workflow <nightly>
+--branch <default> --status success`). Each read lists the newest 20 runs; a line's first read (`nightly_backfill`
+unset, and again after its `nightly` changes) lists the newest 100, so a new line starts with the CI's past nightlies,
+and a run the stream missed (a relay idle overnight) comes in on the next read. A run whose `event` or `reason` is a pull
+request's, or whose branch isn't the default, is left out. These reads never go through the stream, so they never
+reach the master-break watch. Runs also come from the work event stream, for other CI: a `build` event with
 `state: passed` whose `pipeline` is the line's nightly (any case), whose `repo` is the project's origin (or its short
 name), with no `pr`, whose `reason` isn't a pull request's (Azure's `pullRequest`, GitHub's `pull_request`) and whose
-`branch`, if given, is the default branch (`refs/heads/` is dropped first); its `build_id` (else the last number in
-`url`, else the event's id) tells runs apart, an optional `name` is the CI's build number, `started_at` (else
+`branch`, if given, is the default branch (`refs/heads/` is dropped first); its `build_id` (else an Azure link's
+`buildId`, else the last number in `url`, else the event's id) tells runs apart (a run with the same commit and the same
+`url` or build number as one read from the CI is that run), an optional `name` is the CI's build number, `started_at` (else
 `queued_at`) when it started and `requested_by` (else `author`) who asked for it. The event's result then has
 `nightly: [line names]`.
 
 A line can narrow which of those runs count: `nightly_window` (`05:00-06:00`, UTC, both ends in; it may pass midnight,
 `23:30-00:30`; `none` for any time) keeps the runs that started then (a run with no start: when it finished), and
-`nightly_by` (`none` for anyone) the runs that requester asked for, in any case. On GitHub the board asks `gh` for that
-user's runs. A run the line doesn't count is kept but makes no release.
+`nightly_by` (`none` for anyone) the runs that requester asked for, in any case (for a requester kept as `Name
+<account>`, the whole of it, the name or the account). On GitHub the board asks `gh` for that user's runs. A run the line doesn't count is kept but makes no release.
 
 A run is named after its day (UTC, the day it started) and the CI's id for it: `2026-12-07 (run 2026341001)`. When
 another line of the project has the same run, the line's name is added (`2026-12-07 (run 2026341001, watch)`), so a
