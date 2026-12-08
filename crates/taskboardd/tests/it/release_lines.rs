@@ -367,6 +367,8 @@ fn nightlies_named_the_old_way_and_pull_request_runs_are_cleaned_up() {
     }
     assert_eq!(releases(&app, "mobile", "nightly")[0], ("20261207.1".to_string(), vec![format!("T{one}")]));
 
+    // The one-time re-read by ancestry comes first on an upgraded board.
+    release_stages::reread_once(&app).unwrap();
     look(&app);
     let real = release_stages::nightly_name(&late[..10], "78");
     assert_eq!(releases(&app, "mobile", "nightly"), vec![(real.clone(), vec![format!("T{one}")])], "the pull request's run is gone; the task is in the real one");
@@ -456,4 +458,69 @@ fn lookups_go_both_ways_and_others_changes_to_my_files_name_their_build() {
     assert_eq!(c["tasks"], json!([t]));
     assert_eq!((c["stage"].as_str(), c["build"].as_str()), (Some("early_access"), Some("1.88 build 1")));
     assert_eq!(try_call(&app, "GET", "/releases/lines/tablet/related", &q(&[("project", "mono")]), json!({})).unwrap_err().0, 404);
+}
+
+/// How many "In nightly …" lines a task's log has.
+fn nightly_events(app: &App, task: i64) -> usize {
+    app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND kind = 'release' AND text LIKE 'In nightly%'", p![task]).unwrap() as usize
+}
+
+#[test]
+fn a_build_holds_a_task_by_its_merge_commit_not_its_ticket_key() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "nightly": "nightly.yml", "project": "mono"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+    // Merged long before the line's first run.
+    let old = task(&app, "Old", m, Some(1), None);
+    let long_ago = iso_ago(30.0 * 86_400.0);
+    board::update_task(&app, old, vec![("created_at", json!(long_ago)), ("finished_at", json!(long_ago))]).unwrap();
+    commit(&repo, "Old (#1)");
+    // Its PR merges after a build whose history names its key.
+    let late = task(&app, "Late", m, Some(2), Some("MOB-2"));
+    // Its PR is still open: a tag's message naming its key doesn't hold it.
+    let open = task(&app, "Open", m, Some(3), Some("MOB-3"));
+    board::update_task(&app, open, vec![("pr_phase", json!("open"))]).unwrap();
+
+    git(&repo, &["checkout", "-q", "-b", "feat/late"]);
+    commit(&repo, "MOB-2: do the late work");
+    git(&repo, &["checkout", "-q", "main"]);
+    git(&repo, &["checkout", "-q", "-b", "release/1.9"]);
+    commit(&repo, "MOB-3: picked before its PR merged");
+    git(&repo, &["tag", "mobile_earlyaccess_1.9-build.1"]);
+    git(&repo, &["checkout", "-q", "main"]);
+    commit(&repo, "MOB-2: notes before the late work");
+    let before_merge = head(&repo);
+
+    let (first_at, second_at) = (iso_ago(7200.0), iso_ago(3600.0));
+    let first = release_stages::nightly_name(&first_at[..10], "n1");
+    let second = release_stages::nightly_name(&second_at[..10], "n2");
+    call(&app, "POST", "/stream/events", nightly_event("n1", &before_merge, &first_at, json!({})));
+    look(&app);
+    assert_eq!(stage(&app, old), (json!("early_access"), json!("1.9 build 1")), "merged before the first run, in the tag");
+    assert_eq!(stage(&app, open), (Value::Null, Value::Null), "an open PR is in no build, whatever a message names");
+    let t_old = format!("T{old}");
+    assert_eq!(releases(&app, "mobile", "nightly"), vec![(first.clone(), vec![t_old.clone()])], "the earlier build holds old work, not the work its PR merges later");
+    assert_eq!(stage(&app, late), (json!("merged"), Value::Null));
+
+    git(&repo, &["merge", "-q", "--no-ff", "feat/late", "-m", "Merged in feat/late (pull request #2)"]);
+    call(&app, "POST", "/stream/events", nightly_event("n2", &head(&repo), &second_at, json!({})));
+    look(&app);
+    assert_eq!(stage(&app, late), (json!("nightly"), json!(second)), "the build with its merge commit holds it");
+    assert_eq!(nightly_events(&app, late), 1);
+
+    // Memberships made by the old rule are read again: the key put it in the earlier build.
+    let line = app.db.val("SELECT id FROM release_lines", p![]).unwrap().as_i64().unwrap();
+    let rid = |name: &str| app.db.val("SELECT id FROM releases WHERE name = ?", p![name]).unwrap().as_i64().unwrap();
+    app.db.x("UPDATE release_tasks SET release_id = ?, how = 'key' WHERE task_id = ? AND channel = 'nightly'", p![rid(&first), late]).unwrap();
+    app.db.insert("release_tasks", taskboardd::fields!["task_id" => open, "line_id" => line, "channel" => "nightly", "release_id" => rid(&first), "how" => "key"]).unwrap();
+    assert_eq!(stage(&app, late), (json!("nightly"), json!(first)));
+    release_stages::reread_once(&app).unwrap();
+    look(&app);
+    assert_eq!(stage(&app, late), (json!("nightly"), json!(second)));
+    assert_eq!(stage(&app, open), (Value::Null, Value::Null));
+    assert_eq!(releases(&app, "mobile", "nightly")[0], (first, vec![t_old]), "read again into the same releases");
+    assert_eq!(nightly_events(&app, old), 1, "a task still in its build isn't told again");
+    release_stages::reread_once(&app).unwrap();
+    assert_eq!(app.db.count("SELECT COUNT(*) FROM line_runs WHERE scanned_at IS NULL", p![]).unwrap(), 0, "only once");
 }

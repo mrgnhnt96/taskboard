@@ -1488,9 +1488,12 @@ add mobile --tags 'mobile_*' --takes product:Mobile`); releases must be on for i
 `_`, `.`, `-`; 40 characters at most, unique in the project), a tag pattern, and what it takes: `product:<name>` (the
 product of the task's goal, from the Jira setup) or `area:<name>` (the task's area), any of them; none takes every task
 of the project. Every 5 minutes the board fetches the project's tags and reads the line's new ones, on any branch
-(`release/*` included), 25 a time. A tag holds a task the line takes when the tag's history has its work (a commit
-naming its PR, as for release tags, or the commit it landed in) or names its ticket key (`KEY-123`), so cherry-picks
-count. A task with neither a PR, a landed commit nor a ticket key is never in a line's release.
+(`release/*` included), 25 a time. A tag holds a task the line takes when the tag's commit has the task's merged work:
+the commit that merged its PR into the default branch (the oldest there whose subject names the PR, as for release
+tags: a merge, squash or rebase merge) or the commit it landed in is an ancestor of it (`git merge-base --is-ancestor`).
+So cherry-picks onto a release branch count, a tag also holds a task when its history merged the task's PR or a
+message names its ticket key (`KEY-123`), unless the task's PR is still open: work on an open branch is in no release.
+A task with neither a PR, a landed commit nor a ticket key is never in a line's release.
 
 Each line release is on a channel, named from its tag:
 
@@ -1586,13 +1589,14 @@ another line of the project has the same run, the line's name is added (`2026-12
 build's name finds one build. The CI's build number (`20261207.1`), when the run gives one that looks like it (the
 run's title on GitHub, or the event's `name`), is another name the run's release answers to. Once the line's tags are
 read, each run not read yet, oldest first, becomes a nightly release (`source: "ci"`, `run_url` the run's link) holding
-the merged tasks the line takes whose work its commit has (as a tag holds them) and that no release of the line made by
-then holds on any channel, nor an earlier nightly: a task keeps its first nightly build until a tag picks it up. A task
-that finished more than a day before the line's first known run isn't put in one. A run whose commit isn't in the
-checkout yet, or isn't on the default branch yet, is read on a later look, for a day; after that a run whose commit
-isn't on the default branch makes no release. Runs kept by an older board are given these names on the next look (the
-old name, like `20261207.1`, still finds the release), and when one of them made a nightly from a commit that isn't on
-the default branch (a pull request's run), the line's nightlies are made again without it.
+the merged tasks the line takes whose merge commit (or landed commit) its commit has, by ancestry as a tag holds them
+but never by ticket key, and that no release of the line made by then holds on any channel, nor an earlier nightly: a
+task keeps its first nightly build until a tag picks it up. Work merged before the line's first counted run is in that
+run. A run whose commit isn't in the checkout yet, or isn't on the default branch yet, is read on a later look, for a
+day; after that a run whose commit isn't on the default branch makes no release. Runs read before builds held tasks by
+ancestry are read again once, into their own releases. Runs kept by an older board are given these names on the next
+look (the old name, like `20261207.1`, still finds the release), and when one of them made a nightly from a commit that
+isn't on the default branch (a pull request's run), the line's nightlies are made again without it.
 
 A task's stage on a line is the furthest channel it reached there (`nightly`, then `early_access`, then `official`),
 else `merged` once its PR merged or it landed a commit, else null. `stage`: `{line, stage: "merged"|"nightly"|

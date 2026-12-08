@@ -9,8 +9,10 @@
 //!   ("1.87 RC 1") until a tag with no candidate (`mobile_production_1.87`) ships it as "1.87".
 //!
 //! A task is in one release on each channel of each line it reached, all at once (`release_tasks`): the
-//! first one whose tag holds it. A tag holds a task when its history has the task's work (a commit
-//! that merged its PR, or the commit it landed in) or names its ticket key, so cherry-picks count.
+//! first one whose tag holds it. A tag holds a task when its commit has the task's merged work (the
+//! commit that merged its PR into the default branch, or the one it landed in, is an ancestor), or its
+//! history merged the PR or names the ticket key, so cherry-picks onto a release branch count. Work on a
+//! branch whose PR is still open is in no release.
 //! A line takes the project's tasks whose goal has one of its products or whose area is one of its
 //! areas; with none named, every task of the project.
 //!
@@ -433,6 +435,7 @@ pub fn task_releases(app: &App, task_id: i64) -> Result<Vec<Value>> {
 /// Looks at each due line of each project with releases on. Outside a transaction: git may take a while.
 pub fn sweep(app: &App) -> Result<()> {
     let lines = app.db.q("SELECT * FROM release_lines ORDER BY project, id", p![])?;
+    crate::release_stages::reread_once(app)?;
     let mut fetched: HashSet<String> = HashSet::new();
     for l in lines {
         let project = l.st("project");
@@ -497,8 +500,8 @@ pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
             continue;
         };
         let made_at = t.st("made_at");
-        let tasks = candidates(app, &project, line_id, channel, &made_at, &takes)?;
-        let held = holds(&repo, &t.st("sha"), &tasks, origin.as_deref());
+        let tasks = candidates(app, &project, line_id, channel, &made_at, &takes, None)?;
+        let held = holds(&repo, &t.st("sha"), &tasks, origin.as_deref(), true);
         app.db.tx(|| put_tag(app, &l, t, channel, &held))?;
     }
     let left = app.db.count("SELECT COUNT(*) FROM line_tags WHERE line_id = ? AND scanned_at IS NULL", p![line_id])?;
@@ -543,36 +546,124 @@ fn note_tags(app: &App, line: i64, tags: &[Tag], pattern: &str, ea: Option<&Rege
 }
 
 /// The project's tasks the line takes that may be in a release on the channel made at `made_at`: those
-/// with a PR, ticket key or landed commit, and not yet in an earlier one on that channel.
-pub(crate) fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str, takes: &[Value]) -> Result<Vec<Row>> {
+/// with a PR, ticket key or landed commit, and not yet in an earlier one on that channel. A release being
+/// read again (`again`) doesn't count as an earlier one.
+pub(crate) fn candidates(app: &App, project: &str, line: i64, channel: &str, made_at: &str, takes: &[Value], again: Option<i64>) -> Result<Vec<Row>> {
     let rows = app.db.q(
         "SELECT t.*, g.product AS goal_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
           WHERE t.project = ? AND COALESCE(t.lost, 0) = 0
             AND (t.pr_num IS NOT NULL OR COALESCE(t.pr_url, '') != '' OR COALESCE(t.jira_key, '') != '' OR COALESCE(t.landed, '') != '')
             AND NOT EXISTS (SELECT 1 FROM release_tasks rt JOIN releases r ON r.id = rt.release_id
-                             WHERE rt.task_id = t.id AND rt.line_id = ? AND rt.channel = ? AND COALESCE(r.made_at, '') <= ?)",
-        p![project, line, channel, made_at],
+                             WHERE rt.task_id = t.id AND rt.line_id = ? AND rt.channel = ? AND COALESCE(r.made_at, '') <= ? AND r.id != ?)",
+        p![project, line, channel, made_at, again.unwrap_or(0)],
     )?;
     Ok(rows.into_iter().filter(|t| takes_task(takes, t.s("goal_product"), t.s("area"))).collect())
 }
 
-/// The tasks whose work the commit's history holds, and how: `commit` when a commit merged its PR (in
-/// this repository) or is the one it landed in, `key` when a message names its ticket key.
-pub(crate) fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>) -> Vec<(i64, &'static str)> {
+/// A commit may be dated this far after a later commit whose history has it (clocks disagree).
+const SKEW_SECS: i64 = 86_400;
+
+/// Whether the task's PR is still open: its work is on a branch, in no build yet.
+fn open_pr(t: &Row) -> bool {
+    pr_number(t).is_some() && t.s("pr_phase") != Some("merged")
+}
+
+/// The task's PR number when the PR is in this repository (or either side doesn't say).
+fn pr_here(t: &Row, origin: Option<&str>) -> Option<i64> {
+    pr_number(t).filter(|_| match (origin, t.s("pr_url").and_then(repo_slug)) {
+        (Some(o), Some(r)) => o == r,
+        _ => true,
+    })
+}
+
+/// A commit's hash and commit time, when the checkout has it.
+fn commit_at(repo: &str, rev: &str) -> Option<(String, i64)> {
+    let out = git(repo, &["log", "-1", "--format=%H%x1f%ct", &format!("{rev}^{{commit}}")], 5.0)?;
+    let (h, at) = out.trim().split_once('\x1f')?;
+    Some((h.to_string(), at.trim().parse().ok()?))
+}
+
+/// The commit that brought each task's work into the default branch, with its commit time: the oldest
+/// there whose subject names the task's PR (a merge, squash or rebase merge says "pull request #12" or
+/// "(#12)"), else the commit the task landed in.
+pub(crate) fn merge_commits(repo: &str, tasks: &[Row], origin: Option<&str>) -> HashMap<i64, (String, i64)> {
+    let mut out = HashMap::new();
+    let with_pr: Vec<(&Row, i64)> = tasks.iter().filter_map(|t| pr_here(t, origin).map(|n| (t, n))).collect();
+    if !with_pr.is_empty() {
+        let base = crate::release_tags::default_ref(repo, has_origin(repo)).unwrap_or_else(|| "HEAD".into());
+        let mut args = vec!["log".to_string(), base, "--format=%H%x1f%ct%x1f%s".to_string()];
+        // A PR merges after its task was made, so the log only needs the commits since the oldest one.
+        let since = with_pr.iter().filter_map(|(t, _)| t.s("created_at").and_then(parse_iso)).fold(f64::MAX, f64::min);
+        if since < f64::MAX {
+            args.push(format!("--since={}", iso(since - SKEW_SECS as f64)));
+        }
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let mut merged: HashMap<i64, (String, i64)> = HashMap::new();
+        // Newest first: the last one naming a PR is the oldest, the merge itself rather than a revert.
+        for line in git(repo, &args, 60.0).unwrap_or_default().lines() {
+            let mut f = line.splitn(3, '\x1f');
+            let (Some(h), Some(at), Some(subject)) = (f.next(), f.next(), f.next()) else { continue };
+            let Ok(at) = at.trim().parse::<i64>() else { continue };
+            for c in PR_RE.captures_iter(subject) {
+                if let Some(n) = c.get(1).or(c.get(2)).and_then(|m| m.as_str().parse::<i64>().ok()) {
+                    merged.insert(n, (h.trim().to_string(), at));
+                }
+            }
+        }
+        for (t, n) in with_pr {
+            if let Some(m) = merged.get(&n) {
+                out.insert(t.id(), m.clone());
+            }
+        }
+    }
+    for t in tasks {
+        if out.contains_key(&t.id()) {
+            continue;
+        }
+        let landed = t.s("landed").map(str::trim).filter(|s| s.len() >= 7 && s.chars().all(|c| c.is_ascii_hexdigit()));
+        if let Some(m) = landed.and_then(|l| commit_at(repo, l)) {
+            out.insert(t.id(), m);
+        }
+    }
+    out
+}
+
+/// The tasks whose merged work the commit's history holds, and how. `commit` when the commit that merged
+/// the task's PR into the default branch, or the one it landed in, is an ancestor of it (`git merge-base
+/// --is-ancestor`), so work on an open branch is in no build and work merged long ago is in every later
+/// one. With `cherry_picks` (a tag, which may sit on a release branch), also `commit` when a commit
+/// there merged the PR, and `key` when a message there names the task's ticket key, unless its PR is
+/// still open.
+pub(crate) fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>, cherry_picks: bool) -> Vec<(i64, &'static str)> {
     if tasks.is_empty() {
         return vec![];
     }
+    let built_at = commit_at(repo, sha).map(|c| c.1);
+    let merges = merge_commits(repo, tasks, origin);
+    let mut held: Vec<(i64, &'static str)> = tasks
+        .iter()
+        .filter(|t| {
+            merges.get(&t.id()).is_some_and(|(m, at)| {
+                // Merged after the build: not in it, without asking git.
+                built_at.is_none_or(|b| *at <= b + SKEW_SECS) && git(repo, &["merge-base", "--is-ancestor", m, sha], 10.0).is_some()
+            })
+        })
+        .map(|t| (t.id(), "commit"))
+        .collect();
+    let rest: Vec<&Row> = tasks.iter().filter(|t| !held.iter().any(|h| h.0 == t.id())).collect();
+    if !cherry_picks || rest.is_empty() {
+        return held;
+    }
     let mut args = vec!["log".to_string(), sha.to_string(), "--format=%H%x1f%B%x1e".to_string()];
-    let since = tasks.iter().filter_map(|t| t.s("created_at").and_then(parse_iso)).fold(f64::MAX, f64::min);
+    let since = rest.iter().filter_map(|t| t.s("created_at").and_then(parse_iso)).fold(f64::MAX, f64::min);
     if since < f64::MAX {
-        args.push(format!("--since={}", iso(since - 86_400.0)));
+        args.push(format!("--since={}", iso(since - SKEW_SECS as f64)));
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let log = git(repo, &args, 60.0).unwrap_or_default();
-    let (mut hashes, mut prs, mut keys) = (vec![], HashSet::new(), HashSet::new());
+    let (mut prs, mut keys) = (HashSet::new(), HashSet::new());
     for c in log.split('\x1e') {
-        let Some((h, msg)) = c.trim_start().split_once('\x1f') else { continue };
-        hashes.push(h.trim().to_string());
+        let Some((_, msg)) = c.trim_start().split_once('\x1f') else { continue };
         let subject = msg.lines().next().unwrap_or("");
         for m in PR_RE.captures_iter(subject) {
             if let Some(n) = m.get(1).or(m.get(2)).and_then(|m| m.as_str().parse::<i64>().ok()) {
@@ -583,21 +674,17 @@ pub(crate) fn holds(repo: &str, sha: &str, tasks: &[Row], origin: Option<&str>) 
             keys.insert(m[1].to_uppercase());
         }
     }
-    tasks
-        .iter()
-        .filter_map(|t| {
-            let pr_here = pr_number(t).filter(|_| match (origin, t.s("pr_url").and_then(repo_slug)) {
-                (Some(o), Some(r)) => o == r,
-                _ => true,
-            });
-            let landed = t.s("landed").map(str::trim).filter(|s| s.len() >= 7);
-            if pr_here.is_some_and(|n| prs.contains(&n)) || landed.is_some_and(|l| hashes.iter().any(|h| h.starts_with(l))) {
-                return Some((t.id(), "commit"));
-            }
-            let key = t.s("jira_key").map(|k| k.trim().to_uppercase()).filter(|k| !k.is_empty());
-            key.filter(|k| keys.contains(k)).map(|_| (t.id(), "key"))
-        })
-        .collect()
+    for t in rest {
+        if pr_here(t, origin).is_some_and(|n| prs.contains(&n)) {
+            held.push((t.id(), "commit"));
+            continue;
+        }
+        let key = t.s("jira_key").map(|k| k.trim().to_uppercase()).filter(|k| !k.is_empty());
+        if !open_pr(t) && key.is_some_and(|k| keys.contains(&k)) {
+            held.push((t.id(), "key"));
+        }
+    }
+    held
 }
 
 /// Puts a read tag in its release, making it first, and the tasks it holds in that release unless they're
