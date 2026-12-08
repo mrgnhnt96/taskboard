@@ -182,6 +182,8 @@ pub(crate) struct Change {
     pub files: Vec<String>,
     /// A merge commit's second parent: the PR's own head, whose author wrote it.
     pub merged_from: Option<String>,
+    /// The whole message, for a ticket key.
+    pub message: String,
 }
 
 /// Parses `git log --first-parent -m --name-only --format=%x1e%H%x1f%P%x1f%ae%x1f%an%x1f%aI%x1f%B%x1f`.
@@ -211,6 +213,7 @@ pub(crate) fn parse_changes(log: &str) -> Vec<Change> {
                 at: p[4].trim().to_string(),
                 files,
                 merged_from: parents.get(1).map(|s| s.to_string()),
+                message: body.to_string(),
             })
         })
         .filter(|c| !c.sha.is_empty())
@@ -261,6 +264,79 @@ fn first_builds(app: &App, repo: &str, l: &Row, sha: &str, runs: &[Row]) -> Resu
         out.push((NIGHTLY.to_string(), r.i("release_id").unwrap_or(0), r.st("name"), r.s("made_at").map(str::to_string)));
     }
     Ok(out)
+}
+
+/// The changes on the default branch that landed the task's work, and the files its work changed: the
+/// commit that merged or squashed its PR (by number) or that it landed in; else its PR's commits as they
+/// landed rebased or fast-forwarded (the same author date and subject as a commit of its PR's head), with
+/// every file the PR changed; else the owner's commits that name its ticket key.
+fn landings<'a>(repo: &str, head: &str, t: &Row, changes: &'a [Change], origin: Option<&str>, me: &[String]) -> (Vec<&'a Change>, Vec<String>) {
+    let pr = pr_number(t).filter(|_| match (origin, t.s("pr_url").and_then(crate::release_tags::repo_slug)) {
+        (Some(o), Some(r)) => o == r,
+        _ => true,
+    });
+    let landed = t.s("landed").map(str::trim).filter(|s| s.len() >= 7);
+    let own: Vec<&Change> = changes.iter().filter(|c| pr.is_some_and(|n| c.pr == Some(n)) || landed.is_some_and(|s| c.sha.starts_with(s))).collect();
+    let files_of = |own: &[&Change]| own.iter().flat_map(|c| c.files.iter().cloned()).collect::<Vec<_>>();
+    if !own.is_empty() {
+        let files = files_of(&own);
+        return (own, files);
+    }
+    if let Some((own, mut files)) = pr_commits(repo, head, t, changes, me) {
+        files.extend(files_of(&own));
+        return (own, files);
+    }
+    let key = t.s("jira_key").map(|k| k.trim().to_uppercase()).filter(|k| !k.is_empty());
+    let own: Vec<&Change> = match key {
+        Some(k) => changes.iter().filter(|c| c.merged_from.is_none() && is_me(me, &c.email) && names_key(&c.message, &k)).collect(),
+        None => vec![],
+    };
+    let files = files_of(&own);
+    (own, files)
+}
+
+/// The task's PR commits on the default branch `head`, found from the PR's head commit when the repo
+/// has it: rebased copies (or the commits themselves, fast-forwarded) by author date and subject, with
+/// the files the PR changed. None when the repo doesn't have the PR's head, or it shows nothing.
+fn pr_commits<'a>(repo: &str, head: &str, t: &Row, changes: &'a [Change], me: &[String]) -> Option<(Vec<&'a Change>, Vec<String>)> {
+    let rec = crate::prflow::flow(t).get("rec").cloned().unwrap_or(Value::Null);
+    let known = |r: &str| git(repo, &["rev-parse", "--verify", "--quiet", &format!("{r}^{{commit}}")], 5.0).filter(|s| !s.is_empty());
+    let branch = rec["branch"].as_str().filter(|b| !b.is_empty());
+    let tip = rec["head"]
+        .as_str()
+        .filter(|h| h.len() >= 7)
+        .and_then(known)
+        .or_else(|| branch.and_then(|b| known(&format!("refs/heads/{b}")).or_else(|| known(&format!("refs/remotes/origin/{b}")))))?;
+    let fmt = "--format=%aI%x1f%s";
+    let rebased = git(repo, &["merge-base", "--is-ancestor", &tip, head], 10.0).is_none();
+    let (stamps, files) = if rebased {
+        let fork = git(repo, &["merge-base", head, &tip], 10.0)?;
+        let range = format!("{fork}..{tip}");
+        let files = git(repo, &["diff", "--name-only", &fork, &tip], 30.0).unwrap_or_default();
+        (git(repo, &["log", "--no-merges", fmt, &range], 30.0)?, files.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect())
+    } else {
+        // Fast-forwarded: its own commits are on the branch; the owner's since the task began.
+        let since = t.s("started_at").or(t.s("created_at")).map(|s| format!("--since={s}")).unwrap_or_else(|| "--max-count=50".into());
+        (git(repo, &["log", "--no-merges", "--first-parent", fmt, &since, &tip], 30.0)?, vec![])
+    };
+    // `%s` joins a wrapped subject into one line; a change's title is its message's first line.
+    let stamps: Vec<(&str, &str)> = stamps.lines().filter_map(|l| l.split_once('\x1f')).map(|(a, s)| (a.trim(), s.trim())).collect();
+    let own: Vec<&Change> = changes
+        .iter()
+        .filter(|c| c.merged_from.is_none() && (rebased || is_me(me, &c.email)) && stamps.iter().any(|(a, s)| *a == c.at && !c.title.is_empty() && s.starts_with(c.title.as_str())))
+        .collect();
+    // A merged PR's head that isn't on the branch still says which files its work changed.
+    (!own.is_empty() || !files.is_empty()).then_some((own, files))
+}
+
+/// Whether the message names the ticket key (upper case) as a whole word.
+fn names_key(message: &str, key: &str) -> bool {
+    let up = message.to_uppercase();
+    up.match_indices(key).any(|(i, _)| {
+        let before = up[..i].chars().next_back();
+        let after = up[i + key.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric()) && !after.is_some_and(|c| c.is_ascii_alphanumeric())
+    })
 }
 
 /// `GET /releases/lines/:name/related`: other people's changes on the default branch in the last `days`
@@ -320,26 +396,22 @@ pub fn related(app: &App, project: &str, name: &str, query: &crate::api::Query) 
 
     // The line's tasks' own changes, and the files each changed.
     let origin = git(&repo, &["remote", "get-url", "origin"], 5.0).and_then(|u| crate::release_tags::repo_slug(&u));
+    let me = crate::picker::selves(app, Some(&repo), &Value::Null);
     let mut mine: HashMap<String, Vec<i64>> = HashMap::new();
     let mut theirs_skip: HashSet<String> = HashSet::new();
     for t in &tasks {
-        let pr = pr_number(t).filter(|_| match (origin.as_deref(), t.s("pr_url").and_then(crate::release_tags::repo_slug)) {
-            (Some(o), Some(r)) => o == r,
-            _ => true,
-        });
-        let landed = t.s("landed").map(str::trim).filter(|s| s.len() >= 7);
-        for c in changes.iter().filter(|c| pr.is_some_and(|n| c.pr == Some(n)) || landed.is_some_and(|s| c.sha.starts_with(s))) {
+        let (own, files) = landings(&repo, &head, t, &changes, origin.as_deref(), &me);
+        for c in own {
             theirs_skip.insert(c.sha.clone());
-            for f in &c.files {
-                let ts = mine.entry(f.clone()).or_default();
-                if !ts.contains(&t.id()) {
-                    ts.push(t.id());
-                }
+        }
+        for f in files {
+            let ts = mine.entry(f).or_default();
+            if !ts.contains(&t.id()) {
+                ts.push(t.id());
             }
         }
     }
     v["files"] = json!(mine.len());
-    let me = crate::picker::selves(app, Some(&repo), &Value::Null);
     let others: Vec<&Change> = changes
         .iter()
         .filter(|c| !theirs_skip.contains(&c.sha) && !is_me(&me, &c.email) && c.files.iter().any(|f| mine.contains_key(f)))
@@ -389,6 +461,14 @@ mod tests {
         assert_eq!((c[0].title.as_str(), c[0].pr, c[0].merged_from.as_deref()), ("Tune the retry backoff", Some(2291), Some("p2")));
         assert_eq!(c[0].files, vec!["lib/sync/queue.dart", "lib/a.dart"]);
         assert_eq!((c[1].title.as_str(), c[1].pr, c[1].email.as_str(), c[1].merged_from.as_deref()), ("Cart refactor (#2279)", Some(2279), "dana@x", None));
+    }
+
+    #[test]
+    fn a_ticket_key_counts_only_as_a_whole_word() {
+        assert!(names_key("mob-9 Fix the badge", "MOB-9"));
+        assert!(names_key("Fix the badge\n\nRefs: [MOB-9]", "MOB-9"));
+        assert!(!names_key("MOB-91 Fix the badge", "MOB-9"));
+        assert!(!names_key("XMOB-9 Fix the badge", "MOB-9"));
     }
 
     #[test]
