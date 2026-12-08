@@ -158,10 +158,12 @@ pub fn new_task(app: &App, body: &Value, who: &str, log_text: Option<&str>) -> R
     let model = if human { None } else { crate::runner::clean_model(body.get("model"))? };
     let effort = if human { None } else { crate::runner::clean_effort(body.get("effort"))? };
     let area = crate::areas::clean(app, &project, body.get("area").unwrap_or(&Value::Null))?;
+    let product = crate::release_lines::clean_task_product(app, body.get("product").unwrap_or(&Value::Null))?;
     let est = if human { None } else { crate::estimate::parse(body.get("est"))? };
     let tid = app.db.insert(
         "tasks",
         fields!["title" => title, "detail" => body_str(body, "detail"), "project" => project, "repo_path" => repo, "area" => area.clone(),
+                "product" => product,
                 "area_source" => if area.is_null() { None } else { Some("set") },
                 "priority" => priority, "status" => status, "goal_id" => goal_id, "position" => board::next_position(app, goal_id)?,
                 "pickup" => mode, "pickup_session" => if mode == "attach" { sid } else { None },
@@ -457,9 +459,20 @@ pub fn task_detail(app: &App, id: i64) -> Result<Value> {
             "estimate": crate::estimate::task_view(app, &t)?,
             "grants": crate::task_grants::view(app, id)?,
             "stages": crate::release_stages::task_stages(app, &t)?,
+            "product": task_product(&t, g.as_ref()),
         }),
     ))
     .and_then(|d| with_step_results(app, &t, d))
+}
+
+/// The product release lines read for the task, and whose it is: its own (`task`, null for none)
+/// or its goal's (`goal`); null when neither has one.
+fn task_product(t: &Row, g: Option<&Row>) -> Value {
+    match (t.s("product"), g.and_then(|g| g.s("product")).filter(|p| !p.is_empty())) {
+        (Some(p), _) => json!({"product": Some(p).filter(|p| !p.is_empty()), "from": "task"}),
+        (None, Some(p)) => json!({"product": p, "from": "goal"}),
+        (None, None) => Value::Null,
+    }
 }
 
 /// The latest round of each of the task's steps (headline, findings), and the PR bar's step (`bar`).

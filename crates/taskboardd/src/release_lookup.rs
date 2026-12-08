@@ -357,13 +357,16 @@ pub fn related(app: &App, project: &str, name: &str, query: &crate::api::Query) 
     let tasks: Vec<Row> = app
         .db
         .q(
-            "SELECT t.*, g.product AS goal_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
-              WHERE t.project = ? AND COALESCE(t.lost, 0) = 0 AND (t.pr_phase = 'merged' OR COALESCE(t.landed, '') != '')
-                AND COALESCE(t.finished_at, t.updated_at, '') >= ?",
+            &format!(
+                "SELECT t.*, {} AS line_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
+                  WHERE t.project = ? AND COALESCE(t.lost, 0) = 0 AND (t.pr_phase = 'merged' OR COALESCE(t.landed, '') != '')
+                    AND COALESCE(t.finished_at, t.updated_at, '') >= ?",
+                lines::TASK_PRODUCT
+            ),
             p![project, since],
         )?
         .into_iter()
-        .filter(|t| lines::takes_task(&takes, t.s("goal_product"), t.s("area")))
+        .filter(|t| lines::takes_task(&takes, t.s("line_product"), t.s("area")))
         .collect();
     v["tasks"] = json!(tasks.len());
     if tasks.is_empty() {

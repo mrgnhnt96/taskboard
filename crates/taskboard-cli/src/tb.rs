@@ -1291,8 +1291,9 @@ enum ReleaseLineCmd {
         /// The line's tag pattern, like 'mobile_*'
         #[arg(long)]
         tags: String,
-        /// The tasks it takes: product:<name> (the goal's Jira product) or area:<name>. Repeat for more; none takes every task of the project
-        #[arg(long, value_name = "product:<name>|area:<name>")]
+        /// The tasks it takes: product:<name> (the task's product, else its goal's Jira product) or area:<name>, or '!area:<name>' for tasks
+        /// it skips. Repeat for more; none takes every task of the project
+        #[arg(long, value_name = "product:<name>|area:<name>|!area:<name>")]
         takes: Vec<String>,
         /// The line's own early access tag regex, with a (?P<version>…) group and optional kind and num groups
         #[arg(long = "early-access", value_name = "REGEX")]
@@ -1323,8 +1324,8 @@ enum ReleaseLineCmd {
         rename: Option<String>,
         #[arg(long)]
         tags: Option<String>,
-        /// Replaces what it takes: product:<name> or area:<name>, repeated; all for every task of the project
-        #[arg(long, value_name = "product:<name>|area:<name>|all")]
+        /// Replaces what it takes: product:<name> or area:<name>, or '!area:<name>' for tasks it skips, repeated; all for every task of the project
+        #[arg(long, value_name = "product:<name>|area:<name>|!area:<name>|all")]
         takes: Vec<String>,
         /// The line's own early access tag regex, or default
         #[arg(long = "early-access", value_name = "REGEX")]
@@ -2112,6 +2113,9 @@ enum TaskCmd {
         /// One of its project's areas (`.taskboard.toml` at the repo's root), any case
         #[arg(long, value_name = "NAME")]
         area: Option<String>,
+        /// Its own product for release lines, over its goal's: a tooling task in an app's goal takes none and keeps off the app's line. goal for its goal's
+        #[arg(long, value_name = "NAME|none|goal")]
+        product: Option<String>,
         /// The model its terminal runs: small or large (`[models]` in config.toml) or a model name; `[models] default` when left out
         #[arg(long, value_name = "small|large|NAME")]
         model: Option<String>,
@@ -2272,6 +2276,9 @@ enum TaskCmd {
         /// One of its project's areas (`.taskboard.toml` at the repo's root), any case, or none
         #[arg(long, value_name = "NAME|none")]
         area: Option<String>,
+        /// Its own product for release lines, over its goal's: a tooling task in an app's goal takes none and keeps off the app's line. goal for its goal's
+        #[arg(long, value_name = "NAME|none|goal")]
+        product: Option<String>,
         /// The model its terminal runs: small or large (`[models]` in config.toml) or a model name; default for `[models] default`
         #[arg(long, value_name = "small|large|NAME|default")]
         model: Option<String>,
@@ -4991,6 +4998,9 @@ fn task_show_lines(v: &Value, n: usize) -> Vec<String> {
     if let Some(e) = taskboardd::estimate::line(&v["estimate"]) {
         lines.push(e);
     }
+    if let Some(p) = product_line(&v["product"]) {
+        lines.push(p);
+    }
     for (label, key) in [("Detail", "detail"), ("Summary", "summary")] {
         let block = indented(label, v[key].as_str().unwrap_or(""));
         if !block.is_empty() {
@@ -5004,6 +5014,16 @@ fn task_show_lines(v: &Value, n: usize) -> Vec<String> {
         lines.extend(log);
     }
     lines
+}
+
+/// "Product: Mobile (its goal's)": the product release lines read for the task; nothing when it has none of its own or its goal's.
+fn product_line(p: &Value) -> Option<String> {
+    let from = p["from"].as_str()?;
+    Some(match (p["product"].as_str(), from) {
+        (Some(name), "goal") => format!("Product: {name} (its goal's)"),
+        (Some(name), _) => format!("Product: {name}"),
+        (None, _) => "Product: none".to_string(),
+    })
 }
 
 /// "Lane: slot (its goal's)": where the task works and why; nothing when it's in the shared checkout by default.
@@ -8361,7 +8381,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Task { action } => match action {
-            TaskCmd::New { title, issue, detail, goal, follow_up, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
+            TaskCmd::New { title, issue, detail, goal, follow_up, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, product, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
                 allow_args(&allow)?;
                 if skip_approval && kind.as_deref() != Some("design") {
                     return Err("--skip-approval is for a design task: add --kind design".into());
@@ -8392,7 +8412,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 let goal = goal.map(|g| goal_ref(&g)).transpose()?;
                 let also = also.iter().map(|g| goal_ref(g)).collect::<Result<Vec<_>, _>>()?;
                 let title = title.as_deref().map(short_title).transpose()?.unwrap_or_default();
-                let mut body = json!({"title": title, "detail": &detail, "goal": goal, "project": project, "planned": planned, "area": area, "not_backlog": not_backlog, "est": est});
+                let mut body = json!({"title": title, "detail": &detail, "goal": goal, "project": project, "planned": planned, "area": area, "product": product, "not_backlog": not_backlog, "est": est});
                 let linked = issue_refs(&issue)?;
                 match linked.as_slice() {
                     [] => {}
@@ -8521,7 +8541,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, follow_up, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, follow_up, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, product, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -8636,6 +8656,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if let Some(x) = area {
                     b["area"] = json!(x);
+                }
+                if let Some(x) = product {
+                    b["product"] = json!(x);
                 }
                 if let Some(x) = project {
                     b["project"] = json!(x);
@@ -10446,6 +10469,16 @@ mod tests {
         assert_eq!(model_line(&json!({"model": "small", "model_runs": "sonnet", "effort_runs": "medium"})).as_deref(), Some("Model: small (sonnet · medium)"));
         assert_eq!(model_line(&json!({"model": "haiku", "model_runs": "haiku", "effort_runs": "max"})).as_deref(), Some("Model: haiku (max)"));
         assert_eq!(model_line(&json!({"model": null, "model_runs": "opus", "effort_runs": "high"})).as_deref(), Some("Model: default (opus · high)"));
+        let product = |args: &[&str]| match Cli::try_parse_from(args).unwrap().cmd {
+            Cmd::Task { action: TaskCmd::New { product, .. } | TaskCmd::Set { product, .. } } => product,
+            _ => panic!("not a task command"),
+        };
+        assert_eq!(product(&["tb", "task", "set", "T3", "--product", "none"]).as_deref(), Some("none"));
+        assert_eq!(product(&["tb", "task", "new", "Pen", "--product", "Mobile"]).as_deref(), Some("Mobile"));
+        assert_eq!(product_line(&json!({"product": "Mobile", "from": "goal"})).as_deref(), Some("Product: Mobile (its goal's)"));
+        assert_eq!(product_line(&json!({"product": null, "from": "task"})).as_deref(), Some("Product: none"));
+        assert_eq!(product_line(&json!({"product": "Tools", "from": "task"})).as_deref(), Some("Product: Tools"));
+        assert_eq!(product_line(&Value::Null), None);
         let effort = |args: &[&str]| match Cli::try_parse_from(args).unwrap().cmd {
             Cmd::Task { action: TaskCmd::New { effort, .. } | TaskCmd::Set { effort, .. } } => effort,
             _ => panic!("not a task command"),

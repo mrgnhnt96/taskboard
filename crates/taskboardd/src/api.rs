@@ -1390,6 +1390,15 @@ fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
             // Set by hand, even to none: inference leaves it alone from now on.
             f.push(("area_source", json!("set")));
         }
+        let mut product_changed = None;
+        if has_key("product") {
+            let pr = crate::release_lines::clean_task_product(app, &body["product"])?;
+            if pr.as_deref() != t.s("product") {
+                product_changed = Some(pr.clone());
+                f.push(("product", json!(pr)));
+                bump = true;
+            }
+        }
         let mut new_goal_id: Option<Option<i64>> = None;
         if has_key("goal_id") {
             let mut g = opt_goal(body, "goal_id")?;
@@ -1711,6 +1720,17 @@ fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
         }
         if let Some(w) = wave_changed {
             board::log_event(app, id, &who, "note", &match w { Some(n) => format!("In wave {n}"), None => "In no wave".into() })?;
+        }
+        if let Some(pr) = &product_changed {
+            board::log_event(app, id, &who, "note", &match pr.as_deref() {
+                None => "Takes its goal's product for release lines".to_string(),
+                Some("") => "Has no product for release lines".to_string(),
+                Some(p) => format!("Has the product {p} for release lines"),
+            })?;
+        }
+        // A release line that no longer takes it lets go of it.
+        if product_changed.is_some() || new_goal_id.is_some() || has_key("area") || moved_to.is_some() {
+            crate::release_lines::prune_project(app, &t.st("project"))?;
         }
         if let Some(wf) = waits_changed {
             let names: Vec<String> = jloads_arr(wf.as_deref()).iter().filter_map(|v| v.as_i64()).map(|n| rf("task", n)).collect();
@@ -2738,6 +2758,7 @@ fn patch_goal(app: &App, id: i64, body: &Value) -> Result<Value> {
             crate::estimate::set_goal(app, &g, m, &board::caller(app, body, OWNER))?;
         }
         let mut f: Vec<(&str, Value)> = vec![];
+        let mut prune_lines = false;
         let hk = |k: &str| body.get(k).is_some();
         if hk("name") {
             f.push(("name", json!(required(body, "name", 200, "The name")?)));
@@ -2779,7 +2800,9 @@ fn patch_goal(app: &App, id: i64, body: &Value) -> Result<Value> {
             }
         }
         if hk("product") {
-            f.push(("product", json!(jira::clean_product(app, &body_str(body, "product"))?)));
+            let pr = jira::clean_product(app, &body_str(body, "product"))?;
+            prune_lines |= pr.as_deref() != g.s("product");
+            f.push(("product", json!(pr)));
         }
         if hk("jira_off") {
             let off = as_bool(body.get("jira_off"), false);
@@ -2833,6 +2856,10 @@ fn patch_goal(app: &App, id: i64, body: &Value) -> Result<Value> {
             board::update_goal(app, id, f)?;
             if ctx_change {
                 app.db.x("UPDATE tasks SET ctx_version = COALESCE(ctx_version, 1) + 1 WHERE goal_id = ? AND status != 'done'", p![id])?;
+            }
+            // A release line that takes the old product lets go of the goal's tasks.
+            if prune_lines {
+                crate::release_lines::prune_project(app, &g.st("project"))?;
             }
         }
         if let Some(e) = body.get("epic").and_then(|e| e.as_object()) {

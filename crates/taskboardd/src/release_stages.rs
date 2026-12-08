@@ -684,10 +684,10 @@ pub fn task_stages(app: &App, t: &Row) -> Result<Vec<Value>> {
     if lines_here.is_empty() {
         return Ok(vec![]);
     }
-    let product = match t.i("goal_id") {
-        Some(g) => app.db.q1("SELECT product FROM goals WHERE id = ?", p![g])?.and_then(|r| r.s("product").map(str::to_string)),
-        None => None,
-    };
+    let product = app
+        .db
+        .q1(&format!("SELECT {} AS line_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id WHERE t.id = ?", lines::TASK_PRODUCT), p![t.id()])?
+        .and_then(|r| r.s("line_product").map(str::to_string));
     let rows = app.db.q(
         "SELECT rt.line_id, rt.channel, r.id AS rid, r.name AS rname, r.made_at AS rmade FROM release_tasks rt JOIN releases r ON r.id = rt.release_id WHERE rt.task_id = ?",
         p![t.id()],
@@ -723,9 +723,12 @@ pub fn line_tasks(app: &App, project: &str, name: &str, query: &crate::api::Quer
     let before = query.get("before").and_then(|s| s.trim().trim_start_matches(['T', 't']).parse::<i64>().ok());
     let takes = jloads_arr(l.s("takes"));
     let rows = app.db.q(
-        "SELECT t.*, g.product AS goal_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
-          WHERE t.project = ? AND COALESCE(t.lost, 0) = 0 AND (t.pr_phase = 'merged' OR COALESCE(t.landed, '') != '')
-          ORDER BY COALESCE(t.finished_at, '') DESC, t.id DESC",
+        &format!(
+            "SELECT t.*, {} AS line_product FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id
+              WHERE t.project = ? AND COALESCE(t.lost, 0) = 0 AND (t.pr_phase = 'merged' OR COALESCE(t.landed, '') != '')
+              ORDER BY COALESCE(t.finished_at, '') DESC, t.id DESC",
+            lines::TASK_PRODUCT
+        ),
         p![project],
     )?;
     let held = app.db.q(
@@ -739,7 +742,7 @@ pub fn line_tasks(app: &App, project: &str, name: &str, query: &crate::api::Quer
     let mut tasks = vec![];
     let mut past = before.is_none();
     let mut more = false;
-    for t in rows.iter().filter(|t| lines::takes_task(&takes, t.s("goal_product"), t.s("area"))) {
+    for t in rows.iter().filter(|t| lines::takes_task(&takes, t.s("line_product"), t.s("area"))) {
         if !past {
             past = Some(t.id()) == before;
             continue;
