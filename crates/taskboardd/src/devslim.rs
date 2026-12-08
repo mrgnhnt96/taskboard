@@ -537,18 +537,26 @@ fn device_say(d: &Row) -> Say {
 }
 
 /// Slim mode for one boot: on or off, which level said so, the features kept, and what's wrong
-/// with a setting it read (which refuses a slim boot).
+/// with a setting it read (which refuses a slim boot). `needed` and `loan`: those of the kept
+/// features the task (with its goal) needs, and those turned on for its loan alone (`devfeatures`).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Resolved {
     pub slim: bool,
     pub from: &'static str,
     pub features: Vec<String>,
     pub problem: Option<String>,
+    pub needed: Vec<String>,
+    pub loan: Vec<String>,
 }
 
 /// Slim mode for `d` (a simulator or emulator) lent to a task of `project`: the narrowest level's
 /// slim, and the kept features of every level, in order.
 pub fn resolve(app: &App, d: &Row, project: Option<&str>) -> Option<Resolved> {
+    resolve_for(app, d, project, &[], &[])
+}
+
+/// `resolve`, then the features the task needs and those its loan turned on, kept on top.
+pub fn resolve_for(app: &App, d: &Row, project: Option<&str>, needed: &[String], loan: &[String]) -> Option<Resolved> {
     let kind = device_doctor::kind_of(d)?;
     let (g, gfrom) = global(app, kind);
     let (p, problem) = match project.filter(|p| !p.trim().is_empty()) {
@@ -561,11 +569,25 @@ pub fn resolve(app: &App, d: &Row, project: Option<&str>) -> Option<Resolved> {
         (None, Some(s)) => (s, "project"),
         (None, None) => (g.slim.unwrap_or(false), gfrom),
     };
-    let mut out = Resolved { slim, from, features: vec![], problem };
-    for (level, list) in [("config.toml or tb devices keep", g.keep), ("the project", p.keep), ("the device", dv.keep)] {
-        for n in list.unwrap_or_default() {
+    let mut out = Resolved { slim, from, features: vec![], problem, needed: vec![], loan: vec![] };
+    let levels = [
+        ("config.toml or tb devices keep", g.keep.unwrap_or_default()),
+        ("the project", p.keep.unwrap_or_default()),
+        ("the device", dv.keep.unwrap_or_default()),
+        ("the task or its goal", needed.to_vec()),
+        ("this loan", loan.to_vec()),
+    ];
+    for (i, (level, list)) in levels.into_iter().enumerate() {
+        for n in list {
             match clean_name(&n, Some(kind)) {
-                Ok(c) if names_kind(&c, kind) => push_new(&mut out.features, &c),
+                Ok(c) if names_kind(&c, kind) => {
+                    push_new(&mut out.features, &c);
+                    match i {
+                        3 => push_new(&mut out.needed, &c),
+                        4 => push_new(&mut out.loan, &c),
+                        _ => {}
+                    }
+                }
                 Ok(_) => {}
                 Err(e) => {
                     out.problem.get_or_insert(format!("{e} (kept by {level})"));
@@ -576,22 +598,41 @@ pub fn resolve(app: &App, d: &Row, project: Option<&str>) -> Option<Resolved> {
     Some(out)
 }
 
-/// The boot options for `d` lent to `task` (its project's settings count), or for the device alone.
-pub fn boot_opts(app: &App, d: &Row, task: Option<&Row>) -> BootOpts {
+/// Slim mode for `d` lent to `task`: its project's settings, the features it and its goal need, and
+/// those turned on for its loan of `d`.
+pub fn resolve_task(app: &App, d: &Row, task: Option<&Row>) -> Option<Resolved> {
     let project = task.and_then(|t| t.s("project")).map(str::to_string);
-    match resolve(app, d, project.as_deref()) {
+    let (needed, loan) = match task {
+        Some(t) => (
+            crate::devfeatures::needed(app, t).unwrap_or_default(),
+            crate::devfeatures::on_loan(app, &d.st("name"), t.id()).unwrap_or_default(),
+        ),
+        None => (vec![], vec![]),
+    };
+    resolve_for(app, d, project.as_deref(), &needed, &loan)
+}
+
+/// The boot options for `d` lent to `task` (its project's settings and its features count), or for
+/// the device alone.
+pub fn boot_opts(app: &App, d: &Row, task: Option<&Row>) -> BootOpts {
+    match resolve_task(app, d, task) {
         Some(r) => BootOpts { slim: r.slim, features: r.features, problem: r.problem },
         None => BootOpts::default(),
     }
 }
 
-/// `slim` for a device in `tb devices`: on or off for its loan, what it keeps, and its own setting.
+/// `slim` for a device in `tb devices`: on or off for its loan, what it keeps (and which of those
+/// its task needs, or its loan turned on), and its own setting.
 pub fn device_json(app: &App, d: &Row, task: Option<&Row>) -> Value {
-    let project = task.and_then(|t| t.s("project")).map(str::to_string);
-    let Some(r) = resolve(app, d, project.as_deref()) else { return Value::Null };
+    let Some(r) = resolve_task(app, d, task) else { return Value::Null };
     let own = device_say(d);
-    json!({"on": r.slim, "from": r.from, "features": r.features, "problem": r.problem,
+    json!({"on": r.slim, "from": r.from, "features": r.features, "problem": r.problem, "needed": r.needed, "loan": r.loan,
            "own": {"slim": own.slim.map(|s| if s { "on" } else { "off" }), "keep": own.keep}})
+}
+
+/// Every feature name for `kind`, for a handoff or a refusal.
+pub fn feature_names(kind: Option<Kind>) -> String {
+    names_text(kind)
 }
 
 /// `slim` in `GET /devices`: the global level for each kind, and each project that says something.
@@ -796,6 +837,40 @@ fn save_applied(app: &App, d: &Row, a: Option<&Applied>) -> Result<()> {
     let v = a.map(|a| jdumps(&json!({"features": a.features, "live": a.live, "at": now_iso()})));
     app.db.x("UPDATE devices SET slim_applied = ? WHERE id = ?", p![v, d.id()])?;
     Ok(())
+}
+
+/// The features the board last slimmed `d` with, and whether that slim was live. None: not slimmed.
+pub(crate) fn applied_set(d: &Row) -> Option<(Vec<String>, bool)> {
+    applied(d).map(|a| (a.features, a.live))
+}
+
+/// A booted iOS simulator, slimmed, that only gains features: turns them on live with `simslim
+/// enable` (no reboot). False when the change also turns something off, which takes the boot path.
+pub(crate) fn ios_gain(app: &App, tools: &Tools, d: &Row, udid: &str, opts: &BootOpts) -> Result<bool> {
+    let Some(a) = applied(d) else { return Ok(false) };
+    if a.features.iter().any(|f| !opts.features.contains(f)) {
+        return Ok(false);
+    }
+    check_problem(d, opts)?;
+    let (was, now) = (ios_plan(&a.features), ios_plan(&opts.features));
+    let mut items: Vec<String> = now.except.iter().filter(|c| !was.except.contains(c)).cloned().collect();
+    items.extend(now.keep.iter().filter(|l| !was.keep.contains(l)).cloned());
+    if !items.is_empty() {
+        crate::progress::stage(&format!("turning {} on on {}", items.join(", "), d.st("name")));
+        run(tools, &tool(tools, "simslim")?, &args(&["enable", udid, &items.join(",")]), tools.boot_timeout)
+            .or_else(|e| err(409, format!("Couldn't turn {} on on {}: {e}", items.join(", "), d.st("name"))))?;
+    }
+    save_applied(app, d, Some(&Applied { features: opts.features.clone(), live: a.live }))?;
+    Ok(true)
+}
+
+/// Whether changing a running emulator to `opts.features` takes a cold boot: its host features
+/// change, or it boots from a golden snapshot that must be baked again.
+pub(crate) fn android_cold(tools: &Tools, d: &Row, opts: &BootOpts, avd: &str) -> bool {
+    let before = applied(d);
+    let changed = before.as_ref().is_none_or(|b| b.features != opts.features);
+    let host_changed = before.as_ref().is_none_or(|b| android_plan(&b.features).host != android_plan(&opts.features).host);
+    host_changed || (changed && golden(tools, avd))
 }
 
 fn tool(tools: &Tools, name: &str) -> Result<PathBuf> {

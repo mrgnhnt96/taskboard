@@ -227,6 +227,7 @@ pub fn new_task(app: &App, body: &Value, who: &str, log_text: Option<&str>) -> R
         jmode = "none".into();
     }
     crate::devices::take_needs(app, "task", tid, body, who)?;
+    crate::devfeatures::take(app, "task", tid, body, who)?;
     crate::bits::take_task_bits(app, tid, body, who)?;
     let t = board::get_task(app, tid)?;
     let also = shared::clean(app, body.get("also"), Some(&t))?;
