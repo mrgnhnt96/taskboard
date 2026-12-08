@@ -2789,6 +2789,10 @@ fn patch_goal(app: &App, id: i64, body: &Value) -> Result<Value> {
         }
         if hk("worktree_base") {
             let base = crate::worktrees::clean_base(body.get("worktree_base"))?;
+            if let Some(b) = &base {
+                let repo = if body_has(body, "project") { projects::project_path(app, Some(&body_str(body, "project")))? } else { crate::worktrees::repo_of(app, &g)? };
+                crate::worktrees::refuse_missing_base(repo.as_deref(), b)?;
+            }
             // Worktrees on puts the goal on the slot lane, and off takes it off it.
             if !hk("lane") {
                 match &base {

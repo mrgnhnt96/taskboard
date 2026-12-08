@@ -338,6 +338,9 @@ pub fn new_goal(app: &App, body: &Value) -> Result<Value> {
     let tldr = body_str(body, "tldr");
     let area = crate::areas::clean(app, &project, body.get("area").unwrap_or(&Value::Null))?;
     let base = crate::worktrees::clean_base(body.get("worktree_base"))?;
+    if let Some(b) = &base {
+        crate::worktrees::refuse_missing_base(projects::project_path(app, Some(&project))?.as_deref(), b)?;
+    }
     // A goal that makes worktrees takes the slot lane unless it names another.
     let lane = crate::worklane::clean(body.get("lane"))?.or_else(|| base.is_some().then(|| "slot".to_string()));
     let pr_base = crate::worktrees::clean_pr_base(body.get("pr_base"))?;

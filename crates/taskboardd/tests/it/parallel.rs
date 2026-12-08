@@ -291,7 +291,7 @@ fn making_a_worktree_says_each_stage_on_the_progress_stream() {
 }
 
 #[test]
-fn a_worktree_base_is_checked_and_a_missing_one_starts_from_the_default_branch() {
+fn a_worktree_base_is_checked_and_one_gone_later_starts_from_the_default_branch() {
     let b = new_board();
     git_repo(&b);
     let g = b.side_by_side();
@@ -302,9 +302,17 @@ fn a_worktree_base_is_checked_and_a_missing_one_starts_from_the_default_branch()
     b.post(&format!("goals/G{g}"), json!({"worktree_base": "off"}));
     assert!(b.get(&format!("goals/G{g}"))["worktree_base"].is_null());
 
-    // A base that's gone (merged and deleted, say) would fail every start: the slot starts from
+    let (code, msg) = b.post_err(&format!("goals/G{g}"), json!({"worktree_base": "origin/nope"}));
+    assert_eq!(code, 400, "a branch that isn't there is refused as it's set");
+    assert!(msg.contains("has no branch “origin/nope”"), "{msg}");
+
+    // A base that's gone later (merged and deleted, say) would fail every start: the slot starts from
     // origin's default branch instead, and keeps that as the task's base.
-    b.post(&format!("goals/G{g}"), json!({"worktree_base": "origin/nope"}));
+    let repo = b.dir.path().join("webapp");
+    git(&repo, &["push", "-q", "origin", "main:release/old"]);
+    b.post(&format!("goals/G{g}"), json!({"worktree_base": "origin/release/old"}));
+    git(&repo, &["push", "-q", "origin", "--delete", "release/old"]);
+    git(&repo, &["update-ref", "-d", "refs/remotes/origin/release/old"]);
     let t = b.task("Fix", json!({"goal_id": g}));
     runner::start_queued(&b.app).unwrap();
     assert_eq!(b.started(), vec![t]);
