@@ -171,7 +171,7 @@ fn clean_name(s: &str) -> Result<String> {
     if !NAME.is_match(&v) {
         return err(400, format!("“{v}” can't be a device name. Use lowercase letters, numbers, dots, dashes, colons or underscores, like pixel-7."));
     }
-    if ["power", "max-booted", "slim", "keep", "features"].contains(&v.as_str()) {
+    if ["power", "max-booted", "slim", "keep", "features", "requests"].contains(&v.as_str()) {
         return err(400, format!("“{v}” can't be a device name: the board uses it. Pick another, like {v}-1."));
     }
     Ok(v)
@@ -698,6 +698,17 @@ pub fn lend(app: &App, t: &Row) -> Result<Vec<String>> {
     Ok(picked)
 }
 
+/// Adds the device `name` to what `t` asks for and lends it when it's running and there's room: a
+/// device made for its `tb device request`. Whether it's lent now.
+pub fn lend_new(app: &App, t: &Row, name: &str, who: &str) -> Result<bool> {
+    let mut asks = needs(app, t)?;
+    if !asks.iter().any(|x| x.tag == name) {
+        asks.push(Need { tag: name.to_string(), n: 1 });
+    }
+    take_needs(app, "task", t.id(), &json!({"devices": needs_json(&asks)}), who)?;
+    Ok(lent(app, t.id())?.iter().any(|d| d == name))
+}
+
 fn is_active(app: &App, task_id: i64) -> Result<bool> {
     Ok(app.db.count(&format!("SELECT COUNT(*) FROM tasks t WHERE t.id = ? AND {ACTIVE_SQL}"), p![task_id])? > 0)
 }
@@ -1016,7 +1027,7 @@ fn clean_cmd(body: &Value, key: &str) -> Option<String> {
     (!v.is_empty() && !v.eq_ignore_ascii_case("none")).then_some(v)
 }
 
-fn add(app: &App, body: &Value) -> Result<Value> {
+pub(crate) fn add(app: &App, body: &Value) -> Result<Value> {
     let name = clean_name(&body_str(body, "name"))?;
     if app.db.q1("SELECT id FROM devices WHERE name = ?", p![name])?.is_some() {
         return err(409, format!("There's already a device called {name}. Change it with tb device set."));
@@ -1253,6 +1264,10 @@ pub fn route(app: &App, method: &str, rest: &[&str], body: &Value) -> Result<Val
         ("POST", ["slim"]) => crate::devslim::set_slim(app, body),
         ("POST", ["keep"]) => crate::devslim::set_keep(app, body),
         ("POST", ["features"]) => crate::devfeatures::loan(app, body),
+        ("GET", ["requests"]) => crate::devrequest::list(app),
+        ("POST", ["requests"]) => crate::devrequest::request(app, body),
+        ("POST", ["requests", n, "approve"]) => crate::devrequest::approve(app, n, body),
+        ("POST", ["requests", n, "reject"]) => crate::devrequest::reject(app, n, body),
         ("GET", [name]) => device_dict(&get(app, name)?, &held(app)?, app),
         ("POST", [name]) => app.db.tx(|| set(app, name, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| remove(app, name, body)),
@@ -1321,6 +1336,15 @@ fn cmd_lines(app: &App, t: &Row, d: &Row, several: bool) -> Vec<(String, String)
     out
 }
 
+/// "If none fits, tb device request … asks the owner for a new one, …": how a task gets a device the
+/// pool has nothing like, which is the only way it gets a new one.
+fn request_hint(tb: &str, when: &str) -> String {
+    format!(
+        "{when}, {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner for a new one, \
+         which the board makes and lends to this task"
+    )
+}
+
 /// A task that asks for no devices, while the pool has some: never hunt for or boot one (pool
 /// devices stay shut down until lent, so a search finds nothing), ask the board for one instead.
 fn pick_none_line(app: &App, t: &Row) -> Result<Vec<String>> {
@@ -1332,8 +1356,9 @@ fn pick_none_line(app: &App, t: &Row) -> Result<Vec<String>> {
         "Never look for, start or boot an emulator, simulator or phone yourself (no adb devices, xcrun simctl or emulator \
          commands): the board's devices stay shut down until it lends one. If this task needs one, run {tb} task set {} \
          --device tag:<tag> ({tb} devices lists the tags) and the board lends you a free one and says how to start it. \
-         Otherwise don't use any.",
-        rf("task", t.id())
+         {}. Otherwise don't use any.",
+        rf("task", t.id()),
+        request_hint(&tb, "If none fits")
     )])
 }
 
@@ -1355,9 +1380,10 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
         }
         let mut text = if starting || has(t.s("started_at")) {
             format!(
-                "This task asks for devices ({}), but none were free when it started. Run {} devices to see who has them.",
+                "This task asks for devices ({}), but none were free when it started. Run {tb} devices to see who has them. {}.",
                 needs_text(&needs),
-                board::tb_cmd(app)
+                request_hint(&board::tb_cmd(app), "If none will fit"),
+                tb = board::tb_cmd(app)
             )
         } else {
             format!(
@@ -1402,6 +1428,7 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
         if one { "that one" } else { "these" },
         if one { "It goes back" } else { "They go back" }
     );
+    text += &format!(" {}.", request_hint(&board::tb_cmd(app), "If it needs another"));
     for (n, d) in names.iter().zip(&rows) {
         let Some(d) = d else { continue };
         let mut cmds: Vec<String> = cmd_lines(app, t, d, names.len() > 1).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();

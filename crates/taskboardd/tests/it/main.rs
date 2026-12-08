@@ -36,6 +36,7 @@ mod design_away;
 mod design_comments;
 mod design_tasks;
 mod device_adapters;
+mod device_requests;
 mod device_cap;
 mod device_fields;
 mod device_park;

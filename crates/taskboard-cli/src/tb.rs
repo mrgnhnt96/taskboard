@@ -1149,6 +1149,29 @@ enum DeviceCmd {
         #[arg(long)]
         json: bool,
     },
+    /// Ask the owner for a new simulator or emulator: on their approval the board makes it and lends it to this task
+    Request {
+        /// ios (a simulator) or android (an emulator)
+        #[arg(long)]
+        kind: String,
+        /// The device type, like "iPhone 16" or "Pixel 9". Default: the newest iPhone, or the emulator's default
+        #[arg(long)]
+        model: Option<String>,
+        /// The OS version, like 18.2 or 35. Default: the newest installed
+        #[arg(long)]
+        runtime: Option<String>,
+        /// What the task needs it for, shown to the owner
+        #[arg(long)]
+        why: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
+    /// The device requests waiting for the owner
+    Requests,
+    /// Approve a device request (the owner's answer): the board makes the device and lends it to the task
+    Approve { request: String },
+    /// Turn down a device request (the owner's answer)
+    Reject { request: String },
 }
 
 #[derive(Subcommand)]
@@ -4955,8 +4978,57 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
             let v = device_power(c, "status", name, t)?;
             out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { status_line(&v) });
         }
+        DeviceCmd::Request { kind, model, runtime, why, t } => {
+            let task = t.task.map(|x| task_ref(&x)).transpose()?;
+            let v = c.call("POST", "/devices/requests", Some(json!({"kind": kind, "model": model, "runtime": runtime, "why": why, "task": task})))?;
+            out(&requested_line(&v));
+        }
+        DeviceCmd::Requests => {
+            let v = c.call("GET", "/devices/requests", None)?;
+            let rows = v["requests"].as_array().cloned().unwrap_or_default();
+            if rows.is_empty() {
+                out("No device requests are waiting.");
+            }
+            for r in rows {
+                let mut line = format!("{} · {} · {}", r["request"].as_str().unwrap_or(""), r["task"].as_str().unwrap_or(""), r["what"].as_str().unwrap_or(""));
+                if let Some(w) = r["why"].as_str() {
+                    line += &format!(" · {w}");
+                }
+                out(&line);
+            }
+        }
+        DeviceCmd::Approve { request } => {
+            let v = c.call_progress("POST", &format!("/devices/requests/{}/approve", qv(&request)), Some(json!({})))?;
+            out(&approved_line(&v));
+        }
+        DeviceCmd::Reject { request } => {
+            let v = c.call("POST", &format!("/devices/requests/{}/reject", qv(&request)), Some(json!({})))?;
+            out(&format!("Turned down {}; {} was told.", v["request"].as_str().unwrap_or(&request), v["task"].as_str().unwrap_or("its task")));
+        }
     }
     Ok(0)
+}
+
+/// What `tb device request` tells the task: who answers it and what happens then.
+fn requested_line(v: &Value) -> String {
+    let task = v["task"].as_str().unwrap_or("this task");
+    format!(
+        "Asked the owner for {} for {task} ({}). They answer from Needs you; on a yes the board makes it, lends it to {task} and tells this terminal. Carry on with work that doesn't need it meanwhile.",
+        v["what"].as_str().unwrap_or("a new device"),
+        v["request"].as_str().unwrap_or("")
+    )
+}
+
+/// "Made iphone-16 (iPhone 16, iOS 18.2) and lent it to T7." for `tb device approve`.
+fn approved_line(v: &Value) -> String {
+    let dev = v["device"].as_str().unwrap_or("the device");
+    let what = format!("{}, {}", v["model"].as_str().unwrap_or(""), v["runtime"].as_str().unwrap_or(""));
+    let task = v["task"].as_str().unwrap_or("its task");
+    if v["lent"] == true {
+        format!("Made {dev} ({what}) and lent it to {task}.")
+    } else {
+        format!("Made {dev} ({what}) for {task}; it's lent once the task runs and there's room under the cap on booted devices.")
+    }
 }
 
 /// `tb device start | stop | restart | status`: the board runs the device's adapter.
