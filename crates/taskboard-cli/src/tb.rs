@@ -211,6 +211,19 @@ enum Cmd {
         #[arg(long, conflicts_with_all = ["queue", "now"])]
         at: Option<String>,
     },
+    /// Stop tasks in their tracks, only when the human told you to in this conversation, naming them (the
+    /// board checks their prompts): closes each one's terminal, killing a busy command, and it waits in the
+    /// queue until someone starts it again. A goal (G<n>) stops every task of it on a terminal and is paused.
+    /// All or none
+    Stop {
+        /// T<n> or G<n>, one or more
+        #[arg(required = true, num_args = 1..)]
+        what: Vec<String>,
+        /// Also give the tasks up (marked failed, "Cancelled by you"), as the board's Cancel task does; their
+        /// worktree slots are given back once their terminals close. Tasks only
+        #[arg(long)]
+        cancel: bool,
+    },
     /// This terminal's task and its line. With the board down it says so and fails; it saves nothing
     Status {
         #[command(flatten)]
@@ -3914,6 +3927,27 @@ fn start_several(c: &Ctx, refs: &[String], queue: bool, now: bool, at: bool) -> 
     }
     print_wait_line(&v);
     Ok(0)
+}
+
+/// What `tb stop` says: a line per task it stopped, and one per goal it paused.
+fn stop_lines(v: &Value) -> Vec<String> {
+    let mut lines = vec![];
+    for t in v["tasks"].as_array().into_iter().flatten() {
+        let (r, title) = (t["ref"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""));
+        let what = match (t["cancelled"] == true, t["closing"] == true) {
+            (true, true) => "cancelled; closing its terminal, then giving back its worktree slot",
+            (true, false) => "cancelled",
+            (false, _) => "stopped; closing its terminal. It waits in the queue until someone starts it again",
+        };
+        lines.push(format!("{r} · {title}: {what}."));
+    }
+    for g in v["paused"].as_array().into_iter().flatten().filter_map(|g| g.as_str()) {
+        lines.push(format!("{g} is paused, so its next tasks don't start: tb start {g} runs it again."));
+    }
+    if lines.is_empty() {
+        lines.push("Nothing was on a terminal, so nothing stopped.".into());
+    }
+    lines
 }
 
 fn start_said(r: &str, queue: bool, v: &Value) -> String {
@@ -7960,6 +7994,20 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             print_wait_line(&v);
             Ok(0)
         }
+        Cmd::Stop { what, cancel } => {
+            if c.session.is_empty() {
+                return Err("tb stop only works in a Midna terminal, on a human's word there. A human can press Stop on the board.".into());
+            }
+            let mut refs = vec![];
+            for w in &what {
+                refs.push(if w.trim().starts_with(['G', 'g']) { goal_ref(w)? } else { task_ref(w)? });
+            }
+            let v = c.call("POST", "/tasks/stop", Some(json!({"refs": refs, "cancel": cancel, "via_session": c.session})))?;
+            for line in stop_lines(&v) {
+                out(&line);
+            }
+            Ok(0)
+        }
         Cmd::Preview { url, port } => crate::preview::run(&url, port),
         Cmd::Focus { task, port } => crate::preview::focus(&task_ref(&task)?, port),
         Cmd::Export { out: dir } => {
@@ -11807,6 +11855,10 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "feed"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "stop", "--reason", "CI is out of minutes", "--who", "Sam"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "resume"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "stop", "T4", "T5"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "stop", "G4"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "stop", "T4", "--cancel"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "stop"]).is_err());
         let line = pr_builds_recent_line(&json!({"at": "2026-10-08T15:04:00Z", "ok": true, "what": "stopped 2 builds", "task": "T12", "num": 9,
                                                  "head": "1a2b3c4d5e", "follow_up": true}));
         assert!(line.ends_with("PR #9 (T12) at 1a2b3c4d (follow-up): stopped 2 builds"), "{line}");
@@ -11963,6 +12015,25 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "step", "run", "Tests", "--worktree", "/tmp/wt"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "step", "run", "Tests", "--branch", "feat/x", "--commit", "abc"]).is_ok(), "a commit on a branch");
         assert!(Cli::try_parse_from(["tb", "pr", "body-check", "-"]).is_ok());
+    }
+
+    #[test]
+    fn stop_says_what_it_stopped() {
+        let v = json!({"tasks": [
+            {"ref": "T4", "title": "Footer", "closing": true, "cancelled": false},
+            {"ref": "T5", "title": "Header", "closing": true, "cancelled": true},
+            {"ref": "T6", "title": "Nav", "closing": false, "cancelled": true}
+        ], "paused": ["G2"]});
+        assert_eq!(
+            stop_lines(&v),
+            [
+                "T4 · Footer: stopped; closing its terminal. It waits in the queue until someone starts it again.",
+                "T5 · Header: cancelled; closing its terminal, then giving back its worktree slot.",
+                "T6 · Nav: cancelled.",
+                "G2 is paused, so its next tasks don't start: tb start G2 runs it again.",
+            ]
+        );
+        assert_eq!(stop_lines(&json!({"tasks": [], "paused": []})), ["Nothing was on a terminal, so nothing stopped."]);
     }
 
     #[test]

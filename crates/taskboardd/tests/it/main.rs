@@ -150,6 +150,7 @@ mod start_item;
 mod start_jobs;
 mod start_terminal;
 mod startword;
+mod stop;
 mod state_board;
 mod state_cost;
 mod step_aim;

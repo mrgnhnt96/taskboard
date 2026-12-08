@@ -175,6 +175,7 @@ pub mod start_pace;
 pub mod startwatch;
 pub mod doneword;
 pub mod startword;
+pub mod stopword;
 pub mod statusbar;
 pub mod stream;
 pub mod steps;
