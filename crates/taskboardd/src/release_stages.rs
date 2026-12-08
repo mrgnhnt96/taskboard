@@ -11,9 +11,10 @@
 //! started in, and `nightly_by`, who asked for it). Each run that counts becomes a nightly release named
 //! after its day and the CI's run id ("2026-12-07 (run 2026341001)", the line's name added when another
 //! line has the same run), with the CI's build number ("20261207.1") as another name it answers to,
-//! holding the merged tasks the line takes whose work its commit has and that no earlier nightly, early
-//! access or official release of the line holds: a task keeps its first nightly build until a tag picks
-//! it up.
+//! holding the merged tasks the line takes whose merge commit its commit has (`git merge-base
+//! --is-ancestor`; a ticket key in a message doesn't count) and that no earlier nightly, early access or
+//! official release of the line holds: a task keeps its first nightly build until a tag picks it up.
+//! Work merged before the line's first known run is in that run.
 
 use std::path::Path;
 
@@ -55,8 +56,8 @@ const SOURCE_MAX: usize = 100;
 const RUNS_MAX: usize = 20;
 /// A run whose commit the checkout still lacks is tried again until it's this old.
 const MISSING_SECS: f64 = 86_400.0;
-/// A task that finished this long before the line's first known run was in a nightly the board never saw.
-const BEFORE_FIRST_SECS: f64 = 86_400.0;
+/// Settings key: the runs read before builds held tasks by commit ancestry were read again.
+const REREAD: &str = "line_runs_by_ancestry";
 
 /// A CI build number that names the build itself: "20261203.1".
 static BUILD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\d{8}\.\d+$").unwrap());
@@ -360,7 +361,7 @@ fn rename_old(app: &App, line: i64) -> Result<()> {
 /// default branch. When one that made a nightly isn't (a pull request's run, say), the line's nightlies are
 /// made again without it.
 fn recheck(app: &App, line: i64, repo: &str, default: Option<&str>) -> Result<()> {
-    let old = app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND scanned_at IS NOT NULL AND on_default IS NULL AND skipped IS NULL", p![line])?;
+    let old = app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND (scanned_at IS NOT NULL OR release_id IS NOT NULL) AND on_default IS NULL AND skipped IS NULL", p![line])?;
     let mut again = false;
     for r in &old {
         let Some(on) = on_default(repo, default, &r.st("sha")) else { continue };
@@ -383,15 +384,13 @@ pub fn rederive(app: &App, line: i64) -> Result<()> {
 }
 
 /// Reads the line's runs not read yet, oldest first: each becomes a nightly release holding the tasks
-/// its commit has. How many it read.
+/// its commit has. A run read before is read again into its own release. How many it read.
 pub fn scan(app: &App, l: &Row, repo: &str, origin: Option<&str>) -> Result<usize> {
     let default = default_ref(repo, has_origin(repo));
     rename_old(app, l.id())?;
     recheck(app, l.id(), repo, default.as_deref())?;
     let todo = app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND scanned_at IS NULL ORDER BY made_at, id", p![l.id()])?;
     let takes = jloads_arr(l.s("takes"));
-    let first = app.db.val("SELECT MIN(made_at) FROM line_runs WHERE line_id = ? AND skipped IS NULL", p![l.id()])?;
-    let since = first.as_str().and_then(parse_iso).map(|t| iso(t - BEFORE_FIRST_SECS)).unwrap_or_default();
     let mut read = 0;
     for r in &todo {
         let sha = r.st("sha");
@@ -416,44 +415,84 @@ pub fn scan(app: &App, l: &Row, repo: &str, origin: Option<&str>) -> Result<usiz
             app.db.update("line_runs", &json!(r.id()), fields!["on_default" => on as i64])?;
         }
         let made_at = r.st("made_at");
-        let tasks: Vec<Row> = lines::candidates(app, &l.st("project"), l.id(), NIGHTLY, &made_at, &takes)?
-            .into_iter()
-            .filter(|t| merged(t) && t.s("finished_at").is_none_or(|f| f >= since.as_str()))
-            .collect();
-        let tasks = untagged(app, l.id(), &made_at, tasks)?;
-        let held = lines::holds(repo, &sha, &tasks, origin);
-        app.db.tx(|| put_run(app, l, r, &held))?;
+        let again = r.i("release_id").filter(|id| app.db.count("SELECT COUNT(*) FROM releases WHERE id = ?", p![id]).unwrap_or(0) > 0);
+        let tasks: Vec<Row> = lines::candidates(app, &l.st("project"), l.id(), NIGHTLY, &made_at, &takes, again)?.into_iter().filter(merged).collect();
+        let tasks = untagged(app, l.id(), &made_at, again, tasks)?;
+        let held = lines::holds(repo, &sha, &tasks, origin, false);
+        app.db.tx(|| put_run(app, l, r, again, &held))?;
         read += 1;
     }
     Ok(read)
 }
 
-/// Of these tasks, those no release of the line made by `made_at` holds on any channel.
-fn untagged(app: &App, line: i64, made_at: &str, tasks: Vec<Row>) -> Result<Vec<Row>> {
+/// Once: the runs read while a ticket key in a message could put a task in a build are read again, by
+/// commit ancestry (`scan`), and a tag no longer holds a task by key while its PR is open.
+pub fn reread_once(app: &App) -> Result<()> {
+    if app.db.get_setting(REREAD)?.is_some() {
+        return Ok(());
+    }
+    app.db.tx(|| {
+        app.db.x("UPDATE line_runs SET scanned_at = NULL WHERE release_id IS NOT NULL", p![])?;
+        app.db.x(
+            "DELETE FROM release_tasks WHERE how = 'key' AND task_id IN (SELECT id FROM tasks
+               WHERE (pr_num IS NOT NULL OR COALESCE(pr_url, '') != '') AND COALESCE(pr_phase, '') != 'merged')",
+            p![],
+        )?;
+        app.db.set_setting(REREAD, Some(&now_iso()))
+    })
+}
+
+/// Of these tasks, those no release of the line made by `made_at` holds on any channel, but the one
+/// read `again`.
+fn untagged(app: &App, line: i64, made_at: &str, again: Option<i64>, tasks: Vec<Row>) -> Result<Vec<Row>> {
     let held: std::collections::HashSet<i64> = app
         .db
-        .q("SELECT DISTINCT rt.task_id FROM release_tasks rt JOIN releases r ON r.id = rt.release_id WHERE rt.line_id = ? AND COALESCE(r.made_at, '') <= ?", p![line, made_at])?
+        .q("SELECT DISTINCT rt.task_id FROM release_tasks rt JOIN releases r ON r.id = rt.release_id WHERE rt.line_id = ? AND COALESCE(r.made_at, '') <= ? AND r.id != ?", p![line, made_at, again.unwrap_or(0)])?
         .iter()
         .filter_map(|r| r.i("task_id"))
         .collect();
     Ok(tasks.into_iter().filter(|t| !held.contains(&t.id())).collect())
 }
 
-/// Makes the run's nightly release and puts in it the tasks it holds that no earlier nightly does.
-fn put_run(app: &App, l: &Row, r: &Row, held: &[(i64, &str)]) -> Result<()> {
+/// Makes the run's nightly release (or reads it `again`) and puts in it the tasks it holds that no
+/// earlier nightly does, moving those a later one held. A task is told only when it's new to the release.
+fn put_run(app: &App, l: &Row, r: &Row, again: Option<i64>, held: &[(i64, &str)]) -> Result<()> {
     let line = l.id();
-    let rid = app.db.insert(
-        "releases",
-        fields!["project" => l.st("project"), "name" => r.st("name"), "line_id" => line, "channel" => NIGHTLY,
-                "made_at" => r.v("made_at"), "source" => "ci", "run_url" => r.v("url"), "alias" => r.v("alias"), "cut_by" => board::BOARD, "updated_at" => now_iso()],
-    )?;
+    let (rid, before) = match again {
+        Some(rid) => {
+            let before: std::collections::HashSet<i64> =
+                app.db.q("SELECT task_id FROM release_tasks WHERE release_id = ?", p![rid])?.iter().filter_map(|t| t.i("task_id")).collect();
+            app.db.x("DELETE FROM release_tasks WHERE release_id = ?", p![rid])?;
+            (rid, before)
+        }
+        None => {
+            let rid = app.db.insert(
+                "releases",
+                fields!["project" => l.st("project"), "name" => r.st("name"), "line_id" => line, "channel" => NIGHTLY,
+                        "made_at" => r.v("made_at"), "source" => "ci", "run_url" => r.v("url"), "alias" => r.v("alias"), "cut_by" => board::BOARD, "updated_at" => now_iso()],
+            )?;
+            (rid, Default::default())
+        }
+    };
     app.db.update("line_runs", &json!(r.id()), fields!["release_id" => rid, "scanned_at" => now_iso()])?;
     let text = format!("In {} {} ({}) of {}", lines::channel_label(NIGHTLY), r.st("name"), rf("release", rid), l.st("name"));
+    let made_at = r.st("made_at");
     for (task, how) in held {
-        let had = app.db.count("SELECT COUNT(*) FROM release_tasks WHERE task_id = ? AND line_id = ? AND channel = ?", p![task, line, NIGHTLY])?;
-        if had == 0 {
-            app.db.insert("release_tasks", fields!["task_id" => task, "line_id" => line, "channel" => NIGHTLY, "release_id" => rid, "how" => how, "at" => now_iso()])?;
-            board::log_event(app, *task, board::BOARD, "release", &text)?;
+        let had = app.db.q1(
+            "SELECT r.made_at FROM release_tasks rt JOIN releases r ON r.id = rt.release_id WHERE rt.task_id = ? AND rt.line_id = ? AND rt.channel = ?",
+            p![task, line, NIGHTLY],
+        )?;
+        match had {
+            None => {
+                app.db.insert("release_tasks", fields!["task_id" => task, "line_id" => line, "channel" => NIGHTLY, "release_id" => rid, "how" => how, "at" => now_iso()])?;
+                if !before.contains(task) {
+                    board::log_event(app, *task, board::BOARD, "release", &text)?;
+                }
+            }
+            Some(h) if h.s("made_at").is_none_or(|m| m > made_at.as_str()) => {
+                app.db.x("UPDATE release_tasks SET release_id = ?, how = ?, at = ? WHERE task_id = ? AND line_id = ? AND channel = ?", p![rid, how, now_iso(), task, line, NIGHTLY])?;
+            }
+            Some(_) => {}
         }
     }
     Ok(())
