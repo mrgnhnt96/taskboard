@@ -222,7 +222,7 @@ fn nightly_runs_hold_merged_work_until_a_tag_picks_it_up() {
         assert!(r["results"][0]["result"].get("nightly").is_none(), "a failed run or another pipeline isn't a nightly: {r}");
     }
     look(&app);
-    let built = release_stages::nightly_name(&first[..10], 1);
+    let built = release_stages::nightly_name(&first[..10], "n1");
     assert_eq!(releases(&app, "mobile", "nightly"), vec![(built.clone(), vec![format!("T{one}")])]);
     assert_eq!(stage(&app, one), (json!("nightly"), json!(built)));
     assert_eq!(stage(&app, two), (json!("merged"), Value::Null));
@@ -234,7 +234,12 @@ fn nightly_runs_hold_merged_work_until_a_tag_picks_it_up() {
     call(&app, "POST", "/stream/events", nightly_event("n2", &head(&repo), &later, json!({"name": "20991231.7"})));
     look(&app);
     let nightlies = releases(&app, "mobile", "nightly");
-    assert_eq!(nightlies, vec![(built.clone(), vec![format!("T{one}")]), ("20991231.7".to_string(), vec![])], "the CI's own build number names it");
+    let second = release_stages::nightly_name(&later[..10], "n2");
+    assert_eq!(nightlies, vec![(built.clone(), vec![format!("T{one}")]), (second.clone(), vec![])], "named by day and run id");
+    let found = try_call(&app, "GET", "/releases/build", &q(&[("project", "mono"), ("name", "20991231.7")]), json!({})).unwrap();
+    assert_eq!(found["name"], json!(second), "the CI's own build number finds it");
+    let found = try_call(&app, "GET", "/releases/build", &q(&[("project", "mono"), ("name", &format!("nightly {second}"))]), json!({})).unwrap();
+    assert_eq!(found["name"], json!(second));
     assert_eq!(stage(&app, one), (json!("early_access"), json!("1.88 build 1")));
     assert_eq!(stage(&app, two), (json!("early_access"), json!("1.88 build 1")));
     let d = call(&app, "GET", &format!("/tasks/T{one}"), json!({}));
@@ -254,6 +259,119 @@ fn nightly_runs_hold_merged_work_until_a_tag_picks_it_up() {
     call(&app, "POST", "/releases/lines/mobile", json!({"nightly": "none", "project": "mono"}));
     assert!(releases(&app, "mobile", "nightly").is_empty());
     assert_eq!(stage(&app, one).0, json!("early_access"));
+}
+
+fn branch_commit(repo: &Path, branch: &str, subject: &str) -> String {
+    git(repo, &["switch", "-q", "-c", branch]);
+    commit(repo, subject);
+    let sha = head(repo);
+    git(repo, &["switch", "-q", "main"]);
+    sha
+}
+
+/// (run, name, skipped) of the line's runs, oldest first.
+fn runs(app: &App) -> Vec<(String, String, Option<String>)> {
+    app.db
+        .q("SELECT * FROM line_runs ORDER BY made_at, id", vec![])
+        .unwrap()
+        .iter()
+        .map(|r| (r["run"].as_str().unwrap().to_string(), r["name"].as_str().unwrap().to_string(), r["skipped"].as_str().map(str::to_string)))
+        .collect()
+}
+
+#[test]
+fn only_default_branch_runs_the_line_lets_through_are_nightlies() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "nightly": "nightly.yml", "project": "mono"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+    let one = task(&app, "One", m, Some(1), None);
+    commit(&repo, "Merge pull request #1 from o/feat/one");
+    let main_sha = head(&repo);
+    let feature = branch_commit(&repo, "feature/two", "Work on two");
+
+    // Pull-request runs and runs on another branch never get in.
+    let day = iso_ago(3600.0);
+    for (id, extra) in [
+        ("pr1", json!({"head": feature, "branch": "refs/heads/feature/two", "reason": "pullRequest"})),
+        ("pr2", json!({"head": feature, "branch": "main", "pr": {"repo": "o/mono", "num": 2}})),
+        ("br1", json!({"head": feature, "branch": "refs/heads/feature/two"})),
+    ] {
+        let r = call(&app, "POST", "/stream/events", nightly_event(id, &main_sha, &day, extra));
+        assert!(r["results"][0]["result"].get("nightly").is_none(), "{id} isn't a nightly: {r}");
+    }
+    // A run that says nothing of its branch but built a commit the default branch hasn't: passed over
+    // once it's old enough that the default branch would have it.
+    let r = call(&app, "POST", "/stream/events", nightly_event("nb1", &feature, &iso_ago(3.0 * 86_400.0), json!({"branch": null})));
+    assert_eq!(r["results"][0]["result"]["nightly"], json!(["mobile"]), "{r}");
+    let r = call(&app, "POST", "/stream/events", nightly_event("ok1", &main_sha, &day, json!({"branch": "refs/heads/main", "reason": "manual"})));
+    assert_eq!(r["results"][0]["result"]["nightly"], json!(["mobile"]), "refs/heads/main is the default branch: {r}");
+    look(&app);
+    let built = release_stages::nightly_name(&day[..10], "ok1");
+    assert_eq!(releases(&app, "mobile", "nightly"), vec![(built.clone(), vec![format!("T{one}")])]);
+    let skipped: Vec<_> = runs(&app).into_iter().filter_map(|(run, _, why)| Some((run, why?))).collect();
+    assert_eq!(skipped, vec![("nb1".to_string(), "its commit isn't on the default branch".to_string())]);
+
+    // A window and a requester narrow which default-branch runs count; changing them reads the runs again.
+    let cron = json!({"started_at": format!("{}T05:25:00Z", &day[..10]), "requested_by": "svc-nightly"});
+    call(&app, "POST", "/stream/events", nightly_event("cron1", &main_sha, &iso_ago(1800.0), cron));
+    let bad = try_call(&app, "POST", "/releases/lines/mobile", &Query::new(), json!({"nightly_window": "early", "project": "mono"}));
+    assert_eq!(bad.unwrap_err().0, 400);
+    let line = call(&app, "POST", "/releases/lines/mobile", json!({"nightly_window": "5:00-6:00", "nightly_by": "SVC-nightly", "project": "mono"}));
+    assert_eq!((line["nightly_window"].clone(), line["nightly_by"].clone()), (json!("05:00-06:00"), json!("SVC-nightly")));
+    look(&app);
+    let cron_name = release_stages::nightly_name(&day[..10], "cron1");
+    assert_eq!(releases(&app, "mobile", "nightly"), vec![(cron_name.clone(), vec![format!("T{one}")])], "only the run the cron asked for");
+    call(&app, "POST", "/releases/lines/mobile", json!({"nightly_window": "none", "nightly_by": "none", "project": "mono"}));
+    look(&app);
+    assert_eq!(releases(&app, "mobile", "nightly").len(), 2, "every default-branch run again");
+
+    // The same run on another line gets that line's name in its own, so a name finds one build.
+    call(&app, "POST", "/releases/lines", json!({"name": "watch", "tags": "watch_*", "nightly": "nightly.yml", "project": "mono"}));
+    let at = iso_ago(600.0);
+    call(&app, "POST", "/stream/events", nightly_event("ok2", &main_sha, &at, json!({})));
+    let names: Vec<String> = runs(&app).into_iter().filter(|(run, _, _)| run == "ok2").map(|(_, name, _)| name).collect();
+    let plain = release_stages::nightly_name(&at[..10], "ok2");
+    assert_eq!(names, vec![plain.clone(), format!("{} (run ok2, watch)", &plain[..10])]);
+    look(&app);
+    let found = try_call(&app, "GET", "/releases/build", &q(&[("project", "mono"), ("name", &plain)]), json!({})).unwrap();
+    assert_eq!(found["name"], json!(plain), "no --line needed");
+}
+
+#[test]
+fn nightlies_named_the_old_way_and_pull_request_runs_are_cleaned_up() {
+    let (_d, app, repo) = new_board();
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    let line = call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "nightly": "nightly.yml", "project": "mono"}));
+    assert!(line["nightly_window"].is_null());
+    let m = goal(&app, "Mobile work", "Mobile");
+    let one = task(&app, "One", m, Some(1), None);
+    commit(&repo, "Merge pull request #1 from o/feat/one");
+    let main_sha = head(&repo);
+    let feature = branch_commit(&repo, "feature/two", "Work on two");
+    let line_id = release_lines::lines_of(&app, "mono").unwrap()[0]["id"].as_i64().unwrap();
+
+    // As an older board kept them: a pull request's run read first, holding the task, then the real nightly.
+    let (early, late) = (iso_ago(7200.0), iso_ago(3600.0));
+    for (run, sha, name, at, held) in [("77", &feature, "20261207.1", &early, true), ("78", &main_sha, "20261207.2", &late, false)] {
+        let rid = app
+            .db
+            .insert("releases", taskboardd::fields!["project" => "mono", "name" => name, "line_id" => line_id, "channel" => "nightly", "made_at" => at, "source" => "ci"])
+            .unwrap();
+        app.db
+            .insert("line_runs", taskboardd::fields!["line_id" => line_id, "run" => run, "sha" => sha, "name" => name, "made_at" => at, "release_id" => rid, "scanned_at" => at])
+            .unwrap();
+        if held {
+            app.db.insert("release_tasks", taskboardd::fields!["task_id" => one, "line_id" => line_id, "channel" => "nightly", "release_id" => rid, "how" => "key", "at" => at]).unwrap();
+        }
+    }
+    assert_eq!(releases(&app, "mobile", "nightly")[0], ("20261207.1".to_string(), vec![format!("T{one}")]));
+
+    look(&app);
+    let real = release_stages::nightly_name(&late[..10], "78");
+    assert_eq!(releases(&app, "mobile", "nightly"), vec![(real.clone(), vec![format!("T{one}")])], "the pull request's run is gone; the task is in the real one");
+    let found = try_call(&app, "GET", "/releases/build", &q(&[("project", "mono"), ("name", "20261207.2")]), json!({})).unwrap();
+    assert_eq!(found["name"], json!(real), "the old name still finds it");
 }
 
 fn iso_ago(secs: f64) -> String {

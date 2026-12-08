@@ -1495,7 +1495,7 @@ count. A task with neither a PR, a landed commit nor a ticket key is never in a 
 Each line release is on a channel, named from its tag:
 
 - `nightly` (nightly beta): a scheduled CI build of the default branch, with no tag, from the line's nightly source
-  (see Nightly builds), named after its build (`20261203.1`).
+  (see Nightly builds), named after its day and the CI's run id (`2026-12-07 (run 2026341001)`).
 - `early_access`: a tag whose stage word after the pattern's fixed part is `earlyaccess` or `ea`
   (`mobile_earlyaccess_1.88-build.3`), a release of its own named `1.88 build 3`.
 - `official`: `production`, `prod`, `release`, `official` or no stage word (`mobile_production_1.87-RC.1`,
@@ -1514,14 +1514,15 @@ what's in them. A new tag pattern, takes or channel pattern drops what the line 
 tags again; removing a line removes its releases.
 
 `line`: `{name, project, tags, takes: ["product:Mobile", "area:Quill"], early_access: str|null, official: str|null,
-nightly: str|null, channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
+nightly: str|null, nightly_window: "05:00-06:00"|null, nightly_by: str|null,
+channels: {nightly|early_access|official: {releases: int, latest: {ref, name, made_at}|null}}, waiting_tags: int,
 checked_at}` (`waiting_tags`: tags found but not read yet).
 
 | Request | Body | What |
 |---|---|---|
 | `GET /releases/lines` | the project query of `GET /releases` | `tb release line list`. `{project, lines: [line]}`. |
-| `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
-| `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, nightly?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. A new `nightly` (or `none`) drops the line's nightly builds. **Response read:** the line. |
+| `POST /releases/lines` | `{name, tags, takes?: [str], early_access?, official?, nightly?, nightly_window?, nightly_by?, project?, by_session?, cwd?}` | `tb release line add`. 409 while releases are off, or when the name is taken. **Response read:** the line. |
+| `POST /releases/lines/:name` | `{rename?, tags?, takes?: [str]\|"all", early_access?, official?, nightly?, nightly_window?, nightly_by?, project?, by_session?, cwd?}` | `tb release line set`. At least one key. A new `nightly` (or `none`) drops the line's nightly builds; a new `nightly_window` or `nightly_by` makes them again from the runs the board has. **Response read:** the line. |
 | `GET /releases/lines/:name/tasks` | the project query of `GET /releases`; `stage` (`merged`, `nightly`, `early_access` or `official`), `limit` (1–500, 100 by default), `before` (a task) | `tb release mine <line>`: the owner's work on the line (every task on the board is theirs). The line's merged tasks, newest finished first, each with its stage and the bits it sits behind: `{project, line, tasks: [stage + {task: "T4", title, finished_at, jira_key, pr_num, pr_url, bits: [name]}], more: bool}`. 404 for an unknown line, 400 for another stage. |
 | `GET /releases/lines/:name/related` | the project query of `GET /releases`; `days` (1–90, 14 by default), `limit` (1–200, 50 by default), `before` (a change's sha, 7 characters at least) | `tb release related <line>`: other people's changes to files the owner's tasks on the line changed. See Related changes. 404 for an unknown line. |
 | `POST /releases/lines/:name/remove` | `{project?, by_session?, cwd?}` | `tb release line remove`. `{project, name, removed: true}`. |
@@ -1554,28 +1555,44 @@ every line that takes it (see Nightly builds and stages). 400 for anything else,
 task has.
 
 `GET /releases/build?name=` (`tb release build <name>`, and `tb release show` with a name): the project's release by
-name, any case and spaces squeezed (`nightly 20261203.1` finds `20261203.1`), with the project query of `GET /releases`
+name, any case and spaces squeezed (`nightly 2026-12-07 (run 2026341001)` finds `2026-12-07 (run 2026341001)`), or by a
+nightly's other name (the CI's build number, `20261207.1`, or the name the board gave it before nightlies were named by
+their run), with the project query of `GET /releases`
 and optional `line` (a line, or `none`) and `channel`. The response is that of `GET /releases/:ref`. A failed release
 gives way to a live one by the same name. 404 when none has it; 409 when releases on different lines or channels do,
 naming them, so the caller says `line` or `channel`.
 
 #### Nightly builds and stages
 
-A line's `nightly` names its nightly CI source: the scheduled workflow (file or name, 100 characters at most) that
-builds the default branch; `none` or `""` for none. The board keeps each passed run's built commit and build name, from
-GitHub Actions (`gh run list --workflow <nightly> --branch <default> --status success`, the newest 20, when the line
-is looked at and the origin is GitHub) or from the work event stream: a `build` event with `state: passed` whose
-`pipeline` is the line's nightly (any case), whose `repo` is the project's origin (or its short name) and whose
-`branch`, if given, is the default branch; its `build_id` (else the last number in `url`, else the event's id) tells
-runs apart, and an optional `name` is the CI's build number. The event's result then has `nightly: [line names]`.
+A line's `nightly` names its nightly CI source: the workflow or pipeline (file or name, 100 characters at most) that
+builds the default branch; `none` or `""` for none. The board keeps each passed run on the default branch, its built
+commit and its name, from GitHub Actions (`gh run list --workflow <nightly> --branch <default> --status success`, the
+newest 20, when the line is looked at and the origin is GitHub; a run whose `event` is a pull request's, or whose branch
+isn't the default, is left out) or from the work event stream, for Azure Pipelines and other CI: a `build` event with
+`state: passed` whose `pipeline` is the line's nightly (any case), whose `repo` is the project's origin (or its short
+name), with no `pr`, whose `reason` isn't a pull request's (Azure's `pullRequest`, GitHub's `pull_request`) and whose
+`branch`, if given, is the default branch (`refs/heads/` is dropped first); its `build_id` (else the last number in
+`url`, else the event's id) tells runs apart, an optional `name` is the CI's build number, `started_at` (else
+`queued_at`) when it started and `requested_by` (else `author`) who asked for it. The event's result then has
+`nightly: [line names]`.
 
-A run's build name is the CI's build number when it looks like one (`20261203.1`: the run's title on GitHub, or the
-event's `name`), else the run's day (UTC) and how many of the line's runs came before it that day (`20261203.2`). Once
-the line's tags are read, each run not read yet, oldest first, becomes a nightly release (`source: "ci"`, `run_url`
-the run's link) holding the merged tasks the line takes whose work its commit has (as a tag holds them) and that no
-release of the line made by then holds on any channel, nor an earlier nightly: a task keeps its first nightly build
-until a tag picks it up. A task that finished more than a day before the line's first known run isn't put in one. A
-run whose commit isn't in the checkout yet is read on a later look, for a day.
+A line can narrow which of those runs count: `nightly_window` (`05:00-06:00`, UTC, both ends in; it may pass midnight,
+`23:30-00:30`; `none` for any time) keeps the runs that started then (a run with no start: when it finished), and
+`nightly_by` (`none` for anyone) the runs that requester asked for, in any case. On GitHub the board asks `gh` for that
+user's runs. A run the line doesn't count is kept but makes no release.
+
+A run is named after its day (UTC, the day it started) and the CI's id for it: `2026-12-07 (run 2026341001)`. When
+another line of the project has the same run, the line's name is added (`2026-12-07 (run 2026341001, watch)`), so a
+build's name finds one build. The CI's build number (`20261207.1`), when the run gives one that looks like it (the
+run's title on GitHub, or the event's `name`), is another name the run's release answers to. Once the line's tags are
+read, each run not read yet, oldest first, becomes a nightly release (`source: "ci"`, `run_url` the run's link) holding
+the merged tasks the line takes whose work its commit has (as a tag holds them) and that no release of the line made by
+then holds on any channel, nor an earlier nightly: a task keeps its first nightly build until a tag picks it up. A task
+that finished more than a day before the line's first known run isn't put in one. A run whose commit isn't in the
+checkout yet, or isn't on the default branch yet, is read on a later look, for a day; after that a run whose commit
+isn't on the default branch makes no release. Runs kept by an older board are given these names on the next look (the
+old name, like `20261207.1`, still finds the release), and when one of them made a nightly from a commit that isn't on
+the default branch (a pull request's run), the line's nightlies are made again without it.
 
 A task's stage on a line is the furthest channel it reached there (`nightly`, then `early_access`, then `official`),
 else `merged` once its PR merged or it landed a commit, else null. `stage`: `{line, stage: "merged"|"nightly"|

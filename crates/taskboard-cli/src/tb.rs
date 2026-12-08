@@ -1172,7 +1172,7 @@ enum ReleaseCmd {
         #[arg(value_name = "T<n>|KEY-123")]
         what: String,
     },
-    /// What's in a build, found by its name ("1.88 build 3", "20261203.1"): its tasks by goal, the bits
+    /// What's in a build, found by its name ("1.88 build 3", "2026-12-07 (run 2026341001)", or a nightly's CI build number "20261207.1"): its tasks by goal, the bits
     /// they sit behind and the tags it came from
     Build {
         name: String,
@@ -1254,9 +1254,17 @@ enum ReleaseLineCmd {
         /// The line's own official tag regex, with a (?P<version>…) group and optional kind and num groups
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
-        /// The GitHub Actions workflow that builds the line's nightly beta (nightly.yml)
-        #[arg(long, value_name = "WORKFLOW")]
+        /// The CI workflow or pipeline that builds the line's nightly beta from the default branch: a GitHub
+        /// Actions workflow (nightly.yml) the board lists runs of, or a pipeline on other CI (Azure Pipelines…)
+        /// whose passed builds a relay sends as stream build events. Pull-request runs never count
+        #[arg(long, value_name = "WORKFLOW|PIPELINE")]
         nightly: Option<String>,
+        /// Only runs that started in this UTC time of day count as nightlies, like 05:00-06:00
+        #[arg(long = "nightly-window", value_name = "HH:MM-HH:MM")]
+        nightly_window: Option<String>,
+        /// Only runs this person or account asked for count as nightlies (the CI's requester)
+        #[arg(long = "nightly-by", value_name = "REQUESTER")]
+        nightly_by: Option<String>,
         /// The project (this terminal's when left out)
         #[arg(long)]
         project: Option<String>,
@@ -1277,9 +1285,16 @@ enum ReleaseLineCmd {
         /// The line's own official tag regex, or default
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
-        /// The workflow that builds the line's nightly beta, or none
-        #[arg(long, value_name = "WORKFLOW|none")]
+        /// The CI workflow or pipeline that builds the line's nightly beta (a GitHub Actions workflow, or a
+        /// pipeline whose builds come through the stream), or none
+        #[arg(long, value_name = "WORKFLOW|PIPELINE|none")]
         nightly: Option<String>,
+        /// Only runs that started in this UTC time of day count as nightlies (05:00-06:00), or none
+        #[arg(long = "nightly-window", value_name = "HH:MM-HH:MM|none")]
+        nightly_window: Option<String>,
+        /// Only runs this requester asked for count as nightlies, or none
+        #[arg(long = "nightly-by", value_name = "REQUESTER|none")]
+        nightly_by: Option<String>,
         #[arg(long)]
         project: Option<String>,
     },
@@ -5278,6 +5293,14 @@ fn release_line_lines(l: &Value) -> Vec<String> {
             head.push(format!("{what} {re}"));
         }
     }
+    if l["nightly"].is_string() {
+        if let Some(w) = l["nightly_window"].as_str() {
+            head.push(format!("runs started {w} UTC"));
+        }
+        if let Some(by) = l["nightly_by"].as_str() {
+            head.push(format!("runs by {by}"));
+        }
+    }
     let mut lines = vec![head.join(" · ")];
     for c in ["nightly", "early_access", "official"] {
         let ch = &l["channels"][c];
@@ -5305,15 +5328,18 @@ fn release_line_cmd(c: &Ctx, action: ReleaseLineCmd) -> Result<i32, String> {
             }
             lines.iter().flat_map(release_line_lines).for_each(|l| out(&l));
         }
-        ReleaseLineCmd::Add { name, tags, takes, early_access, official, nightly, project } => {
-            let body = json!({"name": name, "tags": tags, "takes": takes, "early_access": early_access, "official": official, "nightly": nightly, "project": project, "cwd": c.cwd});
+        ReleaseLineCmd::Add { name, tags, takes, early_access, official, nightly, nightly_window, nightly_by, project } => {
+            let body = json!({"name": name, "tags": tags, "takes": takes, "early_access": early_access, "official": official, "nightly": nightly,
+                              "nightly_window": nightly_window, "nightly_by": nightly_by, "project": project, "cwd": c.cwd});
             let v = c.call("POST", "/releases/lines", Some(body))?;
             out(&format!("Added release line {}.", release_line_lines(&v).join("\n")));
             out("The board reads its tags within a few minutes.");
         }
-        ReleaseLineCmd::Set { name, rename, tags, takes, early_access, official, nightly, project } => {
+        ReleaseLineCmd::Set { name, rename, tags, takes, early_access, official, nightly, nightly_window, nightly_by, project } => {
             let mut b = json!({"project": project, "cwd": c.cwd});
-            for (k, v) in [("rename", rename), ("tags", tags), ("early_access", early_access), ("official", official), ("nightly", nightly)] {
+            let fields = [("rename", rename), ("tags", tags), ("early_access", early_access), ("official", official), ("nightly", nightly),
+                          ("nightly_window", nightly_window), ("nightly_by", nightly_by)];
+            for (k, v) in fields {
                 if let Some(v) = v {
                     b[k] = json!(v);
                 }

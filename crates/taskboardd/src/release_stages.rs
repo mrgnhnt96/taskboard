@@ -2,13 +2,18 @@
 //! early access, then official. The furthest is its stage on the line, with the build's name.
 //!
 //! A line can name a nightly CI source (`nightly`): a scheduled CI workflow that builds the default
-//! branch. The board keeps each passed run's built commit and build name (`line_runs`), from GitHub
-//! Actions (`gh run list --workflow <nightly>` on the default branch, every few minutes) or from the work
-//! event stream (a passed `build` event whose `pipeline` is the line's nightly). Each run becomes a
-//! nightly release named after its build ("20261203.1": the run's own build number when it gives one,
-//! else its day and how many of the line's runs came before it that day), holding the merged tasks the
-//! line takes whose work its commit has and that no earlier nightly, early access or official release
-//! of the line holds: a task keeps its first nightly build until a tag picks it up.
+//! branch. The board keeps each passed run on the default branch, its built commit and its name
+//! (`line_runs`), from GitHub Actions (`gh run list --workflow <nightly>` on the default branch, every
+//! few minutes) or from the work event stream (a passed `build` event whose `pipeline` is the line's
+//! nightly: Azure Pipelines and other CI through a relay). A pull-request run, or one on another branch,
+//! is never a nightly, and a run whose commit isn't on the default branch is passed over when it's read.
+//! The line can narrow which default-branch runs count (`nightly_window`, a UTC time of day the run
+//! started in, and `nightly_by`, who asked for it). Each run that counts becomes a nightly release named
+//! after its day and the CI's run id ("2026-12-07 (run 2026341001)", the line's name added when another
+//! line has the same run), with the CI's build number ("20261207.1") as another name it answers to,
+//! holding the merged tasks the line takes whose work its commit has and that no earlier nightly, early
+//! access or official release of the line holds: a task keeps its first nightly build until a tag picks
+//! it up.
 
 use std::path::Path;
 
@@ -18,7 +23,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::release_lines::{self as lines, CHANNELS, NIGHTLY};
-use crate::release_tags::{git, repo_slug};
+use crate::release_tags::{default_ref, git, has_origin, repo_slug};
 use crate::util::*;
 use crate::{board, fields, p};
 
@@ -29,8 +34,21 @@ CREATE TABLE IF NOT EXISTS line_runs(
 CREATE UNIQUE INDEX IF NOT EXISTS line_runs_run ON line_runs(line_id, run);
 "#;
 
-/// A line's nightly CI source: the workflow (file or name) or pipeline that builds its nightly.
-pub const ADDED: &[(&str, &str, &str)] = &[("release_lines", "nightly", "TEXT")];
+/// A line's nightly CI source: the workflow (file or name) or pipeline that builds its nightly, and which
+/// of its default-branch runs count. A run's requester and start (UTC), whether its commit is on the
+/// default branch, why it isn't a nightly when it isn't, and the other name it answers to (the CI's build
+/// number, or the board's name for it before runs were named by their CI id), which its release keeps too.
+pub const ADDED: &[(&str, &str, &str)] = &[
+    ("release_lines", "nightly", "TEXT"),
+    ("release_lines", "nightly_window", "TEXT"),
+    ("release_lines", "nightly_by", "TEXT"),
+    ("line_runs", "requested_by", "TEXT"),
+    ("line_runs", "started_at", "TEXT"),
+    ("line_runs", "on_default", "INT"),
+    ("line_runs", "skipped", "TEXT"),
+    ("line_runs", "alias", "TEXT"),
+    ("releases", "alias", "TEXT"),
+];
 
 const SOURCE_MAX: usize = 100;
 /// Runs one look at GitHub lists at most.
@@ -46,9 +64,9 @@ static BUILD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\d{8}\.\d+$").unwrap()
 /// The stage before any build: the task's work is merged.
 pub const MERGED: &str = "merged";
 
-/// A nightly run's build name: "20261203.1" for the day's first run.
-pub fn nightly_name(day: &str, n: i64) -> String {
-    format!("{}.{n}", day.replace('-', ""))
+/// A nightly run's name: its day (UTC) and the CI's id for the run, which the CI's own pages show.
+pub fn nightly_name(day: &str, run: &str) -> String {
+    format!("{day} (run {run})")
 }
 
 /// A body's `nightly`: the workflow or pipeline name. Null, "", none or default: none.
@@ -56,15 +74,96 @@ pub fn clean_source(v: &Value) -> Result<Option<String>> {
     let s = match v {
         Value::Null => return Ok(None),
         Value::String(s) => s.trim(),
-        _ => return err(400, "nightly is the workflow that builds the nightly (nightly.yml), or none."),
+        _ => return err(400, "nightly is the workflow or pipeline that builds the nightly (nightly.yml), or none."),
     };
     if s.is_empty() || s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("default") {
         return Ok(None);
     }
     if s.chars().count() > SOURCE_MAX || s.chars().any(char::is_control) {
-        return err(400, format!("nightly is a workflow's file or name, {SOURCE_MAX} characters at most."));
+        return err(400, format!("nightly is a workflow's or pipeline's file or name, {SOURCE_MAX} characters at most."));
     }
     Ok(Some(s.to_string()))
+}
+
+/// A time of day as minutes past midnight: "05:25" or "5:25".
+fn minutes(s: &str) -> Option<u32> {
+    let (h, m) = s.trim().split_once(':')?;
+    if !(1..=2).contains(&h.len()) || m.len() != 2 {
+        return None;
+    }
+    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
+/// A window as `(from, to)` minutes past midnight, UTC: "05:00-06:00", "23:30-00:30" or "05:00-06:00 UTC".
+fn parse_window(s: &str) -> Option<(u32, u32)> {
+    let s = s.trim();
+    let s = s.strip_suffix("UTC").or_else(|| s.strip_suffix("utc")).unwrap_or(s);
+    let (a, b) = s.split_once('-')?;
+    Some((minutes(a)?, minutes(b)?))
+}
+
+/// Whether `minute` past midnight falls in the window, both ends in; a window may run past midnight.
+fn in_window((from, to): (u32, u32), minute: u32) -> bool {
+    if from <= to {
+        (from..=to).contains(&minute)
+    } else {
+        minute >= from || minute <= to
+    }
+}
+
+/// A body's `nightly_window`: the UTC time of day a run that counts started in ("05:00-06:00"). Null, "",
+/// none or any: every run.
+pub fn clean_window(v: &Value) -> Result<Option<String>> {
+    let s = match v {
+        Value::Null => return Ok(None),
+        Value::String(s) => s.trim(),
+        _ => return err(400, "nightly_window is a UTC time of day like 05:00-06:00, or none."),
+    };
+    if s.is_empty() || s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("any") {
+        return Ok(None);
+    }
+    let Some((from, to)) = parse_window(s) else {
+        return err(400, format!("nightly_window is a UTC time of day like 05:00-06:00, not {s}."));
+    };
+    Ok(Some(format!("{:02}:{:02}-{:02}:{:02}", from / 60, from % 60, to / 60, to % 60)))
+}
+
+/// A body's `nightly_by`: who asks for the runs that count (the CI's requester: a name, email or account).
+/// Null, "", none or anyone: anyone.
+pub fn clean_by(v: &Value) -> Result<Option<String>> {
+    let s = match v {
+        Value::Null => return Ok(None),
+        Value::String(s) => s.trim(),
+        _ => return err(400, "nightly_by is who asks for the nightly runs, or none."),
+    };
+    if s.is_empty() || s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("anyone") {
+        return Ok(None);
+    }
+    if s.chars().count() > SOURCE_MAX || s.chars().any(char::is_control) {
+        return err(400, format!("nightly_by is a name, email or account, {SOURCE_MAX} characters at most."));
+    }
+    Ok(Some(s.to_string()))
+}
+
+/// Why the line doesn't count this default-branch run as a nightly: it started outside the line's
+/// window, or someone else asked for it. None when it counts.
+fn filtered(l: &Row, r: &Row) -> Option<String> {
+    if let Some((w, win)) = l.s("nightly_window").and_then(|w| Some((w, parse_window(w)?))) {
+        let at = r.s("started_at").or(r.s("made_at")).and_then(parse_iso).map(iso)?;
+        let minute = minutes(&at[11..16])?;
+        if !in_window(win, minute) {
+            return Some(format!("started at {} UTC, outside {w} UTC", &at[11..16]));
+        }
+    }
+    if let Some(by) = l.s("nightly_by") {
+        match r.s("requested_by").filter(|x| !x.trim().is_empty()) {
+            Some(x) if x.trim().eq_ignore_ascii_case(by) => {}
+            Some(x) => return Some(format!("asked for by {x}, not {by}")),
+            None => return Some(format!("no requester known, and only {by}'s runs count")),
+        }
+    }
+    None
 }
 
 /// A nightly run as the CI tells it.
@@ -72,37 +171,80 @@ pub fn clean_source(v: &Value) -> Result<Option<String>> {
 pub struct Run {
     pub id: String,
     pub sha: String,
+    /// When it finished, or when the CI said it passed.
     pub made_at: Option<String>,
+    /// When it was queued or started.
+    pub started_at: Option<String>,
     /// The CI's build number, when it looks like one ("20261203.1").
     pub name: Option<String>,
     pub url: Option<String>,
+    /// Who asked for it: the CI's requester.
+    pub requested_by: Option<String>,
 }
 
-/// Keeps a passed run of the line's nightly, named; false when the line has it already.
+/// The run's name on this line: its day and run id, with the line's name when another line of the
+/// project has a run by that name, so a name finds one build.
+fn run_name(app: &App, line: i64, day: &str, run: &str) -> Result<String> {
+    let name = nightly_name(day, run);
+    let taken = app.db.count(
+        "SELECT COUNT(*) FROM line_runs r JOIN release_lines l ON l.id = r.line_id
+         WHERE l.project = (SELECT project FROM release_lines WHERE id = ?) AND r.line_id != ? AND r.name = ? COLLATE NOCASE",
+        p![line, line, name],
+    )?;
+    if taken == 0 {
+        return Ok(name);
+    }
+    let line_name = lines::line_name(app, line)?.unwrap_or_default();
+    Ok(format!("{day} (run {run}, {line_name})"))
+}
+
+/// Keeps a passed run of the line's nightly, named; false when the line has it already (then it only
+/// fills in its requester and start, if they weren't known).
 pub fn record(app: &App, line: i64, run: &Run) -> Result<bool> {
     if run.id.is_empty() || run.sha.is_empty() {
         return Ok(false);
     }
+    let clean = |s: &Option<String>| s.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    let (by, started) = (clean(&run.requested_by), run.started_at.as_deref().and_then(parse_iso).map(iso));
     if app.db.count("SELECT COUNT(*) FROM line_runs WHERE line_id = ? AND run = ?", p![line, run.id])? > 0 {
+        app.db.x(
+            "UPDATE line_runs SET requested_by = COALESCE(requested_by, ?), started_at = COALESCE(started_at, ?) WHERE line_id = ? AND run = ?",
+            p![by, started, line, run.id],
+        )?;
         return Ok(false);
     }
     let made_at = run.made_at.as_deref().and_then(parse_iso).map(iso).unwrap_or_else(now_iso);
-    let name = match run.name.as_deref().map(str::trim).filter(|n| BUILD_RE.is_match(n)) {
-        Some(n) => n.to_string(),
-        None => {
-            let day = &made_at[..10];
-            let before = app.db.count("SELECT COUNT(*) FROM line_runs WHERE line_id = ? AND substr(made_at, 1, 10) = ? AND made_at <= ?", p![line, day, made_at])?;
-            nightly_name(day, before + 1)
-        }
-    };
+    let day = started.as_deref().unwrap_or(&made_at)[..10].to_string();
+    let name = run_name(app, line, &day, &run.id)?;
+    let alias = run.name.as_deref().map(str::trim).filter(|n| BUILD_RE.is_match(n));
     app.db.insert(
         "line_runs",
-        fields!["line_id" => line, "run" => run.id, "sha" => run.sha.trim(), "name" => name, "made_at" => made_at, "url" => run.url],
+        fields!["line_id" => line, "run" => run.id, "sha" => run.sha.trim(), "name" => name, "alias" => alias, "made_at" => made_at,
+                "started_at" => started, "requested_by" => by, "url" => run.url],
     )?;
     Ok(true)
 }
 
-/// Lists the line's nightly runs on GitHub, when it has a nightly and the checkout's origin is GitHub.
+/// A CI's reason for a run that says a pull request asked for it: Azure's `pullRequest`, GitHub's
+/// `pull_request` and `pull_request_target`.
+fn pr_reason(reason: &str) -> bool {
+    reason.to_ascii_lowercase().replace(['_', '-', ' '], "").starts_with("pullrequest")
+}
+
+/// A branch as a CI names it, without `refs/heads/`.
+fn short_branch(b: &str) -> &str {
+    let b = b.trim();
+    b.strip_prefix("refs/heads/").unwrap_or(b)
+}
+
+/// The checkout's default branch: origin's HEAD, else main or master.
+fn default_name(repo: &str) -> Option<String> {
+    crate::default_sync::default_branch(repo)
+        .or_else(|| default_ref(repo, has_origin(repo)).map(|r| r.strip_prefix("origin/").unwrap_or(&r).to_string()))
+}
+
+/// Lists the line's nightly runs on GitHub, when it has a nightly and the checkout's origin is GitHub:
+/// the default branch's passed runs, by the line's requester when it has one, but no pull request's.
 pub fn poll(app: &App, l: &Row, repo: &str) -> Result<usize> {
     let Some(workflow) = l.s("nightly") else { return Ok(0) };
     let origin = git(repo, &["remote", "get-url", "origin"], 5.0).unwrap_or_default();
@@ -111,26 +253,40 @@ pub fn poll(app: &App, l: &Row, repo: &str) -> Result<usize> {
     }
     let Some(branch) = crate::default_sync::default_branch(repo) else { return Ok(0) };
     let limit = RUNS_MAX.to_string();
-    let args = ["run", "list", "--workflow", workflow, "--branch", &branch, "--status", "success", "--limit", &limit, "--json", "databaseId,headSha,createdAt,url,displayTitle"];
+    let mut args = vec!["run", "list", "--workflow", workflow, "--branch", &branch, "--status", "success", "--limit", &limit];
+    let by = l.s("nightly_by");
+    if let Some(by) = by {
+        args.extend(["--user", by]);
+    }
+    args.extend(["--json", "databaseId,headSha,createdAt,startedAt,url,displayTitle,event,headBranch"]);
     let Some(runs) = crate::release_run::gh(app, repo, &args) else { return Ok(0) };
     let mut n = 0;
     for r in runs.as_array().into_iter().flatten().rev() {
+        if pr_reason(r["event"].as_str().unwrap_or_default()) || r["headBranch"].as_str().is_some_and(|b| short_branch(b) != branch) {
+            continue;
+        }
         let run = Run {
             id: r["databaseId"].as_i64().map(|n| n.to_string()).unwrap_or_default(),
             sha: r["headSha"].as_str().unwrap_or_default().to_string(),
             made_at: r["createdAt"].as_str().map(str::to_string),
+            started_at: r["startedAt"].as_str().or(r["createdAt"].as_str()).map(str::to_string),
             name: r["displayTitle"].as_str().map(str::to_string),
             url: r["url"].as_str().map(str::to_string),
+            requested_by: by.map(str::to_string),
         };
         n += app.db.tx(|| record(app, l.id(), &run))? as usize;
     }
     Ok(n)
 }
 
-/// A stream `build` event that passed on a line's nightly: kept as the line's run. The lines it was for.
+/// A stream `build` event that passed on a line's nightly, on the default branch and not for a pull
+/// request: kept as the line's run. The lines it was for.
 pub fn stream_build(app: &App, ev: &Value) -> Result<Vec<String>> {
     let pipeline = body_str(ev, "pipeline");
     if body_str(ev, "state") != "passed" || pipeline.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    if ev.get("pr").is_some_and(|v| !v.is_null()) || pr_reason(&body_str(ev, "reason")) {
         return Ok(vec![]);
     }
     let rows = app.db.q("SELECT * FROM release_lines WHERE nightly = ? COLLATE NOCASE", p![pipeline.trim()])?;
@@ -143,12 +299,22 @@ pub fn stream_build(app: &App, ev: &Value) -> Result<Vec<String>> {
             continue;
         }
         let branch = body_str(ev, "branch");
-        if !branch.is_empty() && crate::default_sync::default_branch(&dir).is_some_and(|b| b != branch) {
+        if !branch.is_empty() && default_name(&dir).is_some_and(|b| b != short_branch(&branch)) {
             continue;
         }
         let url = body_str(ev, "url");
         let id = Some(body_str(ev, "build_id")).filter(|s| !s.is_empty()).or_else(|| last_number(&url)).unwrap_or_else(|| body_str(ev, "id"));
-        let run = Run { id, sha: body_str(ev, "head"), made_at: Some(body_str(ev, "at")), name: Some(body_str(ev, "name")), url: Some(url).filter(|u| !u.is_empty()) };
+        let started = ["started_at", "queued_at"].iter().map(|k| body_str(ev, k)).find(|s| !s.is_empty());
+        let by = ["requested_by", "author"].iter().map(|k| body_str(ev, k)).find(|s| !s.is_empty());
+        let run = Run {
+            id,
+            sha: body_str(ev, "head"),
+            made_at: Some(body_str(ev, "at")),
+            started_at: started,
+            name: Some(body_str(ev, "name")),
+            url: Some(url).filter(|u| !u.is_empty()),
+            requested_by: by,
+        };
         if app.db.tx(|| record(app, l.id(), &run))? {
             out.push(l.st("name"));
         }
@@ -160,21 +326,94 @@ fn last_number(url: &str) -> Option<String> {
     url.split(['?', '#']).next()?.rsplit('/').find(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())).map(str::to_string)
 }
 
+/// Whether the commit is on the default branch: None when the checkout has no default branch to ask.
+fn on_default(repo: &str, default: Option<&str>, sha: &str) -> Option<bool> {
+    let d = default?;
+    let git_bin = crate::proc::which("git")?;
+    let args: Vec<String> = ["-C", repo, "merge-base", "--is-ancestor", sha, d].iter().map(|s| s.to_string()).collect();
+    match crate::proc::run(&git_bin, &args, None, 10.0).ok()?.code {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
+}
+
+/// Gives the line's runs named the old way ("20261203.1", a board counter) their CI names, keeping the
+/// old name as another the run and its release answer to.
+fn rename_old(app: &App, line: i64) -> Result<()> {
+    for r in app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND alias IS NULL ORDER BY made_at, id", p![line])? {
+        let old = r.st("name");
+        if !BUILD_RE.is_match(&old) {
+            continue;
+        }
+        let day = r.s("started_at").or(r.s("made_at")).filter(|d| d.len() >= 10).map(|d| d[..10].to_string()).unwrap_or_default();
+        let name = run_name(app, line, &day, &r.st("run"))?;
+        app.db.update("line_runs", &json!(r.id()), fields!["name" => name, "alias" => old])?;
+        if let Some(rid) = r.i("release_id") {
+            app.db.update("releases", &json!(rid), fields!["name" => name, "alias" => old])?;
+        }
+    }
+    Ok(())
+}
+
+/// Asks of the line's runs read before the board checked the branch whether their commits are on the
+/// default branch. When one that made a nightly isn't (a pull request's run, say), the line's nightlies are
+/// made again without it.
+fn recheck(app: &App, line: i64, repo: &str, default: Option<&str>) -> Result<()> {
+    let old = app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND scanned_at IS NOT NULL AND on_default IS NULL AND skipped IS NULL", p![line])?;
+    let mut again = false;
+    for r in &old {
+        let Some(on) = on_default(repo, default, &r.st("sha")) else { continue };
+        app.db.update("line_runs", &json!(r.id()), fields!["on_default" => on as i64])?;
+        again |= !on && r.i("release_id").is_some();
+    }
+    if again {
+        rederive(app, line)?;
+    }
+    Ok(())
+}
+
+/// Drops the line's nightly releases and reads its runs again, as they are now: its nightly's filter
+/// changed, or a run that made one isn't a nightly after all.
+pub fn rederive(app: &App, line: i64) -> Result<()> {
+    app.db.x("DELETE FROM release_tasks WHERE line_id = ? AND channel = ?", p![line, NIGHTLY])?;
+    app.db.x("DELETE FROM releases WHERE line_id = ? AND channel = ?", p![line, NIGHTLY])?;
+    app.db.x("UPDATE line_runs SET release_id = NULL, scanned_at = NULL, skipped = NULL WHERE line_id = ?", p![line])?;
+    Ok(())
+}
+
 /// Reads the line's runs not read yet, oldest first: each becomes a nightly release holding the tasks
 /// its commit has. How many it read.
 pub fn scan(app: &App, l: &Row, repo: &str, origin: Option<&str>) -> Result<usize> {
+    let default = default_ref(repo, has_origin(repo));
+    rename_old(app, l.id())?;
+    recheck(app, l.id(), repo, default.as_deref())?;
     let todo = app.db.q("SELECT * FROM line_runs WHERE line_id = ? AND scanned_at IS NULL ORDER BY made_at, id", p![l.id()])?;
     let takes = jloads_arr(l.s("takes"));
-    let first = app.db.val("SELECT MIN(made_at) FROM line_runs WHERE line_id = ?", p![l.id()])?;
+    let first = app.db.val("SELECT MIN(made_at) FROM line_runs WHERE line_id = ? AND skipped IS NULL", p![l.id()])?;
     let since = first.as_str().and_then(parse_iso).map(|t| iso(t - BEFORE_FIRST_SECS)).unwrap_or_default();
     let mut read = 0;
     for r in &todo {
         let sha = r.st("sha");
         if git(repo, &["cat-file", "-e", &format!("{sha}^{{commit}}")], 10.0).is_none() {
             if wall_age_secs(r.s("made_at")).is_some_and(|a| a > MISSING_SECS) {
-                app.db.update("line_runs", &json!(r.id()), fields!["scanned_at" => now_iso()])?;
+                app.db.update("line_runs", &json!(r.id()), fields!["skipped" => "its commit never reached the checkout", "scanned_at" => now_iso()])?;
             }
             continue;
+        }
+        // The default branch may not have the commit yet when the checkout fetched first; a pull
+        // request's run never will.
+        let on = on_default(repo, default.as_deref(), &sha);
+        if on == Some(false) && wall_age_secs(r.s("made_at")).is_some_and(|a| a <= MISSING_SECS) {
+            continue;
+        }
+        let why = if on == Some(false) { Some("its commit isn't on the default branch".to_string()) } else { filtered(l, r) };
+        if let Some(why) = why {
+            app.db.update("line_runs", &json!(r.id()), fields!["on_default" => on.map(|o| o as i64), "skipped" => why, "scanned_at" => now_iso()])?;
+            continue;
+        }
+        if let Some(on) = on {
+            app.db.update("line_runs", &json!(r.id()), fields!["on_default" => on as i64])?;
         }
         let made_at = r.st("made_at");
         let tasks: Vec<Row> = lines::candidates(app, &l.st("project"), l.id(), NIGHTLY, &made_at, &takes)?
@@ -206,7 +445,7 @@ fn put_run(app: &App, l: &Row, r: &Row, held: &[(i64, &str)]) -> Result<()> {
     let rid = app.db.insert(
         "releases",
         fields!["project" => l.st("project"), "name" => r.st("name"), "line_id" => line, "channel" => NIGHTLY,
-                "made_at" => r.v("made_at"), "source" => "ci", "run_url" => r.v("url"), "cut_by" => board::BOARD, "updated_at" => now_iso()],
+                "made_at" => r.v("made_at"), "source" => "ci", "run_url" => r.v("url"), "alias" => r.v("alias"), "cut_by" => board::BOARD, "updated_at" => now_iso()],
     )?;
     app.db.update("line_runs", &json!(r.id()), fields!["release_id" => rid, "scanned_at" => now_iso()])?;
     let text = format!("In {} {} ({}) of {}", lines::channel_label(NIGHTLY), r.st("name"), rf("release", rid), l.st("name"));
@@ -222,7 +461,7 @@ fn put_run(app: &App, l: &Row, r: &Row, held: &[(i64, &str)]) -> Result<()> {
 
 /// The line's releases went (`release_lines::forget`): its runs are read again on the next sweep.
 pub fn forget(app: &App, line: i64) -> Result<()> {
-    app.db.x("UPDATE line_runs SET release_id = NULL, scanned_at = NULL WHERE line_id = ?", p![line])?;
+    app.db.x("UPDATE line_runs SET release_id = NULL, scanned_at = NULL, skipped = NULL WHERE line_id = ?", p![line])?;
     Ok(())
 }
 
@@ -354,12 +593,56 @@ mod tests {
 
     #[test]
     fn nightly_builds_are_named_by_day_and_run() {
-        assert_eq!(nightly_name("2026-12-03", 1), "20261203.1");
+        assert_eq!(nightly_name("2026-12-07", "2026341001"), "2026-12-07 (run 2026341001)");
         assert!(BUILD_RE.is_match("20261203.12"));
         assert!(!BUILD_RE.is_match("Nightly build"));
         assert_eq!(last_number("https://ci.example.com/build/results/38?view=logs"), Some("38".into()));
         assert_eq!(clean_source(&json!("none")).unwrap(), None);
         assert_eq!(clean_source(&json!(" nightly.yml ")).unwrap(), Some("nightly.yml".into()));
         assert!(clean_source(&json!(3)).is_err());
+    }
+
+    #[test]
+    fn a_window_is_a_utc_time_of_day_that_may_pass_midnight() {
+        assert_eq!(clean_window(&json!("5:00-6:30 UTC")).unwrap(), Some("05:00-06:30".into()));
+        assert_eq!(clean_window(&json!("none")).unwrap(), None);
+        assert_eq!(clean_window(&Value::Null).unwrap(), None);
+        for bad in ["05:00", "25:00-06:00", "5-6", "05:0-06:00", "morning"] {
+            assert!(clean_window(&json!(bad)).is_err(), "{bad}");
+        }
+        let w = parse_window("05:00-06:00").unwrap();
+        assert!(in_window(w, 5 * 60 + 25) && in_window(w, 6 * 60) && !in_window(w, 6 * 60 + 1) && !in_window(w, 14 * 60));
+        let night = parse_window("23:30-00:30").unwrap();
+        assert!(in_window(night, 23 * 60 + 45) && in_window(night, 10) && !in_window(night, 12 * 60));
+        assert_eq!(clean_by(&json!(" svc-nightly ")).unwrap(), Some("svc-nightly".into()));
+        assert_eq!(clean_by(&json!("anyone")).unwrap(), None);
+    }
+
+    #[test]
+    fn pull_request_runs_and_other_branches_are_told_apart() {
+        for r in ["pullRequest", "pull_request", "pull_request_target", "PullRequest"] {
+            assert!(pr_reason(r), "{r}");
+        }
+        for r in ["manual", "schedule", "individualCI", ""] {
+            assert!(!pr_reason(r), "{r}");
+        }
+        assert_eq!(short_branch("refs/heads/main"), "main");
+        assert_eq!(short_branch("refs/heads/feature/x"), "feature/x");
+        assert_eq!(short_branch(" main "), "main");
+    }
+
+    #[test]
+    fn a_line_filters_runs_by_window_and_requester() {
+        let row = |v: Value| -> Row { serde_json::from_value(v).unwrap() };
+        let line = row(json!({"nightly_window": "05:00-06:00", "nightly_by": "svc-nightly"}));
+        let cron = row(json!({"started_at": "2026-12-07T05:25:00Z", "made_at": "2026-12-07T06:10:00Z", "requested_by": "SVC-Nightly"}));
+        assert_eq!(filtered(&line, &cron), None, "started in the window, by the requester (any case)");
+        let day = row(json!({"started_at": "2026-12-07T14:02:00Z", "requested_by": "svc-nightly"}));
+        assert_eq!(filtered(&line, &day).unwrap(), "started at 14:02 UTC, outside 05:00-06:00 UTC");
+        let dana = row(json!({"made_at": "2026-12-07T05:40:00Z", "requested_by": "Dana"}));
+        assert_eq!(filtered(&line, &dana).unwrap(), "asked for by Dana, not svc-nightly", "no start: its finish counts");
+        let unknown = row(json!({"started_at": "2026-12-07T05:25:00Z"}));
+        assert!(filtered(&line, &unknown).unwrap().starts_with("no requester known"));
+        assert_eq!(filtered(&row(json!({})), &day), None, "a line without a filter takes every default-branch run");
     }
 }
