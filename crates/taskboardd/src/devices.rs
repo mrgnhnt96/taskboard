@@ -171,7 +171,7 @@ fn clean_name(s: &str) -> Result<String> {
     if !NAME.is_match(&v) {
         return err(400, format!("“{v}” can't be a device name. Use lowercase letters, numbers, dots, dashes, colons or underscores, like pixel-7."));
     }
-    if ["power", "max-booted", "slim", "keep"].contains(&v.as_str()) {
+    if ["power", "max-booted", "slim", "keep", "features"].contains(&v.as_str()) {
         return err(400, format!("“{v}” can't be a device name: the board uses it. Pick another, like {v}-1."));
     }
     Ok(v)
@@ -675,6 +675,7 @@ fn and_list(names: &[String]) -> String {
 pub fn lend(app: &App, t: &Row) -> Result<Vec<String>> {
     let needs = needs(app, t)?;
     let before = lent(app, t.id())?;
+    let carried = crate::devfeatures::carried(app, t.id())?;
     let now = now_iso();
     app.db.x("UPDATE device_loans SET released_at = ? WHERE task_id = ? AND released_at IS NULL", p![now, t.id()])?;
     if needs.is_empty() {
@@ -685,6 +686,7 @@ pub fn lend(app: &App, t: &Row) -> Result<Vec<String>> {
     for d in &picked {
         app.db.insert("device_loans", crate::fields!["device" => d, "task_id" => t.id(), "at" => now])?;
     }
+    crate::devfeatures::carry(app, t.id(), &carried)?;
     if !picked.is_empty() && picked != before {
         board::log_event(app, t.id(), board::BOARD, "note", &format!("Lent it {}", picked.join(", ")))?;
     }
@@ -912,7 +914,7 @@ fn goal_pool(app: &App, goal_id: i64) -> Result<Value> {
         v["reserved"] = json!(r.b("reserved"));
         out.push(v);
     }
-    Ok(json!({"goal": rf("goal", goal_id), "devices": out}))
+    Ok(json!({"goal": rf("goal", goal_id), "devices": out, "features": crate::devfeatures::of_goal(app, goal_id)?}))
 }
 
 /// Puts a device in a goal's own pool, or changes its purpose (`none` drops it) or `reserved`.
@@ -967,6 +969,7 @@ pub fn goal_route(app: &App, method: &str, goal_id: i64, rest: &[&str], body: &V
     match (method, rest) {
         ("GET", []) => goal_pool(app, goal_id),
         ("POST", []) => app.db.tx(|| goal_pool_set(app, goal_id, body)),
+        ("POST", ["features"]) => app.db.tx(|| crate::devfeatures::set_goal(app, goal_id, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| goal_pool_remove(app, goal_id, name)),
         _ => err(404, "There's nothing at that address."),
     }
@@ -1249,6 +1252,7 @@ pub fn route(app: &App, method: &str, rest: &[&str], body: &Value) -> Result<Val
         ("POST", ["power"]) => crate::devadapter::power(app, body),
         ("POST", ["slim"]) => crate::devslim::set_slim(app, body),
         ("POST", ["keep"]) => crate::devslim::set_keep(app, body),
+        ("POST", ["features"]) => crate::devfeatures::loan(app, body),
         ("GET", [name]) => device_dict(&get(app, name)?, &held(app)?, app),
         ("POST", [name]) => app.db.tx(|| set(app, name, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| remove(app, name, body)),
@@ -1400,7 +1404,8 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
     );
     for (n, d) in names.iter().zip(&rows) {
         let Some(d) = d else { continue };
-        let cmds: Vec<String> = cmd_lines(app, t, d, names.len() > 1).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();
+        let mut cmds: Vec<String> = cmd_lines(app, t, d, names.len() > 1).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();
+        cmds.extend(slim_line(app, t, d, names.len() > 1));
         if cmds.is_empty() {
             continue;
         }
@@ -1412,6 +1417,25 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
     }
     text += &others_line(app, t, &names)?;
     Ok(vec![text])
+}
+
+/// For a device the board boots slim: the features it keeps for this task, and how to turn another
+/// on for the loan (never with simslim or avdslim directly).
+fn slim_line(app: &App, t: &Row, d: &Row, several: bool) -> Option<String> {
+    if !crate::devadapter::adapter_of(d).builtin() {
+        return None;
+    }
+    let kind = crate::device_doctor::kind_of(d)?;
+    let r = crate::devslim::resolve_task(app, d, Some(t)).filter(|r| r.slim)?;
+    let tb = board::tb_cmd(app);
+    let which = if several { format!(" {}", d.st("name")) } else { String::new() };
+    let kept = if r.features.is_empty() { "with every optional feature off".to_string() } else { format!("with only these features on: {}", r.features.join(", ")) };
+    let tool = if kind == crate::device_doctor::Kind::Ios { "simslim" } else { "avdslim" };
+    Some(format!(
+        "It boots slim, {kept}. To turn another on for this loan, run {tb} device enable <feature>[,…]{which} ({tb} device disable undoes it); \
+         never run {tool} yourself. Features: {}.",
+        crate::devslim::feature_names(Some(kind))
+    ))
 }
 
 /// The goal's setup text, filled for this task as the handoff shows it ("" when it has none).

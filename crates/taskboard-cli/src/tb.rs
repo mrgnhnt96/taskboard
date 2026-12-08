@@ -1123,6 +1123,24 @@ enum DeviceCmd {
         #[command(flatten)]
         t: TaskArg,
     },
+    /// Turn slim-mode features on for this task's loan of a device (the one lent to it, or the one named).
+    /// A booted one changes now, rebooting cold when the feature needs it; it goes back to its own set
+    /// when the loan ends. Use this, never simslim or avdslim directly
+    Enable {
+        /// Feature names, a comma list: android-auto,camera (tb devices keep lists them)
+        features: String,
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
+    /// Turn features that tb device enable turned on for this loan back off
+    Disable {
+        /// Feature names, a comma list
+        features: String,
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
     /// Whether a device is booted, how the board boots it, and who has it
     Status {
         name: Option<String>,
@@ -1958,6 +1976,10 @@ enum GoalCmd {
         /// A device to take out of the goal's pool
         #[arg(long, value_name = "DEVICE")]
         remove: Option<String>,
+        /// A feature its tasks' devices keep on when they boot slim (android-auto). Repeat or comma list
+        /// (replaces the goal's); none for none
+        #[arg(long = "feature", value_delimiter = ',', value_name = "FEATURE|none")]
+        features: Vec<String>,
     },
     /// Finish a goal whose failed tasks were replaced by other work (only on the owner's word). They stay failed
     /// and keep counting as failed; refused while a task is still to do, a PR is open or a miss is open
@@ -2121,6 +2143,10 @@ enum TaskCmd {
         /// none for none (even when its goal asks for some)
         #[arg(long = "device", value_name = "TAG[:N]|none")]
         devices: Vec<String>,
+        /// A feature its devices keep on when they boot slim, on top of the board's, project's and device's
+        /// (android-auto, camera). Repeat or comma list; tb devices keep lists them
+        #[arg(long = "feature", value_delimiter = ',', value_name = "FEATURE")]
+        features: Vec<String>,
         /// A bit (feature flag) its work sits behind; it starts whether or not a backend bit is made. Repeat for more
         #[arg(long = "bit", value_name = "NAME")]
         bits: Vec<String>,
@@ -2250,6 +2276,10 @@ enum TaskCmd {
         /// (even when its goal asks for some), goal for its goal's
         #[arg(long = "device", value_name = "TAG[:N]|none|goal")]
         devices: Vec<String>,
+        /// A feature its devices keep on when they boot slim, on top of the board's, project's and device's
+        /// (android-auto). Repeat or comma list (replaces its own); none for none
+        #[arg(long = "feature", value_delimiter = ',', value_name = "FEATURE|none")]
+        features: Vec<String>,
         /// A bit (feature flag) its work sits behind. Repeat for more, none for none
         #[arg(long = "bit", value_name = "NAME|none")]
         bits: Vec<String>,
@@ -4919,6 +4949,8 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
         DeviceCmd::Start { name, t } => out(&power_line(&device_power(c, "start", name, t)?)),
         DeviceCmd::Stop { name, t } => out(&power_line(&device_power(c, "stop", name, t)?)),
         DeviceCmd::Restart { name, t } => out(&power_line(&device_power(c, "restart", name, t)?)),
+        DeviceCmd::Enable { features, name, t } => out(device_features(c, "enable", features, name, t)?["said"].as_str().unwrap_or("")),
+        DeviceCmd::Disable { features, name, t } => out(device_features(c, "disable", features, name, t)?["said"].as_str().unwrap_or("")),
         DeviceCmd::Status { name, t, json } => {
             let v = device_power(c, "status", name, t)?;
             out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { status_line(&v) });
@@ -4931,6 +4963,12 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
 fn device_power(c: &Ctx, action: &str, name: Option<String>, t: TaskArg) -> Result<Value, String> {
     let task = t.task.map(|x| task_ref(&x)).transpose()?;
     c.call_progress("POST", "/devices/power", Some(json!({"action": action, "name": name, "task": task})))
+}
+
+/// `tb device enable | disable`: features on or off for this task's loan of the device.
+fn device_features(c: &Ctx, action: &str, features: String, name: Option<String>, t: TaskArg) -> Result<Value, String> {
+    let task = t.task.map(|x| task_ref(&x)).transpose()?;
+    c.call_progress("POST", "/devices/features", Some(json!({"action": action, "features": features, "name": name, "task": task})))
 }
 
 /// "Started sim-a." for `tb device start`, saying when a custom start command is still running.
@@ -4961,7 +4999,19 @@ fn status_line(v: &Value) -> String {
     });
     if v["slim"] == true {
         let features = strs(&v["features"]);
-        parts.push(if features.is_empty() { "slim".into() } else { format!("slim, keeps {}", features.join(", ")) });
+        let mut slim = if features.is_empty() { "slim".to_string() } else { format!("slim, keeps {}", features.join(", ")) };
+        let (needed, loan) = (strs(&v["needed"]), strs(&v["loan"]));
+        let mut whose = vec![];
+        if !needed.is_empty() {
+            whose.push(format!("the task needs {}", needed.join(", ")));
+        }
+        if !loan.is_empty() {
+            whose.push(format!("on for this loan: {}", loan.join(", ")));
+        }
+        if !whose.is_empty() {
+            slim += &format!(" ({})", whose.join("; "));
+        }
+        parts.push(slim);
     }
     if let Some(p) = v["slim_problem"].as_str() {
         parts.push(format!("slim setting can't be read: {p}"));
@@ -8338,8 +8388,11 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 out(&if v["let_start"] == true { format!("Wave {wave} of {g} can start now.") } else { format!("{g} goes on past wave {wave}.") });
                 Ok(0)
             }
-            GoalCmd::Devices { goal, add, purpose, reserve, unreserve, remove } => {
+            GoalCmd::Devices { goal, add, purpose, reserve, unreserve, remove, features } => {
                 let g = goal_ref(&goal)?;
+                if !features.is_empty() {
+                    c.call("POST", &format!("/goals/{g}/devices/features"), Some(json!({"features": features})))?;
+                }
                 let v = match (add, remove) {
                     (Some(d), _) => {
                         let mut b = json!({"device": d});
@@ -8360,6 +8413,10 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 for d in devices {
                     out(&goal_device_line(&d));
+                }
+                let kept = strs(&v["features"]);
+                if !kept.is_empty() {
+                    out(&format!("Its tasks' devices keep {} when they boot slim.", kept.join(", ")));
                 }
                 Ok(0)
             }
@@ -8485,7 +8542,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             Ok(0)
         }
         Cmd::Task { action } => match action {
-            TaskCmd::New { title, issue, detail, goal, follow_up, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, product, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
+            TaskCmd::New { title, issue, detail, goal, follow_up, also, wave, files, project, planned, here, next, now, waits_for, lock, alone, lane, base, bring, jira, ticket_summary, ticket_text, devices, features, bits, stack_on, stack_merge, same_pr, pr, no_pr, area, product, model, effort, human, kind, skip_approval, review, not_backlog, est, allow } => {
                 allow_args(&allow)?;
                 if skip_approval && kind.as_deref() != Some("design") {
                     return Err("--skip-approval is for a design task: add --kind design".into());
@@ -8607,6 +8664,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 if !devices.is_empty() {
                     body["devices"] = device_arg(&devices);
                 }
+                if !features.is_empty() {
+                    body["features"] = json!(features);
+                }
                 if !bits.is_empty() {
                     body["bits"] = json!(lock_arg(&bits));
                 }
@@ -8645,7 +8705,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 Ok(0)
             }
-            TaskCmd::Set { task, title, detail, goal, follow_up, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, product, model, effort, project, est, allow } => {
+            TaskCmd::Set { task, title, detail, goal, follow_up, also, not_also, wave, priority, waits_for, lock, alone, lane, base, jira, ticket_summary, ticket_text, devices, features, bits, not_bits, stack_on, stack_merge, same_pr, pr, kind, skip_approval, review, status, merged_note, landed, pr_link, replace, issue, area, product, model, effort, project, est, allow } => {
                 let t = task_ref(&task)?;
                 allow_args(&allow)?;
                 let mut b = json!({});
@@ -8715,6 +8775,9 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 }
                 if !devices.is_empty() {
                     b["devices"] = device_arg(&devices);
+                }
+                if !features.is_empty() {
+                    b["features"] = json!(features);
                 }
                 if !bits.is_empty() {
                     b["bits"] = if bits.len() == 1 && bits[0].eq_ignore_ascii_case("none") { json!("none") } else { json!(lock_arg(&bits)) };
@@ -11571,6 +11634,36 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "device", "restart"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "device", "status", "sim-a", "--json"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "device", "start", "a", "b"]).is_err(), "one device at a time");
+    }
+
+    #[test]
+    fn parses_and_shows_feature_loans() {
+        let Ok(Cli { cmd: Cmd::Device { action: DeviceCmd::Enable { features, name, t } }, .. }) =
+            Cli::try_parse_from(["tb", "device", "enable", "android-auto,camera", "emu-a", "--task", "T4"])
+        else {
+            panic!("tb device enable")
+        };
+        assert_eq!((features.as_str(), name.as_deref(), t.task.as_deref()), ("android-auto,camera", Some("emu-a"), Some("T4")));
+        assert!(Cli::try_parse_from(["tb", "device", "disable", "camera"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "device", "enable"]).is_err(), "names a feature");
+        let Ok(Cli { cmd: Cmd::Task { action: TaskCmd::New { features, .. } }, .. }) =
+            Cli::try_parse_from(["tb", "task", "new", "x", "--device", "tag:android", "--feature", "android-auto", "--feature", "camera,push"])
+        else {
+            panic!("tb task new --feature")
+        };
+        assert_eq!(features, vec!["android-auto".to_string(), "camera".into(), "push".into()]);
+        let Ok(Cli { cmd: Cmd::Task { action: TaskCmd::Set { features, .. } }, .. }) = Cli::try_parse_from(["tb", "task", "set", "T4", "--feature", "none"]) else {
+            panic!("tb task set --feature")
+        };
+        assert_eq!(features, vec!["none".to_string()]);
+        let Ok(Cli { cmd: Cmd::Goal { action: GoalCmd::Devices { features, .. } }, .. }) = Cli::try_parse_from(["tb", "goal", "devices", "G3", "--feature", "android-auto"]) else {
+            panic!("tb goal devices --feature")
+        };
+        assert_eq!(features, vec!["android-auto".to_string()]);
+
+        let v = json!({"name": "emu-a", "booted": "booted", "adapter": "android-emulator", "slim": true,
+                       "features": ["push", "android-auto"], "needed": ["android-auto"], "loan": ["camera"], "lent_to": "T4"});
+        assert_eq!(status_line(&v), "emu-a · booted · the board boots it (android-emulator) · slim, keeps push, android-auto (the task needs android-auto; on for this loan: camera) · lent to T4");
     }
 
     #[test]

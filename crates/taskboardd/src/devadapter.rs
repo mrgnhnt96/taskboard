@@ -504,10 +504,55 @@ pub fn status_with(app: &App, tools: &Tools, d: &Row) -> Result<Value> {
         p![name],
     )?;
     let task = holder.and_then(|h| h.i("task_id"));
-    let opts = boot_opts(app, &d, task.and_then(|t| board::find_task(app, Some(t)).ok().flatten()).as_ref());
+    let r = crate::devslim::resolve_task(app, &d, task.and_then(|t| board::find_task(app, Some(t)).ok().flatten()).as_ref()).unwrap_or_default();
     Ok(json!({"name": name, "label": crate::devices::label(&d), "adapter": adapter.word(), "booted": crate::devboot::state_word(&d),
-              "booted_at": d.v("booted_at"), "lent_to": task.map(|t| rf("task", t)), "slim": opts.slim, "features": opts.features,
-              "slim_problem": opts.problem}))
+              "booted_at": d.v("booted_at"), "lent_to": task.map(|t| rf("task", t)), "slim": r.slim, "features": r.features,
+              "needed": r.needed, "loan": r.loan, "slim_problem": r.problem}))
+}
+
+/// Puts a booted device's kept features to what its loan to `task` wants now (`tb device enable |
+/// disable`, and the end of a loan that turned some on): an iOS simulator that only gains features
+/// turns them on live (`simslim enable`); any other change takes the boot path again, which reboots
+/// it cold when the change needs that. A device that's shut down is left alone: its next boot keeps
+/// the new set. `{"booted", "slim", "changed", "rebooted"}`.
+pub fn reslim_with(app: &App, tools: &Tools, d: &Row, task: Option<&Row>) -> Result<Value> {
+    let adapter = adapter_of(d);
+    let opts = boot_opts(app, d, task);
+    let booted = match adapter {
+        Adapter::IosSimulator => ios_booted(tools, d),
+        Adapter::AndroidEmulator => android_booted(tools, d),
+        Adapter::Custom => None,
+    } == Some(true);
+    let mut out = json!({"booted": booted, "slim": opts.slim, "changed": false, "rebooted": false});
+    let applied = crate::devslim::applied_set(d);
+    let same = match &applied {
+        Some((f, _)) => opts.slim && *f == opts.features,
+        None => !opts.slim,
+    };
+    if !booted || same {
+        return Ok(out);
+    }
+    let rebooted = match adapter {
+        Adapter::IosSimulator => {
+            let (udid, _) = sim_of(&tools.env, d)?;
+            if opts.slim && crate::devslim::ios_gain(app, tools, d, &udid, &opts)? {
+                false
+            } else {
+                start_with(app, tools, d, task)?;
+                // `simslim on` and `off` reboot it; a live slim (an older runtime) changes in place.
+                !opts.slim || !applied.is_some_and(|(_, live)| live)
+            }
+        }
+        Adapter::AndroidEmulator => {
+            let cold = opts.slim && crate::devslim::android_cold(tools, d, &opts, &avd(&tools.env, d)?);
+            start_with(app, tools, d, task)?;
+            cold
+        }
+        Adapter::Custom => return Ok(out),
+    };
+    out["changed"] = json!(true);
+    out["rebooted"] = json!(rebooted);
+    Ok(out)
 }
 
 /// `POST /devices/power` (`tb device start | stop | restart | status [<name>]`): `{"action", "name"?,
@@ -522,6 +567,34 @@ pub fn power_with(app: &App, tools: &Tools, body: &Value) -> Result<Value> {
     if !["start", "stop", "restart", "status"].contains(&action.as_str()) {
         return err(400, "Say start, stop, restart or status.");
     }
+    let (task, lent, name) = target(app, body, &action)?;
+    let tb = board::tb_cmd(app);
+    let d = row(app, &name)?;
+    if action == "status" {
+        return status_with(app, tools, &d);
+    }
+    if let Some(t) = &task {
+        if !lent.contains(&name) {
+            return refuse(format!("{name} isn't lent to {}: a task starts and stops only its own devices. {tb} devices says who has it.", rf("task", t.id())));
+        }
+    }
+    let mut out = match action.as_str() {
+        "start" => start_with(app, tools, &d, task.as_ref())?,
+        "stop" => stop_with(app, tools, &d, task.as_ref())?,
+        _ => {
+            stop_with(app, tools, &d, task.as_ref())?;
+            start_with(app, tools, &row(app, &name)?, task.as_ref())?
+        }
+    };
+    out["device"] = json!(name);
+    out["adapter"] = json!(adapter_of(&d).word());
+    out["action"] = json!(action);
+    Ok(out)
+}
+
+/// The task a device request is for (`task`, else the caller's), the devices lent to it, and the
+/// device named (`name`, else the one lent to it). `action` is the `tb device` word, for a refusal.
+pub(crate) fn target(app: &App, body: &Value, action: &str) -> Result<(Option<Row>, Vec<String>, String)> {
     let task = match body_str(body, "task").trim() {
         "" => board::task_for_session(app, body["by_session"].as_str())?,
         r => match parse_ref_str(r, "task")? {
@@ -549,27 +622,12 @@ pub fn power_with(app: &App, tools: &Tools, body: &Value) -> Result<Value> {
             (_, many) => return refuse(format!("This task has {}: name one, like {tb} device {action} {}.", many.join(" and "), many[0])),
         },
     };
-    let d = row(app, &name)?;
-    if action == "status" {
-        return status_with(app, tools, &d);
-    }
-    if let Some(t) = &task {
-        if !lent.contains(&name) {
-            return refuse(format!("{name} isn't lent to {}: a task starts and stops only its own devices. {tb} devices says who has it.", rf("task", t.id())));
-        }
-    }
-    let mut out = match action.as_str() {
-        "start" => start_with(app, tools, &d, task.as_ref())?,
-        "stop" => stop_with(app, tools, &d, task.as_ref())?,
-        _ => {
-            stop_with(app, tools, &d, task.as_ref())?;
-            start_with(app, tools, &row(app, &name)?, task.as_ref())?
-        }
-    };
-    out["device"] = json!(name);
-    out["adapter"] = json!(adapter_of(&d).word());
-    out["action"] = json!(action);
-    Ok(out)
+    Ok((task, lent, name))
+}
+
+/// A device's row by name, refused with the pool's command when there's none.
+pub(crate) fn device_row(app: &App, name: &str) -> Result<Row> {
+    row(app, name)
 }
 
 #[cfg(test)]

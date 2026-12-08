@@ -11,7 +11,8 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::devadapter::{self, Tools};
 use taskboardd::devslim::KindLists;
-use taskboardd::runner;
+use taskboardd::util::RowExt;
+use taskboardd::{devfeatures, devices, handoff, p, runner};
 
 use super::device_adapters::{exe, fake};
 
@@ -291,4 +292,126 @@ fn the_board_setting_goes_back_to_config() {
     assert_eq!(o["slim"]["kinds"]["ios"], json!({"on": false, "from": "config", "keep": []}));
     assert_eq!(o["slim"]["kinds"]["android"]["on"], true);
     assert_eq!(b.app.db.get_setting("device_slim").unwrap(), None, "nothing left on the board");
+}
+
+impl Board {
+    fn task_on(&self, devices: &str, more: Value) -> i64 {
+        let mut body = json!({"title": "Dev", "detail": "Do it.", "project": "webapp", "devices": devices});
+        for (k, v) in more.as_object().unwrap() {
+            body[k] = v.clone();
+        }
+        let t = self.post("/tasks", body)["id"].as_i64().unwrap();
+        runner::start_queued(&self.app).unwrap();
+        t
+    }
+    fn loan(&self, body: Value) -> Value {
+        devfeatures::loan_with(&self.app, &self.tools, &body).unwrap_or_else(|e| panic!("loan {body}: {e:?}"))
+    }
+    fn notes(&self, t: i64) -> String {
+        self.app.db.q("SELECT text FROM events WHERE task_id = ? ORDER BY id", p![t]).unwrap().iter().map(|r| r.st("text")).collect::<Vec<_>>().join("\n")
+    }
+}
+
+#[test]
+fn a_tasks_and_its_goals_features_reach_the_boot() {
+    let b = board_with(|c| {
+        c.devices.slim.ios = true;
+        c.devices.slim.keep = KindLists::Both(vec!["push".into()]);
+    });
+    b.sim();
+    let g = b.post("goals", json!({"name": "Photos", "project": "webapp"}))["id"].as_i64().unwrap();
+    let v = b.post(&format!("goals/{g}/devices/features"), json!({"features": ["icloud"]}));
+    assert_eq!(v["features"], json!(["icloud"]));
+    let t = b.task_on("ios", json!({"goal_id": g, "features": "photos,push"}));
+    assert!(b.notes(t).contains("Its devices keep photos, push"), "{}", b.notes(t));
+
+    b.power(json!({"action": "start", "task": format!("T{t}")})).unwrap();
+    assert_eq!(b.profile()["except"], json!(["icloud", "photos"]), "the goal's, then the task's, on top of the board's push");
+    let s = b.power(json!({"action": "status", "task": format!("T{t}")})).unwrap();
+    assert_eq!((s["features"].clone(), s["needed"].clone()), (json!(["push", "icloud", "photos"]), json!(["icloud", "photos", "push"])));
+
+    let h = handoff::build(&b.app, t).unwrap();
+    assert!(h.contains("It boots slim, with only these features on: push, icloud, photos."), "{h}");
+    assert!(h.contains("tb device enable <feature>[,…]") && h.contains("never run simslim yourself"), "{h}");
+
+    // none clears the task's own; the goal's stay.
+    b.post(&format!("/tasks/{t}"), json!({"features": "none"}));
+    let s = b.power(json!({"action": "status", "task": format!("T{t}")})).unwrap();
+    assert_eq!(s["needed"], json!(["icloud"]));
+    let (code, msg) = b.call("POST", &format!("/tasks/{t}"), json!({"features": "telepathy"})).unwrap_err();
+    assert!(code == 400 && msg.contains("“telepathy” isn't a feature"), "{msg}");
+}
+
+#[test]
+fn a_tasks_features_reach_an_emulators_boot() {
+    let b = board_with(|c| c.devices.slim.android = true);
+    b.emu();
+    let t = b.task_on("android", json!({"features": ["android-auto"]}));
+    b.power(json!({"action": "start", "task": format!("T{t}")})).unwrap();
+    let log = b.log("avdslim");
+    assert!(log.contains("start Pixel_7 --keep=com.google.android.projection.gearhead\n"), "{log}");
+}
+
+#[test]
+fn a_feature_on_for_one_loan_goes_back_off_when_the_loan_ends() {
+    let b = board_with(|c| c.devices.slim.ios = true);
+    b.sim();
+    let t = b.task_on("ios", json!({}));
+    let task = format!("T{t}");
+    b.power(json!({"action": "start", "task": task})).unwrap();
+    assert_eq!(b.profile()["except"], json!([]));
+
+    // Booted: simslim turns it on in place, no reboot.
+    b.clear_logs();
+    let v = b.loan(json!({"action": "enable", "features": "photos", "task": task}));
+    assert_eq!((v["changed"].clone(), v["rebooted"].clone(), v["loan"].clone()), (json!(true), json!(false), json!(["photos"])));
+    assert_eq!(v["said"], "Turned photos on for this loan on sim-a, without a reboot.");
+    assert_eq!(b.log("simslim"), "enable AAAA-1111 photos\n");
+    let s = b.power(json!({"action": "status", "task": task})).unwrap();
+    assert_eq!((s["features"].clone(), s["loan"].clone()), (json!(["photos"]), json!(["photos"])));
+    let v = b.loan(json!({"action": "enable", "features": "photos", "task": task}));
+    assert_eq!(v["said"], "sim-a keeps photos already.");
+
+    // Unknown names, devices not lent, and tasks without a loan are refused.
+    let e = devfeatures::loan_with(&b.app, &b.tools, &json!({"action": "enable", "features": "android-auto", "task": task})).unwrap_err();
+    assert!(e.message.contains("means nothing on an iOS simulator"), "{}", e.message);
+    b.emu();
+    let e = devfeatures::loan_with(&b.app, &b.tools, &json!({"action": "enable", "features": "camera", "name": "emu-a", "task": task})).unwrap_err();
+    assert_eq!(e.status, 409, "{}", e.message);
+
+    // The loan ends: the board turns it back off on the booted simulator (a slim `on` reboots it).
+    b.app.db.x("UPDATE tasks SET status = 'done' WHERE id = ?", p![t]).unwrap();
+    devices::release_idle(&b.app).unwrap();
+    b.clear_logs();
+    devfeatures::revert_with(&b.app, &b.tools).unwrap();
+    assert!(b.log("simslim").starts_with("on AAAA-1111 --profile "), "{}", b.log("simslim"));
+    assert_eq!(b.profile()["except"], json!([]));
+    assert!(b.notes(t).contains("Turned photos back off on sim-a: its loan ended (it rebooted cold)"), "{}", b.notes(t));
+    let s = b.power(json!({"action": "status", "name": "sim-a"})).unwrap();
+    assert_eq!((s["features"].clone(), s["loan"].clone()), (json!([]), json!([])));
+    b.clear_logs();
+    devfeatures::revert_with(&b.app, &b.tools).unwrap();
+    assert_eq!(b.log("simslim"), "", "once");
+}
+
+#[test]
+fn turning_a_loan_feature_off_reconciles_and_an_emulator_reboots_cold_for_host_features() {
+    let b = board_with(|c| c.devices.slim.android = true);
+    b.emu();
+    let t = b.task_on("android", json!({}));
+    let task = format!("T{t}");
+    b.power(json!({"action": "start", "task": task})).unwrap();
+    b.clear_logs();
+    let v = b.loan(json!({"action": "enable", "features": "camera", "task": task}));
+    assert_eq!((v["changed"].clone(), v["rebooted"].clone()), (json!(true), json!(true)), "{v}");
+    assert!(v["said"].as_str().unwrap().contains("rebooted cold"), "{v}");
+    let log = b.log("avdslim");
+    assert!(log.contains("enable camera Pixel_7\n") && log.contains("start Pixel_7 --keep=com.android.camera2"), "{log}");
+
+    b.clear_logs();
+    let v = b.loan(json!({"action": "disable", "features": "camera", "task": task}));
+    assert_eq!((v["changed"].clone(), v["loan"].clone()), (json!(true), json!([])), "{v}");
+    assert!(b.log("avdslim").contains("disable camera Pixel_7\n"), "{}", b.log("avdslim"));
+    let v = b.loan(json!({"action": "disable", "features": "camera", "task": task}));
+    assert_eq!(v["said"], "camera wasn't turned on for this loan.");
 }

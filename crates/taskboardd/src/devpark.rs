@@ -153,7 +153,8 @@ pub fn sweep_with(app: &App, tools: &Tools) -> Result<()> {
             }
         }
     }
-    Ok(())
+    // Loans that ended with features turned on for them: those devices go back to their set.
+    crate::devfeatures::revert_with(app, tools)
 }
 
 fn park(app: &App, tools: &Tools, l: &Row, d: &Row, t: &Row, why: &str) -> Result<()> {
