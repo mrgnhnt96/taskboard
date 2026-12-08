@@ -307,6 +307,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             Ok(v)
         }
         ("POST", ["tasks", "start"]) => start_many(app, body),
+        ("POST", ["tasks", "stop"]) => stop_tasks(app, query, body),
         ("POST", ["notify-me"]) => crate::notify_me::ask(app, body),
         ("POST", ["tasks", id]) => {
             let id = tid(id)?;
@@ -2450,6 +2451,131 @@ fn close_terminal(app: &App, id: i64, body: &Value) -> Result<Value> {
         Ok(())
     })?;
     task_detail(app, id)
+}
+
+/// The purpose of a close job `tb stop` makes: once the terminal is closed, a cancelled task gives back
+/// its worktree slot (`after_stop_close`).
+pub const STOP_CLOSE: &str = "stop";
+
+/// `tb stop T8 T9` / `tb stop G4` (or the app): closes each task's terminal, killing a busy command, so
+/// it goes back to the queue until someone starts it again. With `cancel`, each is also marked failed
+/// ("Cancelled by you"). A goal stops every task of it on a terminal and is paused, so its next tasks
+/// don't start. From a terminal, only on the owner's word there (`stopword`); all or none.
+fn stop_tasks(app: &App, query: &Query, body: &Value) -> Result<Value> {
+    let cancel = as_bool(body.get("cancel"), false);
+    let via = body_str(body, "via_session");
+    let owners = from_app(query);
+    if !owners && via.is_empty() {
+        return err(403, format!("Only a human can stop work: {} can press Stop on the board, or tell an agent in a Midna terminal to stop it by name (tb stop).", app.cfg.owner));
+    }
+    let (mut tasks, mut goals): (Vec<i64>, Vec<i64>) = (vec![], vec![]);
+    for r in body["refs"].as_array().into_iter().flatten() {
+        let s = r.as_str().unwrap_or_default().trim();
+        let goal = s.starts_with(['G', 'g']);
+        let Some(id) = parse_ref_str(s, if goal { "goal" } else { "task" })? else { return err(400, format!("{r} isn't a task or a goal.")) };
+        let to = if goal { &mut goals } else { &mut tasks };
+        if !to.contains(&id) {
+            to.push(id);
+        }
+    }
+    if tasks.is_empty() && goals.is_empty() {
+        return err(400, "Name the tasks or goals to stop.");
+    }
+    if cancel && !goals.is_empty() {
+        return err(400, "--cancel gives up tasks, not goals: name the tasks to cancel, or stop the goal without it.");
+    }
+    let named: Vec<String> = goals.iter().map(|&g| rf("goal", g)).chain(tasks.iter().map(|&t| rf("task", t))).collect();
+    let all = alerts::say_refs(&named);
+    let mut no_word: Vec<String> = vec![];
+    let mut cant: Vec<String> = vec![];
+    // (task, its live terminal), every one this stops.
+    let mut stops: Vec<(Row, Option<Row>)> = vec![];
+    for &g in &goals {
+        board::get_goal(app, g)?;
+        if !owners && crate::stopword::owners_word(app, &via, g, true)?.is_none() {
+            no_word.push(rf("goal", g));
+        }
+        for t in app.db.q("SELECT * FROM tasks WHERE goal_id = ? AND session_id IS NOT NULL AND status != 'done' ORDER BY id", p![g])? {
+            if tasks.contains(&t.id()) || stops.iter().any(|(s, _)| s.id() == t.id()) {
+                continue;
+            }
+            if let Some(s) = board::live_session(app, &t)? {
+                stops.push((t, Some(s)));
+            }
+        }
+    }
+    for &id in &tasks {
+        let t = board::get_task(app, id)?;
+        if !owners && crate::stopword::owners_word(app, &via, id, false)?.is_none() {
+            no_word.push(rf("task", id));
+        }
+        let live = board::live_session(app, &t)?;
+        if t.s("status") == Some("done") && !(live.is_some() && !cancel) {
+            cant.push(format!("{} is {}.", rf("task", id), if t.b("failed") { "failed already" } else { "done" }));
+        } else if live.is_none() && !cancel {
+            cant.push(format!("{} has no terminal open, so there's nothing to stop. To give it up, tb stop {} --cancel.", rf("task", id), rf("task", id)));
+        }
+        stops.push((t, live));
+    }
+    if !no_word.is_empty() {
+        return err(
+            403,
+            format!(
+                "Only {} stops work, and they haven't told you to stop {} in this terminal's conversation, so none of {all} stopped. Ask them, naming it.",
+                app.cfg.owner,
+                alerts::say_refs(&no_word)
+            ),
+        );
+    }
+    if !cant.is_empty() {
+        return err(409, format!("Stopped none of {all}. {} Leave those out and run tb stop again for the rest.", cant.join(" ")));
+    }
+    let by = if owners { format!("{} in the app", app.cfg.owner) } else { format!("{} via {}", app.cfg.owner, board::session_name(app, Some(&via), None)) };
+    let mut out = vec![];
+    app.db.tx(|| {
+        for &g in &goals {
+            board::update_goal(app, g, fields!["paused" => 1, "updated_at" => now_iso()])?;
+        }
+        for (t, live) in &stops {
+            let r = rf("task", t.id());
+            if cancel && t.s("status") != Some("done") {
+                reports::finish_task(app, t, OWNER, "Cancelled by you", true, None)?;
+            }
+            let closing = match live {
+                Some(s) if !board::closing_session(app, &s.st("id"))? => {
+                    let force = s.s("status") != Some("idle");
+                    board::create_job(app, "close", json!({"session": s.v("id"), "force": force}), Some(t.id()), STOP_CLOSE, None)?;
+                    true
+                }
+                _ => false,
+            };
+            let what = match (cancel, closing) {
+                (true, true) => "Cancelled, and closing its terminal",
+                (true, false) => "Cancelled",
+                (false, _) => "Stopping: closing its terminal",
+            };
+            board::log_event(app, t.id(), &by, "status", &format!("{what}, on {}'s word", app.cfg.owner))?;
+            out.push(json!({"ref": r, "title": t.v("title"), "closing": closing, "cancelled": cancel}));
+        }
+        Ok(())
+    })?;
+    // A cancelled task with no terminal to wait for gives its slot back now; one closing does once it's closed.
+    for (t, live) in &stops {
+        if cancel && live.is_none() {
+            reports::give_back_slot(app, t.id());
+        }
+    }
+    Ok(json!({"ok": true, "tasks": out, "paused": goals.iter().map(|&g| rf("goal", g)).collect::<Vec<_>>()}))
+}
+
+/// After a `tb stop` close job closed its terminal: a cancelled task gives back its worktree slot, unless
+/// something there isn't pushed yet (the task's log says what).
+pub fn after_stop_close(app: &App, j: &Row) {
+    if j.s("kind") == Some("close") && j.s("purpose") == Some(STOP_CLOSE) {
+        if let Some(id) = j.i("task_id") {
+            reports::give_back_slot(app, id);
+        }
+    }
 }
 
 /// Shows the task's terminal. A task waiting on your answer with none open gets a new one that

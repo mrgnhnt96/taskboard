@@ -514,6 +514,9 @@ pub fn run_job(app: &App, j: &Row) {
     if let Err(e) = app.db.tx(|| jobs::result(app, j.id(), ok, &stdout, &stderr, code)) {
         app.info(format!("job {}: recording its result failed: {e}", rf("job", j.id())));
     }
+    if ok {
+        crate::api::after_stop_close(app, j);
+    }
     app.wake_runner();
 }
 
