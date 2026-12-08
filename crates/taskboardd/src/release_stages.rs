@@ -3,9 +3,14 @@
 //!
 //! A line can name a nightly CI source (`nightly`): a scheduled CI workflow that builds the default
 //! branch. The board keeps each passed run on the default branch, its built commit and its name
-//! (`line_runs`), from GitHub Actions (`gh run list --workflow <nightly>` on the default branch, every
-//! few minutes) or from the work event stream (a passed `build` event whose `pipeline` is the line's
-//! nightly: Azure Pipelines and other CI through a relay). A pull-request run, or one on another branch,
+//! (`line_runs`), read from the project's CI every few minutes (GitHub Actions: `gh run list --workflow
+//! <nightly>` on the default branch; Azure Pipelines, for a project with `azure_project`: the pipeline's
+//! passed builds of the default branch, as PR builds are read) or from the work event stream (a passed
+//! `build` event whose `pipeline` is the line's nightly: other CI through a relay). A read from the CI
+//! never goes through the stream, so past runs never reach the master-break watch. A line's first read
+//! goes further back ([`BACKFILL_MAX`] runs), so a new line starts with the CI's past nightlies, and each
+//! read lists the newest runs whatever the stream sent, so a run missed while a relay was idle comes in
+//! on the next read. A pull-request run, or one on another branch,
 //! is never a nightly, and a run whose commit isn't on the default branch is passed over when it's read.
 //! The line can narrow which default-branch runs count (`nightly_window`, a UTC time of day the run
 //! started in, and `nightly_by`, who asked for it). Each run that counts becomes a nightly release named
@@ -23,6 +28,7 @@ use regex::Regex;
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::prhost::bitbucket::Http;
 use crate::release_lines::{self as lines, CHANNELS, NIGHTLY};
 use crate::release_tags::{default_ref, git, has_origin, repo_slug};
 use crate::util::*;
@@ -49,11 +55,15 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("line_runs", "skipped", "TEXT"),
     ("line_runs", "alias", "TEXT"),
     ("releases", "alias", "TEXT"),
+    ("release_lines", "nightly_backfill", "TEXT"),
 ];
 
 const SOURCE_MAX: usize = 100;
-/// Runs one look at GitHub lists at most.
+/// Runs one look at the CI lists at most.
 const RUNS_MAX: usize = 20;
+/// Runs a line's first look at the CI lists at most: its past nightlies (`release_lines.nightly_backfill`
+/// says when that read was done).
+pub const BACKFILL_MAX: usize = 100;
 /// A run whose commit the checkout still lacks is tried again until it's this old.
 const MISSING_SECS: f64 = 86_400.0;
 /// Settings key: the runs read before builds held tasks by commit ancestry were read again.
@@ -159,12 +169,25 @@ fn filtered(l: &Row, r: &Row) -> Option<String> {
     }
     if let Some(by) = l.s("nightly_by") {
         match r.s("requested_by").filter(|x| !x.trim().is_empty()) {
-            Some(x) if x.trim().eq_ignore_ascii_case(by) => {}
+            Some(x) if same_requester(x, by) => {}
             Some(x) => return Some(format!("asked for by {x}, not {by}")),
             None => return Some(format!("no requester known, and only {by}'s runs count")),
         }
     }
     None
+}
+
+/// Whether the CI's requester is `by`, in any case: the whole of it, or the name or the account of a
+/// requester kept as "Dana Lee <dana@acme.dev>" (Azure's display name and unique name).
+fn same_requester(x: &str, by: &str) -> bool {
+    let (x, by) = (x.trim(), by.trim());
+    if x.eq_ignore_ascii_case(by) {
+        return true;
+    }
+    match x.strip_suffix('>').and_then(|x| x.rsplit_once('<')) {
+        Some((name, account)) => name.trim().eq_ignore_ascii_case(by) || account.trim().eq_ignore_ascii_case(by),
+        None => false,
+    }
 }
 
 /// A nightly run as the CI tells it.
@@ -207,17 +230,25 @@ pub fn record(app: &App, line: i64, run: &Run) -> Result<bool> {
     }
     let clean = |s: &Option<String>| s.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let (by, started) = (clean(&run.requested_by), run.started_at.as_deref().and_then(parse_iso).map(iso));
-    if app.db.count("SELECT COUNT(*) FROM line_runs WHERE line_id = ? AND run = ?", p![line, run.id])? > 0 {
+    // The same build from the stream and from the CI's own list: by its id, else by its commit and its link
+    // or build number (a relay that sent no build id).
+    let alias = run.name.as_deref().map(str::trim).filter(|n| BUILD_RE.is_match(n));
+    let url = run.url.as_deref().map(str::trim).filter(|u| !u.is_empty());
+    let had = app.db.q1(
+        "SELECT id FROM line_runs WHERE line_id = ? AND (run = ? OR (sha = ? AND ((url IS NOT NULL AND url = ?) OR (alias IS NOT NULL AND alias = ?))))
+          ORDER BY run = ? DESC LIMIT 1",
+        p![line, run.id, run.sha.trim(), url, alias, run.id],
+    )?;
+    if let Some(had) = had {
         app.db.x(
-            "UPDATE line_runs SET requested_by = COALESCE(requested_by, ?), started_at = COALESCE(started_at, ?) WHERE line_id = ? AND run = ?",
-            p![by, started, line, run.id],
+            "UPDATE line_runs SET requested_by = COALESCE(requested_by, ?), started_at = COALESCE(started_at, ?) WHERE id = ?",
+            p![by, started, had.id()],
         )?;
         return Ok(false);
     }
     let made_at = run.made_at.as_deref().and_then(parse_iso).map(iso).unwrap_or_else(now_iso);
     let day = started.as_deref().unwrap_or(&made_at)[..10].to_string();
     let name = run_name(app, line, &day, &run.id)?;
-    let alias = run.name.as_deref().map(str::trim).filter(|n| BUILD_RE.is_match(n));
     app.db.insert(
         "line_runs",
         fields!["line_id" => line, "run" => run.id, "sha" => run.sha.trim(), "name" => name, "alias" => alias, "made_at" => made_at,
@@ -244,29 +275,52 @@ fn default_name(repo: &str) -> Option<String> {
         .or_else(|| default_ref(repo, has_origin(repo)).map(|r| r.strip_prefix("origin/").unwrap_or(&r).to_string()))
 }
 
-/// Lists the line's nightly runs on GitHub, when it has a nightly and the checkout's origin is GitHub:
-/// the default branch's passed runs, by the line's requester when it has one, but no pull request's.
+/// Reads the line's nightly runs from the project's CI, when it has a nightly: Azure Pipelines when that
+/// is the project's CI ([`poll_azure`]), else GitHub Actions when the checkout's origin is GitHub. The
+/// newest [`RUNS_MAX`], or [`BACKFILL_MAX`] on the line's first read. How many runs were new.
 pub fn poll(app: &App, l: &Row, repo: &str) -> Result<usize> {
-    let Some(workflow) = l.s("nightly") else { return Ok(0) };
+    let Some(source) = l.s("nightly") else { return Ok(0) };
+    let first = l.s("nightly_backfill").is_none();
+    let limit = if first { BACKFILL_MAX } else { RUNS_MAX };
+    let read = if crate::prbuilds::project_ci(app, l.s("project"), &[]) == Some("azure") {
+        poll_azure(app, l, repo, source, limit)
+    } else {
+        poll_github(app, l, repo, source, limit)
+    };
+    let Some(runs) = read else { return Ok(0) };
+    let mut n = 0;
+    for run in &runs {
+        n += app.db.tx(|| record(app, l.id(), run))? as usize;
+    }
+    if first {
+        app.db.update("release_lines", &json!(l.id()), fields!["nightly_backfill" => now_iso()])?;
+    }
+    Ok(n)
+}
+
+/// The line's nightly runs on GitHub, oldest first, when the checkout's origin is GitHub: the default
+/// branch's passed runs, by the line's requester when it has one, but no pull request's. None: GitHub
+/// wasn't read.
+fn poll_github(app: &App, l: &Row, repo: &str, workflow: &str, limit: usize) -> Option<Vec<Run>> {
     let origin = git(repo, &["remote", "get-url", "origin"], 5.0).unwrap_or_default();
     if !origin.contains("github.com") {
-        return Ok(0);
+        return None;
     }
-    let Some(branch) = crate::default_sync::default_branch(repo) else { return Ok(0) };
-    let limit = RUNS_MAX.to_string();
+    let branch = crate::default_sync::default_branch(repo)?;
+    let limit = limit.to_string();
     let mut args = vec!["run", "list", "--workflow", workflow, "--branch", &branch, "--status", "success", "--limit", &limit];
     let by = l.s("nightly_by");
     if let Some(by) = by {
         args.extend(["--user", by]);
     }
     args.extend(["--json", "databaseId,headSha,createdAt,startedAt,url,displayTitle,event,headBranch"]);
-    let Some(runs) = crate::release_run::gh(app, repo, &args) else { return Ok(0) };
-    let mut n = 0;
+    let runs = crate::release_run::gh(app, repo, &args)?;
+    let mut out = vec![];
     for r in runs.as_array().into_iter().flatten().rev() {
         if pr_reason(r["event"].as_str().unwrap_or_default()) || r["headBranch"].as_str().is_some_and(|b| short_branch(b) != branch) {
             continue;
         }
-        let run = Run {
+        out.push(Run {
             id: r["databaseId"].as_i64().map(|n| n.to_string()).unwrap_or_default(),
             sha: r["headSha"].as_str().unwrap_or_default().to_string(),
             made_at: r["createdAt"].as_str().map(str::to_string),
@@ -274,10 +328,89 @@ pub fn poll(app: &App, l: &Row, repo: &str) -> Result<usize> {
             name: r["displayTitle"].as_str().map(str::to_string),
             url: r["url"].as_str().map(str::to_string),
             requested_by: by.map(str::to_string),
-        };
-        n += app.db.tx(|| record(app, l.id(), &run))? as usize;
+        });
     }
-    Ok(n)
+    Some(out)
+}
+
+/// The line's nightly runs on Azure Pipelines, oldest first: the passed builds of its pipeline on the
+/// default branch, read from the project's `azure_project` with the board's CI token, through the Azure
+/// DevOps rate-limit gate ("Release line nightlies"). Every requester's: the line's filter is applied
+/// when they're read, so a changed filter needs no new read. None: Azure wasn't read (no project, no
+/// token, no such pipeline, or Azure refused, which the log says).
+fn poll_azure(app: &App, l: &Row, repo: &str, pipeline: &str, limit: usize) -> Option<Vec<Run>> {
+    let rules = crate::projects::pr_rules(app, l.s("project"));
+    let base = crate::prhost::ci::azure_project_base(rules.azure_project.as_deref()?)?;
+    let branch = default_name(repo)?;
+    let http = crate::azure_checks::http_for(app)?;
+    let read = crate::prhost::limit::reader("Release line nightlies", || -> crate::prhost::HostResult<Option<Vec<Run>>> {
+        let Some(def) = azure_definition(http.as_ref(), &base, pipeline, rules.azure_pipelines.as_ref())? else { return Ok(None) };
+        azure_runs(http.as_ref(), &base, def, &branch, limit).map(Some)
+    });
+    match read {
+        Ok(Some(runs)) => Some(runs),
+        Ok(None) => {
+            app.info(format!("release lines: {}/{}: Azure DevOps has no pipeline named {pipeline}", l.st("project"), l.st("name")));
+            None
+        }
+        Err(e) => {
+            app.info(format!("release lines: {}/{}: couldn't read {pipeline}'s nightly runs from Azure DevOps: {e}", l.st("project"), l.st("name")));
+            None
+        }
+    }
+}
+
+/// The Azure Pipelines definition a line's nightly names: its id ("16"), the id the project's
+/// `azure_pipelines` gives that name, else the pipeline Azure has by that name. None: Azure has none.
+fn azure_definition(http: &dyn Http, base: &str, pipeline: &str, pipes: Option<&std::collections::BTreeMap<String, i64>>) -> crate::prhost::HostResult<Option<i64>> {
+    let pipeline = pipeline.trim();
+    if let Ok(id) = pipeline.parse::<i64>() {
+        return Ok(Some(id));
+    }
+    if let Some(id) = pipes.into_iter().flatten().find(|(n, _)| n.trim().eq_ignore_ascii_case(pipeline)).map(|(_, id)| *id) {
+        return Ok(Some(id));
+    }
+    let url = format!("{base}/_apis/build/definitions?name={}&api-version=7.1", crate::prhost::ci::query_value(pipeline));
+    let v = http.call("GET", &url, None).map_err(|e| crate::prhost::ci::azure_error(e, "the project's pipelines", "Build (read)"))?;
+    Ok(v["value"].as_array().into_iter().flatten().find(|d| d["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(pipeline))).and_then(|d| d["id"].as_i64()))
+}
+
+/// Pipeline `def`'s newest `limit` passed builds of `branch`, oldest first, but a pull request's.
+fn azure_runs(http: &dyn Http, base: &str, def: i64, branch: &str, limit: usize) -> crate::prhost::HostResult<Vec<Run>> {
+    let url = format!(
+        "{base}/_apis/build/builds?definitions={def}&branchName={}&statusFilter=completed&resultFilter=succeeded,partiallySucceeded&queryOrder=finishTimeDescending&$top={limit}&api-version=7.1",
+        crate::prhost::ci::query_value(&format!("refs/heads/{branch}"))
+    );
+    let v = http.call("GET", &url, None).map_err(|e| crate::prhost::ci::azure_error(e, "the nightly pipeline's builds", "Build (read)"))?;
+    let mut out = vec![];
+    for b in v["value"].as_array().into_iter().flatten().rev() {
+        let passed = crate::prhost::ci::AzureRun::of(b).is_some_and(|r| r.state == "passed");
+        let on_branch = b["sourceBranch"].as_str().is_none_or(|s| short_branch(s) == branch);
+        if !passed || !on_branch || pr_reason(b["reason"].as_str().unwrap_or_default()) {
+            continue;
+        }
+        let at = |k: &str| b[k].as_str().filter(|s| !s.is_empty()).map(str::to_string);
+        out.push(Run {
+            id: b["id"].as_i64().map(|n| n.to_string()).unwrap_or_default(),
+            sha: b["sourceVersion"].as_str().unwrap_or_default().to_string(),
+            made_at: at("finishTime").or_else(|| at("startTime")),
+            started_at: at("startTime").or_else(|| at("queueTime")),
+            name: at("buildNumber"),
+            url: b["_links"]["web"]["href"].as_str().map(str::to_string),
+            requested_by: azure_requester(&b["requestedFor"]),
+        });
+    }
+    Ok(out)
+}
+
+/// An Azure identity as the board keeps a requester: "Dana Lee <dana@acme.dev>", or whichever of its
+/// display and unique name it has.
+fn azure_requester(who: &Value) -> Option<String> {
+    let part = |k: &str| who[k].as_str().map(str::trim).filter(|s| !s.is_empty());
+    match (part("displayName"), part("uniqueName")) {
+        (Some(n), Some(u)) if !n.eq_ignore_ascii_case(u) => Some(format!("{n} <{u}>")),
+        (n, u) => n.or(u).map(str::to_string),
+    }
 }
 
 /// A stream `build` event that passed on a line's nightly, on the default branch and not for a pull
@@ -304,7 +437,11 @@ pub fn stream_build(app: &App, ev: &Value) -> Result<Vec<String>> {
             continue;
         }
         let url = body_str(ev, "url");
-        let id = Some(body_str(ev, "build_id")).filter(|s| !s.is_empty()).or_else(|| last_number(&url)).unwrap_or_else(|| body_str(ev, "id"));
+        let id = Some(body_str(ev, "build_id"))
+            .filter(|s| !s.is_empty())
+            .or_else(|| crate::prhost::ci::azure_build(&url).map(|(_, id)| id))
+            .or_else(|| last_number(&url))
+            .unwrap_or_else(|| body_str(ev, "id"));
         let started = ["started_at", "queued_at"].iter().map(|k| body_str(ev, k)).find(|s| !s.is_empty());
         let by = ["requested_by", "author"].iter().map(|k| body_str(ev, k)).find(|s| !s.is_empty());
         let run = Run {
@@ -509,6 +646,7 @@ pub fn drop_runs(app: &App, line: i64) -> Result<()> {
     app.db.x("DELETE FROM release_tasks WHERE line_id = ? AND channel = ?", p![line, NIGHTLY])?;
     app.db.x("DELETE FROM releases WHERE line_id = ? AND channel = ?", p![line, NIGHTLY])?;
     app.db.x("DELETE FROM line_runs WHERE line_id = ?", p![line])?;
+    app.db.x("UPDATE release_lines SET nightly_backfill = NULL WHERE id = ?", p![line])?;
     Ok(())
 }
 
@@ -668,6 +806,19 @@ mod tests {
         assert_eq!(short_branch("refs/heads/main"), "main");
         assert_eq!(short_branch("refs/heads/feature/x"), "feature/x");
         assert_eq!(short_branch(" main "), "main");
+    }
+
+    #[test]
+    fn a_requester_matches_by_its_whole_name_its_name_or_its_account() {
+        let kept = azure_requester(&json!({"displayName": "Nightly Service", "uniqueName": "svc-nightly@acme.dev"})).unwrap();
+        assert_eq!(kept, "Nightly Service <svc-nightly@acme.dev>");
+        for by in ["nightly service", "SVC-nightly@acme.dev", "Nightly Service <svc-nightly@acme.dev>"] {
+            assert!(same_requester(&kept, by), "{by}");
+        }
+        assert!(!same_requester(&kept, "Dana") && !same_requester(&kept, "svc-nightly"));
+        assert_eq!(azure_requester(&json!({"displayName": "Dana", "uniqueName": "dana"})).as_deref(), Some("Dana"));
+        assert_eq!(azure_requester(&json!({"uniqueName": "svc@acme.dev"})).as_deref(), Some("svc@acme.dev"));
+        assert_eq!(azure_requester(&Value::Null), None);
     }
 
     #[test]

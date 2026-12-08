@@ -448,8 +448,9 @@ pub fn sweep(app: &App) -> Result<()> {
         if !due && !behind {
             continue;
         }
+        // One fetch per project a sweep, but each due line reads its own nightly runs from the CI.
         let fetch = due && fetched.insert(project.clone());
-        if let Err(e) = look(app, l.id(), fetch) {
+        if let Err(e) = look_line(app, l.id(), fetch, due) {
             app.info(format!("release lines: {project}/{}: {e}", l.st("name")));
         }
     }
@@ -480,6 +481,12 @@ fn list_tags(repo: &str, pattern: &str) -> Vec<Tag> {
 /// `SCAN_MAX` newest tags not read yet, putting each in its release with the tasks it holds.
 /// How many tags it read.
 pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
+    look_line(app, line_id, fetch, fetch)
+}
+
+/// [`look`], fetching the checkout when `fetch` and reading the line's nightly runs from its CI when `poll`
+/// (once its tags are read).
+pub fn look_line(app: &App, line_id: i64, fetch: bool, poll: bool) -> Result<usize> {
     let Some(l) = app.db.q1("SELECT * FROM release_lines WHERE id = ?", p![line_id])? else { return Ok(0) };
     let project = l.st("project");
     let Some(repo) = crate::projects::project_path(app, Some(&project))?.filter(|p| Path::new(p).is_dir()) else { return Ok(0) };
@@ -521,7 +528,7 @@ pub fn look(app: &App, line_id: i64, fetch: bool) -> Result<usize> {
     if left == 0 {
         app.db.tx(|| tell(app, &l))?;
         // Nightly builds once the tags are read, so a task a tag already holds keeps out of them.
-        if fetch {
+        if poll {
             crate::release_stages::poll(app, &l, &repo)?;
         }
         runs = crate::release_stages::scan(app, &l, &repo, origin.as_deref())?;

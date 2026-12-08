@@ -1275,8 +1275,9 @@ enum ReleaseLineCmd {
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
         /// The CI workflow or pipeline that builds the line's nightly beta from the default branch: a GitHub
-        /// Actions workflow (nightly.yml) the board lists runs of, or a pipeline on other CI (Azure Pipelines…)
-        /// whose passed builds a relay sends as stream build events. Pull-request runs never count
+        /// Actions workflow (nightly.yml) or an Azure Pipelines pipeline (its name or id, for a project with
+        /// azure_project) the board lists runs of, past ones too, or a pipeline on other CI whose passed builds
+        /// a relay sends as stream build events. Pull-request runs never count
         #[arg(long, value_name = "WORKFLOW|PIPELINE")]
         nightly: Option<String>,
         /// Only runs that started in this UTC time of day count as nightlies, like 05:00-06:00
@@ -1305,8 +1306,8 @@ enum ReleaseLineCmd {
         /// The line's own official tag regex, or default
         #[arg(long, value_name = "REGEX")]
         official: Option<String>,
-        /// The CI workflow or pipeline that builds the line's nightly beta (a GitHub Actions workflow, or a
-        /// pipeline whose builds come through the stream), or none
+        /// The CI workflow or pipeline that builds the line's nightly beta (a GitHub Actions workflow, an Azure
+        /// Pipelines pipeline, or a pipeline whose builds come through the stream), or none
         #[arg(long, value_name = "WORKFLOW|PIPELINE|none")]
         nightly: Option<String>,
         /// Only runs that started in this UTC time of day count as nightlies (05:00-06:00), or none
