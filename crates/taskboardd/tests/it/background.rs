@@ -105,7 +105,7 @@ fn counts_background_commands_and_agents_until_each_reports_back() {
         finished("a2", &now),
         shell_started("b-old", &long_ago),
     ]);
-    assert_eq!(transcript::background_running(&b.app.cfg.claude_projects, Some(&path)), Some(transcript::Background { commands: 1, agents: 1 }), "b1 and a1; b-old is past Claude's limit");
+    assert_eq!(transcript::background_running(&b.app.cfg.claude_projects, Some(&path)), Some(transcript::Background { commands: 1, agents: 1, midna_waits: 0 }), "b1 and a1; b-old is past Claude's limit");
 }
 
 #[test]

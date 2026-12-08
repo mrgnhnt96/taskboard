@@ -38,6 +38,7 @@ pub mod default_sync;
 pub mod deliver;
 pub mod devadapter;
 pub mod devboot;
+pub mod devpark;
 pub mod devfocus;
 pub mod device_doctor;
 pub mod devices;
