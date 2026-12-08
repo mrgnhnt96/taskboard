@@ -3,9 +3,10 @@
 //! boot (`before_boot`): a missing prerequisite refuses the boot with a plain message, and the board
 //! raises one alert for each (keyed `device-doctor:<check>`, cleared once the check passes again).
 //!
-//! - iOS simulators: Xcode's `xcrun simctl`, Simulator.app (in the selected Xcode), an installed iOS
-//!   runtime, and for a device, its simulator (its target UDID, else a simulator with its name) with
-//!   that simulator's runtime installed.
+//! - iOS simulators: Xcode's `xcrun simctl`, an installed iOS runtime, and for a device, its simulator
+//!   (its target UDID, else a simulator with its name) with that simulator's runtime installed.
+//!   Simulator.app (in the selected Xcode) is reported but never stops a boot: `simctl boot` runs a
+//!   simulator without it, only with no window to show, and some Xcodes (27.2) don't ship it there.
 //! - Android emulators: the SDK (`$ANDROID_HOME`, `$ANDROID_SDK_ROOT`, else ~/Library/Android/sdk) with
 //!   its emulator, adb and avdmanager, and for a device, its AVD (named by its target, else its name).
 //! - Slim mode: simslim (iOS) and avdslim (Android), bundled in Taskboard.app/Contents/Resources/bin
@@ -87,7 +88,8 @@ impl Env {
 }
 
 /// One prerequisite: `what` it is, whether it's there (`found`: where, or which version), and when it
-/// isn't, how to fix it. A check that isn't `needed` (a slim tool outside slim mode) fails nothing.
+/// isn't, how to fix it. A check that isn't `needed` (a slim tool outside slim mode, Simulator.app)
+/// fails nothing; its `note` says why it isn't.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Check {
     pub id: String,
@@ -96,14 +98,21 @@ pub struct Check {
     pub found: String,
     pub fix: String,
     pub needed: bool,
+    pub note: String,
 }
 
 impl Check {
     fn ok(id: impl Into<String>, what: impl Into<String>, found: impl Into<String>) -> Check {
-        Check { id: id.into(), what: what.into(), ok: true, found: found.into(), fix: String::new(), needed: true }
+        Check { id: id.into(), what: what.into(), ok: true, found: found.into(), fix: String::new(), needed: true, note: String::new() }
     }
     fn missing(id: impl Into<String>, what: impl Into<String>, fix: impl Into<String>) -> Check {
-        Check { id: id.into(), what: what.into(), ok: false, found: String::new(), fix: fix.into(), needed: true }
+        Check { id: id.into(), what: what.into(), ok: false, found: String::new(), fix: fix.into(), needed: true, note: String::new() }
+    }
+    /// Not needed to boot, with why not.
+    fn optional(mut self, note: impl Into<String>) -> Check {
+        self.needed = false;
+        self.note = note.into();
+        self
     }
     /// Missing and needed: what stops a boot.
     pub fn fails(&self) -> bool {
@@ -165,18 +174,25 @@ fn runtime_words(id: &str) -> String {
     }
 }
 
-/// What every iOS simulator needs: simctl, Simulator.app and an iOS runtime.
+/// Simulator.app, which only shows a booted simulator's window: `simctl boot` runs one without it.
+fn simulator_app_check(dev: Option<&Path>) -> Check {
+    let app = dev.map(|d| d.join("Applications/Simulator.app")).filter(|a| a.is_dir());
+    match app {
+        Some(a) => Check::ok("ios-simulator-app", "Simulator.app", a.display().to_string()),
+        None => Check::missing("ios-simulator-app", "Simulator.app", XCODE_FIX).optional("simulators boot without it, with no window"),
+    }
+}
+
+/// What every iOS simulator needs: simctl and an iOS runtime; Simulator.app is reported, not needed.
 pub fn ios_checks(env: &Env) -> Vec<Check> {
     let Some(dev) = xcode_dir(env) else {
         return vec![
             Check::missing("ios-simctl", "Xcode's simctl", XCODE_FIX),
-            Check::missing("ios-simulator-app", "Simulator.app", XCODE_FIX),
+            simulator_app_check(None),
             Check::missing("ios-runtime", "An iOS runtime", XCODE_FIX),
         ];
     };
-    let mut out = vec![Check::ok("ios-simctl", "Xcode's simctl", dev.display().to_string())];
-    let app = dev.join("Applications/Simulator.app");
-    out.push(if app.is_dir() { Check::ok("ios-simulator-app", "Simulator.app", app.display().to_string()) } else { Check::missing("ios-simulator-app", "Simulator.app", XCODE_FIX) });
+    let mut out = vec![Check::ok("ios-simctl", "Xcode's simctl", dev.display().to_string()), simulator_app_check(Some(&dev))];
     let runtimes = ios_runtimes(env);
     out.push(if runtimes.is_empty() {
         Check::missing("ios-runtime", "An iOS runtime", RUNTIME_FIX)
@@ -370,7 +386,9 @@ pub fn slim_check(env: &Env, kind: Kind, needed: bool) -> Check {
         }
         None => Check::missing(id, what, format!("Reinstall Taskboard: each release bundles it. A dev build uses the one on PATH: {url}")),
     };
-    c.needed = needed;
+    if !needed {
+        c = c.optional("only slim mode needs it");
+    }
     c
 }
 
@@ -407,10 +425,10 @@ pub fn refusal(dev: &str, checks: &[Check]) -> Option<String> {
 
 const ALERT_PREFIX: &str = "device-doctor:";
 
-/// Clears the alerts of checks that pass now.
-fn clear_passed(app: &App, checks: &[Check]) -> Result<()> {
+/// Clears the alerts of the checks `done` says no longer stop a boot.
+fn clear_passed(app: &App, checks: &[Check], done: impl Fn(&Check) -> bool) -> Result<()> {
     let up: Vec<String> = crate::dispatch::alerts(app).iter().filter_map(|a| a["key"].as_str().map(str::to_string)).filter(|k| k.starts_with(ALERT_PREFIX)).collect();
-    for c in checks.iter().filter(|c| c.ok) {
+    for c in checks.iter().filter(|c| done(c)) {
         let key = format!("{ALERT_PREFIX}{}", c.id);
         if up.contains(&key) {
             crate::dispatch::clear_alert_key(app, &key)?;
@@ -427,7 +445,8 @@ pub fn before_boot(app: &App, d: &Row, slim: bool) -> Result<()> {
 
 pub fn before_boot_with(app: &App, env: &Env, d: &Row, slim: bool) -> Result<()> {
     let checks = check_device(env, d, slim);
-    clear_passed(app, &checks)?;
+    // These checks are this boot's own (slim or not), so one that doesn't fail it is settled.
+    clear_passed(app, &checks, |c| !c.fails())?;
     let dev = d.st("name");
     let Some(msg) = refusal(&dev, &checks) else { return Ok(()) };
     for c in checks.iter().filter(|c| c.fails()) {
@@ -475,7 +494,8 @@ pub fn report_with(app: &App, env: &Env, name: Option<&str>) -> Result<Value> {
     for d in devices.iter().filter(|d| kind_of(d).is_none()) {
         skipped.push(crate::devices::label(d));
     }
-    clear_passed(app, &all)?;
+    // The report checks slim tools as not needed, so only a passing check clears its alert here.
+    clear_passed(app, &all, |c| c.ok)?;
     Ok(json!({"ok": !all.iter().any(Check::fails), "groups": groups, "skipped": skipped}))
 }
 
@@ -576,7 +596,9 @@ mod tests {
         env.xcrun = tmp.path().join("bin/missing-xcrun");
         let checks = ios_checks(&env);
         assert_eq!(checks.len(), 3);
-        assert!(checks.iter().all(|c| c.fails() && c.fix.contains("apps.apple.com")), "{checks:?}");
+        assert!(checks.iter().all(|c| !c.ok && c.fix.contains("apps.apple.com")), "{checks:?}");
+        assert!(by_id(&checks, "ios-simctl").fails() && by_id(&checks, "ios-runtime").fails());
+        assert!(!by_id(&checks, "ios-simulator-app").fails(), "simctl failing is what stops the boot, not Simulator.app");
     }
 
     #[test]
@@ -705,6 +727,27 @@ mod tests {
         exe(&tmp.path().join("path/avdslim"), "echo 1.0");
         before_boot_with(&app, &env, &d, true).unwrap();
         assert!(doctor_alerts(&app).is_empty());
+    }
+
+    #[test]
+    fn an_xcode_without_simulator_app_still_boots_and_clears_its_old_alert() {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = board(&tmp.path().join("data"));
+        let env = fake(tmp.path(), RUNTIMES);
+        // Xcode 27.2 has no Developer/Applications/Simulator.app; simctl boots the simulator headless.
+        std::fs::remove_dir_all(tmp.path().join("Xcode.app/Contents/Developer/Applications")).unwrap();
+        let checks = ios_checks(&env);
+        let sim_app = by_id(&checks, "ios-simulator-app");
+        assert!(!sim_app.ok && !sim_app.needed && !sim_app.fails(), "{sim_app:?}");
+        assert_eq!(sim_app.note, "simulators boot without it, with no window");
+
+        // A board that refused a boot for it before still holds the alert; the next boot clears it.
+        let key = format!("{ALERT_PREFIX}ios-simulator-app");
+        crate::dispatch::add_alert_keyed_with(&app, "Can't boot sim-a: Simulator.app is missing.", None, None, &key, json!({})).unwrap();
+        before_boot_with(&app, &env, &dev("sim-a", "ios", "AAAA-1111"), false).unwrap();
+        assert!(doctor_alerts(&app).is_empty(), "{:?}", doctor_alerts(&app));
+        app.db.insert("devices", crate::fields!["name" => "sim-a", "kind" => "ios", "target" => "AAAA-1111", "tags" => "[]"]).unwrap();
+        assert_eq!(report_with(&app, &env, None).unwrap()["ok"], true);
     }
 
     #[test]
