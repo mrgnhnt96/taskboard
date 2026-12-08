@@ -12,7 +12,8 @@
 //!
 //! Every built-in boot keeps the cap on booted devices (`devboot`) and runs the doctor first
 //! (`device_doctor::before_boot`). A built-in boot or stop writes the device's booted state at once,
-//! so the cap sees it before the next probe. Slim mode and per-loan features plug into `BootOpts`.
+//! so the cap sees it before the next probe. Slim mode (`devslim`) fills `BootOpts`: a slim boot goes
+//! through simslim or avdslim.
 
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -69,14 +70,15 @@ pub fn adapter_of(d: &Row) -> Adapter {
 pub struct BootOpts {
     /// Boot through simslim or avdslim.
     pub slim: bool,
-    /// Board feature names enabled for this boot (android-auto, …).
+    /// Board feature names kept in slim mode (android-auto, …).
     pub features: Vec<String>,
+    /// A slim setting the board can't read (an unknown feature): a slim boot is refused with it.
+    pub problem: Option<String>,
 }
 
-/// The slim mode and features this boot of `d` has, for the task it's lent to. Plain boots for now:
-/// slim mode and per-loan features fill this in.
-pub fn boot_opts(_app: &App, _d: &Row, _task: Option<&Row>) -> BootOpts {
-    BootOpts::default()
+/// The slim mode and features this boot of `d` has, for the task it's lent to (`devslim`).
+pub fn boot_opts(app: &App, d: &Row, task: Option<&Row>) -> BootOpts {
+    crate::devslim::boot_opts(app, d, task)
 }
 
 /// The emulator's flags beyond `-avd` and `-port`.
@@ -153,10 +155,14 @@ fn sim_of(env: &Env, d: &Row) -> Result<(String, String)> {
     refuse(format!("{name}'s simulator isn't on this Mac. tb devices doctor {name} says which it looks for."))
 }
 
-fn boot_ios(tools: &Tools, d: &Row, _opts: &BootOpts) -> Result<Value> {
+fn boot_ios(app: &App, tools: &Tools, d: &Row, opts: &BootOpts) -> Result<Value> {
     let env = &tools.env;
     let name = d.st("name");
     let (udid, state) = sim_of(env, d)?;
+    let slimmed = opts.slim || d.s("slim_applied").is_some();
+    let live = crate::devslim::before_ios_boot(app, tools, d, &udid, state == "Booted", opts)?;
+    // simslim may have booted, rebooted or shut it down.
+    let state = if slimmed { sim_of(env, d)?.1 } else { state };
     if state != "Booted" {
         if let Err(e) = call(&env.xcrun, &["simctl", "boot", &udid], env.timeout) {
             // Booted in the meantime (by Simulator.app or another boot) is what was asked.
@@ -171,7 +177,10 @@ fn boot_ios(tools: &Tools, d: &Row, _opts: &BootOpts) -> Result<Value> {
     if let Err(e) = call(&env.xcrun, &["simctl", "bootstatus", &udid], tools.boot_timeout) {
         return refuse(format!("{name} didn't finish booting: {e}"));
     }
-    Ok(json!({"udid": udid}))
+    if let Some(after) = live {
+        crate::devslim::after_ios_boot(app, tools, d, &udid, after)?;
+    }
+    Ok(json!({"udid": udid, "slim": opts.slim}))
 }
 
 fn stop_ios(tools: &Tools, d: &Row) -> Result<Value> {
@@ -213,7 +222,7 @@ fn running(env: &Env, adb: &Path) -> Vec<(String, String)> {
 }
 
 /// The serial of the emulator running this AVD, if one is.
-fn serial_of(env: &Env, adb: &Path, avd: &str) -> Option<String> {
+pub(crate) fn serial_of(env: &Env, adb: &Path, avd: &str) -> Option<String> {
     running(env, adb).into_iter().find(|(_, a)| a.eq_ignore_ascii_case(avd)).map(|(s, _)| s)
 }
 
@@ -258,11 +267,24 @@ fn reap(mut child: std::process::Child) {
     });
 }
 
-fn boot_android(tools: &Tools, d: &Row, opts: &BootOpts) -> Result<Value> {
+fn boot_android(app: &App, tools: &Tools, d: &Row, opts: &BootOpts) -> Result<Value> {
+    let avd = avd(&tools.env, d)?;
+    let adb = adb_of(&tools.env)?;
+    if opts.slim {
+        return crate::devslim::boot_android_slim(app, tools, d, opts, &avd, &adb);
+    }
+    let unslim = crate::devslim::before_android_unslim(tools, d, &avd)?;
+    let out = boot_android_plain(tools, d, opts, &avd, &adb)?;
+    if unslim {
+        crate::devslim::after_android_unslim(app, tools, d, out["serial"].as_str().unwrap_or_default())?;
+    }
+    Ok(out)
+}
+
+fn boot_android_plain(tools: &Tools, d: &Row, opts: &BootOpts, avd: &str, adb: &Path) -> Result<Value> {
     let env = &tools.env;
     let name = d.st("name");
-    let avd = avd(env, d)?;
-    let adb = adb_of(env)?;
+    let (avd, adb) = (avd.to_string(), adb.to_path_buf());
     let serial = match serial_of(env, &adb, &avd) {
         Some(s) => s,
         None => {
@@ -309,7 +331,7 @@ fn wait_booted(tools: &Tools, adb: &Path, serial: &str, child: &mut std::process
 }
 
 /// Waits for `sys.boot_completed` to be 1.
-fn wait_boot_completed(tools: &Tools, adb: &Path, serial: &str, mut child: Option<&mut std::process::Child>) -> Result<()> {
+pub(crate) fn wait_boot_completed(tools: &Tools, adb: &Path, serial: &str, mut child: Option<&mut std::process::Child>) -> Result<()> {
     let end = Instant::now() + Duration::from_secs_f64(tools.boot_timeout);
     loop {
         let done = call(adb, &["-s", serial, "shell", "getprop", "sys.boot_completed"], tools.env.timeout).is_ok_and(|o| o.trim() == "1");
@@ -326,7 +348,7 @@ fn wait_boot_completed(tools: &Tools, adb: &Path, serial: &str, mut child: Optio
     }
 }
 
-fn stop_android(tools: &Tools, d: &Row) -> Result<Value> {
+pub(crate) fn stop_android(tools: &Tools, d: &Row) -> Result<Value> {
     let env = &tools.env;
     let avd = avd(env, d)?;
     let adb = adb_of(env)?;
@@ -437,7 +459,7 @@ pub fn start_with(app: &App, tools: &Tools, d: &Row, task: Option<&Row>) -> Resu
             }
             device_doctor::before_boot_with(app, &tools.env, d, opts.slim)?;
             crate::progress::stage(&format!("booting {name}"));
-            let o = if builtin == Adapter::IosSimulator { boot_ios(tools, d, &opts)? } else { boot_android(tools, d, &opts)? };
+            let o = if builtin == Adapter::IosSimulator { boot_ios(app, tools, d, &opts)? } else { boot_android(app, tools, d, &opts)? };
             record(app, &name, true)?;
             o
         }
@@ -484,7 +506,8 @@ pub fn status_with(app: &App, tools: &Tools, d: &Row) -> Result<Value> {
     let task = holder.and_then(|h| h.i("task_id"));
     let opts = boot_opts(app, &d, task.and_then(|t| board::find_task(app, Some(t)).ok().flatten()).as_ref());
     Ok(json!({"name": name, "label": crate::devices::label(&d), "adapter": adapter.word(), "booted": crate::devboot::state_word(&d),
-              "booted_at": d.v("booted_at"), "lent_to": task.map(|t| rf("task", t)), "slim": opts.slim, "features": opts.features}))
+              "booted_at": d.v("booted_at"), "lent_to": task.map(|t| rf("task", t)), "slim": opts.slim, "features": opts.features,
+              "slim_problem": opts.problem}))
 }
 
 /// `POST /devices/power` (`tb device start | stop | restart | status [<name>]`): `{"action", "name"?,

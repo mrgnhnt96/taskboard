@@ -288,7 +288,7 @@ pub fn android_checks(env: &Env) -> Vec<Check> {
 
 /// Where AVDs live: `$ANDROID_AVD_HOME`, `$ANDROID_USER_HOME/avd`, `$ANDROID_SDK_HOME/.android/avd`,
 /// else ~/.android/avd.
-fn avd_home(env: &Env) -> Option<PathBuf> {
+pub(crate) fn avd_home(env: &Env) -> Option<PathBuf> {
     if let Some(d) = env.var("ANDROID_AVD_HOME") {
         return Some(PathBuf::from(d));
     }
