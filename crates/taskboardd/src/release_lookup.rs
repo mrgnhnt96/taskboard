@@ -2,7 +2,7 @@
 //!
 //! - which builds have a task (`T123`) or a ticket key (`KEY-123`): each line's furthest build, besides
 //!   the task's release in the project's own line (`GET /releases/which`);
-//! - what's in a build, found by its name ("1.88 build 3", "20261203.1"; `GET /releases/build`), as
+//! - what's in a build, found by its name ("1.88 build 3", "2026-12-07 (run 2026341001)"; `GET /releases/build`), as
 //!   `GET /releases/:ref` shows it, with the bits its tasks sit behind;
 //! - other people's changes to files the line's tasks changed recently, and the first build of the line
 //!   that has each (`GET /releases/lines/:name/related`). Every task on the board is the owner's, so the
@@ -71,15 +71,17 @@ pub fn which(app: &App, q: &str) -> Result<Value> {
     Ok(json!({"q": q, "tasks": tasks}))
 }
 
-/// The project's release called `name` (any case; "nightly 20261203.1" finds 20261203.1), of `line`
-/// and on `channel` when given. 404 for none; 409 when several lines have one by that name.
+/// The project's release called `name` (any case; "nightly 2026-12-07 (run 2026341001)" finds
+/// 2026-12-07 (run 2026341001)), or a nightly's other name (the CI's build number, or the name the board
+/// gave it before nightlies were named by their run), of `line` and on `channel` when given. 404 for none;
+/// 409 when several lines have one by that name.
 pub fn by_name(app: &App, project: &str, name: &str, line: Option<&str>, channel: Option<&str>) -> Result<Row> {
     let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.is_empty() {
-        return err(400, "Say the build's name (1.88 build 3, 20261203.1).");
+        return err(400, "Say the build's name (1.88 build 3, 2026-12-07 (run 2026341001)).");
     }
-    let mut sql = "SELECT * FROM releases WHERE project = ? AND name = ? COLLATE NOCASE".to_string();
-    let mut args = p![project, name];
+    let mut sql = "SELECT * FROM releases WHERE project = ? AND (name = ? COLLATE NOCASE OR alias = ? COLLATE NOCASE)".to_string();
+    let mut args = p![project, name, name];
     if let Some(l) = line.map(str::trim).filter(|l| !l.is_empty()) {
         if l.eq_ignore_ascii_case("none") {
             sql.push_str(" AND line_id IS NULL");

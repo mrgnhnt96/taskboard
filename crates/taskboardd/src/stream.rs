@@ -223,6 +223,8 @@ fn build(ev: &Value) -> Check {
     }
     need_one_of(ev, "state", BUILD_STATES)?;
     bool_or_null(ev, "mine")?;
+    opt_time(ev, "started_at")?;
+    opt_time(ev, "queued_at")?;
     if ev.get("pr").is_some_and(|v| !v.is_null()) {
         pr_ref(&ev["pr"], "pr")?;
     }

@@ -280,7 +280,7 @@ fn dict(app: &App, l: &Row) -> Result<Value> {
     Ok(json!({
         "name": l.v("name"), "project": l.v("project"), "tags": l.v("tags"),
         "takes": takes_text(&jloads_arr(l.s("takes"))), "early_access": l.v("early_access"), "official": l.v("official"),
-        "nightly": l.v("nightly"), "channels": channels,
+        "nightly": l.v("nightly"), "nightly_window": l.v("nightly_window"), "nightly_by": l.v("nightly_by"), "channels": channels,
         "waiting_tags": app.db.count("SELECT COUNT(*) FROM line_tags WHERE line_id = ? AND scanned_at IS NULL", p![l.id()])?,
         "checked_at": l.v("checked_at"),
     }))
@@ -305,11 +305,14 @@ pub fn add(app: &App, project: &str, body: &Value) -> Result<Value> {
     let ea = clean_regex(&body["early_access"], "early_access")?;
     let official = clean_regex(&body["official"], "official")?;
     let nightly = crate::release_stages::clean_source(&body["nightly"])?;
+    let window = crate::release_stages::clean_window(&body["nightly_window"])?;
+    let by = crate::release_stages::clean_by(&body["nightly_by"])?;
     let now = now_iso();
     let id = app.db.insert(
         "release_lines",
         fields!["project" => project, "name" => name, "tags" => tags, "takes" => jdumps(&json!(takes)),
-                "early_access" => ea, "official" => official, "nightly" => nightly, "created_at" => now, "updated_at" => now],
+                "early_access" => ea, "official" => official, "nightly" => nightly, "nightly_window" => window, "nightly_by" => by,
+                "created_at" => now, "updated_at" => now],
     )?;
     dict(app, &app.db.q1("SELECT * FROM release_lines WHERE id = ?", p![id])?.unwrap())
 }
@@ -354,8 +357,23 @@ pub fn set(app: &App, project: &str, name: &str, body: &Value) -> Result<Value> 
         }
         f.push(("nightly", json!(nightly)));
     }
+    let mut refilter = false;
+    if body.get("nightly_window").is_some() {
+        let window = crate::release_stages::clean_window(&body["nightly_window"])?;
+        refilter |= l.s("nightly_window") != window.as_deref();
+        f.push(("nightly_window", json!(window)));
+    }
+    if body.get("nightly_by").is_some() {
+        let by = crate::release_stages::clean_by(&body["nightly_by"])?;
+        refilter |= l.s("nightly_by") != by.as_deref();
+        f.push(("nightly_by", json!(by)));
+    }
     if f.is_empty() {
-        return err(400, "Say what to change: rename, tags, takes, early_access, official or nightly.");
+        return err(400, "Say what to change: rename, tags, takes, early_access, official, nightly, nightly_window or nightly_by.");
+    }
+    if refilter {
+        crate::release_stages::rederive(app, l.id())?;
+        f.push(("checked_at", Value::Null));
     }
     if again {
         forget(app, l.id())?;
