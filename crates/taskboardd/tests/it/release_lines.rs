@@ -562,3 +562,55 @@ fn a_build_holds_a_task_by_its_merge_commit_not_its_ticket_key() {
     release_stages::reread_once(&app).unwrap();
     assert_eq!(app.db.count("SELECT COUNT(*) FROM line_runs WHERE scanned_at IS NULL", p![]).unwrap(), 0, "only once");
 }
+
+#[test]
+fn others_changes_to_files_of_rebased_landings_are_related() {
+    let (_d, app, repo) = new_board();
+    git(&repo, &["config", "user.email", "t@example.com"]);
+    call(&app, "POST", "/projects/mono", json!({"releases": "on"}));
+    call(&app, "POST", "/releases/lines", json!({"name": "mobile", "tags": "mobile_*", "takes": ["product:Mobile"], "project": "mono"}));
+    let m = goal(&app, "Mobile work", "Mobile");
+
+    // My PR #11 lands rebased: its two commits go on main with no merge and no PR number.
+    let rebased = task(&app, "Retry the sync queue", m, Some(11), None);
+    git(&repo, &["checkout", "-q", "-b", "retry"]);
+    commit_as(&repo, "T", "lib/sync/queue.dart", "Retry the sync queue");
+    commit_as(&repo, "T", "lib/sync/backoff.dart", "Back off between tries");
+    let head = String::from_utf8(Command::new("git").arg("-C").arg(&repo).args(["rev-parse", "HEAD"]).output().unwrap().stdout).unwrap();
+    git(&repo, &["checkout", "-q", "main"]);
+    commit_as(&repo, "Sam", "lib/other.dart", "Unrelated change");
+    git(&repo, &["rebase", "-q", "main", "retry"]);
+    git(&repo, &["checkout", "-q", "main"]);
+    git(&repo, &["merge", "-q", "--ff-only", "retry"]);
+    let rec = json!({"rec": {"head": head.trim(), "branch": "retry", "base": "main"}});
+    app.db.x("UPDATE tasks SET pr_flow = ? WHERE id = ?", p![rec.to_string(), rebased]).unwrap();
+
+    // My other task's PR is gone from this repo; its commit names its ticket key.
+    let keyed = task(&app, "Fix the cart badge", m, Some(13), Some("MOB-9"));
+    commit_as(&repo, "T", "lib/cart/badge.dart", "MOB-9 Fix the cart badge");
+
+    // Others: a plain commit, a Bitbucket merge, and a plain commit on the keyed task's file.
+    commit_as(&repo, "Dana", "lib/sync/queue.dart", "Log each retry");
+    git(&repo, &["tag", "mobile_earlyaccess_1.88-build.1"]);
+    git(&repo, &["checkout", "-q", "-b", "lee/jitter"]);
+    commit_as(&repo, "Lee", "lib/sync/backoff.dart", "Add jitter");
+    git(&repo, &["checkout", "-q", "main"]);
+    git(&repo, &["merge", "-q", "--no-ff", "lee/jitter", "-m", "Merged in lee/jitter (pull request #12)\n\nAdd jitter"]);
+    commit_as(&repo, "Kim", "lib/cart/badge.dart", "Round the badge");
+    look(&app);
+
+    let r = try_call(&app, "GET", "/releases/lines/mobile/related", &q(&[("project", "mono"), ("days", "7")]), json!({})).unwrap();
+    assert_eq!((r["tasks"].as_i64(), r["files"].as_i64()), (Some(2), Some(3)), "{r}");
+    let got: Vec<(Value, Value, Value, Value)> =
+        r["changes"].as_array().unwrap().iter().map(|c| (c["author"].clone(), c["pr"].clone(), c["tasks"].clone(), c["build"].clone())).collect();
+    let (rebased, keyed) = (format!("T{rebased}"), format!("T{keyed}"));
+    assert_eq!(
+        got,
+        vec![
+            (json!("Kim"), Value::Null, json!([keyed]), Value::Null),
+            (json!("Lee"), json!(12), json!([rebased]), Value::Null),
+            (json!("Dana"), Value::Null, json!([rebased]), json!("1.88 build 1")),
+        ],
+        "{r}"
+    );
+}
