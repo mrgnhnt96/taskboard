@@ -534,8 +534,9 @@ pub fn edit_refusal(cfg: &Config, tool: &str, input: &Value) -> Option<String> {
 }
 
 /// Why a task's `what` can't go ahead: its branch (in `cwd`, else its worktree, else the project folder
-/// when the task ships a PR) adds comments. None with the guard off.
-pub fn task_refusal(app: &crate::app::App, t: &crate::util::Row, cwd: Option<&str>, what: &str) -> crate::util::Result<Option<String>> {
+/// when the task ships a PR) adds comments. None with the guard off. With `no_pr`, or for a task that
+/// ships none, a main checkout is shared, so only the task's own comments there count.
+pub fn task_refusal(app: &crate::app::App, t: &crate::util::Row, cwd: Option<&str>, no_pr: bool, what: &str) -> crate::util::Result<Option<String>> {
     if !app.cfg.comments.guard {
         return Ok(None);
     }
@@ -549,13 +550,64 @@ pub fn task_refusal(app: &crate::app::App, t: &crate::util::Row, cwd: Option<&st
     let rec = crate::util::jloads_obj(t.s("pr_flow")).get("rec").cloned().filter(|r| !pr_side(r, "base").is_empty() && !pr_side(r, "branch").is_empty());
     let Some(rec) = rec else {
         let bases = guard_bases(app, t)?;
-        return Ok(dir.and_then(|d| refusal(&app.cfg, adds_over(&app.cfg.comments, &d, &bases), "this branch", what)));
+        let no_pr = no_pr || !crate::projects::task_ships_pr(app, t)?;
+        return Ok(dir.and_then(|d| {
+            let mut found = adds_over(&app.cfg.comments, &d, &bases);
+            if no_pr {
+                found = own_in_shared(app, t, &d, found);
+            }
+            refusal(&app.cfg, found, "this branch", what)
+        }));
     };
     let repo = crate::projects::project_path(app, t.s("project"))?.or_else(|| t.s("repo_path").map(|s| s.to_string()));
     let dirs: Vec<String> = dir.into_iter().chain(repo).collect();
     let known = known_tips(app, t, &pr_side(&rec, "base"))?;
     Ok(refusal(&app.cfg, pr_adds(&app.cfg.comments, &dirs, &rec, &known), "this PR", what))
 }
+
+/// Of `found` in the checkout at `dir`, what the task wrote: a line one of its recorded edits wrote or
+/// one of its commits last changed, or any line of a file it made. A linked worktree is the task's
+/// alone, so all of it stays.
+fn own_in_shared(app: &crate::app::App, t: &crate::util::Row, dir: &str, found: Vec<Found>) -> Vec<Found> {
+    if found.is_empty() {
+        return found;
+    }
+    let git = Git(crate::proc::which("git"));
+    let Some(top) = git.run(dir, &["rev-parse", "--show-toplevel"]).map(|s| s.trim().to_string()) else { return found };
+    if crate::projects::main_checkout(&top).is_some() {
+        return found;
+    }
+    let me = format!("T{}", t.id());
+    let edited = crate::bring::edits_of(app, &me, &top);
+    let log = std::fs::read_to_string(app.cfg.data.join("hunks").join(&me)).unwrap_or_default();
+    let commits: Vec<String> = crate::board::task_context(t)
+        .get(OWN_COMMITS)
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str())
+        .map(str::to_string)
+        .collect();
+    found
+        .into_iter()
+        .filter(|f| {
+            let work = std::fs::read_to_string(Path::new(&top).join(&f.file)).unwrap_or_default();
+            let marks = crate::hunks::Marks::of(&log, &format!("{top}/{}", f.file), &crate::hunks::lines(&work));
+            if marks.is_some_and(|m| m.wrote(f.line.saturating_sub(1))) {
+                return true;
+            }
+            if edited.contains(&f.file) && git.run(&top, &["cat-file", "-e", &format!("HEAD:{}", f.file)]).is_none() {
+                return true;
+            }
+            let at = format!("{0},{0}", f.line);
+            let blamed = git.run(&top, &["blame", "--porcelain", "-L", &at, "--", &f.file]);
+            blamed.is_some_and(|b| commits.iter().any(|c| b.starts_with(c.as_str())))
+        })
+        .collect()
+}
+
+/// The task context's list of the commits its terminal made.
+pub const OWN_COMMITS: &str = "own_commits";
 
 /// The branches a task's branch may have forked from. A PR base (the unmerged parent's branch, with the
 /// last head the board saw on it, else the one the task or its goal is set to) is the only one; without

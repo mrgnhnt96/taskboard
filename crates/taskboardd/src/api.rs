@@ -4073,7 +4073,7 @@ fn pr_wait(app: &App, id: i64) -> Result<Value> {
         );
     }
     if t.i("pr_num").is_some() {
-        if let Some(why) = crate::comments::task_refusal(app, &t, None, "handing the PR back for review")? {
+        if let Some(why) = crate::comments::task_refusal(app, &t, None, false, "handing the PR back for review")? {
             return err(409, why);
         }
         if app.cfg.comments.guard {

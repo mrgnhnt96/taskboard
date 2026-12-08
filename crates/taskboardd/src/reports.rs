@@ -1321,7 +1321,21 @@ fn commit_paths(r: &Report, t: &Row) -> Result<()> {
         let git = if r.commit_elsewhere().is_some() { &r.work_git } else { &r.git };
         shas.extend(git.s("sha").filter(|s| !s.is_empty()).map(str::to_string));
     }
+    note_own_commits(r.app, t.id(), &shas)?;
     crate::relevance::add_commits(r.app, t.id(), &dir, &shas)
+}
+
+fn note_own_commits(app: &App, task_id: i64, shas: &[String]) -> Result<()> {
+    if shas.is_empty() {
+        return Ok(());
+    }
+    app.db.tx(|| {
+        let mut ctx = board::task_context(&board::get_task(app, task_id)?);
+        let mut own = ctx.get(crate::comments::OWN_COMMITS).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        own.extend(shas.iter().map(|s| json!(s)));
+        ctx.insert(crate::comments::OWN_COMMITS.into(), Value::Array(own));
+        board::save_context(app, task_id, &ctx, false)
+    })
 }
 
 fn on_commit(r: &mut Report) -> Result<Value> {
@@ -2757,7 +2771,7 @@ fn finishing(r: &Report) -> Result<()> {
         return err(409, steps::refusal_at(app, &t, "finishing", &left, head.as_deref()));
     }
     let here = if r.away(&t)? { None } else { r.cwd.as_deref() };
-    if let Some(why) = crate::comments::task_refusal(app, &t, here, "finishing")? {
+    if let Some(why) = crate::comments::task_refusal(app, &t, here, !r.b("no_pr").trim().is_empty(), "finishing")? {
         return err(409, why);
     }
     let done = json!({"summary": summary, "pr": r.b("pr")});
