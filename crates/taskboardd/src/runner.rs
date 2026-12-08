@@ -924,6 +924,8 @@ pub fn run(app: Arc<App>) {
         if due(last_tick, iv.runner) {
             last_tick = Some(Instant::now());
             safe("tick", tick(&app).map(|_| ()));
+            // On a thread of its own: a parked task's simulator stops, and boots again, in a minute or more.
+            crate::devpark::start(&app);
             safe("pending cuts", crate::pending_cut::sweep(&app));
             safe("release runs", crate::release_run::sweep(&app));
         }

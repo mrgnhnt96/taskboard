@@ -573,6 +573,7 @@ impl Db {
         add_columns(&conn, ADDED)?;
         conn.execute_batch(crate::devices::SCHEMA)?;
         add_columns(&conn, crate::devices::ADDED)?;
+        add_columns(&conn, crate::devpark::ADDED)?;
         conn.execute_batch(crate::bits::SCHEMA)?;
         conn.execute_batch(crate::leftovers::SCHEMA)?;
         conn.execute_batch(crate::notify_me::SCHEMA)?;

@@ -183,9 +183,9 @@ impl<'a> Report<'a> {
     fn note_background(&self, running: transcript::Background) -> Result<()> {
         if let Some(sid) = self.sid() {
             self.app.db.x(
-                "UPDATE sessions SET background = ?, background_agents = ?, background_at = ?, \
+                "UPDATE sessions SET background = ?, background_agents = ?, background_at = ?, midna_wait = ?, \
                  live_background = NULL, live_background_agents = NULL WHERE id = ?",
-                p![running.total() as i64, running.agents as i64, now_iso(), sid],
+                p![running.total() as i64, running.agents as i64, now_iso(), running.midna_waits as i64, sid],
             )?;
         }
         Ok(())
@@ -619,6 +619,7 @@ fn on_prompt(r: &mut Report) -> Result<Value> {
     back_to_work(r, &board::get_task(app, t.id())?, Some(&prompt))?;
     let t = board::get_task(app, t.id())?;
     let mut ctx = if r.needs_context(&t)? { vec![r.handoff_for(&t)?] } else { vec![] };
+    ctx.extend(crate::devpark::on_turn(app, &t)?);
     if m.is_none() && owners_ask(&prompt) {
         if let Some(sid) = r.sid() {
             ctx.push(lines::split_check(app, &t, sid)?);

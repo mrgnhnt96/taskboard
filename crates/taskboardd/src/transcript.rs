@@ -61,6 +61,9 @@ pub fn conversation_saved(root: &Path, project_path: &str, claude_id: &str) -> b
 pub struct Background {
     pub commands: usize,
     pub agents: usize,
+    /// Of the commands, those that are `midna system wait`: Midna's busy gate held the work, and the
+    /// agent waits for the Mac to free up.
+    pub midna_waits: usize,
 }
 
 impl Background {
@@ -79,6 +82,7 @@ pub fn background_running(root: &Path, path: Option<&str>) -> Option<Background>
     }
     let data = std::fs::read(&p).ok()?;
     let ended: Vec<&[u8]> = BG_ENDED.captures_iter(&data).filter_map(|c| c.get(1).map(|m| m.as_bytes())).collect();
+    let waits = midna_wait_calls(&data);
     let mut running = Background::default();
     for line in data.split(|b| *b == b'\n') {
         if !BG_STARTED.is_match(line) && !line.windows(AGENT_LAUNCHED.len()).any(|w| w == AGENT_LAUNCHED) {
@@ -97,9 +101,39 @@ pub fn background_running(root: &Path, path: Option<&str>) -> Option<Background>
             running.agents += 1;
         } else {
             running.commands += 1;
+            if tool_use_id(&v).is_some_and(|id| waits.contains(&id)) {
+                running.midna_waits += 1;
+            }
         }
     }
     Some(running)
+}
+
+const MIDNA_WAIT: &[u8] = b"midna system wait";
+
+/// The ids of the shell calls in this transcript that run `midna system wait`.
+fn midna_wait_calls(data: &[u8]) -> Vec<String> {
+    let mut ids = vec![];
+    for line in data.split(|b| *b == b'\n') {
+        if !line.windows(MIDNA_WAIT.len()).any(|w| w == MIDNA_WAIT) {
+            continue;
+        }
+        let Ok(v) = serde_json::from_slice::<Value>(line) else { continue };
+        for c in v["message"]["content"].as_array().into_iter().flatten() {
+            let shell = c["name"].as_str().is_some_and(|n| SHELL_TOOLS.contains(&n));
+            if c["type"] == "tool_use" && shell && c["input"]["command"].as_str().is_some_and(|cmd| cmd.contains("midna system wait")) {
+                if let Some(id) = c["id"].as_str() {
+                    ids.push(id.to_string());
+                }
+            }
+        }
+    }
+    ids
+}
+
+/// The shell call a tool result line answers.
+fn tool_use_id(v: &Value) -> Option<String> {
+    v["message"]["content"].as_array()?.iter().find_map(|c| c["tool_use_id"].as_str()).map(str::to_string)
 }
 
 /// The id a background command (`backgroundTaskId`) or background agent (an `async_launched` agent's

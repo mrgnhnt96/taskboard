@@ -1403,7 +1403,15 @@ an iOS simulator (`ios-simulator`) or Android emulator (`android-emulator`) with
 board itself (`POST /devices/power`), and its handoff says "Start it: tb device start" and "Stop it when you're done:
 tb device stop" (with the device's name when the task has more than one). Any other device, and a simulator or
 emulator with a `start_cmd` of its own, is `custom`: clearing its commands (`tb device set NAME --start none --stop
-none`) hands a simulator or emulator to the board. A custom device's `start_cmd` and `stop_cmd` go in
+none`) hands a simulator or emulator to the board. While a task is parked, its booted simulators and emulators
+(built-in adapters only) are shut down and stay lent: once its terminal has sat idle at a turn's end for 2 minutes
+and it waits on the owner (a question, a step or a design, unanswered), on a `tb wait-until` at least 15 minutes
+away, or on Midna's busy gate (its turn ended with `midna system wait` running in the background). Its events say
+"Shut <name> down while …". It's booted again (`POST /devices/power`'s path, within `[devices] max_booted`; past it,
+first parked first, and logged once as "<name> hasn't booted again yet: …") when none of that holds, when the board
+has a message for it, or 3 minutes before its set time; until then the board holds its messages. The agent hears
+"<name> was shut down while this task waited, and the board booted it again." in that message or its next prompt's
+context, or, when its turn started first, that it's booting, then "<name> is booted again." A custom device's `start_cmd` and `stop_cmd` go in
 the handoff of the task that's lent it, as "Start it: …" and "Stop it when you're done: …" (under the device's name
 when it has more than one), filled like step commands: the task's `{task}`, `{n}`, `{title}`, `{branch}`, `{base}`,
 `{repo}`, `{pr}`, `{wave}`, `{goal}`, `{jira}` (the task's ref when it has no ticket)… and the device's `{device}`

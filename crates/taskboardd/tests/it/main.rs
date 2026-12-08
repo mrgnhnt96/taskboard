@@ -38,6 +38,7 @@ mod design_tasks;
 mod device_adapters;
 mod device_cap;
 mod device_fields;
+mod device_park;
 mod done_leftovers;
 mod doneword;
 mod done_fixes;

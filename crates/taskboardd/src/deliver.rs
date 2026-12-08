@@ -34,6 +34,7 @@ fn what(purpose: &str) -> &'static str {
         crate::stall::SUBMIT => "the nudge to hand in its finished work",
         crate::stall::CARRY_ON => "the nudge to carry on after it stopped short",
         "slot_free" => "the worktree slot that freed",
+        crate::devpark::BACK => "the word that its device is booted again",
         _ => "the board's message",
     }
 }
@@ -57,6 +58,7 @@ fn done_text(purpose: &str, to: &str) -> String {
         crate::stall::SUBMIT => format!("{to} sat idle with its work finished but not handed in, so the board told it to submit"),
         crate::stall::CARRY_ON => format!("{to} sat idle after stopping short, so the board told it to carry on"),
         "slot_free" => format!("Told {to} a worktree slot freed for its PR work"),
+        crate::devpark::BACK => format!("Told {to} its device is booted again"),
         _ => format!("Delivered a message to {to}"),
     }
 }
@@ -71,6 +73,23 @@ pub fn add(app: &App, purpose: &str, text: &str, task_id: i64, to: Option<&str>,
 
 fn held(target: &Row) -> bool {
     !hours::reached(target.s("not_before"))
+}
+
+/// Whether task `task_id` has a message ready to go in (not one held for later, not an offer).
+pub fn due_for(app: &App, task_id: i64) -> Result<bool> {
+    Ok(open_jobs(app, Some(task_id))?.iter().any(|j| j.s("purpose") != Some("offer") && !held(&board::job_target(j))))
+}
+
+/// Adds `line` to the next message task `task_id` gets, when one is ready and not sent yet.
+pub fn append_to_next(app: &App, task_id: i64, line: &str) -> Result<bool> {
+    let next = open_jobs(app, Some(task_id))?
+        .into_iter()
+        .find(|j| j.s("state") == Some("pending") && j.s("purpose") != Some("offer") && !held(&board::job_target(j)));
+    let Some(j) = next else { return Ok(false) };
+    let mut args = board::job_args(&j);
+    args.insert("text".into(), json!(format!("{}\n\n{line}", args.st("text"))));
+    app.db.x("UPDATE jobs SET args = ?, updated_at = ? WHERE id = ?", p![jdumps(&Value::Object(args)), now_iso(), j.id()])?;
+    Ok(true)
 }
 
 fn open_jobs(app: &App, task_id: Option<i64>) -> Result<Vec<Row>> {
@@ -231,6 +250,10 @@ pub fn take(app: &App, sid: Option<&str>, event: &str) -> Result<Option<Value>> 
         }
         let t = board::find_task(app, j.i("task_id"))?;
         if unwanted(app, &j, t.as_ref())?.is_some() {
+            continue;
+        }
+        // Its device is down while it was parked: the message goes in once that's booted again.
+        if j.s("purpose") != Some("offer") && crate::devpark::holds(app, j.i("task_id").unwrap_or(0))? {
             continue;
         }
         target.insert("sent_at".into(), json!(now_iso()));
@@ -405,6 +428,9 @@ pub fn tick(app: &App) -> Result<()> {
             continue;
         }
         let (Some(t), purpose) = (t, j.st("purpose")) else { continue };
+        if purpose != "offer" && crate::devpark::holds(app, t.id())? {
+            continue;
+        }
         let sent_recently = j.s("state") == Some("running") && age_secs(target.s("sent_at")).unwrap_or(0.0) < RESEND_AFTER_SECS;
         if purpose != "offer" && !sent_recently {
             if let Some(s) = &s {
