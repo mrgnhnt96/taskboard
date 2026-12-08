@@ -27,6 +27,11 @@ pub fn builtin_for(kind: &str, target: &str) -> Option<Builtin> {
     if target.trim().is_empty() {
         return None;
     }
+    builtin_kind(kind)
+}
+
+/// Whether a kind is an iOS simulator or an Android emulator, whatever its target.
+pub fn builtin_kind(kind: &str) -> Option<Builtin> {
     match crate::devices::kind_label(kind).as_str() {
         "iOS simulator" => Some(Builtin::Ios),
         "Android emulator" => Some(Builtin::Android),

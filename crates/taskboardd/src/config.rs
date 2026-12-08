@@ -1192,6 +1192,8 @@ impl Config {
         // A test's fake Midna is a shell script, slow to start on a loaded machine.
         c.midna_exit_timeout = 10.0;
         c.questions.screen = false;
+        // Tests never ask simctl or adb what's booted; they set it on the rows.
+        c.devices.probe_secs = 0.0;
         // Idle task terminals stay open unless a test sets idle_close_mins.
         c.limits.idle_close_mins = 0;
         c.backlog.ai = false;

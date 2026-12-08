@@ -35,6 +35,7 @@ mod days;
 mod design_away;
 mod design_comments;
 mod design_tasks;
+mod device_cap;
 mod device_fields;
 mod done_leftovers;
 mod doneword;
