@@ -879,6 +879,55 @@ fn a_pushed_branch_named_with_branch_opens_the_pr_without_switching() {
     assert_eq!(b.row(id).i("pr_num"), Some(77));
 }
 
+/// GitHub #1321: a task whose PR goes into another branch than main (a head merge's) and whose checkout
+/// went back to main after it pushed its branch opens its PR from that branch, not from main; a commit on it that isn't pushed yet is named, and a checkout on main
+/// with no branch of the task's says so instead of comparing main with origin/main.
+#[test]
+fn a_checkout_moved_off_the_tasks_branch_opens_the_pr_from_it() {
+    let b = new_board();
+    let repo = git_repo(&b);
+    let cwd = repo.to_string_lossy().to_string();
+    midna::sync(&b.app, &[json!({"id": "s1", "name": "s1", "agent": "claude", "cwd": cwd, "status": {"state": "working"}})], &[]).unwrap();
+    let ses = |mut body: Value| {
+        body["session"] = json!("s1");
+        body["claude_session"] = json!("c-s1");
+        body
+    };
+    let id = b.task("Fix the guard", json!({}));
+    board::update_task(&b.app, id, vec![("pr_base", json!("release"))]).unwrap();
+    git(&repo, &["push", "-q", "origin", "main:refs/heads/release"]);
+    b.report("tb.take", ses(json!({"task": format!("T{id}")}))).unwrap();
+    let done = || b.report("tb.done", ses(json!({"summary": "Guard", "pr_body": BODY, "cwd": cwd, "git": {"branch": "main"}})));
+
+    let (_, why) = done().unwrap_err();
+    assert!(why.contains("This checkout is on main, the repo's main branch"), "{why}");
+
+    git(&repo, &["switch", "-q", "-c", "fix/guard"]);
+    std::fs::write(repo.join("guard.txt"), "x\n").unwrap();
+    git(&repo, &["add", "guard.txt"]);
+    git(&repo, &["commit", "-q", "-m", "guard"]);
+    let sha = git(&repo, &["rev-parse", "HEAD"]);
+    b.report("hook.commit", ses(json!({"cwd": cwd, "command": "git commit -m guard", "git": {"branch": "fix/guard", "sha": sha}}))).unwrap();
+    git(&repo, &["push", "-q", "-u", "origin", "fix/guard"]);
+    std::fs::write(repo.join("guard.txt"), "y\n").unwrap();
+    git(&repo, &["commit", "-q", "-am", "more"]);
+    // Back on main, with a local commit origin/main doesn't have.
+    git(&repo, &["switch", "-q", "main"]);
+    std::fs::write(repo.join("local.txt"), "x\n").unwrap();
+    git(&repo, &["add", "local.txt"]);
+    git(&repo, &["commit", "-q", "-m", "local"]);
+
+    let (code, why) = done().unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.contains("origin/fix/guard isn't fix/guard's tip"), "{why}");
+    git(&repo, &["push", "-q", "origin", "fix/guard"]);
+    let v = done().unwrap();
+    assert_eq!(v["pr_url"], "https://github.com/acme/webapp/pull/77", "{v}");
+    let log = std::fs::read_to_string(b.dir.path().join("gh.log")).unwrap();
+    assert!(log.contains("--base release --head fix/guard"), "{log}");
+    assert_eq!(git(&repo, &["rev-parse", "--abbrev-ref", "HEAD"]), "main", "the checkout wasn't switched");
+}
+
 #[test]
 fn a_change_from_a_terminal_is_credited_to_that_terminal() {
     let b = new_board();

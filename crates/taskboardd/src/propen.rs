@@ -675,6 +675,12 @@ pub fn check_branch(cfg: &PrBodyConfig, dir: &str, base: &str, given: Option<&st
         return Err(format!("{branch} isn't pushed: git push -u {remote} {branch}, then run tb submit again."));
     }
     if given.is_none() {
+        if crate::steps::default_base(dir).is_some_and(|d| d == branch) {
+            return Err(format!(
+                "This checkout is on {branch}, the repo's main branch, not the task's: switch it to the task's branch, \
+                 or push the task's commits to a branch and run tb submit --branch <branch>."
+            ));
+        }
         let (_, head, _) = git(dir, &["rev-parse", "HEAD"], 10.0)?;
         if there != head {
             return Err(format!("{remote}/{branch} isn't this commit: push it (git push --force-with-lease after a rebase), then run tb submit again."));
@@ -754,6 +760,21 @@ fn not_ours(app: &App, t: &Row, dir: &str, base: &str, branch: &str, given: Opti
     }))
 }
 
+/// The branch the task committed its work on, when its checkout has since moved to another branch
+/// (back to the repo's main one, say): the PR opens from its pushed copy, as with tb submit --branch.
+fn moved_off(t: &Row, dir: &str, base: &str) -> Option<String> {
+    let mine = where_str(t, "committed_branch").filter(|b| b != base)?;
+    let (ok, on, _) = git(dir, &["rev-parse", "--abbrev-ref", "HEAD"], 10.0).ok()?;
+    (ok && on != mine).then_some(mine)
+}
+
+/// `moved_off`'s branch has commits in the checkout its push doesn't: why the PR can't open from it yet.
+fn unpushed(dir: &str, remote: &str, branch: &str) -> std::result::Result<Option<String>, String> {
+    let (ok, local, _) = git(dir, &["rev-parse", "--verify", "-q", &format!("refs/heads/{branch}")], 10.0)?;
+    let (_, pushed, _) = git(dir, &["rev-parse", "--verify", "-q", &format!("refs/remotes/{remote}/{branch}")], 10.0)?;
+    Ok((ok && local != pushed).then(|| format!("{remote}/{branch} isn't {branch}'s tip in {dir}: push it (git push --force-with-lease after a rebase), then run tb submit again.")))
+}
+
 /// A host refusing a second PR for the same head (GitHub's “Validation Failed (HTTP 422)”, gh's “already
 /// exists”), said with the PR that's there and the task that owns it.
 fn already_open(app: &App, t: &Row, dir: &str, branch: &str, e: &str) -> Option<String> {
@@ -804,7 +825,12 @@ pub fn open(app: &App, t: &Row, cwd: &str, body: &str, given_title: &str, given_
         .filter(|(ok, _, _)| *ok)
         .map(|(_, url, _)| crate::accounts::git_env(app, &url))
         .unwrap_or_default();
+    let away = given_branch.is_none().then(|| moved_off(t, &dir, &base)).flatten();
+    let given_branch = given_branch.or(away.as_deref());
     let branch = check_branch(cfg, &dir, &base, given_branch, &auth).map_err(|e| ApiError::new(409, e))?;
+    if let Some(why) = away.as_deref().map(|b| unpushed(&dir, &cfg.remote, b)).transpose().map_err(|e| ApiError::new(409, e))?.flatten() {
+        return err(409, why);
+    }
     if let Some(why) = not_ours(app, t, &dir, &base, &branch, given_branch)? {
         return err(409, why);
     }
