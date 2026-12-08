@@ -4499,7 +4499,8 @@ fn doctor_lines(v: &Value) -> String {
             lines.push(if c["ok"] == true {
                 format!("  ok       {what} · {}", c["found"].as_str().unwrap_or(""))
             } else {
-                let only = if c["needed"] == false { " (only slim mode needs it)" } else { "" };
+                let note = c["note"].as_str().filter(|n| !n.is_empty()).or((c["needed"] == false).then_some("only slim mode needs it"));
+                let only = note.map(|n| format!(" ({n})")).unwrap_or_default();
                 format!("  missing  {what}{only} · {}", c["fix"].as_str().unwrap_or(""))
             });
         }
@@ -10520,6 +10521,19 @@ pub fn main_with(args: Vec<String>) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_doctor_says_why_a_missing_check_isnt_needed() {
+        let checks = json!([
+            {"what": "Simulator.app", "ok": false, "fix": "Install Xcode", "needed": false, "note": "simulators boot without it, with no window"},
+            {"what": "simslim (slim mode)", "ok": false, "fix": "Reinstall Taskboard", "needed": false},
+            {"what": "An iOS runtime", "ok": false, "fix": "Install one", "needed": true, "note": ""},
+        ]);
+        let s = doctor_lines(&json!({"ok": false, "groups": [{"title": "iOS simulators", "checks": checks}]}));
+        assert!(s.contains("  missing  Simulator.app (simulators boot without it, with no window) · Install Xcode"), "{s}");
+        assert!(s.contains("  missing  simslim (slim mode) (only slim mode needs it) · "), "an older daemon sends no note: {s}");
+        assert!(s.contains("  missing  An iOS runtime · Install one"), "{s}");
+    }
 
     #[test]
     fn a_step_failure_answered_from_the_rules_says_carry_on() {
