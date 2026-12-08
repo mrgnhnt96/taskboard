@@ -545,6 +545,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             d["let_start"] = json!(started);
             Ok(d)
         }
+        (_, ["device-doctor", rest @ ..]) => crate::device_doctor::route(app, method, rest),
         (_, ["devices", rest @ ..]) => crate::devices::route(app, method, rest, body),
         (_, ["bits", rest @ ..]) => crate::bits::route(app, method, rest, query, body),
         (_, ["lessons", rest @ ..]) => crate::lessons::route(app, method, rest, query, body),

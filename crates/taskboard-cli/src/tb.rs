@@ -349,7 +349,10 @@ enum Cmd {
         goal: Option<String>,
     },
     /// The device pool: each device, its tags, who has it, and the tasks waiting for one
-    Devices,
+    Devices {
+        #[command(subcommand)]
+        action: Option<DevicesCmd>,
+    },
     /// Add, change, remove or focus a device in the pool
     Device {
         #[command(subcommand)]
@@ -982,6 +985,18 @@ enum WidgetCmd {
     /// Run a widget now and print its result or error
     Run {
         id: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum DevicesCmd {
+    /// Check what booting simulators and emulators needs on this Mac (Xcode, the Android SDK, the slim
+    /// tools), for every kind in the pool or one device: each ok or missing, with how to fix it
+    Doctor {
+        /// Only this device
+        name: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -4350,6 +4365,36 @@ fn removed_line(name: &str, v: &Value) -> String {
 }
 
 /// "dev-a (Android emulator, emulator-5554) · android · lent to T4" for `tb devices`.
+/// `tb devices doctor`: each group's checks, ok or missing, with where it was found or how to fix it.
+fn doctor_lines(v: &Value) -> String {
+    let mut lines = vec![];
+    let groups = v["groups"].as_array().cloned().unwrap_or_default();
+    for g in &groups {
+        lines.push(g["title"].as_str().unwrap_or("").to_string());
+        for c in g["checks"].as_array().cloned().unwrap_or_default() {
+            let what = c["what"].as_str().unwrap_or("");
+            lines.push(if c["ok"] == true {
+                format!("  ok       {what} · {}", c["found"].as_str().unwrap_or(""))
+            } else {
+                let only = if c["needed"] == false { " (only slim mode needs it)" } else { "" };
+                format!("  missing  {what}{only} · {}", c["fix"].as_str().unwrap_or(""))
+            });
+        }
+    }
+    let skipped: Vec<&str> = v["skipped"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    if !skipped.is_empty() {
+        lines.push(format!("Boot with their own commands, so nothing to check: {}", skipped.join(", ")));
+    }
+    if groups.is_empty() {
+        lines.push("The pool has no iOS simulators or Android emulators to check.".into());
+    } else if v["ok"] == true {
+        lines.push("Everything the board needs to boot them is here.".into());
+    } else {
+        lines.push("Some of what the board needs to boot them is missing: a boot refuses until it's fixed.".into());
+    }
+    lines.join("\n")
+}
+
 fn device_line(d: &Value) -> String {
     let tags: Vec<&str> = d["tags"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
     let mut line = d["label"].as_str().or(d["name"].as_str()).unwrap_or("").to_string();
@@ -7795,7 +7840,13 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             out(&hook::stage_own(&c.cfg.data, &t, std::path::Path::new(&c.cwd), &files)?);
             Ok(0)
         }
-        Cmd::Devices => {
+        Cmd::Devices { action: Some(DevicesCmd::Doctor { name, json }) } => {
+            let path = name.map(|n| format!("/device-doctor/{}", n.trim().to_lowercase())).unwrap_or_else(|| "/device-doctor".into());
+            let v = c.call("GET", &path, None)?;
+            out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { doctor_lines(&v) });
+            Ok(if v["ok"] == true { 0 } else { 1 })
+        }
+        Cmd::Devices { action: None } => {
             let v = c.call("GET", "/devices", None)?;
             let devices = v["devices"].as_array().cloned().unwrap_or_default();
             if devices.is_empty() {
@@ -11270,6 +11321,8 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "goal", "wave", "G1", "2", "--name", "API", "--hold"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "wave", "G1", "2", "--hold", "off"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "devices"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "doctor"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "devices", "doctor", "sim-a", "--json"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "add", "prs", "--run", "echo 1", "--show", "line:30d", "--goal", "under:5"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "run", "prs"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "widget", "ls"]).is_ok());

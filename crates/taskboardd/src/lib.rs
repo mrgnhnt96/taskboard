@@ -37,6 +37,7 @@ pub mod declined;
 pub mod default_sync;
 pub mod deliver;
 pub mod devfocus;
+pub mod device_doctor;
 pub mod devices;
 pub mod dig;
 pub mod digest;
