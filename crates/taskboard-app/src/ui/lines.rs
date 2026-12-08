@@ -231,6 +231,12 @@ pub fn channels_text(line: &Value) -> String {
     }
 }
 
+/// "375 tags still to read", while a line's older tags are being filled in.
+fn backfill_text(line: &Value) -> Option<String> {
+    let n = i(line, "waiting_tags");
+    (n > 0).then(|| format!("{n} {} still to read", if n == 1 { "tag" } else { "tags" }))
+}
+
 /// How many tasks wait in no build yet: "3", "100+" when there are more than it asked for.
 fn merged_count(v: &Value) -> (usize, String) {
     let n = arr(v, "tasks").len();
@@ -525,7 +531,7 @@ fn table_row(m: &MainWindow, t: &Theme, p: &str, line: &Value, cx: &mut Context<
     let id = format!("releases-lines-row-{p}-{name}");
     let sel = id.clone();
     let mut row = releases::target(t, SharedString::from(id)).debug_selector(move || sel.clone()).flex().items_start().px(px(12.)).py(px(10.)).border_t_1().border_color(t.divider).text_size(px(13.));
-    row = row.child(cell(true).child(div().font_weight(FontWeight::BOLD).truncate().child(name.clone())).child(muted(channels_text(line))));
+    row = row.child(cell(true).child(div().font_weight(FontWeight::BOLD).truncate().child(name.clone())).child(muted(channels_text(line))).children(backfill_text(line).map(muted)));
     row = row.child(cell(false).child(match m.lines.got.get(&merged_key(p, &name)) {
         Some(v) if !arr(v, "tasks").is_empty() => div().child(format!("{} {}", merged_count(v).1, if merged_count(v).0 == 1 { "task" } else { "tasks" })),
         Some(_) => muted("None".into()),
@@ -573,6 +579,7 @@ fn line_head(m: &MainWindow, t: &Theme, at: &LineAt, cx: &mut Context<MainWindow
     if let Some(l) = line {
         sum.push(channels_text(l));
         sum.extend(opt_s(l, "tags").map(|x| format!("tags {x}")));
+        sum.extend(backfill_text(l));
     }
     let title = div()
         .flex()
@@ -1144,6 +1151,13 @@ mod tests {
         let desktop = json!({"channels": {"official": {"releases": 4}}});
         assert_eq!(used(&desktop), vec!["official"]);
         assert_eq!(channels_text(&desktop), "Official only");
+    }
+
+    #[test]
+    fn a_backfill_says_how_many_tags_are_left() {
+        assert_eq!(backfill_text(&json!({"waiting_tags": 375})).as_deref(), Some("375 tags still to read"));
+        assert_eq!(backfill_text(&json!({"waiting_tags": 1})).as_deref(), Some("1 tag still to read"));
+        assert_eq!(backfill_text(&json!({"waiting_tags": 0})), None);
     }
 
     #[test]

@@ -5329,6 +5329,12 @@ fn channel_label(c: &str) -> &'static str {
 }
 
 /// "mobile · tags mobile_* · takes product:Mobile", then a line per channel with its newest release.
+/// "375 tags still to read", while a line's older tags are being filled in.
+fn waiting_tags(l: &Value) -> Option<String> {
+    let n = l["waiting_tags"].as_i64().filter(|n| *n > 0)?;
+    Some(format!("{n} tag{} still to read", if n == 1 { "" } else { "s" }))
+}
+
 fn release_line_lines(l: &Value) -> Vec<String> {
     let mut head = vec![l["name"].as_str().unwrap_or("").to_string(), format!("tags {}", l["tags"].as_str().unwrap_or(""))];
     let takes: Vec<&str> = l["takes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
@@ -5356,8 +5362,8 @@ fn release_line_lines(l: &Value) -> Vec<String> {
         let latest = &ch["latest"];
         lines.push(format!("  {}: {n} release{} · newest {} ({})", channel_label(c), if n == 1 { "" } else { "s" }, latest["name"].as_str().unwrap_or(""), latest["ref"].as_str().unwrap_or("")));
     }
-    if let Some(n) = l["waiting_tags"].as_i64().filter(|n| *n > 0) {
-        lines.push(format!("  {n} tag{} still to read", if n == 1 { "" } else { "s" }));
+    if let Some(waiting) = waiting_tags(l) {
+        lines.push(format!("  {waiting}"));
     }
     lines
 }
@@ -5443,6 +5449,7 @@ fn needs_cmd(c: &Ctx, cmd: crate::needs::NeedsCmd) -> Result<i32, String> {
 
 fn releases_cmd(c: &Ctx, project: Option<String>, line: Option<String>, channel: Option<String>) -> Result<i32, String> {
     let mut q = release_project_query(c, project);
+    let only = line.clone();
     for (k, v) in [("line", line), ("channel", channel)] {
         if let Some(v) = v {
             q.push_str(&format!("&{k}={}", qv(&v)));
@@ -5457,6 +5464,15 @@ fn releases_cmd(c: &Ctx, project: Option<String>, line: Option<String>, channel:
     out(&format!("{name}: {n} done task{} in Unreleased", if n == 1 { "" } else { "s" }));
     if v["pending"].is_object() {
         out(&pending_line(&v["pending"]));
+    }
+    let lines = c.call("GET", &format!("/releases/lines?project={}", qv(name)), None)?;
+    for l in lines["lines"].as_array().into_iter().flatten() {
+        let line = l["name"].as_str().unwrap_or("");
+        if only.as_deref().is_none_or(|o| o.eq_ignore_ascii_case(line)) {
+            if let Some(waiting) = waiting_tags(l) {
+                out(&format!("{line}: {waiting}"));
+            }
+        }
     }
     for r in v["releases"].as_array().into_iter().flatten() {
         out(&release_line(r));
