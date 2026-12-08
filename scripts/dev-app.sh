@@ -72,8 +72,9 @@ if [ "$BUILD" = 1 ]; then
   # compares them with origin/main on start and daily, and says when main has daemon fixes it lacks.
   COMMIT="$(git rev-parse HEAD)"
   CHECKOUT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-  # Own target dir, so dev-app and release builds don't rebuild each other.
-  packaging/build-app.sh --out "$OUT" --target-dir "$ROOT/target/dev-app" --adhoc \
+  # Own target dir, so dev-app and release builds don't rebuild each other. No simslim/avdslim
+  # download: the dev daemon uses the ones on PATH.
+  packaging/build-app.sh --out "$OUT" --target-dir "$ROOT/target/dev-app" --adhoc --no-slim-tools \
     --bundle-id "$ID" --label "$LABEL" --name "Taskboard Dev" --icon packaging/assets/TaskboardDev.icns --scheme taskboard-dev \
     --env "TASKBOARD_PAGE_URL=taskboard-dev://" --env "TASKBOARD_DATA=$DATA" --env "TASKBOARD_PORT=$PORT" --env "TASKBOARD_NO_TB_LINK=1" \
     --env "TASKBOARD_DEV_COMMIT=$COMMIT" --env "TASKBOARD_DEV_CHECKOUT=$CHECKOUT" 2>&1 | grep -E "==> built|^error|warning: unused" || true

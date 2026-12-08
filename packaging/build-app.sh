@@ -14,10 +14,17 @@
 #     --scheme NAME       URL scheme the app opens (default taskboard: taskboard://task/T12)
 #     --env K=V           add K=V to the app's LSEnvironment AND the daemon's EnvironmentVariables
 #                         (e.g. TASKBOARD_DATA=/tmp/x, TASKBOARD_PORT=18792); repeatable
+#     --no-slim-tools     don't bundle simslim and avdslim (a local build; the daemon falls back
+#                         to the ones on PATH)
 #
 # The bundle holds taskboard-app (the window), taskboardd (the board, run by launchd through the
 # LaunchAgent in Contents/Library/LaunchAgents, registered by the app with SMAppService) and
 # tb (the agent CLI; the app links ~/.local/bin/tb to it).
+#
+# It also bundles the latest official simslim and avdslim releases, verified by
+# packaging/fetch-slim-tools.sh, in Contents/Resources/bin (with versions.json saying which), their
+# licences and NOTICES.txt in Contents/Resources/Licenses. If fetching or verifying them fails, the
+# build fails and leaves no app.
 #
 # Env: TASKBOARD_SIGN_IDENTITY (codesign identity; default the first "Developer ID Application" one),
 #      TASKBOARD_SIGN_TIMESTAMP=0 (sign without Apple's timestamp server, e.g. offline).
@@ -26,7 +33,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VERSION="" OUT="" ADHOC=0 BUILD=1 TARGET_DIR="$ROOT/target/package"
-BUNDLE_ID="com.mrgnhnt.taskboard" LABEL="" NAME="Taskboard" ICON="" SCHEME="taskboard" EXTRA_ENV=()
+BUNDLE_ID="com.mrgnhnt.taskboard" LABEL="" NAME="Taskboard" ICON="" SCHEME="taskboard" EXTRA_ENV=() SLIM=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="$2"; shift 2 ;;
@@ -40,7 +47,8 @@ while [ $# -gt 0 ]; do
     --icon) ICON="$2"; shift 2 ;;
     --scheme) SCHEME="$2"; shift 2 ;;
     --env) EXTRA_ENV+=("$2"); shift 2 ;;
-    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    --no-slim-tools) SLIM=0; shift ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "build-app.sh: unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -77,6 +85,15 @@ cp crates/taskboard-app/assets/fonts/OFL-*.txt "$APP/Contents/Resources/Fonts/"
 # The Claude Code plugin (hooks, skill, tb shim). The status bar's "Install hooks" points Claude
 # Code's taskboard marketplace here; Claude loads it in place, so updating the app updates it.
 ditto plugin "$APP/Contents/Resources/plugin"
+# simslim and avdslim, unmodified, signed below. A release must not ship without them.
+if [ "$SLIM" = 1 ]; then
+  if ! packaging/fetch-slim-tools.sh "$APP/Contents/Resources/bin" "$APP/Contents/Resources/Licenses"; then
+    rm -rf "$APP"
+    echo "build-app.sh: couldn't fetch and verify simslim and avdslim (above); no app built." >&2
+    echo "  For a local build without them, pass --no-slim-tools." >&2
+    exit 1
+  fi
+fi
 
 env_dict() {  # <dict> body for EXTRA_ENV (+ any fixed pairs given as args)
   local kv
@@ -171,6 +188,9 @@ if [ "$IDENTITY" != "-" ] && [ "${TASKBOARD_SIGN_TIMESTAMP:-1}" != 0 ]; then SIG
 echo "==> signing as: $( [ "$IDENTITY" = "-" ] && echo "ad-hoc (no Developer ID certificate)" || echo "$IDENTITY")"
 "${SIGN[@]}" -i "$BUNDLE_ID.daemon" "$APP/Contents/MacOS/taskboardd"
 "${SIGN[@]}" -i "$BUNDLE_ID.tb" "$APP/Contents/MacOS/tb"
+for tool in simslim avdslim; do
+  [ "$SLIM" = 0 ] || "${SIGN[@]}" -i "$BUNDLE_ID.$tool" "$APP/Contents/Resources/bin/$tool"
+done
 "${SIGN[@]}" "$APP"
 /usr/bin/codesign --verify --deep --strict "$APP"
 echo "==> built $APP ($VERSION, $(du -sh "$APP" | cut -f1))"

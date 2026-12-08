@@ -44,7 +44,9 @@ The tag runs `.github/workflows/release.yml` on a `macos-15` runner, which:
 
 1. checks the files' version matches the tag, and the plugin's matches its files
 2. imports the Developer ID certificate into a throwaway keychain
-3. `packaging/build-app.sh` (Developer ID signed, hardened runtime)
+3. `packaging/build-app.sh` (Developer ID signed, hardened runtime), which also bundles the latest
+   official simslim and avdslim releases (`packaging/fetch-slim-tools.sh` verifies them; a failed
+   download or check fails the build)
 4. `packaging/notarize.sh` (App Store Connect API key), staples
 5. packs the stapled app as `Taskboard-<version>.app.tar.gz`, for the app's updater
 6. `scripts/build-dmg.sh` (branded window, `packaging/assets/dmg`), signs, notarizes and staples
