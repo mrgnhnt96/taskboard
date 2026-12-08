@@ -8,7 +8,9 @@
 //! A device may also say what it is (`kind`, a label like phone or simulator, never matched against
 //! needs; `target`, the emulator's serial or the simulator's UDID, which its commands use as
 //! `{target}`), shown with its name ("dev-a (Android emulator, emulator-5554)"), and how to boot it and shut it down (`start_cmd`, `stop_cmd`): the handoff tells the
-//! task that's lent it "Start it: …" and "Stop it when you're done: …", filled like step commands.
+//! task that's lent it "Start it: …" and "Stop it when you're done: …", filled like step commands. A
+//! simulator or emulator without a start command of its own is booted by the board (`devadapter`):
+//! its lines are `tb device start` and `tb device stop`.
 //!
 //! A goal can hold devices of its own (`tb goal devices`): its tasks are lent only those (or those
 //! first, with `[devices] goal_pool_only = false`), a device it reserves is never lent to other
@@ -125,11 +127,13 @@ pub struct DevicesConfig {
     pub max_booted: std::collections::BTreeMap<String, i64>,
     /// How often, in seconds, the board asks simctl and adb which devices are booted (0: never).
     pub probe_secs: f64,
+    /// Seconds the board waits for a device to boot (`tb device start`).
+    pub boot_timeout_secs: f64,
 }
 
 impl Default for DevicesConfig {
     fn default() -> Self {
-        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0 }
+        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0 }
     }
 }
 
@@ -161,6 +165,9 @@ fn clean_name(s: &str) -> Result<String> {
     let v = s.trim().to_lowercase();
     if !NAME.is_match(&v) {
         return err(400, format!("“{v}” can't be a device name. Use lowercase letters, numbers, dots, dashes, colons or underscores, like pixel-7."));
+    }
+    if ["power", "max-booted"].contains(&v.as_str()) {
+        return err(400, format!("“{v}” can't be a device name: the board uses it. Pick another, like {v}-1."));
     }
     Ok(v)
 }
@@ -781,7 +788,8 @@ fn device_dict(d: &Row, held: &HashMap<String, i64>, app: &App) -> Result<Value>
     Ok(json!({"id": d.id(), "name": d.v("name"), "label": label(d), "kind": d.v("kind"), "kind_label": kind, "target": d.v("target"),
               "tags": tags_of(d), "note": d.v("note"), "off": d.b("off"), "focus": d.v("focus"), "can_focus": focus,
               "start_cmd": d.v("start_cmd"), "stop_cmd": d.v("stop_cmd"), "held_by": holder, "goals": goals, "reserved_for": reserved_for,
-              "booted": devboot::state_word(d)}))
+              "booted": devboot::state_word(d), "adapter": crate::devadapter::adapter_of(d).word(),
+              "builtin_kind": crate::device_doctor::kind_of(d).is_some()}))
 }
 
 /// `GET /devices`: the pool, who has each device, and the tasks waiting for one: queued ones, and
@@ -1226,6 +1234,7 @@ pub fn route(app: &App, method: &str, rest: &[&str], body: &Value) -> Result<Val
         ("GET", []) => overview(app),
         ("POST", []) => app.db.tx(|| add(app, body)),
         ("POST", ["max-booted"]) => devboot::set(app, body),
+        ("POST", ["power"]) => crate::devadapter::power(app, body),
         ("GET", [name]) => device_dict(&get(app, name)?, &held(app)?, app),
         ("POST", [name]) => app.db.tx(|| set(app, name, body)),
         ("POST", [name, "remove"]) => app.db.tx(|| remove(app, name, body)),
@@ -1271,9 +1280,16 @@ pub fn cmd_vars(app: &App, t: &Row, d: &Row) -> std::collections::BTreeMap<Strin
     v
 }
 
-/// "Start it: …" and "Stop it when you're done: …" for a lent device, filled for the task, each
-/// with the bare command it runs.
-fn cmd_lines(app: &App, t: &Row, d: &Row) -> Vec<(String, String)> {
+/// "Start it: …" and "Stop it when you're done: …" for a lent device, each with the bare command it
+/// runs: `tb device start` and `tb device stop` for one the board boots itself (naming the device when
+/// the task has several), else the device's own commands, filled for the task.
+fn cmd_lines(app: &App, t: &Row, d: &Row, several: bool) -> Vec<(String, String)> {
+    if crate::devadapter::adapter_of(d).builtin() {
+        let tb = board::tb_cmd(app);
+        let which = if several { format!(" {}", d.st("name")) } else { String::new() };
+        let (start, stop) = (format!("{tb} device start{which}"), format!("{tb} device stop{which}"));
+        return vec![(format!("Start it: {start}"), start), (format!("Stop it when you're done: {stop}"), stop)];
+    }
     let vars = cmd_vars(app, t, d);
     let mut out = vec![];
     if let Some(c) = d.s("start_cmd").filter(|c| !c.trim().is_empty()) {
@@ -1370,7 +1386,7 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
     );
     for (n, d) in names.iter().zip(&rows) {
         let Some(d) = d else { continue };
-        let cmds: Vec<String> = cmd_lines(app, t, d).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();
+        let cmds: Vec<String> = cmd_lines(app, t, d, names.len() > 1).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();
         if cmds.is_empty() {
             continue;
         }

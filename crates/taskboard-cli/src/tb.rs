@@ -1074,6 +1074,32 @@ enum DeviceCmd {
     },
     /// Raise the device's window (runs its focus command)
     Focus { name: String },
+    /// Boot a device: the one lent to this task, or the one named. The board boots simulators and emulators itself
+    Start {
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
+    /// Shut a device down: the one lent to this task, or the one named
+    Stop {
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
+    /// Shut a device down and boot it again
+    Restart {
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+    },
+    /// Whether a device is booted, how the board boots it, and who has it
+    Status {
+        name: Option<String>,
+        #[command(flatten)]
+        t: TaskArg,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -4429,6 +4455,11 @@ fn device_line(d: &Value) -> String {
     }
     if let Some(x) = d["start_cmd"].as_str() {
         line += &format!(" · start: {x}");
+        // A simulator or emulator with its own start command: the board boots it once that's cleared.
+        if d["builtin_kind"] == true {
+            let name = d["name"].as_str().unwrap_or("NAME");
+            line += &format!(" (tb device set {name} --start none --stop none lets the board boot it)");
+        }
     }
     if let Some(x) = d["stop_cmd"].as_str() {
         line += &format!(" · stop: {x}");
@@ -4769,8 +4800,62 @@ fn device_cmd(c: &Ctx, action: DeviceCmd) -> Result<i32, String> {
             c.call_progress("POST", &format!("/devices/{name}/focus"), Some(json!({})))?;
             out(&format!("Brought up {name}."));
         }
+        DeviceCmd::Start { name, t } => out(&power_line(&device_power(c, "start", name, t)?)),
+        DeviceCmd::Stop { name, t } => out(&power_line(&device_power(c, "stop", name, t)?)),
+        DeviceCmd::Restart { name, t } => out(&power_line(&device_power(c, "restart", name, t)?)),
+        DeviceCmd::Status { name, t, json } => {
+            let v = device_power(c, "status", name, t)?;
+            out(&if json { serde_json::to_string_pretty(&v).unwrap_or_default() } else { status_line(&v) });
+        }
     }
     Ok(0)
+}
+
+/// `tb device start | stop | restart | status`: the board runs the device's adapter.
+fn device_power(c: &Ctx, action: &str, name: Option<String>, t: TaskArg) -> Result<Value, String> {
+    let task = t.task.map(|x| task_ref(&x)).transpose()?;
+    c.call_progress("POST", "/devices/power", Some(json!({"action": action, "name": name, "task": task})))
+}
+
+/// "Started sim-a." for `tb device start`, saying when a custom start command is still running.
+fn power_line(v: &Value) -> String {
+    let dev = v["device"].as_str().unwrap_or("the device");
+    let mut line = match v["action"].as_str() {
+        Some("stop") => format!("Stopped {dev}."),
+        Some("restart") => format!("Restarted {dev}."),
+        _ => format!("Started {dev}."),
+    };
+    if v["still_running"] == true {
+        line += &format!(" Its start command is still running (output in {}).", v["log"].as_str().unwrap_or("its log"));
+    }
+    if let Some(s) = v["serial"].as_str() {
+        line += &format!(" It's {s}.");
+    }
+    line
+}
+
+/// "sim-a (iOS simulator, AAAA) · booted · ios-simulator · lent to T4" for `tb device status`.
+fn status_line(v: &Value) -> String {
+    let mut parts = vec![v["label"].as_str().or(v["name"].as_str()).unwrap_or("").to_string()];
+    parts.push(v["booted"].as_str().unwrap_or("booted state unknown").to_string());
+    parts.push(match v["adapter"].as_str() {
+        Some("custom") => "boots with its own commands".to_string(),
+        Some(a) => format!("the board boots it ({a})"),
+        None => String::new(),
+    });
+    if v["slim"] == true {
+        parts.push("slim".into());
+    }
+    let features: Vec<&str> = v["features"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    if !features.is_empty() {
+        parts.push(format!("features: {}", features.join(", ")));
+    }
+    parts.push(match v["lent_to"].as_str() {
+        Some(r) => format!("lent to {r}"),
+        None => "free".into(),
+    });
+    parts.retain(|p| !p.is_empty());
+    parts.join(" · ")
 }
 
 /// The project whose folder holds `cwd` (the deepest one), else the folder's name, as the board decides.
@@ -11343,6 +11428,15 @@ mod tests {
     }
 
     #[test]
+    fn parses_device_power_commands() {
+        assert!(Cli::try_parse_from(["tb", "device", "start"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "device", "stop", "sim-a", "--task", "T4"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "device", "restart"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "device", "status", "sim-a", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "device", "start", "a", "b"]).is_err(), "one device at a time");
+    }
+
+    #[test]
     fn parses_commands() {
         assert!(Cli::try_parse_from(["tb", "checkpoint", "--done", "a", "--next", "b", "--decision", "c"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "limits", "--review-gap", "10", "--step", "Author review"]).is_ok());
@@ -11636,6 +11730,16 @@ mod tests {
         assert_eq!(device_line(&json!({"name": "sim-b", "tags": [], "booted": "booted"})), "sim-b · free · booted");
         assert_eq!(caps_line(&json!([{"key": "ios", "max": 2, "booted": 1}])).unwrap(), "Booted at most: ios 2 (1 now). A task that would boot past a cap waits for a device.");
         assert_eq!(caps_line(&json!([])), None, "no cap, no line");
+        let own = json!({"name": "sim-c", "tags": [], "start_cmd": "boot-sim", "builtin_kind": true});
+        assert_eq!(device_line(&own), "sim-c · free · start: boot-sim (tb device set sim-c --start none --stop none lets the board boot it)");
+        let phone = json!({"name": "pixel", "tags": [], "start_cmd": "adb reverse", "builtin_kind": false});
+        assert_eq!(device_line(&phone), "pixel · free · start: adb reverse", "a phone always boots with its own command");
+        assert_eq!(power_line(&json!({"action": "start", "device": "emu-a", "serial": "emulator-5554"})), "Started emu-a. It's emulator-5554.");
+        assert_eq!(power_line(&json!({"action": "stop", "device": "sim-a"})), "Stopped sim-a.");
+        let st = json!({"name": "sim-a", "label": "sim-a (iOS simulator, AAAA)", "booted": "booted", "adapter": "ios-simulator", "slim": false, "features": [], "lent_to": "T4"});
+        assert_eq!(status_line(&st), "sim-a (iOS simulator, AAAA) · booted · the board boots it (ios-simulator) · lent to T4");
+        let ph = json!({"name": "pixel", "booted": null, "adapter": "custom", "slim": false, "features": [], "lent_to": null});
+        assert_eq!(status_line(&ph), "pixel · booted state unknown · boots with its own commands · free");
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3", "--add", "rig", "--purpose", "measure", "--reserve"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "goal", "devices", "G3", "--reserve"]).is_err(), "reserve says which device");
