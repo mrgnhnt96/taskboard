@@ -375,6 +375,10 @@ fn the_comment_guard_holds_tb_done_while_the_branch_adds_comments() {
     assert!(handoff::build(&b.app, id).unwrap().contains("No code comments"));
 
     std::fs::write(b.repo().join("a.rs"), "// explains a\nfn a() {}\n").unwrap();
+    let hunks = b.app.cfg.data.join("hunks");
+    std::fs::create_dir_all(&hunks).unwrap();
+    let patch = json!({"file": b.repo().join("a.rs").to_string_lossy(), "patch": [{"newStart": 1, "lines": ["+// explains a"]}]});
+    std::fs::write(hunks.join(format!("T{id}")), format!("{patch}\n")).unwrap();
     let (code, msg) = b.report("tb.done", json!({"summary": "Done"})).unwrap_err();
     assert_eq!(code, 409);
     assert!(msg.contains("a.rs:1") && msg.contains("explains a"), "{msg}");

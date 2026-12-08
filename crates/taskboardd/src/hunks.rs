@@ -159,6 +159,11 @@ impl Marks {
         }
     }
 
+    /// Whether these edits wrote line `i` (from 0) of the working copy.
+    pub fn wrote(&self, i: usize) -> bool {
+        self.lines.contains(&i)
+    }
+
     /// Whether these edits made (some of) `h`.
     pub fn made(&self, h: &Hunk) -> bool {
         let (start, len) = h.new;

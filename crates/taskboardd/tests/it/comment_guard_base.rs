@@ -67,6 +67,12 @@ impl Board {
         self.report("tb.take", json!({"task": format!("T{id}")})).unwrap();
         id
     }
+    fn edited(&self, id: i64, file: &str, line: &str) {
+        let hunks = self.app.cfg.data.join("hunks");
+        std::fs::create_dir_all(&hunks).unwrap();
+        let patch = json!({"file": self.repo().join(file).to_string_lossy(), "patch": [{"newStart": 1, "lines": [format!("+{line}")]}]});
+        std::fs::write(hunks.join(format!("T{id}")), format!("{patch}\n")).unwrap();
+    }
     fn done(&self) -> Result<Value, (u16, String)> {
         self.report("tb.done", json!({"summary": "Done"}))
     }
@@ -107,6 +113,7 @@ fn a_task_detached_at_its_goals_base_with_nothing_past_it_passes_the_guard() {
     let id = b.take(json!({"goal_id": g}));
 
     std::fs::write(repo.join("a.rs"), "// mine\nfn a() {}\n").unwrap();
+    b.edited(id, "a.rs", "// mine");
     let (code, msg) = b.done().unwrap_err();
     assert_eq!(code, 409);
     assert!(msg.contains("a.rs:1") && !msg.contains("release.rs"), "only the task's own comment counts: {msg}");
@@ -125,6 +132,8 @@ fn a_branch_off_its_pr_base_is_judged_against_it_fetching_it_when_git_lacks_it()
     git(&repo, &["update-ref", "-d", "refs/remotes/origin/release/x"]);
     commit(&repo, "fix.rs", "// why\nfn fix() {}\n");
     let id = b.take(json!({"pr_base": "release/x"}));
+    let sha = git(&repo, &["rev-parse", "--short", "HEAD"]);
+    b.report("hook.commit", json!({"command": "git commit -m fix.rs", "output": format!("[fix {sha}] fix.rs")})).unwrap();
 
     let (code, msg) = b.done().unwrap_err();
     assert_eq!(code, 409);
@@ -149,9 +158,10 @@ fn base_moved() -> (Board, PathBuf) {
     commit(&up, "parent.rs", "fn parent() {}\n");
     git(&up, &["push", "-q", "-u", "origin", "parent"]);
     let old_parent = git(&up, &["rev-parse", "HEAD"]);
+    let shared = dir.path().join("shared");
+    clone(&origin, &shared);
     let repo = dir.path().join("webapp");
-    clone(&origin, &repo);
-    git(&repo, &["switch", "-q", "-c", "fix", "origin/parent"]);
+    git(&shared, &["worktree", "add", "-q", "-b", "fix", &repo.to_string_lossy(), "origin/parent"]);
     commit(&repo, "fix.rs", "fn fix() {}\n");
 
     git(&up, &["switch", "-q", "main"]);
@@ -195,4 +205,41 @@ fn a_stacked_branch_whose_parent_moved_is_judged_against_the_parents_current_tip
     assert_eq!(taskboardd::stack::base_branch(&b.app, &board::get_task(&b.app, id).unwrap()).unwrap().as_deref(), Some("parent"));
 
     b.done().unwrap_or_else(|(_, m)| panic!("main's comment came in with the parent, not the branch: {m}"));
+}
+
+fn shared_with_others_work() -> (Board, PathBuf) {
+    let (b, repo) = diverged(false);
+    std::fs::write(repo.join("a.rs"), "// the owner's\nfn a() {}\n").unwrap();
+    (b, repo)
+}
+
+#[test]
+fn a_no_pr_task_passes_over_others_uncommitted_comments_in_a_shared_checkout() {
+    let (b, _) = shared_with_others_work();
+    let id = b.take(json!({}));
+    b.done().expect("the task changed nothing");
+    assert_eq!(board::get_task(&b.app, id).unwrap().s("status"), Some("done"));
+
+    let (b, _) = shared_with_others_work();
+    let id = b.take(json!({"ships_pr": true}));
+    let elsewhere = b.dir.path().to_string_lossy().to_string();
+    b.report("tb.done", json!({"summary": "Done", "no_pr": "nothing to change", "task": format!("T{id}"), "cwd": elsewhere})).expect("same from another folder");
+    assert_eq!(board::get_task(&b.app, id).unwrap().s("status"), Some("done"));
+}
+
+#[test]
+fn a_no_pr_task_is_held_to_the_comments_in_its_recorded_edits_and_commits() {
+    let (b, repo) = shared_with_others_work();
+    let id = b.take(json!({}));
+    std::fs::write(repo.join("main.rs"), "// edited\nfn main() {}\n").unwrap();
+    b.edited(id, "main.rs", "// edited");
+    let (_, msg) = b.done().unwrap_err();
+    assert!(msg.contains("main.rs:1") && !msg.contains("a.rs"), "{msg}");
+
+    std::fs::remove_file(b.app.cfg.data.join("hunks").join(format!("T{id}"))).unwrap();
+    git(&repo, &["add", "main.rs"]);
+    let out = git(&repo, &["commit", "-m", "Edit main"]);
+    b.report("hook.commit", json!({"command": "git commit -m 'Edit main'", "output": out})).unwrap();
+    let (_, msg) = b.done().unwrap_err();
+    assert!(msg.contains("main.rs:1") && !msg.contains("a.rs"), "{msg}");
 }
