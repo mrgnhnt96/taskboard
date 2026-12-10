@@ -919,6 +919,39 @@ fn a_merge_auto_cancels_the_pr_s_builds_sparing_its_base_and_raises_no_alert() {
 }
 
 #[test]
+fn an_override_merge_auto_cancels_the_running_builds_and_closes_the_task() {
+    let b = auto_board();
+    let id = b.pr_task(GH);
+    let h = FakeHost::new("github", on_feat());
+    *h.stops.lock() = vec!["CI #55".into()];
+    prhost::install(&b.app, h.clone());
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.task(id).st("pr_phase"), "checks");
+
+    // The owner merges past the running build (#1327): the board marks it merged itself, so the
+    // merged trigger fires there, not on a later read.
+    b.post(&format!("/tasks/T{id}/pr/merge"), json!({"override": true}));
+    assert_eq!(h.rec.lock().state, "MERGED");
+    let q = b.queue();
+    assert_eq!(q.len(), 1, "{q:?}");
+    assert_eq!((q[0]["reason"].as_str(), q[0]["head"].as_str(), &q[0]["spare"]), (Some("merged"), Some("h1"), &json!(["main"])));
+    assert_eq!(b.flow(id)["auto_cancelled"]["h1"]["reason"], "merged");
+    assert_eq!(b.task(id).st("pr_phase"), "merged", "it doesn't wait on the builds it cancelled");
+    assert_eq!(auto_logged(&b, id, "Merged PR #9 before % finished%"), 0);
+
+    // The next read sees it merged with the build still running: no second cancel, still merged.
+    prflow::refresh(&b.app).unwrap();
+    assert_eq!(b.queue().len(), 1);
+    assert_eq!(b.task(id).st("pr_phase"), "merged");
+
+    b.due_now();
+    prbuilds::tick(&b.app).unwrap();
+    assert!(h.calls().contains(&"cancel h1 sparing main".to_string()), "{:?}", h.calls());
+    let recent = &b.get("/pr-builds")["recent"];
+    assert_eq!((recent[0]["build"].as_str(), recent[0]["reason"].as_str()), (Some("CI #55"), Some("merged")), "{recent}");
+}
+
+#[test]
 fn a_newer_push_cancels_only_the_older_commit_s_builds() {
     let b = auto_board();
     let id = b.pr_task(GH);
