@@ -1203,6 +1203,11 @@ fn take(app: &App, t: &Row, id: i64, path: &str, text: &str, start: &str) -> Res
         ctx.remove(PR_WAIT);
         let mut w = ctx.get("where").and_then(|v| v.as_object()).cloned().unwrap_or_default();
         w.insert("worktree".into(), json!(path));
+        // Its work is here now: a checkout it committed in before (a slot since lent to another
+        // task, maybe on that task's branch) no longer says where. Its branch stays its own.
+        if w.contains_key("committed_in") {
+            w.insert("committed_in".into(), json!(path));
+        }
         ctx.insert("where".into(), Value::Object(w));
         ctx.insert("worktree_slot".into(), json!(path));
         ctx.insert("worktree_base".into(), json!(start));
@@ -1255,6 +1260,37 @@ mod tests {
         assert!(!needs_claim(&app, &t).unwrap(), "the slot it holds is still its own");
         std::fs::remove_dir_all(&repo).unwrap();
         assert!(!needs_claim(&app, &t).unwrap(), "a repository that's gone has no slot to claim");
+    }
+
+    #[test]
+    fn a_task_taken_again_into_another_slot_submits_from_the_new_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let repo = dir.path().join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        let repo = repo.to_str().unwrap().to_string();
+        let run = |args: &[&str]| assert_eq!(git(&repo, args, GIT_SECS).code, 0, "git {args:?}");
+        run(&["init", "-q"]);
+        run(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"]);
+        run(&["branch", "feat/a"]);
+        // A committed on feat/a in slot-2, lost its terminal, and slot-2 went to B on B's branch.
+        let (one, two) = (slot_path(&repo, 1), slot_path(&repo, 2));
+        run(&["worktree", "add", "-q", "--detach", &one, "HEAD"]);
+        run(&["worktree", "add", "-q", "-b", "feat/b", &two, "HEAD"]);
+        let ctx = json!({"worktree_slot": two, "worktree_base": "HEAD",
+                         "where": {"worktree": two, "committed_in": two, "committed_branch": "feat/a"}})
+        .to_string();
+        let a = app.db.insert("tasks", crate::fields!["title" => "A", "status" => "working", "context" => ctx]).unwrap();
+        let b = app.db.insert("tasks", crate::fields!["title" => "B", "status" => "working"]).unwrap();
+        app.db.insert("worktree_slots", crate::fields!["repo" => repo.clone(), "n" => 1, "path" => one.clone()]).unwrap();
+        app.db.insert("worktree_slots", crate::fields!["repo" => repo.clone(), "n" => 2, "path" => two.clone(), "task_id" => b]).unwrap();
+        let t = board::get_task(&app, a).unwrap();
+        assert_eq!(claim_on(&app, &t, &repo, "HEAD", Some("feat/a")).unwrap(), one, "A is taken again into slot-1");
+        let t = board::get_task(&app, a).unwrap();
+        let w = board::task_context(&t)["where"].clone();
+        assert_eq!(w["committed_in"].as_str(), Some(one.as_str()), "slot-2 is B's now, not where A's work is");
+        assert_eq!(w["committed_branch"].as_str(), Some("feat/a"), "its branch stays its own");
+        assert_eq!(crate::propen::dir_for(&t, &one).as_deref(), Some(one.as_str()), "tb submit checks the slot A holds");
     }
 
     #[test]
