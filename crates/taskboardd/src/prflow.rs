@@ -3274,9 +3274,15 @@ pub fn mark_merged(app: &App, t: &Row, who: &str) -> Result<()> {
     if matches!(t.s("pr_phase"), Some("merged" | "landing")) {
         return Ok(());
     }
-    let f = flow(t);
+    let mut f = flow(t);
     let mut rec = f.get("rec").cloned().filter(Value::is_object).unwrap_or(Value::Null);
     if !rec.is_null() {
+        // Merged by the board (`tb pr merge`, `tb pr merged`), not read merged: a later read finds the
+        // task already merged and skips the merged trigger, so its builds are cancelled here (#1327).
+        if let Some(auto) = crate::prbuilds::auto_cancel(app, t, &f, &rec, "merged")? {
+            f.insert("auto_cancelled".into(), auto.clone());
+            merge_flow(app, t.id(), vec![("auto_cancelled", auto)])?;
+        }
         rec["state"] = json!("MERGED");
         let held = landing(app, t, &f, &rec);
         if !held.settled() {
