@@ -539,10 +539,16 @@ fn fill(needs: &[Need], free: &[Row], prefer: &[String], first: &[String], room:
     (picked, short)
 }
 
-/// The devices in the task's view of the pool that are on and not lent to another task.
+/// The devices in the task's view of the pool that are on and not lent to another task. One it holds
+/// already answers its tags even outside its goal's own pool: the pool rule picks what it gets, not
+/// what it keeps.
 fn free_in(app: &App, seen: &[Row], task_id: i64) -> Result<Vec<Row>> {
     let held = held(app)?;
-    Ok(seen.iter().filter(|d| !d.b("off") && held.get(&d.st("name")).map(|t| *t == task_id).unwrap_or(true)).cloned().collect())
+    let mut out: Vec<Row> = seen.iter().filter(|d| !d.b("off") && held.get(&d.st("name")).map(|t| *t == task_id).unwrap_or(true)).cloned().collect();
+    for d in out.iter_mut().filter(|d| held.get(&d.st("name")) == Some(&task_id)) {
+        d.remove("name_only");
+    }
+    Ok(out)
 }
 
 /// Why the device pool holds this queued task back: not enough free devices for what it asks for.
@@ -722,7 +728,23 @@ fn relend(app: &App, t: &Row, fresh: bool) -> Result<Vec<String>> {
     let (seen, ours) = view(app, t.i("goal_id"))?;
     let mut free = free_in(app, &seen, t.id())?;
     if !fresh {
-        free.extend(seen.iter().filter(|d| d.b("off") && had.contains(&d.st("name"))).cloned());
+        free.extend(seen.iter().filter(|d| d.b("off") && had.contains(&d.st("name"))).cloned().map(|mut d| {
+            d.remove("name_only");
+            d
+        }));
+    }
+    // One it holds that's gone from its view (another goal reserved it since) still counts towards
+    // its needs, so it never gains a second device for a need one it has answers.
+    for d in pool(app)? {
+        let name = d.st("name");
+        if had.contains(&name) && !free.iter().any(|f| f.st("name") == name) && !(fresh && d.b("off")) {
+            free.push(d);
+        }
+    }
+    // A task parked with no terminal (`needs`, its terminal closed) gains nothing until one opens.
+    let gains = !(t.s("status") == Some("needs") && board::live_session(app, t)?.is_none());
+    if !gains {
+        free.retain(|d| had.contains(&d.st("name")));
     }
     // What it holds already stays its own, cap or not; only a device it gains must fit the cap.
     let (picked, _) = fill(&needs, &free, &had, &ours, &mut devboot::room(app)?.exempting(&had));

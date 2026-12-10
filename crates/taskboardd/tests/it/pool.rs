@@ -751,3 +751,53 @@ fn removing_a_device_a_project_needs_by_name_is_refused_unless_forced() {
     assert_eq!(b.post("devices/pixel-7/remove", json!({"force": true}))["dropped_from"], json!(["project:webapp"]));
     assert_eq!(b.get("projects")["projects"][0]["devices"], "");
 }
+
+/// Regression (#1324): a running task whose devices are set again keeps the ones it holds that still
+/// answer its tags, even one outside the goal's own pool it took on meanwhile.
+#[test]
+fn setting_a_running_task_s_devices_again_keeps_what_it_holds() {
+    let b = new_board();
+    b.post("devices", json!({"name": "tab-a", "tags": "tablet"}));
+    b.post("devices", json!({"name": "phone-a", "tags": "phone"}));
+    let g = b.goal();
+    let a = b.task("A", json!({"goal_id": g, "devices": "tag:tablet"}));
+    api::dispatch(&b.app, "POST", &format!("goals/G{g}/run"), &app_query(), &json!({})).unwrap();
+    runner::start_queued(&b.app).unwrap();
+    assert_eq!(b.get(&format!("tasks/T{a}"))["devices"]["lent"], json!(["tab-a"]));
+
+    b.post(&format!("goals/G{g}/devices"), json!({"device": "phone-a"}));
+    b.post(&format!("tasks/T{a}"), json!({"devices": ["tag:tablet", "tag:phone"]}));
+    assert_eq!(b.get(&format!("tasks/T{a}"))["devices"]["lent"], json!(["tab-a", "phone-a"]), "it keeps its tablet and gains the phone");
+    assert!(b.waiting(a).is_null(), "{}", b.waiting(a));
+}
+
+/// Regression (#1324): a running task never gains a second device for a need one it holds answers,
+/// and a task parked on a question with no terminal gains none at all.
+#[test]
+fn a_task_holds_no_more_than_it_asks_for_and_a_parked_one_gains_nothing() {
+    let b = new_board();
+    b.post("devices", json!({"name": "tab-a", "tags": "tablet"}));
+    b.post("devices", json!({"name": "tab-b", "tags": "tablet"}));
+    b.post("devices", json!({"name": "tab-c", "tags": "tablet"}));
+    let g = b.goal();
+    let one = b.task("One", json!({"goal_id": g, "devices": "tablet"}));
+    let two = b.task("Two", json!({"goal_id": g, "devices": "tablet:2"}));
+    api::dispatch(&b.app, "POST", &format!("goals/G{g}/run"), &app_query(), &json!({})).unwrap();
+    b.post("devices/tab-b", json!({"off": true}));
+    b.post("devices/tab-c", json!({"off": true}));
+    runner::start_queued(&b.app).unwrap();
+    assert_eq!(b.get(&format!("tasks/T{one}"))["devices"]["lent"], json!(["tab-a"]));
+    board::update_task(&b.app, two, fields!["status" => "needs", "needs_reason" => "question", "start_job" => null]).unwrap();
+
+    // The goal takes on tablets of its own: One keeps tab-a and gains nothing; Two, parked with no
+    // terminal, takes none of them.
+    b.post("devices/tab-b", json!({"off": false}));
+    b.post("devices/tab-c", json!({"off": false}));
+    b.post(&format!("goals/G{g}/devices"), json!({"device": "tab-b"}));
+    b.post(&format!("goals/G{g}/devices"), json!({"device": "tab-c"}));
+    runner::tick(&b.app).unwrap();
+    assert_eq!(b.get(&format!("tasks/T{one}"))["devices"]["lent"], json!(["tab-a"]), "tab-a still answers its one tablet");
+    assert!(b.get(&format!("tasks/T{two}"))["devices"]["lent"].as_array().is_none_or(|l| l.is_empty()), "a parked task with no terminal gains nothing");
+    let loans = b.app.db.count("SELECT COUNT(*) FROM device_loans WHERE released_at IS NULL", p![]).unwrap();
+    assert_eq!(loans, 1);
+}
