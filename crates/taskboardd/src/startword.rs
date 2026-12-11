@@ -59,6 +59,9 @@ pub const MADE: &str = "added";
 /// `session_events.kind` for a goal run on the owner's word in that terminal (`data` the goal's ref):
 /// the word it ran on is spent.
 pub const RAN: &str = "ran";
+/// `session_events.kind` for a start or run refused there for want of the owner's word (`data` the ref):
+/// what a "start it" typed next means.
+pub const REFUSED: &str = "refused";
 /// `session_events.text` of the `start` a `/clear` leaves.
 pub const CLEARED: &str = "Cleared its conversation and started again";
 
@@ -1209,6 +1212,9 @@ pub struct Prompt {
     /// The tasks the conversation talked over up to and in this prompt: named in the owner's prompts or
     /// the agent's messages, or made by it. "Start them" in a prompt that asks for no new task means them.
     pub talked: Vec<i64>,
+    /// The tasks (`false`) and goals (`true`) the agent tried to start since the prompt before this one
+    /// and the board refused: a bare "start it" here means the one it tried.
+    pub refused: Vec<(bool, i64)>,
 }
 
 impl Prompt {
@@ -1275,7 +1281,8 @@ fn unnamed_tasks(prompts: &[Prompt], r: &Reading, ask: &Ask, nth: usize) -> Vec<
 /// The latest prompt is also the word when it's a yes ([`says_yes`]) or only an unnamed ask ("start it")
 /// to the agent's question about starting it ("Should I start T8?" "yes").
 /// An unnamed ask ("queue it", "queue them") is the word only in the latest prompt, for the tasks
-/// [`unnamed_tasks`] says it means. A prompt whose end never reached the board ([`Prompt::clipped`]) is
+/// [`unnamed_tasks`] says it means, or for the one task the agent just tried to start and told the owner
+/// was refused ([`Prompt::refused`]). A prompt whose end never reached the board ([`Prompt::clipped`]) is
 /// no word, since its end may take the ask back, but it takes back only what it says.
 pub fn word_in(prompts: &[Prompt], id: i64) -> Option<usize> {
     word_in_own(prompts, id, false)
@@ -1325,8 +1332,23 @@ pub fn word_in_own(prompts: &[Prompt], id: i64, own: bool) -> Option<usize> {
         };
         // "Start them" that asks for no new task: the tasks talked over, each one the agent names.
         let talked = |a: &Ask| *a == Ask::Them && !r.makes && p.talked.contains(&id);
-        let unnamed =
-            |a: &Ask, nth: usize| i == 0 && (unnamed_tasks(prompts, &r, a, nth).contains(&id) || (answers(a) && bare()) || ours(a, nth) || talked(a));
+        // "Start it" to "The board refused T8": the one start the agent just tried, and told the owner of.
+        let refused = |a: &Ask, nth: usize| {
+            *a == Ask::Unnamed
+                && p.refused == [(false, id)]
+                && named_asked.is_empty()
+                && unnamed_tasks(prompts, &r, a, nth).is_empty()
+                && bare()
+                && p.reply.as_deref().is_some_and(|b| !speaks_past(b, id))
+        };
+        let unnamed = |a: &Ask, nth: usize| {
+            i == 0
+                && (unnamed_tasks(prompts, &r, a, nth).contains(&id)
+                    || (answers(a) && bare())
+                    || ours(a, nth)
+                    || refused(a, nth)
+                    || talked(a))
+        };
         match r.word_for_nth(id, unnamed) {
             Some(true) if p.clipped => {}
             Some(true) => return Some(i),
@@ -1791,13 +1813,14 @@ fn prompts_of(app: &App, sid: &str, item: Option<ItemTask>) -> Result<Vec<Prompt
     // Every prompt (the board's too, so a task made in reply to one isn't put on the prompt before it)
     // and every task the conversation made, oldest first.
     let rows = app.db.q(
-        "SELECT id, at, kind, text, full, data FROM session_events WHERE session_id = ? AND kind IN ('prompt', 'reply', ?)
+        "SELECT id, at, kind, text, full, data FROM session_events WHERE session_id = ? AND kind IN ('prompt', 'reply', ?, ?)
            AND id > COALESCE((SELECT MAX(id) FROM session_events WHERE session_id = ? AND kind = 'start'), 0)
          ORDER BY id",
-        p![sid, MADE, sid],
+        p![sid, MADE, REFUSED, sid],
     )?;
     let mut prompts: Vec<Prompt> = vec![];
     let mut reply: Option<String> = None;
+    let mut refused: Vec<(bool, i64)> = vec![];
     let mut talked: Vec<i64> = vec![];
     let mut talk = |ids: Vec<i64>| {
         for id in ids {
@@ -1816,6 +1839,13 @@ fn prompts_of(app: &App, sid: &str, item: Option<ItemTask>) -> Result<Vec<Prompt
                 reply = reply_end(r).map(named);
                 talk(named_tasks(&named(format!("{}\n{}", r.st("text"), r.st("full")))));
             }
+            k if k == REFUSED => {
+                for r in refs_in(&r.st("data")) {
+                    if !refused.contains(&r) {
+                        refused.push(r);
+                    }
+                }
+            }
             k if k == MADE => {
                 let Some(p) = prompts.last_mut() else { continue };
                 let data = r.st("data");
@@ -1830,7 +1860,7 @@ fn prompts_of(app: &App, sid: &str, item: Option<ItemTask>) -> Result<Vec<Prompt
                 let (text, clipped) = typed_naming(r, item);
                 let board = r.s("data") == Some(BOARD_PROMPT);
                 let talked = talk(if board || MARKER_RE.is_match(&text) { vec![] } else { named_tasks(&owners_text(&text)) });
-                prompts.push(Prompt { text, clipped, board, reply: reply.take(), at: r.st("at"), talked, ..Prompt::default() });
+                prompts.push(Prompt { text, clipped, board, reply: reply.take(), at: r.st("at"), talked, refused: std::mem::take(&mut refused), ..Prompt::default() });
             }
         }
     }
@@ -2584,6 +2614,20 @@ fn said_in(text: &str, run: bool) -> Vec<Said> {
         }
     }
     said
+}
+
+/// Whether the agent's message `reply`, after task `id`'s start was refused, ends on something else that
+/// "start it" could mean: only other tasks or goals ("T9 is still running."), a question that isn't about that task ("Should I bring up the dev server?"), or
+/// something that could be started, spoken of after the last sentence naming the task ("The board refused
+/// T8. The dev server stopped.").
+fn speaks_past(reply: &str, id: i64) -> bool {
+    let reply = CODE_RE.replace_all(reply, "\n");
+    let last = SENTENCE_RE.captures_iter(&reply).filter(|c| c.name("s").is_some_and(|s| !s.as_str().trim().is_empty())).last();
+    let asks = last.is_some_and(|c| c.name("end").is_some_and(|e| e.as_str().contains('?')) && refs_in(&c["s"]) != [(false, id)]);
+    let said = said_in(&reply, false);
+    let at = said.iter().rposition(|s| s.named().contains(&(false, id)));
+    let others = at.is_none() && said.iter().any(|s| !s.named().is_empty());
+    asks || others || said[at.unwrap_or(0)..].iter().any(|s| s.topic == Some(Topic::Other))
 }
 
 /// What "it" or "them" in the agent's question means, from the message before it, `text`.
