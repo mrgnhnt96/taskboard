@@ -2039,7 +2039,7 @@ fn log_miss(app: &App, what: &str, via: &str) -> Result<()> {
         p![now_iso(), what, via, board::session_name(app, Some(via), None), prompt],
     )?;
     app.db.x("DELETE FROM start_misses WHERE id <= (SELECT MAX(id) FROM start_misses) - ?", p![MISSES_KEPT])?;
-    Ok(())
+    board::session_event_with(app, via, crate::startword::REFUSED, &format!("Start of {what} refused"), None, Some(what))
 }
 
 /// The newest refused starts, newest first (`tb words misses`).

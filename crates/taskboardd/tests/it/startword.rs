@@ -2025,3 +2025,66 @@ fn the_time_said_is_as_start_at_reads_it() {
     assert_eq!(startword::time_said("start it at 17:30").as_deref(), Some("17:30"));
     assert_eq!(startword::time_said("start it tomorrow").as_deref(), None);
 }
+
+/// "Start it" after the agent's `tb start` was refused: the one task it just tried to start.
+#[test]
+fn start_it_means_the_task_just_refused() {
+    let refused = "I can't open it. T8 has no terminal at the moment: the board closed the old one after it sat idle, and your answer put the task back in the queue.\n\nI tried to start it, but the board only lets you do that. It has sent you a notification for T8 with a **Start** button. Tap it and the new terminal opens, carrying your answer and the emulator fix. Once you tap Start, I can bring that terminal to the front for you.";
+    // (the agent's message after the refused start, the owner's answer, starts)
+    let cases = [
+        (refused, "Start it", true),
+        (refused, "ok, start it please", true),
+        ("Only a human can start it.", "start it", true),
+        ("The board refused T8. Can you press Start on T8?", "just start it", true),
+        (refused, "don't start it", false),
+        (refused, "start it tomorrow", false),
+        (refused, "should I start it?", false),
+        (refused, "the dev server won't come up; start it", false),
+        (refused, "start T9", false),
+        (refused, "looks good", false),
+        ("The board refused T8. Want me to start T9 instead?", "start it", false),
+        ("The board refused T8. Meanwhile, should I bring up the dev server?", "start it", false),
+        ("The board refused T8. The dev server stopped.", "start it", false),
+        // The agent didn't say what it tried.
+        ("T9 is still in review.", "start it", false),
+        ("", "start it", false),
+    ];
+    let mut wrong = vec![];
+    for (reply, answer, starts) in cases {
+        let b = board();
+        let g = b.goal();
+        let (id, other) = (b.planned(g), b.planned(g));
+        let refs = |t: &str| t.replace("T8", &format!("T{id}")).replace("T9", &format!("T{other}"));
+        b.typed("open the terminal for that emulator bug");
+        assert_eq!(b.tb_start(id).unwrap_err().0, 403);
+        if !reply.is_empty() {
+            b.replied(&refs(reply));
+        }
+        b.typed(&refs(answer));
+        let got = b.tb_start(id);
+        if got.is_ok() != starts {
+            wrong.push(format!("{answer:?} after {reply:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    let b = board();
+    let g = b.goal();
+    let (one, two) = (b.planned(g), b.planned(g));
+    // Two were refused: which is "it"?
+    b.typed("get those going again");
+    assert_eq!(b.tb_start(one).unwrap_err().0, 403);
+    assert_eq!(b.tb_start(two).unwrap_err().0, 403);
+    b.replied(&format!("The board refused T{one} and T{two}."));
+    b.typed("start it");
+    assert_eq!(b.tb_start(one).unwrap_err().0, 403);
+    // Tried only after the owner's "start it" (the one above): the agent can't give it a meaning.
+    let late = b.planned(g);
+    assert_eq!(b.tb_start(late).unwrap_err().0, 403);
+    assert_eq!(b.tb_start(late).unwrap_err().0, 403);
+    // Refused before an earlier prompt: "it" may be something newer.
+    b.typed("fix the typo in the header");
+    b.replied("Fixed it.");
+    b.typed("start it");
+    assert_eq!(b.tb_start(late).unwrap_err().0, 403);
+}
