@@ -200,7 +200,7 @@ fn a_submit_waits_in_code_review_then_opens_its_pr() {
     assert_eq!(b.get(&format!("tasks/T{id}"))["code_review"]["state"], "queued");
     let (code, why) = b.done().unwrap_err();
     assert_eq!(code, 409);
-    assert!(why.contains("already in code review"), "{why}");
+    assert!(why.contains("already in code review") && why.contains(&format!("tb task set T{id} --review off")), "{why}");
 
     code_review::sweep(&b.app).unwrap();
     let rounds = code_review::rounds(&b.app, id).unwrap();
@@ -443,6 +443,64 @@ fn the_owner_turns_a_tasks_code_review_off_and_its_submit_opens_the_pr_at_once()
     b.post(&format!("/tasks/T{id}"), json!({"review": "on"})).unwrap();
     assert_eq!(b.get(&format!("tasks/T{id}"))["review_skip"], Value::Null);
     assert_eq!(b.post(&format!("/tasks/T{id}"), json!({"review": "maybe"})).unwrap_err().0, 400);
+}
+
+#[test]
+fn turning_the_review_off_cancels_a_queued_round_and_opens_the_pr() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    let id = b.task();
+    b.push();
+    b.done().unwrap();
+    taskboardd::review_skip::set(&b.app, id, true, "Morgan").unwrap();
+    let (code, why) = b.done().unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.contains("cancelling the round"), "{why}");
+
+    code_review::sweep(&b.app).unwrap();
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(!code_review::in_review(&b.row(id)));
+    assert!(code_review::rounds(&b.app, id).unwrap().is_empty(), "the reviewer never ran");
+    let log = log_texts(&b, id);
+    assert!(log.iter().any(|l| l == "Code review round 1 cancelled: Morgan turned it off for this task"), "{log:?}");
+}
+
+#[test]
+fn turning_a_goals_review_off_kills_a_running_reviewer_and_opens_the_pr() {
+    let b = new_board(|_| Some("sleep 60".into()));
+    let g = b.post("/goals", json!({"name": "Port the release fixes", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    let id = b.task();
+    b.post(&format!("/tasks/T{id}"), json!({"goal_id": g})).unwrap();
+    b.push();
+    b.done().unwrap();
+    let started = std::time::Instant::now();
+    let app = b.app.clone();
+    let runs = std::thread::spawn(move || code_review::sweep(&app).unwrap());
+    while b.stage(id)["state"] != "running" {
+        assert!(started.elapsed().as_secs() < 20, "the reviewer starts");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    b.app.db.x("UPDATE goals SET review_skip = 'Morgan' WHERE id = ?", p![g]).unwrap();
+    runs.join().unwrap();
+    assert!(started.elapsed().as_secs() < 45, "didn't wait the reviewer out");
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(code_review::rounds(&b.app, id).unwrap().is_empty(), "a cancelled round isn't a failed one");
+    assert!(b.alerts().is_empty(), "{:?}", b.alerts());
+}
+
+#[test]
+fn turning_the_review_off_ends_a_triage_and_the_pr_says_what_was_left() {
+    let b = new_board(|d| Some(reviewer(d, FAIL)));
+    let id = b.task();
+    b.push();
+    b.done().unwrap();
+    code_review::sweep(&b.app).unwrap();
+    assert_eq!(b.stage(id)["state"], "triaging");
+    taskboardd::review_skip::set(&b.app, id, true, "Morgan").unwrap();
+    code_review::sweep(&b.app).unwrap();
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(b.pr_body().contains("1 left open"), "{}", b.pr_body());
+    let jobs = b.app.db.q("SELECT state FROM jobs WHERE purpose = 'code_review_triage'", p![]).unwrap();
+    assert_eq!(jobs.iter().map(|j| j.st("state")).collect::<Vec<_>>(), ["cancelled"], "its terminal never opens");
 }
 
 #[test]

@@ -41,6 +41,8 @@ const COMMAND_MAX: usize = 1000;
 /// A reviewer that fails is run once more before the task carries on without it.
 const TRIES: u64 = 2;
 const TICK_SECS: f64 = 5.0;
+/// How often a running reviewer looks for the owner having turned the review off.
+const OFF_CHECK: Duration = Duration::from_secs(1);
 const OUTPUT_MAX: usize = 4000;
 pub const EVENT: &str = "code_review";
 /// The stage's state while the task's own agent fixes a triaged round's `fix` findings.
@@ -241,7 +243,11 @@ fn hold(app: &App, body: &Value, t: &Row, spooled: bool) -> Result<Option<Value>
         }
     }
     if in_review(t) {
-        return err(409, format!("{me} is already in code review. End your turn: the board carries on once the review is in."));
+        let what = match crate::review_skip::why(app, t)? {
+            Some(_) => "the board is cancelling the round and sends your submit on by itself.".to_string(),
+            None => format!("the board carries on once the review is in. If the owner says to skip the review, `tb task set {me} --review off` cancels the round."),
+        };
+        return err(409, format!("{me} is already in code review. End your turn: {what}"));
     }
     let done = rounds(app, t.id())?;
     let run = rounds_run(&done);
@@ -356,6 +362,11 @@ fn round(app: &App, id: i64) -> Result<bool> {
         save_stage(app, id, None)?;
         return Ok(false);
     }
+    if stage["state"] != FIXING {
+        if let Some(why) = crate::review_skip::why(app, &t)? {
+            return cancel(app, &t, stage, &why).map(|_| false);
+        }
+    }
     if triaging {
         return review_triage::tick(app, &t, stage).map(|_| false);
     }
@@ -371,6 +382,11 @@ fn round(app: &App, id: i64) -> Result<bool> {
     stage["tries"] = json!(tries);
     save_stage(app, id, Some(&stage))?;
     let ran = review(app, &t, &cmd, n);
+    // The owner may have turned the review off while the reviewer ran.
+    let off = if app.stopping() { None } else { turned_off(app, id)? };
+    if let (Some(why), Some(_)) = (&off, &ran.error) {
+        return cancel(app, &t, stage, why).map(|_| false);
+    }
     let me = rf("task", id);
     let line = match &ran.error {
         None => format!(
@@ -398,6 +414,9 @@ fn round(app: &App, id: i64) -> Result<bool> {
         save_stage(app, id, Some(&stage))?;
         return Ok(false);
     }
+    if let Some(why) = off {
+        return cancel(app, &t, stage, &why).map(|_| false);
+    }
     if ran.error.is_none() && review_triage::wanted(&ran.result) {
         match review_triage::open(app, &t, &mut stage, n, &ran.result) {
             Ok(()) => return Ok(false),
@@ -409,6 +428,24 @@ fn round(app: &App, id: i64) -> Result<bool> {
     }
     let alert = ran.error.as_ref().map(|e| format!("{me}'s code review failed twice ({e}), so it carried on without one."));
     carry_on(app, &t, stage, alert).map(|_| false)
+}
+
+/// Why the task's review is off now, when it is, read afresh.
+fn turned_off(app: &App, id: i64) -> Result<Option<String>> {
+    crate::review_skip::why(app, &board::get_task(app, id)?)
+}
+
+/// The review was turned off (`why`) with a round under way: ends it, its triage terminal too, and
+/// sends the held `tb submit` on (#1331).
+fn cancel(app: &App, t: &Row, stage: Value, why: &str) -> Result<()> {
+    let n = stage["round"].as_u64().unwrap_or(1);
+    if stage["state"] == review_triage::STATE {
+        review_triage::close(app, &stage, &format!("Task board: {}'s code review was turned off", rf("task", t.id())))?;
+        // A triage terminal that hasn't opened yet doesn't.
+        app.db.x("UPDATE jobs SET state = 'cancelled', updated_at = ? WHERE id = ? AND state = 'pending'", p![now_iso(), stage["job"].as_i64()])?;
+    }
+    app.db.tx(|| board::log_event(app, t.id(), board::BOARD, "note", &format!("Code review round {n} cancelled: {why}")).map(|_| ()))?;
+    carry_on(app, t, stage, None)
 }
 
 /// Ends the stage and sends the held `tb submit` on, as if the agent had just run it. When that's
@@ -430,7 +467,7 @@ pub(crate) fn carry_on(app: &App, t: &Row, stage: Value, alert: Option<String>) 
     body["code_review_replay"] = json!(true);
     if let Err(e) = crate::reports::handle(app, body, true) {
         let text = format!(
-            "[task-board] {me}'s code review is in, but its tb submit was turned back: {}\nDeal with that, then run tb submit again.",
+            "[task-board] {me}'s code review is over, but its tb submit was turned back: {}\nDeal with that, then run tb submit again.",
             e.message
         );
         app.db.tx(|| {
@@ -508,7 +545,18 @@ fn review(app: &App, t: &Row, cmd: &str, n: u64) -> Ran {
     }
     let timeout = Duration::from_secs(app.cfg.code_review.timeout_mins.max(1) * 60);
     let me = rf("task", t.id());
-    let ended = run_reviewer(cmd, &dir, &env, timeout, &|| app.stopping(), &|line| app.info(format!("code review {me}: {line}")));
+    let checked = std::cell::Cell::new(Instant::now());
+    let stop = || {
+        if app.stopping() {
+            return true;
+        }
+        if checked.get().elapsed() < OFF_CHECK {
+            return false;
+        }
+        checked.set(Instant::now());
+        matches!(turned_off(app, t.id()), Ok(Some(_)))
+    };
+    let ended = run_reviewer(cmd, &dir, &env, timeout, &stop, &|line| app.info(format!("code review {me}: {line}")));
     ran.secs = started.elapsed().as_secs_f64();
     match ended {
         Err(e) => ran.error = Some(e),
@@ -602,6 +650,9 @@ pub fn summary(app: &App, task_id: i64) -> Result<Option<String>> {
                 _ => {}
             }
         }
+        // Never triaged: the review was cancelled, or its triage couldn't finish.
+        let triaged = |f: &Value| f["id"].as_str().is_some_and(|i| r["triage"][i]["outcome"].is_string());
+        open += r["result"]["findings"].as_array().into_iter().flatten().filter(|f| !triaged(f)).count();
     }
     let took = if run == 1 { "1 round".to_string() } else { format!("{run} rounds") };
     let line = if fixed + open + backlog + dismissed == 0 {

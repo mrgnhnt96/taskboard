@@ -28,6 +28,9 @@ runs the command:
 - off the agent's session: the agent is told to end its turn and leave the worktree alone;
 - killed with its whole process group at `timeout_mins`.
 
+On the owner's word, `tb task set T<n> --review off` (or `tb goal set G<n> --review off`) turns the review
+off. A round already queued, running or in triage is cancelled, and the held submit goes straight on to its PR.
+
 Each round is recorded on the task (its head commit, the tree it read, the `git patch-id --stable` of the
 change from where the branch left its base, the result, the reviewer's name and cost, the last 4,000 bytes of
 its stderr) and shown on the task card as `code_review`.
