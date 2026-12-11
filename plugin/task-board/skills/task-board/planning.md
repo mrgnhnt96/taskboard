@@ -113,6 +113,10 @@ Before you add a task, check the project's other open goals (`tb goals --project
 - The home goal runs it: its order, pause and terminals. The other goal counts it toward done and lists it under "From other goals". A paused other goal doesn't stop it.
 - `tb task set T<n> --goal G<n>` moves it to another home. If its home goal is deleted, it moves to the latest goal that references it.
 
+## When the plan review finds something
+
+After `tb goal new` or `tb propose`, the board reviews the plan, and when that review finds a gap it types the findings into this terminal. Settle each one without waiting to be asked: change the plan for it, or, where it's wrong or already settled, say why in a goal note (`tb note --goal --task T<n> --kind decision "…"`) so the next review leaves it. Fix only what the findings name: no new work beyond the goal's outcome, and don't start the tasks. Then run `tb goal review G<n> --again` (`tb propose` starts one itself) and stop. The board sends findings back for 2 rounds at most, and never once the goal runs; after that they stay on the goal page for the owner.
+
 ## Tell the owner
 
 Give the owner a line or two on anything that needs them, naming the goal by its ref (G<n>), not its link. Don't paste the plan into the terminal: the goal page shows it.
