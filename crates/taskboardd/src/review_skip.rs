@@ -1,7 +1,7 @@
 //! Turning the pre-PR code review ([`crate::code_review`]) off for one task, or for every task in a goal
 //! (`--review off`, #1226): a port of commits already reviewed and merged needn't be reviewed again. Its
 //! `tb submit` then goes straight on to the PR, and the task's log says the review was skipped and on
-//! whose word. Only the owner turns it off: from the app, or by telling an agent in a terminal, which the
+//! whose word. A round already under way is cancelled (#1331). Only the owner turns it off: from the app, or by telling an agent in a terminal, which the
 //! board checks against their prompts as it checks a design's `--skip-approval`. Turning it back on
 //! takes no one's word.
 //!
