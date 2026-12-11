@@ -15,6 +15,15 @@
 //! there, the usage is out) is kept as skipped with why. One goal is reviewed once at a time: a plan
 //! changed while it runs is reviewed again once it's done. A run the board lost (it stopped while Claude
 //! read) is closed as failed the next time the goal's review is looked at.
+//!
+//! A round started from a planner's terminal (`tb goal new`, `tb propose`, `tb goal review --again`)
+//! that finds something is typed back into that terminal, through Midna once it's idle, with what to do
+//! next: the planner carries on with the plan without the owner relaying the findings, fixing only what
+//! they name. Nothing goes back once the goal runs: its tasks are working and the board's own rounds
+//! take over. A planner settles
+//! each finding by changing the plan or by a goal note saying why it stands, and the next round reads
+//! those notes. At most [`HAND_BACK_MAX`] rounds go back to one terminal for a goal, so a review and a
+//! planner that disagree don't go round forever; later ones wait on the goal page.
 
 use std::collections::HashSet;
 
@@ -57,6 +66,12 @@ const SOURCES_TEXT_MAX: usize = 30_000;
 /// Opens a source's link; given only when the goal points at one.
 const WEB_TOOLS: [&str; 1] = ["WebFetch"];
 pub const LOST: &str = "the board stopped before Claude answered";
+/// The planner's terminal a round answers to, and when its findings were sent back there.
+pub const ADDED: &[(&str, &str, &str)] = &[("plan_reviews", "sid", "TEXT"), ("plan_reviews", "handed", "TEXT")];
+/// Rounds of findings typed back into one planner's terminal for one goal on their own.
+pub const HAND_BACK_MAX: i64 = 2;
+/// The purpose of the message job that sends a round's findings back to its planner.
+pub const HAND_BACK: &str = "plan_review";
 
 /// Why a review can't run now; None when it can.
 pub(crate) fn held(app: &App) -> Option<&'static str> {
@@ -88,14 +103,16 @@ pub fn model(app: &App) -> String {
 }
 
 /// Reviews the goal's plan on its own, or keeps why it can't. A review already running is run again
-/// once it's done, so it sees the plan as it is then. Never fails the caller: the review is advice.
-pub fn queue(app: &App, gid: i64, reason: &str, source: &str) {
-    if let Err(e) = try_queue(app, gid, reason, source) {
+/// once it's done, so it sees the plan as it is then. `sid` is the planner's terminal, which gets the
+/// findings back. Never fails the caller: the review is advice.
+pub fn queue(app: &App, gid: i64, reason: &str, source: &str, sid: Option<&str>) {
+    if let Err(e) = try_queue(app, gid, reason, source, sid) {
         app.info(format!("plan review: {} couldn't start: {}", rf("goal", gid), e.message));
     }
 }
 
-fn try_queue(app: &App, gid: i64, reason: &str, source: &str) -> Result<()> {
+fn try_queue(app: &App, gid: i64, reason: &str, source: &str, sid: Option<&str>) -> Result<()> {
+    let sid = sid.filter(|s| !s.is_empty());
     {
         let mut s = app.shared.lock();
         if s.plan_reviewing.contains(&gid) {
@@ -108,7 +125,7 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str) -> Result<()> {
         let now = now_iso();
         app.db.insert(
             "plan_reviews",
-            fields!["goal_id" => gid, "reason" => reason, "source" => source, "started_at" => now, "finished_at" => now, "skipped" => why, "upto" => upto],
+            fields!["goal_id" => gid, "reason" => reason, "source" => source, "started_at" => now, "finished_at" => now, "skipped" => why, "upto" => upto, "sid" => sid],
         )?;
         return Ok(());
     }
@@ -119,7 +136,7 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str) -> Result<()> {
     let model = model(app);
     let round = app.db.insert(
         "plan_reviews",
-        fields!["goal_id" => gid, "reason" => reason, "source" => source, "model" => model, "started_at" => now_iso(), "upto" => upto],
+        fields!["goal_id" => gid, "reason" => reason, "source" => source, "model" => model, "started_at" => now_iso(), "upto" => upto, "sid" => sid],
     );
     let round = match round {
         Ok(r) => r,
@@ -129,6 +146,7 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str) -> Result<()> {
         }
     };
     let source = source.to_string();
+    let sid = sid.map(str::to_string);
     app.queue_slow(Box::new(move |a: &App| {
         // `tb goal new` and `tb propose` queue this inside their transaction: read once it's committed,
         // or the new goal and its tasks aren't there yet. One rolled back took its round with it.
@@ -142,13 +160,16 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str) -> Result<()> {
         if let Err(e) = finish(a, gid, round, answer) {
             a.info(format!("plan review: recording {}'s review failed: {}", rf("goal", gid), e.message));
         }
+        if let Err(e) = hand_back(a, gid, round) {
+            a.info(format!("plan review: sending {}'s findings back failed: {}", rf("goal", gid), e.message));
+        }
         let again = {
             let mut s = a.shared.lock();
             s.plan_reviewing.remove(&gid);
             s.plan_review_again.remove(&gid)
         };
         if again {
-            queue(a, gid, "the plan changed while it was reviewed", &source);
+            queue(a, gid, "the plan changed while it was reviewed", &source, sid.as_deref());
         }
     }));
     Ok(())
@@ -183,6 +204,65 @@ fn finish(app: &App, gid: i64, round: i64, answer: std::result::Result<Value, St
             app.db.update("plan_reviews", &json!(round), fields!["error" => e.as_str(), "finished_at" => now])
         }
     }
+}
+
+/// Types a finished round's findings back into the planner's terminal that started it, with what to do
+/// next, so planning carries on. Nothing when the round found nothing, had no terminal, the goal runs, or
+/// that terminal is gone, isn't Claude, works another goal's task, or has had [`HAND_BACK_MAX`] rounds.
+fn hand_back(app: &App, gid: i64, round: i64) -> Result<bool> {
+    let Some(r) = app.db.q1("SELECT * FROM plan_reviews WHERE id = ?", p![round])? else { return Ok(false) };
+    let Some(sid) = r.s("sid").filter(|s| !s.is_empty()) else { return Ok(false) };
+    let findings: Vec<Value> = r.s("findings").and_then(|f| serde_json::from_str::<Vec<Value>>(f).ok()).unwrap_or_default();
+    if findings.is_empty() || r.s("error").is_some() || r.s("skipped").is_some() {
+        return Ok(false);
+    }
+    let g = board::get_goal(app, gid)?;
+    if g.i("archived").unwrap_or(0) != 0 || board::goal_running(app, gid)? {
+        return Ok(false);
+    }
+    let Some(s) = board::get_session(app, Some(sid))? else { return Ok(false) };
+    if s.s("status") == Some("gone") || !board::runs_claude(&s) || crate::jira_desk::is_desk(app, Some(sid))? {
+        return Ok(false);
+    }
+    if board::task_for_session(app, Some(sid))?.is_some_and(|t| t.i("goal_id") != Some(gid)) {
+        return Ok(false);
+    }
+    let handed = app.db.count("SELECT COUNT(*) FROM plan_reviews WHERE goal_id = ? AND sid = ? AND handed IS NOT NULL", p![gid, sid])?;
+    if handed >= HAND_BACK_MAX {
+        return Ok(false);
+    }
+    let text = hand_back_text(&app.cfg.owner, &g, &findings, handed + 1 == HAND_BACK_MAX);
+    board::create_job(app, "message", json!({"to": sid, "text": text}), None, HAND_BACK, None)?;
+    app.db.update("plan_reviews", &json!(round), fields!["handed" => now_iso()])?;
+    app.info(format!("plan review: sent {}'s findings back to {}", rf("goal", gid), board::session_name(app, Some(sid), None)));
+    Ok(true)
+}
+
+/// What the planner's terminal is told: the findings, and how to settle each one and carry on.
+pub fn hand_back_text(owner: &str, g: &Row, findings: &[Value], last: bool) -> String {
+    let me = rf("goal", g.id());
+    let mut lines = vec![format!(
+        "[task-board] The plan review of {me} “{}” found {} in the plan. Carry on planning {me} now, without waiting to be asked, and fix only these: no work the findings and the goal's outcome don't ask for, and don't start its tasks.",
+        one_line(&g.st("name"), 120),
+        if findings.len() == 1 { "1 gap".to_string() } else { format!("{} gaps", findings.len()) }
+    )];
+    for (n, f) in findings.iter().enumerate() {
+        let on: Vec<&str> = f["tasks"].as_array().into_iter().chain(f["refs"].as_array()).flatten().filter_map(Value::as_str).collect();
+        let on = if on.is_empty() { String::new() } else { format!(" ({})", on.join(", ")) };
+        lines.push(format!("{}. {}: {}{on}", n + 1, f["kind"].as_str().unwrap_or(""), f["short"].as_str().unwrap_or("")));
+        if let Some(d) = f["detail"].as_str().filter(|d| !d.trim().is_empty()) {
+            lines.push(format!("   {}", one_line(d, DETAIL_MAX)));
+        }
+    }
+    lines.push(format!(
+        "\nSettle each one: change the plan (tb propose {me} --task \"…\" for a missing task, tb task set T<n> --title/--detail/--wave/--waits-for for one that's off), \
+         or, where a finding is wrong or already settled, say why in a goal note (tb note --goal --task T<n> --kind decision \"…\", any of {me}'s tasks) so the next review leaves it. \
+         Ask {owner} only what only {owner} can decide. Then run tb goal review {me} --again (tb propose starts one itself) and stop: what it finds comes back here."
+    ));
+    if last {
+        lines.push(format!("This is the last round the board sends back on its own: later findings wait on the goal page (tb goal review {me})."));
+    }
+    lines.join("\n")
 }
 
 /// Closes the goal's reviews the board lost: started, not finished, and none running.
@@ -229,7 +309,7 @@ fn round_card(r: &Row, round: i64) -> Value {
     json!({
         "id": r.id(), "goal": rf("goal", r.i0("goal_id")), "round": round, "state": state, "reason": r.v("reason"), "source": r.v("source"),
         "model": r.v("model"), "sha": r.v("sha"), "started_at": r.v("started_at"), "finished_at": r.v("finished_at"),
-        "skipped": r.v("skipped"), "error": r.v("error"), "findings": findings, "again": false,
+        "skipped": r.v("skipped"), "error": r.v("error"), "findings": findings, "again": false, "handed": r.v("handed"),
     })
 }
 
@@ -255,7 +335,7 @@ pub fn start(app: &App, gid: i64, body: &Value) -> Result<Value> {
         return err(409, format!("{me}'s plan can't be reviewed now: {why}."));
     }
     if !app.shared.lock().plan_reviewing.contains(&gid) {
-        try_queue(app, gid, "asked", &board::caller(app, body, board::OWNER))?;
+        try_queue(app, gid, "asked", &board::caller(app, body, board::OWNER), body["by_session"].as_str())?;
     }
     show(app, gid)
 }

@@ -456,3 +456,92 @@ fn earlier_rounds_keep_what_they_found() {
     assert_eq!(earlier[0]["reason"], "new plan");
     assert_eq!(earlier[0]["findings"][0]["short"], "No task for the store sign-in");
 }
+
+impl Board {
+    /// The messages the board queued for terminal `sid` to carry on its plan.
+    fn handed_back(&self, sid: &str) -> Vec<String> {
+        self.app
+            .db
+            .q("SELECT args FROM jobs WHERE kind = 'message' AND purpose = ? ORDER BY id", taskboardd::p![taskboardd::plan_review::HAND_BACK])
+            .unwrap()
+            .iter()
+            .map(|r| serde_json::from_str::<Value>(r["args"].as_str().unwrap()).unwrap())
+            .filter(|a| a["to"] == sid)
+            .map(|a| a["text"].as_str().unwrap().to_string())
+            .collect()
+    }
+}
+
+fn a_gap() -> Value {
+    json!({"findings": [{"kind": "owner_prereq", "short": "Nobody makes the API key", "detail": "Add a human task for the key first.", "tasks": [], "refs": []}]})
+}
+
+#[test]
+fn findings_go_back_to_the_planners_terminal_to_carry_on() {
+    let b = board();
+    b.answer(a_gap());
+    let g = b.goal_new();
+
+    let sent = b.handed_back("s1");
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(sent[0].contains(&format!("The plan review of {g}")) && sent[0].contains("Nobody makes the API key"), "{}", sent[0]);
+    assert!(sent[0].contains("Add a human task for the key first."), "the detail: {}", sent[0]);
+    assert!(sent[0].contains(&format!("tb goal review {g} --again")), "how to go on: {}", sent[0]);
+    assert!(sent[0].contains("tb note --goal"), "how to set a finding aside: {}", sent[0]);
+    assert!(sent[0].contains("fix only these") && sent[0].contains("don't start its tasks"), "kept to the findings: {}", sent[0]);
+    let review = &b.get(&format!("/goals/{g}/review"))["review"];
+    assert!(review["handed"].is_string(), "{review}");
+}
+
+#[test]
+fn a_plan_with_nothing_found_sends_nothing_back() {
+    let b = board();
+    b.goal_new();
+    assert!(b.handed_back("s1").is_empty());
+}
+
+#[test]
+fn a_review_asked_from_the_app_sends_nothing_back() {
+    let b = board();
+    let g = b.goal_new();
+    b.answer(a_gap());
+    b.try_post(&format!("/goals/{g}/review"), json!({})).unwrap();
+    assert!(b.handed_back("s1").is_empty(), "no planner's terminal asked");
+}
+
+#[test]
+fn a_closed_planners_terminal_gets_nothing() {
+    let b = board();
+    let g = b.goal_new();
+    b.app.db.x("UPDATE sessions SET status = 'gone' WHERE id = 's1'", taskboardd::p![]).unwrap();
+    b.answer(a_gap());
+    b.try_post(&format!("/goals/{g}/review"), json!({"by_session": "s1"})).unwrap();
+    assert_eq!(b.rounds(&g), 2);
+    assert!(b.handed_back("s1").is_empty());
+}
+
+#[test]
+fn findings_go_back_a_few_rounds_then_wait_on_the_goal_page() {
+    let b = board();
+    b.answer(a_gap());
+    let g = b.goal_new();
+    for _ in 1..taskboardd::plan_review::HAND_BACK_MAX + 1 {
+        b.try_post(&format!("/goals/{g}/review"), json!({"by_session": "s1"})).unwrap();
+    }
+    let sent = b.handed_back("s1");
+    assert_eq!(sent.len() as i64, taskboardd::plan_review::HAND_BACK_MAX, "{sent:?}");
+    assert!(!sent[0].contains("last round"), "{}", sent[0]);
+    assert!(sent.last().unwrap().contains("last round the board sends back"), "{}", sent.last().unwrap());
+    assert_eq!(b.rounds(&g), taskboardd::plan_review::HAND_BACK_MAX + 1);
+}
+
+#[test]
+fn a_running_goals_findings_stay_on_its_page() {
+    let b = board();
+    let g = b.goal_new();
+    b.run(&g);
+    b.answer(a_gap());
+    b.try_post(&format!("/goals/{g}/review"), json!({"by_session": "s1"})).unwrap();
+    assert_eq!(b.rounds(&g), 2);
+    assert!(b.handed_back("s1").is_empty(), "its tasks are working: the planner leaves it be");
+}

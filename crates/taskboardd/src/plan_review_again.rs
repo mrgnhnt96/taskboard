@@ -53,7 +53,7 @@ pub fn tick(app: &App, now: f64) -> Result<Vec<i64>> {
             continue;
         }
         if let Some(reason) = due(app, gid, now)? {
-            plan_review::queue(app, gid, &reason, SOURCE);
+            plan_review::queue(app, gid, &reason, SOURCE, None);
             queued.push(gid);
         }
     }

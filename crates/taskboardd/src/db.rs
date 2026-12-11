@@ -584,6 +584,7 @@ impl Db {
         conn.execute_batch(crate::ideas::SCHEMA)?;
         conn.execute_batch(crate::plan_review::SCHEMA)?;
         add_columns(&conn, crate::plan_review_again::ADDED)?;
+        add_columns(&conn, crate::plan_review::ADDED)?;
         add_columns(&conn, crate::ideas::ADDED)?;
         add_columns(&conn, crate::scheduled::ADDED)?;
         add_columns(&conn, crate::wait_until::ADDED)?;
