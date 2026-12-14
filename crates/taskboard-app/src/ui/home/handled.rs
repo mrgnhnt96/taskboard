@@ -1,6 +1,7 @@
 //! Handled for you, under Needs you: what the board took off the list by itself (`GET /handled`),
 //! newest first and a page at a time, each with Pull back (`POST /handled/:id/pull-back`).
 use super::*;
+use crate::theme::{radius, space, text as size};
 use crate::ui::paged::Paged;
 
 pub const PAGE: usize = 50;
@@ -78,34 +79,40 @@ fn opens(r: &str) -> Act {
     if r.starts_with('B') { Act::OpenIssue(r.to_string()) } else { Act::OpenTask(r.to_string()) }
 }
 
-pub fn head(t: &Theme, total: usize, open: bool, chevron: impl IntoElement, cx: &mut Context<MainWindow>) -> Div {
-    div().pt(px(12.)).pb(px(4.)).child(
-        crate::ui::focus::stop(t, div().id("home-handled-line"))
-            .flex()
-            .items_center()
-            .gap(px(4.))
-            .text_size(px(12.5))
-            .text_color(t.muted)
-            .cursor_pointer()
-            .on_click(cx.listener(move |m, _, _, cx| {
-                m.home.handled.open = !open;
-                cx.notify();
-            }))
-            .child(chevron)
-            .child(label(total)),
-    )
+pub fn head(t: &Theme, total: usize, open: bool, chevron: impl IntoElement, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let hover = t.hover_overlay;
+    crate::ui::focus::stop(t, div().id("home-handled-line"))
+        .flex()
+        .items_center()
+        .gap(px(space::S1))
+        .min_h(px(32.))
+        .px(px(space::S1))
+        .rounded(px(radius::INNER))
+        .text_size(px(size::BODY))
+        .font_weight(FontWeight::BOLD)
+        .text_color(t.text_2)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .debug_selector(|| "needs-you.quiet-lists.handled".into())
+        .on_click(cx.listener(move |m, _, _, cx| {
+            m.home.handled.open = !open;
+            cx.notify();
+        }))
+        .child(chevron)
+        .child(label(total))
 }
 
-pub fn item(m: &MainWindow, t: &Theme, ix: usize, cx: &mut Context<MainWindow>) -> Div {
-    let Some(v) = m.home.handled.held.rows.get(ix) else { return div() };
+/// A thing the board did for you: its ref and title, what it did and when, and Pull back.
+pub fn item(m: &MainWindow, t: &Theme, ix: usize, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let Some(v) = m.home.handled.held.rows.get(ix) else { return div().id("home-handled-none") };
     let x = line_vm(v);
     let busy = m.home.handled.busy.contains(&x.id);
     let pull = x.can_pull.then(|| {
-        let b = kit::btn_small(t, SharedString::from(format!("home-handled-pull-{}", x.id)), if busy { "Sending…" } else { "Pull back" })
+        let b = kit::button(t, SharedString::from(format!("home-handled-pull-{}", x.id)), if busy { "Sending…" } else { "Pull back" }, kit::Kind::Quiet, kit::Size::Small)
             .flex_none()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
         if busy || paused(m) {
-            kit::disabled(b)
+            kit::disabled(b).tooltip(kit::tip("Waits until the board is back"))
         } else {
             let id = x.id;
             b.on_click(cx.listener(move |m, _, _, cx| {
@@ -115,30 +122,23 @@ pub fn item(m: &MainWindow, t: &Theme, ix: usize, cx: &mut Context<MainWindow>) 
         }
     });
     let act = opens(&x.r);
-    let head = div()
-        .flex()
+    let sub = [x.pill.0.to_string(), x.when.clone(), x.why.clone()].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
+    crate::ui::focus::stop(t, super::view::quiet_row(t, SharedString::from(format!("home-handled-{}", x.id))))
+        .debug_selector(|| "needs-you.quiet-lists.handled.row".into())
         .items_center()
-        .gap(px(10.))
-        .child(kit::tone_pill(t, x.pill.1, x.pill.0).flex_none())
-        .child(div().flex_none().text_size(px(12.)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone()))
-        .child(div().flex_1().min_w_0().truncate().text_size(px(14.)).text_color(t.text).child(x.title.clone()))
-        .child(div().flex_none().text_size(px(12.)).text_color(t.muted).child(x.when.clone()))
-        .children(pull);
-    let card = crate::ui::focus::stop(t, div().id(SharedString::from(format!("home-handled-{}", x.id))))
-        .flex()
-        .flex_col()
-        .gap(px(4.))
-        .px(px(14.))
-        .py(px(9.))
-        .rounded(px(10.))
-        .border_1()
-        .border_color(t.border)
-        .bg(t.card)
         .cursor_pointer()
         .on_click(cx.listener(move |m, _, _, cx| run_act(m, &act, cx)))
-        .child(head)
-        .when(!x.why.is_empty(), |d| d.child(div().text_size(px(12.5)).text_color(t.muted).child(x.why.clone())));
-    div().pb(px(6.)).child(card)
+        .child(div().flex_none().w(px(32.)).text_size(px(size::META)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone()))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .child(div().text_color(t.text).child(x.title.clone()))
+                .child(div().text_size(px(size::META)).text_color(t.muted).child(sub)),
+        )
+        .children(pull)
 }
 
 /// Pull back: the item goes back on Needs you, and its row goes from here at once.
