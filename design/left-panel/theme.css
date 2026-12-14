@@ -1,0 +1,38 @@
+/* Taskboard's own colours, from crates/taskboard-app/src/theme.rs (light, dark).
+   Use only these custom properties. Sizes: type 11 / 12 / 13 / 14 px in the app
+   (write them in rem: 0.6875 / 0.75 / 0.8125 / 0.875), spacing on 4/8 px. */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);          /* page */
+  --side: light-dark(#eceff3, #171c22);        /* sidebar background */
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);        /* needs you: dot and bar */
+  --warn-fg: light-dark(#9a3409, #f7b98a);     /* needs you: text */
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);          /* done, running, healthy */
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);     /* in review */
+  --down: light-dark(#b42318, #f47067);        /* failed, usage hot */
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);        /* goal refs */
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --backlog-dot: light-dark(#b8c0cc, #56606d);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}

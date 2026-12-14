@@ -1,0 +1,825 @@
+<template id="uh-screen">
+<style>
+/* Taskboard's own colours, from crates/taskboard-app/src/theme.rs (light, dark).
+   Use only these custom properties. Sizes: type 11 / 12 / 13 / 14 px in the app
+   (write them in rem: 0.6875 / 0.75 / 0.8125 / 0.875), spacing on 4/8 px. */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);          /* page */
+  --side: light-dark(#eceff3, #171c22);        /* sidebar background */
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);        /* needs you: dot and bar */
+  --warn-fg: light-dark(#9a3409, #f7b98a);     /* needs you: text */
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);          /* done, running, healthy */
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);     /* in review */
+  --down: light-dark(#b42318, #f47067);        /* failed, usage hot */
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);        /* goal refs */
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --backlog-dot: light-dark(#b8c0cc, #56606d);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+[hidden] { display: none !important; }
+[data-screen] { height: 100%; overflow: hidden; }
+* { box-sizing: border-box; }
+button { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: default; text-align: left; }
+ul { list-style: none; margin: 0; padding: 0; }
+h1, p { margin: 0; }
+kbd { font-family: var(--font); font-size: 0.6875rem; color: var(--muted); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+.win {
+  --panel-w: 296px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--panel-w) minmax(0, 1fr);
+  height: 100cqh;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+}
+@container screen (width < 1200px) { .win { --panel-w: 264px; } }
+@container screen (width < 1000px) { .win { --panel-w: 248px; } }
+
+/* ---------- Panel: current work only ---------- */
+.panel {
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--side);
+  border-right: 1px solid var(--border);
+}
+.ptop { flex: none; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; }
+.lights { display: inline-flex; gap: 8px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--border-2); }
+.search {
+  flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; gap: 6px;
+  padding: 0 8px; border-radius: 6px; background: var(--seg); color: var(--muted);
+  border: 1px solid transparent; cursor: text;
+}
+.search:hover { border-color: var(--border-2); }
+.search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -1px; background: var(--card); }
+.search-in { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font-family: inherit; font-size: 0.8125rem; padding: 0; }
+.search-in::placeholder { color: var(--muted); }
+.search-in:focus-visible { outline: none; }
+.search-in::-webkit-search-cancel-button { display: none; }
+
+.plist { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.homewrap { flex: none; padding: 4px 8px 0; }
+.home {
+  width: 100%; min-height: 36px; display: flex; align-items: center; gap: 8px;
+  padding: 4px 8px 4px 10px; border-radius: 6px; font-weight: 600; font-size: 0.875rem;
+}
+.home:hover { background: var(--hover); }
+.home[aria-current] { background: var(--accent-soft); }
+.hdot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.hlabel { flex: 1; }
+.hcount {
+  min-width: 24px; min-height: 20px; padding: 0 7px; border-radius: 999px; line-height: 1.25; display: inline-grid; place-items: center;
+  background: var(--warn); color: var(--card); font-size: 0.75rem; font-weight: 700;
+}
+.ghead {
+  flex: none; display: flex; align-items: baseline; gap: 6px; padding: 12px 18px 4px;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.gcount { color: var(--muted); font-weight: 600; }
+.gscroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; scrollbar-width: thin; }
+.goals { display: flex; flex-direction: column; gap: 2px; }
+.grow {
+  width: 100%; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 5px 10px; border-radius: 6px;
+}
+.grow:hover { background: var(--hover); }
+.grow[aria-current] { background: var(--accent-soft); }
+.l1, .l2 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ref { font-family: var(--mono); font-size: 0.6875rem; font-weight: 600; color: var(--goal); flex: none; }
+.gname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.grow.stopped .gname { font-weight: 600; }
+.glyph { flex: none; width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; font-size: 0.6875rem; font-weight: 700; }
+.g-ask, .g-held { background: var(--warn-soft); color: var(--warn-fg); }
+.g-fail { background: var(--down-soft); color: var(--down); }
+.mbar { flex: none; width: 40px; height: 4px; border-radius: 2px; overflow: hidden; display: flex; gap: 1px; background: var(--seg); }
+.mbar i, .gbar i { display: block; flex-basis: 0; min-width: 2px; }
+.b-done { background: var(--up); }
+.b-rev { background: var(--results); }
+.b-needs { background: var(--warn); }
+.b-rest { background: var(--backlog-dot); }
+.gline { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--muted); }
+.gline.warn { color: var(--warn-fg); }
+.ago { flex: none; font-size: 0.6875rem; color: var(--muted); }
+.ago.stuck { color: var(--warn-fg); font-weight: 700; }
+.none { color: var(--muted); padding: 8px 10px; font-size: 0.8125rem; }
+.none.big { padding: 0; font-size: 0.875rem; }
+.hdot.calm { background: var(--backlog-dot); }
+
+/* ---------- Page column ---------- */
+.col { display: grid; grid-template-rows: 44px minmax(0, 1fr); min-width: 0; min-height: 0; }
+.bar {
+  display: flex; align-items: center; gap: 2px; min-width: 0;
+  padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: var(--bg);
+}
+.pages { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 2px; }
+.tab {
+  flex: none; height: 28px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 0 10px; border-radius: 6px; color: var(--text-2); font-size: 0.8125rem; font-weight: 500;
+}
+.tab:hover { background: var(--hover); color: var(--text); }
+.tab .cnt { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.tab .cnt.hot, .mi .cnt.hot { color: var(--warn-fg); font-weight: 700; }
+.stop { color: var(--warn-fg); font-weight: 600; font-size: 0.75rem; }
+.more { gap: 4px; color: var(--muted); }
+.more[aria-expanded="true"] { background: var(--seg); }
+.fill { flex: 1; min-width: 8px; }
+.status { flex: none; display: flex; align-items: center; gap: 2px; }
+.ro {
+  height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px;
+  font-size: 0.75rem; color: var(--text-2); white-space: nowrap;
+}
+.ro:hover { background: var(--hover); }
+.ro[aria-expanded="true"] { background: var(--seg); }
+.hok, .hbad { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.hbad { color: var(--down); font-weight: 600; }
+.hbad .more-n { color: var(--muted); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+.dot.up { background: var(--up); }
+.dot.down { background: var(--down); }
+.dot.warn { background: var(--warn); }
+.meters { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.meters i { width: 4px; height: 14px; border-radius: 1px; background: var(--seg); position: relative; overflow: hidden; }
+.meters i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--v); background: var(--muted); }
+.meters i.m-warn::after { background: var(--warn); }
+.meters i.m-down::after { background: var(--down); }
+.u-full { display: inline-flex; gap: 8px; }
+.warnt { color: var(--warn-fg); }
+.downt { color: var(--down); font-weight: 700; }
+.gear { width: 28px; padding: 0; justify-content: center; color: var(--muted); }
+.gear:hover { color: var(--text); }
+
+/* Readouts tighten before page tabs fold away */
+@container screen (width < 1360px) { .u-full { display: none; } }
+@container screen (width < 1100px) {
+  .hok .rlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hbad .more-n { display: none; }
+}
+
+/* ---------- Popovers & menu ---------- */
+.anchor { position: relative; display: inline-flex; }
+.pop {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 20;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow); padding: 8px; min-width: 240px;
+}
+.more-menu { left: 0; right: auto; min-width: 220px; padding: 4px; }
+.mi {
+  width: 100%; height: 28px; display: flex; align-items: center; gap: 16px; padding: 0 8px; border-radius: 4px; white-space: nowrap;
+}
+.mi:hover, .mi:focus-visible { background: var(--accent-soft); outline: none; }
+.mil { flex: 1; display: inline-flex; gap: 6px; align-items: center; }
+.mi .cnt { color: var(--muted); }
+.health-pop { width: 300px; }
+.prob { padding: 6px 4px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.pt { display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 4px 4px; }
+.prob .pt { padding: 0; }
+.pd { color: var(--muted); font-size: 0.75rem; padding: 2px 0 8px 16px; }
+.pb { display: flex; gap: 6px; padding-left: 16px; }
+.btn {
+  height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border-2); background: var(--card);
+  font-size: 0.75rem; color: var(--text); white-space: nowrap;
+}
+.btn:hover { background: var(--hover); }
+.streams { padding: 4px; }
+.sh { font-size: 0.6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 6px 0 4px; }
+.streams li { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; padding: 3px 0; }
+.sv { margin-left: auto; color: var(--muted); font-size: 0.6875rem; }
+.usage-pop { width: 260px; padding: 10px 12px; }
+.urow { display: grid; grid-template-columns: 40px 1fr 56px; align-items: center; gap: 8px; font-size: 0.75rem; padding: 4px 0; }
+.ubar { height: 6px; border-radius: 3px; background: var(--seg); overflow: hidden; }
+.ubar i { display: block; height: 100%; background: var(--muted); }
+.ubar i.m-warn { background: var(--warn); }
+.ubar i.m-down { background: var(--down); }
+.uv { text-align: right; font-variant-numeric: tabular-nums; }
+.ufoot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.asof { font-size: 0.6875rem; color: var(--muted); }
+
+/* ---------- Page ---------- */
+.page { overflow-y: auto; min-height: 0; background: var(--bg); }
+.pin { max-width: 880px; padding: 24px 32px 32px; }
+@container screen (width < 1000px) { .pin { padding: 16px 20px 24px; } }
+.ptitle { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 700; margin-bottom: 16px; }
+.tcount { color: var(--warn-fg); }
+.ref.big { padding: 2px 6px; border-radius: 4px; background: var(--goal-soft); font-size: 0.75rem; }
+.cards { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.nrow { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-top: 1px solid var(--border); min-height: 40px; }
+.nrow:first-child { border-top: 0; }
+.nrow:hover { background: var(--hover); }
+.ref.link { padding: 2px 4px; margin: 0 -4px; border-radius: 4px; }
+.ref.link:hover { background: var(--goal-soft); text-decoration: underline; }
+.nmain { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 0; }
+.tref { font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); flex: none; }
+.verb { color: var(--muted); flex: none; }
+.ntext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gprog { display: flex; align-items: center; gap: 10px; margin: -8px 0 16px; }
+.gbar { width: 200px; height: 6px; border-radius: 3px; overflow: hidden; display: flex; gap: 1px; background: var(--seg); flex: none; }
+.gprog .gline { flex: none; font-size: 0.8125rem; }
+.tdot { flex: none; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.6875rem; font-weight: 700; }
+.tdot.t-ask { background: var(--warn-soft); color: var(--warn-fg); border-radius: 4px; }
+.tdot.t-done { background: var(--up); transform: scale(.5); }
+.tdot.t-run { border: 2px solid var(--up); transform: scale(.75); }
+.tdot.t-todo { border: 2px solid var(--backlog-dot); transform: scale(.75); }
+.tst { flex: none; font-size: 0.75rem; color: var(--muted); }
+.tst.t-ask { color: var(--warn-fg); font-weight: 600; }
+.tst.t-done { color: var(--up-fg); }
+.tst.t-run { color: var(--up-fg); }
+.nmain .ago { min-width: 52px; text-align: right; }
+
+/* ---------- Tooltip ---------- */
+.tip {
+  position: absolute; z-index: 40; pointer-events: none; display: flex; gap: 8px; align-items: center;
+  padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 0.75rem; white-space: nowrap;
+  box-shadow: 0 4px 12px var(--shadow);
+}
+.tip kbd { color: var(--bg); opacity: .7; }
+.tip kbd:empty { display: none; }
+
+</style>
+<section data-screen="needs-you" data-uh="needs-you" data-title="Needs you">
+<div class="tb win">
+<nav class="panel" data-section="Panel" data-uh="needs-you.panel" aria-label="Current work">
+  <div class="ptop">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <label class="search" data-tip="Search tasks, goals, T14…" data-key="⌘K"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" class="search-in" placeholder="Search" aria-label="Search tasks, goals, T14…" aria-keyshortcuts="Meta+K" data-member="field" data-uh="needs-you.panel.search"><kbd>⌘K</kbd></label>
+  </div>
+  <div class="plist" role="list" aria-label="Needs you and active goals">
+    <div role="listitem" class="homewrap"><button type="button" class="home" data-member="row" data-uh="needs-you.panel.needs-you" aria-current="page" tabindex="-1" data-tip="Needs you" data-key="⌘1" aria-keyshortcuts="Meta+1">
+      <span class="hdot" aria-hidden="true" data-show-state="default many problem"></span><span class="hdot calm" aria-hidden="true" data-show-state="clear"></span><span class="hlabel">Needs you</span><span class="hcount" data-show-state="default many problem">8</span>
+    </button></div>
+    <div role="listitem" class="ghead"><span>Active goals</span><span class="gcount" data-show-state="default problem">6</span><span class="gcount" data-show-state="many">14</span></div>
+    <div role="listitem" class="gscroll">
+      <ul class="goals" aria-label="Active goals">
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="needs-you.panel.goals.row.g349" data-goal="G349" tabindex="-1" aria-label="G349 Put The Alleyway logo everywhere we brand. 0 of 11, ? Needs your answer, updated 4m ago" data-tip="Put The Alleyway logo everywhere we brand">
+  <span class="l1"><span class="ref">G349</span><span class="gname">Put The Alleyway logo everywhere we brand</span><span class="glyph g-ask" aria-hidden="true">?</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:10"></i></span><span class="gline warn">0 of 11 · ? Needs your answer</span><span class="ago">4m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="needs-you.panel.goals.row.g341" data-goal="G341" data-nav="goal" data-nav-replace tabindex="-1" aria-label="G341 Taskboard app fixes. 2 of 7, ? Needs your answer, updated 8m ago" data-tip="Taskboard app fixes">
+  <span class="l1"><span class="ref">G341</span><span class="gname">Taskboard app fixes</span><span class="glyph g-ask" aria-hidden="true">?</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:2"></i><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:4"></i></span><span class="gline warn">2 of 7 · ? Needs your answer</span><span class="ago">8m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="needs-you.panel.goals.row.g344" data-goal="G344" tabindex="-1" aria-label="G344 Booth iPads install new app releases on their own through MDM. 8 of 9, × Failed, updated 22m ago" data-tip="Booth iPads install new app releases on their own through MDM">
+  <span class="l1"><span class="ref">G344</span><span class="gname">Booth iPads install new app releases on their own through MDM</span><span class="glyph g-fail" aria-hidden="true">×</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:8"></i><i class="b-needs" style="flex-grow:1"></i></span><span class="gline warn">8 of 9 · × Failed</span><span class="ago">22m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="needs-you.panel.goals.row.g345" data-goal="G345" tabindex="-1" aria-label="G345 Clear sip's open backlog. 3 of 7, ‖ Held, updated 1h ago" data-tip="Clear sip's open backlog">
+  <span class="l1"><span class="ref">G345</span><span class="gname">Clear sip's open backlog</span><span class="glyph g-held" aria-hidden="true">‖</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:3"></i><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:3"></i></span><span class="gline warn">3 of 7 · ‖ Held</span><span class="ago">1h ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g338" data-goal="G338" tabindex="-1" aria-label="G338 Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work. 19 of 20, 1 in review, updated 3m ago" data-tip="Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work">
+  <span class="l1"><span class="ref">G338</span><span class="gname">Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:19"></i><i class="b-rev" style="flex-grow:1"></i></span><span class="gline">19 of 20 · 1 in review</span><span class="ago">3m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g336" data-goal="G336" tabindex="-1" aria-label="G336 Put the new landing page on thealleyway.info. 3 of 5, Running, updated 1m ago" data-tip="Put the new landing page on thealleyway.info">
+  <span class="l1"><span class="ref">G336</span><span class="gname">Put the new landing page on thealleyway.info</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:3"></i><i class="b-rest" style="flex-grow:2"></i></span><span class="gline">3 of 5 · Running</span><span class="ago">1m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g17" data-goal="G17" tabindex="-1" aria-label="G17 Reminders and daily summary. 9 of 11, 1 in review, updated 12m ago" data-tip="Reminders and daily summary">
+  <span class="l1"><span class="ref">G17</span><span class="gname">Reminders and daily summary</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:9"></i><i class="b-rev" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">9 of 11 · 1 in review</span><span class="ago">12m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g225" data-goal="G225" tabindex="-1" aria-label="G225 Gmail unsubscribe button for cold email. 2 of 3, Running, updated 48m ago, looks stuck" data-tip="Gmail unsubscribe button for cold email">
+  <span class="l1"><span class="ref">G225</span><span class="gname">Gmail unsubscribe button for cold email</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:2"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">2 of 3 · Running</span><span class="ago stuck">48m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g15" data-goal="G15" tabindex="-1" aria-label="G15 Family calendar. 0 of 3, Running, updated 6m ago" data-tip="Family calendar">
+  <span class="l1"><span class="ref">G15</span><span class="gname">Family calendar</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-rest" style="flex-grow:3"></i></span><span class="gline">0 of 3 · Running</span><span class="ago">6m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g20" data-goal="G20" tabindex="-1" aria-label="G20 iPhone and iPad app. 0 of 2, Starts after G15" data-tip="iPhone and iPad app">
+  <span class="l1"><span class="ref">G20</span><span class="gname">iPhone and iPad app</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-rest" style="flex-grow:2"></i></span><span class="gline">0 of 2 · Starts after G15</span><span class="ago"></span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g222" data-goal="G222" tabindex="-1" aria-label="G222 The desktop app. 99 of 100, Running, updated 2m ago" data-tip="The desktop app">
+  <span class="l1"><span class="ref">G222</span><span class="gname">The desktop app</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:99"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">99 of 100 · Running</span><span class="ago">2m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g101" data-goal="G101" tabindex="-1" aria-label="G101 Tasks page filters on fewer lines. 1 of 2, Running, updated 15m ago" data-tip="Tasks page filters on fewer lines">
+  <span class="l1"><span class="ref">G101</span><span class="gname">Tasks page filters on fewer lines</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">1 of 2 · Running</span><span class="ago">15m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g193" data-goal="G193" tabindex="-1" aria-label="G193 Picto: take payments through Stripe instead of Lemon Squeezy. 11 of 12, 1 in review, updated 30m ago" data-tip="Picto: take payments through Stripe instead of Lemon Squeezy">
+  <span class="l1"><span class="ref">G193</span><span class="gname">Picto: take payments through Stripe instead of Lemon Squeezy</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:11"></i><i class="b-rev" style="flex-grow:1"></i></span><span class="gline">11 of 12 · 1 in review</span><span class="ago">30m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="needs-you.panel.goals.row.g81" data-goal="G81" tabindex="-1" aria-label="G81 Apple Card spending from the iPhone. 6 of 7, Running, updated 9m ago" data-tip="Apple Card spending from the iPhone">
+  <span class="l1"><span class="ref">G81</span><span class="gname">Apple Card spending from the iPhone</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:6"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">6 of 7 · Running</span><span class="ago">9m ago</span></span>
+</button></li>
+      </ul>
+      <p class="none" data-show-state="clear">No goals running</p>
+    </div>
+  </div>
+</nav>
+<div class="col">
+<header class="bar" data-section="Page bar" data-uh="needs-you.page-bar">
+  <nav class="pages" aria-label="Pages" role="toolbar">
+    <button type="button" class="tab" data-page="projects" data-member="tab" data-uh="needs-you.page-bar.nav.projects" tabindex="-1" data-tip="Projects" data-key="⌘2">Projects<span class="cnt">17</span></button>
+    <button type="button" class="tab" data-page="goals" data-member="tab" data-uh="needs-you.page-bar.nav.goals" tabindex="-1" data-tip="Goals" data-key="⌘3">Goals<span class="cnt" data-show-state="default problem">6</span><span class="cnt" data-show-state="many">14</span><span class="stop" data-show-state="default many problem">4 stopped</span></button>
+    <button type="button" class="tab" data-page="backlog" data-member="tab" data-uh="needs-you.page-bar.nav.backlog" tabindex="-1" data-tip="Backlog" data-key="⌘4">Backlog<span class="cnt">315</span></button>
+    <button type="button" class="tab" data-page="ideas" data-member="tab" data-uh="needs-you.page-bar.nav.ideas" tabindex="-1" data-tip="Ideas" data-key="⌘5">Ideas</button>
+    <button type="button" class="tab" data-page="days" data-member="tab" data-uh="needs-you.page-bar.nav.days" tabindex="-1" data-tip="Days" data-key="⌘6">Days<span class="cnt hot">5</span></button>
+    <button type="button" class="tab" data-page="releases" data-member="tab" data-uh="needs-you.page-bar.nav.releases" tabindex="-1" data-tip="Releases" data-key="⌘7">Releases</button>
+  </nav>
+  <span class="anchor more-anchor">
+    <button type="button" class="tab more" data-member="button" data-uh="needs-you.page-bar.more" aria-haspopup="menu" aria-expanded="false" tabindex="-1" data-tip="More pages" hidden>More<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="pop menu more-menu" role="menu" aria-label="More pages" hidden>
+      <button type="button" role="menuitem" class="mi" data-page="projects" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.projects" tabindex="-1" hidden><span class="mil">Projects<span class="cnt">17</span></span><kbd>⌘2</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="goals" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.goals" tabindex="-1" hidden><span class="mil">Goals<span class="cnt" data-show-state="default problem">6</span><span class="cnt" data-show-state="many">14</span><span class="stop" data-show-state="default many problem">4 stopped</span></span><kbd>⌘3</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="backlog" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.backlog" tabindex="-1" hidden><span class="mil">Backlog<span class="cnt">315</span></span><kbd>⌘4</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="ideas" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.ideas" tabindex="-1" hidden><span class="mil">Ideas</span><kbd>⌘5</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="days" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.days" tabindex="-1" hidden><span class="mil">Days<span class="cnt hot">5</span></span><kbd>⌘6</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="releases" data-member="menu-item" data-uh="needs-you.page-bar.more-menu.releases" tabindex="-1" hidden><span class="mil">Releases</span><kbd>⌘7</kbd></button>
+    </div>
+  </span>
+  <span class="fill"></span>
+  <div class="status" role="group" aria-label="Board status">
+    <span class="anchor">
+      <button type="button" class="ro health" data-member="button" data-uh="needs-you.page-bar.health" aria-haspopup="dialog" aria-expanded="false" data-tip="Board health">
+        <span data-show-state="default many clear" class="hok"><span class="dot up" aria-hidden="true"></span><span class="rlabel">Midna running</span></span>
+        <span data-show-state="problem" class="hbad"><span class="dot down" aria-hidden="true"></span><span class="rlabel">The board is slow</span><span class="more-n">+2 more</span></span>
+      </button>
+      <div class="pop health-pop" role="dialog" aria-label="Board health" hidden>
+        <div data-show-state="problem">
+          <div class="prob">
+            <div class="pt"><span class="dot down" aria-hidden="true"></span>The board is slow</div>
+            <div class="pd">Replies from the board take 4 to 9 seconds</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.health.try-again">Try again</button><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.health.copy-details">Copy details…</button></div>
+          </div>
+          <div class="prob">
+            <div class="pt"><span class="dot warn" aria-hidden="true"></span>GitHub events stopped</div>
+            <div class="pd">Last event at 10:52 AM</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.health.try-again-2">Try again</button><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.health.copy-details-2">Copy details…</button></div>
+          </div>
+          <div class="prob">
+            <div class="pt"><span class="dot warn" aria-hidden="true"></span>Jira sync is behind</div>
+            <div class="pd">Last sync at 10:40 AM</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.health.copy-details-3">Copy details…</button></div>
+          </div>
+        </div>
+        <div data-show-state="default many clear" class="pt"><span class="dot up" aria-hidden="true"></span>Midna running</div>
+        <div class="streams">
+          <div class="sh">Streams</div>
+          <ul>
+            <li><span class="dot up" aria-hidden="true"></span>Midna terminals<span class="sv">11:31 AM</span></li>
+            <li data-show-state="default many clear"><span class="dot up" aria-hidden="true"></span>GitHub<span class="sv">11:30 AM</span></li>
+            <li data-show-state="problem"><span class="dot warn" aria-hidden="true"></span>GitHub<span class="sv">10:52 AM</span></li>
+            <li data-show-state="default many clear"><span class="dot up" aria-hidden="true"></span>Jira<span class="sv">11:28 AM</span></li>
+            <li data-show-state="problem"><span class="dot warn" aria-hidden="true"></span>Jira<span class="sv">10:40 AM</span></li>
+            <li><span class="dot up" aria-hidden="true"></span>Agent hooks<span class="sv">11:31 AM</span></li>
+          </ul>
+        </div>
+      </div>
+    </span>
+    <span class="anchor">
+      <button type="button" class="ro usage" data-member="button" data-uh="needs-you.page-bar.usage" aria-haspopup="dialog" aria-expanded="false" data-tip="Usage as of 11:31 AM" aria-label="Usage: 5 hours 23%, 7 days 87%, today 0% left">
+        <span class="meters" aria-hidden="true"><i style="--v:23%"></i><i class="m-warn" style="--v:87%"></i><i class="m-down" style="--v:100%"></i></span>
+        <span class="u-full"><span>5h 23%</span><span class="warnt">7d 87%</span></span><span class="downt">Today 0% left</span>
+      </button>
+      <div class="pop usage-pop" role="dialog" aria-label="Usage" hidden>
+        <div class="urow"><span>5h</span><span class="ubar"><i style="width:23%"></i></span><span class="uv">23%</span></div>
+        <div class="urow"><span>7d</span><span class="ubar"><i class="m-warn" style="width:87%"></i></span><span class="uv warnt">87%</span></div>
+        <div class="urow"><span>Today</span><span class="ubar"><i class="m-down" style="width:100%"></i></span><span class="uv downt">0% left</span></div>
+        <div class="ufoot"><span class="asof">As of 11:31 AM</span><button type="button" class="btn" data-member="button" data-uh="needs-you.page-bar.usage.open-settings">Usage settings</button></div>
+      </div>
+    </span>
+    <button type="button" class="ro hours" data-member="button" data-uh="needs-you.page-bar.hours" data-tip="Work hours · Settings › Hours"><span class="dot up" aria-hidden="true"></span>8a–2:30p</button>
+    <button type="button" class="ro gear" data-member="button" data-uh="needs-you.page-bar.settings" aria-label="Settings" aria-keyshortcuts="Meta+," data-tip="Settings" data-key="⌘,"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M6.8 1.8h2.4l.4 1.8 1.2.7 1.8-.6 1.2 2.1-1.4 1.2v1.4l1.4 1.2-1.2 2.1-1.8-.6-1.2.7-.4 1.8H6.8l-.4-1.8-1.2-.7-1.8.6-1.2-2.1L3.6 8.7V7.3L2.2 6.1l1.2-2.1 1.8.6 1.2-.7z"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  </div>
+</header>
+<main class="page" data-section="Page" data-uh="needs-you.page" aria-labelledby="nh">
+  <div class="pin">
+    <h1 id="nh" class="ptitle">Needs you<span class="tcount" data-show-state="default many problem">8</span></h1>
+    <ul class="cards" data-show-state="default many problem">
+<li class="nrow"><span class="glyph g-ask" aria-hidden="true">?</span><button type="button" class="ref link" data-nav="goal" data-nav-replace data-member="link" data-uh="needs-you.page.list.t4165.goal" data-tip="Taskboard app fixes">G341</button><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4165" data-task="T4165"><span class="tref">T4165</span><span class="verb">asks:</span><span class="ntext">Which layout for the left panel?</span><span class="ago">8m ago</span></button></li>
+<li class="nrow"><span class="glyph g-fail" aria-hidden="true">×</span><span class="ref">G344</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4120" data-task="T4120"><span class="tref">T4120</span><span class="verb">failed:</span><span class="ntext">MDM profile rejected</span><span class="ago">22m ago</span></button></li>
+<li class="nrow"><span class="glyph g-ask" aria-hidden="true">?</span><span class="ref">G349</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4201" data-task="T4201"><span class="tref">T4201</span><span class="verb">asks:</span><span class="ntext">Which logo file is the master?</span><span class="ago">4m ago</span></button></li>
+<li class="nrow"><span class="glyph g-held" aria-hidden="true">‖</span><span class="ref">G345</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4098" data-task="T4098"><span class="tref">T4098</span><span class="verb">held:</span><span class="ntext">Waiting on the sip 2.4 release</span><span class="ago">1h ago</span></button></li>
+<li class="nrow"><span class="glyph g-ask" aria-hidden="true">?</span><span class="ref">G349</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4204" data-task="T4204"><span class="tref">T4204</span><span class="verb">asks:</span><span class="ntext">Put the logo on the booth iPads too?</span><span class="ago">11m ago</span></button></li>
+<li class="nrow"><span class="glyph g-ask" aria-hidden="true">?</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4188" data-task="T4188"><span class="tref">T4188</span><span class="verb">asks:</span><span class="ntext">Keep the old export format?</span><span class="ago">26m ago</span></button></li>
+<li class="nrow"><span class="glyph g-ask" aria-hidden="true">?</span><button type="button" class="ref link" data-nav="goal" data-nav-replace data-member="link" data-uh="needs-you.page.list.t4172.goal" data-tip="Taskboard app fixes">G341</button><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4172" data-task="T4172"><span class="tref">T4172</span><span class="verb">asks:</span><span class="ntext">Approve the Settings gear design</span><span class="ago">41m ago</span></button></li>
+<li class="nrow"><span class="glyph g-fail" aria-hidden="true">×</span><button type="button" class="nmain" data-member="row" data-uh="needs-you.page.list.t4159" data-task="T4159"><span class="tref">T4159</span><span class="verb">failed:</span><span class="ntext">Release build timed out</span><span class="ago">1h ago</span></button></li>
+    </ul>
+    <p class="none big" data-show-state="clear">Nothing needs you</p>
+  </div>
+</main>
+</div>
+<div class="tip" role="tooltip" hidden><span class="tipt"></span><kbd class="tipk"></kbd></div>
+</div>
+</section>
+<section data-screen="goal" data-uh="goal" data-title="Goal">
+<div class="tb win">
+<nav class="panel" data-section="Panel" data-uh="goal.panel" aria-label="Current work">
+  <div class="ptop">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <label class="search" data-tip="Search tasks, goals, T14…" data-key="⌘K"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" class="search-in" placeholder="Search" aria-label="Search tasks, goals, T14…" aria-keyshortcuts="Meta+K" data-member="field" data-uh="goal.panel.search"><kbd>⌘K</kbd></label>
+  </div>
+  <div class="plist" role="list" aria-label="Needs you and active goals">
+    <div role="listitem" class="homewrap"><button type="button" class="home" data-member="row" data-uh="goal.panel.needs-you" data-nav="needs-you" data-nav-replace tabindex="-1" data-tip="Needs you" data-key="⌘1" aria-keyshortcuts="Meta+1">
+      <span class="hdot" aria-hidden="true" data-show-state="default many problem"></span><span class="hdot calm" aria-hidden="true" data-show-state="clear"></span><span class="hlabel">Needs you</span><span class="hcount" data-show-state="default many problem">8</span>
+    </button></div>
+    <div role="listitem" class="ghead"><span>Active goals</span><span class="gcount" data-show-state="default problem">6</span><span class="gcount" data-show-state="many">14</span></div>
+    <div role="listitem" class="gscroll">
+      <ul class="goals" aria-label="Active goals">
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="goal.panel.goals.row.g349" data-goal="G349" tabindex="-1" aria-label="G349 Put The Alleyway logo everywhere we brand. 0 of 11, ? Needs your answer, updated 4m ago" data-tip="Put The Alleyway logo everywhere we brand">
+  <span class="l1"><span class="ref">G349</span><span class="gname">Put The Alleyway logo everywhere we brand</span><span class="glyph g-ask" aria-hidden="true">?</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:10"></i></span><span class="gline warn">0 of 11 · ? Needs your answer</span><span class="ago">4m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="goal.panel.goals.row.g341" data-goal="G341" data-nav="goal" data-nav-replace aria-current="page" tabindex="-1" aria-label="G341 Taskboard app fixes. 2 of 7, ? Needs your answer, updated 8m ago" data-tip="Taskboard app fixes">
+  <span class="l1"><span class="ref">G341</span><span class="gname">Taskboard app fixes</span><span class="glyph g-ask" aria-hidden="true">?</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:2"></i><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:4"></i></span><span class="gline warn">2 of 7 · ? Needs your answer</span><span class="ago">8m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="goal.panel.goals.row.g344" data-goal="G344" tabindex="-1" aria-label="G344 Booth iPads install new app releases on their own through MDM. 8 of 9, × Failed, updated 22m ago" data-tip="Booth iPads install new app releases on their own through MDM">
+  <span class="l1"><span class="ref">G344</span><span class="gname">Booth iPads install new app releases on their own through MDM</span><span class="glyph g-fail" aria-hidden="true">×</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:8"></i><i class="b-needs" style="flex-grow:1"></i></span><span class="gline warn">8 of 9 · × Failed</span><span class="ago">22m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow stopped" data-member="row" data-uh="goal.panel.goals.row.g345" data-goal="G345" tabindex="-1" aria-label="G345 Clear sip's open backlog. 3 of 7, ‖ Held, updated 1h ago" data-tip="Clear sip's open backlog">
+  <span class="l1"><span class="ref">G345</span><span class="gname">Clear sip's open backlog</span><span class="glyph g-held" aria-hidden="true">‖</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:3"></i><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:3"></i></span><span class="gline warn">3 of 7 · ‖ Held</span><span class="ago">1h ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g338" data-goal="G338" tabindex="-1" aria-label="G338 Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work. 19 of 20, 1 in review, updated 3m ago" data-tip="Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work">
+  <span class="l1"><span class="ref">G338</span><span class="gname">Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:19"></i><i class="b-rev" style="flex-grow:1"></i></span><span class="gline">19 of 20 · 1 in review</span><span class="ago">3m ago</span></span>
+</button></li>
+<li data-show-state="default many problem"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g336" data-goal="G336" tabindex="-1" aria-label="G336 Put the new landing page on thealleyway.info. 3 of 5, Running, updated 1m ago" data-tip="Put the new landing page on thealleyway.info">
+  <span class="l1"><span class="ref">G336</span><span class="gname">Put the new landing page on thealleyway.info</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:3"></i><i class="b-rest" style="flex-grow:2"></i></span><span class="gline">3 of 5 · Running</span><span class="ago">1m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g17" data-goal="G17" tabindex="-1" aria-label="G17 Reminders and daily summary. 9 of 11, 1 in review, updated 12m ago" data-tip="Reminders and daily summary">
+  <span class="l1"><span class="ref">G17</span><span class="gname">Reminders and daily summary</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:9"></i><i class="b-rev" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">9 of 11 · 1 in review</span><span class="ago">12m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g225" data-goal="G225" tabindex="-1" aria-label="G225 Gmail unsubscribe button for cold email. 2 of 3, Running, updated 48m ago, looks stuck" data-tip="Gmail unsubscribe button for cold email">
+  <span class="l1"><span class="ref">G225</span><span class="gname">Gmail unsubscribe button for cold email</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:2"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">2 of 3 · Running</span><span class="ago stuck">48m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g15" data-goal="G15" tabindex="-1" aria-label="G15 Family calendar. 0 of 3, Running, updated 6m ago" data-tip="Family calendar">
+  <span class="l1"><span class="ref">G15</span><span class="gname">Family calendar</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-rest" style="flex-grow:3"></i></span><span class="gline">0 of 3 · Running</span><span class="ago">6m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g20" data-goal="G20" tabindex="-1" aria-label="G20 iPhone and iPad app. 0 of 2, Starts after G15" data-tip="iPhone and iPad app">
+  <span class="l1"><span class="ref">G20</span><span class="gname">iPhone and iPad app</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-rest" style="flex-grow:2"></i></span><span class="gline">0 of 2 · Starts after G15</span><span class="ago"></span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g222" data-goal="G222" tabindex="-1" aria-label="G222 The desktop app. 99 of 100, Running, updated 2m ago" data-tip="The desktop app">
+  <span class="l1"><span class="ref">G222</span><span class="gname">The desktop app</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:99"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">99 of 100 · Running</span><span class="ago">2m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g101" data-goal="G101" tabindex="-1" aria-label="G101 Tasks page filters on fewer lines. 1 of 2, Running, updated 15m ago" data-tip="Tasks page filters on fewer lines">
+  <span class="l1"><span class="ref">G101</span><span class="gname">Tasks page filters on fewer lines</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">1 of 2 · Running</span><span class="ago">15m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g193" data-goal="G193" tabindex="-1" aria-label="G193 Picto: take payments through Stripe instead of Lemon Squeezy. 11 of 12, 1 in review, updated 30m ago" data-tip="Picto: take payments through Stripe instead of Lemon Squeezy">
+  <span class="l1"><span class="ref">G193</span><span class="gname">Picto: take payments through Stripe instead of Lemon Squeezy</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:11"></i><i class="b-rev" style="flex-grow:1"></i></span><span class="gline">11 of 12 · 1 in review</span><span class="ago">30m ago</span></span>
+</button></li>
+<li data-show-state="many"><button type="button" class="grow" data-member="row" data-uh="goal.panel.goals.row.g81" data-goal="G81" tabindex="-1" aria-label="G81 Apple Card spending from the iPhone. 6 of 7, Running, updated 9m ago" data-tip="Apple Card spending from the iPhone">
+  <span class="l1"><span class="ref">G81</span><span class="gname">Apple Card spending from the iPhone</span></span>
+  <span class="l2"><span class="mbar" aria-hidden="true"><i class="b-done" style="flex-grow:6"></i><i class="b-rest" style="flex-grow:1"></i></span><span class="gline">6 of 7 · Running</span><span class="ago">9m ago</span></span>
+</button></li>
+      </ul>
+      <p class="none" data-show-state="clear">No goals running</p>
+    </div>
+  </div>
+</nav>
+<div class="col">
+<header class="bar" data-section="Page bar" data-uh="goal.page-bar">
+  <nav class="pages" aria-label="Pages" role="toolbar">
+    <button type="button" class="tab" data-page="projects" data-member="tab" data-uh="goal.page-bar.nav.projects" tabindex="-1" data-tip="Projects" data-key="⌘2">Projects<span class="cnt">17</span></button>
+    <button type="button" class="tab" data-page="goals" data-member="tab" data-uh="goal.page-bar.nav.goals" tabindex="-1" data-tip="Goals" data-key="⌘3">Goals<span class="cnt" data-show-state="default problem">6</span><span class="cnt" data-show-state="many">14</span><span class="stop" data-show-state="default many problem">4 stopped</span></button>
+    <button type="button" class="tab" data-page="backlog" data-member="tab" data-uh="goal.page-bar.nav.backlog" tabindex="-1" data-tip="Backlog" data-key="⌘4">Backlog<span class="cnt">315</span></button>
+    <button type="button" class="tab" data-page="ideas" data-member="tab" data-uh="goal.page-bar.nav.ideas" tabindex="-1" data-tip="Ideas" data-key="⌘5">Ideas</button>
+    <button type="button" class="tab" data-page="days" data-member="tab" data-uh="goal.page-bar.nav.days" tabindex="-1" data-tip="Days" data-key="⌘6">Days<span class="cnt hot">5</span></button>
+    <button type="button" class="tab" data-page="releases" data-member="tab" data-uh="goal.page-bar.nav.releases" tabindex="-1" data-tip="Releases" data-key="⌘7">Releases</button>
+  </nav>
+  <span class="anchor more-anchor">
+    <button type="button" class="tab more" data-member="button" data-uh="goal.page-bar.more" aria-haspopup="menu" aria-expanded="false" tabindex="-1" data-tip="More pages" hidden>More<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="pop menu more-menu" role="menu" aria-label="More pages" hidden>
+      <button type="button" role="menuitem" class="mi" data-page="projects" data-member="menu-item" data-uh="goal.page-bar.more-menu.projects" tabindex="-1" hidden><span class="mil">Projects<span class="cnt">17</span></span><kbd>⌘2</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="goals" data-member="menu-item" data-uh="goal.page-bar.more-menu.goals" tabindex="-1" hidden><span class="mil">Goals<span class="cnt" data-show-state="default problem">6</span><span class="cnt" data-show-state="many">14</span><span class="stop" data-show-state="default many problem">4 stopped</span></span><kbd>⌘3</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="backlog" data-member="menu-item" data-uh="goal.page-bar.more-menu.backlog" tabindex="-1" hidden><span class="mil">Backlog<span class="cnt">315</span></span><kbd>⌘4</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="ideas" data-member="menu-item" data-uh="goal.page-bar.more-menu.ideas" tabindex="-1" hidden><span class="mil">Ideas</span><kbd>⌘5</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="days" data-member="menu-item" data-uh="goal.page-bar.more-menu.days" tabindex="-1" hidden><span class="mil">Days<span class="cnt hot">5</span></span><kbd>⌘6</kbd></button>
+      <button type="button" role="menuitem" class="mi" data-page="releases" data-member="menu-item" data-uh="goal.page-bar.more-menu.releases" tabindex="-1" hidden><span class="mil">Releases</span><kbd>⌘7</kbd></button>
+    </div>
+  </span>
+  <span class="fill"></span>
+  <div class="status" role="group" aria-label="Board status">
+    <span class="anchor">
+      <button type="button" class="ro health" data-member="button" data-uh="goal.page-bar.health" aria-haspopup="dialog" aria-expanded="false" data-tip="Board health">
+        <span data-show-state="default many clear" class="hok"><span class="dot up" aria-hidden="true"></span><span class="rlabel">Midna running</span></span>
+        <span data-show-state="problem" class="hbad"><span class="dot down" aria-hidden="true"></span><span class="rlabel">The board is slow</span><span class="more-n">+2 more</span></span>
+      </button>
+      <div class="pop health-pop" role="dialog" aria-label="Board health" hidden>
+        <div data-show-state="problem">
+          <div class="prob">
+            <div class="pt"><span class="dot down" aria-hidden="true"></span>The board is slow</div>
+            <div class="pd">Replies from the board take 4 to 9 seconds</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.health.try-again">Try again</button><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.health.copy-details">Copy details…</button></div>
+          </div>
+          <div class="prob">
+            <div class="pt"><span class="dot warn" aria-hidden="true"></span>GitHub events stopped</div>
+            <div class="pd">Last event at 10:52 AM</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.health.try-again-2">Try again</button><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.health.copy-details-2">Copy details…</button></div>
+          </div>
+          <div class="prob">
+            <div class="pt"><span class="dot warn" aria-hidden="true"></span>Jira sync is behind</div>
+            <div class="pd">Last sync at 10:40 AM</div>
+            <div class="pb"><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.health.copy-details-3">Copy details…</button></div>
+          </div>
+        </div>
+        <div data-show-state="default many clear" class="pt"><span class="dot up" aria-hidden="true"></span>Midna running</div>
+        <div class="streams">
+          <div class="sh">Streams</div>
+          <ul>
+            <li><span class="dot up" aria-hidden="true"></span>Midna terminals<span class="sv">11:31 AM</span></li>
+            <li data-show-state="default many clear"><span class="dot up" aria-hidden="true"></span>GitHub<span class="sv">11:30 AM</span></li>
+            <li data-show-state="problem"><span class="dot warn" aria-hidden="true"></span>GitHub<span class="sv">10:52 AM</span></li>
+            <li data-show-state="default many clear"><span class="dot up" aria-hidden="true"></span>Jira<span class="sv">11:28 AM</span></li>
+            <li data-show-state="problem"><span class="dot warn" aria-hidden="true"></span>Jira<span class="sv">10:40 AM</span></li>
+            <li><span class="dot up" aria-hidden="true"></span>Agent hooks<span class="sv">11:31 AM</span></li>
+          </ul>
+        </div>
+      </div>
+    </span>
+    <span class="anchor">
+      <button type="button" class="ro usage" data-member="button" data-uh="goal.page-bar.usage" aria-haspopup="dialog" aria-expanded="false" data-tip="Usage as of 11:31 AM" aria-label="Usage: 5 hours 23%, 7 days 87%, today 0% left">
+        <span class="meters" aria-hidden="true"><i style="--v:23%"></i><i class="m-warn" style="--v:87%"></i><i class="m-down" style="--v:100%"></i></span>
+        <span class="u-full"><span>5h 23%</span><span class="warnt">7d 87%</span></span><span class="downt">Today 0% left</span>
+      </button>
+      <div class="pop usage-pop" role="dialog" aria-label="Usage" hidden>
+        <div class="urow"><span>5h</span><span class="ubar"><i style="width:23%"></i></span><span class="uv">23%</span></div>
+        <div class="urow"><span>7d</span><span class="ubar"><i class="m-warn" style="width:87%"></i></span><span class="uv warnt">87%</span></div>
+        <div class="urow"><span>Today</span><span class="ubar"><i class="m-down" style="width:100%"></i></span><span class="uv downt">0% left</span></div>
+        <div class="ufoot"><span class="asof">As of 11:31 AM</span><button type="button" class="btn" data-member="button" data-uh="goal.page-bar.usage.open-settings">Usage settings</button></div>
+      </div>
+    </span>
+    <button type="button" class="ro hours" data-member="button" data-uh="goal.page-bar.hours" data-tip="Work hours · Settings › Hours"><span class="dot up" aria-hidden="true"></span>8a–2:30p</button>
+    <button type="button" class="ro gear" data-member="button" data-uh="goal.page-bar.settings" aria-label="Settings" aria-keyshortcuts="Meta+," data-tip="Settings" data-key="⌘,"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M6.8 1.8h2.4l.4 1.8 1.2.7 1.8-.6 1.2 2.1-1.4 1.2v1.4l1.4 1.2-1.2 2.1-1.8-.6-1.2.7-.4 1.8H6.8l-.4-1.8-1.2-.7-1.8.6-1.2-2.1L3.6 8.7V7.3L2.2 6.1l1.2-2.1 1.8.6 1.2-.7z"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  </div>
+</header>
+<main class="page" data-section="Page" data-uh="goal.page" aria-labelledby="gh">
+  <div class="pin">
+    <h1 id="gh" class="ptitle"><span class="ref big">G341</span>Taskboard app fixes</h1>
+    <div class="gprog"><span class="gbar" aria-hidden="true"><i class="b-done" style="flex-grow:2"></i><i class="b-needs" style="flex-grow:1"></i><i class="b-rest" style="flex-grow:4"></i></span><span class="gline warn">2 of 7 · ? Needs your answer</span><span class="ago">8m ago</span></div>
+    <ul class="cards">
+<li class="nrow"><span class="tdot t-ask" aria-hidden="true">?</span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4165" data-task="T4165"><span class="tref">T4165</span><span class="ntext">Which layout for the left panel?</span><span class="tst t-ask">? Needs your answer</span><span class="ago">8m ago</span></button></li>
+<li class="nrow"><span class="tdot t-done" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4150" data-task="T4150"><span class="tref">T4150</span><span class="ntext">Settings button becomes an icon</span><span class="tst t-done">Done</span><span class="ago">2h ago</span></button></li>
+<li class="nrow"><span class="tdot t-done" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4148" data-task="T4148"><span class="tref">T4148</span><span class="ntext">Goal names wrap instead of clipping in the panel</span><span class="tst t-done">Done</span><span class="ago">3h ago</span></button></li>
+<li class="nrow"><span class="tdot t-run" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4170" data-task="T4170"><span class="tref">T4170</span><span class="ntext">Day recaps mark themselves seen when opened</span><span class="tst t-run">Running</span><span class="ago">1m ago</span></button></li>
+<li class="nrow"><span class="tdot t-run" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4172" data-task="T4172"><span class="tref">T4172</span><span class="ntext">Settings gear design</span><span class="tst t-run">Running</span><span class="ago">5m ago</span></button></li>
+<li class="nrow"><span class="tdot t-todo" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4174" data-task="T4174"><span class="tref">T4174</span><span class="ntext">Usage meters read as one line</span><span class="tst t-todo">Not started</span><span class="ago"></span></button></li>
+<li class="nrow"><span class="tdot t-todo" aria-hidden="true"></span><button type="button" class="nmain" data-member="row" data-uh="goal.page.tasks.t4175" data-task="T4175"><span class="tref">T4175</span><span class="ntext">Health popover keeps its place on resize</span><span class="tst t-todo">Not started</span><span class="ago"></span></button></li>
+    </ul>
+  </div>
+</main>
+</div>
+<div class="tip" role="tooltip" hidden><span class="tipt"></span><kbd class="tipk"></kbd></div>
+</div>
+</section>
+</template>
+
+<script>
+window.ultrahandSetup = function (canvas) {
+  var root = canvas.root;
+  var screens = Array.prototype.slice.call(canvas.$$('[data-screen]'));
+  var PAGE_NAMES = { projects: 'Projects', goals: 'Goals', backlog: 'Backlog', ideas: 'Ideas', days: 'Days', releases: 'Releases' };
+  var PAGE_KEYS = { '2': 'projects', '3': 'goals', '4': 'backlog', '5': 'ideas', '6': 'days', '7': 'releases' };
+  // The order pages fold into More as the bar runs out of room: least used first.
+  var FOLD = ['releases', 'ideas', 'days', 'backlog', 'projects', 'goals'];
+
+  /* No states in the config: show the default state. */
+  if (!canvas.state) {
+    canvas.$$('[data-show-state]').forEach(function (n) {
+      n.hidden = n.getAttribute('data-show-state').split(/\s+/).indexOf('default') < 0;
+    });
+  }
+
+  function visible(el) { return !!(el.offsetWidth || el.offsetHeight); }
+
+  /* ---------- Page bar: fold pages into More when they don't fit ---------- */
+  function layoutBar(sec) {
+    var nav = sec.querySelector('.pages');
+    var more = sec.querySelector('.more');
+    var tabs = {}, items = {};
+    nav.querySelectorAll('.tab').forEach(function (t) { tabs[t.dataset.page] = t; t.hidden = false; });
+    sec.querySelectorAll('.more-menu .mi').forEach(function (m) { items[m.dataset.page] = m; m.hidden = true; });
+    more.hidden = true;
+    if (!visible(sec)) return;
+    var i = 0;
+    while (nav.scrollWidth > nav.clientWidth + 1 && i < FOLD.length) {
+      more.hidden = false;
+      tabs[FOLD[i]].hidden = true;
+      items[FOLD[i]].hidden = false;
+      i++;
+    }
+    var roving = nav.querySelectorAll('.tab:not([hidden])');
+    var hasZero = Array.prototype.some.call(roving, function (t) { return t.tabIndex === 0; });
+    if (!hasZero && roving[0]) roving[0].tabIndex = 0;
+    nav.querySelectorAll('.tab[hidden]').forEach(function (t) { t.tabIndex = -1; });
+    if (more.hidden) closePop(sec);
+  }
+  function layoutAll() { screens.forEach(layoutBar); }
+  canvas.onResize(function () { requestAnimationFrame(layoutAll); });
+  if (canvas.onState) canvas.onState(function () { requestAnimationFrame(layoutAll); });
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { layoutAll(); });
+    screens.forEach(function (s) { ro.observe(s.querySelector('.bar')); });
+  }
+
+  /* ---------- Roving focus: panel list (Up/Down), page bar (Left/Right) ---------- */
+  function rove(container, selector, keys) {
+    container.addEventListener('keydown', function (e) {
+      var list = Array.prototype.filter.call(container.querySelectorAll(selector), function (n) { return !n.hidden && visible(n); });
+      var i = list.indexOf(e.target.closest(selector));
+      if (i < 0) return;
+      var j = -1;
+      if (e.key === keys[0]) j = Math.max(0, i - 1);
+      else if (e.key === keys[1]) j = Math.min(list.length - 1, i + 1);
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = list.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      list.forEach(function (n) { n.tabIndex = -1; });
+      list[j].tabIndex = 0;
+      list[j].focus();
+      list[j].scrollIntoView({ block: 'nearest' });
+    });
+  }
+  screens.forEach(function (sec) {
+    var plist = sec.querySelector('.plist');
+    rove(plist, '.home, .grow', ['ArrowUp', 'ArrowDown']);
+    var cur = plist.querySelector('[aria-current]') || plist.querySelector('.home');
+    cur.tabIndex = 0;
+    rove(sec.querySelector('.pages'), '.tab', ['ArrowLeft', 'ArrowRight']);
+    rove(sec.querySelector('.more-menu'), '.mi', ['ArrowUp', 'ArrowDown']);
+  });
+
+  /* ---------- Popovers and the More menu ---------- */
+  var openBtn = null;
+  function popFor(btn) { return btn.parentNode.querySelector('.pop'); }
+  function closePop(sec, refocus) {
+    if (!openBtn) return;
+    if (sec && !sec.contains(openBtn)) return;
+    var b = openBtn;
+    openBtn = null;
+    b.setAttribute('aria-expanded', 'false');
+    popFor(b).hidden = true;
+    if (refocus) b.focus();
+    canvas.refresh();
+  }
+  function openPop(btn, viaKey) {
+    closePop();
+    openBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    var pop = popFor(btn);
+    pop.hidden = false;
+    hideTip();
+    if (viaKey) {
+      var first = pop.querySelector('[role=menuitem]:not([hidden]), button');
+      if (first) { first.tabIndex = 0; first.focus(); }
+    }
+    canvas.refresh();
+  }
+  var lastKey = false;
+  root.addEventListener('keydown', function () { lastKey = true; }, true);
+  root.addEventListener('pointerdown', function (e) {
+    lastKey = false;
+    if (openBtn && !openBtn.parentNode.contains(e.target)) closePop();
+  }, true);
+
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.getAttribute('aria-haspopup')) {
+      if (openBtn === t) closePop(null, false); else openPop(t, lastKey || e.detail === 0);
+      return;
+    }
+    if (t.dataset.page) {
+      var k = t.dataset.page;
+      closePop(null, t.classList.contains('mi'));
+      canvas.toast('Opens ' + PAGE_NAMES[k]);
+      return;
+    }
+    if (t.dataset.goal && !t.hasAttribute('data-nav')) { canvas.toast("Opens " + t.dataset.goal + "'s page"); return; }
+    if (t.dataset.task) { canvas.toast('Opens ' + t.dataset.task + ' in the task panel'); return; }
+    if (t.classList.contains('gear')) { canvas.toast('Opens Settings'); return; }
+    if (t.classList.contains('hours')) { canvas.toast('Opens Settings › Hours'); return; }
+    if (t.dataset.uh && /usage\.open-settings$/.test(t.dataset.uh)) { closePop(); canvas.toast('Opens Settings › Usage'); return; }
+    if (t.dataset.uh && /try-again/.test(t.dataset.uh)) { canvas.toast('Trying again'); return; }
+    if (t.dataset.uh && /copy-details/.test(t.dataset.uh)) { canvas.toast('Details copied'); return; }
+  });
+
+  /* ---------- Tooltips: hover after a pause, or keyboard focus; Esc hides ---------- */
+  var tipTimer = null, tipFor = null;
+  function tipEl(n) { return n.closest('.win').querySelector('.tip'); }
+  function showTip(n) {
+    var tip = tipEl(n), win = n.closest('.win');
+    if (openBtn && openBtn === n) return;
+    tip.querySelector('.tipt').textContent = n.dataset.tip;
+    tip.querySelector('.tipk').textContent = n.dataset.key || '';
+    tip.hidden = false;
+    var wr = win.getBoundingClientRect(), r = n.getBoundingClientRect();
+    var s = wr.width / win.offsetWidth || 1;
+    var x = (r.left - wr.left) / s, y = (r.bottom - wr.top) / s + 6;
+    var tw = tip.offsetWidth;
+    x = Math.max(8, Math.min(x + (r.width / s - tw) / 2, win.offsetWidth - tw - 8));
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+    tipFor = n;
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (tipFor) tipEl(tipFor).hidden = true;
+    tipFor = null;
+  }
+  root.addEventListener('pointerover', function (e) {
+    var n = e.target.closest('[data-tip]');
+    if (!n || n === tipFor) return;
+    hideTip();
+    tipTimer = setTimeout(function () { showTip(n); }, 600);
+  });
+  root.addEventListener('pointerout', function (e) {
+    var n = e.target.closest('[data-tip]');
+    if (n && !n.contains(e.relatedTarget)) hideTip();
+  });
+  root.addEventListener('focusin', function (e) {
+    var n = e.target.closest('[data-tip]');
+    hideTip();
+    if (n && lastKey) showTip(n);
+  });
+  root.addEventListener('pointerdown', hideTip);
+
+  /* ---------- Keys: Esc, ⌘K, ⌘1–⌘7, ⌘, ---------- */
+  function onKey(e) {
+    var sec = e.target.closest && e.target.closest('[data-screen]');
+    if (e.key === 'Escape') {
+      if (openBtn) { e.preventDefault(); closePop(null, true); return; }
+      if (tipFor) { hideTip(); return; }
+      if (e.target.classList.contains('search-in')) { e.target.value = ''; e.target.blur(); }
+      return;
+    }
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+    var cur = sec || screens.filter(visible)[0];
+    if (e.key === 'k' || e.key === 'K') { e.preventDefault(); cur.querySelector('.search-in').focus(); return; }
+    if (e.key === ',') { e.preventDefault(); canvas.toast('Opens Settings'); return; }
+    if (e.key === '1') { e.preventDefault(); if (canvas.screen !== 'needs-you') canvas.navigate('needs-you', { replace: true }); return; }
+    if (PAGE_KEYS[e.key]) { e.preventDefault(); canvas.toast('Opens ' + PAGE_NAMES[PAGE_KEYS[e.key]]); }
+  }
+  root.addEventListener('keydown', onKey);
+  // App-wide shortcuts while focus is outside the screen (but not in a field or the canvas's own controls).
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || !(e.metaKey || e.ctrlKey)) return;
+    var t = e.target;
+    if (t.closest && (t.closest('#uh-dock') || t.closest('[role=dialog], [role=menu], [role=listbox]'))) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+    if (t.shadowRoot === root || (t.getRootNode && t.getRootNode() === root)) return;
+    onKey(e);
+  });
+
+  // The panel is the same panel on every page: keep keyboard focus on the row that was used.
+  var carry = null;
+  root.addEventListener('click', function (e) {
+    var n = e.target.closest('[data-nav]');
+    carry = n && lastKey && n.closest('.panel') ? n.dataset.uh.replace(/^[^.]+\./, '') : null;
+  }, true);
+  canvas.onNavigate(function (ev) {
+    closePop(); hideTip(); requestAnimationFrame(layoutAll);
+    if (!carry) return;
+    var to = canvas.$('[data-uh="' + ev.screen + '.' + carry + '"]');
+    carry = null;
+    if (to) requestAnimationFrame(function () {
+      var plist = to.closest('.plist');
+      plist.querySelectorAll('.home, .grow').forEach(function (r) { r.tabIndex = -1; });
+      to.tabIndex = 0; to.focus();
+    });
+  });
+  requestAnimationFrame(layoutAll);
+};
+
+</script>

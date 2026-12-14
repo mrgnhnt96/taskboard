@@ -1,0 +1,7 @@
+{
+  "concepts": [
+    { "id": "a", "label": "Work only, pages on top", "position": "The panel holds only current work (search, Needs you, every active goal); the other pages, health, usage, hours and a Settings gear move to a bar over the page", "screen": "a/screen.html" },
+    { "id": "b", "label": "Icon rail plus work column", "position": "Pages become an icon rail at the window's edge with Settings and health at its foot; beside it a work column of dense one-line goal rows grouped by state", "screen": "b/screen.html" },
+    { "id": "c", "label": "One panel, work first, rest folded", "position": "Same single panel, reordered: goals first with all spare height, a folded strip of page icons under them, and one footer line with a worst-window usage meter and a Settings gear", "screen": "c/screen.html" }
+  ]
+}
