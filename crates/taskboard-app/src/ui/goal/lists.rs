@@ -430,7 +430,7 @@ pub fn body(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -
     out = if l.narrow { out.debug_selector(|| "goal-body-stacked".into()) } else { out.debug_selector(|| "goal-body-beside".into()) };
     waves::ensure_search(m, cx);
     let l = &m.goal_page.lists;
-    let column = |body: List| div().flex_1().min_w_0().h_full().flex().flex_col().child(body.flex_1().min_h_0().w_full());
+    let column = |body: List| div().debug_selector(|| "goal-waves-column".into()).flex_1().min_w_0().h_full().flex().flex_col().child(body.flex_1().min_h_0().w_full());
     if l.narrow {
         if let Some(st) = &l.stack {
             out = out.child(column(list(st.state.clone(), cx.processor(stack_item))));
@@ -466,8 +466,11 @@ fn stack_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Conte
     div().w_full().when(ix == waves, |d| d.pt(px(16.))).child(el).into_any_element()
 }
 
+/// Wrapped like `stack_item`'s: a list lays each item out as a root, and only a block root takes
+/// the list's width. A flex one (the header's top) takes its content's, and a long line in it
+/// pushed the header, the count line and the plan review past the column's edge.
 fn wave_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
-    wave_el(m, ix, window, cx)
+    div().w_full().child(wave_el(m, ix, window, cx)).into_any_element()
 }
 
 fn aside_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {

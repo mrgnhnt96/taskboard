@@ -65,6 +65,7 @@ pub(super) fn section(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<Mai
     });
     Some(
         div()
+            .debug_selector(|| "goal-review".into())
             .flex()
             .flex_col()
             .gap(px(8.))
@@ -94,7 +95,7 @@ fn row(t: &Theme, ix: usize, f: Finding, open: bool, cx: &mut Context<MainWindow
         .child(chev)
         .child(div().flex_none().whitespace_nowrap().text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(t.warn_text).child(f.kind))
         .child(div().flex_1().min_w_0().truncate().text_color(t.text_2).child(f.short.clone()))
-        .when(!f.about.is_empty(), |d| d.child(div().flex_none().font_family(t.mono_font.clone()).text_size(px(11.)).text_color(t.muted).child(f.about)))
+        .when(!f.about.is_empty(), |d| d.child(div().debug_selector(move || format!("goal-review-about-{ix}")).flex_none().font_family(t.mono_font.clone()).text_size(px(11.)).text_color(t.muted).child(f.about)))
         .when(has_detail, |d| {
             focus::stop(t, d).cursor_pointer().hover(move |s| s.text_color(hover)).on_click(cx.listener(move |m, _, _, cx| {
                 let o = &mut m.goal_page.review_open;
@@ -163,5 +164,37 @@ mod tests {
         w.update(cx, |m, _, cx| m.refresh(cx)).unwrap();
         parity::settle(cx);
         assert!(shown(cx).is_empty());
+    }
+    /// Beside the aside and stacked under it, a review with a long finding stays inside the waves
+    /// column: the line truncates and its refs, the section's border and the header's buttons keep
+    /// their place at the column's right edge.
+    #[gpui_kit::test]
+    fn a_long_finding_keeps_the_top_inside_the_column(cx: &mut gpui_kit::TestAppContext) {
+        use crate::parity;
+        use gpui_kit::{VisualTestContext, size};
+        let (w, rec) = parity::window(cx);
+        let now = "2026-11-03T15:00:00Z";
+        let short = "Nothing builds the board opening the grouped ticket; the rules only describe it ".repeat(4);
+        let found = json!([{"kind": "outcome_unproven", "short": short, "detail": "", "tasks": ["T1195", "T1196"], "refs": ["G59"]}]);
+        rec.board().app().db.insert("plan_reviews", taskboardd::fields!["goal_id" => 1, "started_at" => now, "finished_at" => now, "findings" => found.to_string()]).unwrap();
+        w.update(cx, |m, _, cx| m.go(Page::Goal("G1".into()), cx)).unwrap();
+        parity::settle(cx);
+        let cx = &mut VisualTestContext::from_window(w.into(), cx);
+        for width in [1800., 1300., 960.] {
+            cx.simulate_resize(size(px(width), px(900.)));
+            for _ in 0..2 {
+                cx.update(|window, cx| {
+                    window.refresh();
+                    window.draw(cx).clear(cx);
+                });
+                cx.run_until_parked();
+            }
+            let at = |sel: &'static str, cx: &mut VisualTestContext| cx.debug_bounds(sel).unwrap_or_else(|| panic!("{sel} is drawn at {width}"));
+            let edge = at("goal-waves-column", cx).right();
+            for sel in ["goal-review", "goal-review-about-0"] {
+                let r = at(sel, cx).right();
+                assert!(r <= edge, "at {width} {sel} ends at {r:?}, past the column's {edge:?}");
+            }
+        }
     }
 }
