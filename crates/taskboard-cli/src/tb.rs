@@ -1263,7 +1263,7 @@ enum ReleaseCmd {
         #[arg(long)]
         project: Option<String>,
     },
-    /// Drop the project's pending cut (tb release cut --after)
+    /// Drop the project's pending cut (tb release cut --after), or with none pending, dismiss the report of the last dropped one
     Cancel {
         /// The project (this terminal's when left out)
         #[arg(long)]
@@ -6157,6 +6157,16 @@ fn follow_cut(c: &Ctx, project: Option<String>, name: &str) -> Result<i32, Strin
     }
 }
 
+/// What `tb release cancel` did: dropped the pending cut, or dismissed the last dropped one's report.
+fn cancel_line(v: &Value) -> String {
+    let name = v["name"].as_str().unwrap_or("");
+    if v["dismissed"] == true {
+        format!("Dismissed the report of the dropped cut {name}.")
+    } else {
+        format!("Cancelled the pending cut {name}.")
+    }
+}
+
 /// `tb release status`: the project's cut while one runs or waits, else why the last one dropped (exit 1),
 /// else the last release.
 fn release_status(c: &Ctx, project: Option<String>) -> Result<i32, String> {
@@ -6194,6 +6204,7 @@ fn status_lines(v: &Value) -> Vec<String> {
         return vec![
             format!("{} didn't go out: {}", d["name"].as_str().unwrap_or(""), d["why"].as_str().unwrap_or("the board dropped it")),
             format!("Fix it and cut it again with: {}", d["next"].as_str().unwrap_or("tb release cut")),
+            "Or dismiss this with: tb release cancel".into(),
         ];
     }
     match v["releases"].as_array().and_then(|r| r.first()) {
@@ -6286,7 +6297,7 @@ fn release_cmd(c: &Ctx, action: ReleaseCmd) -> Result<i32, String> {
         }
         ReleaseCmd::Cancel { project } => {
             let v = c.call("POST", "/releases/pending/cancel", Some(json!({"project": project, "cwd": c.cwd})))?;
-            out(&format!("Cancelled the pending cut {}.", v["name"].as_str().unwrap_or("")));
+            out(&cancel_line(&v));
         }
         ReleaseCmd::Cut { name, project, notes, no_script, .. } => {
             let body = json!({"name": name, "project": project.clone(), "notes": notes, "cwd": c.cwd});
@@ -12306,11 +12317,17 @@ mod tests {
         let waiting = json!({"pending": {"name": "v1.5", "running": false, "after": [{"ref": "T1", "state": "waiting"}]}});
         assert_eq!(status_lines(&waiting), vec!["v1.5 · pending · after T1"]);
         let dropped = json!({"pending": null, "dropped": {"name": "v1.4", "why": "the release script exited 1: no key", "next": "tb release cut v1.4"}});
-        assert_eq!(status_lines(&dropped), vec!["v1.4 didn't go out: the release script exited 1: no key", "Fix it and cut it again with: tb release cut v1.4"]);
+        assert_eq!(status_lines(&dropped), vec!["v1.4 didn't go out: the release script exited 1: no key", "Fix it and cut it again with: tb release cut v1.4", "Or dismiss this with: tb release cancel"]);
         let last = json!({"pending": null, "dropped": null, "releases": [{"ref": "R2", "name": "v1.4", "cut_at": "2026-11-21T10:00:00Z", "tasks": 3, "run_url": "https://x/runs/1", "page_url": "https://x/releases/tag/v1.4"}]});
         assert_eq!(status_lines(&last), vec!["Last release: R2 · v1.4 · 2026-11-21 · 3 tasks", "  Release: https://x/releases/tag/v1.4", "  Run: https://x/runs/1"]);
         assert_eq!(status_lines(&json!({"releases": []})), vec!["No release yet."]);
         assert_eq!(pending_line(&json!({"name": "v1.4", "running": true, "after": []})), "v1.4 · cutting now");
+    }
+
+    #[test]
+    fn release_cancel_says_whether_it_dropped_a_cut_or_dismissed_a_report() {
+        assert_eq!(cancel_line(&json!({"name": "v1.5", "cancelled": true})), "Cancelled the pending cut v1.5.");
+        assert_eq!(cancel_line(&json!({"name": "v1.4", "dismissed": true})), "Dismissed the report of the dropped cut v1.4.");
     }
 
     #[test]
