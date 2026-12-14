@@ -19,7 +19,7 @@ pub const GAP: f32 = 16.;
 /// The cards area is never wider than this.
 pub const MAX_W: f32 = 1600.;
 
-/// What a card shows, which sets its smallest and largest size and its presets.
+/// What a card shows, which sets its smallest and largest size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Number,
@@ -53,24 +53,12 @@ impl Kind {
         }
     }
 
-    /// Small, Medium, Large and Wide at 12 columns.
-    pub fn presets(self) -> [(&'static str, (i32, i32)); 4] {
-        let p = match self {
-            Kind::Number => [(3, 2), (4, 3), (6, 6), (8, 4)],
-            Kind::Line => [(3, 3), (4, 4), (6, 6), (8, 4)],
-            Kind::Bars => [(3, 3), (4, 5), (6, 7), (8, 4)],
-            Kind::List => [(3, 3), (4, 5), (6, 8), (8, 5)],
-            Kind::Week => [(4, 4), (6, 5), (8, 6), (12, 4)],
-            Kind::Timeline => [(6, 5), (8, 7), (12, 9), (12, 6)],
-        };
-        [("Small", p[0]), ("Medium", p[1]), ("Large", p[2]), ("Wide", p[3])]
-    }
-
     /// A new widget's size: the type's own default.
     fn natural(self) -> (i32, i32) {
         match self {
             Kind::Number => (3, 2),
-            Kind::Line | Kind::Bars => (4, 4),
+            Kind::Line => (4, 4),
+            Kind::Bars => (4, 5),
             Kind::List => (4, 5),
             Kind::Week => (8, 5),
             Kind::Timeline => (8, 7),
@@ -105,10 +93,6 @@ impl Spec {
         w.min(self.max_w(cols)).min(cols).max(self.min_w(cols))
     }
 
-    pub fn clamp_h(&self, h: i32) -> i32 {
-        h.clamp(self.min.1, self.max.1)
-    }
-
     /// The auto size at `cols`: at 6 columns an auto card is half the page or the whole of it, so
     /// pairs line up.
     pub fn natural_at(&self, cols: i32) -> (i32, i32) {
@@ -124,17 +108,17 @@ fn half(w: i32) -> i32 {
 
 /// The built-in cards, in the order the default layout has them: (id, kind, min, max, x, y, w, h).
 const BUILT_IN: [(&str, Kind, (i32, i32), (i32, i32), (i32, i32, i32, i32)); 11] = [
-    ("week", Kind::Week, (4, 4), (12, 6), (0, 0, 8, 5)),
-    ("timeline", Kind::Timeline, (6, 5), (12, 14), (0, 5, 8, 7)),
-    ("tasks", Kind::Bars, (4, 3), (12, 10), (0, 12, 8, 5)),
-    ("finished", Kind::List, (4, 3), (12, 12), (0, 17, 8, 6)),
+    ("week", Kind::Week, (4, 4), (12, 6), (0, 0, 8, 6)),
+    ("timeline", Kind::Timeline, (6, 5), (12, 14), (0, 6, 8, 7)),
+    ("tasks", Kind::Bars, (4, 3), (12, 10), (0, 13, 8, 5)),
+    ("finished", Kind::List, (4, 3), (12, 12), (0, 18, 8, 6)),
     ("waits", Kind::List, (3, 3), (8, 10), (8, 0, 4, 4)),
     ("notes", Kind::List, (3, 3), (8, 10), (8, 4, 4, 4)),
     ("split", Kind::Bars, (3, 3), (8, 8), (8, 8, 4, 4)),
-    ("saved", Kind::Number, (3, 2), (6, 6), (8, 12, 4, 2)),
-    ("done", Kind::Number, (3, 2), (6, 6), (8, 14, 4, 2)),
-    ("planning", Kind::Line, (3, 3), (8, 6), (8, 16, 4, 4)),
-    ("accuracy", Kind::Line, (3, 3), (8, 6), (8, 20, 4, 3)),
+    ("saved", Kind::Number, (3, 2), (6, 6), (8, 12, 4, 4)),
+    ("done", Kind::Number, (3, 2), (6, 6), (8, 16, 4, 4)),
+    ("planning", Kind::Line, (3, 3), (8, 6), (8, 20, 4, 4)),
+    ("accuracy", Kind::Line, (3, 3), (8, 6), (8, 24, 4, 3)),
 ];
 
 pub fn built_in_ids() -> impl Iterator<Item = &'static str> {
@@ -437,12 +421,6 @@ pub fn move_to(lay: &[Card], id: &str, x: i32, y: i32, cols: i32, also: &[&str],
 pub fn size_to(lay: &[Card], id: &str, w: i32, h: i32, cols: i32, specs: &impl Specs) -> Vec<Card> {
     let sized: Vec<Card> = lay.iter().map(|c| if c.id == id { Card { w, h, set: true, x: c.x.min(cols - w), ..c.clone() } } else { c.clone() }).collect();
     pack(&sized, cols, &[id], specs)
-}
-
-/// `id` back to an auto size.
-pub fn auto_size(lay: &[Card], id: &str, cols: i32, specs: &impl Specs) -> Vec<Card> {
-    let auto: Vec<Card> = lay.iter().map(|c| if c.id == id { Card { set: false, ..c.clone() } } else { c.clone() }).collect();
-    pack(&auto, cols, &[id], specs)
 }
 
 /// A limit a resize ran into.
