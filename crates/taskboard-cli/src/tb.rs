@@ -2669,6 +2669,9 @@ enum ProjectCmd {
         /// A command tb release cut runs in the checkout, with the release name, before recording the release (none: no script)
         #[arg(long = "release-script")]
         release_script: Option<String>,
+        /// How its release tags are named, {version} standing for the release's name: v{version}. Release links use the tag the checkout's git has, else this (none: by its tags)
+        #[arg(long = "release-tag-format", value_name = "FORMAT|none")]
+        release_tag_format: Option<String>,
         /// The reviewer the board runs on a task's code before its PR (docs/REVIEW-PROTOCOL.md): a command, none, or default (config.toml's [code_review] command)
         #[arg(long = "code-review")]
         code_review: Option<String>,
@@ -9752,7 +9755,8 @@ fn project_line(p: &Value) -> String {
         String::new()
     };
     let tags = p["release_tags"].as_str().map(|t| format!(", cut by tags {t}")).unwrap_or_default()
-        + &p["release_script"].as_str().map(|s| format!(", release script {s}")).unwrap_or_default();
+        + &p["release_script"].as_str().map(|s| format!(", release script {s}")).unwrap_or_default()
+        + &p["release_tag_format"].as_str().map(|f| format!(", tagged {f}")).unwrap_or_default();
     let releases = match p["releases"].as_bool() {
         Some(on) => format!(" · releases {}{}", if on { "on" } else { "off" }, if on { tags.as_str() } else { "" }),
         None => String::new(),
@@ -9886,7 +9890,7 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             }
             Ok(0)
         }
-        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, code_review, ci, auto_cancel_builds } => {
+        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, release_tag_format, code_review, ci, auto_cancel_builds } => {
             let mut body = project_rules(approvals, expected_check, expected_wait, required_check)?;
             for (key, flag, v) in [
                 ("min_slots", "--min-slots", min_slots),
@@ -9931,6 +9935,9 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             }
             if let Some(s) = release_script {
                 body.insert("release_script".into(), json!(s));
+            }
+            if let Some(f) = release_tag_format {
+                body.insert("release_tag_format".into(), json!(f));
             }
             if let Some(s) = code_review {
                 body.insert("code_review".into(), json!(s));

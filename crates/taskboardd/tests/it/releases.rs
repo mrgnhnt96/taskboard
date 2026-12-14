@@ -609,6 +609,40 @@ fn the_board_looks_for_a_release_run_only_in_a_github_checkout() {
     assert_eq!(r["run_looking"], false, "off GitHub there's no run to wait for");
 }
 
+#[test]
+fn a_release_links_the_tag_it_really_got() {
+    let (d, app) = new_board();
+    releases_on(&app, "webapp");
+    let repo = d.path().join("webapp");
+    git(&repo, &["init", "-q"]);
+    git(&repo, &["remote", "add", "origin", "git@github.com:o/webapp.git"]);
+    commit(&repo, "a");
+    // The release script tags v<version>, though the release is named after the bare version.
+    git(&repo, &["tag", "v0.18.0"]);
+    let cwd = repo.to_string_lossy().to_string();
+    done(&app, task(&app, "webapp", "Login form", None), None);
+    let r = call(&app, "POST", "/releases", json!({"name": "0.18.0", "project": "webapp", "cwd": cwd}));
+    assert_eq!(r["page_url"], "https://github.com/o/webapp/releases/tag/v0.18.0");
+
+    // A release recorded before the board kept its tag is mended once, by the tag the folder has.
+    let id = r["id"].as_i64().unwrap();
+    app.db.update("releases", &json!(id), taskboardd::fields!["page_url" => "https://github.com/o/webapp/releases/tag/0.18.0", "tag" => Value::Null]).unwrap();
+    taskboardd::release_run::fix_pages(&app, None).unwrap();
+    let rel = |name: &str| get(&app, "/releases", "webapp")["releases"].as_array().unwrap().iter().find(|r| r["name"] == name).unwrap()["page_url"].clone();
+    assert_eq!(rel("0.18.0"), "https://github.com/o/webapp/releases/tag/v0.18.0");
+
+    // With no such tag in the checkout, the project's tag format says.
+    done(&app, task(&app, "webapp", "Logout", None), None);
+    let r = call(&app, "POST", "/releases", json!({"name": "0.19.0", "project": "webapp", "cwd": cwd}));
+    assert_eq!(r["page_url"], "https://github.com/o/webapp/releases/tag/v0.19.0", "the newest tag has a v");
+    let v = call(&app, "POST", "/projects/webapp", json!({"release_tag_format": "app-{version}"}));
+    assert_eq!(v["release_tag_format"], "app-{version}");
+    assert_eq!(rel("0.19.0"), "https://github.com/o/webapp/releases/tag/app-0.19.0", "setting the format mends its links");
+    assert_eq!(rel("0.18.0"), "https://github.com/o/webapp/releases/tag/v0.18.0", "a tag git has wins over the format");
+    assert_eq!(try_call(&app, "POST", "/projects/webapp", &[], json!({"release_tag_format": "v1"})).unwrap_err().0, 400, "it needs {{version}}");
+    assert_eq!(call(&app, "POST", "/projects/webapp", json!({"release_tag_format": "none"}))["release_tag_format"], Value::Null);
+}
+
 fn commit(dir: &std::path::Path, file: &str) {
     std::fs::write(dir.join(file), file).unwrap();
     git(dir, &["add", file]);
