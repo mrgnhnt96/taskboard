@@ -252,14 +252,14 @@ fn credentials(app: &App) -> Option<(String, String)> {
     Some((email, token))
 }
 
-struct JiraError {
-    message: String,
+pub(crate) struct JiraError {
+    pub(crate) message: String,
     auth: bool,
     commented: bool,
     denied: bool,
 }
 
-fn call(app: &App, creds: &(String, String), method: &str, path: &str, body: Option<Value>) -> std::result::Result<Value, JiraError> {
+pub(crate) fn call(app: &App, creds: &(String, String), method: &str, path: &str, body: Option<Value>) -> std::result::Result<Value, JiraError> {
     let url = format!("https://{}/rest/api/3/{path}", app.cfg.jira.site.trim());
     let auth = format!("Basic {}", b64(format!("{}:{}", creds.0, creds.1).as_bytes()));
     let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(TIMEOUT_SECS)).build();
@@ -344,7 +344,7 @@ pub(crate) enum Conn {
 }
 
 impl JiraError {
-    fn new(message: impl Into<String>) -> JiraError {
+    pub(crate) fn new(message: impl Into<String>) -> JiraError {
         JiraError { message: message.into(), auth: false, commented: false, denied: false }
     }
 
@@ -358,7 +358,7 @@ impl JiraError {
     }
 }
 
-fn claude(app: &App, op: &str, input: Value) -> std::result::Result<Value, JiraError> {
+pub(crate) fn claude(app: &App, op: &str, input: Value) -> std::result::Result<Value, JiraError> {
     crate::jira_claude::attempt(app, op, &input)
         .map_err(|f| JiraError { commented: f.commented, denied: f.denied, ..JiraError::new(f.message) })
 }
@@ -374,7 +374,7 @@ fn claude_comment(app: &App, key: &str, text: &str) -> std::result::Result<(), J
     }
 }
 
-fn status_of(app: &App, c: &Conn, key: &str) -> std::result::Result<String, JiraError> {
+pub(crate) fn status_of(app: &App, c: &Conn, key: &str) -> std::result::Result<String, JiraError> {
     match c {
         Conn::Rest(cr) => {
             let d = call(app, cr, "GET", &format!("issue/{key}?fields=status"), None)?;
@@ -384,7 +384,7 @@ fn status_of(app: &App, c: &Conn, key: &str) -> std::result::Result<String, Jira
     }
 }
 
-fn add_comment(app: &App, c: &Conn, key: &str, text: &str) -> std::result::Result<(), JiraError> {
+pub(crate) fn add_comment(app: &App, c: &Conn, key: &str, text: &str) -> std::result::Result<(), JiraError> {
     match c {
         Conn::Rest(cr) => call(app, cr, "POST", &format!("issue/{key}/comment"), Some(json!({"body": adf(text)}))).map(|_| ()),
         Conn::Claude => claude_comment(app, key, text),
@@ -405,17 +405,7 @@ fn transition(app: &App, c: &Conn, key: &str, target: &str, comment: Option<&str
     } else {
         let ts = call(app, cr, "GET", &format!("issue/{key}/transitions"), None)?;
         let list = ts["transitions"].as_array().cloned().unwrap_or_default();
-        let hit = list
-            .iter()
-            .find(|t| t["to"]["name"].as_str().map(|n| n.eq_ignore_ascii_case(target)).unwrap_or(false))
-            .or_else(|| list.iter().find(|t| t["name"].as_str().map(|n| n.eq_ignore_ascii_case(target)).unwrap_or(false)));
-        let Some(t) = hit else {
-            let mut can: Vec<String> = list.iter().filter_map(|t| t["to"]["name"].as_str().map(|s| s.to_string())).collect();
-            can.sort();
-            can.dedup();
-            let can = if can.is_empty() { "nothing".to_string() } else { can.join(", ") };
-            return Err(JiraError::new(format!("{key} can't go from {now} to {target} (it can go to {can})")));
-        };
+        let t = pick_transition(key, &now, target, &list)?;
         call(app, cr, "POST", &format!("issue/{key}/transitions"), Some(json!({"transition": {"id": t["id"]}})))?;
         t["to"]["name"].as_str().unwrap_or(target).to_string()
     };
@@ -423,6 +413,20 @@ fn transition(app: &App, c: &Conn, key: &str, target: &str, comment: Option<&str
         add_comment(app, c, key, text)?;
     }
     Ok(moved)
+}
+
+/// The transition from `list` (Jira's `transitions`) whose target status is `target`, else the one named
+/// like it; none says where the ticket can go instead.
+pub(crate) fn pick_transition<'a>(key: &str, now: &str, target: &str, list: &'a [Value]) -> std::result::Result<&'a Value, JiraError> {
+    let named = |v: &Value| v.as_str().is_some_and(|n| n.eq_ignore_ascii_case(target));
+    if let Some(t) = list.iter().find(|t| named(&t["to"]["name"])).or_else(|| list.iter().find(|t| named(&t["name"]))) {
+        return Ok(t);
+    }
+    let mut can: Vec<String> = list.iter().filter_map(|t| t["to"]["name"].as_str().map(|s| s.to_string())).collect();
+    can.sort();
+    can.dedup();
+    let can = if can.is_empty() { "nothing".to_string() } else { can.join(", ") };
+    Err(JiraError::new(format!("{key} can't go from {now} to {target} (it can go to {can})")))
 }
 
 /// Words that say nothing about what the work is, left out when work is matched by its words.
@@ -755,6 +759,10 @@ fn run_one(app: &App, job: &Row, c: &Conn) -> std::result::Result<Done, JiraErro
             Ok((Some(k), Some(s), extra))
         }
         _ if key.is_empty() => Err(JiraError::new("the job has no ticket key")),
+        "transition" if a.b("merge") => {
+            let (st, extra) = crate::jira_merge::run(app, c, &key, &a, a.s("comment"))?;
+            Ok((Some(key), st, extra))
+        }
         "transition" => {
             let st = transition(app, c, &key, &a.st("status"), a.s("comment"))?;
             Ok((Some(key), Some(st), Value::Null))
@@ -772,8 +780,8 @@ fn run_one(app: &App, job: &Row, c: &Conn) -> std::result::Result<Done, JiraErro
     }
 }
 
-/// The note for testers, then the "PR #n was merged" line, then the move: each comment once, however
-/// many tries the move takes.
+/// The note for testers, then the "PR #n was merged" line, then the merge move (`jira_merge.rs`): each
+/// comment once, however many tries the move takes.
 fn merged_note(app: &App, c: &Conn, key: &str, a: &Row, task: Option<i64>) -> std::result::Result<Done, JiraError> {
     let posted = task.map(|t| crate::merged_note::posted(app, t)).unwrap_or_default();
     if posted.is_empty() {
@@ -784,12 +792,8 @@ fn merged_note(app: &App, c: &Conn, key: &str, a: &Row, task: Option<i64>) -> st
         add_comment(app, c, key, &a.st("comment"))?;
         task.inspect(|t| crate::merged_note::set_posted(app, *t, "both"));
     }
-    let target = a.st("status");
-    if target.trim().is_empty() {
-        return Ok((Some(key.to_string()), None, Value::Null));
-    }
-    let st = transition(app, c, key, &target, None)?;
-    Ok((Some(key.to_string()), Some(st), Value::Null))
+    let (st, extra) = crate::jira_merge::run(app, c, key, a, None)?;
+    Ok((Some(key.to_string()), st, extra))
 }
 
 fn add_markdown_comment(app: &App, c: &Conn, key: &str, text: &str) -> std::result::Result<(), JiraError> {
@@ -1042,7 +1046,8 @@ pub fn finish_with(app: &App, job_id: i64, ok: bool, key: Option<&str>, status: 
     let added = if found { added } else { vec![] };
     let said = |line: String| if added.is_empty() { line } else { format!("{line}, and gave it {}", added.join("; ")) };
     let lasting = !ok && extra["lasting"] == true;
-    let result = json!({"ok": ok, "key": key, "status": status, "message": message, "found": found, "product": extra["product"], "added": added, "lasting": lasting});
+    let result = json!({"ok": ok, "key": key, "status": status, "message": message, "found": found, "product": extra["product"], "added": added, "lasting": lasting,
+                        "merge": extra.get("merge").cloned().unwrap_or(Value::Null)});
     app.db.x(
         "UPDATE jobs SET state = ?, result = ?, updated_at = ? WHERE id = ?",
         p![if ok { "done" } else { "failed" }, jdumps(&result), now_iso(), job_id],
@@ -1077,7 +1082,9 @@ pub fn finish_with(app: &App, job_id: i64, ok: bool, key: Option<&str>, status: 
                     }
                 }
                 let who = if a.s("by") == Some("board") { board::BOARD } else { "Jira" };
-                board::log_event(app, t.id(), who, "jira", &said(describe(&op, key.as_deref(), status.as_deref(), found)))?;
+                let line = said(describe(&op, key.as_deref(), status.as_deref(), found));
+                let line = crate::jira_merge::describe(&op, key.as_deref(), status.as_deref(), &extra["merge"]).unwrap_or(line);
+                board::log_event(app, t.id(), who, "jira", &line)?;
                 if op == "create" && matches!(t.s("status"), Some("working") | Some("needs")) {
                     let st = app.cfg.jira.in_progress.clone();
                     board::jira_keep_in_step(app, &board::get_task(app, t.id())?, Some(&st), None)?;

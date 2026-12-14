@@ -11,7 +11,7 @@ use crate::util::*;
 fn schema() -> Value {
     let s = json!({"type": "string"});
     json!({"type": "object", "required": ["ok"], "properties": {
-        "ok": {"type": "boolean"}, "error": s, "denied": {"type": "boolean"}, "commented": {"type": "boolean"}, "key": s, "status": s, "found": {"type": "boolean"}, "product": s,
+        "ok": {"type": "boolean"}, "error": s, "denied": {"type": "boolean"}, "held": {"type": "boolean"}, "held_by": s, "guide": s, "commented": {"type": "boolean"}, "key": s, "status": s, "found": {"type": "boolean"}, "product": s,
         "added": {"type": "array", "items": s},
         "author": s, "author_account_id": s, "author_email": s, "text": s,
         "comments": {"type": "array", "items": {"type": "object", "properties": {
@@ -53,6 +53,7 @@ pub fn prompt(app: &App, op: &str, input: &Value) -> String {
     let key = s("key");
     let ask = match op {
         "status" => format!("Read the status of {key}. Answer status: its status's name."),
+        "transition" if merge_extras(input) => merge_move(app, input),
         "transition" => {
             let mut t = format!(
                 "Move {key} to the status “{status}”. List its transitions with executeRead: operation listJiraIssueTransitions, \
@@ -109,6 +110,64 @@ pub fn prompt(app: &App, op: &str, input: &Value) -> String {
         other => format!("Do the Jira op {other} on {key}."),
     };
     format!("{}\n\n{ask}", intro(app))
+}
+
+/// A list, object or text with something in it.
+fn full(v: &Value) -> bool {
+    match v {
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+        Value::String(s) => !s.trim().is_empty(),
+        _ => false,
+    }
+}
+
+/// A move that carries the merge move's labels, fields or ticket guide (`jira_merge.rs`).
+fn merge_extras(input: &Value) -> bool {
+    full(&input["labels"]) || full(&input["fields"]) || full(&input["guide"])
+}
+
+/// The merge move's prompt: the ticket guide's merge rules first, then the labels, the fields and the move.
+fn merge_move(app: &App, input: &Value) -> String {
+    let s = |k: &str| input[k].as_str().unwrap_or("").to_string();
+    let (key, status) = (s("key"), s("status"));
+    let mut t = String::new();
+    if !s("guide").trim().is_empty() {
+        t += &format!(
+            "{key}'s PR has merged. Before you change anything on it, read the ticket guide below and follow its rules for a              ticket whose PR merged or that moves to “{status}”, for example: a parent doesn't move while one of its subtasks              is open, and a ticket whose change already shipped in a release doesn't move. Read what those rules depend on              with getJiraIssue (its subtasks, fix versions, …). The guide only decides whether it moves now: change nothing              on it beyond what's asked here. If a rule says it mustn't move yet, don't move it, label it or set any field              (still add the comment, if there is one): answer held true and held_by: that rule, in one plain sentence.              Answer guide: in one plain sentence, which of its merge rules you checked and what you found, or that it has none.\n\n\
+             The ticket guide:\n{}\n\n",
+            s("guide").trim()
+        );
+    }
+    let labels: Vec<&str> = input["labels"].as_array().map(|a| a.iter().filter_map(|l| l.as_str()).collect()).unwrap_or_default();
+    if !labels.is_empty() {
+        t += &format!(
+            "Add the label{} {} to {key}, keeping every label it has: Jira replaces the whole list, so read its labels with              getJiraIssue and pass editJiraIssue its own labels plus these. ",
+            if labels.len() == 1 { "" } else { "s" },
+            labels.join(", ")
+        );
+    }
+    if !status.is_empty() {
+        t += &format!(
+            "Move {key} to the status “{status}”. List its transitions with executeRead: operation listJiraIssueTransitions, \
+             cloudId {cloud}, inputs {{\"issueIdOrKey\": \"{key}\"}}. Pick the transition whose target status (its `to`) is \
+             “{status}”, not one that's only named like it, and pass that transition's id to transitionJiraIssue. If it's \
+             already there, leave its status. If no transition gets there, answer ok false and say which statuses it can go to.",
+            cloud = cloud_id(app)
+        );
+        if input["fields"].as_object().is_some_and(|f| !f.is_empty()) {
+            t += &format!(
+                " Set these fields on the move, as Jira's REST API takes them: {}. Pass them to transitionJiraIssue with the \
+                 transition; one the move's screen doesn't take, set with editJiraIssue just before the move. If one can't be \
+                 set, answer ok false and say which.",
+                input["fields"]
+            );
+        }
+    }
+    if !s("comment").is_empty() {
+        t += &format!(" Then add this comment to it:\n{}\n", s("comment"));
+    }
+    t + " Answer status: its status's name once you're done."
 }
 
 /// An op that didn't go through. `commented`: its comment is on the ticket all the same. `denied`: a
@@ -180,6 +239,9 @@ pub fn default_tools(op: &str, input: &Value) -> Vec<String> {
             t.push("transitionJiraIssue");
             if input["comment"].as_str().is_some_and(|c| !c.trim().is_empty()) {
                 t.push("addOrEditJiraIssueComment");
+            }
+            if full(&input["labels"]) || full(&input["fields"]) {
+                t.push("editJiraIssue");
             }
         }
         "comment" => t.push("addOrEditJiraIssueComment"),

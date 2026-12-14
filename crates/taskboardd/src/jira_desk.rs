@@ -290,6 +290,8 @@ pub fn state(app: &App) -> Result<Value> {
         "ticket_template": file_state(&j.ticket_template, false), "ticket_guide": file_state(&j.ticket_guide, true),
         "merged_note": crate::merged_note::on(app), "merged_status": j.merged,
         "merged_note_guide": file_state(&j.merged_note_guide, true),
+        "merged_labels": crate::jira_merge::labels(app), "merged_fields": crate::jira_merge::fields(app).keys().collect::<Vec<_>>(),
+        "merge_reads_guide": crate::jira_merge::reads_guide(app),
         "jobs": jobs,
     }))
 }

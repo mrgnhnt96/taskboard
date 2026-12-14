@@ -4002,6 +4002,36 @@ fn jira_arg(v: &str) -> Value {
     }
 }
 
+/// `tb jira`'s line about what a ticket gets when its PR merges, when it gets anything.
+fn merge_move_line(v: &Value) -> Option<String> {
+    let list = |k: &str| v[k].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+    let status = v["merged_status"].as_str().unwrap_or("").trim();
+    let (labels, fields) = (list("merged_labels"), list("merged_fields"));
+    let mut parts = vec![];
+    if !status.is_empty() {
+        parts.push(format!("moves to {status}"));
+    }
+    if !labels.is_empty() {
+        parts.push(format!("adds the labels {labels} to its own"));
+    }
+    if !status.is_empty() && !fields.is_empty() {
+        parts.push(format!("sets {fields} on the move"));
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let guide = if status.is_empty() || v["ticket_guide"]["path"].as_str().is_none() {
+        String::new()
+    } else if v["merge_reads_guide"] == true {
+        "; headless Claude reads the ticket guide first and holds the move when one of its rules says to".to_string()
+    } else if v["via"] == "rest" {
+        "; over the REST API the ticket guide isn't read for it".to_string()
+    } else {
+        String::new()
+    };
+    Some(format!("When its PR merges, a ticket {}{guide}.", parts.join(", ")))
+}
+
 fn jira_job_line(j: &Value) -> String {
     let a = &j["args"];
     let r = &j["result"];
@@ -4012,8 +4042,9 @@ fn jira_job_line(j: &Value) -> String {
         "comment" => format!("comment on {}", a["key"].as_str().unwrap_or("")),
         op => op.to_string(),
     };
+    let held = r["merge"]["held_by"].as_str().filter(|_| r["merge"]["held"] == true).map(|h| format!(", held: {h}")).unwrap_or_default();
     let how = match (j["state"].as_str().unwrap_or(""), r["key"].as_str(), r["message"].as_str()) {
-        ("done", Some(k), _) => format!("done: {k}{}", r["status"].as_str().map(|s| format!(" ({s})")).unwrap_or_default()),
+        ("done", Some(k), _) => format!("done: {k}{}{held}", r["status"].as_str().map(|s| format!(" ({s})")).unwrap_or_default()),
         ("failed" | "expired", _, Some(m)) => format!("failed: {m}"),
         (st, _, _) => st.to_string(),
     };
@@ -4477,6 +4508,9 @@ fn jira_cmd(c: &Ctx, job: Option<String>, result: Option<String>, rest: Vec<Stri
                 (Some(path), None, Some(text)) => out(&format!("Note guide ({path}): write the note to it.\n{}", text.trim())),
                 _ => {}
             }
+        }
+        if let Some(line) = merge_move_line(&v) {
+            out(&line);
         }
         for j in v["jobs"].as_array().cloned().unwrap_or_default() {
             out(&jira_job_line(&j));

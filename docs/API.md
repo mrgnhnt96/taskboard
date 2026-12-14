@@ -1293,7 +1293,7 @@ Optional: off while `[jira] site` or `project` is empty. Jobs (`J<n>`) run throu
 `getJiraIssue` and `executeRead` for every op, plus `transitionJiraIssue` for a move (and `addOrEditJiraIssueComment`
 when it carries a comment), `addOrEditJiraIssueComment` for a comment, `searchJiraIssuesUsingJql` for QA's comment
 search, and `searchJiraIssuesUsingJql` and `createJiraIssue` for a new ticket; never `executeWrite`,
-`executeDestructive` or `editJiraIssue`. A set `claude_tools` is used for every op as it is (an older `init`'s
+`executeDestructive`, and `editJiraIssue` only for a merge move that adds labels or sets fields (below). A set `claude_tools` is used for every op as it is (an older `init`'s
 `claude_tools = ["mcp__claude_ai_Atlassian_MCP", "mcp__atlassian"]` line, or the earlier `mcp__claude_ai_Atlassian` one,
 with init's comment is rewritten to `[]` on load). Each call passes `--setting-sources ""`, so no user or project allow
 rule widens the list. Every prompt says never to create, edit or delete anything else and gives the `cloudId` to pass
@@ -1888,6 +1888,22 @@ ask the Jira desk with --jira new), …" (a spooled replay isn't refused); and a
 no `evidence`/`results` attachment, without `no_evidence`. `POST /tasks/:id/requeue` clears `no_pr`, and a finished task
 with a PR is never withdrawn for a stale one. When a PR merges, the ticket's move to `[jira] merged` carries the comment
 "PR #n was merged: <url>".
+
+**The merge move** (`jira_merge.rs`): with `[jira] merged_labels` set, the merged ticket also gets those labels, added
+to its own (over REST an edit's `update: {labels: [{add}]}`; through Claude `editJiraIssue` with its labels plus
+these), even while `merged` is empty. `[jira] merged_fields` (a table of fields as the REST API takes them) are set on
+the move to `merged`: over REST the ones on the transition's screen (`GET …/transitions?expand=transitions.fields`) go
+with it, a string for a paragraph field (`…:textarea`) or the description as ADF, and the rest by a `PUT` just before
+the move when `editmeta` has them; one neither takes fails the job naming it. A ticket already in `merged` gets only
+the labels. With `via = "claude"` and `[jira] ticket_guide` set, the merge move's prompt carries the guide and asks
+Claude to follow its rules for a merged ticket first (a parent with an open subtask, a change that already shipped in
+a release): a rule that holds the ticket leaves it as it is (comments still go on) and answers `held` and `held_by`,
+and every answer says in `guide` which rules it checked. The job's result keeps these as `merge: {labels, fields,
+guide?, held?, held_by?}`; the task's log says them ("Posted the note for testers on PROJ-4 and moved it to Done,
+added the label qa, set customfield_1. Ticket guide: …", or "… and kept PROJ-4 in In Review. Ticket guide: <rule>"),
+`tb jira J12` adds ", held: <rule>", and `GET /jira` has `merged_labels`, `merged_fields` (names) and
+`merge_reads_guide`, which `tb jira` sums up in one line. Over REST the guide isn't read for the move. With none of
+these set the move is as before. It runs after the note for testers when `merged_note` is on.
 
 **A project that doesn't ship PRs** (no git remote, or `--pr-flow off`) gets no tickets: `tb task set --jira new`,
 `POST /tasks/:id/jira {op: "create"}`, a goal's `--epic new` (new or edited) and an "ends in a PR" override on one of its
