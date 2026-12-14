@@ -1,0 +1,246 @@
+{
+ "title": "Needs you",
+ "states": [
+  "default",
+  "several",
+  "one",
+  "empty",
+  "loading",
+  "down"
+ ],
+ "screens": [
+  {
+   "id": "needs-you",
+   "title": "Needs you",
+   "sections": [
+    {
+     "name": "Sidebar",
+     "job": "Go to the other pages",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "pages",
+       "kind": "list",
+       "items": [
+        "Needs you",
+        "Projects",
+        "Goals",
+        "Backlog",
+        "Ideas",
+        "Days",
+        "Releases"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Board down",
+     "job": "Say the board isn't answering and that nothing is lost",
+     "role": "content",
+     "pane": "primary",
+     "states": [
+      "down"
+     ],
+     "members": [
+      {
+       "id": "try-again",
+       "kind": "button",
+       "text": "Try again",
+       "emphasis": true
+      }
+     ]
+    },
+    {
+     "name": "Header",
+     "job": "Say how many agents wait, and narrow the page to one project",
+     "role": "chrome",
+     "place": "top",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Needs you"
+      },
+      {
+       "id": "count",
+       "kind": "text",
+       "text": "8 agents waiting",
+       "inline": true
+      },
+      {
+       "id": "project-filter",
+       "kind": "button",
+       "text": "All projects",
+       "inline": true
+      },
+      {
+       "id": "talk-it-over",
+       "kind": "button",
+       "text": "Talk it over",
+       "inline": true
+      }
+     ]
+    },
+    {
+     "name": "Queue",
+     "job": "Answer agents and clear what waits on you",
+     "role": "content",
+     "pane": "primary",
+     "members": [
+      {
+       "id": "agents-waiting",
+       "kind": "list",
+       "emphasis": true,
+       "items": [
+        {
+         "text": "Pick where the Roon bridge runs",
+         "meta": "roon-bridge · Roon remote · 2h"
+        },
+        {
+         "text": "Map two Jira statuses to board columns",
+         "meta": "taskboard · Jira desk"
+        },
+        {
+         "text": "Choose which pages get the shared header",
+         "meta": "taskboard · Taskboard app fixes"
+        },
+        {
+         "text": "Name the TestFlight group for testers",
+         "meta": "taskboard-mobile · 1h"
+        }
+       ]
+      },
+      {
+       "id": "decide",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Design: Days cards in any size",
+         "meta": "taskboard · Taskboard app fixes · Design ready"
+        },
+        {
+         "text": "Jira sign-in expired",
+         "meta": "taskboard · Can’t sync"
+        }
+       ]
+      },
+      {
+       "id": "your-to-dos",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Add the App Store key to the build machine",
+         "meta": "taskboard-mobile · To do"
+        },
+        {
+         "text": "Ask Sam for the office VPN config",
+         "meta": "midna · Waiting on Sam · Dec 16"
+        }
+       ]
+      },
+      {
+       "id": "stopped",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Link each release to its real tag",
+         "meta": "Failed checks"
+        }
+       ]
+      },
+      {
+       "id": "empty",
+       "kind": "text",
+       "text": "No agents are waiting on you. 6 are working.",
+       "states": [
+        "empty"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Today",
+     "job": "Show what the agents got done today",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "title",
+       "kind": "title",
+       "text": "Today"
+      },
+      {
+       "kind": "stat",
+       "label": "Agent time today",
+       "text": "6h 40m"
+      },
+      {
+       "kind": "stat",
+       "label": "Done today",
+       "text": "9"
+      },
+      {
+       "kind": "stat",
+       "label": "PRs opened",
+       "text": "4"
+      },
+      {
+       "kind": "stat",
+       "label": "Saved this week",
+       "text": "11h"
+      }
+     ]
+    },
+    {
+     "name": "Quiet lists",
+     "job": "Keep ideas, snoozed work and what the board handled in reach",
+     "role": "content",
+     "pane": "secondary",
+     "members": [
+      {
+       "id": "ideas",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Let a goal finish on a date, not only when its tasks are done",
+         "meta": "I301 · Asks you · 1h"
+        },
+        {
+         "text": "Group the Days page by project when more than one ran",
+         "meta": "I298 · Ready · 5h"
+        }
+       ]
+      },
+      {
+       "id": "later",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Pick a colour for paused goals",
+         "meta": "Back at 6:00 PM"
+        }
+       ]
+      },
+      {
+       "id": "handled",
+       "kind": "list",
+       "items": [
+        {
+         "text": "Retry the failed notarisation once",
+         "meta": "Answered: Retry once"
+        }
+       ]
+      },
+      {
+       "id": "show-more",
+       "kind": "button",
+       "text": "Show 6 more",
+       "rare": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

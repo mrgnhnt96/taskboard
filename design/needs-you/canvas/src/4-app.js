@@ -45,7 +45,7 @@ function setup(canvas) {
     var hterm = hasOpts ? '<button class="ib hov" data-act="term" aria-label="' + esc(a.act) + ' for ' + a.id + '" title="' + esc(a.act) + ' (T)">' + IC.term + '</button>' : '';
     var above = inGoal ? '' : '<div class="above">' + esc(a.project) + (a.goal ? ' · <span class="g">' + esc(a.goal) + '</span>' : '') + '</div>';
     var peek = (a.text ? a.text[0] : a.questions.map(function (q) { return q.q; }).join(' '));
-    return '<article class="q" data-item data-kind="ask" data-id="' + a.id + '" data-key="' + key + '" data-project="' + esc(a.project) + '" data-goal="' + esc(a.goal || '') + '" tabindex="-1" aria-labelledby="t-' + a.id + '" data-uh="needs-you.queue.agents-waiting.list.row">' +
+    return '<article class="q" data-item data-kind="ask" data-id="' + a.id + '" data-key="' + key + '" data-project="' + esc(a.project) + '" data-goal="' + esc(a.goal || '') + '" tabindex="-1" aria-labelledby="t-' + a.id + '" data-uh="needs-you.queue.agents-waiting.row">' +
       '<div class="qh"><button class="fold" aria-expanded="true" aria-label="Fold ' + a.id + '" title="Fold (←)">' + IC.chev + '</button>' +
       '<div class="words">' + above + '<a class="title" id="t-' + a.id + '" data-act="open" title="Open ' + a.id + ' (Enter)">' + esc(a.title) + '</a><div class="peek">' + esc(peek) + '</div></div>' +
       '<div class="tail"><span class="age num' + (a.old ? ' old' : '') + '" title="Waiting since ' + esc(a.since) + '">' + a.age + '</span>' +
@@ -67,7 +67,8 @@ function setup(canvas) {
       '<div class="qfoot"><button class="btn primary" data-act="done">Send</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div>';
     return '';
   }
-  function row(r, kid) {
+  var ANCH = { decide: 'decide', todo: 'your-to-dos', stopped: 'stopped' };
+  function row(r, kid, g) {
     var id = r.id || r.goal, hasBody = !!(r.body || r.kids);
     var fold = hasBody ? '<button class="fold" aria-expanded="false" aria-label="Open ' + esc(id) + '">' + IC.chev + '</button>' : '<span></span>';
     var tone = { needs: 'var(--warn)', review: 'var(--goal)', fail: 'var(--down)', done: 'var(--up)', quiet: 'var(--faint)' }[r.tone];
@@ -75,18 +76,18 @@ function setup(canvas) {
     var title = r.isGoal ? '<a class="title" data-act="open">' + esc(r.goal) + '</a>' : '<a class="title" data-act="open">' + esc(r.title) + '</a>';
     var btns = (r.btns || [r.btn]).map(function (b, i) { return '<button class="btn" data-act="done">' + esc(b) + '</button>'; }).join('');
     var later = r.isGoal ? '' : '<button class="btn ghost hov" data-menu="later" aria-haspopup="menu" aria-expanded="false" title="Later (L)">Later' + IC.car + '</button>';
-    var h = '<li class="row' + (kid ? ' kid' : '') + (r.isGoal ? ' goalrow' : '') + '" data-item data-kind="' + (r.human ? 'human' : r.issue ? 'issue' : r.stopped ? 'stopped' : r.alert ? 'alert' : r.isGoal ? 'goal' : 'design') + '" data-id="' + esc(id) + '" data-project="' + esc(r.project || '') + '" data-goal="' + esc(r.goal || '') + '" tabindex="-1" data-uh="needs-you.queue.' + (kid ? 'kids' : 'rows') + '.list.row">' +
+    var h = '<li class="row' + (kid ? ' kid' : '') + (r.isGoal ? ' goalrow' : '') + '" data-item data-kind="' + (r.human ? 'human' : r.issue ? 'issue' : r.stopped ? 'stopped' : r.alert ? 'alert' : r.isGoal ? 'goal' : 'design') + '" data-id="' + esc(id) + '" data-project="' + esc(r.project || '') + '" data-goal="' + esc(r.goal || '') + '" tabindex="-1" data-uh="needs-you.queue.' + ANCH[g] + '.row">' +
       '<div class="rh">' + fold + '<span class="mk glyph' + (r.isGoal ? ' sq' : '') + '" style="background:' + tone + '"></span>' +
       '<div class="words">' + above + title + '</div>' +
       '<div class="meta"><span class="tag t-' + r.tone + '">' + esc(r.tag) + '</span>' + (r.holds ? '<span class="holds">' + esc(r.holds) + '</span>' : '') + '<span class="when num">' + r.age + '</span></div>' +
       '<div class="acts">' + btns + later + '<button class="ib" data-menu="more" aria-haspopup="menu" aria-expanded="false" aria-label="More for ' + esc(id) + '">' + IC.more + '</button><span class="age num">' + r.age + '</span></div></div>';
-    if (r.kids) h += '<div class="rb kids"><ul>' + r.kids.map(function (k) { k.project = r.project; k.goal = r.goal; return row(k, true); }).join('') + '</ul></div>';
+    if (r.kids) h += '<div class="rb kids"><ul>' + r.kids.map(function (k) { k.project = r.project; k.goal = r.goal; return row(k, true, g); }).join('') + '</ul></div>';
     else h += rowBody(r);
     return h + '</li>';
   }
 
   function handledRow(x) {
-    return '<li><span class="ref">' + x.id + '</span><span class="t">' + esc(x.title) + '<span class="sub">' + esc(x.what) + '</span></span><button class="btn ghost" data-act="pull" aria-label="Pull back ' + x.id + '">Pull back</button></li>';
+    return '<li data-uh="needs-you.quiet-lists.handled.row"><span class="ref">' + x.id + '</span><span class="t">' + esc(x.title) + '<span class="sub">' + esc(x.what) + '</span></span><button class="btn ghost" data-act="pull" aria-label="Pull back ' + x.id + '">Pull back</button></li>';
   }
 
   /* ── the page per state ── */
@@ -95,7 +96,7 @@ function setup(canvas) {
     var setKey = state === 'default' || state === 'down' ? 'many' : state;
     var h = '';
     if (state === 'loading') {
-      h = '<section class="grp"><h2>Agents waiting</h2><div class="qlist" aria-busy="true">' + [1, 2, 3].map(function () {
+      h = '<section class="grp" data-uh="needs-you.queue.agents-waiting"><h2>Agents waiting</h2><div class="qlist" aria-busy="true">' + [1, 2, 3].map(function () {
         return '<div class="sk"><i style="width:30%"></i><i style="width:70%"></i><i style="width:90%"></i><i style="width:60%"></i></div>'; }).join('') + '</div></section>';
     } else if (state === 'empty') {
       h = '<div class="clear" data-uh="needs-you.queue.empty">' + IC.done + '<span>No agents are waiting on you. 6 are working.</span></div>';
@@ -106,29 +107,29 @@ function setup(canvas) {
         qs += '<div class="goalq" data-goalq data-project="' + esc(it.project) + '"><div class="gh"><span class="mk"></span><b>' + esc(it.goal) + '</b><span>' + esc(it.project) + '</span><span class="n num" data-kidcount>' + it.kids.length + ' waiting</span></div><div class="kids">' +
           it.kids.map(function (k) { return card(k, true); }).join('') + '</div></div>';
       });
-      h = '<section class="grp" aria-labelledby="g-ask"><h2 id="g-ask"><span class="mk"></span>Agents waiting <span class="n num" data-count="ask"></span></h2><div class="qlist">' + qs + '</div></section>';
+      h = '<section class="grp" aria-labelledby="g-ask" data-uh="needs-you.queue.agents-waiting"><h2 id="g-ask"><span class="mk"></span>Agents waiting <span class="n num" data-count="ask"></span></h2><div class="qlist">' + qs + '</div></section>';
     }
     var h2 = '';
     (GROUPS_IN[setKey] || (state === 'loading' ? [] : [])).forEach(function (g) {
       var G = GROUPS[g];
       var rows = setKey === 'one' ? G.rows.slice(0, 1) : G.rows;
-      h2 += '<section class="grp" aria-labelledby="g-' + g + '" data-uh="needs-you.queue.' + g + '"><h2 id="g-' + g + '">' + G.title + ' <span class="n num">' + rows.length + '</span></h2><ul class="rows">' + rows.map(function (r) { return row(r); }).join('') + '</ul></section>';
+      h2 += '<section class="grp" aria-labelledby="g-' + g + '" data-uh="needs-you.queue.' + ANCH[g] + '"><h2 id="g-' + g + '">' + G.title + ' <span class="n num">' + rows.length + '</span></h2><ul class="rows">' + rows.map(function (r) { return row(r, false, g); }).join('') + '</ul></section>';
     });
     $('#m-asks').innerHTML = h; $('#m-rows').innerHTML = h2;
 
     $('#today').innerHTML = TODAY.map(function (t) {
-      return '<div class="st"><dt>' + t.k + '</dt><dd class="num">' + (state === 'loading' ? '—' : t.v) + '</dd></div>'; }).join('');
+      return '<div class="st" data-uh="needs-you.today.' + slug(t.k) + '"><dt>' + t.k + '</dt><dd class="num">' + (state === 'loading' ? '—' : t.v) + '</dd></div>'; }).join('');
 
     var r = '';
     if (state !== 'loading') {
       var ideas = setKey === 'one' ? IDEAS.slice(0, 1) : IDEAS;
-      r += '<section class="quiet" aria-labelledby="g-ideas" data-uh="needs-you.quiet.ideas"><h2 id="g-ideas">Ideas waiting <span class="n num">' + ideas.length + '</span></h2><ul class="ql ideas">' +
-        ideas.map(function (i) { return '<li data-item data-kind="idea" data-id="' + i.id + '" tabindex="-1"><span class="pill' + (i.tone === 'Ready' ? ' go' : '') + '">' + i.tone + '</span><span class="ref">' + i.id + '</span><a class="t" data-act="open" title="' + esc(i.title) + '">' + esc(i.title) + '</a><span class="w num">' + i.age + '</span></li>'; }).join('') + '</ul></section>';
-      r += '<section class="quiet" data-uh="needs-you.quiet.later"><button class="fold-line" aria-expanded="false" aria-controls="later-l" data-fold="later-l">' + IC.chev + 'Later <span class="n num" data-count="later">' + LATER.length + '</span><span class="when">· next back at 6:00 PM</span></button><ul class="ql" id="later-l" hidden>' +
-        LATER.map(function (l) { return '<li><span class="ref">' + l.id + '</span><a class="t" data-act="open">' + esc(l.title) + '</a><span class="w">' + esc(l.when) + '</span></li>'; }).join('') + '</ul></section>';
-      r += '<section class="quiet" data-uh="needs-you.quiet.handled"><button class="fold-line" aria-expanded="false" aria-controls="handled-l" data-fold="handled-l">' + IC.chev + 'Handled for you <span class="n num">' + HANDLED.length + '</span></button><ul class="ql" id="handled-l" hidden>' +
+      r += '<section class="quiet" aria-labelledby="g-ideas" data-uh="needs-you.quiet-lists.ideas"><h2 id="g-ideas">Ideas waiting <span class="n num">' + ideas.length + '</span></h2><ul class="ql ideas">' +
+        ideas.map(function (i) { return '<li data-uh="needs-you.quiet-lists.ideas.row" data-item data-kind="idea" data-id="' + i.id + '" tabindex="-1"><span class="pill' + (i.tone === 'Ready' ? ' go' : '') + '">' + i.tone + '</span><span class="ref">' + i.id + '</span><a class="t" data-act="open" title="' + esc(i.title) + '">' + esc(i.title) + '</a><span class="w num">' + i.age + '</span></li>'; }).join('') + '</ul></section>';
+      r += '<section class="quiet" data-uh="needs-you.quiet-lists.later"><button class="fold-line" aria-expanded="false" aria-controls="later-l" data-fold="later-l">' + IC.chev + 'Later <span class="n num" data-count="later">' + LATER.length + '</span><span class="when">· next back at 6:00 PM</span></button><ul class="ql" id="later-l" hidden>' +
+        LATER.map(function (l) { return '<li data-uh="needs-you.quiet-lists.later.row"><span class="ref">' + l.id + '</span><a class="t" data-act="open">' + esc(l.title) + '</a><span class="w">' + esc(l.when) + '</span></li>'; }).join('') + '</ul></section>';
+      r += '<section class="quiet" data-uh="needs-you.quiet-lists.handled"><button class="fold-line" aria-expanded="false" aria-controls="handled-l" data-fold="handled-l">' + IC.chev + 'Handled for you <span class="n num">' + HANDLED.length + '</span></button><ul class="ql" id="handled-l" hidden>' +
         HANDLED.slice(0, 6).map(handledRow).join('') +
-        '<li><button class="btn ghost" data-act="moreh">Show 6 more</button></li></ul></section>';
+        '<li><button class="btn ghost" data-act="moreh" data-uh="needs-you.quiet-lists.show-more">Show 6 more</button></li></ul></section>';
     }
     rest.innerHTML = r;
 
@@ -278,7 +279,7 @@ function setup(canvas) {
     if (act === 'cancel') { fold(it, false); return; }
     if (act === 'done' && it) { gone(it, t.textContent.trim() + ': ' + it.dataset.id); return; }
     if (act === 'pull') { var li = t.closest('li'); li.hidden = true; toast('Pulled back ' + li.querySelector('.ref').textContent + ' into Needs you', function () { li.hidden = false; }); return; }
-    if (act === 'moreh') { var ul = t.closest('ul'), li2 = t.closest('li'); HANDLED.slice(6).forEach(function (x) { var n = document.createElement('li'); n.innerHTML = handledRow(x).slice(4, -5); ul.insertBefore(n, li2); }); li2.remove(); var fb = ul.children[6] && ul.children[6].querySelector('button'); if (fb) fb.focus(); canvas.refresh(); return; }
+    if (act === 'moreh') { var ul = t.closest('ul'), li2 = t.closest('li'); HANDLED.slice(6).forEach(function (x) { var tmp = document.createElement('ul'); tmp.innerHTML = handledRow(x); ul.insertBefore(tmp.firstChild, li2); }); li2.remove(); var fb = ul.children[6] && ul.children[6].querySelector('button'); if (fb) fb.focus(); canvas.refresh(); return; }
   });
   canvas.root.addEventListener('contextmenu', function (e) {
     var it = e.target.closest && e.target.closest('[data-item]');
