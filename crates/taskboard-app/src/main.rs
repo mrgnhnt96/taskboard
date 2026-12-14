@@ -13,6 +13,7 @@
 //! - `TASKBOARD_FAKE_STOPS=1` — with the fake backend, goals stopped at a failed, held and review wave, a paused goal and a chained one.
 //! - `TASKBOARD_FAKE_MANY=1` — with the fake backend, a dozen more goals in progress across five projects.
 //! - `TASKBOARD_FAKE_QUIET=1` — with the fake backend, work gone quiet under Agents waiting.
+//! - `TASKBOARD_FAKE_ASKS=1` — with the fake backend, eight more agents waiting with long questions and answers.
 //! - `TASKBOARD_FAKE_RECAPS=1` — with the fake backend, this week's and this month's recaps, unseen.
 //! - `TASKBOARD_FAKE_WAIT=1` — with the fake backend, a task parked until a set time and one that missed its time.
 //! - `TASKBOARD_FAKE_JIRA=1` — with the fake backend, Jira set up (acme.atlassian.net, QA on) and GitHub, Slack and Jira connected.

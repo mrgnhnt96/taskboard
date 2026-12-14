@@ -1,0 +1,900 @@
+<template id="uh-screen">
+<style>
+:host { color-scheme: light dark; }
+
+/* ── Taskboard's own theme (crates/taskboard-app/src/theme.rs), light and dark ── */
+.app {
+  --bg: light-dark(#f6f7f9, #0f1216);
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --col: light-dark(#eceff3, #151a20);
+  --tint: light-dark(#fbfbfc, #171c22);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --divider: light-dark(#eceff3, #252b33);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-btn: light-dark(#3563e9, #466ae6);
+  --accent-hover: light-dark(#2c55d4, #3b5bd0);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --accent-fg: light-dark(#2447b8, #a9bcff);
+  --on-accent: #ffffff;
+  --warn: light-dark(#c2410c, #f59e5b);
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --warn-fg: light-dark(#9a3409, #f7b98a);
+  --up: light-dark(#1a7d45, #4cc38a);
+  --down: light-dark(#b42318, #f47067);
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --control-line: light-dark(#7f8896, #6f7a88);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow-overlay: 0 8px 24px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  /* type: caption 11 · meta 12 · body 13 · row title 14 · page title 22 */
+  --font: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-cap: 0.6875rem;
+  --fs-meta: 0.75rem;
+  --fs-body: 0.8125rem;
+  --fs-title: 0.875rem;
+  --fs-page: 1.375rem;
+  --dur: 160ms;
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) { .app { --dur: 0ms; } }
+
+[data-screen] { height: 100%; overflow: hidden; }
+* { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ref { font-family: var(--mono); font-size: var(--fs-meta); color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ── Window: the app's sidebar and the page ── */
+.app { height: 100%; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+.side { background: var(--col); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; font-weight: 700; font-size: var(--fs-title); }
+.brand i { width: 20px; height: 20px; border-radius: 6px; background: var(--accent-btn); }
+.nav { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 8px; border-radius: 8px; color: var(--text-2); text-decoration: none; cursor: pointer; border: 0; background: none; width: 100%; text-align: left; }
+.nav:hover { background: var(--hover); }
+.nav[aria-current="page"] { background: var(--panel-2); color: var(--text); font-weight: 500; }
+.nav .lbl { flex: 1; min-width: 0; }
+.nav .n { font-size: var(--fs-meta); color: var(--muted); }
+.nav .n.hot { color: var(--warn); font-weight: 700; }
+.mk { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.mk.sq { border-radius: 2px; }
+
+.page { container: page / inline-size; overflow: auto; min-width: 0; height: 100%; scroll-padding-top: 16px; }
+.wrap { max-width: 1260px; margin: 0 auto; padding: 24px 32px 48px; }
+
+/* board down */
+.banner { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 16px; border-radius: 8px; background: var(--down-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--down) 40%, transparent); }
+.banner .grow { flex: 1; }
+.banner svg { color: var(--down); }
+
+/* header */
+.head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.head h1 { font-size: var(--fs-page); font-weight: 700; line-height: 1.3; }
+.head .sub { color: var(--muted); }
+.head .grow { flex: 1; }
+
+/* buttons: one style per role */
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--card); color: var(--text); font-size: var(--fs-body); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: color-mix(in srgb, var(--card), var(--text) 6%); }
+.btn.primary { background: var(--accent-btn); border-color: var(--accent-btn); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+.btn.ghost:hover { background: var(--hover); color: var(--text); }
+.btn[aria-disabled="true"], .choice[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+.btn .car { width: 12px; height: 12px; }
+.ib { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.ib:hover { background: var(--hover); color: var(--text); }
+.ib[aria-expanded="true"], .btn[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
+
+/* ── Columns: the queue leads; today's numbers and the quiet lists sit beside it when there's room ── */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "today" "main" "rest"; gap: 24px; margin-top: 16px; }
+.main-col { grid-area: main; display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.today { grid-area: today; }
+.rest { grid-area: rest; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+@container page (width >= 1100px) {
+  .cols { grid-template-columns: minmax(0, 880px) 300px; grid-template-areas: "main today" "main rest"; grid-template-rows: auto 1fr; justify-content: center; column-gap: 40px; row-gap: 24px; margin-top: 24px; }
+  .today, .rest { position: relative; }
+}
+
+/* today's numbers: a strip when stacked, a short list beside the queue */
+.today { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 12px 16px; border-radius: 12px; background: var(--tint); border: 1px solid var(--border); }
+.today .st { display: flex; align-items: baseline; gap: 6px; }
+.today dt { color: var(--muted); font-size: var(--fs-meta); order: 2; }
+.today dd { font-weight: 700; font-size: var(--fs-title); order: 1; }
+.today .st.warn dd { color: var(--warn-fg); }
+.today h2 { display: none; }
+@container page (width >= 1100px) {
+  .today { flex-direction: column; gap: 0; padding: 12px 16px 8px; }
+  .today h2 { display: block; font-size: var(--fs-meta); font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+  .today .st { justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--divider); }
+  .today .st:first-of-type { border-top: 0; }
+  .today dt { order: 1; font-size: var(--fs-body); color: var(--text-2); }
+  .today dd { order: 2; font-size: var(--fs-body); }
+}
+
+/* group heads */
+.grp > h2 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-title); font-weight: 700; margin-bottom: 12px; }
+.grp > h2 .n { font-weight: 400; color: var(--muted); font-size: var(--fs-body); }
+.grp > h2 .mk { background: var(--warn); }
+
+/* ── An agent's question: a neutral card; the question and its choices are the content ── */
+.qlist { display: flex; flex-direction: column; gap: 12px; }
+.q { container: q / inline-size; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.q:focus-visible { outline-offset: 1px; border-radius: 12px; }
+.q.cur { border-color: var(--border-2); box-shadow: inset 3px 0 0 var(--accent); }
+.qh { display: flex; align-items: flex-start; gap: 8px; padding: 12px 12px 0 8px; }
+.q.shut .qh { padding-bottom: 12px; }
+.fold { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-top: 0; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.fold:hover { background: var(--hover); color: var(--text); }
+.fold svg { transition: transform var(--dur); }
+.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.above { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.above .g { color: var(--goal); }
+.title { font-size: var(--fs-title); font-weight: 700; color: var(--text); text-decoration: none; cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+.title:hover { text-decoration: underline; text-underline-offset: 2px; }
+.peek { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q:not(.shut) .peek { display: none; }
+.tail { display: flex; align-items: center; gap: 4px; flex: none; }
+.age { font-size: var(--fs-meta); color: var(--muted); min-width: 32px; text-align: right; padding-right: 4px; }
+.age.old { color: var(--warn-fg); }
+
+.qb { padding: 8px 16px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.q.shut .qb { display: none; }
+.ask { font-size: var(--fs-title); line-height: 1.5; color: var(--text); max-width: 72ch; }
+.ask + .ask { margin-top: -4px; }
+.qq { font-weight: 700; font-size: var(--fs-body); color: var(--text); margin-bottom: -4px; }
+
+/* choices: one table of rows, so labels and what they mean line up; a long label wraps */
+.choices { display: grid; grid-template-columns: 20px fit-content(40%) minmax(0, 1fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.choice { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; column-gap: 12px; row-gap: 2px; min-height: 40px; padding: 10px 12px; border: 0; border-top: 1px solid var(--divider); background: none; text-align: left; position: relative; }
+.choice:first-child { border-top: 0; }
+.choice:hover { background: var(--hover); }
+.choice:hover::before, .choice:focus-visible::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.choice:focus-visible { outline-offset: -2px; border-radius: 0; }
+.choice .k { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--border-2); font-family: var(--mono); font-size: var(--fs-cap); color: var(--muted); align-self: start; }
+.choice .l { font-weight: 700; color: var(--text); }
+.choice .d { color: var(--text-2); }
+.choice.multi .k { border-radius: 4px; font-size: 0; }
+.choice.multi[aria-checked="true"] .k { background: var(--accent-btn); border-color: var(--accent-btn); }
+.choice.multi[aria-checked="true"] .k::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translate(0, -1px) rotate(-45deg); }
+.choice.multi[aria-checked="true"] { background: var(--accent-soft); }
+.choice.sending .l::after { content: " · Sending…"; font-weight: 400; color: var(--muted); }
+.choice .l:only-of-type:last-child { grid-column: 2 / -1; }
+@container q (width < 36rem) {
+  .choices { grid-template-columns: 20px minmax(0, 1fr); }
+  .choice .d { grid-column: 2; }
+}
+.qfoot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qfoot .grow { flex: 1; }
+
+/* a goal's questions: the goal above, its questions indented under it (L1) */
+.goalq { display: flex; flex-direction: column; gap: 8px; }
+.goalq > .gh { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: var(--fs-body); color: var(--text-2); }
+.goalq > .gh .mk { background: var(--goal); border-radius: 2px; }
+.goalq > .gh b { color: var(--text); }
+.goalq > .gh .n { color: var(--muted); }
+.goalq > .kids { display: flex; flex-direction: column; gap: 8px; padding-left: 16px; border-left: 2px solid var(--border); margin-left: 7px; }
+
+/* ── Decide, Your to-dos, Stopped: one list per group, a row per item, opened in place ── */
+.rows { background: var(--card); border: 1px solid var(--border); border-radius: 12px; container: rows / inline-size; }
+.row { border-top: 1px solid var(--divider); }
+.row:first-child { border-top: 0; }
+.row.cur { box-shadow: inset 3px 0 0 var(--accent); }
+.rh { display: grid; grid-template-columns: 24px 8px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 8px 12px 8px 8px; min-height: 48px; }
+.rh .glyph { width: 8px; height: 8px; }
+.rh .words { padding-top: 0; }
+.rh .title { font-weight: 500; }
+.meta { display: flex; align-items: center; gap: 12px; font-size: var(--fs-meta); white-space: nowrap; }
+.meta .tag { font-weight: 700; }
+.meta .holds { color: var(--muted); }
+.t-needs { color: var(--warn-fg); }
+.t-review { color: var(--goal); }
+.t-fail { color: var(--down); }
+.t-done { color: var(--up); }
+.t-quiet { color: var(--muted); }
+.acts { display: flex; align-items: center; gap: 4px; }
+.acts .btn { height: 28px; }
+.rh .age { width: 36px; }
+.rb { padding: 0 16px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+.row:not(.open) .rb { display: none; }
+.rb p { color: var(--text-2); max-width: 72ch; }
+.rb .help { color: var(--muted); font-size: var(--fs-meta); }
+.rb .lbl { font-weight: 700; }
+.kid .rh { padding-left: 32px; }
+.kid .rb { padding-left: 72px; }
+.goalrow > .rh .title { font-weight: 700; }
+textarea.note { width: 100%; max-width: 72ch; min-height: 64px; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--control-line); background: var(--bg); line-height: 1.4; }
+textarea.note::placeholder { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-fg); background: var(--accent-soft); }
+/* narrow: what a row says goes under its title */
+@container rows (width < 44rem) {
+  .rh { grid-template-columns: 24px 8px minmax(0, 1fr) auto; }
+  .rh .meta { grid-column: 3; grid-row: 2; }
+  .rh .acts { grid-column: 4; grid-row: 1 / span 2; }
+  .rh .age { display: none; }
+  .rh .meta .when { display: inline; }
+}
+.meta .when { display: none; color: var(--muted); }
+
+/* ── The quiet lists: ideas, Later, Handled for you ── */
+.quiet h2, .fold-line { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 700; color: var(--text-2); }
+.quiet h2 { margin-bottom: 8px; }
+.quiet h2 .n, .fold-line .n { font-weight: 400; color: var(--muted); }
+.fold-line { width: 100%; min-height: 32px; padding: 4px 4px 4px 0; border: 0; background: none; text-align: left; border-radius: 6px; }
+.fold-line:hover { color: var(--text); }
+.fold-line svg { color: var(--muted); transition: transform var(--dur); }
+.fold-line[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.fold-line .when { font-weight: 400; color: var(--muted); }
+.ql { display: flex; flex-direction: column; }
+.ql li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 4px 4px 24px; color: var(--text-2); border-radius: 6px; }
+.ql li .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ql li .w { flex: none; font-size: var(--fs-meta); color: var(--muted); }
+.ql li a.t { color: inherit; text-decoration: none; cursor: pointer; }
+.ql li a.t:hover { text-decoration: underline; }
+.ql[hidden] { display: none; }
+.pill { flex: none; font-size: var(--fs-cap); font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--goal-soft); color: var(--goal); }
+.pill.go { background: color-mix(in srgb, var(--up) 16%, transparent); color: var(--up); }
+.ideas li { padding-left: 0; }
+
+/* empty and loading */
+.clear { display: flex; align-items: center; gap: 12px; padding: 24px; border-radius: 12px; border: 1px dashed var(--border-2); color: var(--text-2); font-size: var(--fs-title); }
+.clear svg { color: var(--up); width: 20px; height: 20px; }
+.sk { border-radius: 12px; background: var(--card); border: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sk i { display: block; height: 12px; border-radius: 4px; background: var(--panel-2); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .sk i { animation: none; } }
+
+/* menus, drawn in the screen */
+.menu { position: fixed; z-index: 20; min-width: 200px; max-width: 300px; padding: 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--border-2); box-shadow: var(--shadow-overlay); }
+.menu[hidden] { display: none; }
+.menu .mh { font-size: var(--fs-meta); color: var(--muted); padding: 6px 8px 2px; }
+.menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+.menu button .s { margin-left: auto; color: var(--muted); font-size: var(--fs-meta); }
+.menu hr { border: 0; border-top: 1px solid var(--divider); margin: 4px 0; }
+
+.toast { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-overlay); z-index: 30; max-width: 90%; }
+.toast[hidden] { display: none; }
+.toast .btn.ghost { color: var(--bg); }
+.toast .btn.ghost:hover { background: color-mix(in srgb, var(--bg) 18%, transparent); }
+
+/* 200% text: let the header and rows wrap, never clip */
+.app { position: relative; }
+.menu, .toast { position: absolute; }
+.rb.kids { padding: 0; gap: 0; }
+.rb.kids ul { border-top: 1px solid var(--divider); }
+.kid .rh { min-height: 40px; }
+.grp[hidden], .goalq[hidden], .q[hidden], .row[hidden], li[hidden] { display: none; }
+.btn[hidden] { display: none; }
+.title:focus-visible { outline-offset: 1px; }
+.choices { column-gap: 12px; }
+.choice .k { border-color: var(--control-line); }
+.choice.pick .k { border-radius: 50%; }
+.choice.pick[aria-checked="true"] .k { background: none; border-color: var(--accent); }
+.choice.pick[aria-checked="true"] .k::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); transform: none; }
+.ql li .t { white-space: normal; overflow: visible; text-overflow: clip; }
+.ql li { align-items: baseline; padding-top: 6px; padding-bottom: 6px; }
+.ql li .btn, .ql li .pill { align-self: center; }
+/* the row's 12px padding sits inside the first track, so 44px = padding + 20px key + 12px gap */
+.choices { grid-template-columns: 44px fit-content(40%) minmax(0, 1fr); column-gap: 0; }
+.choice { column-gap: 0; }
+.choice .d { padding-left: 16px; }
+@container q (width < 36rem) { .choices { grid-template-columns: 44px minmax(0, 1fr); } .choice .d { padding-left: 0; } }
+.goalrow .kid .rh .title { font-weight: 500; }
+.kid .rh { padding-left: 40px; }
+.pill.go { background: light-dark(#e3f4ea, #16301f); color: light-dark(#1a7d45, #7fd9a9); }
+.nav { flex-wrap: wrap; }
+.nav .n { white-space: nowrap; }
+.nav .lbl { min-width: max-content; }
+.above { white-space: normal; }
+.btn { height: auto; min-height: 28px; }
+@container rows (width < 30rem) {
+  .rh { grid-template-columns: 24px 8px minmax(0, 1fr); }
+  .rh .acts { grid-column: 3; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; padding-top: 4px; }
+}
+@container rows (width < 30rem) { .rh .meta { white-space: normal; flex-wrap: wrap; } }
+@container q (width < 30rem) { .qh { flex-wrap: wrap; } }
+</style>
+<section data-screen="needs-you" data-title="Needs you" data-uh="needs-you">
+  <div class="app" id="app">
+    <nav class="side" aria-label="Taskboard" data-section="Sidebar" data-uh="needs-you.sidebar">
+      <div class="brand"><i aria-hidden="true"></i>Taskboard</div>
+      <button class="nav" aria-current="page" data-uh="needs-you.sidebar.nav.needs-you"><span class="mk" style="background:var(--warn)"></span><span class="lbl">Needs you</span><span class="n hot num" id="nav-count">8</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.projects"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Projects</span><span class="n num">5</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.goals"><span class="mk sq" style="background:var(--goal)"></span><span class="lbl">Goals</span><span class="n num">7 · 1 stopped</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.backlog"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Backlog</span><span class="n num">23</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.ideas"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Ideas</span><span class="n num">11</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.days"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Days</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.releases"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Releases</span></button>
+    </nav>
+
+    <main class="page" id="page" data-section="Page" data-uh="needs-you.page">
+      <div class="wrap">
+        <div class="banner" role="status" data-show-state="down" data-uh="needs-you.page.board-down">
+          <svg class="i" viewBox="0 0 16 16"><path d="M8 2.5 14.5 13.5h-13z"/><path d="M8 7v3M8 11.8v.2"/></svg>
+          <span class="grow"><b>The board isn't answering.</b> Answers and Later wait until it's back; nothing you see is lost.</span>
+          <button class="btn" id="retry" data-uh="needs-you.page.board-down.try-again">Try again</button>
+        </div>
+
+        <header class="head" data-section="Header" data-uh="needs-you.header">
+          <h1>Needs you</h1>
+          <span class="sub" id="sub">8 agents waiting</span>
+          <span class="grow"></span>
+          <button class="btn" id="filter" aria-haspopup="menu" aria-expanded="false" data-uh="needs-you.header.project-filter"><span id="filter-name">All projects</span><svg class="i car" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+          <button class="btn" id="talk" data-uh="needs-you.header.talk-it-over">Talk it over</button>
+        </header>
+
+        <div class="cols">
+          <div class="main-col" id="main" data-section="Queue" data-uh="needs-you.queue"></div>
+          <section class="today" aria-labelledby="today-h" data-section="Today" data-uh="needs-you.today">
+            <h2 id="today-h">Today</h2>
+            <dl id="today" style="display:contents"></dl>
+          </section>
+          <div class="rest" id="rest" data-section="Quiet lists" data-uh="needs-you.quiet"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="menu" id="menu" role="menu" hidden data-uh="needs-you.menu"></div>
+    <div class="toast" id="toast" role="status" hidden data-uh="needs-you.toast"><span id="toast-t"></span><button class="btn ghost" id="undo" data-uh="needs-you.toast.undo">Undo</button></div>
+  </div>
+</section>
+</template>
+<script>
+/* Content for the Needs you page. Strings are the longest plausible ones seen on the board. */
+var ASKS = {
+  roon: {
+    id: 'T4120', project: 'roon-bridge', goal: 'Roon remote', title: 'Pick where the Roon bridge runs',
+    age: '21h', since: '4:02 PM yesterday', old: true, act: 'Open new terminal',
+    text: ['The bridge needs a machine that stays on and can see the Roon Core on the office network. Where should I put it?'],
+    options: [
+      { l: 'You point me at a RoonOS 3 box on the office network (ROCK/NUC, root ssh) and I install it there', d: 'Runs beside the Core with no extra hardware. Needs root ssh, which RoonOS 3 only opens in developer mode.' },
+      { l: 'Raspberry Pi', d: 'The Pi 4 on the shelf. I set it up from scratch and run the bridge as a service.' },
+      { l: 'Your Mac', d: 'Quickest to try, but the bridge stops whenever the Mac sleeps.' }
+    ]
+  },
+  jira: {
+    id: 'T4133', project: 'taskboard', goal: 'Jira desk', title: 'Map two Jira statuses to board columns',
+    age: '5h', since: '12:40 PM', act: 'Open terminal',
+    questions: [
+      { q: 'Where does “In QA” go?', options: [
+        { l: 'Review', d: 'Treat QA like PR review: the task waits and no agent runs.' },
+        { l: 'Doing', d: 'Keep the task in progress until QA signs off.' } ] },
+      { q: 'And “Blocked”?', options: [
+        { l: 'Stopped', d: 'Shows under Stopped with Restart.' },
+        { l: 'Later', d: 'Hidden until the ticket moves again.' } ] }
+    ]
+  },
+  header: {
+    id: 'T4140', project: 'taskboard', goal: 'Taskboard app fixes', title: 'Choose which pages get the shared header',
+    age: '3h', since: '2:15 PM', act: 'Open new terminal', multi: true,
+    text: ['Pick every page that should use the shared header with the project filter. I’ll leave the rest as they are.'],
+    options: [
+      { l: 'Goals', d: 'The filter sits above the goal list, as it does today.' },
+      { l: 'Backlog', d: 'Replaces its own project picker.' },
+      { l: 'Releases', d: 'Releases shows every project at once today.' },
+      { l: 'Days', d: 'Would filter the day cards too.' }
+    ]
+  },
+  move: {
+    id: 'T4151', project: 'midna', title: 'Confirm a window for the database move',
+    age: '2h', since: '3:20 PM', act: 'Open new terminal',
+    text: ['The move takes the midna daemon offline for about 20 minutes, and every terminal loses its scrollback history while it runs. Tell me a time this week that works, and whether I should warn the other terminals first.']
+  },
+  tf: {
+    id: 'T4160', project: 'taskboard-mobile', title: 'Name the TestFlight group for testers', age: '1h', since: '4:30 PM', act: 'Open new terminal',
+    text: ['Testers need a group in App Store Connect. Which one should I make?'],
+    options: [
+      { l: 'Internal', d: 'Only the team. Builds go out with no Beta review.' },
+      { l: 'Friends', d: 'Outside testers. Each build waits for Beta review, about a day.' }
+    ]
+  },
+  push: {
+    id: 'T4161', project: 'taskboard-mobile', title: 'Keep the push key in the keychain or a file', age: '48m', since: '4:42 PM', act: 'Open terminal',
+    text: ['The push key signs every notification the daemon sends. Where should the daemon read it from?'],
+    options: [
+      { l: 'Keychain', d: 'Safer; the daemon asks for access once after each update.' },
+      { l: 'File in ~/Development/important', d: 'Where the other keys live; no prompt.' }
+    ]
+  },
+  first: {
+    id: 'T4162', project: 'taskboard-mobile', title: 'Send the first build to everyone or a few', age: '12m', since: '5:18 PM', act: 'Open terminal',
+    text: ['The build is ready. Who gets it first?'],
+    options: [ { l: 'Everyone in the group' }, { l: 'Five testers first' } ]
+  },
+  steps: {
+    id: 'T4170', project: 'taskboard', goal: 'Releases', title: 'Rename the release checklist steps',
+    age: '9m', since: '5:21 PM', act: 'Open new terminal',
+    text: [
+      'The checklist on the release page still uses the old step names from the shell script: “tag”, “notes”, “upload”, “notarise” and “announce”. Two of them no longer match what happens: “upload” now also staples the notarisation ticket, and “announce” only posts to the Releases page, not to the channel.',
+      'Should I rename the steps to say what they do now, or keep the names and add a line under each?'
+    ],
+    options: [
+      { l: 'Rename them', d: 'Tag, Write notes, Upload and staple, Notarise, Post to Releases.' },
+      { l: 'Keep the names', d: 'Add one line under each step saying what it does now.' },
+      { l: 'Rename, and keep the old name in brackets for one release', d: 'Helps anyone reading old release notes; I drop the brackets after v0.42.' }
+    ]
+  }
+};
+
+/* goal: questions from one goal sit under it (L1) */
+var SETS = {
+  many: [
+    { a: 'roon' }, { a: 'jira' }, { a: 'header' }, { a: 'move' },
+    { goal: 'Mobile app: release flow', project: 'taskboard-mobile', kids: ['tf', 'push', 'first'] },
+    { a: 'steps' }
+  ],
+  several: [ { a: 'roon' }, { a: 'header' }, { a: 'move' } ],
+  one: [ { a: 'roon' } ]
+};
+
+var GROUPS = {
+  decide: {
+    title: 'Decide', rows: [
+      { id: 'T4169', project: 'taskboard', goal: 'Taskboard app fixes', title: 'Design: Days cards in any size', tag: 'Design ready', tone: 'review', btn: 'Approve', age: '2h', body: 'design' },
+      { goal: 'Release lines', project: 'taskboard', isGoal: true, tag: '3 found', tone: 'needs', btn: 'Make all 3 into tasks', age: '4h', kids: [
+        { id: 'I212', title: 'Release page shows the wrong tag for hotfixes', tag: 'Issue', tone: 'quiet', btns: ['Make it a task', 'Won’t do'], age: '4h', issue: true },
+        { id: 'I214', title: 'Release notes repeat a line when two PRs share a title', tag: 'Issue', tone: 'quiet', btns: ['Make it a task', 'Won’t do'], age: '4h', issue: true },
+        { id: 'I215', title: 'The “Open on GitHub” link opens the draft, not the release', tag: 'Issue', tone: 'quiet', btns: ['Make it a task', 'Won’t do'], age: '3h', issue: true }
+      ] },
+      { id: 'A88', project: 'taskboard', title: 'Jira sign-in expired', tag: 'Can’t sync', tone: 'fail', btn: 'Talk it over', age: '3h', body: 'alert', alert: true }
+    ]
+  },
+  todo: {
+    title: 'Your to-dos', rows: [
+      { id: 'T4155', project: 'taskboard-mobile', goal: 'Mobile app: release flow', title: 'Add the App Store key to the build machine', tag: 'To do', tone: 'needs', btn: 'Done', age: '1d', body: 'note', human: true },
+      { id: 'T4158', project: 'midna', title: 'Ask Sam for the office VPN config', tag: 'Waiting on Sam · Dec 16', tone: 'quiet', btn: 'Done', age: '2d', body: 'note', human: true }
+    ]
+  },
+  stopped: {
+    title: 'Stopped', rows: [
+      { goal: 'Release lines', project: 'taskboard', isGoal: true, tag: '2 missed', tone: 'fail', holds: 'Holds the goal', btn: 'Restart both', age: '6h', kids: [
+        { id: 'T4101', title: 'Link each release to its real tag', tag: 'Failed checks', tone: 'fail', btn: 'Restart', age: '6h', stopped: true },
+        { id: 'T4102', title: 'Show hotfix releases on their own line', tag: 'Stopped', tone: 'quiet', btn: 'Restart', age: '5h', stopped: true }
+      ] },
+      { id: 'T4098', project: 'taskboard', goal: 'Jira desk', title: 'Retry the Jira sync after a rate limit', tag: 'Looks finished', tone: 'done', btn: 'Mark done', age: '8h', stopped: true },
+      { id: 'T4093', project: 'roon-bridge', goal: 'Roon remote', title: 'Find the Roon Core from the bridge', tag: 'Couldn’t start', tone: 'fail', btn: 'Try again', age: '1d', stopped: true }
+    ]
+  }
+};
+/* which groups show per state */
+var GROUPS_IN = { many: ['decide', 'todo', 'stopped'], several: ['decide', 'todo'], one: ['todo'], empty: ['todo'] };
+
+var IDEAS = [
+  { id: 'I301', tone: 'Asks you', title: 'Let a goal finish on a date, not only when its tasks are done', age: '1h' },
+  { id: 'I298', tone: 'Ready', title: 'Group the Days page by project when more than one ran', age: '5h' },
+  { id: 'I290', tone: 'Ready', title: 'Show a release’s download count on its line', age: '2d' }
+];
+var LATER = [
+  { id: 'T4110', title: 'Pick a colour for paused goals', when: 'Back at 6:00 PM' },
+  { id: 'T4126', title: 'Decide if Days keeps 30 days or 90', when: 'Back when G41 finishes' },
+  { id: 'T4131', title: 'Approve the new widget sizes', when: 'Tomorrow' },
+  { id: 'I286', title: 'Ask the board to explain a skipped task', when: 'Until you’re back' }
+];
+var HANDLED = [
+  { id: 'T4119', title: 'Retry the failed notarisation once', what: 'Answered: Retry once' },
+  { id: 'T4117', title: 'Split the Jira desk into two tasks', what: 'Answered: Split by project' },
+  { id: 'T4112', title: 'Use the shared button for Approve', what: 'Answered: Yes' },
+  { id: 'T4108', title: 'Close the stale lens review', what: 'Closed it' },
+  { id: 'T4104', title: 'Keep the 12-hour clock on Days', what: 'Answered: Keep it' },
+  { id: 'T4099', title: 'Skip the flaky snapshot test this run', what: 'Answered: Skip once' },
+  { id: 'T4095', title: 'Rename “Backlog” filters to match Goals', what: 'Answered: Rename' },
+  { id: 'T4090', title: 'Restart the release task after CI', what: 'Restarted it' },
+  { id: 'T4086', title: 'Pick a name for the widget', what: 'Answered: Today' },
+  { id: 'T4081', title: 'Merge the Days fix before the release', what: 'Answered: Merge first' },
+  { id: 'T4077', title: 'Ignore the lint warning in fmt.rs', what: 'Answered: Ignore' },
+  { id: 'T4070', title: 'Turn off owner review for this repo', what: 'Answered: Off' }
+];
+var TODAY = [
+  { k: 'Agent time today', v: '6h 40m' },
+  { k: 'Done today', v: '9' },
+  { k: 'PRs opened', v: '4' },
+  { k: 'Saved this week', v: '11h' }
+];
+var GOALS = [ ['G41', 'Taskboard app fixes'], ['G44', 'Mobile app: release flow'], ['G39', 'Releases'], ['G38', 'Roon remote'] ];
+var IC = {
+  chev: '<svg class="i" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>',
+  car: '<svg class="i car" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>',
+  more: '<svg class="i" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/></svg>',
+  term: '<svg class="i" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="m4.5 6.5 2 1.5-2 1.5M8 10h3"/></svg>',
+  done: '<svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="m6.5 10 2.5 2.5 4.5-5"/></svg>',
+  next: '<svg class="i" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg>'
+};
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+function setup(canvas) {
+  var $ = function (s) { return canvas.$(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(canvas.$$(s)); };
+  var app = $('#app'), main = $('#main'), rest = $('#rest'), menu = $('#menu');
+  var down = false, filter = 'all', undoFn = null, toastTimer = 0;
+
+  /* ── one question card ── */
+  function choiceRow(o, n, kind, qi) {
+    var role = kind === 'multi' ? ' role="checkbox" aria-checked="false"' : kind === 'pick' ? ' role="radio" aria-checked="false"' : '';
+    var cls = 'choice' + (kind === 'multi' ? ' multi' : '') + (kind === 'pick' ? ' multi pick' : '');
+    return '<button class="' + cls + '"' + role + ' data-n="' + n + '" data-q="' + (qi || 0) + '" data-uh-label="' + esc(o.l) + '">' +
+      '<span class="k" aria-hidden="true">' + n + '</span><span class="l">' + esc(o.l) + '</span>' +
+      (o.d ? '<span class="d">' + esc(o.d) + '</span>' : '') + '</button>';
+  }
+  function card(key, inGoal) {
+    var a = ASKS[key], body = '', n = 0, picker = !!(a.multi || a.questions);
+    (a.text || []).forEach(function (p) { body += '<p class="ask">' + esc(p) + '</p>'; });
+    if (a.questions) {
+      a.questions.forEach(function (q, qi) {
+        body += '<p class="qq" id="q-' + a.id + '-' + qi + '">' + esc(q.q) + '</p><div class="choices" role="radiogroup" aria-labelledby="q-' + a.id + '-' + qi + '">';
+        q.options.forEach(function (o) { n++; body += choiceRow(o, n, 'pick', qi); });
+        body += '</div>';
+      });
+    } else if (a.options) {
+      body += '<div class="choices" role="group" aria-label="Answers for ' + a.id + '">';
+      a.options.forEach(function (o, i) { body += choiceRow(o, i + 1, a.multi ? 'multi' : 'one'); });
+      body += '</div>';
+    }
+    var term = '<button class="btn ' + (a.options || a.questions ? 'ghost' : 'primary') + '" data-act="term">' + IC.term + esc(a.act) + '</button>';
+    var foot = picker ? '<button class="btn primary" data-act="send" aria-disabled="true">Send</button>' + term : term;
+    var above = inGoal ? '' : '<div class="above">' + esc(a.project) + (a.goal ? ' · <span class="g">' + esc(a.goal) + '</span>' : '') + '</div>';
+    var peek = (a.text ? a.text[0] : a.questions.map(function (q) { return q.q; }).join(' '));
+    return '<article class="q" data-item data-kind="ask" data-id="' + a.id + '" data-key="' + key + '" data-project="' + esc(a.project) + '" data-goal="' + esc(a.goal || '') + '" tabindex="-1" aria-labelledby="t-' + a.id + '" data-uh="needs-you.queue.agents-waiting.list.row">' +
+      '<div class="qh"><button class="fold" aria-expanded="true" aria-label="Fold ' + a.id + '" title="Fold (←)">' + IC.chev + '</button>' +
+      '<div class="words">' + above + '<a class="title" id="t-' + a.id + '" data-act="open" title="Open ' + a.id + ' (Enter)">' + esc(a.title) + '</a><div class="peek">' + esc(peek) + '</div></div>' +
+      '<div class="tail"><span class="age num' + (a.old ? ' old' : '') + '" title="Waiting since ' + esc(a.since) + '">' + a.age + '</span>' +
+      '<button class="btn ghost" data-menu="later" aria-haspopup="menu" aria-expanded="false">Later' + IC.car + '</button>' +
+      '<button class="ib" data-menu="more" aria-haspopup="menu" aria-expanded="false" aria-label="More for ' + a.id + '" title="More (Shift F10)">' + IC.more + '</button></div></div>' +
+      '<div class="qb">' + body + '<div class="qfoot">' + foot + '</div></div></article>';
+  }
+
+  /* ── a row in Decide, Your to-dos or Stopped ── */
+  function rowBody(r) {
+    if (r.body === 'design') return '<div class="rb"><p>The design is attached to the task. Approve it to start the build, or send it back with what to change.</p>' +
+      '<textarea class="note" aria-label="Note for the designer" placeholder="Note for the designer"></textarea>' +
+      '<div class="qfoot"><button class="btn primary" data-act="done">Approve with notes</button><button class="btn" data-act="done">Request changes</button></div></div>';
+    if (r.body === 'alert') return '<div class="rb"><p>Tickets stopped moving at 2:14 PM. Jira refused the saved token (401), so merged PRs aren’t moving their tickets.</p>' +
+      '<p class="help">Sign in again from Settings › Jira; the board retries every queued move after.</p>' +
+      '<div class="qfoot"><button class="btn" data-act="open">Sign in to Jira…</button></div></div>';
+    if (r.body === 'note') return '<div class="rb"><label class="lbl" for="n-' + r.id + '">Note for the agents</label>' +
+      '<textarea class="note" id="n-' + r.id + '" placeholder="What you did, or what they should know"></textarea>' +
+      '<div class="qfoot"><button class="btn primary" data-act="done">Send</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div>';
+    return '';
+  }
+  function row(r, kid) {
+    var id = r.id || r.goal, hasBody = !!(r.body || r.kids);
+    var fold = hasBody ? '<button class="fold" aria-expanded="false" aria-label="Open ' + esc(id) + '">' + IC.chev + '</button>' : '<span></span>';
+    var tone = { needs: 'var(--warn)', review: 'var(--goal)', fail: 'var(--down)', done: 'var(--up)', quiet: 'var(--faint)' }[r.tone];
+    var above = kid || r.isGoal ? '' : '<div class="above">' + esc(r.project) + (r.goal ? ' · <span class="g">' + esc(r.goal) + '</span>' : '') + '</div>';
+    var title = r.isGoal ? '<a class="title" data-act="open">' + esc(r.goal) + '</a>' : '<a class="title" data-act="open">' + esc(r.title) + '</a>';
+    var btns = (r.btns || [r.btn]).map(function (b, i) { return '<button class="btn" data-act="done">' + esc(b) + '</button>'; }).join('');
+    var later = r.isGoal ? '' : '<button class="btn ghost" data-menu="later" aria-haspopup="menu" aria-expanded="false">Later' + IC.car + '</button>';
+    var h = '<li class="row' + (kid ? ' kid' : '') + (r.isGoal ? ' goalrow' : '') + '" data-item data-kind="' + (r.human ? 'human' : r.issue ? 'issue' : r.stopped ? 'stopped' : r.alert ? 'alert' : r.isGoal ? 'goal' : 'design') + '" data-id="' + esc(id) + '" data-project="' + esc(r.project || '') + '" data-goal="' + esc(r.goal || '') + '" tabindex="-1" data-uh="needs-you.queue.' + (kid ? 'kids' : 'rows') + '.list.row">' +
+      '<div class="rh">' + fold + '<span class="mk glyph' + (r.isGoal ? ' sq' : '') + '" style="background:' + tone + '"></span>' +
+      '<div class="words">' + above + title + '</div>' +
+      '<div class="meta"><span class="tag t-' + r.tone + '">' + esc(r.tag) + '</span>' + (r.holds ? '<span class="holds">' + esc(r.holds) + '</span>' : '') + '<span class="when num">' + r.age + '</span></div>' +
+      '<div class="acts">' + btns + later + '<button class="ib" data-menu="more" aria-haspopup="menu" aria-expanded="false" aria-label="More for ' + esc(id) + '">' + IC.more + '</button><span class="age num">' + r.age + '</span></div></div>';
+    if (r.kids) h += '<div class="rb kids"><ul>' + r.kids.map(function (k) { k.project = r.project; k.goal = r.goal; return row(k, true); }).join('') + '</ul></div>';
+    else h += rowBody(r);
+    return h + '</li>';
+  }
+
+  /* ── the page per state ── */
+  function render(state) {
+    down = state === 'down';
+    var setKey = state === 'default' || state === 'down' ? 'many' : state;
+    var h = '';
+    if (state === 'loading') {
+      h = '<section class="grp"><h2>Agents waiting</h2><div class="qlist" aria-busy="true">' + [1, 2, 3].map(function () {
+        return '<div class="sk"><i style="width:30%"></i><i style="width:70%"></i><i style="width:90%"></i><i style="width:60%"></i></div>'; }).join('') + '</div></section>';
+    } else if (state === 'empty') {
+      h = '<div class="clear" data-uh="needs-you.queue.empty">' + IC.done + '<span>No agents are waiting on you. 6 are working.</span></div>';
+    } else {
+      var items = SETS[setKey], qs = '';
+      items.forEach(function (it) {
+        if (it.a) { qs += card(it.a); return; }
+        qs += '<div class="goalq" data-goalq data-project="' + esc(it.project) + '"><div class="gh"><span class="mk"></span><b>' + esc(it.goal) + '</b><span>' + esc(it.project) + '</span><span class="n num" data-kidcount>' + it.kids.length + ' waiting</span></div><div class="kids">' +
+          it.kids.map(function (k) { return card(k, true); }).join('') + '</div></div>';
+      });
+      h = '<section class="grp" aria-labelledby="g-ask"><h2 id="g-ask"><span class="mk"></span>Agents waiting <span class="n num" data-count="ask"></span></h2><div class="qlist">' + qs + '</div></section>';
+    }
+    (GROUPS_IN[setKey] || (state === 'loading' ? [] : [])).forEach(function (g) {
+      var G = GROUPS[g];
+      var rows = setKey === 'one' ? G.rows.slice(0, 1) : G.rows;
+      h += '<section class="grp" aria-labelledby="g-' + g + '" data-uh="needs-you.queue.' + g + '"><h2 id="g-' + g + '">' + G.title + ' <span class="n num">' + rows.length + '</span></h2><ul class="rows">' + rows.map(function (r) { return row(r); }).join('') + '</ul></section>';
+    });
+    main.innerHTML = h;
+
+    $('#today').innerHTML = TODAY.map(function (t) {
+      return '<div class="st"><dt>' + t.k + '</dt><dd class="num">' + (state === 'loading' ? '—' : t.v) + '</dd></div>'; }).join('');
+
+    var r = '';
+    if (state !== 'loading') {
+      var ideas = setKey === 'one' ? IDEAS.slice(0, 1) : IDEAS;
+      r += '<section class="quiet" aria-labelledby="g-ideas" data-uh="needs-you.quiet.ideas"><h2 id="g-ideas">Ideas waiting <span class="n num">' + ideas.length + '</span></h2><ul class="ql ideas">' +
+        ideas.map(function (i) { return '<li data-item data-kind="idea" data-id="' + i.id + '" tabindex="-1"><span class="pill' + (i.tone === 'Ready' ? ' go' : '') + '">' + i.tone + '</span><span class="ref">' + i.id + '</span><a class="t" data-act="open" title="' + esc(i.title) + '">' + esc(i.title) + '</a><span class="w num">' + i.age + '</span></li>'; }).join('') + '</ul></section>';
+      r += '<section class="quiet" data-uh="needs-you.quiet.later"><button class="fold-line" aria-expanded="false" aria-controls="later-l" data-fold="later-l">' + IC.chev + 'Later <span class="n num" data-count="later">' + LATER.length + '</span><span class="when">· next back at 6:00 PM</span></button><ul class="ql" id="later-l" hidden>' +
+        LATER.map(function (l) { return '<li><span class="ref">' + l.id + '</span><a class="t" data-act="open">' + esc(l.title) + '</a><span class="w">' + esc(l.when) + '</span></li>'; }).join('') + '</ul></section>';
+      r += '<section class="quiet" data-uh="needs-you.quiet.handled"><button class="fold-line" aria-expanded="false" aria-controls="handled-l" data-fold="handled-l">' + IC.chev + 'Handled for you <span class="n num">' + HANDLED.length + '</span></button><ul class="ql" id="handled-l" hidden>' +
+        HANDLED.slice(0, 6).map(function (x) { return '<li><span class="ref">' + x.id + '</span><span class="t" title="' + esc(x.title) + '">' + esc(x.what) + '</span><button class="btn ghost" data-act="pull">Pull back</button></li>'; }).join('') +
+        '<li><button class="btn ghost" data-act="moreh">Show 6 more</button></li></ul></section>';
+    }
+    rest.innerHTML = r;
+
+    // in the many state, two of the goal's questions start folded and its found issues start open
+    $$('.q').forEach(function (q, i) { if (setKey === 'many' && q.closest('.goalq') && i > 4) fold(q, false); });
+    if (setKey === 'many') { var gr = $('[data-uh="needs-you.queue.decide"] .goalrow'); if (gr) fold(gr, true); }
+    $$('[data-item]').forEach(function (el) { if (down) el.querySelectorAll('.choice, [data-act="send"], [data-act="done"], [data-menu="later"]').forEach(function (b) { b.setAttribute('aria-disabled', 'true'); b.title = 'Waits until the board is back'; }); });
+    $('#filter').hidden = setKey === 'one';
+    applyFilter();
+    counts();
+    var first = $('[data-item]');
+    if (first) setCur(first, false);
+    canvas.refresh();
+  }
+
+  function counts() {
+    var n = $$('.q').filter(function (q) { return !q.hidden && !q.dataset.gone; }).length;
+    var c = $('[data-count="ask"]'); if (c) c.textContent = n;
+    $$('[data-goalq]').forEach(function (g) {
+      var k = g.querySelectorAll('.q:not([hidden])').length; g.hidden = k === 0 || g.dataset.filtered === '1';
+      g.querySelector('[data-kidcount]').textContent = k + ' waiting';
+    });
+    var st = canvas.state;
+    $('#sub').textContent = st === 'loading' ? 'Loading…' : n ? n + (n === 1 ? ' agent waiting' : ' agents waiting') : 'No agents waiting';
+    $('#nav-count').textContent = st === 'loading' ? '' : n || '';
+  }
+
+  /* ── fold ── */
+  function fold(el, open) {
+    var b = el.querySelector('.fold');
+    if (!b) return;
+    if (open === undefined) open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var id = el.dataset.id;
+    b.setAttribute('aria-label', (el.classList.contains('q') ? (open ? 'Fold ' : 'Unfold ') : (open ? 'Close ' : 'Open ')) + id);
+    el.classList.toggle('shut', el.classList.contains('q') && !open);
+    el.classList.toggle('open', !el.classList.contains('q') && open);
+    canvas.refresh();
+  }
+
+  /* ── cursor: ↑ ↓ move, Enter opens, ← → fold, 1–9 answer ── */
+  var cur = null;
+  function items() { return $$('[data-item]').filter(function (e) { return e.offsetParent !== null; }); }
+  function setCur(el, focus) {
+    if (cur) { cur.classList.remove('cur'); cur.tabIndex = -1; }
+    cur = el; if (!el) return;
+    el.classList.add('cur'); el.tabIndex = 0;
+    if (focus !== false) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+  }
+  canvas.root.addEventListener('focusin', function (e) {
+    var it = e.target.closest && e.target.closest('[data-item]');
+    if (it && it !== cur && !menu.contains(e.target)) { if (cur) { cur.classList.remove('cur'); cur.tabIndex = -1; } cur = it; it.classList.add('cur'); it.tabIndex = 0; }
+  });
+  canvas.root.addEventListener('keydown', function (e) {
+    if (!menu.hidden) return menuKey(e);
+    var t = e.target;
+    if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') { if (e.key === 'Escape') { t.blur(); cur && cur.focus(); } return; }
+    if (!cur || !cur.contains(t) && t !== cur) { if (!t.closest || !t.closest('.page')) return; }
+    var list = items(), i = list.indexOf(cur);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (t.closest('.choices') && t.classList.contains('choice')) {
+        var cs = Array.prototype.slice.call(cur.querySelectorAll('.choice')), ci = cs.indexOf(t);
+        var nx = cs[ci + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (nx) { e.preventDefault(); nx.focus(); return; }
+      }
+      e.preventDefault(); setCur(list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]);
+    } else if (e.key === 'ArrowLeft' && (t === cur)) { e.preventDefault(); fold(cur, false); }
+    else if (e.key === 'ArrowRight' && (t === cur)) { e.preventDefault(); fold(cur, true); }
+    else if (e.key === 'Enter' && t === cur) { e.preventDefault(); open(cur); }
+    else if (/^[1-9]$/.test(e.key) && cur && cur.classList.contains('q') && !cur.classList.contains('shut')) {
+      var c = cur.querySelector('.choice[data-n="' + e.key + '"]');
+      if (c) { e.preventDefault(); c.focus(); c.click(); }
+    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      e.preventDefault(); var m = cur.querySelector('[data-menu="more"]'); if (m) openMenu(m, 'more');
+    }
+  });
+
+  function open(el) { toast('Opens ' + el.dataset.id + ' in the task panel', false); }
+
+  /* ── answering ── */
+  function answer(q, words) {
+    if (down) return;
+    q.querySelectorAll('.choice, .btn').forEach(function (b) { b.setAttribute('aria-disabled', 'true'); });
+    var list = items(), next = list[list.indexOf(q) + 1];
+    setTimeout(function () {
+      q.hidden = true; q.dataset.gone = '1'; counts();
+      if (next) setCur(next);
+      toast('Answered ' + q.dataset.id + ': ' + words, function () {
+        q.hidden = false; delete q.dataset.gone;
+        q.querySelectorAll('.choice, .btn').forEach(function (b) { b.removeAttribute('aria-disabled'); });
+        q.querySelectorAll('.sending').forEach(function (b) { b.classList.remove('sending'); });
+        var s = q.querySelector('[data-act="send"]'); if (s) syncSend(q);
+        counts(); setCur(q);
+      });
+    }, 700);
+  }
+  function syncSend(q) {
+    var s = q.querySelector('[data-act="send"]'), groups = {}, ok;
+    q.querySelectorAll('.choice').forEach(function (c) { groups[c.dataset.q] = groups[c.dataset.q] || c.getAttribute('aria-checked') === 'true'; });
+    ok = Object.keys(groups).every(function (k) { return groups[k]; });
+    var n = q.querySelectorAll('.choice[aria-checked="true"]').length;
+    s.textContent = n > 1 && !q.querySelector('.pick') ? 'Send ' + n : 'Send';
+    if (ok && !down) s.removeAttribute('aria-disabled'); else s.setAttribute('aria-disabled', 'true');
+  }
+
+  canvas.root.addEventListener('click', function (e) {
+    var t = e.target.closest('button, a, [data-fold]');
+    if (!t || t.getAttribute('aria-disabled') === 'true') return;
+    if (menu.contains(t)) return;
+    var it = t.closest('[data-item]');
+    if (t.classList.contains('fold') && it) { fold(it); return; }
+    if (t.dataset.fold) { var l = $('#' + t.dataset.fold), o = l.hidden; l.hidden = !o; t.setAttribute('aria-expanded', String(o)); canvas.refresh(); return; }
+    if (t.dataset.menu) { openMenu(t, t.dataset.menu); return; }
+    if (t.id === 'filter') { openMenu(t, 'filter'); return; }
+    if (t.id === 'talk') { toast('Opens a terminal to talk about what’s waiting', false); return; }
+    if (t.id === 'retry') { canvas.setState('default'); toast('The board is back', false); return; }
+    if (t.id === 'undo') { var f = undoFn; hideToast(); if (f) f(); return; }
+    if (t.classList.contains('choice')) {
+      var q = t.closest('.q');
+      if (t.getAttribute('role') === 'checkbox') { t.setAttribute('aria-checked', String(t.getAttribute('aria-checked') !== 'true')); syncSend(q); return; }
+      if (t.getAttribute('role') === 'radio') {
+        q.querySelectorAll('.choice[data-q="' + t.dataset.q + '"]').forEach(function (c) { c.setAttribute('aria-checked', String(c === t)); });
+        syncSend(q); return;
+      }
+      t.classList.add('sending'); answer(q, t.dataset.uhLabel); return;
+    }
+    var act = t.dataset.act;
+    if (act === 'send') {
+      var qq = t.closest('.q'), w = Array.prototype.map.call(qq.querySelectorAll('.choice[aria-checked="true"]'), function (c) { return c.dataset.uhLabel; }).join(', ');
+      t.textContent = 'Sending…'; answer(qq, w); return;
+    }
+    if (act === 'term') { toast(t.textContent.trim() === 'Open terminal' ? 'Shows the agent’s terminal for ' + it.dataset.id : 'Opens a new terminal on ' + it.dataset.id + ' with its question', false); return; }
+    if (act === 'open') { open(it || t.closest('li') || t); return; }
+    if (act === 'cancel') { fold(it, false); return; }
+    if (act === 'done' && it) { gone(it, t.textContent.trim() + ': ' + it.dataset.id); return; }
+    if (act === 'pull') { var li = t.closest('li'); li.hidden = true; toast('Pulled back ' + li.querySelector('.ref').textContent + ' into Needs you', function () { li.hidden = false; }); return; }
+    if (act === 'moreh') { var ul = t.closest('ul'), li2 = t.closest('li'); HANDLED.slice(6).forEach(function (x) { var n = document.createElement('li'); n.innerHTML = '<span class="ref">' + x.id + '</span><span class="t" title="' + esc(x.title) + '">' + esc(x.what) + '</span><button class="btn ghost" data-act="pull">Pull back</button>'; ul.insertBefore(n, li2); }); li2.remove(); canvas.refresh(); return; }
+  });
+  canvas.root.addEventListener('contextmenu', function (e) {
+    var it = e.target.closest && e.target.closest('[data-item]');
+    if (!it) return;
+    var m = it.querySelector('[data-menu="more"]'); if (!m) return;
+    e.preventDefault(); setCur(it); openMenu(m, 'more', e);
+  });
+
+  function gone(it, words) {
+    var list = items(), next = list[list.indexOf(it) + 1];
+    it.hidden = true; it.dataset.gone = '1'; counts(); if (next) setCur(next);
+    toast(words, function () { it.hidden = false; delete it.dataset.gone; counts(); setCur(it); });
+  }
+
+  /* ── menus: Later, More, After a goal, project filter ── */
+  var menuFrom = null;
+  function moreItems(it) {
+    var k = it.dataset.kind, g = it.dataset.goal, out = [];
+    if (k === 'human') out.push(['Can’t do this…', 'note'], ['Waiting on someone', 'wait'], ['Don’t wait for me', 'x'], ['Not needed…', 'note']);
+    if (k === 'issue') out.push(['Create ticket', 'x'], ['Finish the goal without it', 'x']);
+    if (k === 'stopped') out.push(['Mark done', 'x'], ['Cancel task', 'x']);
+    if (k !== 'goal') out.push(['-'], ['Open ' + (k === 'issue' ? 'issue' : 'task'), 'open', 'Enter'], ['Talk it over', 'x'], ['Dismiss', 'dismiss']);
+    else out.push(['Talk it over', 'x']);
+    if (g) out.push(['-'], ['Open goal', 'x'], ['Pause goal', 'x'], ['Set goal aside', 'x']);
+    if (out[0] && out[0][0] === '-') out.shift();
+    return out;
+  }
+  function fill(list, head) {
+    menu.innerHTML = (head ? '<div class="mh">' + esc(head) + '</div>' : '') + list.map(function (x) {
+      if (x[0] === '-') return '<hr>';
+      return '<button role="menuitem" tabindex="-1" data-do="' + esc(x[1]) + '">' + esc(x[0]) + (x[2] ? '<span class="s">' + esc(x[2]) + '</span>' : '') + (x[1] === 'sub' || x[1] === 'wait' ? '<span class="s">' + IC.next + '</span>' : '') + '</button>';
+    }).join('');
+  }
+  function place(anchor, ev) {
+    var ar = app.getBoundingClientRect(), s = ar.width / app.offsetWidth;
+    menu.hidden = false;
+    var r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+    var x = ev ? (ev.clientX - ar.left) / s : (r.right - ar.left) / s - mw;
+    var y = ev ? (ev.clientY - ar.top) / s : (r.bottom - ar.top) / s + 4;
+    if (y + mh > app.offsetHeight - 8) y = Math.max(8, (ev ? y : (r.top - ar.top) / s - 4) - mh);
+    menu.style.left = Math.max(8, Math.min(x, app.offsetWidth - mw - 8)) + 'px';
+    menu.style.top = y + 'px';
+  }
+  function openMenu(anchor, kind, ev) {
+    if (menuFrom === anchor && !menu.hidden && !ev) { closeMenu(); return; }
+    closeMenu(true);
+    menuFrom = anchor; anchor.setAttribute('aria-expanded', 'true');
+    var it = anchor.closest('[data-item]');
+    menu.dataset.kind = kind; menu.dataset.id = it ? it.dataset.id : '';
+    if (kind === 'later') fill([['1 hour', 'later'], ['3 hours', 'later'], ['Tomorrow', 'later'], ['Until I’m back', 'later'], ['-'], ['After a goal', 'sub']]);
+    else if (kind === 'more') fill(moreItems(it));
+    else if (kind === 'filter') fill([['All projects', 'f:all'], ['taskboard', 'f:taskboard'], ['taskboard-mobile', 'f:taskboard-mobile'], ['roon-bridge', 'f:roon-bridge'], ['midna', 'f:midna']].map(function (x) { return [x[0], x[1], x[1] === 'f:' + filter ? '✓' : '']; }));
+    menu.setAttribute('aria-label', kind === 'later' ? 'Later' : kind === 'more' ? 'More for ' + menu.dataset.id : 'Project');
+    place(anchor, ev);
+    var f = menu.querySelector('button'); if (f) f.focus();
+    canvas.refresh();
+  }
+  function closeMenu(quiet) {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    if (menuFrom) { menuFrom.setAttribute('aria-expanded', 'false'); if (!quiet) menuFrom.focus(); }
+    menuFrom = null; canvas.refresh();
+  }
+  function menuKey(e) {
+    var bs = Array.prototype.slice.call(menu.querySelectorAll('button')), i = bs.indexOf(e.target);
+    if (e.key === 'Escape') { e.preventDefault(); closeMenu(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
+    else if (e.key === 'ArrowRight' && e.target.dataset && (e.target.dataset.do === 'sub' || e.target.dataset.do === 'wait')) { e.preventDefault(); e.target.click(); }
+    else if (e.key === 'ArrowLeft' && menu.dataset.sub) { e.preventDefault(); var a = menuFrom; closeMenu(true); openMenu(a, menu.dataset.kind); }
+    else if (e.key === 'Tab') { closeMenu(); }
+  }
+  menu.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var d = b.dataset.do, it = menuFrom && menuFrom.closest('[data-item]'), anchor = menuFrom;
+    if (d === 'sub' || d === 'wait') {
+      menu.dataset.sub = '1';
+      if (d === 'sub') fill(GOALS.map(function (g) { return ['When ' + g[0] + ' finishes', 'goal:' + g[0], g[1]]; }).concat([['-'], ['Back', 'back', '←']]), 'After a goal');
+      else fill([['Tomorrow', 'w'], ['Next week', 'w'], ['2 weeks', 'w'], ['1 month', 'w'], ['-'], ['Back', 'back', '←']], 'Waiting on someone until');
+      place(anchor); menu.querySelector('button').focus(); canvas.refresh(); return;
+    }
+    delete menu.dataset.sub;
+    if (d === 'back') { closeMenu(true); openMenu(anchor, menu.dataset.kind); return; }
+    closeMenu();
+    if (d.indexOf('f:') === 0) { filter = d.slice(2); $('#filter-name').textContent = filter === 'all' ? 'All projects' : filter; applyFilter(); return; }
+    if (!it) return;
+    if (d === 'open') { open(it); return; }
+    if (d === 'note') { fold(it, true); var ta = it.querySelector('textarea'); if (ta) ta.focus(); return; }
+    if (d === 'later' || d.indexOf('goal:') === 0 || d === 'w') {
+      var c = $('[data-count="later"]'); if (c) c.textContent = +c.textContent + 1;
+      var w = d === 'later' ? b.textContent.trim() : d === 'w' ? 'waiting on someone' : 'until ' + d.slice(5) + ' finishes';
+      gone(it, it.dataset.id + ' moved to Later · ' + w);
+      var un = undoFn; undoFn = function () { if (c) c.textContent = +c.textContent - 1; un(); };
+      return;
+    }
+    if (d === 'dismiss') { gone(it, 'Dismissed ' + it.dataset.id); return; }
+    toast(b.textContent.trim() + ' · ' + it.dataset.id, false);
+  });
+  document.addEventListener('pointerdown', function (e) { if (!menu.hidden && !e.composedPath().includes(menu) && !e.composedPath().includes(menuFrom)) closeMenu(true); });
+  canvas.root.addEventListener('pointerdown', function (e) { if (!menu.hidden && !menu.contains(e.target) && !(menuFrom && menuFrom.contains(e.target))) closeMenu(true); });
+
+  function applyFilter() {
+    $$('[data-item], [data-goalq]').forEach(function (el) {
+      var p = el.dataset.project || (el.closest('[data-project]') || {}).dataset && el.closest('[data-project]').dataset.project;
+      var hide = filter !== 'all' && p && p !== filter;
+      if (el.hasAttribute('data-goalq')) el.dataset.filtered = hide ? '1' : '0';
+      else if (!el.dataset.gone && !el.classList.contains('kid') && el.closest('.ql') === null) el.hidden = hide;
+    });
+    $$('.grp').forEach(function (g) { var any = g.querySelector('[data-item]:not([hidden])'); g.hidden = !any && !!g.querySelector('[data-item]'); });
+    counts(); canvas.refresh();
+  }
+
+  /* ── toast with Undo ── */
+  function toast(text, undo) {
+    clearTimeout(toastTimer);
+    $('#toast-t').textContent = text; undoFn = undo || null;
+    $('#undo').hidden = !undo; $('#toast').hidden = false;
+    toastTimer = setTimeout(hideToast, undo ? 6000 : 2600);
+    canvas.refresh();
+  }
+  function hideToast() { $('#toast').hidden = true; undoFn = null; canvas.refresh(); }
+
+  canvas.onState(function (s) { closeMenu(true); filter = 'all'; $('#filter-name').textContent = 'All projects'; render(s); });
+}
+window.ultrahandSetup = function (c) { setup(c); };
+</script>

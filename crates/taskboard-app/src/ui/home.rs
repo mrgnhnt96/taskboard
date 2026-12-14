@@ -26,7 +26,6 @@ mod view;
 
 pub use view::{State, drafts, render, restore_drafts};
 
-const PAGE_X: f32 = 36.;
 const PROJECT_FILTER: &str = "home-project";
 /// The id prefixes of what `GET /home` lists that isn't an alert.
 const TASK_ID: &str = "task:";

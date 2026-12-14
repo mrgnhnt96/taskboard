@@ -289,6 +289,9 @@ impl Fake {
         if std::env::var("TASKBOARD_FAKE_MANY").is_ok() {
             seed_many(&board);
         }
+        if std::env::var("TASKBOARD_FAKE_ASKS").is_ok() {
+            seed_asks(&board);
+        }
         if jira {
             seed_jira(&board);
         }
@@ -576,6 +579,78 @@ fn seed_needs(board: &Board) {
         if let Some(id) = alert.as_ref().and_then(|a| a["id"].as_str()) {
             post(format!("/alerts/{id}/snooze"), json!({"until": "next_week"}));
         }
+    }
+}
+
+/// Dev (`TASKBOARD_FAKE_ASKS=1`): eight more agents waiting on Needs you across goals and projects:
+/// long questions, long answers, a multi-select and a two-question picker, one with no choices, one
+/// whose terminal is gone, and waits from minutes to most of a day.
+fn seed_asks(board: &Board) {
+    use taskboardd::{board as b, fields, ops, util};
+    let ago = |s: f64| util::iso(util::now_ts() - s);
+    let goal = |name: &str, project: &str| ops::new_goal(board, &json!({"name": name, "project": project, "outcome": "it works end to end", "run_in_order": false})).ok().and_then(|g| g["id"].as_i64());
+    let one = |q: &str, opts: &[(&str, &str)]| json!({"picker": false, "questions": [{"question": q, "header": "", "multi": false, "options": opts.iter().map(|(l, d)| json!({"label": l, "description": d})).collect::<Vec<_>>()}]});
+    let checkout = goal("Checkout redesign", "webapp");
+    let push = goal("Push notifications for replies and mentions", "mobile");
+    let limits = goal("Rate limits on the public API", "api");
+    let asks: Vec<(&str, &str, Option<i64>, &str, Value, f64, bool)> = vec![
+        ("Pick the card form layout", "webapp", checkout,
+         "The new card form doesn't fit the narrow checkout column at 360px. Should the expiry and CVC fields stack under the card number, or should the whole form move to a two-step flow where the card number comes first and the rest follows on its own screen?",
+         one("", &[("Stack the fields", "Expiry and CVC go under the card number on narrow screens; one screen, a longer form."),
+                   ("Two steps", "Card number first, then expiry, CVC and the billing address on a second screen. Adds a tap."),
+                   ("Keep the current form and let it scroll sideways on the narrowest phones we still support", "")]),
+         600.0, true),
+        ("Retry declined payments", "webapp", checkout,
+         "Stripe says some declines are soft and can be retried. Which of these should the checkout retry by itself before it tells the customer?",
+         json!({"picker": true, "questions": [{"question": "Which declines should retry by themselves?", "header": "Retries", "multi": true, "options": [
+             {"label": "Insufficient funds", "description": "Retry once after 10 seconds."},
+             {"label": "Processing error", "description": "Retry twice with a short back-off."},
+             {"label": "Issuer not available", "description": "Retry once; the bank is often back within a minute."},
+             {"label": "Do not honor", "description": ""}]}]}),
+         2700.0, true),
+        ("Group notifications by thread", "mobile", push,
+         "Should a burst of replies in one thread show as one notification that updates, or as one notification per reply? And how long should the app wait before it sends the grouped one?",
+         json!({"picker": true, "questions": [
+             {"question": "How should replies in one thread show?", "header": "Grouping", "multi": false, "options": [
+                 {"label": "One that updates", "description": "Shows the newest reply and a count."},
+                 {"label": "One per reply", "description": "Every reply makes its own sound."}]},
+             {"question": "How long should it wait before sending?", "header": "Delay", "multi": false, "options": [
+                 {"label": "No wait", "description": ""}, {"label": "30 seconds", "description": "Catches most bursts."}, {"label": "2 minutes", "description": ""}]}]}),
+         5400.0, true),
+        ("Quiet hours for mentions", "mobile", push,
+         "Mentions currently ignore quiet hours. Do you want mentions held until quiet hours end like every other notification, or should a direct mention still come through at night?",
+         one("", &[("Hold them", "Mentions wait until quiet hours end."), ("Let them through", "A direct mention still makes a sound at night.")]),
+         9000.0, false),
+        ("Limits per key or per account", "api", limits,
+         "The rate limiter can count requests per API key or per account. Per key is simpler and matches what most customers expect, but one customer runs forty keys against the same account and would get forty times the limit. Which should it count, and should I write the migration note for that customer now or after the change ships?",
+         one("", &[("Per account", "Every key on an account shares one limit."), ("Per key", "Each key gets its own limit; the forty-key customer keeps their headroom."),
+                   ("Per key, with an account cap", "Each key has a limit and the account has a higher one on top.")]),
+         14400.0, true),
+        ("Retry-After header", "api", limits,
+         "When a request is refused, should the response say when to try again? I'd like to add Retry-After, but our older SDKs read any unknown header as an error and would crash. Tell me how you'd like to handle the old SDKs and I'll go from there.",
+         json!(null), 21600.0, true),
+        ("Move the help center search", "docs", None,
+         "Search on the help center sits under the hero image and nobody finds it. Should it move into the top bar?",
+         one("", &[("Top bar", ""), ("Leave it", "")]),
+         32400.0, true),
+        ("Back up to a second region", "ops", None,
+         "Nightly backups go to one region. A second copy in another region costs about $40 a month more. Should I set it up?",
+         one("", &[("Yes, set it up", "About $40 a month."), ("Not now", "")]),
+         64800.0, true),
+    ];
+    for (n, (title, project, g, question, ask, age, terminal)) in asks.into_iter().enumerate() {
+        let c = ops::new_task(board, &json!({"title": title, "detail": "Sample work.", "project": project, "goal_id": g, "wave": 1,
+                                             "status": "queued", "pickup": {"mode": "manual"}, "not_backlog": true}), b::OWNER, None);
+        let Some(id) = c.ok().and_then(|c| c["id"].as_i64()) else { continue };
+        let ask = if ask.is_null() { String::new() } else { ask.to_string() };
+        let _ = b::update_task(board, id, fields!["status" => "needs", "started_at" => ago(age + 1800.0), "needs_reason" => "question", "question" => question, "ask" => ask]);
+        if terminal {
+            let (sid, name, now) = (format!("fake-a{n}"), format!("T{id} {title}"), util::now_iso());
+            let _ = board.db.insert("sessions", fields!["id" => sid.clone(), "name" => name.clone(), "project" => project, "project_path" => format!("/tmp/{project}"), "status" => "idle",
+                                                        "agent" => "claude", "last_activity" => now.clone(), "seen_at" => now, "branch" => "feature/sample"]);
+            let _ = board.db.x("UPDATE tasks SET session_id = ?, session_name = ? WHERE id = ?", taskboardd::p![sid, name, id]);
+        }
+        let _ = board.db.x("UPDATE tasks SET updated_at = ? WHERE id = ?", taskboardd::p![ago(age), id]);
     }
 }
 

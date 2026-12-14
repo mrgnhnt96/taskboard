@@ -1,0 +1,50 @@
+[
+  {
+    "anchor": "needs-you",
+    "check": "layout",
+    "why": "Each column is its own virtual list, so the columns scroll on their own under the header instead of the page scrolling as one. Only the rows in view are built.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.queue.agents-waiting",
+    "check": "layout",
+    "why": "The list is virtual, so a group has no container: each group anchor sits on its heading, and its rows carry the row anchor.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.quiet-lists.handled",
+    "check": "behavior",
+    "why": "Handled for you loads older rows as you scroll near its end, as it does today, instead of a Show more button.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.queue.agents-waiting.row",
+    "check": "behavior",
+    "why": "Undo with Command-Z after an answer or Later isn't built. Done and Dismiss keep their toast Undo. Left as a follow-up.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.queue.agents-waiting.row",
+    "check": "keyboard",
+    "why": "Up and down move between cards, not between a card's answers. Tab moves through the answers, and 1-9 pick one.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.queue.agents-waiting.row",
+    "check": "keyboard",
+    "why": "A goal's line over its waiting cards isn't a keyboard stop: up and down go card to card, and the line's menu opens from its button.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.board-down",
+    "check": "layout",
+    "why": "The app's own board-down notice stays, so with the board down both it and the page's banner show.",
+    "approved": "Owner, 2026-12-14"
+  },
+  {
+    "anchor": "needs-you.board-down",
+    "check": "copy",
+    "why": "Buttons that wait for the board say 'Waits until the board is back' in their tooltip, not in a line under them.",
+    "approved": "Owner, 2026-12-14"
+  }
+]

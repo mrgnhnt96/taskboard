@@ -1,6 +1,11 @@
-//! Needs you on screen: a virtual list of the page's lines, so only what's in view is built.
+//! Needs you on screen: a virtual list per column of the page's lines, so only what's in view is
+//! built. The columns follow the page's width: one, the queue beside a side column, or three.
 use super::groups::{self, Do, Entry, GoalRow, Group, IdeaRow, Kind, LaterLine, Note, Row};
 use super::*;
+use crate::theme::{height, opacity, radius, space, text as size};
+
+mod card;
+use card::{Card, Ico, ico};
 
 const LATER_MENU: &str = "home-later:";
 const MORE_MENU: &str = "home-more:";
@@ -70,8 +75,11 @@ pub fn restore_drafts(m: &mut MainWindow, kept: &serde_json::Map<String, Value>,
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Line {
-    Head,
-    Stats,
+    /// The day's numbers.
+    Today,
+    /// Before the board's first answer: placeholder cards.
+    Loading,
+    /// No agent waits; with the board down and nothing held, that it can't load.
     Empty,
     Group(usize),
     /// Group, row, open.
@@ -88,6 +96,50 @@ enum Line {
     Handled(bool),
     HandledItem(usize),
     End,
+}
+
+/// How the page is laid out for its width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Mode {
+    /// Everything in one column, Today a strip at the top.
+    One,
+    /// The queue, then a side column of Today and the quiet lists.
+    Two,
+    /// Agents waiting; Decide, Your to-dos and Stopped; then the side column.
+    Three,
+}
+
+const GAP: f32 = 40.;
+const SIDE_W: f32 = 300.;
+const ROWS_W: f32 = 400.;
+const MAIN_MAX: f32 = 880.;
+/// A column narrower than this puts a row's buttons under its title.
+const NARROW: f32 = 704.;
+
+/// The layout for a page `w` wide; three columns only when there are rows for the middle one.
+fn mode_of(w: f32, rows: bool) -> Mode {
+    if w < 1100. {
+        Mode::One
+    } else if w < 1600. || !rows {
+        Mode::Two
+    } else {
+        Mode::Three
+    }
+}
+
+/// Each column's width (the queue, the other groups, the side); 0 for one not shown.
+fn widths(mode: Mode, w: f32) -> [f32; 3] {
+    let room = |max: f32| (w - 2. * space::PAGE_X).min(max - 2. * space::PAGE_X).max(0.);
+    match mode {
+        Mode::One => [room(MAIN_MAX + 2. * space::PAGE_X), 0., 0.],
+        Mode::Two => [(room(1260.) - GAP - SIDE_W).min(MAIN_MAX), 0., SIDE_W],
+        Mode::Three => [(room(1700.) - 2. * GAP - ROWS_W - SIDE_W).min(MAIN_MAX), ROWS_W, SIDE_W],
+    }
+}
+
+/// The width the page has beside the left panel.
+fn page_width(m: &MainWindow, window: &Window) -> f32 {
+    f32::from(crate::app::room(m, window)) - crate::ui::sidebar::width_in(m, window)
 }
 
 struct View {
@@ -117,9 +169,11 @@ impl View {
 
 #[derive(Default)]
 pub struct State {
-    list: Option<ListState>,
+    /// A virtual list per column: the queue, the other groups, the side.
+    lists: [Option<ListState>; 3],
     view: Option<Rc<View>>,
-    lines: Vec<Line>,
+    cols: [Vec<Line>; 3],
+    mode: Option<Mode>,
     /// A line's height changed with the lines the same: a note field took another shape.
     remeasure: bool,
     later_open: bool,
@@ -141,14 +195,19 @@ fn goal_open(g: &GoalRow) -> bool {
     g.kids.iter().any(starts_open) != flipped(&g.key)
 }
 
-/// The page's lines; with the board down, no counts from before it went.
-fn lines_of(v: &View, later_open: bool, handled: (usize, bool), down: bool) -> Vec<Line> {
-    let mut out = vec![Line::Head];
-    if !v.stats.is_empty() && !down {
-        out.push(Line::Stats);
+/// The page's lines in one column's order; with the board down, no counts from before it went
+/// and no all-clear.
+fn lines_of(v: &View, later_open: bool, handled: (usize, bool), down: bool, loaded: bool) -> Vec<Line> {
+    let mut out = vec![];
+    if !down {
+        out.push(Line::Today);
     }
-    if v.groups.is_empty() && v.ideas.is_empty() {
-        out.push(Line::Empty);
+    let waiting = v.groups.iter().any(|g| g.kind == Kind::Waiting);
+    match (loaded, down) {
+        (false, false) => out.push(Line::Loading),
+        (false, true) => out.push(Line::Empty),
+        (true, false) if !waiting => out.push(Line::Empty),
+        _ => {}
     }
     for (gi, g) in v.groups.iter().enumerate() {
         out.push(Line::Group(gi));
@@ -156,7 +215,8 @@ fn lines_of(v: &View, later_open: bool, handled: (usize, bool), down: bool) -> V
             match r {
                 Row::One(a) => out.push(Line::Row(gi, ri, has_body(a) && is_open(a))),
                 Row::Goal(x) => {
-                    let open = goal_open(x);
+                    // Agents waiting keep a goal's cards in view under its goal line.
+                    let open = g.kind == Kind::Waiting || goal_open(x);
                     out.push(Line::Row(gi, ri, open));
                     if open {
                         out.extend(x.kids.iter().enumerate().map(|(ki, a)| Line::Kid(gi, ri, ki, has_body(a) && is_open(a))));
@@ -165,122 +225,193 @@ fn lines_of(v: &View, later_open: bool, handled: (usize, bool), down: bool) -> V
             }
         }
     }
-    if !v.ideas.is_empty() {
-        out.push(Line::Ideas);
-        out.extend((0..v.ideas.len()).map(Line::Idea));
-    }
-    if let Some(l) = &v.later {
-        out.push(Line::Later(later_open));
-        if later_open {
-            out.extend((0..l.items.len()).map(Line::LaterItem));
+    if loaded {
+        if !v.ideas.is_empty() {
+            out.push(Line::Ideas);
+            out.extend((0..v.ideas.len()).map(Line::Idea));
         }
-    }
-    if handled.0 > 0 {
-        out.push(Line::Handled(handled.1));
-        if handled.1 {
-            out.extend((0..handled.0).map(Line::HandledItem));
+        if let Some(l) = &v.later {
+            out.push(Line::Later(later_open));
+            if later_open {
+                out.extend((0..l.items.len()).map(Line::LaterItem));
+            }
+        }
+        if handled.0 > 0 {
+            out.push(Line::Handled(handled.1));
+            if handled.1 {
+                out.extend((0..handled.0).map(Line::HandledItem));
+            }
         }
     }
     out.push(Line::End);
     out
 }
 
-/// Brings the view and the list up to what `m` holds, keeping the place scrolled to.
-fn prepare(m: &mut MainWindow) {
+/// The lines by column for `mode`.
+fn split(v: &View, lines: &[Line], mode: Mode) -> [Vec<Line>; 3] {
+    let mut cols: [Vec<Line>; 3] = Default::default();
+    if mode == Mode::One {
+        cols[0] = lines.to_vec();
+        return cols;
+    }
+    for line in lines {
+        let col = match *line {
+            Line::End => continue,
+            Line::Today | Line::Ideas | Line::Idea(_) | Line::Later(_) | Line::LaterItem(_) | Line::Handled(_) | Line::HandledItem(_) => 2,
+            Line::Group(gi) | Line::Row(gi, ..) | Line::Kid(gi, ..) if mode == Mode::Three && v.groups[gi].kind != Kind::Waiting => 1,
+            _ => 0,
+        };
+        cols[col].push(*line);
+    }
+    for c in &mut cols {
+        if !c.is_empty() {
+            c.push(Line::End);
+        }
+    }
+    cols
+}
+
+/// Brings the view and the lists up to what `m` holds, keeping the place scrolled to.
+fn prepare(m: &mut MainWindow, window: &Window) {
     let built = Built::of(m);
     let project = m.filters.project.clone();
     let home = m.data.home.clone().unwrap_or_default();
+    let loaded = m.data.home.is_some();
     let down = m.down.is_some();
+    let w = page_width(m, window);
     let st = &mut m.home;
     let held = st.view.as_ref().filter(|v| Rc::ptr_eq(&v.asks, &built.asks) && v.project == project).cloned();
     let same_project = st.view.as_ref().is_some_and(|v| v.project == project);
     let fresh = held.is_none();
     let v = held.unwrap_or_else(|| Rc::new(View::of(&built, &project, &home)));
-    let lines = lines_of(&v, st.later_open, (st.handled.held.rows.len(), st.handled.open), down);
+    let mode = mode_of(w, v.groups.iter().any(|g| g.kind != Kind::Waiting));
+    let lines = lines_of(&v, st.later_open, (st.handled.held.rows.len(), st.handled.open), down, loaded);
+    let cols = split(&v, &lines, mode);
     if st.handled.held.version != st.handled_seen {
         st.handled_seen = st.handled.held.version;
         st.remeasure = true;
     }
-    let count = lines.len();
-    match &st.list {
-        None => st.list = Some(ListState::new(count, ListAlignment::Top, px(600.))),
-        Some(l) if fresh || st.remeasure || lines != st.lines => {
-            let top = l.logical_scroll_top();
-            l.reset(count);
-            if same_project {
-                l.scroll_to(ListOffset { item_ix: top.item_ix.min(count - 1), offset_in_item: top.offset_in_item });
+    let relaid = st.mode != Some(mode);
+    for (c, lines) in cols.iter().enumerate() {
+        let count = lines.len();
+        match &st.lists[c] {
+            None => st.lists[c] = Some(ListState::new(count, ListAlignment::Top, px(600.))),
+            Some(l) if relaid => l.reset(count),
+            Some(l) if fresh || st.remeasure || *lines != st.cols[c] => {
+                let top = l.logical_scroll_top();
+                l.reset(count);
+                if same_project && count > 0 {
+                    l.scroll_to(ListOffset { item_ix: top.item_ix.min(count - 1), offset_in_item: top.offset_in_item });
+                }
             }
+            _ => {}
         }
-        _ => {}
     }
     st.remeasure = false;
-    st.lines = lines;
+    st.mode = Some(mode);
+    st.cols = cols;
     st.view = Some(v);
 }
 
 pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
-    prepare(m);
+    prepare(m, window);
     let filter = ip::render_project_filter(m, &t, PROJECT_FILTER, window, cx);
     let menu = m.home.view.clone().and_then(|v| row_menu(m, &t, &v, cx));
     let focus = m.home.focus.get_or_insert_with(|| cx.focus_handle()).clone();
     let page = div()
         .id("home-page")
         .track_focus(&focus)
-        // A click that gives nothing inside focus gives it to the page, for ↑ and ↓.
+        // A click that gives nothing inside focus gives it to the page, for its keys.
         .on_mouse_down(MouseButton::Left, cx.listener(|m, _, window, cx| {
             if let Some(f) = m.home.focus.clone().filter(|f| !f.contains_focused(window, cx)) {
                 window.focus(&f, cx);
             }
         }))
         .on_key_down(cx.listener(on_key))
+        .relative()
         .flex()
+        .flex_col()
         .flex_1()
         .min_w_0()
         .h_full()
-        .bg(t.bg);
-    let Some(list) = m.home.list.clone() else { return page.into_any_element() };
-    super::handled::load_older(m, m.home.lines.len(), list.logical_scroll_top().item_ix, cx);
-    page.child(gpui_kit::list(list, cx.processor(line_item)).flex_1().min_w_0().h_full()).children(filter).children(menu).into_any_element()
+        .bg(t.bg)
+        .debug_selector(|| "needs-you".into());
+    let Some(v) = m.home.view.clone() else { return page.into_any_element() };
+    let mode = m.home.mode.unwrap_or(Mode::Two);
+    let ws = widths(mode, page_width(m, window));
+    let span = ws.iter().filter(|w| **w > 0.).sum::<f32>() + GAP * (ws.iter().filter(|w| **w > 0.).count() as f32 - 1.);
+    // Handled for you pages in older rows as its column nears the end.
+    let hc = if mode == Mode::One { 0 } else { 2 };
+    if let Some(l) = m.home.lists[hc].clone() {
+        super::handled::load_older(m, m.home.cols[hc].len(), l.logical_scroll_top().item_ix, cx);
+    }
+    let known = m.data.home.is_some() && !paused(m);
+    let top = div()
+        .flex_none()
+        .self_center()
+        .w(px(span))
+        .pt(px(space::PAGE_TOP))
+        .pb(px(space::S6))
+        .children(paused(m).then(|| down_banner(&t, cx)))
+        .child(head_line(m, &t, &v, known, cx));
+    let mut row = div().flex_1().min_h_0().flex().justify_center().gap(px(GAP)).px(px(space::PAGE_X));
+    for (c, w) in ws.into_iter().enumerate() {
+        let Some(list) = m.home.lists[c].clone().filter(|_| w > 0.) else { continue };
+        let col = gpui_kit::list(list, cx.processor(move |m, ix, window, cx| line_item(m, c, ix, window, cx))).size_full();
+        row = row.child(div().flex_none().w(px(w)).h_full().child(col));
+    }
+    page.child(top).child(row).children(filter).children(menu).into_any_element()
 }
 
-fn line_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
+fn line_item(m: &mut MainWindow, col: usize, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
-    let (Some(v), Some(line)) = (m.home.view.clone(), m.home.lines.get(ix).copied()) else { return div().into_any_element() };
+    let (Some(v), Some(line)) = (m.home.view.clone(), m.home.cols[col].get(ix).copied()) else { return div().into_any_element() };
+    let mode = m.home.mode.unwrap_or(Mode::Two);
+    let width = widths(mode, page_width(m, window))[col];
+    let side = mode != Mode::One && col == 2;
+    let prev = ix.checked_sub(1).and_then(|i| m.home.cols[col].get(i).copied());
+    // A heading sits flush at a column's top and under Today; otherwise it keeps its distance.
+    let lead = if matches!(prev, None | Some(Line::Today)) { 0. } else { 20. };
+    // The first of the quiet lists carries their anchor.
+    let first_quiet = !matches!(prev, Some(Line::Ideas | Line::Idea(_) | Line::Later(_) | Line::LaterItem(_) | Line::Handled(_) | Line::HandledItem(_)));
+    let quiet = |d: Div| if first_quiet { d.debug_selector(|| "needs-you.quiet-lists".into()) } else { d };
     let inner = match line {
-        Line::Head => head_line(&t, &v, m.data.home.is_some() && !paused(m), cx),
-        Line::Stats => stats_line(&t, &v),
-        Line::Empty if paused(m) => kit::empty(&t, "Can’t load the board."),
-        Line::Empty if m.data.home.is_none() => kit::empty(&t, "Loading…"),
-        Line::Empty => kit::empty(&t, "Nothing needs you.").pt(px(32.)),
-        Line::Group(gi) => group_label(&t, &v.groups[gi]),
-        Line::Row(gi, ri, open) => row_line(m, &t, &v.groups[gi], ri, open, window, cx),
-        Line::Kid(gi, ri, ki, open) => kid_line(m, &t, &v.groups[gi], ri, ki, open, window, cx),
-        Line::Ideas => label_line(&t, "Ideas", v.ideas.len()),
-        Line::Idea(i) => idea_line(&t, &v, i, cx),
-        Line::Later(open) => later_line(&t, &v, open, cx),
-        Line::LaterItem(i) => later_item(&t, &v, i, cx),
-        Line::Handled(open) => super::handled::head(&t, m.home.handled.held.total, open, chevron(open, t.muted), cx),
-        Line::HandledItem(i) => super::handled::item(m, &t, i, cx),
-        Line::End => div().h(px(32.)),
+        Line::Today => today_line(&t, &v, side).into_any_element(),
+        Line::Loading => loading_line(&t).into_any_element(),
+        Line::Empty => empty_line(m, &t, &v).into_any_element(),
+        Line::Group(gi) => group_label(&t, &v.groups[gi], lead).into_any_element(),
+        Line::Row(gi, ri, open) => row_line(m, &t, &v.groups[gi], ri, open, width < NARROW, window, cx).into_any_element(),
+        Line::Kid(gi, ri, ki, open) => kid_line(m, &t, &v.groups[gi], ri, ki, open, width < NARROW, window, cx).into_any_element(),
+        Line::Ideas => quiet(div().pt(px(lead)).child(quiet_label(&t, "Ideas", v.ideas.len(), "needs-you.quiet-lists.ideas"))).into_any_element(),
+        Line::Idea(i) => idea_line(&t, &v, i, cx).into_any_element(),
+        Line::Later(open) => quiet(div().pt(px(lead))).child(later_line(&t, &v, open, cx)).into_any_element(),
+        Line::LaterItem(i) => later_item(&t, &v, i, cx).into_any_element(),
+        Line::Handled(open) => quiet(div().pt(px(lead))).child(super::handled::head(&t, m.home.handled.held.total, open, chevron(open, t.muted), cx)).into_any_element(),
+        Line::HandledItem(i) => super::handled::item(m, &t, i, cx).into_any_element(),
+        Line::End => div().h(px(space::S12)).into_any_element(),
     };
-    div().px(px(PAGE_X)).line_height(relative(1.4)).child(inner).into_any_element()
+    div().line_height(relative(size::LINE_BODY)).child(inner).into_any_element()
 }
 
 // ------------------------------------------------------------------ keys
 
-/// Each row's head on the page in order, a goal's open items among them: (line, key).
-fn heads(m: &MainWindow) -> Vec<(usize, String)> {
+/// Each card and row on the page in order, a goal's open items among them: (column, line, key).
+/// A goal line over agents waiting isn't one; its cards are.
+fn heads(m: &MainWindow) -> Vec<(usize, usize, String)> {
     let Some(v) = &m.home.view else { return vec![] };
     let key = |line: &Line| match *line {
-        Line::Row(gi, ri, _) => Some(v.groups[gi].rows[ri].key()),
+        Line::Row(gi, ri, _) => match &v.groups[gi].rows[ri] {
+            Row::Goal(_) if v.groups[gi].kind == Kind::Waiting => None,
+            r => Some(r.key()),
+        },
         Line::Kid(gi, ri, ki, _) => match &v.groups[gi].rows[ri] {
             Row::Goal(x) => x.kids.get(ki).map(Ask::key),
             Row::One(_) => None,
         },
         _ => None,
     };
-    m.home.lines.iter().enumerate().filter_map(|(ix, l)| key(l).map(|k| (ix, k))).collect()
+    (0..2).flat_map(|c| m.home.cols[c].iter().enumerate().filter_map(move |(ix, l)| key(l).map(|k| (c, ix, k)))).collect()
 }
 
 /// ↑ or ↓: the row before or after the one marked; the first when none is.
@@ -289,62 +420,96 @@ fn step(m: &mut MainWindow, down: bool, cx: &mut Context<MainWindow>) {
     if rows.is_empty() {
         return;
     }
-    let at = m.home.cursor.as_ref().and_then(|c| rows.iter().position(|(_, k)| k == c));
+    let at = m.home.cursor.as_ref().and_then(|c| rows.iter().position(|(_, _, k)| k == c));
     let next = match at {
         None => 0,
         Some(i) if down => (i + 1).min(rows.len() - 1),
         Some(i) => i.saturating_sub(1),
     };
-    let (ix, key) = rows[next].clone();
+    let (col, ix, key) = rows[next].clone();
     m.home.cursor = Some(key);
-    if let Some(l) = &m.home.list {
+    if let Some(l) = &m.home.lists[col] {
         l.scroll_to_reveal_item(ix);
     }
     cx.notify();
 }
 
-/// The marked row's head, as drawn.
-fn marked_head(m: &MainWindow, t: &Theme) -> Option<Head> {
+/// The marked row's head, as drawn, and its ask when it's one.
+fn marked(m: &MainWindow, t: &Theme) -> Option<(Head, Option<Ask>)> {
     let (v, key) = (m.home.view.as_ref()?, m.home.cursor.as_ref()?);
-    m.home.lines.iter().find_map(|line| {
-        let h = match *line {
+    m.home.cols.iter().flatten().find_map(|line| {
+        let (h, a) = match *line {
             Line::Row(gi, ri, open) => match &v.groups[gi].rows[ri] {
-                Row::One(a) => ask_head(t, a, v.groups[gi].kind, false),
-                Row::Goal(x) => goal_head(t, x, v.groups[gi].kind, open),
+                Row::One(a) => (ask_head(t, a, v.groups[gi].kind, false), Some(a.clone())),
+                Row::Goal(x) => (goal_head(t, x, v.groups[gi].kind, open), None),
             },
             Line::Kid(gi, ri, ki, _) => match &v.groups[gi].rows[ri] {
-                Row::Goal(x) => ask_head(t, x.kids.get(ki)?, v.groups[gi].kind, true),
+                Row::Goal(x) => {
+                    let a = x.kids.get(ki)?;
+                    (ask_head(t, a, v.groups[gi].kind, true), Some(a.clone()))
+                }
                 Row::One(_) => return None,
             },
             _ => return None,
         };
-        (h.key == *key).then_some(h)
+        (h.key == *key).then_some((h, a))
     })
 }
 
-/// ↩ on the marked row: a row that opens opens or shuts, as a click does; any other follows its link.
+/// ↩ on the marked row: it opens what it's about; a row with nothing to open folds or unfolds.
 fn press(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) {
     let t = cx.global::<Theme>().clone();
-    let Some(h) = marked_head(m, &t) else { return };
-    if h.opens {
-        open_head(m, h.key, h.note, window, cx);
-    } else if let Some(act) = h.link {
-        run_act(m, &act, cx);
+    let Some((h, _)) = marked(m, &t) else { return };
+    match h.link {
+        Some(act) => run_act(m, &act, cx),
+        None if h.opens => open_head(m, h.key, h.note, window, cx),
+        None => {}
     }
 }
 
-/// The page's keys, once it has focus (a click, or Tab onto a row): ↑ ↓ move between the rows,
-/// a goal's open items among them, and ↩ opens the marked one.
+/// ← or →: the marked row folds or unfolds.
+fn fold(m: &mut MainWindow, open: bool, window: &mut Window, cx: &mut Context<MainWindow>) {
+    let t = cx.global::<Theme>().clone();
+    let Some((h, _)) = marked(m, &t) else { return };
+    if h.opens && h.chevron == Some(!open) {
+        open_head(m, h.key, h.note, window, cx);
+    }
+}
+
+/// L or Shift+F10 (and the right button): the marked row's Later or ⋯ menu, under its button.
+fn open_menu(m: &mut MainWindow, menu: &str, cx: &mut Context<MainWindow>) {
+    let Some(key) = m.home.cursor.clone() else { return };
+    let id = format!("{menu}{key}");
+    let at = kit::anchor_bounds(&id).map_or(point(px(0.), px(0.)), |b| b.bottom_right());
+    m.menu = Some((id, at));
+    cx.notify();
+}
+
+/// The page's keys, once it has focus (a click, or Tab onto a row): ↑ ↓ move between the cards
+/// and rows, ← → fold them, ↩ opens what one is about, 1–9 answer, L is Later, T the terminal and
+/// Shift+F10 the ⋯ menu.
 fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<MainWindow>) {
     let ks = &ev.keystroke;
     if m.modal.is_some() || m.menu.is_some() || crate::ui::focus::typing(window) || ks.modifiers.platform || ks.modifiers.control || ks.modifiers.alt {
         return;
     }
     let on_page = m.home.focus.as_ref().is_some_and(|f| f.is_focused(window));
-    match ks.key.as_str() {
-        "down" => step(m, true, cx),
-        "up" => step(m, false, cx),
-        "enter" if on_page && m.home.cursor.is_some() => press(m, window, cx),
+    let t = cx.global::<Theme>().clone();
+    let held = if on_page { marked(m, &t) } else { None };
+    let key = ks.key.as_str();
+    match (key, held) {
+        ("down", _) => step(m, true, cx),
+        ("up", _) => step(m, false, cx),
+        ("enter", Some(_)) => press(m, window, cx),
+        ("left", Some(_)) => fold(m, false, window, cx),
+        ("right", Some(_)) => fold(m, true, window, cx),
+        ("f10", Some(_)) if ks.modifiers.shift => open_menu(m, MORE_MENU, cx),
+        ("l", Some((h, _))) if h.later && !paused(m) => open_menu(m, LATER_MENU, cx),
+        ("t", Some((_, Some(a)))) => match card::term_act(&a) {
+            Some(act) if !paused(m) => run_act(m, &act, cx),
+            _ => return,
+        },
+        (n, Some((_, Some(a)))) if a.answer && n.len() == 1 && matches!(n.as_bytes()[0], b'1'..=b'9') => card::press_number(m, &a, (n.as_bytes()[0] - b'0') as usize, cx),
         _ => return,
     }
     cx.stop_propagation();
@@ -352,71 +517,184 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
 
 // ------------------------------------------------------------------ the page's top
 
-/// The title, and how many agents wait only while that's known: no all-clear without the board.
-fn head_line(t: &Theme, v: &View, known: bool, cx: &mut Context<MainWindow>) -> Div {
+/// The board's down: what waits, and Try again.
+fn down_banner(t: &Theme, cx: &mut Context<MainWindow>) -> Div {
+    let again = kit::btn_small(t, "home-try-again", "Try again").debug_selector(|| "needs-you.board-down.try-again".into()).on_click(cx.listener(|m, _, _, cx| m.refresh(cx)));
+    div()
+        .flex()
+        .items_center()
+        .gap(px(space::S3))
+        .mb(px(space::S4))
+        .px(px(space::S3))
+        .py(px(space::S2))
+        .rounded(px(radius::CONTROL))
+        .border_1()
+        .border_color(t.down_line)
+        .bg(t.down_soft)
+        .text_size(px(size::BODY))
+        .text_color(t.text)
+        .debug_selector(|| "needs-you.board-down".into())
+        .child(div().flex_none().size(px(8.)).rounded_full().bg(t.down))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(div().font_weight(FontWeight::BOLD).child("The board isn’t answering."))
+                .child(div().text_color(t.text_2).child("Answers and Later wait until it’s back; nothing you see is lost.")),
+        )
+        .child(again)
+}
+
+/// The title, how many agents wait (only while that's known: no all-clear without the board),
+/// the project filter and Talk it over.
+fn head_line(m: &MainWindow, t: &Theme, v: &View, known: bool, cx: &mut Context<MainWindow>) -> Div {
     let tabs = ip::project_filter(t, PROJECT_FILTER, &v.project, &v.counts, cx, |m, p, cx| {
         let mut f = m.filters.clone();
         f.project = p;
         m.set_filters(f, cx);
     });
+    let count = if m.data.home.is_none() && !paused(m) { Some("Loading…".to_string()) } else { known.then(|| v.sub.clone()) };
     div()
         .flex()
+        .flex_wrap()
         .items_center()
-        .gap(px(12.))
-        .pt(px(22.))
-        .child(div().text_size(px(22.)).font_weight(FontWeight::BOLD).text_color(t.text).child("Needs you"))
-        .when(known, |d| d.child(div().text_size(px(13.)).text_color(t.muted).child(v.sub.clone())))
+        .gap_x(px(space::S3))
+        .gap_y(px(space::S2))
+        .debug_selector(|| "needs-you.header".into())
+        .child(div().text_size(px(size::PAGE_TITLE)).line_height(relative(size::LINE_HEADING)).font_weight(FontWeight::BOLD).text_color(t.text).debug_selector(|| "needs-you.header.title".into()).child("Needs you"))
+        .children(count.map(|c| div().text_size(px(size::BODY)).text_color(t.muted).debug_selector(|| "needs-you.header.count".into()).child(c)))
         .child(div().flex_1())
-        .when(v.names.len() > 1, |d| d.child(tabs))
+        .when(v.names.len() > 1, |d| d.child(div().debug_selector(|| "needs-you.header.project-filter".into()).child(tabs)))
         .when(known, |d| d.child(talk_button(t, &v.project, cx)))
 }
 
 /// Talk it over: a Claude terminal in Midna with what the page shows in its context.
 fn talk_button(t: &Theme, project: &str, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let project = project.to_string();
-    kit::btn_small(t, "home-talk", "Talk it over").on_click(cx.listener(move |m, _: &ClickEvent, _, cx| {
+    kit::btn(t, "home-talk", "Talk it over").debug_selector(|| "needs-you.header.talk-it-over".into()).on_click(cx.listener(move |m, _: &ClickEvent, _, cx| {
         let body = if project == "all" { json!({}) } else { json!({"project": project}) };
         m.post("home/talk", body, cx, |m, v, cx| sent(m, talk_note(&v), cx));
     }))
 }
 
-fn stats_line(t: &Theme, v: &View) -> Div {
-    let mut row = div().flex().gap(px(10.)).pt(px(16.));
-    for x in v.stats.iter() {
-        row = row.child(
+/// Today's numbers, in the order the design keeps; a dash for one not known yet.
+const TODAY: [&str; 4] = ["Agent time today", "Done today", "PRs opened", "Saved this week"];
+
+fn slug(label: &str) -> String {
+    label.to_lowercase().split_whitespace().collect::<Vec<_>>().join("-")
+}
+
+/// Today: a strip on a narrow page, a panel at the top of the side column.
+fn today_line(t: &Theme, v: &View, side: bool) -> Div {
+    let value = |label: &str| v.stats.iter().find(|s| s.label == label).map(|s| (s.value.clone(), s.warn)).unwrap_or(("—".to_string(), false));
+    let frame = div().rounded(px(radius::CONTAINER)).border_1().border_color(t.border).bg(t.tint).px(px(space::S4)).py(px(space::S3)).debug_selector(|| "needs-you.today".into());
+    let body = if side {
+        let rows = TODAY.iter().enumerate().map(|(n, label)| {
+            let (val, warn) = value(label);
+            let anchor = format!("needs-you.today.{}", slug(label));
             div()
-                .flex_1()
-                .min_w_0()
+                .flex()
+                .justify_between()
+                .gap(px(space::S2))
+                .py(px(6.))
+                .when(n > 0, |d| d.border_t_1().border_color(t.divider))
+                .text_size(px(size::BODY))
+                .debug_selector(move || anchor)
+                .child(div().text_color(t.text_2).child(*label))
+                .child(div().font_weight(FontWeight::BOLD).text_color(if warn { t.warn_fg } else { t.text }).child(val))
+        });
+        frame
+            .child(div().pb(px(space::S1)).text_size(px(size::META)).font_weight(FontWeight::BOLD).text_color(t.muted).debug_selector(|| "needs-you.today.title".into()).child("Today"))
+            .children(rows)
+    } else {
+        let cells = TODAY.iter().map(|label| {
+            let (val, warn) = value(label);
+            let anchor = format!("needs-you.today.{}", slug(label));
+            div()
                 .flex()
                 .flex_col()
-                .px(px(16.))
-                .py(px(12.))
-                .rounded(px(10.))
-                .border_1()
-                .border_color(t.border)
-                .bg(t.card)
-                .child(div().text_size(px(20.)).font_weight(FontWeight::BOLD).text_color(if x.warn { t.warn_fg } else { t.text }).child(x.value.clone()))
-                .child(div().text_size(px(12.)).text_color(t.muted).truncate().child(x.label)),
-        );
-    }
-    row
+                .debug_selector(move || anchor)
+                .child(div().text_size(px(size::CARD_TITLE)).font_weight(FontWeight::BOLD).text_color(if warn { t.warn_fg } else { t.text }).child(val))
+                .child(div().text_size(px(size::META)).text_color(t.muted).child(*label))
+        });
+        frame.flex().flex_wrap().gap_x(px(space::S6)).gap_y(px(space::S1)).children(cells)
+    };
+    div().pb(px(space::S6)).child(body)
 }
 
-fn group_label(t: &Theme, g: &Group) -> Div {
-    label_line(t, g.kind.label(), g.count)
+/// Three placeholder cards while the board's first answer is on its way.
+fn loading_line(t: &Theme) -> Div {
+    let bar = |w: f32, h: f32| div().w(relative(w)).h(px(h)).rounded(px(radius::INNER)).bg(t.panel_2);
+    let card = || {
+        div().flex().flex_col().gap(px(space::S2)).p(px(space::S4)).mb(px(space::S3)).rounded(px(radius::CONTAINER)).border_1().border_color(t.border).bg(t.card).child(bar(0.3, 10.)).child(bar(0.7, 14.)).child(bar(0.9, 10.))
+    };
+    div().child(group_head(t, Kind::Waiting, None, 0.)).child(card()).child(card()).child(card())
 }
 
-fn label_line(t: &Theme, label: &str, count: usize) -> Div {
+/// Nothing waits: how many are working instead. With the board down and nothing held, that it can't load.
+fn empty_line(m: &MainWindow, t: &Theme, v: &View) -> Div {
+    let text = if paused(m) {
+        "Can’t load the board.".to_string()
+    } else {
+        let state = m.state_rc();
+        let working = arr(&state["columns"], "working").iter().filter(|x| v.project == "all" || s(x, "project") == v.project).count();
+        match working {
+            0 => "No agents are waiting on you.".to_string(),
+            n => format!("No agents are waiting on you. {n} {} working.", if n == 1 { "is" } else { "are" }),
+        }
+    };
+    div().pb(px(space::S6)).child(
+        div()
+            .flex()
+            .items_center()
+            .gap(px(space::S3))
+            .p(px(space::S6))
+            .rounded(px(radius::CONTAINER))
+            .border_1()
+            .border_dashed()
+            .border_color(t.border_2)
+            .text_size(px(size::ROW_TITLE))
+            .text_color(t.text_2)
+            .debug_selector(|| "needs-you.queue.empty".into())
+            .child(ico(Ico::Clear, 20., t.up))
+            .child(text),
+    )
+}
+
+/// A group's anchor, by its label.
+fn group_anchor(kind: Kind) -> String {
+    format!("needs-you.queue.{}", slug(kind.label()))
+}
+
+fn group_head(t: &Theme, kind: Kind, count: Option<usize>, lead: f32) -> Div {
+    let anchor = group_anchor(kind);
     div()
         .flex()
         .items_center()
-        .gap(px(8.))
-        .pt(px(18.))
-        .pb(px(8.))
-        .text_size(px(12.))
-        .text_color(t.muted)
-        .child(div().font_weight(FontWeight::BOLD).child(label.to_uppercase()))
-        .child(count.to_string())
+        .gap(px(space::S2))
+        .pt(px(lead))
+        .pb(px(space::S3))
+        .debug_selector(move || anchor)
+        .when(kind == Kind::Waiting, |d| d.child(div().flex_none().size(px(8.)).rounded(px(2.)).bg(t.warn)))
+        .child(div().text_size(px(size::CARD_TITLE)).font_weight(FontWeight::BOLD).text_color(t.text).child(kind.label()))
+        .children(count.map(|n| div().text_size(px(size::BODY)).text_color(t.muted).child(n.to_string())))
+}
+
+fn group_label(t: &Theme, g: &Group, lead: f32) -> Div {
+    group_head(t, g.kind, Some(g.count), lead)
+}
+
+/// A quiet list's heading: Ideas, with its count.
+fn quiet_label(t: &Theme, label: &str, count: usize, anchor: &'static str) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(space::S2))
+        .pb(px(space::S1))
+        .text_size(px(size::BODY))
+        .debug_selector(move || anchor.into())
+        .child(div().font_weight(FontWeight::BOLD).text_color(t.text_2).child(label.to_string()))
+        .child(div().text_color(t.muted).child(count.to_string()))
 }
 
 // ------------------------------------------------------------------ rows
@@ -424,10 +702,13 @@ fn label_line(t: &Theme, label: &str, count: usize) -> Div {
 /// What a row's head line says and offers.
 struct Head {
     key: String,
+    project: String,
+    /// The goal named above a row of its own.
     above: String,
     title: String,
     link: Option<Act>,
-    strong: bool,
+    /// A goal's row: a square mark and a bold title.
+    goal: bool,
     quiet: bool,
     tag: String,
     tag_color: Hsla,
@@ -435,6 +716,7 @@ struct Head {
     finish: Vec<(String, Do)>,
     later: bool,
     time: String,
+    old: bool,
     /// Open or shut, on a row that opens.
     chevron: Option<bool>,
     opens: bool,
@@ -473,15 +755,16 @@ fn above_of(a: &Ask) -> String {
     a.goal.as_ref().map(|(_, n)| n.clone()).filter(|n| !n.is_empty() && !a.title.contains(n.as_str())).unwrap_or_default()
 }
 
-fn ask_head(t: &Theme, a: &Ask, kind: Kind, nested: bool) -> Head {
+fn ask_head(t: &Theme, a: &Ask, _kind: Kind, nested: bool) -> Head {
     let tasks_only = Holds { tasks: a.holds.tasks.clone(), goal: false };
     let quiet = a.sev == Sev::Quiet;
     Head {
         key: a.key(),
+        project: if nested { String::new() } else { a.project.clone() },
         above: if nested { String::new() } else { above_of(a) },
         title: a.title.clone(),
         link: link_of(a),
-        strong: !nested && matches!(kind, Kind::Waiting | Kind::Decide),
+        goal: false,
         quiet,
         tag: groups::tag_of(a, nested).unwrap_or_default(),
         tag_color: tag_color(t, a),
@@ -489,6 +772,7 @@ fn ask_head(t: &Theme, a: &Ask, kind: Kind, nested: bool) -> Head {
         finish: groups::finish_vm(a),
         later: a.snooze,
         time: if quiet { String::new() } else { a.time.clone() },
+        old: card::is_old(&a.at),
         chevron: has_body(a).then(|| is_open(a)),
         opens: has_body(a),
         note: a.human || approves(a),
@@ -498,13 +782,14 @@ fn ask_head(t: &Theme, a: &Ask, kind: Kind, nested: bool) -> Head {
     }
 }
 
-fn goal_head(t: &Theme, g: &GoalRow, kind: Kind, open: bool) -> Head {
+fn goal_head(t: &Theme, g: &GoalRow, _kind: Kind, open: bool) -> Head {
     Head {
         key: g.key.clone(),
+        project: g.kids.first().map(|a| a.project.clone()).unwrap_or_default(),
         above: String::new(),
         title: g.title.clone(),
         link: Some(Act::OpenGoal(g.goal.0.clone())),
-        strong: matches!(kind, Kind::Waiting | Kind::Decide),
+        goal: true,
         quiet: g.quiet,
         tag: g.tag.clone(),
         tag_color: if g.kids.iter().all(|a| a.issue.is_some()) { g.kids.first().map_or(t.muted, |a| tag_color(t, a)) } else { t.muted },
@@ -512,6 +797,7 @@ fn goal_head(t: &Theme, g: &GoalRow, kind: Kind, open: bool) -> Head {
         finish: g.finish.iter().map(|act| (act.label().to_string(), Do::Act(act.clone()))).chain(make_all(g)).collect(),
         later: g.kids.iter().any(|a| a.snooze),
         time: if g.quiet { String::new() } else { g.time.clone() },
+        old: g.kids.iter().any(|a| card::is_old(&a.at)),
         chevron: Some(open),
         opens: true,
         note: false,
@@ -544,14 +830,15 @@ fn posts(act: &Do) -> bool {
     }
 }
 
-fn do_btn(t: &Theme, key: &str, n: usize, label: String, act: Do, off: bool, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+/// A row's or card's button; Done is the strong one. `small` fits a row's line.
+#[allow(clippy::too_many_arguments)]
+fn do_btn(t: &Theme, key: &str, n: usize, label: String, act: Do, off: bool, small: bool, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let id = SharedString::from(format!("home-do-{n}-{key}"));
-    let b = match act {
-        Do::Done(_) => kit::btn_primary(t, id, label).h(px(24.)).px(px(8.)).rounded(px(6.)).text_size(px(12.)),
-        _ => kit::btn_small(t, id, label),
-    };
+    let kind = if matches!(act, Do::Done(_)) { kit::Kind::Primary } else { kit::Kind::Secondary };
+    let b = kit::button(t, id, label, kind, if small { kit::Size::Small } else { kit::Size::Regular });
+    let b = if small { b.h(px(28.)) } else { b };
     if off {
-        return kit::disabled(b);
+        return kit::disabled(b).tooltip(kit::tip("Waits until the board is back"));
     }
     let key = key.to_string();
     b.on_click(cx.listener(move |m, _, window, cx| {
@@ -560,29 +847,46 @@ fn do_btn(t: &Theme, key: &str, n: usize, label: String, act: Do, off: bool, cx:
     }))
 }
 
-fn menu_btn(t: &Theme, key: &str, menu: &'static str, label: &'static str, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+/// A quiet button that shows only its words until hovered.
+fn ghost(t: &Theme, id: impl Into<ElementId>, label: &'static str) -> Stateful<Div> {
+    kit::button(t, id, label, kit::Kind::Quiet, kit::Size::Small).h(px(28.))
+}
+
+fn menu_btn(t: &Theme, key: &str, menu: &'static str, label: &'static str, quiet: bool, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let id = SharedString::from(format!("{menu}{key}"));
     let open = format!("{menu}{key}");
-    kit::btn_small(t, id, label).child(kit::anchor(open.clone())).on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
+    let b = if quiet { ghost(t, id, label) } else { kit::btn_small(t, id, label) };
+    b.child(kit::anchor(open.clone())).on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
         cx.stop_propagation();
         let p = e.position();
         m.toggle_menu(&open, point(p.x - px(150.), p.y + px(14.)), cx);
     }))
 }
 
-fn head_el(t: &Theme, h: Head, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+/// ⋯: the row's whole menu.
+fn more_btn(t: &Theme, key: &str, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let open = format!("{MORE_MENU}{key}");
+    card::icon_button(t, SharedString::from(open.clone()), Ico::More).tooltip(kit::tip("More")).child(kit::anchor(open.clone())).on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
+        cx.stop_propagation();
+        let p = e.position();
+        m.toggle_menu(&open, point(p.x - px(150.), p.y + px(14.)), cx);
+    }))
+}
+
+/// A row in Decide, Your to-dos or Stopped: fold, mark, words, what it is, its buttons and age.
+/// Narrow, the buttons go under the words.
+fn row_el(t: &Theme, h: Head, nested: bool, narrow: bool, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let key = h.key.clone();
-    let color = match (h.quiet, h.strong) {
+    let group = SharedString::from(format!("r-{key}"));
+    let color = match (h.quiet, h.goal) {
         (true, _) => t.muted,
-        (_, true) => t.text,
-        _ => t.text_2,
+        _ => t.text,
     };
     let title = div()
         .id(SharedString::from(format!("home-title-{key}")))
         .min_w_0()
-        .truncate()
-        .text_size(px(14.))
-        .font_weight(if h.strong { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+        .text_size(px(size::ROW_TITLE))
+        .font_weight(if h.goal { FontWeight::BOLD } else { FontWeight::MEDIUM })
         .text_color(color)
         .child(h.title.clone())
         .when_some(h.link.clone(), |d, act| {
@@ -596,43 +900,66 @@ fn head_el(t: &Theme, h: Head, cx: &mut Context<MainWindow>) -> Stateful<Div> {
         .flex_col()
         .flex_1()
         .min_w(px(120.))
-        .overflow_hidden()
-        .when(!h.above.is_empty(), |d| d.child(div().text_size(px(11.5)).text_color(t.goal).truncate().child(h.above.clone())))
-        .child(div().flex().min_w_0().child(title));
-    let soft = |b: Stateful<Div>| if h.quiet { b.bg(gpui_kit::transparent_black()).text_color(t.text_2) } else { b };
+        .when(!nested, |d| d.children(card::above(t, &h.project, Some(h.above.as_str()))))
+        .child(title);
+    let mark_color = if h.quiet || h.tag_color == t.muted { t.faint } else { h.tag_color };
+    let glyph = div().flex_none().size(px(8.)).mt(px(if nested || (h.project.is_empty() && h.above.is_empty()) { 7. } else { 23. })).bg(mark_color).map(|d| if h.goal { d.rounded(px(2.)) } else { d.rounded_full() });
+    let meta = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(space::S2))
+        .text_size(px(size::META))
+        .when(!h.tag.is_empty(), |d| {
+            let weight = if h.tag_color == t.muted { FontWeight::NORMAL } else { FontWeight::BOLD };
+            d.child(div().font_weight(weight).text_color(h.tag_color).child(h.tag.clone()))
+        })
+        .when(!h.holds.is_empty(), |d| d.child(div().text_color(t.muted).child(h.holds.clone())));
     let off = |act: &Do| (h.paused && posts(act)) || (h.form_open && matches!(act, Do::Done(_)));
-    let buttons: Vec<_> = h.finish.iter().enumerate().map(|(n, (label, act))| soft(do_btn(t, &key, n, label.clone(), act.clone(), off(act), cx))).collect();
-    let later = h.later.then(|| soft(if h.paused { kit::disabled(kit::btn_small(t, SharedString::from(format!("{LATER_MENU}{key}")), "Later ▾")) } else { menu_btn(t, &key, LATER_MENU, "Later ▾", cx) }));
-    let more = soft(menu_btn(t, &key, MORE_MENU, "More ▾", cx));
+    let buttons: Vec<_> = h.finish.iter().enumerate().map(|(n, (label, act))| do_btn(t, &key, n, label.clone(), act.clone(), off(act), true, cx)).collect();
+    let later = h.later.then(|| {
+        let b = if h.paused { kit::disabled(ghost(t, SharedString::from(format!("{LATER_MENU}{key}")), "Later ▾")) } else { menu_btn(t, &key, LATER_MENU, "Later ▾", true, cx) };
+        if h.marked { b } else { b.invisible().group_hover(group.clone(), |s| s.visible()) }
+    });
+    let acts = div().flex().flex_none().flex_wrap().items_center().gap(px(space::S1)).children(buttons).children(later).child(more_btn(t, &key, cx));
+    let age = (!h.time.is_empty() && !narrow).then(|| div().flex_none().w(px(36.)).flex().justify_end().text_size(px(size::META)).text_color(if h.old { t.warn_fg } else { t.muted }).child(h.time.clone()));
     let (flip_key, note) = (key.clone(), h.note);
-    // A row that opens shows which way it is; the rest keep the chevron's space, so titles line up.
-    let mark = match h.chevron {
-        Some(open) => chevron(open, t.muted).into_any_element(),
-        None => div().flex_none().w(px(16.)).into_any_element(),
-    };
+    let fold = if h.opens { card::fold_button(t, &key, h.chevron == Some(true), note, cx).into_any_element() } else { div().flex_none().size(px(height::SMALL)).into_any_element() };
     let head = div().id(SharedString::from(format!("home-head-{key}")));
     let head = if h.opens { crate::ui::focus::stop(t, head) } else { head };
-    head.flex()
-        .items_center()
-        .gap(px(10.))
-        .px(px(14.))
-        .py(px(9.))
-        .when(h.marked, |d| d.bg(t.accent_soft))
+    let line = div().flex().items_start().gap(px(space::S2)).child(div().pt(px(if nested || (h.project.is_empty() && h.above.is_empty()) { 0. } else { 16. })).child(fold)).child(glyph).child(words);
+    let head = head
+        .group(group.clone())
+        .relative()
+        .flex()
+        .flex_col()
+        .gap(px(space::S2))
+        .min_h(px(48.))
+        .justify_center()
+        .pt(px(space::S2))
+        .pb(px(space::S2))
+        .pr(px(space::S3))
+        .pl(px(if nested { 40. } else { space::S2 }))
         .when(h.opens, |d| {
             d.cursor_pointer().on_click(cx.listener(move |m, _, window, cx| {
                 m.home.cursor = Some(flip_key.clone());
                 open_head(m, flip_key.clone(), note, window, cx);
             }))
         })
-        .child(mark)
-        .child(words)
-        .when(!h.tag.is_empty(), |d| {
-            let weight = if h.tag_color == t.muted { FontWeight::NORMAL } else { FontWeight::SEMIBOLD };
-            d.child(div().flex_none().text_size(px(12.)).font_weight(weight).text_color(h.tag_color).child(h.tag.clone()))
-        })
-        .when(!h.holds.is_empty(), |d| d.child(div().flex_none().text_size(px(12.)).text_color(t.muted).child(h.holds.clone())))
-        .child(div().flex_none().flex().items_center().gap(px(6.)).children(buttons).children(later).child(more))
-        .when(!h.time.is_empty(), |d| d.child(div().flex_none().w(px(36.)).flex().justify_end().text_size(px(12.)).text_color(t.muted).child(h.time.clone())))
+        .on_mouse_down(MouseButton::Right, {
+            let k = key.clone();
+            cx.listener(move |m, e: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                m.home.cursor = Some(k.clone());
+                m.menu = Some((format!("{MORE_MENU}{k}"), e.position));
+                cx.notify();
+            })
+        });
+    if narrow {
+        head.child(line).child(div().flex().flex_wrap().items_center().gap(px(space::S2)).pl(px(40.)).child(meta).child(acts))
+    } else {
+        head.child(line.items_center().child(meta).child(acts).children(age))
+    }
 }
 
 /// A row that opens opens or shuts; a to-do's note box gets the cursor as it opens.
@@ -647,55 +974,128 @@ fn open_head(m: &mut MainWindow, key: String, note: bool, window: &mut Window, c
     cx.notify();
 }
 
-/// A row's card; an agent waiting's is tinted, the loudest on the page.
-fn frame(t: &Theme, warn: bool, quiet: bool) -> Div {
-    let fill = if warn { Some(t.warn_soft) } else { (!quiet).then_some(t.card) };
-    div().flex().flex_col().border_color(if warn { t.warn_line } else { t.border }).when_some(fill, |d, c| d.bg(c)).overflow_hidden()
+/// One of a group's joined rows: the first rounds the top, the last the bottom, a line between.
+fn joined(t: &Theme, first: bool, last: bool, marked: bool, anchor: String) -> Div {
+    let frame = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .bg(t.card)
+        .border_l_1()
+        .border_r_1()
+        .border_color(if marked { t.border_2 } else { t.border })
+        .overflow_hidden()
+        .debug_selector(move || anchor)
+        .when(first, |d| d.border_t_1().rounded_t(px(radius::CONTAINER)))
+        .when(last, |d| d.border_b_1().rounded_b(px(radius::CONTAINER)))
+        .when(!first, |d| d.child(div().h(px(1.)).bg(t.divider)));
+    frame
 }
 
-fn row_line(m: &mut MainWindow, t: &Theme, g: &Group, ri: usize, open: bool, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
-    let warn = g.kind == Kind::Waiting;
+/// An opened row's body, under its words.
+fn row_body(m: &mut MainWindow, t: &Theme, a: &Ask, nested: bool, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
+    let frame = div().flex().flex_col().gap(px(space::S3)).pr(px(space::S4)).pb(px(space::S4)).pl(px(if nested { 72. } else { 48. }));
+    if a.answer && !a.human && !approves(a) {
+        return card::question(t, a, frame, paused(m), cx);
+    }
+    body(m, t, a, frame, window, cx)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn row_line(m: &mut MainWindow, t: &Theme, g: &Group, ri: usize, open: bool, narrow: bool, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
+    let anchor = format!("{}.row", group_anchor(g.kind));
+    let first = ri == 0;
     match &g.rows[ri] {
+        Row::One(a) if g.kind == Kind::Waiting => {
+            let marked = m.home.cursor.as_deref() == Some(a.key().as_str());
+            let c = card::ask_card(m, t, a, Card { nested: false, open, marked, paused: paused(m) }, window, cx);
+            div().pb(px(space::S3)).child(c)
+        }
+        Row::Goal(x) if g.kind == Kind::Waiting => div().pb(px(space::S2)).child(goal_line(m, t, x, cx)),
         Row::One(a) => {
-            let head = head_el(t, live_head(m, ask_head(t, a, g.kind, false), Some(a)), cx);
-            let card = frame(t, warn, a.sev == Sev::Quiet).rounded(px(10.)).border_1().child(head);
-            let card = if open { card.child(body(m, t, a, 14., window, cx)) } else { card };
-            div().pb(px(6.)).child(card)
+            let h = live_head(m, ask_head(t, a, g.kind, false), Some(a));
+            let marked = h.marked;
+            let last = ri + 1 == g.rows.len();
+            let frame = joined(t, first, last, marked, anchor).child(row_el(t, h, false, narrow, cx));
+            let frame = if open { frame.child(row_body(m, t, a, false, window, cx)) } else { frame };
+            div().when(last, |d| d.pb(px(space::S3))).child(frame.when(marked, |d| d.child(card::mark_bar(t))))
         }
         Row::Goal(x) => {
-            let head = head_el(t, live_head(m, goal_head(t, x, g.kind, open), None), cx);
-            let card = frame(t, warn, x.quiet).child(head);
-            if open {
-                card.rounded_t(px(10.)).border_t_1().border_l_1().border_r_1()
-            } else {
-                div().pb(px(6.)).child(card.rounded(px(10.)).border_1())
-            }
+            let h = live_head(m, goal_head(t, x, g.kind, open), None);
+            let marked = h.marked;
+            let last = ri + 1 == g.rows.len() && !open;
+            let frame = joined(t, first, last, marked, anchor).child(row_el(t, h, false, narrow, cx));
+            div().when(last, |d| d.pb(px(space::S3))).child(frame.when(marked, |d| d.child(card::mark_bar(t))))
         }
     }
 }
 
+/// The line over a goal's agents waiting: its mark, name, project and how many wait, with the
+/// goal's own buttons and menus.
+fn goal_line(m: &MainWindow, t: &Theme, x: &GoalRow, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let h = live_head(m, goal_head(t, x, Kind::Waiting, true), None);
+    let key = h.key.clone();
+    let group = SharedString::from(format!("g-{key}"));
+    let goal = x.goal.0.clone();
+    let name = div()
+        .id(SharedString::from(format!("home-title-{key}")))
+        .text_size(px(size::ROW_TITLE))
+        .font_weight(FontWeight::BOLD)
+        .text_color(t.text)
+        .child(x.goal.1.clone())
+        .cursor_pointer()
+        .hover(|s| s.underline())
+        .on_click(cx.listener(move |m, _, _, cx| run_act(m, &Act::OpenGoal(goal.clone()), cx)));
+    let off = |act: &Do| h.paused && posts(act);
+    let buttons: Vec<_> = h.finish.iter().enumerate().map(|(n, (label, act))| do_btn(t, &key, n, label.clone(), act.clone(), off(act), true, cx)).collect();
+    let later = h.later.then(|| {
+        let b = if h.paused { kit::disabled(ghost(t, SharedString::from(format!("{LATER_MENU}{key}")), "Later ▾")) } else { menu_btn(t, &key, LATER_MENU, "Later ▾", true, cx) };
+        b.invisible().group_hover(group.clone(), |s| s.visible())
+    });
+    div()
+        .id(SharedString::from(format!("home-head-{key}")))
+        .group(group.clone())
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(space::S2))
+        .min_h(px(32.))
+        .child(div().flex_none().size(px(8.)).rounded(px(2.)).bg(t.goal))
+        .child(name)
+        .when(!h.project.is_empty(), |d| d.child(div().text_size(px(size::META)).text_color(t.muted).child(h.project.clone())))
+        .child(div().text_size(px(size::META)).text_color(t.muted).child(format!("{} waiting", x.kids.len())))
+        .child(div().flex_1())
+        .children(buttons)
+        .children(later)
+        .child(more_btn(t, &key, cx))
+}
+
 #[allow(clippy::too_many_arguments)]
-fn kid_line(m: &mut MainWindow, t: &Theme, g: &Group, ri: usize, ki: usize, open: bool, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
+fn kid_line(m: &mut MainWindow, t: &Theme, g: &Group, ri: usize, ki: usize, open: bool, narrow: bool, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
     let Row::Goal(x) = &g.rows[ri] else { return div() };
     let a = &x.kids[ki];
     let last = ki + 1 == x.kids.len();
-    let head = head_el(t, live_head(m, ask_head(t, a, g.kind, true), Some(a)), cx).pl(px(30.));
-    let card = frame(t, g.kind == Kind::Waiting, x.quiet).border_l_1().border_r_1().child(head);
-    let card = if open { card.child(body(m, t, a, 30., window, cx)) } else { card };
-    if last { div().pb(px(6.)).child(card.border_b_1().rounded_b(px(10.))) } else { card }
+    if g.kind == Kind::Waiting {
+        let marked = m.home.cursor.as_deref() == Some(a.key().as_str());
+        let c = card::ask_card(m, t, a, Card { nested: true, open, marked, paused: paused(m) }, window, cx);
+        // The goal's cards hang off a line from its mark.
+        return div().ml(px(3.)).pl(px(space::S4)).border_l_2().border_color(t.goal_line).child(div().pb(px(space::S3)).child(c)).when(last, |d| d.mb(px(space::S3)));
+    }
+    let h = live_head(m, ask_head(t, a, g.kind, true), Some(a));
+    let marked = h.marked;
+    let end = last && ri + 1 == g.rows.len();
+    let frame = joined(t, false, end, marked, format!("{}.row", group_anchor(g.kind))).child(row_el(t, h, true, narrow, cx));
+    let frame = if open { frame.child(row_body(m, t, a, true, window, cx)) } else { frame };
+    div().when(end, |d| d.pb(px(space::S3))).child(frame.when(marked, |d| d.child(card::mark_bar(t))))
 }
 
-/// A row opened: a question's answers, a to-do's note, or the rest of what the alert said.
-fn body(m: &mut MainWindow, t: &Theme, a: &Ask, left: f32, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
-    let frame = div().flex().flex_col().gap(px(10.)).pl(px(left)).pr(px(14.)).pb(px(12.));
+/// A row opened: a to-do's note, a design's approval, or the rest of what the alert said.
+fn body(m: &mut MainWindow, t: &Theme, a: &Ask, frame: Div, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
     if a.human {
         return todo_body(m, t, a, frame, window, cx);
     }
     if approves(a) {
         return approval_body(m, t, a, frame, window, cx);
-    }
-    if a.answer {
-        return question_body(t, a, frame, paused(m), cx);
     }
     alert_body(t, a, frame, paused(m), cx)
 }
@@ -729,90 +1129,6 @@ fn alert_body(t: &Theme, a: &Ask, body: Div, paused: bool, cx: &mut Context<Main
         body = body.child(div().text_size(px(12.)).text_color(t.muted).child(ref_text(t, ask_id(a, &format!("help-{n}")), line, cx)));
     }
     body.when(!fixes.is_empty(), |d| d.child(div().flex().flex_wrap().items_center().gap(px(8.)).children(fixes)))
-}
-
-fn question_body(t: &Theme, a: &Ask, body: Div, paused: bool, cx: &mut Context<MainWindow>) -> Div {
-    let id = |part: &str| ask_id(a, part);
-    let r = a.task.as_ref().map(|(r, _)| r.clone()).unwrap_or_default();
-    let focus = body_focus(a).map(|act| {
-        let b = kit::btn(t, id("focus"), act.label());
-        if paused { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| run_act(m, &act, cx))) }
-    });
-    // An option answers in one click, and so does a picker's when it asks one single-select
-    // question; otherwise its options toggle and Send presses them. The alert's suggested
-    // answers answer like options. While an answer is on its way the pressed choice reads
-    // Sending… and every choice waits, so a second press sends nothing.
-    let chosen = picked(&r);
-    let one = one_click(&a.asks);
-    let busy = sending(&r);
-    let wait = paused || busy.is_some();
-    let choice = |part: String, label: String| {
-        let label = if busy.as_deref() == Some(part.as_str()) { "Sending…".to_string() } else { label };
-        let b = kit::btn(t, id(&part), label);
-        (b, part)
-    };
-    let option = |label: &str, desc: &str, qo: Option<(usize, usize)>| {
-        let n = qo.map_or_else(|| label.to_string(), |(q, o)| format!("{q}-{o}"));
-        let (r, aid, text) = (r.clone(), a.id.clone(), label.to_string());
-        let head = match qo {
-            Some((_, o)) if a.picker && one => {
-                let (b, part) = choice(format!("pick-{n}"), text);
-                if wait { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| pick(m, &aid, &r, &part, vec![vec![o]], cx))) }
-            }
-            Some((q, o)) if a.picker => {
-                let asks = a.asks.clone();
-                let (b, _) = choice(format!("pick-{n}"), text);
-                let b = if chosen.contains(&(q, o)) { b.border_color(t.warn).bg(t.warn_soft).font_weight(FontWeight::SEMIBOLD) } else { b };
-                if wait {
-                    kit::disabled(b)
-                } else {
-                    b.on_click(cx.listener(move |_, _, _, cx| {
-                        let next = toggle_pick(&asks, &picked(&r), q, o);
-                        PICKED.with(|p| p.borrow_mut().insert(r.clone(), next));
-                        cx.notify();
-                    }))
-                }
-            }
-            _ => {
-                let (b, part) = choice(format!("opt-{n}"), text.clone());
-                if wait { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| answer(m, &aid, &r, &part, &text, cx))) }
-            }
-        };
-        div()
-            .flex()
-            .items_center()
-            .gap(px(10.))
-            .child(div().flex_none().child(head))
-            .when(!desc.is_empty(), |d| d.child(div().min_w_0().text_size(px(13.)).text_color(t.text_2).child(desc.to_string())))
-    };
-    let mut rows = Vec::new();
-    for (q, x) in a.asks.iter().enumerate() {
-        if !x.question.is_empty() {
-            rows.push(div().pt(px(4.)).text_size(px(13.)).font_weight(FontWeight::BOLD).text_color(t.text).child(x.question.clone()));
-        }
-        rows.extend(x.options.iter().enumerate().filter(|(_, (l, _))| !l.is_empty()).map(|(o, (l, d))| option(l, d, Some((q, o)))));
-    }
-    if a.asks.is_empty() {
-        rows.extend(a.actions.iter().map(|(l, _)| option(l, "", None)));
-    }
-    let send = (a.picker && !one).then(|| {
-        let answers = pick_answers(&a.asks, &chosen);
-        let label = if busy.as_deref() == Some("pick-send") { "Sending…" } else { "Send" };
-        let b = kit::btn_primary(t, id("pick-send"), label);
-        match answers {
-            Some(answers) if !wait => {
-                let (r, aid) = (r.clone(), a.id.clone());
-                b.on_click(cx.listener(move |m, _, _, cx| pick(m, &aid, &r, "pick-send", answers.clone(), cx)))
-            }
-            _ => kit::disabled(b),
-        }
-    });
-    // A task that missed the time it parked itself until: its plan under the missed time.
-    let under = (a.asks.is_empty() && !a.line.is_empty() && a.line != a.text).then(|| div().text_size(px(13.)).text_color(t.text_2).child(a.line.clone()));
-    body.child(div().text_size(px(14.)).text_color(t.warn_text).child(a.text.clone()))
-        .children(under)
-        .when(!rows.is_empty(), |d| d.child(div().flex().flex_col().gap(px(8.)).children(rows)))
-        .when(send.is_some() || focus.is_some(), |d| d.child(div().flex().items_center().gap(px(8.)).children(send).children(focus)))
 }
 
 fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
@@ -964,64 +1280,85 @@ fn chevron(open: bool, color: Hsla) -> impl IntoElement {
     .flex_none()
 }
 
-// ------------------------------------------------------------------ the Later line
+// ------------------------------------------------------------------ the quiet lists
 
-fn later_line(t: &Theme, v: &View, open: bool, cx: &mut Context<MainWindow>) -> Div {
-    let Some(l) = &v.later else { return div() };
-    div().pt(px(12.)).pb(px(4.)).child(
-        crate::ui::focus::stop(t, div().id("home-later-line"))
-            .flex()
-            .items_center()
-            .gap(px(4.))
-            .text_size(px(12.5))
-            .text_color(t.muted)
-            .cursor_pointer()
-            .on_click(cx.listener(|m, _, _, cx| {
-                m.home.later_open = !m.home.later_open;
-                cx.notify();
-            }))
-            .child(chevron(open, t.muted))
-            .child(l.text.clone()),
-    )
+/// A quiet list's fold line: a chevron and what it holds.
+fn fold_line(t: &Theme, id: &'static str, anchor: &'static str, open: bool, text: String, cx: &mut Context<MainWindow>, toggle: impl Fn(&mut MainWindow) + 'static) -> Stateful<Div> {
+    let hover = t.hover_overlay;
+    crate::ui::focus::stop(t, div().id(id))
+        .flex()
+        .items_center()
+        .gap(px(space::S1))
+        .min_h(px(32.))
+        .px(px(space::S1))
+        .rounded(px(radius::INNER))
+        .text_size(px(size::BODY))
+        .font_weight(FontWeight::BOLD)
+        .text_color(t.text_2)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .debug_selector(move || anchor.into())
+        .on_click(cx.listener(move |m, _, _, cx| {
+            toggle(m);
+            cx.notify();
+        }))
+        .child(chevron(open, t.muted))
+        .child(text)
 }
 
-fn later_item(t: &Theme, v: &View, i: usize, cx: &mut Context<MainWindow>) -> Div {
-    let Some(x) = v.later.as_ref().and_then(|l| l.items.get(i)) else { return div() };
+fn later_line(t: &Theme, v: &View, open: bool, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let text = v.later.as_ref().map(|l| l.text.clone()).unwrap_or_default();
+    fold_line(t, "home-later-line", "needs-you.quiet-lists.later", open, text, cx, |m| m.home.later_open = !m.home.later_open)
+}
+
+/// A quiet list's row: min 32px, indented under its heading.
+pub(super) fn quiet_row(t: &Theme, id: impl Into<ElementId>) -> Stateful<Div> {
+    let hover = t.hover_overlay;
+    div()
+        .id(id)
+        .flex()
+        .items_start()
+        .gap(px(space::S2))
+        .min_h(px(32.))
+        .py(px(space::S1))
+        .pr(px(space::S1))
+        .pl(px(space::S6))
+        .rounded(px(radius::INNER))
+        .text_size(px(size::BODY))
+        .text_color(t.text_2)
+        .hover(move |s| s.bg(hover))
+}
+
+fn later_item(t: &Theme, v: &View, i: usize, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let Some(x) = v.later.as_ref().and_then(|l| l.items.get(i)) else { return div().id("home-later-none") };
     let open = x.open.clone();
-    let row = div()
-        .id(SharedString::from(format!("home-later-{}", x.key)))
-        .flex()
-        .items_center()
-        .gap(px(10.))
-        .pl(px(20.))
-        .py(px(4.))
-        .text_size(px(12.5))
-        .text_color(t.muted)
-        .child(div().flex_1().min_w_0().truncate().child(x.title.clone()))
-        .child(div().flex_none().child(x.when.clone()))
-        .when_some(open, |d, act| {
-            crate::ui::focus::stop(t, d).cursor_pointer().hover(|s| s.underline()).on_click(cx.listener(move |m, _, _, cx| run_act(m, &act, cx)))
-        });
-    div().child(row)
+    quiet_row(t, SharedString::from(format!("home-later-{}", x.key)))
+        .debug_selector(|| "needs-you.quiet-lists.later.row".into())
+        .child(div().flex_1().min_w_0().child(x.title.clone()))
+        .child(div().flex_none().text_size(px(size::META)).text_color(t.muted).pt(px(1.)).child(x.when.clone()))
+        .when_some(open, |d, act| crate::ui::focus::stop(t, d).cursor_pointer().on_click(cx.listener(move |m, _, _, cx| run_act(m, &act, cx))))
 }
 
-/// An idea waiting on the owner: its verdict, ref and title, and what it waits for. It opens the idea.
-fn idea_line(t: &Theme, v: &View, i: usize, cx: &mut Context<MainWindow>) -> Div {
-    let Some(x) = v.ideas.get(i) else { return div() };
+/// An idea waiting on the owner: its ref, title and verdict, and what it waits for. It opens the idea.
+fn idea_line(t: &Theme, v: &View, i: usize, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let Some(x) = v.ideas.get(i) else { return div().id("home-idea-none") };
     let r = x.r.clone();
-    let head = crate::ui::focus::stop(t, div().id(SharedString::from(format!("home-idea-{}", x.r))))
-        .flex()
-        .items_center()
-        .gap(px(10.))
-        .px(px(14.))
-        .py(px(9.))
+    crate::ui::focus::stop(t, quiet_row(t, SharedString::from(format!("home-idea-{}", x.r))))
+        .debug_selector(|| "needs-you.quiet-lists.ideas.row".into())
         .cursor_pointer()
         .on_click(cx.listener(move |m, _, _, cx| crate::ui::idea::open(m, &r, cx)))
-        .children(x.pill.map(|(label, tone)| kit::tone_pill(t, tone, label).flex_none()))
-        .child(div().flex_none().text_size(px(12.)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone()))
-        .child(div().flex_1().min_w_0().truncate().text_size(px(14.)).text_color(t.text).child(x.title.clone()))
-        .child(div().flex_none().text_size(px(12.)).text_color(t.muted).child(x.note.clone()));
-    div().pb(px(6.)).child(frame(t, false, false).rounded(px(10.)).border_1().child(head))
+        .child(div().flex_none().w(px(32.)).pt(px(1.)).text_size(px(size::META)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone()))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(2.))
+                .child(div().text_color(t.text).child(x.title.clone()))
+                .children(x.pill.map(|(label, tone)| div().flex().child(kit::tone_pill(t, tone, label)))),
+        )
+        .child(div().flex_none().pt(px(1.)).text_size(px(size::META)).text_color(t.muted).child(x.note.clone()))
 }
 
 // ------------------------------------------------------------------ menus
@@ -1031,16 +1368,24 @@ struct Target {
     later: Vec<String>,
     goal: Option<String>,
     more: Vec<Entry>,
+    /// The terminal a card opens, first in its menu.
+    term: Option<Act>,
+    /// Later can put it off.
+    snooze: bool,
 }
 
 fn target(v: &View, key: &str, jira: bool) -> Option<Target> {
     for row in v.groups.iter().flat_map(|g| &g.rows) {
         if row.key() == key {
-            return Some(Target { later: row.later_ids(), goal: row.goal_ref().map(str::to_string), more: row.more(jira) });
+            let (term, snooze) = match row {
+                Row::One(a) => (card::term_act(a), a.snooze),
+                Row::Goal(x) => (None, x.kids.iter().any(|a| a.snooze)),
+            };
+            return Some(Target { later: row.later_ids(), goal: row.goal_ref().map(str::to_string), more: row.more(jira), term, snooze });
         }
         if let Row::Goal(x) = row {
             if let Some(a) = x.kids.iter().find(|a| a.key() == key) {
-                return Some(Target { later: vec![a.id.clone()], goal: a.goal.as_ref().map(|(g, _)| g.clone()), more: groups::more_vm(a, jira) });
+                return Some(Target { later: vec![a.id.clone()], goal: a.goal.as_ref().map(|(g, _)| g.clone()), more: groups::more_vm(a, jira), term: card::term_act(a), snooze: a.snooze });
             }
         }
     }
@@ -1084,8 +1429,34 @@ fn after_menu(t: &Theme, x: Target, goals: Vec<(String, String)>, cx: &mut Conte
     menu
 }
 
-fn more_menu(t: &Theme, key: &str, x: Target, paused: bool, cx: &mut Context<MainWindow>) -> Div {
-    let mut menu = kit::menu_box(t, 210.);
+/// A menu item with its key at the end.
+fn keyed(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedString>, hint: &'static str) -> Stateful<Div> {
+    kit::menu_item(t, id, label, false).child(div().flex_1()).child(div().text_size(px(size::META)).font_family(t.mono_font.clone()).text_color(t.muted).child(hint))
+}
+
+fn more_menu(t: &Theme, key: &str, x: Target, paused: bool, at: Point<Pixels>, cx: &mut Context<MainWindow>) -> Div {
+    let mut menu = kit::menu_box(t, 230.);
+    let mut top = false;
+    if let Some(act) = x.term.clone() {
+        let item = keyed(t, "home-more-term", act.label(), "T");
+        menu = menu.child(if paused { kit::disabled(item) } else { item.on_click(cx.listener(move |m, _, _, cx| {
+            m.menu = None;
+            run_act(m, &act, cx);
+        })) });
+        top = true;
+    }
+    if x.snooze {
+        let later = format!("{LATER_MENU}{key}");
+        let item = keyed(t, "home-more-later", "Later ▸", "L");
+        menu = menu.child(if paused { kit::disabled(item) } else { item.on_click(cx.listener(move |m, _, _, cx| {
+            m.menu = Some((later.clone(), at));
+            cx.notify();
+        })) });
+        top = true;
+    }
+    if top && !x.more.is_empty() {
+        menu = menu.child(menu_line(t));
+    }
     for (n, entry) in x.more.into_iter().enumerate() {
         menu = match entry {
             Entry::Line => menu.child(menu_line(t)),
@@ -1099,7 +1470,7 @@ fn more_menu(t: &Theme, key: &str, x: Target, paused: bool, cx: &mut Context<Mai
     menu
 }
 
-/// The open Later or More menu, by the row it's for.
+/// The open Later or ⋯ menu, by the row it's for.
 fn row_menu(m: &MainWindow, t: &Theme, v: &View, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
     let (open, at) = m.menu.as_ref()?;
     let at = *at;
@@ -1110,10 +1481,12 @@ fn row_menu(m: &MainWindow, t: &Theme, v: &View, cx: &mut Context<MainWindow>) -
     let menu = match prefix {
         LATER_MENU => later_menu(t, key, x, !goals.is_empty(), at, cx),
         AFTER_MENU => after_menu(t, x, goals, cx),
-        _ => more_menu(t, key, x, paused(m), cx),
+        _ => more_menu(t, key, x, paused(m), at, cx),
     };
-    // After a goal replaces the Later menu, so both open under the Later button.
-    let button = format!("{}{key}", if prefix == AFTER_MENU { LATER_MENU } else { prefix });
+    // After a goal replaces the Later menu, so both open under the Later button; Later from the
+    // ⋯ menu opens under ⋯ when its own button is hidden.
+    let own = format!("{}{key}", if prefix == AFTER_MENU { LATER_MENU } else { prefix });
+    let button = if kit::anchor_bounds(&own).is_some() { own } else { format!("{MORE_MENU}{key}") };
     Some(kit::menu_under(&button, kit::Align::Right, at, menu.id("home-row-menu").on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())))
 }
 
@@ -1390,8 +1763,9 @@ mod tests {
     #[test]
     fn with_the_board_down_the_page_drops_its_counts() {
         let v = View { asks: Rc::new(vec![]), project: "all".into(), stats: Rc::new(stats_vm(&json!({}))), names: Rc::new(vec![]), counts: vec![], groups: vec![], ideas: vec![], later: None, sub: String::new() };
-        assert!(lines_of(&v, false, (0, false), false).contains(&Line::Stats));
-        assert!(!lines_of(&v, false, (0, false), true).contains(&Line::Stats));
+        assert!(lines_of(&v, false, (0, false), false, true).contains(&Line::Today));
+        assert!(!lines_of(&v, false, (0, false), true, true).contains(&Line::Today));
+        assert!(!lines_of(&v, false, (0, false), true, true).contains(&Line::Empty), "no all-clear without the board");
     }
 
     #[test]
@@ -1401,14 +1775,28 @@ mod tests {
             "later": [{"id": "stage:G2:1", "stage": true, "goal": "G2", "goal_name": "Faster sign-in", "wave": 1, "later": {"back": true}}]});
         let v = View { asks: Rc::new(vec![]), project: "all".into(), stats: Rc::new(vec![]), names: Rc::new(vec![]), counts: vec![], groups: vec![],
                        ideas: groups::ideas_vm(&home, "all"), later: groups::later_vm(&home, "all"), sub: String::new() };
-        assert_eq!(lines_of(&v, false, (0, false), false), [Line::Head, Line::Ideas, Line::Idea(0), Line::Later(false), Line::End], "an idea waiting isn't Nothing needs you");
+        assert_eq!(lines_of(&v, false, (0, false), false, true), [Line::Today, Line::Empty, Line::Ideas, Line::Idea(0), Line::Later(false), Line::End], "no agent waits, ideas still listed");
+        assert_eq!(lines_of(&v, false, (0, false), false, false), [Line::Today, Line::Loading, Line::End], "loading: placeholders only");
         let none = View { ideas: vec![], ..v };
-        assert_eq!(lines_of(&none, false, (0, false), false), [Line::Head, Line::Empty, Line::Later(false), Line::End]);
-        assert_eq!(lines_of(&none, false, (2, false), false), [Line::Head, Line::Empty, Line::Later(false), Line::Handled(false), Line::End], "shut: its line alone");
+        assert_eq!(lines_of(&none, false, (2, false), false, true), [Line::Today, Line::Empty, Line::Later(false), Line::Handled(false), Line::End], "shut: its line alone");
         assert_eq!(
-            lines_of(&none, false, (2, true), false),
-            [Line::Head, Line::Empty, Line::Later(false), Line::Handled(true), Line::HandledItem(0), Line::HandledItem(1), Line::End]
+            lines_of(&none, false, (2, true), false, true),
+            [Line::Today, Line::Empty, Line::Later(false), Line::Handled(true), Line::HandledItem(0), Line::HandledItem(1), Line::End]
         );
+        let cols = split(&none, &lines_of(&none, false, (0, false), false, true), Mode::Two);
+        assert_eq!(cols, [vec![Line::Empty, Line::End], vec![], vec![Line::Today, Line::Later(false), Line::End]], "Today and the quiet lists go in the side column");
+    }
+
+    #[test]
+    fn the_page_takes_one_two_or_three_columns_by_its_width() {
+        assert_eq!(mode_of(1099., true), Mode::One);
+        assert_eq!(mode_of(1100., true), Mode::Two);
+        assert_eq!(mode_of(1600., true), Mode::Three);
+        assert_eq!(mode_of(2400., false), Mode::Two, "no rows for the middle: two columns");
+        assert_eq!(widths(Mode::Two, 1440.), [856., 0., 300.], "1260 wide with its padding");
+        assert_eq!(widths(Mode::Two, 1100.), [696., 0., 300.]);
+        assert_eq!(widths(Mode::Three, 2560.), [856., 400., 300.], "1700 wide with its padding");
+        assert_eq!(widths(Mode::One, 900.), [836., 0., 0.]);
     }
 
     #[test]
@@ -1424,7 +1812,39 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn arrows_move_through_a_goals_misses_and_enter_opens_them(cx: &mut gpui_kit::TestAppContext) {
+    fn the_page_sets_out_its_anchors_by_width(cx: &mut gpui_kit::TestAppContext) {
+        use gpui_kit::{VisualTestContext, size};
+        let (w, _rec) = window(cx);
+        let cx = &mut VisualTestContext::from_window(w.into(), cx);
+        let ask = |n: i64| json!({"id": format!("a{n}"), "at": "2026-12-14T10:00:00Z", "text": format!("T{n}: Which store?"), "task": format!("T{n}"), "waiting": true, "project": "p",
+            "card": {"id": n, "ref": format!("T{n}"), "title": "Pick a store", "project": "p", "status": "needs", "needs_reason": "question", "terminal_open": true,
+                "ask": {"questions": [{"question": "Which store should the settings live in?", "options": [{"label": "Keychain", "description": "Encrypted"}, {"label": "A file"}]}]}}});
+        w.update(cx, |m, _, cx| {
+            m.go(Page::Board, cx);
+            m.filters.project = "all".into();
+            m.data.home = Some(Rc::new(json!({"needs": [ask(1), ask(2)], "goals": []})));
+        })
+        .unwrap();
+        let draw = |cx: &mut VisualTestContext, wide: f32| {
+            cx.simulate_resize(size(px(wide), px(900.)));
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            let [a, b, c, d] = ["needs-you.header", "needs-you.today", "needs-you.queue.agents-waiting", "needs-you.queue.agents-waiting.row"]
+                .map(|name: &'static str| cx.debug_bounds(name).unwrap_or_else(|| panic!("{name} shows at {wide}")));
+            (a, b, c, d)
+        };
+        let (head, today, waiting, card) = draw(cx, 1440.);
+        assert!(head.bottom() <= waiting.top() && waiting.bottom() <= card.top(), "header, then Agents waiting, then its cards");
+        assert!(today.left() >= card.right(), "two columns: Today sits beside the queue");
+        assert!(today.top() < card.bottom(), "and at the top of its column");
+        let (head, today, waiting, _) = draw(cx, 900.);
+        assert!(head.bottom() <= today.top() && today.bottom() <= waiting.top(), "one column: Today is a strip above the queue");
+    }
+
+    #[gpui_kit::test]
+    fn arrows_move_through_a_goals_misses_and_right_opens_them(cx: &mut gpui_kit::TestAppContext) {
         use gpui_kit::AppContext as _;
         let (w, _rec) = window(cx);
         let draw = |cx: &mut gpui_kit::TestAppContext| {
@@ -1447,27 +1867,27 @@ mod tests {
         draw(cx);
         cx.simulate_keystrokes(w.into(), "down");
         let goal = w.update(cx, |m, _, _| {
-            let rows = heads(m);
+            let rows: Vec<(usize, String)> = heads(m).into_iter().map(|(_, ix, k)| (ix, k)).collect();
             assert_eq!(rows.len(), 1, "the misses fold into their goal's row, shut");
             assert_eq!(m.home.cursor.as_ref(), Some(&rows[0].1), "↓ marks the first row");
             rows[0].1.clone()
         })
         .unwrap();
-        cx.simulate_keystrokes(w.into(), "enter");
+        cx.simulate_keystrokes(w.into(), "right");
         draw(cx);
         cx.simulate_keystrokes(w.into(), "down");
         w.update(cx, |m, _, _| {
-            let keys: Vec<String> = heads(m).into_iter().map(|(_, k)| k).collect();
-            assert_eq!(keys.len(), 3, "↩ opened the goal: its misses are rows now: {keys:?}");
+            let keys: Vec<String> = heads(m).into_iter().map(|(_, _, k)| k).collect();
+            assert_eq!(keys.len(), 3, "→ opened the goal: its misses are rows now: {keys:?}");
             assert_eq!(m.home.cursor.as_ref(), Some(&keys[1]), "↓ goes into the misses");
         })
         .unwrap();
         cx.simulate_keystrokes(w.into(), "down down");
-        w.update(cx, |m, _, _| assert_eq!(m.home.cursor.as_deref(), heads(m).last().map(|(_, k)| k.as_str()), "↓ stops at the last")).unwrap();
-        cx.simulate_keystrokes(w.into(), "enter");
+        w.update(cx, |m, _, _| assert_eq!(m.home.cursor.as_deref(), heads(m).last().map(|(_, _, k)| k.as_str()), "↓ stops at the last")).unwrap();
+        cx.simulate_keystrokes(w.into(), "right");
         w.update(cx, |m, _, _| {
             let last = m.home.cursor.clone().unwrap();
-            assert!(flipped(&last), "↩ on a miss opens it, as a click does");
+            assert!(flipped(&last), "→ on a miss opens it, as a click does");
         })
         .unwrap();
         draw(cx);

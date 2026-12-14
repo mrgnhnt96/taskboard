@@ -1,0 +1,18 @@
+{
+  "title": "Needs you",
+  "initialScreen": "needs-you",
+  "initialPreset": "macbook",
+  "scheme": "dark",
+  "states": [
+    { "id": "default", "label": "Many waiting (8)" },
+    { "id": "several", "label": "Several waiting (3)" },
+    { "id": "one", "label": "One waiting" },
+    { "id": "empty", "label": "Nothing waiting" },
+    { "id": "loading", "label": "Loading" },
+    { "id": "down", "label": "Board down" }
+  ],
+  "limits": { "minWidth": 900, "minHeight": 560, "maxWidth": 2560, "maxHeight": 1440 },
+  "extraChecks": [
+    { "id": "app-min", "label": "App min window · 900 × 560", "width": 900, "height": 560, "window": "plain" }
+  ]
+}
