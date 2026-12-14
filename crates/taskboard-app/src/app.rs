@@ -261,6 +261,8 @@ pub struct MainWindow {
     pub ideas: ui::ideas::State,
     pub idea: ui::idea::State,
     pub search: ui::search::State,
+    /// The left panel's width, its page names and project filter, as last left.
+    pub sidebar: ui::sidebar::State,
     /// The goal list answered at least once (before that the state's goals stand in).
     goals_loaded: bool,
     /// Bumped by every refresh so a slow, older answer never overwrites a newer one.
@@ -375,6 +377,7 @@ impl MainWindow {
             ideas: Default::default(),
             idea: Default::default(),
             search: Default::default(),
+            sidebar: ui::sidebar::State::load(),
             goals_loaded: false,
             generation: 0,
             answered: 0,
@@ -2114,14 +2117,16 @@ impl Render for MainWindow {
             .text_size(px(14.))
             // Drawn first so a press that a control stops (a button, a menu) doesn't start a selection.
             .child(gpui_kit::base::TextSelectionLayer)
-            // The sidebar holds the pages, search, the goals in flight and the board's health.
+            // The left panel: search, Needs you, the goals in progress, the other pages and the board's health.
             .child(
                 div()
                     .relative()
                     .flex()
                     .flex_1()
                     .min_h_0()
-                    .child(ui::sidebar::render(self, &t, cx))
+                    .on_drag_move::<ui::sidebar::PanelDrag>(cx.listener(|m, e, _, cx| ui::sidebar::dragged(m, e, cx)))
+                    .on_drop::<ui::sidebar::PanelDrag>(cx.listener(|m, _, _, cx| ui::sidebar::dropped(m, cx)))
+                    .child(ui::sidebar::render(self, &t, window, cx))
                     .child(
                         div()
                             .flex()
@@ -2133,6 +2138,8 @@ impl Render for MainWindow {
                             .children(banner(self, &t, cx))
                             .child(div().flex().flex_1().min_h_0().child(page)),
                     )
+                    // The panel's edge, over the page's margin.
+                    .child(ui::sidebar::divider(self, &t, window, cx))
                     // Docked: beside the page, so clicking another row swaps what it shows.
                     .children(beside.map(|p| div().flex_none().h_full().w(px(PANEL_W)).child(p)))
                     // Narrower, the task panel floats over the page's right edge; no scrim, so the page stays usable.
@@ -2142,7 +2149,7 @@ impl Render for MainWindow {
             )
             .children(panel)
             .children(modal)
-            .children(ui::health::render_menu(self, cx))
+            .children(ui::health::render_menu(self, window, cx))
             .children(ui::status::toasts(self, &t, cx))
             .when(self.menu.is_some(), |d| {
                 // A click anywhere outside an open menu closes it.
@@ -3025,7 +3032,7 @@ mod tests {
                 window.refresh();
                 drop(window.draw(cx));
             });
-            let at = point(px(ui::sidebar::WIDTH + 40.), px(60.));
+            let at = point(px(ui::sidebar::MAX_W + 40.), px(60.));
             vcx.simulate_mouse_down(at, MouseButton::Left, Modifiers::default());
             vcx.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
             settle(vcx);

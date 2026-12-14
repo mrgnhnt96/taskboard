@@ -4,7 +4,7 @@
 //! changed).
 //! The times are typed as digits only, the colon put in for you ("730" shows "7:30"), with an
 //! am/pm chip beside each. A "Today until" earlier than now is tomorrow's.
-use crate::app::{MainWindow, Pill};
+use crate::app::Pill;
 use crate::settings::{SettingsWindow, controls, line, row};
 use crate::fmt::{self, arr, b, s};
 use crate::theme::Theme;
@@ -243,35 +243,6 @@ pub fn end_line(hhmm: &str, now: u32) -> Option<String> {
 fn now_minutes() -> u32 {
     let l = fmt::local(fmt::now());
     chrono::Timelike::hour(&l) * 60 + chrono::Timelike::minute(&l)
-}
-
-/// The sidebar footer's work hours, read-only: "9a–5p", "Off until Thu 6a". It opens Settings ›
-/// Work hours, where they're changed.
-pub fn readout(m: &MainWindow, t: &Theme) -> AnyElement {
-    let Some(h) = m.state().get("work_hours").filter(|v| v.is_object()) else {
-        return div().into_any_element();
-    };
-    let p = pill_view(h);
-    let closed = p.cls == "hours closed";
-    let (fg, dot) = if closed { (t.warn_fg, t.warn) } else { (t.text_2, t.up) };
-    let text = t.text;
-    crate::ui::focus::stop(t, div().id("hours-readout"))
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(7.))
-        .h(px(25.))
-        .px(px(4.))
-        .text_size(px(12.5))
-        .whitespace_nowrap()
-        .text_color(fg)
-        .cursor_pointer()
-        .when(!closed, |d| d.hover(move |s| s.text_color(text)))
-        .child(kit::dot(dot, 8.))
-        .child(p.label)
-        .tooltip(kit::tip(p.title))
-        .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenHoursSettings), cx))
-        .into_any_element()
 }
 
 /// Saves the edits (`saveHours`).

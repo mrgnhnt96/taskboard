@@ -916,7 +916,7 @@ fn overview_card(m: &MainWindow, t: &Theme, p: &str, cx: &mut Context<MainWindow
 
 /// The overview's columns in the room the page has (less a docked panel).
 fn columns(m: &MainWindow, window: &Window) -> usize {
-    let room = f32::from(crate::app::room(m, window)) - sidebar::WIDTH - 2. * PAGE_X;
+    let room = f32::from(crate::app::room(m, window)) - sidebar::width_in(m, window) - 2. * PAGE_X;
     (((room + GAP) / (CARD_MIN + GAP)).floor() as usize).clamp(1, 4)
 }
 
