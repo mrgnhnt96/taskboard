@@ -256,6 +256,10 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
                 None => Ok(json!({"task": null, "steps": []})),
             }
         }
+        ("GET", ["closed-pr"]) => {
+            let q = |k: &str| query.get(k).map(|s| s.as_str()).unwrap_or("");
+            crate::stranded::answer(app, q("session"), q("branch"), q("remote"), q("dir"), q("what"))
+        }
         ("GET", ["handoff"]) => {
             let t = match query.get("task").filter(|s| !s.is_empty()) {
                 Some(r) => board::get_task(app, tid(r)?)?,

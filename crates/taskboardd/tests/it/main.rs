@@ -158,6 +158,7 @@ mod step_rebase;
 mod steps;
 mod stream;
 mod submit_merged_early;
+mod stranded_after_merge;
 mod submit_pr_predates;
 mod tab_status;
 mod talk_again;

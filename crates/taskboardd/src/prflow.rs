@@ -2819,6 +2819,9 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
     if phase_changed && phase == "declined" {
         crate::pr_closed::closed_outside(app, t, &f, rec)?;
     }
+    if phase_changed && phase == "merged" {
+        crate::stranded::on_closed(app, t)?;
+    }
     if phase_changed {
         crate::samepr::follow(app, t, &old, &phase)?;
     }
@@ -3315,6 +3318,7 @@ fn merged_now(app: &App, t: &Row, who: &str, line: &str, flow: Vec<(&str, Value)
     board::log_event(app, t.id(), who, "status", line)?;
     dispatch::clear_alerts(app, Some(t.id()), None)?;
     crate::merged_note::ticket_merged(app, &board::get_task(app, t.id())?, &merged_comment(t))?;
+    crate::stranded::on_closed(app, t)?;
     crate::samepr::follow(app, t, t.s("pr_phase").unwrap_or(""), "merged")
 }
 
