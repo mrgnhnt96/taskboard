@@ -292,6 +292,9 @@ impl Fake {
         if jira {
             seed_jira(&board);
         }
+        if std::env::var("TASKBOARD_FAKE_WIDGETS").is_ok() {
+            seed_widgets(&board);
+        }
         if std::env::var("TASKBOARD_FAKE_QUIET").is_ok() {
             let _ = taskboardd::dispatch::add_alert_keyed(&board, "T5: no update for 40 minutes", Some(5), None, "quiet:T5");
         }
@@ -392,6 +395,30 @@ fn seed_sessions(board: &Board) {
         if let Some(t) = task {
             let _ = board.db.x("UPDATE tasks SET session_id = ?, session_name = ? WHERE id = ?", taskboardd::p![id, name, t]);
         }
+    }
+}
+
+/// Dev (`TASKBOARD_FAKE_WIDGETS=1`): nine widgets of every kind on the Days page, each run once.
+fn seed_widgets(board: &Board) {
+    let series = r#"{"series":[{"label":"Mon","value":3},{"label":"Tue","value":5},{"label":"Wed","value":2},{"label":"Thu","value":6},{"label":"Fri","value":4}]}"#;
+    let list = r#"[{"title":"Fix the login redirect","sub":"webapp #412"},{"title":"Bump the SDK","sub":"mobile #88"},{"title":"Retry flaky upload","sub":"webapp #415"}]"#;
+    let widgets = [
+        ("prs", "PRs I'm reviewing", "echo 3".to_string(), "count"),
+        ("ci", "CI minutes today", "echo 42".to_string(), "count"),
+        ("bugs", "Open bugs", "echo 17".to_string(), "count"),
+        ("deploys", "Deploys this week", format!("echo '{series}'"), "bars"),
+        ("latency", "p95 latency", format!("echo '{series}'"), "line"),
+        ("queue", "Review queue", format!("echo '{list}'"), "list"),
+        ("signups", "Signups", "echo 128".to_string(), "count"),
+        ("errors", "Errors by day", format!("echo '{series}'"), "bars"),
+        ("todo", "My open PRs", format!("echo '{list}'"), "list"),
+    ];
+    for (id, title, run, show) in widgets {
+        let body = json!({"id": id, "title": title, "run": run, "every": "1h", "show": show});
+        if let Err(e) = api::dispatch(board, "POST", "widgets", &Query::new(), &body) {
+            eprintln!("taskboard-app: adding the fake {id} widget failed: {}", e.message);
+        }
+        let _ = api::dispatch(board, "POST", &format!("widgets/{id}/run"), &Query::new(), &json!({}));
     }
 }
 

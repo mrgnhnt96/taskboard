@@ -106,6 +106,8 @@ pub struct Card {
     pub at: Option<String>,
     pub at_tip: String,
     pub body: Body,
+    /// What it shows, which sets how small and large its card can be.
+    pub kind: crate::ui::grid::Kind,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -255,7 +257,8 @@ impl Card {
                 }
             }
         };
-        Card { slug: slug(&title), id, title, at, at_tip, body }
+        let kind = crate::ui::grid::Kind::of_show(fmt::s(w, "show"));
+        Card { slug: slug(&title), id, title, at, at_tip, body, kind }
     }
 
     /// The card's border takes the needs-you colour.
@@ -338,13 +341,13 @@ fn item(v: &Value) -> Item {
 
 // ------------------------------------------------------------------ render
 
-/// The widgets on the day shown (id and title), once that day's answer is in.
-pub fn listed(m: &mut MainWindow) -> Option<Vec<(String, String)>> {
-    Some(m.days.widgets.cards(m.days.date)?.iter().map(|c| (c.id.clone(), c.title.clone())).collect())
+/// The widgets on the day shown (id, title and kind), once that day's answer is in.
+pub fn listed(m: &mut MainWindow) -> Option<Vec<(String, String, crate::ui::grid::Kind)>> {
+    Some(m.days.widgets.cards(m.days.date)?.iter().map(|c| (c.id.clone(), c.title.clone(), c.kind)).collect())
 }
 
 /// The widget cards for the day shown, each under its id in the page's layout (`w:<id>`).
-pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec<(String, AnyElement)> {
+pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec<(String, Div)> {
     let past = m.days.date.is_some();
     let Some(cards) = m.days.widgets.cards(m.days.date) else { return vec![] };
     let s = &m.days.widgets;
@@ -352,7 +355,7 @@ pub fn cards(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec
         .iter()
         .map(|c| {
             let cur = s.cursor.as_ref().filter(|(id, _)| *id == c.id).map(|(_, i)| *i);
-            (crate::ui::arrange::widget_id(&c.id), card(c, t, if past { "past-day" } else { "days" }, cur, s.open.contains(&c.id), cx).into_any_element())
+            (crate::ui::arrange::widget_id(&c.id), card(c, t, if past { "past-day" } else { "days" }, cur, s.open.contains(&c.id), cx))
         })
         .collect()
 }
@@ -903,7 +906,7 @@ mod tests {
     }
 
     /// Tier 1 of the design check: each card's anchors are drawn, in the spec's reading order,
-    /// with the widgets after the built-in side cards; a failed run draws the error's anchors.
+    /// and a failed run draws the error's anchors.
     #[gpui_kit::test]
     fn the_cards_draw_their_anchors_in_the_designs_order(cx: &mut gpui_kit::TestAppContext) {
         use crate::app::Page;
@@ -935,8 +938,9 @@ mod tests {
         }
         assert!(order[1].origin.x > order[0].origin.x, "the last run time sits right of the title");
         assert!(top("days.prs-i-m-reviewing.list.row", cx).origin.y >= order[5].origin.y);
-        assert!(top("widget-error.deploys.status", cx).origin.y > order[6].origin.y, "the failed card comes after, at the bottom right");
-        top("widget-error.deploys.command", cx);
+        // The failed card lands wherever the grid has room first; its own anchors still read in order.
+        let failed = top("widget-error.deploys.status", cx);
+        assert!(top("widget-error.deploys.command", cx).origin.y >= failed.origin.y);
         top("widget-error.deploys.last-good", cx);
     }
 }
