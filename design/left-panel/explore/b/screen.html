@@ -1,0 +1,639 @@
+<template id="uh-screen">
+<style>
+/* Taskboard's own colours, from crates/taskboard-app/src/theme.rs (light, dark).
+   Use only these custom properties. Sizes: type 11 / 12 / 13 / 14 px in the app
+   (write them in rem: 0.6875 / 0.75 / 0.8125 / 0.875), spacing on 4/8 px. */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);          /* page */
+  --side: light-dark(#eceff3, #171c22);        /* sidebar background */
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);        /* needs you: dot and bar */
+  --warn-fg: light-dark(#9a3409, #f7b98a);     /* needs you: text */
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);          /* done, running, healthy */
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);     /* in review */
+  --down: light-dark(#b42318, #f47067);        /* failed, usage hot */
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);        /* goal refs */
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --backlog-dot: light-dark(#b8c0cc, #56606d);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---------- window ---------- */
+[hidden] { display: none !important; }
+[data-screen] { overflow: hidden; }
+.win {
+  --rail: 56px;
+  --col: clamp(240px, 23rem, 28cqw);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail) var(--col) minmax(0, 1fr);
+  height: 100cqh;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+@container screen (width < 1200px) { .win { --col: clamp(240px, 19rem, 34cqw); } }
+[data-text-scale="2"] .win { --col: clamp(240px, 23rem, 40cqw); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; text-align: inherit; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mono { font-family: var(--mono); }
+
+/* ---------- rail ---------- */
+.rail {
+  background: var(--side);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 0;
+  min-height: 0;
+}
+.pages { display: flex; flex-direction: column; gap: 2px; }
+.ri {
+  position: relative;
+  width: 44px; min-height: 44px;
+  border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 0 4px;
+  color: var(--muted);
+}
+.ri:hover { background: var(--hover); color: var(--text); }
+.ri[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.ri .n { font-size: 0.6875rem; line-height: 1; min-height: 0.6875rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.ri[aria-current="page"] .n { color: var(--accent); }
+.ri:hover .n, .ri:focus-visible .n { color: var(--text-2); }
+.ri .n.hot { color: var(--warn-fg); font-weight: 700; }
+.ri .n.pill { background: var(--warn); color: var(--card); font-weight: 700; border-radius: 8px; padding: 2px 6px; min-height: 0; }
+.ri .corner {
+  position: absolute; top: 3px; right: 3px;
+  min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 8px; background: var(--warn); color: var(--card);
+  font-size: 0.6875rem; font-weight: 700; line-height: 16px; text-align: center;
+}
+.rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; }
+.rb { width: 44px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
+.rb:hover { background: var(--hover); color: var(--text); }
+.rb[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--up); }
+.health.bad { background: var(--warn-soft); }
+.health.bad:hover, .health.bad[aria-expanded="true"] { background: var(--warn-soft); outline: 1px solid var(--warn); outline-offset: -1px; }
+.health .warnmark {
+  min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px; box-sizing: border-box;
+  background: var(--warn); color: var(--card); font-size: 0.6875rem; font-weight: 700; line-height: 20px; text-align: center;
+}
+
+/* ---------- work column ---------- */
+.work {
+  background: var(--side);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  min-width: 0; min-height: 0;
+}
+.work-head { padding: 8px 8px 4px; }
+.search {
+  width: 100%; height: 28px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 8px;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 6px;
+  color: var(--faint); font-size: 0.75rem;
+}
+.search:hover { border-color: var(--faint); }
+.search svg.i { width: 14px; height: 14px; }
+.search .ph { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+kbd { font-family: var(--font); font-size: 0.6875rem; color: var(--muted); }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; scroll-padding: 32px 0 8px; }
+.grp { list-style: none; margin: 0; padding: 0; }
+.gh {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 8px; margin-top: 4px;
+  background: var(--side);
+  font-size: 0.6875rem; font-weight: 700; color: var(--muted);
+}
+.gh .c { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gh.wait { color: var(--warn-fg); }
+.gh.wait .c { color: var(--warn-fg); }
+.goal {
+  width: 100%; min-height: 28px; box-sizing: border-box;
+  display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 28px 1.75rem; align-items: center; gap: 8px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+}
+.goal:hover { background: var(--hover); }
+.goal[aria-current="page"] { background: var(--accent-soft); }
+.goal[aria-current="page"] .nm { font-weight: 700; }
+.goal .ref { font-family: var(--mono); font-size: 0.6875rem; color: var(--goal); }
+.goal .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+[data-text-scale="2"] .goal .nm { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding: 2px 0; }
+.bar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--backlog-dot); gap: 1px; }
+.bar i { display: block; min-width: 2px; }
+.bar .d { background: var(--up); }
+.bar .r { background: var(--results); }
+.bar .w { background: var(--warn); }
+.bar .s { background: var(--backlog-dot); }
+.end { justify-self: end; font-size: 0.6875rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.end.g { font-size: 0.8125rem; font-weight: 700; width: 16px; text-align: center; }
+.end.ask { color: var(--warn-fg); }
+.end.fail { color: var(--down); }
+.end.held { color: var(--muted); }
+.end.stuck { color: var(--warn-fg); font-weight: 700; }
+.none { padding: 12px 8px; color: var(--muted); }
+
+.foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px;
+  min-height: 32px; padding: 0 4px; box-sizing: border-box;
+  border-top: 1px solid var(--border);
+  font-size: 0.6875rem; font-variant-numeric: tabular-nums;
+}
+.fb { min-height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: 6px; color: var(--muted); white-space: nowrap; }
+.fb:hover { background: var(--hover); }
+.usage { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; column-gap: 8px; }
+.usage .hot { color: var(--warn-fg); font-weight: 700; }
+.usage .out { color: var(--down); font-weight: 700; }
+.fb .dot { width: 6px; height: 6px; }
+
+/* ---------- page ---------- */
+.page { min-width: 0; min-height: 0; overflow-y: auto; background: var(--bg); }
+.page-in { max-width: 720px; padding: 12px 24px 24px; }
+.ph1 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font-size: 0.875rem; font-weight: 700; min-height: 20px; }
+.ph1 .c { font-weight: 700; color: var(--warn-fg); }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ask-row {
+  width: 100%; box-sizing: border-box;
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+  padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+}
+.ask-row:hover { border-color: var(--border-2); }
+.ask-row .g { font-weight: 700; text-align: center; }
+.ask-row .g.ask { color: var(--warn-fg); }
+.ask-row .g.fail { color: var(--down); }
+.ask-row .refs { font-family: var(--mono); font-size: 0.6875rem; color: var(--goal); margin-right: 4px; }
+.ask-row .refs .t { color: var(--muted); }
+.ask-row .when { font-size: 0.6875rem; color: var(--muted); }
+.quiet { color: var(--muted); padding: 8px 0; }
+
+.crumb { font-size: 0.75rem; color: var(--muted); margin: 0 0 4px; display: flex; gap: 6px; align-items: center; }
+.crumb .ref { font-family: var(--mono); color: var(--goal); }
+.gtitle { font-size: 0.875rem; font-weight: 700; margin: 0 0 4px; }
+.gprog { font-size: 0.75rem; color: var(--warn-fg); margin: 0 0 8px; }
+.gbar { height: 6px; border-radius: 3px; max-width: 480px; margin-bottom: 16px; }
+.tasks { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.tasks li + li { border-top: 1px solid var(--border); }
+.task {
+  width: 100%; box-sizing: border-box; min-height: 36px;
+  display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  padding: 6px 12px;
+}
+.task:hover { background: var(--hover); }
+.task .ref { font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); }
+.task .st { font-size: 0.6875rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.task .st .dot { width: 6px; height: 6px; }
+.task .st.ask { color: var(--warn-fg); font-weight: 700; }
+.task .st.ask .dot { background: var(--warn); }
+.task .st.done .dot { background: var(--up); }
+.task .st.wait .dot { background: var(--backlog-dot); }
+.tsec { font-size: 0.6875rem; font-weight: 700; color: var(--muted); margin: 16px 0 6px; }
+
+/* ---------- tooltip & popover ---------- */
+.tip {
+  position: absolute; z-index: 20; pointer-events: auto;
+  max-width: 280px; padding: 4px 8px; border-radius: 6px;
+  background: var(--text); color: var(--card);
+  font-size: 0.75rem; line-height: 1.35;
+  box-shadow: 0 4px 12px var(--shadow);
+}
+.tip kbd { color: var(--card); opacity: .75; margin-left: 8px; }
+.tip .sub { display: block; opacity: .8; }
+.pop {
+  position: absolute; z-index: 15;
+  width: 320px; max-height: calc(100cqh - 24px); overflow-y: auto; box-sizing: border-box;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 10px;
+  box-shadow: 0 12px 32px var(--shadow);
+  padding: 8px 0;
+}
+.pop h3 { margin: 0; padding: 4px 12px 8px; font-size: 0.6875rem; font-weight: 700; color: var(--muted); }
+.prob { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.prob b { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
+.prob b .dot { width: 8px; height: 8px; }
+.prob.act b { color: var(--warn-fg); }
+.prob.act b .dot { background: var(--warn); }
+.prob.info b .dot { background: var(--accent); }
+.prob p { margin: 4px 0 8px 16px; font-size: 0.75rem; color: var(--muted); }
+.prob .acts { display: flex; gap: 8px; margin-left: 16px; flex-wrap: wrap; }
+.pbtn { min-height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border-2); background: var(--card); font-size: 0.75rem; }
+.pbtn:hover { background: var(--hover); }
+.allgood { display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px; font-weight: 700; border-bottom: 1px solid var(--border); }
+.streams { list-style: none; margin: 0; padding: 0 12px 4px; }
+.streams li { display: grid; grid-template-columns: 8px 4rem 1fr auto; gap: 8px; align-items: center; min-height: 24px; font-size: 0.75rem; }
+.streams .dot { width: 6px; height: 6px; }
+.streams .m { color: var(--muted); }
+.streams .when { color: var(--muted); font-size: 0.6875rem; }
+.pop .sep { height: 8px; }
+</style>
+
+<section data-screen="needs-you" data-title="Needs you" data-uh="needs-you">
+  <div class="tb win">
+    <div class="slot"></div>
+    <main class="page" data-section="Page" data-uh="needs-you.page" aria-labelledby="ny-h">
+      <div class="page-in">
+        <h1 class="ph1" id="ny-h">Needs you <span class="c" data-show-state="default many problem">8</span></h1>
+        <ul class="rows" data-show-state="default many problem">
+          <li><button class="ask-row" data-member="row" data-uh="needs-you.page.list.row" data-toast="Opens T4165 in the task panel">
+            <span class="g ask" aria-hidden="true">?</span>
+            <span><span class="refs">G341 · <span class="t">T4165</span></span> asks: Which layout for the left panel?</span>
+            <span class="when">8m ago</span></button></li>
+          <li><button class="ask-row" data-member="row" data-uh="needs-you.page.list.row" data-toast="Opens T4120 in the task panel">
+            <span class="g fail" aria-hidden="true">×</span>
+            <span><span class="refs">G344 · <span class="t">T4120</span></span> failed: MDM profile rejected</span>
+            <span class="when">22m ago</span></button></li>
+          <li><button class="ask-row" data-member="row" data-uh="needs-you.page.list.row" data-toast="Opens T4190 in the task panel">
+            <span class="g ask" aria-hidden="true">?</span>
+            <span><span class="refs">G349 · <span class="t">T4190</span></span> asks: Which logo file is the master copy?</span>
+            <span class="when">4m ago</span></button></li>
+          <li><button class="ask-row" data-member="row" data-uh="needs-you.page.list.row" data-toast="Opens T4158 in the task panel">
+            <span class="g ask" aria-hidden="true">?</span>
+            <span><span class="refs">G341 · <span class="t">T4158</span></span> asks: Keep the Streams pill or fold it into health?</span>
+            <span class="when">31m ago</span></button></li>
+        </ul>
+        <p class="quiet" data-show-state="clear">Nothing needs you.</p>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section data-screen="goal" data-title="Goal page" data-uh="goal">
+  <div class="tb win">
+    <div class="slot"></div>
+    <main class="page" data-section="Page" data-uh="goal.page" aria-labelledby="g-h">
+      <div class="page-in">
+        <p class="crumb"><span class="ref">G341</span></p>
+        <h1 class="gtitle" id="g-h">Taskboard app fixes</h1>
+        <p class="gprog">2 of 7 · ? Needs your answer</p>
+        <div class="bar gbar" role="img" aria-label="2 done, 1 needs you, 4 not started"><i class="d" style="flex:2"></i><i class="w" style="flex:1"></i><i class="s" style="flex:4"></i></div>
+        <ul class="tasks" data-member="list" data-uh="goal.page.tasks">
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4165 in the task panel"><span class="ref">T4165</span><span>Which layout for the left panel?</span><span class="st ask"><span class="dot"></span>Needs your answer</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4168 in the task panel"><span class="ref">T4168</span><span>Settings button in the panel becomes an icon</span><span class="st wait"><span class="dot"></span>Not started</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4169 in the task panel"><span class="ref">T4169</span><span>Goal rows show when a goal looks stuck</span><span class="st wait"><span class="dot"></span>Not started</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4172 in the task panel"><span class="ref">T4172</span><span>Search keeps its text after it closes</span><span class="st wait"><span class="dot"></span>Not started</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4174 in the task panel"><span class="ref">T4174</span><span>Days page marks a recap seen once opened</span><span class="st wait"><span class="dot"></span>Not started</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4150 in the task panel"><span class="ref">T4150</span><span>Read “design looks good, build it” as an approval</span><span class="st done"><span class="dot"></span>Done</span></button></li>
+          <li><button class="task" data-member="row" data-uh="goal.page.tasks.row" data-toast="Opens T4143 in the task panel"><span class="ref">T4143</span><span>Send plan-review findings back to the planner’s terminal</span><span class="st done"><span class="dot"></span>Done</span></button></li>
+        </ul>
+      </div>
+    </main>
+  </div>
+</section>
+</template>
+
+<script>
+window.ultrahandSetup = function (canvas) {
+  var ICON = {
+    needs: '<path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M6.5 5h11L20 13v6H4v-6z"/>',
+    projects: '<path d="M3.5 6.5h6l2 2h9v10.5h-17z"/>',
+    goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+    backlog: '<path d="M5 6.5h14M5 12h14M5 17.5h9"/>',
+    ideas: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3.5a5.8 5.8 0 0 0-3.6 10.4c.7.6 1.1 1.4 1.1 2.3v.3h5v-.3c0-.9.4-1.7 1.1-2.3A5.8 5.8 0 0 0 12 3.5z"/>',
+    days: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    releases: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z"/><circle cx="8" cy="8" r="1.3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>'
+  };
+  function svg(k) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
+
+  // Pages: a fixed set, so one row each in the rail. n = count under the icon,
+  // hot = orange count, pill = loud count, corner = orange "stopped" badge.
+  var PAGES = [
+    { id: 'needs', name: 'Needs you', key: '1', n: '8', pill: true, nav: 'needs-you', sub: '8 waiting on you' },
+    { id: 'projects', name: 'Projects', key: '2', n: '17' },
+    { id: 'goals', name: 'Goals', key: '3', n: '6', nMany: '14', corner: '3', sub: '3 stopped' },
+    { id: 'backlog', name: 'Backlog', key: '4', n: '315', sub: '315 untriaged issues' },
+    { id: 'ideas', name: 'Ideas', key: '5' },
+    { id: 'days', name: 'Days', key: '6', n: '5', hot: true, sub: '5 unseen recaps' },
+    { id: 'releases', name: 'Releases', key: '7' }
+  ];
+
+  // Active goals. bar = [done, review, needs you, not started].
+  var GOALS = [
+    { ref: 'G349', name: 'Put The Alleyway logo everywhere we brand', of: '0 of 11', bar: [0, 0, 1, 10], st: 'ask', ago: '4m' },
+    { ref: 'G341', name: 'Taskboard app fixes', of: '2 of 7', bar: [2, 0, 1, 4], st: 'ask', ago: '8m', open: true },
+    { ref: 'G344', name: 'Booth iPads install new app releases on their own through MDM', of: '8 of 9', bar: [8, 0, 1, 0], st: 'fail', ago: '22m' },
+    { ref: 'G345', name: 'Clear sip’s open backlog', of: '3 of 7', bar: [3, 0, 0, 4], st: 'held', ago: '1h' },
+    { ref: 'G338', name: 'Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work', of: '19 of 20', bar: [19, 1, 0, 0], st: 'review', ago: '3m' },
+    { ref: 'G336', name: 'Put the new landing page on thealleyway.info', of: '3 of 5', bar: [3, 0, 0, 2], st: 'run', ago: '1m' },
+    { ref: 'G17', name: 'Reminders and daily summary', of: '9 of 11', bar: [9, 1, 0, 1], st: 'review', ago: '12m', many: true },
+    { ref: 'G225', name: 'Gmail unsubscribe button for cold email', of: '2 of 3', bar: [2, 0, 0, 1], st: 'stuck', ago: '48m', many: true },
+    { ref: 'G15', name: 'Family calendar', of: '0 of 3', bar: [0, 0, 0, 3], st: 'run', ago: '6m', many: true },
+    { ref: 'G20', name: 'iPhone and iPad app', of: '0 of 2', bar: [0, 0, 0, 2], st: 'after', after: 'G15', many: true },
+    { ref: 'G222', name: 'The desktop app', of: '99 of 100', bar: [99, 0, 0, 1], st: 'run', ago: '2m', many: true },
+    { ref: 'G101', name: 'Tasks page filters on fewer lines', of: '1 of 2', bar: [1, 0, 0, 1], st: 'run', ago: '15m', many: true },
+    { ref: 'G193', name: 'Picto: take payments through Stripe instead of Lemon Squeezy', of: '11 of 12', bar: [11, 1, 0, 0], st: 'review', ago: '30m', many: true },
+    { ref: 'G81', name: 'Apple Card spending from the iPhone', of: '6 of 7', bar: [6, 0, 0, 1], st: 'run', ago: '9m', many: true }
+  ];
+  var GROUP_OF = { ask: 'wait', fail: 'wait', review: 'run', run: 'run', stuck: 'run', held: 'quiet', after: 'quiet' };
+  var GROUPS = [{ id: 'wait', name: 'Waiting on you' }, { id: 'run', name: 'Running' }, { id: 'quiet', name: 'Quiet' }];
+  var STATE_LINE = {
+    ask: '? Needs your answer', fail: '× Failed', held: '‖ Held', review: '1 in review', run: 'Running',
+    stuck: 'Running · no update for 48 min', after: 'Starts after G15'
+  };
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  function barHtml(b, cls) {
+    var parts = ['d', 'r', 'w', 's'];
+    return '<span class="bar' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + b.map(function (v, i) {
+      return v ? '<i class="' + parts[i] + '" style="flex:' + v + '"></i>' : '';
+    }).join('') + '</span>';
+  }
+
+  function endHtml(g) {
+    if (g.st === 'ask') return '<span class="end g ask" aria-hidden="true">?</span>';
+    if (g.st === 'fail') return '<span class="end g fail" aria-hidden="true">×</span>';
+    if (g.st === 'held') return '<span class="end g held" aria-hidden="true">‖</span>';
+    if (g.st === 'after') return '<span class="end" aria-hidden="true">→' + g.after + '</span>';
+    if (g.st === 'stuck') return '<span class="end stuck" aria-hidden="true">' + g.ago + '</span>';
+    return '<span class="end" aria-hidden="true">' + g.ago + '</span>';
+  }
+
+  function goalRow(g, s, current) {
+    var line = g.of + ' · ' + STATE_LINE[g.st] + (g.ago && g.st !== 'stuck' ? ' · ' + g.ago + ' ago' : '');
+    var nav = g.ref === 'G341' ? ' data-nav="goal" data-nav-replace' : ' data-toast="Opens ' + g.ref + '’s page"';
+    return '<li><button class="goal" tabindex="-1" data-member="row" data-uh="' + s + '.active-goals.list.row"' + nav +
+      (current ? ' aria-current="page"' : '') +
+      ' data-tip="' + esc(g.ref + ' ' + g.name) + '" data-tip-sub="' + esc(line) + '"' +
+      ' aria-label="' + esc(g.ref + ' ' + g.name + ', ' + line) + '">' +
+      '<span class="ref">' + g.ref + '</span><span class="nm">' + esc(g.name) + '</span>' +
+      barHtml(g.bar) + endHtml(g) + '</button></li>';
+  }
+
+  function goalList(s, many, openRef) {
+    var list = GOALS.filter(function (g) { return many || !g.many; });
+    return GROUPS.map(function (gr) {
+      var rows = list.filter(function (g) { return GROUP_OF[g.st] === gr.id; });
+      if (!rows.length) return '';
+      return '<ul class="grp" aria-labelledby="' + s + '-' + gr.id + (many ? '-m' : '') + '">' +
+        '<li class="gh' + (gr.id === 'wait' ? ' wait' : '') + '" id="' + s + '-' + gr.id + (many ? '-m' : '') + '">' + gr.name + ' <span class="c">' + rows.length + '</span></li>' +
+        rows.map(function (g) { return goalRow(g, s, g.ref === openRef); }).join('') + '</ul>';
+    }).join('');
+  }
+
+  function railItem(p, s, current) {
+    var count = '';
+    if (p.n) {
+      var cls = p.pill ? ' pill' : p.hot ? ' hot' : '';
+      if (p.nMany) {
+        count = '<span class="n" data-show-state="default problem">' + p.n + '</span>' +
+          '<span class="n" data-show-state="many">' + p.nMany + '</span><span class="n" data-show-state="clear"></span>';
+      } else if (p.pill) {
+        count = '<span class="n' + cls + '" data-show-state="default many problem">' + p.n + '</span><span class="n" data-show-state="clear"></span>';
+      } else {
+        count = '<span class="n' + cls + '">' + p.n + '</span>';
+      }
+    } else count = '<span class="n"></span>';
+    var corner = p.corner ? '<span class="corner" data-show-state="default many problem" aria-hidden="true">' + p.corner + '</span>' : '';
+    var nav = p.nav ? ' data-nav="' + p.nav + '" data-nav-replace' : ' data-toast="Opens ' + p.name + '"';
+    var label = p.name + (p.n ? ', ' + (p.sub || p.n) : '') + (p.corner ? ', ' + p.sub : '');
+    if (p.id === 'goals') label = 'Goals, 6 active, 3 stopped';
+    return '<button class="ri" tabindex="-1" data-member="nav" data-uh="' + s + '.pages.nav.' + p.id + '"' + nav +
+      (current ? ' aria-current="page"' : '') +
+      ' data-tip="' + p.name + '" data-key="⌘' + p.key + '"' + (p.sub && !p.pill ? ' data-tip-sub="' + esc(p.sub) + '"' : '') +
+      ' aria-label="' + esc(label) + '" aria-keyshortcuts="Meta+' + p.key + '">' +
+      svg(p.id) + count + corner + '</button>';
+  }
+
+  function panel(s, currentPage, openRef) {
+    return '' +
+      '<nav class="rail" data-section="Pages" data-uh="' + s + '.pages" aria-label="Pages">' +
+        '<div class="pages" role="toolbar" aria-orientation="vertical" aria-label="Pages">' +
+          PAGES.map(function (p) { return railItem(p, s, p.id === currentPage); }).join('') +
+        '</div>' +
+        '<div class="rail-foot">' +
+          '<button class="rb health" data-member="button" data-uh="' + s + '.pages.health" data-health aria-haspopup="dialog" aria-expanded="false"' +
+            ' data-show-state="default many clear" aria-label="Health: Midna running" data-tip="Midna running" data-tip-sub="Streams: PRs, Builds, Jira, QA healthy"><span class="dot"></span></button>' +
+          '<button class="rb health bad" data-member="button" data-uh="' + s + '.pages.health" data-health aria-haspopup="dialog" aria-expanded="false"' +
+            ' data-show-state="problem" aria-label="Health: The board is slow, plus 2 more" data-tip="The board is slow · +2 more"><span class="warnmark">3</span></button>' +
+          '<button class="rb" data-member="button" data-uh="' + s + '.pages.settings" aria-label="Settings" aria-keyshortcuts="Meta+," data-tip="Settings" data-key="⌘," data-toast="Opens Settings">' + svg('gear') + '</button>' +
+        '</div>' +
+      '</nav>' +
+      '<aside class="work" data-section="Active goals" data-uh="' + s + '.active-goals" aria-label="Active goals">' +
+        '<div class="work-head">' +
+          '<button class="search" data-member="field" data-uh="' + s + '.active-goals.search" aria-keyshortcuts="Meta+K" data-tip="Search" data-key="⌘K" data-toast="Opens Search">' +
+            svg('search') + '<span class="ph">Search tasks, goals, T14…</span><kbd>⌘K</kbd></button>' +
+        '</div>' +
+        '<div class="list" data-list>' +
+          '<div data-show-state="default problem">' + goalList(s, false, openRef) + '</div>' +
+          '<div data-show-state="many">' + goalList(s, true, openRef) + '</div>' +
+          '<p class="none" data-show-state="clear">No active goals</p>' +
+        '</div>' +
+        '<div class="foot" data-section="Status" data-uh="' + s + '.status">' +
+          '<button class="fb usage" data-member="button" data-uh="' + s + '.status.usage" data-tip="Usage as of 11:31 AM" data-tip-sub="Opens Settings › Usage" data-toast="Opens Settings › Usage"' +
+            ' aria-label="Usage as of 11:31 AM: 5 hours 23%, 7 days 87%, today 0% left">' +
+            '<span>5h 23%</span><span class="hot">7d 87%</span><span class="out">Today 0% left</span></button>' +
+          '<button class="fb" data-member="button" data-uh="' + s + '.status.hours" data-tip="Work hours" data-tip-sub="Opens Settings › Hours" data-toast="Opens Settings › Hours" aria-label="Work hours 8 AM to 2:30 PM, now inside">' +
+            '<span class="dot"></span>8a–2:30p</button>' +
+        '</div>' +
+      '</aside>';
+  }
+
+  var SCREENS = { 'needs-you': { page: 'needs', open: null }, goal: { page: 'goals', open: 'G341' } };
+  canvas.$$('[data-screen]').forEach(function (sec) {
+    var id = sec.getAttribute('data-screen');
+    var slot = sec.querySelector('.slot');
+    var wrap = document.createElement('div');
+    wrap.innerHTML = panel(id, SCREENS[id].page, SCREENS[id].open);
+    while (wrap.firstChild) slot.parentNode.insertBefore(wrap.firstChild, slot);
+    slot.remove();
+    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+    sec.querySelector('.win').appendChild(tip);
+  });
+
+  // States: the canvas sets [hidden] on static [data-show-state] nodes; the panel is built
+  // here, so apply the same rule to it on every change.
+  function applyState(id) {
+    id = id || 'default';
+    canvas.$$('[data-show-state]').forEach(function (n) {
+      n.hidden = n.getAttribute('data-show-state').split(/\s+/).indexOf(id) < 0;
+    });
+    canvas.$$('.list').forEach(function (l) { resetRoving(l, '.goal'); });
+    closePop();
+  }
+
+  // Roving focus: one Tab stop per group, arrows move inside it.
+  function visible(el) { return !el.closest('[hidden]'); }
+  function resetRoving(scope, sel) {
+    var items = Array.prototype.filter.call(scope.querySelectorAll(sel), visible);
+    var cur = items.filter(function (b) { return b.getAttribute('aria-current') === 'page'; })[0] || items[0];
+    Array.prototype.forEach.call(scope.querySelectorAll(sel), function (b) { b.tabIndex = -1; });
+    if (cur) cur.tabIndex = 0;
+  }
+  canvas.$$('.pages').forEach(function (p) { resetRoving(p, '.ri'); });
+
+  canvas.root.addEventListener('keydown', function (e) {
+    var t = e.target;
+    var scopeSel = t.classList && t.classList.contains('ri') ? ['.pages', '.ri'] : t.classList && t.classList.contains('goal') ? ['.list', '.goal'] : null;
+    if (scopeSel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(e.key) >= 0) {
+      var scope = t.closest(scopeSel[0]);
+      var items = Array.prototype.filter.call(scope.querySelectorAll(scopeSel[1]), visible);
+      var i = items.indexOf(t);
+      var next = e.key === 'ArrowUp' ? Math.max(0, i - 1) : e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : e.key === 'Home' ? 0 : items.length - 1;
+      items.forEach(function (b) { b.tabIndex = -1; });
+      items[next].tabIndex = 0;
+      items[next].focus();
+      e.preventDefault();
+    }
+    if (e.key === 'Escape') {
+      if (pop) { e.preventDefault(); var b = popBtn; closePop(); b.focus(); }
+      else if (tipFor) { e.preventDefault(); hideTip(); }
+    }
+  });
+
+  // Shortcuts: ⌘1 Needs you, ⌘3 Goals, ⌘K Search, ⌘, Settings.
+  function shortcut(e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    var p = PAGES.filter(function (x) { return x.key === e.key; })[0];
+    if (p) { e.preventDefault(); if (p.nav) canvas.navigate(p.nav, { replace: true }); else canvas.toast('Opens ' + p.name); }
+    else if (e.key === 'k' || e.key === 'K') { e.preventDefault(); canvas.toast('Opens Search'); }
+    else if (e.key === ',') { e.preventDefault(); canvas.toast('Opens Settings'); }
+  }
+  canvas.root.addEventListener('keydown', shortcut);
+
+  // Clicks that would open another page or Settings in the app.
+  canvas.root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-toast]');
+    if (b) canvas.toast(b.getAttribute('data-toast'));
+    var h = e.target.closest('[data-health]');
+    if (h) { if (pop && popBtn === h) closePop(); else openPop(h); }
+    var g = e.target.closest('.goal, .ri');
+    if (g) {
+      var scope = g.closest('.list, .pages');
+      Array.prototype.forEach.call(scope.querySelectorAll(g.classList.contains('goal') ? '.goal' : '.ri'), function (x) { x.tabIndex = -1; });
+      g.tabIndex = 0;
+    }
+  });
+
+  // ---------- tooltips: hover (after a pause) or keyboard focus; Esc hides; hoverable ----------
+  var tipTimer = 0, hideTimer = 0, tipFor = null;
+  function scaleOf(win) { var r = win.getBoundingClientRect(); return r.width / win.offsetWidth || 1; }
+  function showTip(el) {
+    if (pop && pop.contains(el)) return;
+    var win = el.closest('.win'), tip = win.querySelector('.tip');
+    var k = el.getAttribute('data-key'), sub = el.getAttribute('data-tip-sub');
+    tip.innerHTML = esc(el.getAttribute('data-tip')) + (k ? '<kbd>' + k + '</kbd>' : '') + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '');
+    tip.hidden = false;
+    var s = scaleOf(win), wr = win.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var x, y;
+    if (el.closest('.rail') || el.classList.contains('goal')) {
+      x = (er.right - wr.left) / s + 6; y = (er.top - wr.top) / s + (er.height / s - tip.offsetHeight) / 2;
+    } else {
+      x = (er.left - wr.left) / s; y = (er.top - wr.top) / s - tip.offsetHeight - 6;
+      if (y < 4) y = (er.bottom - wr.top) / s + 6;
+    }
+    y = Math.max(4, Math.min(y, win.offsetHeight - tip.offsetHeight - 4));
+    x = Math.min(x, win.offsetWidth - tip.offsetWidth - 4);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tipFor = el;
+  }
+  function hideTip() {
+    clearTimeout(tipTimer); tipFor = null;
+    canvas.$$('.tip').forEach(function (t) { t.hidden = true; });
+  }
+  canvas.root.addEventListener('pointerover', function (e) {
+    if (e.target.closest('.tip')) { clearTimeout(hideTimer); return; }
+    var el = e.target.closest('[data-tip]');
+    if (!el || el === tipFor) return;
+    clearTimeout(tipTimer); clearTimeout(hideTimer);
+    tipTimer = setTimeout(function () { showTip(el); }, tipFor ? 0 : 500);
+  });
+  canvas.root.addEventListener('pointerout', function (e) {
+    var to = e.relatedTarget;
+    if (to && (to.closest && (to.closest('.tip') || (tipFor && tipFor.contains(to))))) return;
+    clearTimeout(tipTimer);
+    hideTimer = setTimeout(hideTip, 120);
+  });
+  canvas.root.addEventListener('focusin', function (e) {
+    var el = e.target.closest && e.target.closest('[data-tip]');
+    if (el && el.matches(':focus-visible')) { clearTimeout(tipTimer); showTip(el); } else hideTip();
+  });
+  canvas.root.addEventListener('focusout', function () { hideTip(); });
+  canvas.root.addEventListener('pointerdown', function () { hideTip(); });
+
+  // ---------- health popover: opens beside the rail foot, Esc or a press outside closes ----------
+  var pop = null, popBtn = null;
+  var STREAMS = [
+    ['PRs', 'Stream', 'Healthy', '11:29 AM'], ['Builds', 'Board', 'Healthy', '11:27 AM'],
+    ['Jira', 'Board', 'Healthy', '11:12 AM'], ['QA', 'Stream', 'Healthy', '10:58 AM']
+  ];
+  function streamsHtml() {
+    return '<h3>Streams</h3><ul class="streams">' + STREAMS.map(function (r) {
+      return '<li><span class="dot"></span><span>' + r[0] + '</span><span class="m">' + r[1] + ' · ' + r[2] + '</span><span class="when">' + r[3] + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function popHtml(bad) {
+    if (!bad) return '<div class="allgood"><span class="dot"></span>Midna running</div><div class="sep"></div>' + streamsHtml();
+    return '<h3>3 problems</h3>' +
+      '<div class="prob act"><b><span class="dot"></span>The board is slow</b><p>It’s running but hasn’t answered in time since 11:24 AM. What you see is held until it does.</p>' +
+        '<div class="acts"><button class="pbtn" data-toast="Trying the board again">Try again</button><button class="pbtn" data-toast="Copied details">Copy details…</button></div></div>' +
+      '<div class="prob act"><b><span class="dot"></span>Hooks are out of date</b><p>Sessions may not report to the board.</p>' +
+        '<div class="acts"><button class="pbtn" data-toast="Reinstalling hooks">Reinstall hooks</button></div></div>' +
+      '<div class="prob info"><b><span class="dot"></span>Taskboard 0.1.0-beta.111 is ready</b><p>Restarting closes nothing that’s running.</p>' +
+        '<div class="acts"><button class="pbtn" data-toast="Restarting to update">Restart to update</button><button class="pbtn" data-toast="Opens What’s new">What’s new</button></div></div>' +
+      '<div class="sep"></div>' + streamsHtml();
+  }
+  function openPop(btn) {
+    closePop(); hideTip();
+    var win = btn.closest('.win');
+    pop = document.createElement('div');
+    pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Health'); pop.tabIndex = -1;
+    pop.setAttribute('data-member', 'popover'); pop.setAttribute('data-uh', win.closest('[data-screen]').getAttribute('data-screen') + '.pages.health-popover');
+    pop.innerHTML = popHtml(btn.classList.contains('bad'));
+    win.appendChild(pop);
+    var s = scaleOf(win), wr = win.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    pop.style.left = ((br.right - wr.left) / s + 8) + 'px';
+    var bottom = (br.bottom - wr.top) / s;
+    pop.style.top = Math.max(12, bottom - pop.offsetHeight) + 'px';
+    popBtn = btn; btn.setAttribute('aria-expanded', 'true');
+    var first = pop.querySelector('button');
+    (first || pop).focus();
+    canvas.refresh && canvas.refresh();
+  }
+  function closePop() {
+    if (!pop) return;
+    pop.remove(); pop = null;
+    if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+    popBtn = null;
+  }
+  canvas.root.addEventListener('pointerdown', function (e) {
+    if (pop && !pop.contains(e.target) && !e.target.closest('[data-health]')) closePop();
+  });
+  canvas.root.addEventListener('focusin', function (e) {
+    if (pop && !pop.contains(e.target) && !e.target.closest('[data-health]')) closePop();
+  });
+
+  canvas.onState(applyState);
+  canvas.onNavigate(function () { closePop(); hideTip(); });
+  window.__tbOpenHealth = function () {
+    var b = canvas.$$('[data-screen="' + canvas.screen + '"] [data-health]').filter(visible)[0] || canvas.$$('[data-health]').filter(visible)[0];
+    if (b) openPop(b);
+  };
+};
+</script>

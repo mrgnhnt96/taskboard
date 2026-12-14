@@ -4,7 +4,7 @@
 //! line for each open break of a watched default branch that's the owner's (`state.master`), which
 //! stands in for that break's urgent alert.
 
-use crate::app::{MainWindow, Pill, pill_shell};
+use crate::app::{MainWindow, Pill};
 use crate::fmt::{self, arr, s};
 use crate::theme::Theme;
 use crate::ui::kit;
@@ -130,41 +130,11 @@ pub fn streams_view(v: &Value) -> Option<StreamsView> {
     Some(StreamsView { tone, rows })
 }
 
-fn tone_color(t: &Theme, tone: &str) -> Hsla {
+pub fn tone_color(t: &Theme, tone: &str) -> Hsla {
     match tone {
         "down" => t.down,
         "warn" => t.warn,
         _ => t.up,
-    }
-}
-
-/// The hover card: one row per source, in the tooltip's inverted colours.
-struct StreamsCard {
-    rows: Vec<StreamRow>,
-}
-
-impl Render for StreamsCard {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = cx.global::<Theme>();
-        let cell = |w: f32| div().w(px(w)).flex_none().flex().items_center().gap(px(5.));
-        let mut card =
-            div().flex().flex_col().gap(px(3.)).px(px(10.)).py(px(7.)).rounded(px(6.)).bg(t.text).text_color(t.bg).text_size(px(12.)).font_family(t.ui_font.clone());
-        for r in &self.rows {
-            card = card.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .child(cell(56.).font_weight(FontWeight::SEMIBOLD).child(r.name))
-                    .child(cell(56.).child(r.mode))
-                    .child(cell(80.).children(r.health.clone().map(|h| [kit::dot(tone_color(t, r.tone), 6.).into_any_element(), h.into_any_element()]).into_iter().flatten()))
-                    .child(cell(120.).children(r.last_event.clone()))
-                    .child(cell(84.).children(r.poll)),
-            );
-            if let Some(why) = &r.why {
-                card = card.child(div().pl(px(56.)).max_w(px(396.)).text_size(px(11.5)).opacity(0.8).child(why.clone()));
-            }
-        }
-        card
     }
 }
 
@@ -252,21 +222,6 @@ pub fn banner(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Vec<An
                 .into_any_element()
         })
         .collect()
-}
-
-/// The Streams pill, while a source's stream is watched; hovering lists every source. (A stuck
-/// feed or stopped builds are in the footer's summary.)
-pub fn streams_pill(st: &Value, t: &Theme) -> Option<AnyElement> {
-    let v = st.get("stream").and_then(streams_view)?;
-    let rows = v.rows;
-    Some(
-        pill_shell(t, "streams-pill", t.muted, t.seg)
-            .flex_none()
-            .child(kit::dot(tone_color(t, v.tone), 7.))
-            .child("Streams")
-            .tooltip(move |_, cx| cx.new(|_| StreamsCard { rows: rows.clone() }).into())
-            .into_any_element(),
-    )
 }
 
 #[cfg(test)]

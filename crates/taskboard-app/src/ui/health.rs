@@ -1,5 +1,5 @@
-//! The board's health: the sidebar footer (one summary line of what's wrong, the usage block,
-//! work hours and Settings), the summary's popover, and the banners over the page while the board
+//! The board's health: the panel's footer (one line: what's wrong, work hours, usage and the
+//! Settings icon), its health and usage popovers, and the banners over the page while the board
 //! is down or setup needs a hand (its login item, its port, linking `tb`, another board in the way).
 use crate::app::{MainWindow, UsageView};
 use crate::fmt::{self, s};
@@ -7,6 +7,7 @@ use crate::hooks::Hooks;
 use crate::install::LoginItem;
 use crate::theme::Theme;
 use crate::ui::kit;
+use crate::ui::side_icon::{SideIcon, icon};
 use crate::updater::State as Update;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -245,132 +246,242 @@ fn learn_restart(m: &MainWindow, cx: &mut Context<MainWindow>) {
     .detach();
 }
 
-/// The sidebar's foot: the summary line, the usage block and work hours with Settings. Three rows at most.
-pub fn footer(m: &mut MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Div {
+/// The usage menu's key in [`MainWindow::menu`].
+pub const USAGE_MENU: &str = "status.usage";
+
+/// The footer's short usage reading: today's share when there is one, else the fullest window
+/// as what's left of it. (level, percent used, words)
+pub fn usage_short(u: &UsageView) -> Option<(&'static str, f64, String)> {
+    if let Some(w) = u.windows.iter().find(|w| w.label == "Today") {
+        return Some((w.level, w.width, w.value.clone()));
+    }
+    let w = u.windows.iter().max_by(|a, b| a.width.total_cmp(&b.width))?;
+    Some((w.level, w.width, format!("{}% left", (100. - w.width).round().max(0.) as i64)))
+}
+
+/// Roughly how wide 11px text is, to fold the hours to a clock before the health line is cut.
+fn text_w(words: &str) -> f32 {
+    words.chars().count() as f32 * 6.2
+}
+
+/// Whether the hours show as a clock: when the words would cut the health line in a panel `w` wide.
+pub fn hours_fold(w: f32, health: &str, hours: Option<&str>, usage: Option<&str>) -> bool {
+    let Some(hours) = hours else { return false };
+    // Padding 16, the gear 28, gaps 4 each, the health dot and its gap 14 and button padding 8.
+    let usage = usage.map_or(0., |u| 16. + 4. + text_w(u) + 8. + 4.);
+    let room = w - 16. - 28. - 4. - usage - (text_w(hours) + 8. + 4.);
+    room < 14. + 8. + text_w(health).min(text_w("Midna running"))
+}
+
+/// The panel's foot, one line: the board's health, work hours, usage and Settings.
+pub fn footer(m: &mut MainWindow, t: &Theme, w: f32, cx: &mut Context<MainWindow>) -> Div {
     let (items, midna_up) = current(m);
     let (tone, text) = summary(&items, midna_up);
     let (dot, fg) = tone_colors(t, tone);
-    let tip = items.iter().map(|x| x.title.clone()).collect::<Vec<_>>().join("\n");
+    let bad = tone == Some(Tone::Bad);
+    let first = items.first().map(|x| x.title.clone()).unwrap_or(text.clone());
+    let more = items.len().saturating_sub(1);
     let open = m.menu_open(MENU).is_some();
-    let hover = t.panel_2;
-    let row1 = div()
-        .id("footer-summary")
-        .relative()
-        .flex()
-        .items_center()
-        .gap(px(8.))
-        .w_full()
-        .min_h(px(28.))
-        .px(px(6.))
-        .rounded(px(6.))
-        .text_size(px(12.5))
-        .text_color(fg)
-        .when(open, |d| d.bg(hover))
-        .child(kit::dot(dot, 8.))
-        .child(div().flex_1().min_w_0().truncate().child(text))
-        .child(kit::anchor(MENU))
-        .when(!items.is_empty(), |d| {
-            crate::ui::focus::stop(t, d).cursor_pointer()
-                .hover(move |s| s.bg(hover))
-                .tooltip(kit::tip(tip))
-                .on_click(cx.listener(|m, e: &ClickEvent, _, cx| {
-                    if m.menu_open(MENU).is_none() && matches!(crate::updater::state(), Update::Ready { .. }) {
-                        learn_restart(m, cx);
-                    }
-                    m.toggle_menu(MENU, e.position(), cx)
-                }))
-        });
-    let streams = crate::ui::prwatch::streams_pill(&m.state(), t);
-    let row1 = div().flex().items_center().gap(px(6.)).child(div().flex_1().min_w_0().child(row1)).children(streams);
-    let mut col = div().flex().flex_col().gap(px(6.)).pt(px(8.)).border_t_1().border_color(t.border).child(row1);
-    if let Some(u) = m.state().get("usage").and_then(crate::app::usage_view) {
-        let seen = fmt::opt_s(&m.state()["usage"], "seen_at").map(fmt::hhmm);
-        col = col.child(usage_block(t, &u, seen));
-    }
-    let text = t.text;
-    col.child(
-        div()
+    let (hover, seg) = (t.hover_overlay, t.seg);
+    let button = |id: &'static str, name: &'static str| {
+        crate::ui::focus::stop(t, div().id(id))
+            .debug_selector(move || name.into())
+            .role(Role::Button)
+            .relative()
             .flex()
             .items_center()
-            .gap(px(6.))
-            .child(div().flex_1().min_w_0().overflow_hidden().flex().child(crate::ui::hours::readout(m, t)))
-            .child(
-                crate::ui::focus::stop(t, div().id("open-settings"))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(px(6.))
-                    .h(px(25.))
-                    .px(px(4.))
-                    .text_size(px(12.5))
-                    .text_color(t.muted)
-                    .cursor_pointer()
-                    .hover(move |s| s.text_color(text))
-                    .tooltip(kit::tip("Settings (⌘,)"))
-                    .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenSettings), cx))
-                    .child("Settings"),
-            ),
+            .gap(px(4.))
+            .min_h(px(28.))
+            .px(px(4.))
+            .rounded(px(6.))
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+    };
+    let health = button("footer-summary", "status.health")
+        .aria_label(if items.is_empty() { text.clone() } else { format!("Health: {text}") })
+        .aria_expanded(open)
+        .flex_1()
+        .min_w_0()
+        .gap(px(6.))
+        .text_color(fg)
+        .when(bad, |d| d.font_weight(FontWeight::BOLD))
+        .when(open, |d| d.bg(seg))
+        .tooltip(kit::tip(if items.is_empty() { "Health and streams".to_string() } else if items.len() == 1 { "1 problem".to_string() } else { format!("{} problems", items.len()) }))
+        .on_click(cx.listener(|m, e: &ClickEvent, _, cx| {
+            if m.menu_open(MENU).is_none() && matches!(crate::updater::state(), Update::Ready { .. }) {
+                learn_restart(m, cx);
+            }
+            m.toggle_menu(MENU, e.position(), cx)
+        }))
+        .child(kit::anchor(MENU))
+        .child(kit::dot(dot, 8.))
+        .child(div().min_w_0().truncate().child(if bad { first } else { text.clone() }))
+        .when(bad && more > 0, |d| {
+            d.child(div().flex_none().px(px(5.)).rounded(px(8.)).bg(t.down_soft).text_color(t.down).child(format!("+{more}")))
+        });
+
+    let hours = m.state().get("work_hours").filter(|v| v.is_object()).map(crate::ui::hours::pill_view);
+    let usage = m.state().get("usage").and_then(crate::app::usage_view);
+    let short = usage.as_ref().and_then(usage_short);
+    let fold = hours_fold(w, &text, hours.as_ref().map(|p| p.label.as_str()), short.as_ref().map(|s| s.2.as_str()));
+    let mut row = div()
+        .debug_selector(|| "status".into())
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(4.))
+        .min_h(px(36.))
+        .px(px(8.))
+        .py(px(4.))
+        .border_t_1()
+        .border_color(t.border)
+        .text_size(px(11.))
+        .text_color(t.muted)
+        .child(health);
+    if let Some(p) = hours {
+        let closed = p.cls == "hours closed";
+        let color = if closed { t.warn_fg } else { t.up_fg };
+        let name = format!("Work hours, {}, {}", p.label, if closed { "out of hours" } else { "in hours" });
+        row = row.child(
+            button("hours-readout", "status.hours")
+                .aria_label(name)
+                .flex_none()
+                .min_w(px(28.))
+                .justify_center()
+                .whitespace_nowrap()
+                .text_color(color)
+                .tooltip(kit::tip(if p.title.is_empty() { format!("Work hours · {}", p.label) } else { format!("Work hours · {}\n{}", p.label, p.title) }))
+                .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenHoursSettings), cx))
+                .when(fold, |d| d.child(icon(SideIcon::Clock, 14., color)))
+                .when(!fold, |d| d.child(p.label.clone())),
+        );
+    }
+    if let (Some(u), Some((level, used, words))) = (usage, short) {
+        let hot = level == "hot";
+        let fill = match level {
+            "hot" => t.down,
+            "warm" => t.warn,
+            "lifted" => t.accent,
+            _ => t.up,
+        };
+        let at = m.menu_open(USAGE_MENU);
+        let today = u.windows.iter().any(|w| w.label == "Today");
+        row = row.child(
+            button("usage-block", "status.usage")
+                .aria_label(if today { format!("Usage, today {words}") } else { format!("Usage, {words}") })
+                .aria_expanded(at.is_some())
+                .flex_none()
+                .whitespace_nowrap()
+                .when(hot, |d| d.text_color(t.down).font_weight(FontWeight::BOLD))
+                .when(at.is_some(), |d| d.bg(seg))
+                .tooltip(kit::tip(if today { format!("Usage · Today {words}") } else { format!("Usage · {words}") }))
+                .on_click(cx.listener(|m, e: &ClickEvent, _, cx| m.toggle_menu(USAGE_MENU, e.position(), cx)))
+                .child(kit::anchor(USAGE_MENU))
+                .child(meter(t, 16., used, fill))
+                .child(words),
+        );
+        if let Some(at) = at {
+            let seen = fmt::opt_s(&m.state()["usage"], "seen_at").map(fmt::hhmm);
+            row = row.child(usage_menu(t, w, &u, seen, at, cx));
+        }
+    }
+    row.child(
+        button("open-settings", "status.settings")
+            .aria_label("Settings")
+            .aria_keyshortcuts("Meta+,")
+            .flex_none()
+            .justify_center()
+            .size(px(28.))
+            .px_0()
+            .tooltip(kit::tip("Settings ⌘,"))
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenSettings), cx))
+            .child(icon(SideIcon::Gear, 16., t.muted)),
     )
 }
 
-/// The usage reading as a full-width block: a line per window and how old the reading is. Opens
-/// Settings › Usage.
-fn usage_block(t: &Theme, u: &UsageView, seen: Option<String>) -> Stateful<Div> {
-    let line = t.border_2;
-    let mut b = crate::ui::focus::stop(t, div().id("usage-block"))
+/// A small meter: how much of a window is used.
+fn meter(t: &Theme, w: f32, used: f64, fill: Hsla) -> Div {
+    div().flex_none().w(px(w)).h(px(6.)).rounded(px(3.)).overflow_hidden().bg(t.border_2).child(div().h_full().bg(fill).w(relative((used / 100.).clamp(0., 1.) as f32)))
+}
+
+/// A popover over the footer, as wide as the panel.
+fn foot_box(t: &Theme, w: f32) -> Div {
+    div()
         .flex()
         .flex_col()
-        .gap(px(4.))
-        .w_full()
+        .w(px((w - 16.).max(200.)))
         .p(px(8.))
         .rounded(px(8.))
-        .bg(t.seg)
+        .bg(t.card)
         .border_1()
-        .border_color(gpui_kit::transparent_black())
-        .cursor_pointer()
-        .hover(move |s| s.border_color(line))
-        .tooltip(kit::tip(u.title.clone()))
-        .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenUsageSettings), cx));
-    for w in &u.windows {
-        let (bar_c, val_c) = match w.level {
-            "lifted" => (t.accent, t.accent),
-            "hot" => (t.down, t.down),
-            "warm" => (t.warn, t.warn_fg),
-            _ => (t.up, t.text_2),
+        .border_color(t.border_2)
+        .shadow(vec![BoxShadow { color: t.shadow, offset: point(px(0.), px(4.)), blur_radius: px(16.), spread_radius: px(0.), inset: false }])
+        .text_size(px(12.))
+        .text_color(t.text_2)
+}
+
+fn heading(t: &Theme, words: &'static str) -> Div {
+    div().px(px(4.)).pb(px(4.)).text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(t.muted).child(words)
+}
+
+/// Usage in full: a meter per window, how old the reading is, and the way to its settings.
+fn usage_menu(t: &Theme, w: f32, u: &UsageView, seen: Option<String>, at: Point<Pixels>, cx: &mut Context<MainWindow>) -> AnyElement {
+    let mut b = foot_box(t, w).id("usage-menu").on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(heading(t, "USAGE"));
+    for win in &u.windows {
+        let (fill, val, strong) = match win.level {
+            "lifted" => (t.accent, t.accent, false),
+            "hot" => (t.down, t.down, true),
+            "warm" => (t.warn, t.warn_fg, true),
+            _ => (t.up, t.text_2, false),
         };
         b = b.child(
             div()
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .text_size(px(11.5))
-                .child(div().w(px(44.)).flex_none().font_weight(FontWeight::MEDIUM).text_color(t.faint).child(w.label.clone()))
-                .child(div().flex_1().h(px(5.)).rounded_full().overflow_hidden().bg(t.border_2).child(div().h_full().rounded_full().bg(bar_c).w(relative((w.width / 100.) as f32))))
-                .child(div().min_w(px(30.)).flex().justify_end().text_color(val_c).when(w.level == "hot", |d| d.font_weight(FontWeight::SEMIBOLD)).child(w.value.clone())),
+                .px(px(4.))
+                .min_h(px(22.))
+                .child(div().w(px(56.)).flex_none().text_color(t.muted).child(win.label.clone()))
+                .child(div().flex_1().min_w_0().child(meter(t, 1., win.width, fill).w_full()))
+                .child(div().flex_none().min_w(px(30.)).flex().justify_end().text_color(val).when(strong, |d| d.font_weight(FontWeight::BOLD)).child(win.value.clone())),
         );
     }
     if let Some(at) = seen.filter(|a| !a.is_empty()) {
-        b = b.child(div().text_size(px(11.)).text_color(if u.stale { t.warn_fg } else { t.faint }).child(if u.stale { format!("Old reading, as of {at}") } else { format!("As of {at}") }));
+        b = b.child(div().px(px(4.)).pt(px(2.)).text_size(px(11.)).text_color(if u.stale { t.warn_fg } else { t.muted }).child(if u.stale { format!("Old reading, as of {at}") } else { format!("As of {at}") }));
     }
-    b
+    let hover = t.hover_overlay;
+    b = b.child(div().h(px(1.)).my(px(6.)).bg(t.border)).child(
+        crate::ui::focus::stop(t, div().id("usage-settings"))
+            .debug_selector(|| "status.usage-settings".into())
+            .role(Role::Link)
+            .flex()
+            .items_center()
+            .min_h(px(28.))
+            .px(px(4.))
+            .rounded(px(6.))
+            .text_color(t.text)
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .on_click(cx.listener(|m, _, window, cx| {
+                m.menu = None;
+                window.dispatch_action(Box::new(crate::OpenUsageSettings), cx)
+            }))
+            .child(div().flex_1().child("Usage settings"))
+            .child(div().text_color(t.muted).child("⌘,")),
+    );
+    kit::menu_under(USAGE_MENU, kit::Align::Left, at, b.into_any_element())
 }
 
-/// The summary's popover: every item with its words and buttons.
-pub fn render_menu(m: &mut MainWindow, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
+/// The health popover: what's wrong with its buttons, then the streams.
+pub fn render_menu(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
     let at = m.menu_open(MENU)?;
-    let (items, _) = current(m);
-    if items.is_empty() {
-        m.menu = None;
-        return None;
-    }
+    let (items, midna_up) = current(m);
     let t = cx.global::<Theme>().clone();
-    let head = if items.len() == 1 { "1 thing needs a look".to_string() } else { format!("{} things need a look", items.len()) };
-    let mut list = kit::menu_box(&t, 320.)
-        .id("footer-summary-menu")
-        .max_h(px(420.))
-        .overflow_y_scroll()
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(div().px(px(8.)).py(px(6.)).text_size(px(11.)).font_weight(FontWeight::SEMIBOLD).text_color(t.faint).child(head.to_uppercase()));
+    let w = crate::ui::sidebar::width_in(m, window);
+    let mut list = foot_box(&t, w).id("footer-summary-menu").max_h(px(420.)).overflow_y_scroll().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+    if items.is_empty() {
+        list = list.child(div().flex().items_center().gap(px(8.)).px(px(4.)).pb(px(6.)).text_size(px(13.)).font_weight(FontWeight::BOLD).text_color(t.text).child(kit::dot(t.up, 8.)).child(summary(&[], midna_up).1));
+    }
     for (n, it) in items.into_iter().enumerate() {
         let (dot, fg) = tone_colors(&t, Some(it.tone));
         let has_btns = !it.acts.is_empty();
@@ -385,15 +496,38 @@ pub fn render_menu(m: &mut MainWindow, cx: &mut Context<MainWindow>) -> Option<A
                 .flex()
                 .flex_col()
                 .gap(px(2.))
-                .px(px(8.))
-                .py(px(8.))
+                .px(px(4.))
+                .py(px(6.))
                 .when(n > 0, |d| d.border_t_1().border_color(t.border))
-                .child(div().flex().items_center().gap(px(8.)).text_size(px(13.)).font_weight(FontWeight::MEDIUM).text_color(fg).child(kit::dot(dot, 8.)).child(it.title))
-                .when(!it.body.is_empty(), |d| d.child(div().pl(px(16.)).text_size(px(12.)).text_color(t.muted).child(it.body)))
+                .child(div().flex().items_center().gap(px(8.)).text_size(px(13.)).font_weight(FontWeight::BOLD).text_color(fg).child(kit::dot(dot, 8.)).child(it.title))
+                .when(!it.body.is_empty(), |d| d.child(div().pl(px(16.)).text_color(t.muted).child(it.body)))
                 .when(has_btns, |d| d.child(btns.pl(px(16.)))),
         );
     }
-    Some(kit::menu_under(MENU, kit::Align::Left, at, list))
+    if let Some(v) = m.state().get("stream").and_then(crate::ui::prwatch::streams_view) {
+        list = list.child(div().h(px(1.)).my(px(6.)).bg(t.border)).child(heading(&t, "STREAMS"));
+        for r in v.rows {
+            let status = [Some(r.mode.to_string()), r.health.clone(), r.last_event.clone()].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+            list = list.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .px(px(4.))
+                    .py(px(3.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .child(kit::dot(crate::ui::prwatch::tone_color(&t, r.tone), 8.))
+                            .child(div().flex_none().w(px(48.)).font_weight(FontWeight::SEMIBOLD).text_color(t.text).child(r.name))
+                            .child(div().flex_1().min_w_0().truncate().child(status)),
+                    )
+                    .children(r.why.map(|why| div().pl(px(16.)).text_size(px(11.)).text_color(t.muted).child(why))),
+            );
+        }
+    }
+    Some(kit::menu_under(MENU, kit::Align::Left, at, list.into_any_element()))
 }
 
 /// A summary button.

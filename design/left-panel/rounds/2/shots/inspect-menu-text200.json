@@ -1,0 +1,594 @@
+{
+ "viewport": [
+  1440,
+  900
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 22,
+  "controls": 11,
+  "tabStops": 11,
+  "issues": 9,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "overlap",
+   "el": "span.lab \"da_hunts\"",
+   "with": "span.lab \"purah\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"purah\"",
+   "with": "span.lab \"taskboard\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"taskboard\"",
+   "with": "span.lab \"addison\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"addison\"",
+   "with": "span.lab \"homelab\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"homelab\"",
+   "with": "span.lab \"kaepora\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"kaepora\"",
+   "with": "span.lab \"outreach\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"outreach\"",
+   "with": "span.lab \"picto\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"picto\"",
+   "with": "span.lab \"sip\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.lab \"sip\"",
+   "with": "span.lab \"zonai\""
+  }
+ ],
+ "focusOrder": [
+  "1 button[role=menuitemradio] \"All projects 14\" @76,260",
+  "2 button[role=menuitemradio] \"da_hunts 4\" @76,295",
+  "3 button[role=menuitemradio] \"purah 4\" @76,322",
+  "4 button[role=menuitemradio] \"taskboard 2\" @76,349",
+  "5 button[role=menuitemradio] \"addison 1\" @76,376",
+  "6 button[role=menuitemradio] \"homelab 1\" @76,403",
+  "7 button[role=menuitemradio] \"kaepora 1\" @76,430",
+  "8 button[role=menuitemradio] \"outreach 1\" @76,457",
+  "9 button[role=menuitemradio] \"picto 1\" @76,484",
+  "10 button[role=menuitemradio] \"sip 1\" @76,511",
+  "11 button[role=menuitemradio] \"zonai 1\" @76,537"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/left-panel/rounds/2/shots/inspect-menu-text200.json",
+ "elements": [
+  {
+   "el": "span.lab \"All projects\"",
+   "uh": "needs-you.goals",
+   "text": "All projects",
+   "font": "26/400",
+   "box": [
+    105,
+    258,
+    124,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"14\"",
+   "uh": "needs-you.goals",
+   "text": "14",
+   "font": "24/400",
+   "box": [
+    237,
+    259,
+    26,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"da_hunts\"",
+   "uh": "needs-you.goals",
+   "text": "da_hunts",
+   "font": "26/400",
+   "box": [
+    105,
+    293,
+    103,
+    30
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 3
+  },
+  {
+   "el": "span.k \"4\"",
+   "uh": "needs-you.goals",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    250,
+    295,
+    13,
+    27
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"purah\"",
+   "uh": "needs-you.goals",
+   "text": "purah",
+   "font": "26/400",
+   "box": [
+    105,
+    320,
+    64,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"4\"",
+   "uh": "needs-you.goals",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    250,
+    322,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"taskboard\"",
+   "uh": "needs-you.goals",
+   "text": "taskboard",
+   "font": "26/400",
+   "box": [
+    105,
+    347,
+    112,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"2\"",
+   "uh": "needs-you.goals",
+   "text": "2",
+   "font": "24/400",
+   "box": [
+    250,
+    348,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"addison\"",
+   "uh": "needs-you.goals",
+   "text": "addison",
+   "font": "26/400",
+   "box": [
+    105,
+    374,
+    89,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    375,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"homelab\"",
+   "uh": "needs-you.goals",
+   "text": "homelab",
+   "font": "26/400",
+   "box": [
+    105,
+    401,
+    97,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    402,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"kaepora\"",
+   "uh": "needs-you.goals",
+   "text": "kaepora",
+   "font": "26/400",
+   "box": [
+    105,
+    428,
+    91,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    429,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"outreach\"",
+   "uh": "needs-you.goals",
+   "text": "outreach",
+   "font": "26/400",
+   "box": [
+    105,
+    455,
+    98,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    456,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"picto\"",
+   "uh": "needs-you.goals",
+   "text": "picto",
+   "font": "26/400",
+   "box": [
+    105,
+    482,
+    56,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    483,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"sip\"",
+   "uh": "needs-you.goals",
+   "text": "sip",
+   "font": "26/400",
+   "box": [
+    105,
+    508,
+    33,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    510,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.lab \"zonai\"",
+   "uh": "needs-you.goals",
+   "text": "zonai",
+   "font": "26/400",
+   "box": [
+    105,
+    535,
+    59,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.goals",
+   "text": "1",
+   "font": "24/400",
+   "box": [
+    250,
+    537,
+    13,
+    27
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "button[role=menuitemradio] \"All projects 14\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    260,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"da_hunts 4\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    295,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"purah 4\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    322,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"taskboard 2\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    349,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"addison 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    376,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"homelab 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    403,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"kaepora 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    430,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"outreach 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    457,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"picto 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    484,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"sip 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    511,
+    194,
+    27
+   ]
+  },
+  {
+   "el": "button[role=menuitemradio] \"zonai 1\"",
+   "uh": "needs-you.goals",
+   "control": true,
+   "size": [
+    202,
+    28
+   ],
+   "box": [
+    76,
+    537,
+    194,
+    27
+   ]
+  }
+ ]
+}

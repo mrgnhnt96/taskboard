@@ -286,6 +286,9 @@ impl Fake {
         if std::env::var("TASKBOARD_FAKE_BIG_GOAL").is_ok() {
             seed_big_goal(&board);
         }
+        if std::env::var("TASKBOARD_FAKE_MANY").is_ok() {
+            seed_many(&board);
+        }
         if jira {
             seed_jira(&board);
         }
@@ -571,6 +574,40 @@ fn seed_big_goal(board: &Board) {
     }
     for title in ["Tablet layout clips the sidebar in split view", "Rotation drops the scroll position", "Keyboard covers the reply field"] {
         let _ = api::dispatch(board, "POST", "backlog", &Query::new(), &json!({"title": title, "kind": "bug", "project": "webapp", "goal_id": g}));
+    }
+}
+
+/// Dev (`TASKBOARD_FAKE_MANY=1`): a dozen more goals in progress across five projects, one with a
+/// long name, for a crowded sidebar.
+fn seed_many(board: &Board) {
+    use taskboardd::{board as b, fields, ops, util};
+    let ago = |s: f64| util::iso(util::now_ts() - s);
+    let goals = [
+        ("Checkout redesign", "webapp", 3, 7),
+        ("Push notifications for replies and mentions across every device", "mobile", 1, 5),
+        ("Rate limits on the public API", "api", 4, 6),
+        ("Offline reading list", "mobile", 0, 4),
+        ("Billing portal", "webapp", 2, 9),
+        ("Webhook retries", "api", 5, 8),
+        ("Getting started guide", "docs", 1, 3),
+        ("Nightly backups", "ops", 2, 4),
+        ("Team invites", "webapp", 0, 5),
+        ("Usage dashboard", "api", 3, 10),
+        ("Tablet layout", "mobile", 6, 8),
+        ("Status page", "ops", 1, 2),
+    ];
+    for (n, (name, project, done, total)) in goals.into_iter().enumerate() {
+        let Some(g) = ops::new_goal(board, &json!({"name": name, "project": project, "outcome": "it works end to end", "run_in_order": false})).ok().and_then(|g| g["id"].as_i64()) else { continue };
+        for k in 0..total {
+            let c = ops::new_task(board, &json!({"title": format!("{name} part {}", k + 1), "detail": "Sample work.", "project": project, "goal_id": g, "wave": 1,
+                                                 "status": "queued", "pickup": {"mode": "manual"}, "not_backlog": true}), b::OWNER, None);
+            let id = c.ok().and_then(|c| c["id"].as_i64()).unwrap_or(0);
+            if k < done {
+                let _ = b::update_task(board, id, fields!["status" => "done", "started_at" => ago(7200.0), "finished_at" => ago(600.0 + 900.0 * n as f64), "summary" => "Done."]);
+            } else if k == done {
+                let _ = b::update_task(board, id, fields!["status" => "working", "started_at" => ago(300.0 + 600.0 * n as f64)]);
+            }
+        }
     }
 }
 

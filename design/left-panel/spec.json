@@ -1,0 +1,901 @@
+{
+  "spec": 1,
+  "title": "Left panel · work first",
+  "platform": "desktop",
+  "design": {
+    "artifact": "https://claude.ai/artifact/JuwgfZ19WBf9jpByRze6Er",
+    "round": 2,
+    "approved": "2026-12-14"
+  },
+  "theme": null,
+  "locale": "en",
+  "sizeClasses": {
+    "width": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 600
+      },
+      {
+        "name": "expanded",
+        "min": 840
+      },
+      {
+        "name": "large",
+        "min": 1200
+      },
+      {
+        "name": "extra-large",
+        "min": 1600
+      }
+    ],
+    "height": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 480
+      },
+      {
+        "name": "expanded",
+        "min": 900
+      }
+    ]
+  },
+  "presets": [
+    {
+      "id": "laptop-hd",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "id": "laptop-125",
+      "width": 1536,
+      "height": 864
+    },
+    {
+      "id": "macbook",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "id": "desktop-fhd",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "desktop-qhd",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "id": "snap-half",
+      "width": 960,
+      "height": 1080
+    },
+    {
+      "id": "mac-half",
+      "width": 720,
+      "height": 900
+    },
+    {
+      "id": "browser",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "shots": [
+    "mac-half",
+    "desktop-qhd"
+  ],
+  "states": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "many"
+    },
+    {
+      "id": "clear"
+    },
+    {
+      "id": "problem"
+    }
+  ],
+  "screens": [
+    {
+      "id": "needs-you",
+      "anchor": "needs-you",
+      "title": "Needs you",
+      "sections": [
+        {
+          "id": "title-bar",
+          "anchor": "needs-you.title-bar",
+          "name": "Title bar",
+          "job": "Find any task, goal or ref",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "search",
+              "anchor": "needs-you.title-bar.search",
+              "kind": "field",
+              "label": "Search",
+              "placeholder": "Search",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "needs-you",
+          "anchor": "needs-you.needs-you",
+          "name": "Needs you",
+          "job": "Open what is waiting on you",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "row",
+              "anchor": "needs-you.needs-you.row",
+              "kind": "button",
+              "text": "Needs you",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "active-goals",
+          "anchor": "needs-you.active-goals",
+          "name": "Active goals",
+          "job": "Show the work moving right now",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            }
+          },
+          "members": [
+            {
+              "id": "project-filter",
+              "anchor": "needs-you.active-goals.project-filter",
+              "kind": "button",
+              "text": "All projects",
+              "copy": "fixed",
+              "inline": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "clear-filter",
+              "anchor": "needs-you.active-goals.clear-filter",
+              "kind": "button",
+              "text": "Show all projects",
+              "copy": "fixed",
+              "inline": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "list",
+              "anchor": "needs-you.active-goals.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "G349 Put The Alleyway logo everywhere we brand",
+                  "meta": "purah · ? Asks you · 0/11 · 4m ago",
+                  "anchor": "needs-you.active-goals.list.row"
+                },
+                {
+                  "text": "G341 Taskboard app fixes",
+                  "meta": "taskboard · ? Asks you · 2/7 · 8m ago",
+                  "nav": "goal",
+                  "anchor": "needs-you.active-goals.list.row"
+                },
+                {
+                  "text": "G338 Get thealleyway.info measured, found and updated",
+                  "meta": "addison + purah · 1 in review · 19/20 · 3m ago",
+                  "anchor": "needs-you.active-goals.list.row"
+                },
+                {
+                  "text": "G20 iPhone and iPad app",
+                  "meta": "da_hunts · Starts after G15 · 0/2",
+                  "anchor": "needs-you.active-goals.list.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "empty",
+              "anchor": "needs-you.active-goals.empty",
+              "kind": "button",
+              "text": "No active goals · 3 up next",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "states": [
+                "clear"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pages",
+          "anchor": "needs-you.pages",
+          "name": "Pages",
+          "job": "Go to the other pages",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            }
+          },
+          "members": [
+            {
+              "id": "icons",
+              "anchor": "needs-you.pages.icons",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Projects",
+                  "anchor": "needs-you.pages.icons.row"
+                },
+                {
+                  "text": "Goals",
+                  "anchor": "needs-you.pages.icons.row"
+                },
+                {
+                  "text": "Backlog",
+                  "anchor": "needs-you.pages.icons.row"
+                },
+                {
+                  "text": "Ideas",
+                  "anchor": "needs-you.pages.icons.row"
+                },
+                {
+                  "text": "Days · 5",
+                  "anchor": "needs-you.pages.icons.row"
+                },
+                {
+                  "text": "Releases",
+                  "anchor": "needs-you.pages.icons.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "page-names",
+              "anchor": "needs-you.pages.page-names",
+              "kind": "toggle",
+              "label": "Page names",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "names",
+              "anchor": "needs-you.pages.names",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Projects",
+                  "anchor": "needs-you.pages.names.row"
+                },
+                {
+                  "text": "Goals",
+                  "anchor": "needs-you.pages.names.row"
+                },
+                {
+                  "text": "Backlog",
+                  "anchor": "needs-you.pages.names.row"
+                },
+                {
+                  "text": "Ideas",
+                  "anchor": "needs-you.pages.names.row"
+                },
+                {
+                  "text": "Days · 5",
+                  "anchor": "needs-you.pages.names.row"
+                },
+                {
+                  "text": "Releases",
+                  "anchor": "needs-you.pages.names.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "status",
+          "anchor": "needs-you.status",
+          "name": "Status",
+          "job": "Show health, hours and usage at a glance",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "health",
+              "anchor": "needs-you.status.health",
+              "kind": "button",
+              "text": "Midna running",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "hours",
+              "anchor": "needs-you.status.hours",
+              "kind": "button",
+              "text": "8a–2:30p",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "usage",
+              "anchor": "needs-you.status.usage",
+              "kind": "button",
+              "text": "0% left",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "settings",
+              "anchor": "needs-you.status.settings",
+              "kind": "button",
+              "text": "Settings",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "anchor": "needs-you.panel",
+          "name": "Panel",
+          "job": "Set the panel's width",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "divider",
+              "anchor": "needs-you.panel.divider",
+              "kind": "button",
+              "text": "Panel width",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "page",
+          "anchor": "needs-you.page",
+          "name": "Page",
+          "job": "Today's Needs you page, unchanged",
+          "role": "content",
+          "pane": "primary",
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "list",
+              "anchor": "needs-you.page.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "G341 · T4165 asks: Which layout for the left panel?",
+                  "meta": "8m ago",
+                  "nav": "goal",
+                  "anchor": "needs-you.page.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "anchor": "goal",
+      "title": "Goal",
+      "sections": [
+        {
+          "id": "title-bar",
+          "anchor": "goal.title-bar",
+          "name": "Title bar",
+          "job": "Find any task, goal or ref",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "search",
+              "anchor": "goal.title-bar.search",
+              "kind": "field",
+              "label": "Search",
+              "placeholder": "Search",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "needs-you",
+          "anchor": "goal.needs-you",
+          "name": "Needs you",
+          "job": "Open what is waiting on you",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "row",
+              "anchor": "goal.needs-you.row",
+              "kind": "button",
+              "text": "Needs you",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "active-goals",
+          "anchor": "goal.active-goals",
+          "name": "Active goals",
+          "job": "Show the work moving right now",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            }
+          },
+          "members": [
+            {
+              "id": "project-filter",
+              "anchor": "goal.active-goals.project-filter",
+              "kind": "button",
+              "text": "All projects",
+              "copy": "fixed",
+              "inline": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "clear-filter",
+              "anchor": "goal.active-goals.clear-filter",
+              "kind": "button",
+              "text": "Show all projects",
+              "copy": "fixed",
+              "inline": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "list",
+              "anchor": "goal.active-goals.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "G349 Put The Alleyway logo everywhere we brand",
+                  "meta": "purah · ? Asks you · 0/11 · 4m ago",
+                  "anchor": "goal.active-goals.list.row"
+                },
+                {
+                  "text": "G341 Taskboard app fixes",
+                  "meta": "taskboard · ? Asks you · 2/7 · 8m ago",
+                  "nav": "goal",
+                  "anchor": "goal.active-goals.list.row"
+                },
+                {
+                  "text": "G338 Get thealleyway.info measured, found and updated",
+                  "meta": "addison + purah · 1 in review · 19/20 · 3m ago",
+                  "anchor": "goal.active-goals.list.row"
+                },
+                {
+                  "text": "G20 iPhone and iPad app",
+                  "meta": "da_hunts · Starts after G15 · 0/2",
+                  "anchor": "goal.active-goals.list.row"
+                }
+              ],
+              "copy": "sample",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "empty",
+              "anchor": "goal.active-goals.empty",
+              "kind": "button",
+              "text": "No active goals · 3 up next",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "states": [
+                "clear"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pages",
+          "anchor": "goal.pages",
+          "name": "Pages",
+          "job": "Go to the other pages",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            }
+          },
+          "members": [
+            {
+              "id": "icons",
+              "anchor": "goal.pages.icons",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Projects",
+                  "anchor": "goal.pages.icons.row"
+                },
+                {
+                  "text": "Goals",
+                  "anchor": "goal.pages.icons.row"
+                },
+                {
+                  "text": "Backlog",
+                  "anchor": "goal.pages.icons.row"
+                },
+                {
+                  "text": "Ideas",
+                  "anchor": "goal.pages.icons.row"
+                },
+                {
+                  "text": "Days · 5",
+                  "anchor": "goal.pages.icons.row"
+                },
+                {
+                  "text": "Releases",
+                  "anchor": "goal.pages.icons.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "page-names",
+              "anchor": "goal.pages.page-names",
+              "kind": "toggle",
+              "label": "Page names",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "names",
+              "anchor": "goal.pages.names",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Projects",
+                  "anchor": "goal.pages.names.row"
+                },
+                {
+                  "text": "Goals",
+                  "anchor": "goal.pages.names.row"
+                },
+                {
+                  "text": "Backlog",
+                  "anchor": "goal.pages.names.row"
+                },
+                {
+                  "text": "Ideas",
+                  "anchor": "goal.pages.names.row"
+                },
+                {
+                  "text": "Days · 5",
+                  "anchor": "goal.pages.names.row"
+                },
+                {
+                  "text": "Releases",
+                  "anchor": "goal.pages.names.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "status",
+          "anchor": "goal.status",
+          "name": "Status",
+          "job": "Show health, hours and usage at a glance",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "health",
+              "anchor": "goal.status.health",
+              "kind": "button",
+              "text": "Midna running",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "hours",
+              "anchor": "goal.status.hours",
+              "kind": "button",
+              "text": "8a–2:30p",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "usage",
+              "anchor": "goal.status.usage",
+              "kind": "button",
+              "text": "0% left",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "settings",
+              "anchor": "goal.status.settings",
+              "kind": "button",
+              "text": "Settings",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "anchor": "goal.panel",
+          "name": "Panel",
+          "job": "Set the panel's width",
+          "role": "chrome",
+          "place": "bottom",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "medium": {
+              "place": "side"
+            }
+          },
+          "members": [
+            {
+              "id": "divider",
+              "anchor": "goal.panel.divider",
+              "kind": "button",
+              "text": "Panel width",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "page",
+          "anchor": "goal.page",
+          "name": "Page",
+          "job": "Today's goal page, unchanged",
+          "role": "content",
+          "pane": "primary",
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "back",
+              "anchor": "goal.page.back",
+              "kind": "button",
+              "text": "Back",
+              "copy": "fixed",
+              "back": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "list",
+              "anchor": "goal.page.list",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "T4165 Pick a layout for the left panel",
+                  "meta": "? Needs your answer",
+                  "anchor": "goal.page.list.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

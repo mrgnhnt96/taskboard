@@ -1,0 +1,596 @@
+<template id="uh-screen">
+<style>
+/* ---- Taskboard theme (design/left-panel/theme.css, verbatim) ---- */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);          /* page */
+  --side: light-dark(#eceff3, #171c22);        /* sidebar background */
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);        /* needs you: dot and bar */
+  --warn-fg: light-dark(#9a3409, #f7b98a);     /* needs you: text */
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);          /* done, running, healthy */
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);     /* in review */
+  --down: light-dark(#b42318, #f47067);        /* failed, usage hot */
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);        /* goal refs */
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --backlog-dot: light-dark(#b8c0cc, #56606d);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---- Window ---- */
+[data-screen] { height: 100%; overflow: hidden; }
+.win {
+  position: relative; height: 100%; display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  font-size: 0.8125rem; line-height: 1.4;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: start; }
+:is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 6px; }
+svg { display: block; flex: none; }
+.mono { font-family: var(--mono); }
+.ref { font-family: var(--mono); color: var(--goal); font-size: 0.75rem; font-weight: 600; }
+
+/* ---- Panel ---- */
+.panel {
+  background: var(--side); border-inline-end: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0; position: relative;
+}
+/* Top strip: the window's 44 px title-bar strip; it drags the window, and holds the search field. */
+.strip { height: 44px; flex: none; display: flex; align-items: center; padding: 0 8px; }
+.search {
+  flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); cursor: text;
+}
+.search:hover { border-color: var(--border-2); }
+.search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
+.search input { flex: 1; align-self: stretch; min-width: 0; border: 0; background: none; font: inherit; font-size: 0.8125rem; color: var(--text); outline: none; padding: 0; }
+.search input::placeholder { color: var(--muted); }
+.kbd { font-size: 0.6875rem; color: var(--muted); font-family: var(--font); white-space: nowrap; }
+
+/* Active goals: all spare height */
+.goals { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.goals-head {
+  flex: none; display: flex; align-items: baseline; gap: 8px; padding: 8px 16px 4px;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.goals-head .n { font-weight: 600; letter-spacing: 0; }
+.goals-head .stopped { color: var(--warn-fg); text-transform: none; letter-spacing: 0; font-weight: 700; }
+.goal-list {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; margin: 0; list-style: none;
+  scrollbar-width: thin; overscroll-behavior: contain;
+}
+.goal-list li { margin: 0; }
+.goal {
+  display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px;
+  min-height: 48px; padding: 6px 8px; border-radius: 6px; align-content: center;
+}
+.goal:hover { background: var(--hover); }
+.goal[aria-current="page"] { background: var(--accent-soft); }
+.goal .l1 { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 18px; }
+.goal .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--text); }
+.goal[aria-current="page"] .name { font-weight: 700; }
+.goal .ago { font-size: 0.6875rem; color: var(--muted); line-height: 18px; align-self: baseline; white-space: nowrap; }
+.goal .ago.stuck { color: var(--warn-fg); font-weight: 700; }
+.goal .l2 { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 18px; font-size: 0.75rem; color: var(--muted); }
+.goal .l2 .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.goal.stopped .l2 .what { color: var(--warn-fg); font-weight: 600; }
+.goal .glyph { font-weight: 700; }
+.bar { flex: none; width: 64px; height: 4px; display: flex; gap: 1px; border-radius: 2px; overflow: hidden; margin-inline-start: auto; }
+.bar i { display: block; height: 100%; }
+.bar .d { background: var(--up); } .bar .r { background: var(--results); }
+.bar .y { background: var(--warn); } .bar .o { background: var(--border-2); }
+.goals-empty { margin: 0; padding: 12px 16px; color: var(--muted); font-size: 0.75rem; }
+
+/* Pages: one strip of icons with counts, or the labelled list */
+.pages { flex: none; border-top: 1px solid var(--border); padding: 4px 8px; display: flex; align-items: flex-start; gap: 0; }
+.pages ul { list-style: none; margin: 0; padding: 0; }
+.page-icons { display: flex; flex: 1; justify-content: space-between; min-width: 0; }
+.pg {
+  width: 32px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 6px; color: var(--muted); position: relative;
+}
+.pg:hover { background: var(--hover); color: var(--text); }
+.pg[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.pg .c { font-size: 0.6875rem; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pg .c.loud { color: var(--warn-fg); font-weight: 700; }
+.pg .c:empty::before { content: "\00a0"; }
+.pg .dot { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--side); }
+.pg:hover .dot { box-shadow: 0 0 0 2px var(--side); }
+.page-list { flex: 1; min-width: 0; display: none; }
+.pl {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text-2);
+}
+.pl:hover { background: var(--hover); color: var(--text); }
+.pl[aria-current="page"] { background: var(--accent-soft); color: var(--text); font-weight: 700; }
+.pl[aria-current="page"] svg { color: var(--accent); }
+.pl svg { color: var(--muted); }
+.pl .lab { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl .side { font-size: 0.75rem; color: var(--warn-fg); font-weight: 700; white-space: nowrap; }
+.pl .c { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: end; }
+.pl .c.loud { color: var(--warn-fg); font-weight: 700; }
+.fold {
+  flex: none; width: 24px; height: 40px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); margin-inline-start: 4px;
+}
+.fold:hover { background: var(--hover); color: var(--text); }
+.pages.open .page-icons { display: none; }
+.pages.open .page-list { display: block; }
+.pages.open .fold { height: 28px; }
+.pages.open .fold svg { transform: rotate(180deg); }
+
+/* Footer: one status line */
+.foot {
+  flex: none; min-height: 36px; border-top: 1px solid var(--border); padding: 4px 8px;
+  display: flex; align-items: center; gap: 4px; font-size: 0.6875rem; color: var(--muted);
+}
+.fb { height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 6px; white-space: nowrap; }
+.fb:hover { background: var(--hover); color: var(--text); }
+.fb[aria-expanded="true"] { background: var(--seg); color: var(--text); }
+.health { flex: 1 1 auto; min-width: 0; }
+.health .txt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.health .more { flex: none; }
+.health.bad { color: var(--down); font-weight: 700; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; }
+.sdot.warn { background: var(--warn); } .sdot.down { background: var(--down); }
+.hours { color: var(--up-fg); min-width: 28px; justify-content: center; }
+.hours.out { color: var(--warn-fg); }
+.hours .clock { display: none; }
+.foot.fold1 .hours .htxt { display: none; }
+.foot.fold1 .hours .clock { display: block; }
+.foot.fold2 .usage .utxt { display: none; }
+.usage .meter { width: 16px; height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+.usage .meter i { display: block; height: 100%; }
+.usage.hot { color: var(--down); font-weight: 700; }
+.usage.hot .meter i { background: var(--down); }
+.gear { width: 28px; padding: 0; justify-content: center; flex: none; color: var(--muted); }
+
+/* Popovers over the footer */
+.pop {
+  position: absolute; left: 8px; right: 8px; bottom: 44px; z-index: 20;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow); padding: 8px; font-size: 0.75rem; color: var(--text-2);
+}
+.pop[hidden] { display: none; }
+.pop h3 { margin: 0 0 4px; padding: 0 4px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.pop .sep { height: 1px; background: var(--border); margin: 8px 0; }
+.prob { padding: 6px 4px; }
+.prob + .prob { border-top: 1px solid var(--border); }
+.prob .t { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 700; font-size: 0.8125rem; }
+.prob .d { color: var(--muted); margin: 2px 0 6px 14px; }
+.prob .acts { display: flex; gap: 8px; margin-inline-start: 14px; }
+.btn {
+  height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border-2); background: var(--card);
+  font-size: 0.75rem; color: var(--text); display: inline-flex; align-items: center;
+}
+.btn:hover { background: var(--hover); }
+.stream { display: flex; align-items: center; gap: 8px; padding: 4px; }
+.stream .nm { flex: 1; color: var(--text); }
+.stream .st { color: var(--muted); }
+.urow { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 8px; padding: 4px; }
+.urow .k { color: var(--muted); }
+.urow .m { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+.urow .m i { display: block; height: 100%; background: var(--up); }
+.urow.warm .v { color: var(--warn-fg); font-weight: 700; } .urow.warm .m i { background: var(--warn); }
+.urow.hot .v { color: var(--down); font-weight: 700; } .urow.hot .m i { background: var(--down); }
+.urow .v { font-variant-numeric: tabular-nums; color: var(--text); }
+.pop .asof { color: var(--muted); padding: 4px 4px 0; font-size: 0.6875rem; }
+.pop .linkrow { display: flex; width: 100%; align-items: center; justify-content: space-between; height: 28px; padding: 0 4px; border-radius: 6px; color: var(--text); }
+.pop .linkrow:hover { background: var(--hover); }
+
+/* Tooltip */
+.tip {
+  position: absolute; z-index: 40; pointer-events: none; max-width: 320px;
+  background: var(--text); color: var(--bg); font-size: 0.75rem; line-height: 1.35;
+  padding: 4px 8px; border-radius: 6px; box-shadow: 0 4px 12px var(--shadow);
+  display: flex; gap: 12px; align-items: baseline;
+}
+.tip[hidden] { display: none; }
+.tip .k { opacity: .7; white-space: nowrap; }
+
+/* ---- Page ---- */
+.page { min-width: 0; min-height: 0; overflow-y: auto; background: var(--bg); }
+.page-in { max-width: 760px; padding: 0 24px 24px; }
+.page-top { height: 44px; display: flex; align-items: center; gap: 8px; }
+.page h1 { margin: 0; font-size: 0.875rem; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+.page h1 .n { color: var(--warn-fg); }
+.back { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.back:hover { background: var(--hover); color: var(--text); }
+.rows { list-style: none; margin: 8px 0 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.rows li + li { border-top: 1px solid var(--border); }
+.row { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 40px; padding: 10px 12px; }
+.row:hover { background: var(--hover); }
+.row .tref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.row .msg { flex: 1; min-width: 0; color: var(--text); }
+.row .verb { color: var(--warn-fg); font-weight: 700; }
+.row .verb.fail { color: var(--down); }
+.row .ago { font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+.row .st { font-size: 0.75rem; white-space: nowrap; }
+.st.done { color: var(--up-fg); } .st.rev { color: var(--results); } .st.ask { color: var(--warn-fg); font-weight: 700; } .st.todo { color: var(--muted); }
+.goal-hero { padding: 4px 0 8px; }
+.goal-hero .ttl { font-size: 0.875rem; font-weight: 700; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.goal-hero .prog { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 0.75rem; color: var(--warn-fg); font-weight: 700; }
+.goal-hero .bar { flex: none; width: 200px; max-width: none; height: 6px; margin: 0; }
+.empty-page { margin-top: 16px; color: var(--muted); }
+
+@container screen (width < 1000px) {
+  .page-in { padding: 0 16px 16px; }
+}
+</style>
+
+<section data-screen="needs-you" data-title="Needs you" data-uh="needs-you">
+  <div class="tb win">
+    <nav class="panel" data-section="Panel" data-uh="needs-you.panel" data-panel aria-label="Sidebar"></nav>
+    <main class="page" data-section="Page" data-uh="needs-you.page">
+      <div class="page-in">
+        <div class="page-top"><h1>Needs you <span class="n" data-show-state="default many problem">8</span></h1></div>
+        <ul class="rows" data-show-state="default many problem">
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row"><span class="tref">G341 · T4165</span><span class="msg"><span class="verb">asks:</span> Which layout for the left panel?</span><span class="ago">8m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row-2"><span class="tref">G349 · T4171</span><span class="msg"><span class="verb">asks:</span> Use the dark or the light logo on the booth receipts?</span><span class="ago">4m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row-3"><span class="tref">G344 · T4120</span><span class="msg"><span class="verb fail">failed:</span> MDM profile rejected</span><span class="ago">22m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row-4"><span class="tref">G345 · T4098</span><span class="msg"><span class="verb">held:</span> Waiting on the sip 2.0 release notes</span><span class="ago">1h ago</span></button></li>
+        </ul>
+        <p class="empty-page" data-show-state="clear">Nothing needs you.</p>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section data-screen="goal" data-title="Goal" data-uh="goal">
+  <div class="tb win">
+    <nav class="panel" data-section="Panel" data-uh="goal.panel" data-panel aria-label="Sidebar"></nav>
+    <main class="page" data-section="Page" data-uh="goal.page">
+      <div class="page-in">
+        <div class="page-top">
+          <button class="back" data-nav-back data-member="button" data-uh="goal.page.back" aria-label="Back" data-tip="Back" data-key="⌘[">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+          </button>
+          <span class="ref">G341</span>
+        </div>
+        <div class="goal-hero">
+          <h1 class="ttl">Taskboard app fixes</h1>
+          <div class="prog">
+            <span class="bar" aria-hidden="true"><i class="d" style="flex:2"></i><i class="y" style="flex:1"></i><i class="o" style="flex:4"></i></span>
+            <span>2 of 7 · ? Needs your answer</span>
+          </div>
+        </div>
+        <ul class="rows">
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row"><span class="tref">T4165</span><span class="msg">Pick a layout for the left panel</span><span class="st ask">? Needs your answer</span><span class="ago">8m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-2"><span class="tref">T4161</span><span class="msg">Settings button becomes a gear icon</span><span class="st done">Done</span><span class="ago">1h ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-3"><span class="tref">T4158</span><span class="msg">Times show as 12-hour with AM/PM everywhere</span><span class="st done">Done</span><span class="ago">2h ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-4"><span class="tref">T4166</span><span class="msg">Active goals take the panel's spare height</span><span class="st todo">Not started</span><span class="ago"></span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-5"><span class="tref">T4167</span><span class="msg">Usage meter shows the worst window</span><span class="st todo">Not started</span><span class="ago"></span></button></li>
+        </ul>
+      </div>
+    </main>
+  </div>
+</section>
+</template>
+
+<script>
+window.ultrahandSetup = function (canvas) {
+  const root = canvas.root;
+
+  // ---------- Data ----------
+  const GOALS = [
+    { ref: 'G349', name: 'Put The Alleyway logo everywhere we brand', done: 0, total: 11, stop: 'ask', ago: '4m ago' },
+    { ref: 'G341', name: 'Taskboard app fixes', done: 2, total: 7, stop: 'ask', ago: '8m ago' },
+    { ref: 'G344', name: 'Booth iPads install new app releases on their own through MDM', done: 8, total: 9, stop: 'fail', ago: '22m ago' },
+    { ref: 'G345', name: "Clear sip's open backlog", done: 3, total: 7, stop: 'held', ago: '1h ago' },
+    { ref: 'G338', name: 'Get thealleyway.info measured, indexed and listed, with Addison doing the repeat work', done: 19, total: 20, review: 1, ago: '3m ago' },
+    { ref: 'G336', name: 'Put the new landing page on thealleyway.info', done: 3, total: 5, ago: '1m ago' },
+    { ref: 'G17', name: 'Reminders and daily summary', done: 9, total: 11, review: 1, ago: '12m ago' },
+    { ref: 'G225', name: 'Gmail unsubscribe button for cold email', done: 2, total: 3, ago: '48m ago', stuck: true },
+    { ref: 'G15', name: 'Family calendar', done: 0, total: 3, ago: '6m ago' },
+    { ref: 'G20', name: 'iPhone and iPad app', done: 0, total: 2, waits: 'Starts after G15' },
+    { ref: 'G222', name: 'The desktop app', done: 99, total: 100, ago: '2m ago' },
+    { ref: 'G101', name: 'Tasks page filters on fewer lines', done: 1, total: 2, ago: '15m ago' },
+    { ref: 'G193', name: 'Picto: take payments through Stripe instead of Lemon Squeezy', done: 11, total: 12, review: 1, ago: '30m ago' },
+    { ref: 'G81', name: 'Apple Card spending from the iPhone', done: 6, total: 7, ago: '9m ago' },
+  ];
+  const STOP = { ask: ['?', 'Needs your answer'], held: ['‖', 'Held'], fail: ['×', 'Failed'] };
+
+  const ICONS = {
+    needs: '<path d="M8 2.2a3.6 3.6 0 0 0-3.6 3.6v2.4L3 10.6h10l-1.4-2.4V5.8A3.6 3.6 0 0 0 8 2.2Z"/><path d="M6.5 12.6a1.6 1.6 0 0 0 3 0"/>',
+    projects: '<path d="M2 4.5c0-.6.4-1 1-1h3l1.4 1.5H13c.6 0 1 .4 1 1v6c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1Z"/>',
+    goals: '<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2.6"/>',
+    backlog: '<path d="M2.5 9.5 4 4h8l1.5 5.5v2.5c0 .6-.4 1-1 1h-9c-.6 0-1-.4-1-1Z"/><path d="M2.5 9.5h3.2l.8 1.4h3l.8-1.4h3.2"/>',
+    ideas: '<path d="M6 11.5h4M6.5 13.6h3"/><path d="M8 2.2a4 4 0 0 0-2.3 7.3c.3.3.5.7.5 1.1v.9h3.6v-.9c0-.4.2-.8.5-1.1A4 4 0 0 0 8 2.2Z"/>',
+    days: '<rect x="2.5" y="3.2" width="11" height="10.3" rx="1.2"/><path d="M2.5 6.5h11M5.5 2v2.4M10.5 2v2.4"/>',
+    releases: '<path d="M8.6 2.5H13.5v4.9L7.6 13.3a1 1 0 0 1-1.4 0L2.7 9.8a1 1 0 0 1 0-1.4Z"/><circle cx="11" cy="5" r=".9"/>',
+  };
+  const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const GEAR = '<circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/><circle cx="8" cy="8" r="4.3"/>';
+  const CLOCK = '<circle cx="8" cy="8" r="5.6"/><path d="M8 4.8V8l2.2 1.4"/>';
+  const CHEV = '<path d="M4 10l4-4 4 4"/>';
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  function pagesFor(state) {
+    const goals = state === 'clear' ? [] : state === 'many' ? GOALS : GOALS.slice(0, 6);
+    const stopped = goals.filter((g) => g.stop).length;
+    return [
+      { id: 'needs', label: 'Needs you', count: state === 'clear' ? '' : '8', loud: state !== 'clear', key: '⌘1', nav: 'needs-you' },
+      { id: 'projects', label: 'Projects', count: '17', key: '⌘2' },
+      { id: 'goals', label: 'Goals', count: String(goals.length || ''), side: stopped ? `${stopped} stopped` : '', key: '⌘3' },
+      { id: 'backlog', label: 'Backlog', count: '315', key: '⌘4' },
+      { id: 'ideas', label: 'Ideas', count: '', key: '⌘5' },
+      { id: 'days', label: 'Days', count: '5', loud: true, side: '', unseen: '5 unseen recaps', key: '⌘6' },
+      { id: 'releases', label: 'Releases', count: '', key: '⌘7' },
+    ];
+  }
+
+  // ---------- Panel ----------
+  let pagesOpen = false;
+  try { pagesOpen = localStorage.getItem('tb-c-pages-open') === '1'; } catch (e) {}
+
+  function goalRow(g, scr, i, openRef) {
+    const stopped = !!g.stop;
+    const what = g.stop ? `<span class="glyph">${STOP[g.stop][0]}</span> ${STOP[g.stop][1]}`
+      : g.waits ? g.waits : g.review ? `${g.review} in review` : 'running';
+    const ny = g.stop ? 1 : 0, rv = g.review || 0;
+    const rest = g.total - g.done - ny - rv;
+    const bar = `<span class="bar" aria-hidden="true">${g.done ? `<i class="d" style="flex:${g.done}"></i>` : ''}${rv ? `<i class="r" style="flex:${rv}"></i>` : ''}${ny ? `<i class="y" style="flex:${ny}"></i>` : ''}${rest > 0 ? `<i class="o" style="flex:${rest}"></i>` : ''}</span>`;
+    const ago = g.ago ? `<span class="ago${g.stuck ? ' stuck' : ''}">${g.ago}${g.stuck ? ' · stuck' : ''}</span>` : '<span></span>';
+    const label = `${g.ref} ${g.name}, ${g.done} of ${g.total}, ${STOP[g.stop] ? STOP[g.stop][1] : what}${g.ago ? ', ' + g.ago : ''}${g.stuck ? ', looks stuck' : ''}`;
+    const nav = g.ref === 'G341' && scr !== 'goal' ? ' data-nav="goal"' : '';
+    const cur = g.ref === openRef ? ' aria-current="page"' : '';
+    return `<li><button class="goal${stopped ? ' stopped' : ''}" data-goal="${g.ref}"${nav}${cur} tabindex="${i === 0 ? 0 : -1}"
+      data-member="goal" data-uh="${scr}.panel.goals.row${i ? '-' + (i + 1) : ''}" aria-label="${esc(label)}" data-tip="${esc(g.name)}">
+      <span class="l1"><span class="ref">${g.ref}</span><span class="name">${esc(g.name)}</span></span>${ago}
+      <span class="l2"><span class="what">${g.done} of ${g.total} · ${what}</span>${bar}</span>
+    </button></li>`;
+  }
+
+  function renderPanel(el, scr, state) {
+    const openRef = scr === 'goal' ? 'G341' : '';
+    const goals = state === 'clear' ? [] : state === 'many' ? GOALS : GOALS.slice(0, 6);
+    const stopped = goals.filter((g) => g.stop).length;
+    const pages = pagesFor(state);
+    const curPage = scr === 'needs-you' ? 'needs' : '';
+    const problem = state === 'problem';
+
+    const icons = pages.map((p, i) => {
+      const dot = p.id === 'goals' && stopped ? '<span class="dot"></span>' : '';
+      const extra = p.side ? ` · ${p.side}` : p.unseen ? ` · ${p.unseen}` : '';
+      const name = `${p.label}${p.count ? ', ' + p.count : ''}${extra ? ',' + extra.slice(2) : ''}`;
+      return `<li><button class="pg" data-page="${p.id}" ${p.nav && scr !== p.nav ? `data-nav="${p.nav}" data-nav-replace` : ''} ${p.id === curPage ? 'aria-current="page"' : ''}
+        tabindex="${i === 0 ? 0 : -1}" aria-label="${name}" data-tip="${p.label}${p.count ? ' · ' + p.count : ''}${extra}" data-key="${p.key}"
+        data-member="nav" data-uh="${scr}.pages.nav.${p.id}">${svg(ICONS[p.id])}${dot}<span class="c${p.loud && p.count ? ' loud' : ''}">${p.count}</span></button></li>`;
+    }).join('');
+    const list = pages.map((p, i) => `<li><button class="pl" data-page="${p.id}" ${p.nav && scr !== p.nav ? `data-nav="${p.nav}" data-nav-replace` : ''} ${p.id === curPage ? 'aria-current="page"' : ''}
+        tabindex="${i === 0 ? 0 : -1}" data-tip="${p.label}" data-key="${p.key}" data-member="nav" data-uh="${scr}.pages.list.${p.id}">
+        ${svg(ICONS[p.id])}<span class="lab">${p.label}</span>${p.side ? `<span class="side">${p.side}</span>` : ''}<span class="c${p.loud && p.count ? ' loud' : ''}">${p.count}</span></button></li>`).join('');
+
+    el.innerHTML = `
+      <div class="strip" data-section="Search" data-uh="${scr}.search">
+        <label class="search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <input type="search" placeholder="Search tasks, goals, T14…" aria-label="Search" aria-keyshortcuts="Meta+K" data-member="field" data-uh="${scr}.search.field">
+          <span class="kbd" aria-hidden="true">⌘K</span>
+        </label>
+      </div>
+      <section class="goals" data-section="Active goals" data-uh="${scr}.goals" aria-label="Active goals">
+        ${goals.length ? `<div class="goals-head"><span>Active goals</span><span class="n">${goals.length}</span>${stopped ? `<span class="stopped">${stopped} stopped</span>` : ''}</div>
+        <ul class="goal-list" role="list">${goals.map((g, i) => goalRow(g, scr, i, openRef)).join('')}</ul>`
+        : `<p class="goals-empty">No active goals</p>`}
+      </section>
+      <div class="pages${pagesOpen ? ' open' : ''}" data-section="Pages" data-uh="${scr}.pages">
+        <ul class="page-icons" role="toolbar" aria-label="Pages" aria-orientation="horizontal">${icons}</ul>
+        <ul class="page-list" aria-label="Pages">${list}</ul>
+        <button class="fold" aria-expanded="${pagesOpen}" aria-label="Page names" data-tip="${pagesOpen ? 'Hide page names' : 'Show page names'}" data-member="toggle" data-uh="${scr}.pages.page-names">${svg(CHEV)}</button>
+      </div>
+      <footer class="foot" data-section="Status" data-uh="${scr}.status">
+        <button class="fb health${problem ? ' bad' : ''}" aria-expanded="false" aria-haspopup="dialog" data-pop="health"
+          data-member="button" data-uh="${scr}.status.health" data-tip="${problem ? '3 problems' : 'Health and streams'}">
+          <span class="sdot${problem ? ' down' : ''}"></span>
+          <span class="txt">${problem ? 'The board is slow' : 'Midna running'}</span>${problem ? '<span class="more">· +2 more</span>' : ''}
+        </button>
+        <button class="fb hours" data-member="button" data-uh="${scr}.status.hours" aria-label="Work hours 8 AM to 2:30 PM, in hours" data-tip="Work hours · 8a–2:30p">
+          <span class="htxt">8a–2:30p</span><span class="clock">${svg(CLOCK, 14)}</span>
+        </button>
+        <button class="fb usage hot" aria-expanded="false" aria-haspopup="dialog" data-pop="usage" data-member="button" data-uh="${scr}.status.usage"
+          aria-label="Usage, today 0% left" data-tip="Usage · Today 0% left">
+          <span class="meter"><i style="width:100%"></i></span><span class="utxt">0% left</span>
+        </button>
+        <button class="fb gear" aria-label="Settings" aria-keyshortcuts="Meta+," data-tip="Settings" data-key="⌘," data-member="button" data-uh="${scr}.status.settings">${svg(GEAR)}</button>
+      </footer>
+      <div class="pop" data-popover="health" hidden role="dialog" aria-label="${problem ? 'Problems' : 'Health'}">
+        ${problem ? `
+        <h3>3 problems</h3>
+        <div class="prob"><div class="t"><span class="sdot down"></span>The board is slow</div><div class="d">Pages take 4 s to load · since 11:24 AM</div>
+          <div class="acts"><button class="btn">Try again</button><button class="btn">Copy details…</button></div></div>
+        <div class="prob"><div class="t"><span class="sdot warn"></span>GitHub events are 6m behind</div><div class="d">Last event 11:25 AM</div>
+          <div class="acts"><button class="btn">Try again</button><button class="btn">Copy details…</button></div></div>
+        <div class="prob"><div class="t"><span class="sdot warn"></span>Jira sync failed</div><div class="d">401 from the Jira API · 11:02 AM</div>
+          <div class="acts"><button class="btn">Copy details…</button></div></div>
+        <div class="sep"></div>` : `
+        <div class="prob"><div class="t"><span class="sdot"></span>Midna running</div></div>
+        <div class="sep"></div>`}
+        <h3>Streams</h3>
+        <div class="stream"><span class="sdot"></span><span class="nm">Midna terminals</span><span class="st">live</span></div>
+        <div class="stream"><span class="sdot${problem ? ' warn' : ''}"></span><span class="nm">GitHub</span><span class="st">${problem ? '6m behind' : 'live'}</span></div>
+        <div class="stream"><span class="sdot${problem ? ' warn' : ''}"></span><span class="nm">Jira</span><span class="st">${problem ? 'failed 11:02 AM' : '11:30 AM'}</span></div>
+        <div class="stream"><span class="sdot"></span><span class="nm">Claude usage</span><span class="st">11:31 AM</span></div>
+      </div>
+      <div class="pop" data-popover="usage" hidden role="dialog" aria-label="Usage">
+        <h3>Usage</h3>
+        <div class="urow"><span class="k">5h</span><span class="m"><i style="width:23%"></i></span><span class="v">23%</span></div>
+        <div class="urow warm"><span class="k">7d</span><span class="m"><i style="width:87%"></i></span><span class="v">87%</span></div>
+        <div class="urow hot"><span class="k">Today</span><span class="m"><i style="width:100%"></i></span><span class="v">0% left</span></div>
+        <div class="asof">As of 11:31 AM</div>
+        <div class="sep"></div>
+        <button class="linkrow" data-member="button" data-uh="${scr}.status.usage-settings">Usage settings<span class="kbd">⌘,</span></button>
+      </div>`;
+  }
+
+  // ---------- Tooltip (one per window, placed by script) ----------
+  function scaleOf(win) { const r = win.getBoundingClientRect(); return r.width / win.offsetWidth || 1; }
+  let tipTimer = 0, tipFor = null;
+  function tipEl(win) {
+    let t = win.querySelector('.tip');
+    if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; t.setAttribute('role', 'tooltip'); win.appendChild(t); }
+    return t;
+  }
+  function showTip(target) {
+    const win = target.closest('.win'); if (!win) return;
+    const text = target.dataset.tip; if (!text) return;
+    // Goal rows only need a tooltip when their name is cut off.
+    if (target.classList.contains('goal')) { const n = target.querySelector('.name'); if (n.scrollWidth <= n.clientWidth) return; }
+    const t = tipEl(win);
+    t.innerHTML = `<span>${esc(text)}</span>${target.dataset.key ? `<span class="k">${esc(target.dataset.key)}</span>` : ''}`;
+    t.hidden = false;
+    const s = scaleOf(win), wr = win.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const x = (r.left - wr.left) / s, y = (r.top - wr.top) / s, w = r.width / s, h = r.height / s;
+    const inFoot = !!target.closest('.foot, .pages');
+    let left = target.classList.contains('goal') ? x + 8 : x + w / 2 - t.offsetWidth / 2;
+    left = Math.max(8, Math.min(left, win.offsetWidth - t.offsetWidth - 8));
+    let top = inFoot ? y - t.offsetHeight - 6 : y + h + 4;
+    if (target.classList.contains('goal')) top = y + h - 2;
+    t.style.left = left + 'px'; t.style.top = top + 'px';
+    tipFor = target;
+  }
+  function hideTip() { clearTimeout(tipTimer); root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
+  root.addEventListener('pointerover', (e) => {
+    const t = e.target.closest('[data-tip]');
+    if (t === tipFor) return;
+    hideTip();
+    if (t) tipTimer = setTimeout(() => showTip(t), 500);
+  });
+  root.addEventListener('pointerleave', hideTip, true);
+  root.addEventListener('focusin', (e) => {
+    hideTip();
+    const t = e.target.closest('[data-tip]') || (e.target.matches('input') && e.target.closest('[data-tip]'));
+    if (t && e.target.matches(':focus-visible')) showTip(t);
+  });
+  root.addEventListener('pointerdown', hideTip, true);
+
+  // ---------- Popovers ----------
+  function closePops(returnFocus) {
+    root.querySelectorAll('.pop:not([hidden])').forEach((p) => {
+      p.hidden = true;
+      const btn = p.closest('.panel').querySelector(`[data-pop="${p.dataset.popover}"]`);
+      btn.setAttribute('aria-expanded', 'false');
+      if (returnFocus) btn.focus();
+    });
+  }
+  function togglePop(btn) {
+    const panel = btn.closest('.panel');
+    const pop = panel.querySelector(`[data-popover="${btn.dataset.pop}"]`);
+    const open = pop.hidden;
+    closePops(false);
+    if (open) {
+      pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      const first = pop.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    }
+    canvas.refresh();
+  }
+  root.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.pop, [data-pop]')) closePops(false);
+  });
+
+  // ---------- Footer overflow: hours fold to a clock icon first ----------
+  function fitFooters() {
+    root.querySelectorAll('.foot').forEach((f) => {
+      const txt = f.querySelector('.health .txt');
+      const cut = () => txt.scrollWidth > txt.clientWidth + 1;
+      f.classList.remove('fold1', 'fold2');
+      if (txt.clientWidth === 0) return; // screen not shown
+      if (cut()) f.classList.add('fold1');
+      if (cut()) f.classList.add('fold2');
+    });
+  }
+
+  // ---------- Render ----------
+  function renderAll() {
+    root.querySelectorAll('[data-panel]').forEach((el) => {
+      renderPanel(el, el.closest('[data-screen]').dataset.screen, canvas.state);
+    });
+    requestAnimationFrame(fitFooters);
+    canvas.refresh();
+  }
+  canvas.onState(renderAll);
+  canvas.onResize(() => requestAnimationFrame(fitFooters));
+  canvas.onNavigate(() => { hideTip(); closePops(false); requestAnimationFrame(fitFooters); });
+
+  // ---------- Clicks ----------
+  root.addEventListener('click', (e) => {
+    const pop = e.target.closest('[data-pop]');
+    if (pop) { togglePop(pop); return; }
+    const fold = e.target.closest('.fold');
+    if (fold) {
+      pagesOpen = !pagesOpen;
+      try { localStorage.setItem('tb-c-pages-open', pagesOpen ? '1' : '0'); } catch (err) {}
+      const scr = fold.closest('[data-screen]').dataset.screen;
+      renderAll();
+      const again = root.querySelector(`[data-screen="${scr}"] .fold`);
+      again && again.focus();
+      return;
+    }
+    const g = e.target.closest('.goal');
+    if (g && !g.hasAttribute('data-nav') && g.getAttribute('aria-current') !== 'page') { canvas.toast(`Opens ${g.dataset.goal}'s page`); return; }
+    const p = e.target.closest('.pg, .pl');
+    if (p && !p.hasAttribute('data-nav') && p.getAttribute('aria-current') !== 'page') { canvas.toast(`Opens ${p.dataset.tip.split(' · ')[0]}`); return; }
+    if (e.target.closest('.gear, .linkrow')) { closePops(false); canvas.toast('Opens Settings'); return; }
+    if (e.target.closest('.hours')) { canvas.toast('Opens Settings › Hours'); return; }
+  });
+
+  // ---------- Keyboard ----------
+  function rove(list, sel, e, keys) {
+    const items = [...list.querySelectorAll(sel)];
+    const i = items.indexOf(e.target.closest(sel)); if (i < 0) return false;
+    let n = -1;
+    if (e.key === keys[0]) n = Math.max(0, i - 1);
+    else if (e.key === keys[1]) n = Math.min(items.length - 1, i + 1);
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = items.length - 1;
+    if (n < 0) return false;
+    items.forEach((it, j) => (it.tabIndex = j === n ? 0 : -1));
+    items[n].focus(); e.preventDefault(); return true;
+  }
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (root.querySelector('.pop:not([hidden])')) { closePops(true); e.stopPropagation(); return; }
+      if (tipFor) { hideTip(); return; }
+    }
+    const gl = e.target.closest('.goal-list');
+    if (gl && rove(gl, '.goal', e, ['ArrowUp', 'ArrowDown'])) return;
+    const pi = e.target.closest('.page-icons');
+    if (pi && rove(pi, '.pg', e, ['ArrowLeft', 'ArrowRight'])) return;
+    const pl = e.target.closest('.page-list');
+    if (pl && rove(pl, '.pl', e, ['ArrowUp', 'ArrowDown'])) return;
+    const pop = e.target.closest('.pop');
+    if (pop && rove(pop, 'button', e, ['ArrowUp', 'ArrowDown'])) return;
+  });
+  // App shortcuts: ⌘K search, ⌘1 Needs you, ⌘, Settings, ⌘[ back.
+  document.addEventListener('keydown', (e) => {
+    if (!e.metaKey && !e.ctrlKey) return;
+    const path = e.composedPath();
+    const inScreen = path.includes(root.host) || e.target === document.body;
+    if (!inScreen) return;
+    const scr = root.querySelector(`[data-screen="${canvas.screen}"]`);
+    if (e.key === 'k') { e.preventDefault(); scr.querySelector('.search input').focus(); }
+    else if (e.key === '1' && canvas.screen !== 'needs-you') { e.preventDefault(); canvas.navigate('needs-you', { replace: true }); }
+    else if (e.key === ',') { e.preventDefault(); canvas.toast('Opens Settings'); }
+    else if (e.key === '[' && canvas.screen === 'goal') { e.preventDefault(); canvas.back(); }
+  });
+};
+</script>

@@ -27,6 +27,7 @@ pub mod releases;
 pub mod review;
 pub mod search;
 pub mod select;
+pub mod side_icon;
 pub mod sidebar;
 pub mod status;
 pub mod stop;

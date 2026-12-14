@@ -441,10 +441,10 @@ pub fn body(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -
     out
 }
 
-/// How wide the waves column is in a page `room` wide: past the sidebar and the body's padding,
-/// and the aside beside it when the window is wide enough for one.
-pub fn waves_width(room: f32) -> f32 {
-    let w = room - crate::ui::sidebar::WIDTH - 2. * BODY_X;
+/// How wide the waves column is in a page `room` wide: past the left panel (`side` wide) and the
+/// body's padding, and the aside beside it when the window is wide enough for one.
+pub fn waves_width(room: f32, side: f32) -> f32 {
+    let w = room - side - 2. * BODY_X;
     if room < STACK_BELOW { w } else { w - ASIDE_GAP - ASIDE_W }
 }
 
@@ -454,9 +454,10 @@ pub fn waves_width(room: f32) -> f32 {
 /// the list measures its rows again under the new flag.
 fn measure(m: &mut MainWindow, window: &Window) {
     let room = f32::from(crate::app::room(m, window));
+    let side = crate::ui::sidebar::width_in(m, window);
     let l = &mut m.goal_page.lists;
     l.narrow = room < STACK_BELOW;
-    l.stack_rows = waves_width(room) < waves::ROWS_STACK_BELOW;
+    l.stack_rows = waves_width(room, side) < waves::ROWS_STACK_BELOW;
 }
 
 fn stack_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
@@ -830,9 +831,8 @@ mod tests {
 
     #[test]
     fn the_waves_column_leaves_room_for_the_sidebar_and_the_aside() {
-        let side = crate::ui::sidebar::WIDTH;
-        assert_eq!(waves_width(1000.), 1000. - side - 72.);
-        assert_eq!(waves_width(1600.), 1600. - side - 72. - 346.);
+        assert_eq!(waves_width(1000., 280.), 1000. - 280. - 72.);
+        assert_eq!(waves_width(1600., 320.), 1600. - 320. - 72. - 346.);
     }
 
     #[gpui_kit::test]

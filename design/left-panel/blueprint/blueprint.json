@@ -1,0 +1,382 @@
+{
+ "title": "Left panel · work first",
+ "states": [
+  "default",
+  "many",
+  "clear",
+  "problem"
+ ],
+ "screens": [
+  {
+   "id": "needs-you",
+   "title": "Needs you",
+   "sections": [
+    {
+     "name": "Title bar",
+     "job": "Find any task, goal or ref",
+     "role": "chrome",
+     "place": "top",
+     "members": [
+      {
+       "id": "search",
+       "kind": "field",
+       "label": "Search",
+       "placeholder": "Search"
+      }
+     ]
+    },
+    {
+     "name": "Needs you",
+     "job": "Open what is waiting on you",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "row",
+       "kind": "button",
+       "text": "Needs you",
+       "emphasis": true
+      }
+     ]
+    },
+    {
+     "name": "Active goals",
+     "job": "Show the work moving right now",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "project-filter",
+       "kind": "button",
+       "text": "All projects",
+       "inline": true
+      },
+      {
+       "id": "clear-filter",
+       "kind": "button",
+       "text": "Show all projects",
+       "inline": true
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "emphasis": true,
+       "items": [
+        {
+         "text": "G349 Put The Alleyway logo everywhere we brand",
+         "meta": "purah · ? Asks you · 0/11 · 4m ago"
+        },
+        {
+         "text": "G341 Taskboard app fixes",
+         "meta": "taskboard · ? Asks you · 2/7 · 8m ago",
+         "nav": "goal"
+        },
+        {
+         "text": "G338 Get thealleyway.info measured, found and updated",
+         "meta": "addison + purah · 1 in review · 19/20 · 3m ago"
+        },
+        {
+         "text": "G20 iPhone and iPad app",
+         "meta": "da_hunts · Starts after G15 · 0/2"
+        }
+       ]
+      },
+      {
+       "id": "empty",
+       "kind": "button",
+       "text": "No active goals · 3 up next",
+       "states": [
+        "clear"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pages",
+     "job": "Go to the other pages",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "icons",
+       "kind": "list",
+       "items": [
+        "Projects",
+        "Goals",
+        "Backlog",
+        "Ideas",
+        "Days · 5",
+        "Releases"
+       ]
+      },
+      {
+       "id": "page-names",
+       "kind": "toggle",
+       "label": "Page names",
+       "on": false
+      },
+      {
+       "id": "names",
+       "kind": "list",
+       "items": [
+        "Projects",
+        "Goals",
+        "Backlog",
+        "Ideas",
+        "Days · 5",
+        "Releases"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Status",
+     "job": "Show health, hours and usage at a glance",
+     "role": "chrome",
+     "place": "bottom",
+     "members": [
+      {
+       "id": "health",
+       "kind": "button",
+       "text": "Midna running"
+      },
+      {
+       "id": "hours",
+       "kind": "button",
+       "text": "8a–2:30p"
+      },
+      {
+       "id": "usage",
+       "kind": "button",
+       "text": "0% left"
+      },
+      {
+       "id": "settings",
+       "kind": "button",
+       "text": "Settings"
+      }
+     ]
+    },
+    {
+     "name": "Panel",
+     "job": "Set the panel's width",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "divider",
+       "kind": "button",
+       "text": "Panel width"
+      }
+     ]
+    },
+    {
+     "name": "Page",
+     "job": "Today's Needs you page, unchanged",
+     "role": "content",
+     "members": [
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "G341 · T4165 asks: Which layout for the left panel?",
+         "meta": "8m ago",
+         "nav": "goal"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "goal",
+   "title": "Goal",
+   "sections": [
+    {
+     "name": "Title bar",
+     "job": "Find any task, goal or ref",
+     "role": "chrome",
+     "place": "top",
+     "members": [
+      {
+       "id": "search",
+       "kind": "field",
+       "label": "Search",
+       "placeholder": "Search"
+      }
+     ]
+    },
+    {
+     "name": "Needs you",
+     "job": "Open what is waiting on you",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "row",
+       "kind": "button",
+       "text": "Needs you",
+       "emphasis": true
+      }
+     ]
+    },
+    {
+     "name": "Active goals",
+     "job": "Show the work moving right now",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "project-filter",
+       "kind": "button",
+       "text": "All projects",
+       "inline": true
+      },
+      {
+       "id": "clear-filter",
+       "kind": "button",
+       "text": "Show all projects",
+       "inline": true
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "emphasis": true,
+       "items": [
+        {
+         "text": "G349 Put The Alleyway logo everywhere we brand",
+         "meta": "purah · ? Asks you · 0/11 · 4m ago"
+        },
+        {
+         "text": "G341 Taskboard app fixes",
+         "meta": "taskboard · ? Asks you · 2/7 · 8m ago",
+         "nav": "goal"
+        },
+        {
+         "text": "G338 Get thealleyway.info measured, found and updated",
+         "meta": "addison + purah · 1 in review · 19/20 · 3m ago"
+        },
+        {
+         "text": "G20 iPhone and iPad app",
+         "meta": "da_hunts · Starts after G15 · 0/2"
+        }
+       ]
+      },
+      {
+       "id": "empty",
+       "kind": "button",
+       "text": "No active goals · 3 up next",
+       "states": [
+        "clear"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pages",
+     "job": "Go to the other pages",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "icons",
+       "kind": "list",
+       "items": [
+        "Projects",
+        "Goals",
+        "Backlog",
+        "Ideas",
+        "Days · 5",
+        "Releases"
+       ]
+      },
+      {
+       "id": "page-names",
+       "kind": "toggle",
+       "label": "Page names",
+       "on": false
+      },
+      {
+       "id": "names",
+       "kind": "list",
+       "items": [
+        "Projects",
+        "Goals",
+        "Backlog",
+        "Ideas",
+        "Days · 5",
+        "Releases"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Status",
+     "job": "Show health, hours and usage at a glance",
+     "role": "chrome",
+     "place": "bottom",
+     "members": [
+      {
+       "id": "health",
+       "kind": "button",
+       "text": "Midna running"
+      },
+      {
+       "id": "hours",
+       "kind": "button",
+       "text": "8a–2:30p"
+      },
+      {
+       "id": "usage",
+       "kind": "button",
+       "text": "0% left"
+      },
+      {
+       "id": "settings",
+       "kind": "button",
+       "text": "Settings"
+      }
+     ]
+    },
+    {
+     "name": "Panel",
+     "job": "Set the panel's width",
+     "role": "chrome",
+     "place": "side",
+     "members": [
+      {
+       "id": "divider",
+       "kind": "button",
+       "text": "Panel width"
+      }
+     ]
+    },
+    {
+     "name": "Page",
+     "job": "Today's goal page, unchanged",
+     "role": "content",
+     "members": [
+      {
+       "id": "back",
+       "kind": "button",
+       "text": "Back",
+       "back": true
+      },
+      {
+       "id": "list",
+       "kind": "list",
+       "items": [
+        {
+         "text": "T4165 Pick a layout for the left panel",
+         "meta": "? Needs your answer"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
