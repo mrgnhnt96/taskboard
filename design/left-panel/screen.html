@@ -448,7 +448,7 @@ window.ultrahandSetup = function (canvas) {
     const cur = g.ref === openRef ? ' aria-current="page"' : '';
     const stop0 = openRef ? g.ref === openRef : i === 0;
     return `<li class="member"><button class="goal${stopped ? ' stopped' : ''}" data-goal="${g.ref}" data-proj="${g.proj.join(' ')}"${nav}${cur} tabindex="${stop0 ? 0 : -1}"
-      aria-haspopup="menu" data-member="goal" data-uh="${scr}.goals.${stopped ? 'waiting' : 'moving'}.row${i ? '-' + (i + 1) : ''}" aria-label="${esc(label)}" data-tip="${esc(g.name)}">
+      aria-haspopup="menu" data-member="goal" data-uh="${scr}.active-goals.list.row" aria-label="${esc(label)}" data-tip="${esc(g.name)}">
       <span class="l1"><span class="ref">${g.ref}</span><span class="name">${esc(g.name)}</span></span>${ago}
       <span class="l2">${shown ? `<span class="proj" data-tip="${projTxt}">${shown}</span><span class="dotsep" aria-hidden="true">·</span>` : ''}<span class="what">${what}</span><span class="frac">${g.done}/${g.total}</span>${bar}</span>
     </button></li>`;
@@ -471,10 +471,10 @@ window.ultrahandSetup = function (canvas) {
       const name = `${p.label}${loud ? ', ' + (p.unseen || p.count) : ''}`;
       return `<li><button class="pg" data-page="${p.id}" ${p.id === curPage ? 'aria-current="page"' : ''}
         tabindex="${i === 0 ? 0 : -1}" aria-label="${name}" data-tip="${p.label}${loud ? ' · ' + (p.unseen || p.count) : ''}" data-key="${p.key}"
-        data-member="nav" data-uh="${scr}.pages.icons.${p.id}">${svg(ICONS[p.id])}${loud ? `<span class="badge" aria-hidden="true">${p.count}</span>` : ''}</button></li>`;
+        data-member="nav" data-uh="${scr}.pages.icons.row">${svg(ICONS[p.id])}${loud ? `<span class="badge" aria-hidden="true">${p.count}</span>` : ''}</button></li>`;
     }).join('');
     const list = pages.map((p, i) => `<li><button class="pl" data-page="${p.id}" ${p.id === curPage ? 'aria-current="page"' : ''}
-        tabindex="${i === 0 ? 0 : -1}" data-tip="${p.label}" data-key="${p.key}" data-member="nav" data-uh="${scr}.pages.list.${p.id}">
+        tabindex="${i === 0 ? 0 : -1}" data-tip="${p.label}" data-key="${p.key}" data-member="nav" data-uh="${scr}.pages.names.row">
         ${svg(ICONS[p.id])}<span class="lab">${p.label}</span>${p.side ? `<span class="side">${p.side}</span>` : ''}<span class="c${p.loud && p.count ? ' loud' : ''}">${p.count}</span></button></li>`).join('');
 
     // Goals in two groups: stopped on Morgan first (worst first, as active_goals sorts today), then the rest.
@@ -482,11 +482,11 @@ window.ultrahandSetup = function (canvas) {
     let n = 0;
     const filterBar = projects.length > 1 || filt ? `
         <div class="goals-bar">
-          <button class="pf${filt ? ' on' : ''}" aria-haspopup="menu" aria-expanded="false" data-member="menu" data-uh="${scr}.goals.project-filter"
+          <button class="pf${filt ? ' on' : ''}" aria-haspopup="menu" aria-expanded="false" data-member="menu" data-uh="${scr}.active-goals.project-filter"
             aria-label="Project filter: ${filt || 'all projects'}" data-tip="Show one project's goals">
             ${svg(FILTER, 14)}<span class="lab">${filt || 'All projects'}</span><span class="chev">${svg(CHEV, 12)}</span>
           </button>
-          ${filt ? `<button class="pf-clear" aria-label="Show all projects" data-tip="Show all projects" data-member="button" data-uh="${scr}.goals.clear-filter">${svg(XMARK, 14)}</button>` : ''}
+          ${filt ? `<button class="pf-clear" aria-label="Show all projects" data-tip="Show all projects" data-member="button" data-uh="${scr}.active-goals.clear-filter">${svg(XMARK, 14)}</button>` : ''}
         </div>
         <ul class="ctx pmenu" role="menu" hidden aria-label="Projects">
           <li role="none"><button role="menuitemradio" aria-checked="${!filt}" data-proj=""><span class="ck">${filt ? '' : svg(CHECK, 14)}</span><span class="lab">All projects</span><span class="k">${all.length}</span></button></li>
@@ -499,11 +499,11 @@ window.ultrahandSetup = function (canvas) {
     const onNeeds = scr === 'needs-you';
 
     el.innerHTML = `
-      <div class="strip" data-section="Title bar" data-uh="${scr}.titlebar">
+      <div class="strip" data-section="Title bar" data-uh="${scr}.title-bar">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <label class="search">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-          <input type="search" placeholder="Search" aria-label="Search tasks, goals and refs" aria-keyshortcuts="Meta+K" data-member="field" data-uh="${scr}.titlebar.search">
+          <input type="search" placeholder="Search" aria-label="Search tasks, goals and refs" aria-keyshortcuts="Meta+K" data-member="field" data-uh="${scr}.title-bar.search">
           <span class="kbd" aria-hidden="true">⌘K</span>
         </label>
       </div>
@@ -513,10 +513,10 @@ window.ultrahandSetup = function (canvas) {
           ${svg(ICONS.needs)}<span class="lab">Needs you</span>${needs ? `<span class="cnt">${needs}</span>` : ''}
         </button>
       </div>
-      <section class="goals" data-section="Active goals" data-uh="${scr}.goals" aria-label="Active goals">
+      <section class="goals" data-section="Active goals" data-uh="${scr}.active-goals" aria-label="Active goals">
         ${filterBar}
         ${goals.length ? `<ul class="goal-list" role="list">${group('wait', 'Waiting on you', waiting)}${filt && !moving.length ? `<li class="grp moving" role="presentation"><span>In progress</span></li><li class="none-in">Nothing in progress in ${filt}</li>` : group('moving', 'In progress', moving)}</ul>`
-        : `<button class="goals-empty" data-page="goals" data-tip="Goals" data-key="⌘3" data-member="nav" data-uh="${scr}.goals.empty">No active goals · 3 up next<span aria-hidden="true">›</span></button>`}
+        : `<button class="goals-empty" data-page="goals" data-tip="Goals" data-key="⌘3" data-member="nav" data-uh="${scr}.active-goals.empty">No active goals · 3 up next<span aria-hidden="true">›</span></button>`}
       </section>
       <div class="pages${pagesOpen ? ' open' : ''}" data-section="Pages" data-uh="${scr}.pages">
         <ul class="page-icons" role="toolbar" aria-label="Pages" aria-orientation="horizontal">${icons}</ul>
