@@ -4503,7 +4503,7 @@ fn jira_cmd(c: &Ctx, job: Option<String>, result: Option<String>, rest: Vec<Stri
         if v["merged_note"] == true {
             let to = v["merged_status"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or("its merged status");
             out(&format!(
-                "Note for testers: a task that ships a PR on a ticket finishes with tb submit \"<summary>\" --merged-note \"<markdown>\"; at merge the board posts it on the ticket, then moves it to {to}."
+                "Note for testers: a task that ships a PR on a ticket finishes with tb submit \"<summary>\" --merged-note \"<markdown>\"; at merge the board posts it on the ticket with the PR link as its last line, then moves it to {to}. It's the ticket's one comment from the task: the submit summary isn't posted."
             ));
             let f = &v["merged_note_guide"];
             match (f["path"].as_str(), f["error"].as_str(), f["text"].as_str()) {

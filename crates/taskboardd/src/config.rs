@@ -589,7 +589,8 @@ pub struct JiraConfig {
     /// each new ticket's summary and text to it (`tb task new --jira new --ticket-text …`).
     pub ticket_guide: String,
     /// A task that ships a PR on a ticket finishes with a note for testers (`tb submit --merged-note`); at
-    /// merge the board posts it on the ticket before it moves the ticket to `merged`.
+    /// merge the board posts it on the ticket, ending with the PR link, before it moves the ticket to `merged`.
+    /// It's the ticket's one comment from the task: `tb submit`'s summary doesn't go on the ticket.
     pub merged_note: bool,
     /// A markdown file of the parts that note has. Agents read it in `tb jira`.
     pub merged_note_guide: String,

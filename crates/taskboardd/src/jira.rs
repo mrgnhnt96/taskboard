@@ -788,8 +788,10 @@ fn merged_note(app: &App, c: &Conn, key: &str, a: &Row, task: Option<i64>) -> st
         add_markdown_comment(app, c, key, &a.st("note"))?;
         task.inspect(|t| crate::merged_note::set_posted(app, *t, "note"));
     }
-    if posted != "both" {
-        add_comment(app, c, key, &a.st("comment"))?;
+    // A job queued before #1343 posts its "PR #n was merged" line as a comment of its own.
+    let comment = a.st("comment");
+    if !comment.trim().is_empty() && posted != "both" {
+        add_comment(app, c, key, &comment)?;
         task.inspect(|t| crate::merged_note::set_posted(app, *t, "both"));
     }
     let (st, extra) = crate::jira_merge::run(app, c, key, a, None)?;

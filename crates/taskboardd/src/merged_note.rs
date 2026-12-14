@@ -1,6 +1,7 @@
 //! `[jira] merged_note`: the agent's note for testers. A task that ships a PR on a ticket finishes with one
-//! (`tb submit --merged-note`), and once its PR merges the board posts it on the ticket, then the "PR #n was
-//! merged" line, and only then makes the merge move (`jira_merge.rs`). A merge with no note leaves the ticket
+//! (`tb submit --merged-note`), and once its PR merges the board posts it on the ticket, ending with the "PR #n
+//! was merged" line, and only then makes the merge move (`jira_merge.rs`). That's the ticket's one comment from
+//! the task (#1343): `tb submit` posts no summary on a ticket whose note is still to come. A merge with no note leaves the ticket
 //! where it is, raises an alert and brings the conversation back to write one. A post or move that fails
 //! raises an alert and is tried again every `RETRY_SECS` until the ticket has moved, unless trying again
 //! can't help (a refused sign-in or permission): then the owner hears once and setting the note again retries.
@@ -168,10 +169,13 @@ pub fn ask_now(app: &App, id: i64) -> Result<bool> {
     Ok(crate::prflow::flow(&board::get_task(app, id)?).contains_key(ASKED))
 }
 
+/// The comment that goes on the ticket: the note, ending with the "PR #n was merged" line.
+pub fn text(t: &Row) -> String {
+    format!("{}\n\n{}", t.st("merged_note").trim_end(), crate::prflow::merged_comment(t))
+}
+
 fn post(app: &App, t: &Row) -> Result<()> {
-    let comment = crate::prflow::merged_comment(t);
-    let mut a = json!({"op": "merged_note", "key": t.st("jira_key"), "status": app.cfg.jira.merged, "note": t.st("merged_note"),
-                       "comment": comment, "by": "board"});
+    let mut a = json!({"op": "merged_note", "key": t.st("jira_key"), "status": app.cfg.jira.merged, "note": text(t), "by": "board"});
     for (k, v) in crate::jira_merge::args(app).as_object().cloned().unwrap_or_default() {
         a[k] = v;
     }
