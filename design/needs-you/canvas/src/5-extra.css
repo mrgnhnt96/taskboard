@@ -1,0 +1,75 @@
+.app { position: relative; }
+.menu, .toast { position: absolute; }
+.rb.kids { padding: 0; gap: 0; }
+.rb.kids ul { border-top: 1px solid var(--divider); }
+.kid .rh { min-height: 40px; }
+.grp[hidden], .goalq[hidden], .q[hidden], .row[hidden], li[hidden] { display: none; }
+.btn[hidden] { display: none; }
+.title:focus-visible { outline-offset: 1px; }
+.choices { column-gap: 12px; }
+.choice .k { border-color: var(--control-line); }
+.choice.pick .k { border-radius: 50%; }
+.choice.pick[aria-checked="true"] .k { background: none; border-color: var(--accent); }
+.choice.pick[aria-checked="true"] .k::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); transform: none; }
+.ql li .t { white-space: normal; overflow: visible; text-overflow: clip; }
+.ql li { align-items: baseline; padding-top: 6px; padding-bottom: 6px; }
+.ql li .btn, .ql li .pill { align-self: center; }
+/* the row's 12px padding sits inside the first track, so 44px = padding + 20px key + 12px gap */
+.choices { grid-template-columns: 44px fit-content(40%) minmax(0, 1fr); column-gap: 0; }
+.choice { column-gap: 0; }
+.choice .d { padding-left: 16px; }
+@container q (width < 36rem) { .choices { grid-template-columns: 44px minmax(0, 1fr); } .choice .d { padding-left: 0; } }
+.goalrow .kid .rh .title { font-weight: 500; }
+.kid .rh { padding-left: 40px; }
+.pill.go { background: light-dark(#e3f4ea, #16301f); color: light-dark(#1a7d45, #7fd9a9); }
+.nav { flex-wrap: wrap; }
+.nav .n { white-space: nowrap; }
+.nav .lbl { min-width: max-content; }
+.above { white-space: normal; }
+.btn { height: auto; min-height: 28px; }
+@container rows (width < 30rem) {
+  .rh { grid-template-columns: 24px 8px minmax(0, 1fr); }
+  .rh .acts { grid-column: 3; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; padding-top: 4px; }
+}
+@container rows (width < 30rem) { .rh .meta { white-space: normal; flex-wrap: wrap; } }
+@container q (width < 30rem) { .qh { flex-wrap: wrap; } }
+/* ── round 1 review fixes ── */
+/* R4: label above its description at one indent, the same on every card */
+.choices { display: flex; flex-direction: column; }
+.choice { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 0; }
+.choice .l { grid-column: 2; }
+.choice .d { grid-column: 2; grid-row: 2; padding-left: 0; }
+.choice .go { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding-left: 12px; color: var(--muted); display: inline-grid; }
+.choice:hover .go, .choice:focus-visible .go { color: var(--accent-fg); }
+/* R11: when answers wait, the words stay readable; only the key dims */
+.choice[aria-disabled="true"] { opacity: 1; pointer-events: auto; cursor: not-allowed; }
+.choice[aria-disabled="true"] .k, .choice[aria-disabled="true"] .go { opacity: .45; }
+.choice[aria-disabled="true"]:hover { background: none; }
+.choice[aria-disabled="true"]:hover::before { content: none; }
+/* R3: per-card Later and terminal show on the current card, hovered or focused */
+.q:not(.cur):not(:hover):not(:focus-within) .tail .hov,
+.row:not(.cur):not(:hover):not(:focus-within) > .rh .hov { visibility: hidden; }
+/* R7: why Send is off */
+.why { font-size: var(--fs-meta); color: var(--muted); }
+/* R10: handled rows lead with what the task was */
+.ql li .t .sub { display: block; font-size: var(--fs-meta); color: var(--muted); }
+/* R12: the idea's tag sits under its title, so every title starts at one edge */
+.ideas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; align-items: baseline; padding-left: 0; }
+.ideas li .ref { grid-column: 1; grid-row: 1; }
+.ideas li .t { grid-column: 2; grid-row: 1; }
+.ideas li .w { grid-column: 3; grid-row: 1; }
+.ideas li .pill { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; }
+/* R5: a third column on wide windows; Decide, to-dos and Stopped sit between the queue and Today */
+.m-asks, .m-rows { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.m-rows:empty { display: none; }
+@container page (width >= 1600px) {
+  .wrap { max-width: 1700px; }
+  .cols { grid-template-columns: minmax(0, 880px) minmax(320px, 400px) 300px; grid-template-areas: "asks side today" "asks side rest"; }
+  .main-col { display: contents; }
+  .m-asks { grid-area: asks; }
+  .m-rows { grid-area: side; }
+  .cols:has(.m-rows:empty) { grid-template-columns: minmax(0, 880px) 300px; grid-template-areas: "asks today" "asks rest"; }
+}
+/* the key grows with 200% text instead of the numeral spilling out */
+.choice .k { width: auto; height: auto; min-width: 20px; min-height: 20px; padding: 0 3px; line-height: 1.4; justify-self: start; }
+.menu button .s + .s { margin-left: 6px; }

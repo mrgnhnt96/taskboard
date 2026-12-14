@@ -1,0 +1,5062 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.84,
+ "counts": {
+  "text": 214,
+  "controls": 98,
+  "tabStops": 122,
+  "issues": 10,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=radio] \"1 Review Treat QA like PR review: the task waits and no agen\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=radio] \"2 Doing Keep the task in progress until QA signs off.\"",
+   "ratio": 1.16,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=radio] \"3 Stopped Shows under Stopped with Restart.\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=radio] \"4 Later Hidden until the ticket moves again.\"",
+   "ratio": 1.16,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=checkbox] \"1 Goals The filter sits above the goal list, as it does toda\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=checkbox] \"2 Backlog Replaces its own project picker.\"",
+   "ratio": 1.16,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=checkbox] \"3 Releases Releases shows every project at once today.\"",
+   "ratio": 1.16,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice.multi[role=checkbox] \"4 Days Would filter the day cards too.\"",
+   "ratio": 1.16,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.nav \"Releases\"",
+   "to": "button#filter.btn \"All projects\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.ib \"More for T4093\"",
+   "to": "a.t \"Let a goal finish on a date, not only when its tasks are don\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.nav \"Needs you 8\" @202,144",
+  "2 button.nav \"Projects 5\" @202,173",
+  "3 button.nav \"Goals 7 · 1 stopped\" @202,202",
+  "4 button.nav \"Backlog 23\" @202,230",
+  "5 button.nav \"Ideas 11\" @202,259",
+  "6 button.nav \"Days\" @202,288",
+  "7 button.nav \"Releases\" @202,316",
+  "8 button#filter.btn \"All projects\" @1207,116",
+  "9 button#talk.btn \"Talk it over\" @1307,116",
+  "10 article.q.cur \"roon-bridge · Roon remote Pick where the Roon bridge runs Th\" @428,187",
+  "11 button.fold \"Fold T4120\" @436,198",
+  "12 a#t-T4120.title \"Pick where the Roon bridge runs\" @463,215",
+  "13 button.btn.ghost \"Later\" @996,198",
+  "14 button.ib \"More for T4120\" @1059,198",
+  "15 button.choice \"1 You point me at a RoonOS 3 box on the office network (ROCK\" @464,285",
+  "16 button.choice \"2 Raspberry Pi The Pi 4 on the shelf. I set it up from scrat\" @464,348",
+  "17 button.choice \"3 Your Mac Quickest to try, but the bridge stops whenever th\" @464,396",
+  "18 button.btn.ghost \"Open new terminal\" @463,442",
+  "19 button.fold \"Fold T4133\" @436,501",
+  "20 a#t-T4133.title \"Map two Jira statuses to board columns\" @463,519",
+  "21 button.btn.ghost \"Later\" @996,501",
+  "22 button.ib \"More for T4133\" @1059,501",
+  "23 button.choice.multi[role=radio] \"1 Review Treat QA like PR review: the task waits and no agen\" @464,565",
+  "24 button.choice.multi[role=radio] \"2 Doing Keep the task in progress until QA signs off.\" @464,599",
+  "25 button.choice.multi[role=radio] \"3 Stopped Shows under Stopped with Restart.\" @464,667",
+  "26 button.choice.multi[role=radio] \"4 Later Hidden until the ticket moves again.\" @464,701",
+  "27 button.btn.primary \"Send\" @463,746",
+  "28 button.btn.ghost \"Open terminal\" @513,746",
+  "29 button.fold \"Fold T4140\" @436,806",
+  "30 a#t-T4140.title \"Choose which pages get the shared header\" @463,823",
+  "31 button.btn.ghost \"Later\" @996,806",
+  "32 button.ib \"More for T4140\" @1059,806",
+  "33 button.choice.multi[role=checkbox] \"1 Goals The filter sits above the goal list, as it does toda\" @464,875",
+  "34 button.choice.multi[role=checkbox] \"2 Backlog Replaces its own project picker.\" @464,909",
+  "35 button.choice.multi[role=checkbox] \"3 Releases Releases shows every project at once today.\" @464,944",
+  "36 button.choice.multi[role=checkbox] \"4 Days Would filter the day cards too.\" @464,978",
+  "37 button.btn.primary \"Send\" @463,1024",
+  "38 button.btn.ghost \"Open new terminal\" @513,1024",
+  "39 button.fold \"Fold T4151\" @436,1083",
+  "40 a#t-T4151.title \"Confirm a window for the database move\" @463,1100",
+  "41 button.btn.ghost \"Later\" @996,1083",
+  "42 button.ib \"More for T4151\" @1059,1083",
+  "43 button.btn.primary \"Open new terminal\" @463,1187",
+  "44 button.fold \"Fold T4160\" @457,1268",
+  "45 a#t-T4160.title \"Name the TestFlight group for testers\" @484,1270",
+  "46 button.btn.ghost \"Later\" @996,1268",
+  "47 button.ib \"More for T4160\" @1059,1268",
+  "48 button.choice \"1 Internal Only the team. Builds go out with no Beta review.\" @485,1327",
+  "49 button.choice \"2 Friends Outside testers. Each build waits for Beta review,\" @485,1361",
+  "50 button.btn.ghost \"Open new terminal\" @484,1407",
+  "51 button.fold \"Unfold T4161\" @457,1462",
+  "52 a#t-T4161.title \"Keep the push key in the keychain or a file\" @484,1464",
+  "53 button.btn.ghost \"Later\" @996,1462",
+  "54 button.ib \"More for T4161\" @1059,1462",
+  "55 button.fold \"Unfold T4162\" @457,1526",
+  "56 a#t-T4162.title \"Send the first build to everyone or a few\" @484,1528",
+  "57 button.btn.ghost \"Later\" @996,1526",
+  "58 button.ib \"More for T4162\" @1059,1526",
+  "59 button.fold \"Fold T4170\" @436,1594",
+  "60 a#t-T4170.title \"Rename the release checklist steps\" @463,1611",
+  "61 button.btn.ghost \"Later\" @996,1594",
+  "62 button.ib \"More for T4170\" @1059,1594",
+  "63 button.choice \"1 Rename them Tag, Write notes, Upload and staple, Notarise,\" @464,1723",
+  "64 button.choice \"2 Keep the names Add one line under each step saying what it\" @464,1757",
+  "65 button.choice \"3 Rename, and keep the old name in brackets for one release \" @464,1792",
+  "66 button.btn.ghost \"Open new terminal\" @463,1851",
+  "67 button.fold \"Open T4169\" @436,1956",
+  "68 a.title \"Design: Days cards in any size\" @476,1966",
+  "69 button.btn \"Approve\" @900,1955",
+  "70 button.btn.ghost \"Later\" @963,1955",
+  "71 button.ib \"More for T4169\" @1025,1955",
+  "72 button.fold \"Close Release lines\" @436,2001",
+  "73 a.title \"Release lines\" @476,2002",
+  "74 button.btn \"Make all 3 into tasks\" @901,1999",
+  "75 button.ib \"More for Release lines\" @1025,1999",
+  "76 a.title \"Release page shows the wrong tag for hotfixes\" @503,2042",
+  "77 button.btn \"Make it a task\" @806,2039",
+  "78 button.btn \"Won’t do\" @897,2039",
+  "79 button.btn.ghost \"Later\" @963,2039",
+  "80 button.ib \"More for I212\" @1025,2039",
+  "+42 more"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/needs-you/canvas/rounds/1/shots/inspect-macbook-dark.json",
+ "elements": [
+  {
+   "el": "div.brand \"Taskboard\"",
+   "uh": "needs-you.sidebar",
+   "text": "Taskboard",
+   "font": "14/700",
+   "box": [
+    232,
+    112,
+    57,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#151a20",
+   "ratio": 14.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Needs you\"",
+   "uh": "needs-you.sidebar.nav.needs-you",
+   "text": "Needs you",
+   "font": "13/500",
+   "box": [
+    224,
+    150,
+    52,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span#nav-count.n.hot \"8\"",
+   "uh": "needs-you.sidebar.nav.needs-you",
+   "text": "8",
+   "font": "12/700",
+   "box": [
+    377,
+    151,
+    6,
+    14
+   ],
+   "fg": "#f59e5b",
+   "bg": "#232932",
+   "ratio": 6.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Projects\"",
+   "uh": "needs-you.sidebar.nav.projects",
+   "text": "Projects",
+   "font": "13/400",
+   "box": [
+    224,
+    179,
+    39,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"5\"",
+   "uh": "needs-you.sidebar.nav.projects",
+   "text": "5",
+   "font": "12/400",
+   "box": [
+    377,
+    179,
+    6,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#151a20",
+   "ratio": 7.52,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Goals\"",
+   "uh": "needs-you.sidebar.nav.goals",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    224,
+    207,
+    27,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"7 · 1 stopped\"",
+   "uh": "needs-you.sidebar.nav.goals",
+   "text": "7 · 1 stopped",
+   "font": "12/400",
+   "box": [
+    324,
+    208,
+    60,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#151a20",
+   "ratio": 7.52,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Backlog\"",
+   "uh": "needs-you.sidebar.nav.backlog",
+   "text": "Backlog",
+   "font": "13/400",
+   "box": [
+    224,
+    236,
+    38,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"23\"",
+   "uh": "needs-you.sidebar.nav.backlog",
+   "text": "23",
+   "font": "12/400",
+   "box": [
+    371,
+    237,
+    13,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#151a20",
+   "ratio": 7.52,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Ideas\"",
+   "uh": "needs-you.sidebar.nav.ideas",
+   "text": "Ideas",
+   "font": "13/400",
+   "box": [
+    224,
+    265,
+    27,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"11\"",
+   "uh": "needs-you.sidebar.nav.ideas",
+   "text": "11",
+   "font": "12/400",
+   "box": [
+    371,
+    265,
+    13,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#151a20",
+   "ratio": 7.52,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Days\"",
+   "uh": "needs-you.sidebar.nav.days",
+   "text": "Days",
+   "font": "13/400",
+   "box": [
+    224,
+    294,
+    23,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "span.lbl \"Releases\"",
+   "uh": "needs-you.sidebar.nav.releases",
+   "text": "Releases",
+   "font": "13/400",
+   "box": [
+    224,
+    322,
+    43,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#151a20",
+   "ratio": 10.6,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Needs you\"",
+   "uh": "needs-you.header",
+   "text": "Needs you",
+   "font": "22/700",
+   "box": [
+    428,
+    115,
+    91,
+    24
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span#sub.sub \"8 agents waiting\"",
+   "uh": "needs-you.header",
+   "text": "8 agents waiting",
+   "font": "13/400",
+   "box": [
+    529,
+    120,
+    80,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span#filter-name \"All projects\"",
+   "uh": "needs-you.header.project-filter",
+   "text": "All projects",
+   "font": "13/500",
+   "box": [
+    1217,
+    120,
+    56,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button#talk.btn \"Talk it over\"",
+   "uh": "needs-you.header.talk-it-over",
+   "text": "Talk it over",
+   "font": "13/500",
+   "box": [
+    1317,
+    120,
+    55,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "h2#g-ask \"Agents waiting 8\"",
+   "uh": "needs-you.queue",
+   "text": "Agents waiting 8",
+   "font": "14/700",
+   "box": [
+    442,
+    160,
+    83,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"8\"",
+   "uh": "needs-you.queue",
+   "text": "8",
+   "font": "13/400",
+   "box": [
+    531,
+    161,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"roon-bridge · Roon remote\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "roon-bridge · Roon remote",
+   "font": "12/400",
+   "box": [
+    463,
+    199,
+    61,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Roon remote\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Roon remote",
+   "font": "12/400",
+   "box": [
+    524,
+    199,
+    57,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4120.title \"Pick where the Roon bridge runs\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Pick where the Roon bridge runs",
+   "font": "14/700",
+   "box": [
+    463,
+    215,
+    181,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"21h\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "21h",
+   "font": "12/400",
+   "box": [
+    971,
+    202,
+    18,
+    14
+   ],
+   "fg": "#f7b98a",
+   "bg": "#1a1f26",
+   "ratio": 9.67,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    202,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"The bridge needs a machine that stays on and can see the Roo\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The bridge needs a machine that stays on and can s",
+   "font": "14/400",
+   "box": [
+    463,
+    239,
+    514,
+    33
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "1",
+   "font": "11/400",
+   "box": [
+    480,
+    295,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"You point me at a RoonOS 3 box on the office network (ROCK/N\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "You point me at a RoonOS 3 box on the office netwo",
+   "font": "13/700",
+   "box": [
+    501,
+    293,
+    236,
+    45
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Runs beside the Core with no extra hardware. Needs root ssh,\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Runs beside the Core with no extra hardware. Needs",
+   "font": "13/400",
+   "box": [
+    760,
+    293,
+    297,
+    30
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"2\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "2",
+   "font": "11/400",
+   "box": [
+    480,
+    359,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Raspberry Pi\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Raspberry Pi",
+   "font": "13/700",
+   "box": [
+    501,
+    357,
+    66,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"The Pi 4 on the shelf. I set it up from scratch and run the \"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The Pi 4 on the shelf. I set it up from scratch an",
+   "font": "13/400",
+   "box": [
+    760,
+    357,
+    274,
+    30
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"3\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "3",
+   "font": "11/400",
+   "box": [
+    480,
+    407,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Your Mac\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Your Mac",
+   "font": "13/700",
+   "box": [
+    501,
+    406,
+    47,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Quickest to try, but the bridge stops whenever the Mac sleep\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Quickest to try, but the bridge stops whenever the",
+   "font": "13/400",
+   "box": [
+    760,
+    406,
+    300,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open new terminal",
+   "font": "13/500",
+   "box": [
+    491,
+    446,
+    94,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard · Jira desk\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "taskboard · Jira desk",
+   "font": "12/400",
+   "box": [
+    463,
+    503,
+    52,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Jira desk\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Jira desk",
+   "font": "12/400",
+   "box": [
+    515,
+    503,
+    40,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4133.title \"Map two Jira statuses to board columns\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Map two Jira statuses to board columns",
+   "font": "14/700",
+   "box": [
+    463,
+    519,
+    222,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"5h\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "5h",
+   "font": "12/400",
+   "box": [
+    978,
+    506,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    505,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p#q-T4133-0.qq \"Where does “In QA” go?\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Where does “In QA” go?",
+   "font": "13/700",
+   "box": [
+    463,
+    542,
+    126,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Review\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Review",
+   "font": "13/700",
+   "box": [
+    501,
+    573,
+    36,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Treat QA like PR review: the task waits and no agent runs.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Treat QA like PR review: the task waits and no age",
+   "font": "13/400",
+   "box": [
+    551,
+    573,
+    277,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Doing\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Doing",
+   "font": "13/700",
+   "box": [
+    501,
+    608,
+    30,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Keep the task in progress until QA signs off.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Keep the task in progress until QA signs off.",
+   "font": "13/400",
+   "box": [
+    551,
+    608,
+    212,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "p#q-T4133-1.qq \"And “Blocked”?\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "And “Blocked”?",
+   "font": "13/700",
+   "box": [
+    463,
+    644,
+    81,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Stopped\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Stopped",
+   "font": "13/700",
+   "box": [
+    501,
+    676,
+    43,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Shows under Stopped with Restart.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Shows under Stopped with Restart.",
+   "font": "13/400",
+   "box": [
+    557,
+    676,
+    168,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/700",
+   "box": [
+    501,
+    710,
+    26,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Hidden until the ticket moves again.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Hidden until the ticket moves again.",
+   "font": "13/400",
+   "box": [
+    557,
+    710,
+    173,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.primary \"Send\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Send",
+   "font": "13/500",
+   "box": [
+    472,
+    751,
+    25,
+    14
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Open terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open terminal",
+   "font": "13/500",
+   "box": [
+    541,
+    751,
+    71,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard · Taskboard app fixes\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "taskboard · Taskboard app fixes",
+   "font": "12/400",
+   "box": [
+    463,
+    807,
+    52,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Taskboard app fixes\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Taskboard app fixes",
+   "font": "12/400",
+   "box": [
+    515,
+    807,
+    89,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4140.title \"Choose which pages get the shared header\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Choose which pages get the shared header",
+   "font": "14/700",
+   "box": [
+    463,
+    823,
+    239,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"3h\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "3h",
+   "font": "12/400",
+   "box": [
+    978,
+    810,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    810,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"Pick every page that should use the shared header with the p\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Pick every page that should use the shared header ",
+   "font": "14/400",
+   "box": [
+    463,
+    847,
+    529,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Goals\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Goals",
+   "font": "13/700",
+   "box": [
+    501,
+    884,
+    29,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"The filter sits above the goal list, as it does today.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The filter sits above the goal list, as it does to",
+   "font": "13/400",
+   "box": [
+    560,
+    884,
+    238,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Backlog\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Backlog",
+   "font": "13/700",
+   "box": [
+    501,
+    918,
+    41,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Replaces its own project picker.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Replaces its own project picker.",
+   "font": "13/400",
+   "box": [
+    560,
+    918,
+    152,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Releases\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Releases",
+   "font": "13/700",
+   "box": [
+    501,
+    953,
+    46,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Releases shows every project at once today.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Releases shows every project at once today.",
+   "font": "13/400",
+   "box": [
+    560,
+    953,
+    211,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Days\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Days",
+   "font": "13/700",
+   "box": [
+    501,
+    987,
+    25,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Would filter the day cards too.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Would filter the day cards too.",
+   "font": "13/400",
+   "box": [
+    560,
+    987,
+    144,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.primary \"Send\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Send",
+   "font": "13/500",
+   "box": [
+    472,
+    1028,
+    25,
+    14
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open new terminal",
+   "font": "13/500",
+   "box": [
+    541,
+    1028,
+    94,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"midna\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "midna",
+   "font": "12/400",
+   "box": [
+    463,
+    1085,
+    28,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4151.title \"Confirm a window for the database move\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Confirm a window for the database move",
+   "font": "14/700",
+   "box": [
+    463,
+    1100,
+    227,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"2h\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "2h",
+   "font": "12/400",
+   "box": [
+    978,
+    1088,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    1087,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"The move takes the midna daemon offline for about 20 minutes\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The move takes the midna daemon offline for about ",
+   "font": "14/400",
+   "box": [
+    463,
+    1125,
+    536,
+    51
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.primary \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open new terminal",
+   "font": "13/500",
+   "box": [
+    491,
+    1191,
+    94,
+    14
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Mobile app: release flow\"",
+   "uh": "needs-you.queue",
+   "text": "Mobile app: release flow",
+   "font": "13/700",
+   "box": [
+    445,
+    1235,
+    126,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"taskboard-mobile\"",
+   "uh": "needs-you.queue",
+   "text": "taskboard-mobile",
+   "font": "13/400",
+   "box": [
+    578,
+    1235,
+    85,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"3 waiting\"",
+   "uh": "needs-you.queue",
+   "text": "3 waiting",
+   "font": "13/400",
+   "box": [
+    670,
+    1235,
+    44,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4160.title \"Name the TestFlight group for testers\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Name the TestFlight group for testers",
+   "font": "14/700",
+   "box": [
+    484,
+    1270,
+    209,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"1h\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "1h",
+   "font": "12/400",
+   "box": [
+    978,
+    1273,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    1272,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"Testers need a group in App Store Connect. Which one should \"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Testers need a group in App Store Connect. Which o",
+   "font": "14/400",
+   "box": [
+    484,
+    1299,
+    366,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "1",
+   "font": "11/400",
+   "box": [
+    501,
+    1338,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Internal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Internal",
+   "font": "13/700",
+   "box": [
+    522,
+    1336,
+    41,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Only the team. Builds go out with no Beta review.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Only the team. Builds go out with no Beta review.",
+   "font": "13/400",
+   "box": [
+    577,
+    1336,
+    236,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"2\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "2",
+   "font": "11/400",
+   "box": [
+    501,
+    1372,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Friends\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Friends",
+   "font": "13/700",
+   "box": [
+    522,
+    1370,
+    38,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Outside testers. Each build waits for Beta review, about a d\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Outside testers. Each build waits for Beta review,",
+   "font": "13/400",
+   "box": [
+    577,
+    1370,
+    295,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open new terminal",
+   "font": "13/500",
+   "box": [
+    512,
+    1411,
+    94,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4161.title \"Keep the push key in the keychain or a file\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Keep the push key in the keychain or a file",
+   "font": "14/700",
+   "box": [
+    484,
+    1464,
+    236,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "div.peek \"The push key signs every notification the daemon sends. Wher\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The push key signs every notification the daemon s",
+   "font": "13/400",
+   "box": [
+    484,
+    1482,
+    466,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"48m\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "48m",
+   "font": "12/400",
+   "box": [
+    968,
+    1467,
+    21,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    1467,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4162.title \"Send the first build to everyone or a few\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Send the first build to everyone or a few",
+   "font": "14/700",
+   "box": [
+    484,
+    1528,
+    224,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "div.peek \"The build is ready. Who gets it first?\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The build is ready. Who gets it first?",
+   "font": "13/400",
+   "box": [
+    484,
+    1546,
+    172,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"12m\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "12m",
+   "font": "12/400",
+   "box": [
+    968,
+    1531,
+    21,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    1531,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard · Releases\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "taskboard · Releases",
+   "font": "12/400",
+   "box": [
+    463,
+    1595,
+    52,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Releases\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Releases",
+   "font": "12/400",
+   "box": [
+    515,
+    1595,
+    40,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a#t-T4170.title \"Rename the release checklist steps\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Rename the release checklist steps",
+   "font": "14/700",
+   "box": [
+    463,
+    1611,
+    197,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"9m\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "9m",
+   "font": "12/400",
+   "box": [
+    975,
+    1599,
+    15,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    1006,
+    1598,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"The checklist on the release page still uses the old step na\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "The checklist on the release page still uses the o",
+   "font": "14/400",
+   "box": [
+    463,
+    1636,
+    519,
+    51
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "p.ask \"Should I rename the steps to say what they do now, or keep t\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Should I rename the steps to say what they do now,",
+   "font": "14/400",
+   "box": [
+    463,
+    1695,
+    511,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"1\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "1",
+   "font": "11/400",
+   "box": [
+    480,
+    1734,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Rename them\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Rename them",
+   "font": "13/700",
+   "box": [
+    501,
+    1732,
+    71,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Tag, Write notes, Upload and staple, Notarise, Post to Relea\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Tag, Write notes, Upload and staple, Notarise, Pos",
+   "font": "13/400",
+   "box": [
+    760,
+    1732,
+    305,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"2\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "2",
+   "font": "11/400",
+   "box": [
+    480,
+    1768,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Keep the names\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Keep the names",
+   "font": "13/700",
+   "box": [
+    501,
+    1766,
+    83,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Add one line under each step saying what it does now.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Add one line under each step saying what it does n",
+   "font": "13/400",
+   "box": [
+    760,
+    1766,
+    262,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.k \"3\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "3",
+   "font": "11/400",
+   "box": [
+    480,
+    1803,
+    6,
+    12
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.l \"Rename, and keep the old name in brackets for one release\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Rename, and keep the old name in brackets for one ",
+   "font": "13/700",
+   "box": [
+    501,
+    1801,
+    244,
+    30
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.d \"Helps anyone reading old release notes; I drop the brackets \"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Helps anyone reading old release notes; I drop the",
+   "font": "13/400",
+   "box": [
+    760,
+    1801,
+    288,
+    30
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "text": "Open new terminal",
+   "font": "13/500",
+   "box": [
+    491,
+    1855,
+    94,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2#g-decide \"Decide 3\"",
+   "uh": "needs-you.queue.decide",
+   "text": "Decide 3",
+   "font": "14/700",
+   "box": [
+    428,
+    1916,
+    38,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"3\"",
+   "uh": "needs-you.queue.decide",
+   "text": "3",
+   "font": "13/400",
+   "box": [
+    473,
+    1917,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard · Taskboard app fixes\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "taskboard · Taskboard app fixes",
+   "font": "12/400",
+   "box": [
+    476,
+    1950,
+    52,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Taskboard app fixes\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Taskboard app fixes",
+   "font": "12/400",
+   "box": [
+    528,
+    1950,
+    89,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Design: Days cards in any size\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Design: Days cards in any size",
+   "font": "14/500",
+   "box": [
+    476,
+    1966,
+    160,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-review \"Design ready\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Design ready",
+   "font": "12/700",
+   "box": [
+    831,
+    1960,
+    62,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Approve\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Approve",
+   "font": "13/500",
+   "box": [
+    909,
+    1959,
+    41,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    1959,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"2h\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "2h",
+   "font": "12/400",
+   "box": [
+    1067,
+    1960,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Release lines",
+   "font": "14/700",
+   "box": [
+    476,
+    2002,
+    74,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-needs \"3 found\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "3 found",
+   "font": "12/700",
+   "box": [
+    858,
+    2004,
+    36,
+    14
+   ],
+   "fg": "#f7b98a",
+   "bg": "#1a1f26",
+   "ratio": 9.67,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Make all 3 into tasks\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Make all 3 into tasks",
+   "font": "13/500",
+   "box": [
+    910,
+    2003,
+    103,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"4h\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "4h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2004,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Release page shows the wrong tag for hotfixes\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Release page shows the wrong tag for hotfixes",
+   "font": "14/500",
+   "box": [
+    503,
+    2042,
+    249,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-quiet \"Issue\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Issue",
+   "font": "12/700",
+   "box": [
+    773,
+    2043,
+    26,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Make it a task",
+   "font": "13/500",
+   "box": [
+    815,
+    2043,
+    69,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Won’t do",
+   "font": "13/500",
+   "box": [
+    907,
+    2043,
+    43,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2043,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"4h\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "4h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2043,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Release notes repeat a line when two PRs share a title\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Release notes repeat a line when two PRs share a t",
+   "font": "14/500",
+   "box": [
+    503,
+    2077,
+    256,
+    32
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-quiet \"Issue\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Issue",
+   "font": "12/700",
+   "box": [
+    773,
+    2086,
+    26,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Make it a task",
+   "font": "13/500",
+   "box": [
+    815,
+    2085,
+    69,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Won’t do",
+   "font": "13/500",
+   "box": [
+    907,
+    2085,
+    43,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2085,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"4h\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "4h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2086,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"The “Open on GitHub” link opens the draft, not the release\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "The “Open on GitHub” link opens the draft, not the",
+   "font": "14/500",
+   "box": [
+    503,
+    2124,
+    251,
+    32
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-quiet \"Issue\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Issue",
+   "font": "12/700",
+   "box": [
+    773,
+    2133,
+    26,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Make it a task",
+   "font": "13/500",
+   "box": [
+    815,
+    2133,
+    69,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Won’t do",
+   "font": "13/500",
+   "box": [
+    907,
+    2133,
+    43,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2133,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"3h\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "text": "3h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2133,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "taskboard",
+   "font": "12/400",
+   "box": [
+    476,
+    2171,
+    44,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Jira sign-in expired\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Jira sign-in expired",
+   "font": "14/500",
+   "box": [
+    476,
+    2187,
+    103,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-fail \"Can’t sync\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Can’t sync",
+   "font": "12/700",
+   "box": [
+    830,
+    2181,
+    49,
+    14
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Talk it over\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Talk it over",
+   "font": "13/500",
+   "box": [
+    895,
+    2180,
+    55,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2180,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"3h\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "3h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2181,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2#g-todo \"Your to-dos 2\"",
+   "uh": "needs-you.queue.todo",
+   "text": "Your to-dos 2",
+   "font": "14/700",
+   "box": [
+    428,
+    2238,
+    64,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"2\"",
+   "uh": "needs-you.queue.todo",
+   "text": "2",
+   "font": "13/400",
+   "box": [
+    499,
+    2239,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard-mobile · Mobile app: release flow\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "taskboard-mobile · Mobile app: release flow",
+   "font": "12/400",
+   "box": [
+    476,
+    2273,
+    86,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Mobile app: release flow\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Mobile app: release flow",
+   "font": "12/400",
+   "box": [
+    563,
+    2273,
+    108,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Add the App Store key to the build machine\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Add the App Store key to the build machine",
+   "font": "14/500",
+   "box": [
+    476,
+    2289,
+    233,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-needs \"To do\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "To do",
+   "font": "12/700",
+   "box": [
+    882,
+    2282,
+    26,
+    14
+   ],
+   "fg": "#f7b98a",
+   "bg": "#1a1f26",
+   "ratio": 9.67,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Done",
+   "font": "13/500",
+   "box": [
+    924,
+    2281,
+    26,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2281,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"1d\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "1d",
+   "font": "12/400",
+   "box": [
+    1067,
+    2282,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"midna\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "midna",
+   "font": "12/400",
+   "box": [
+    476,
+    2320,
+    28,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Ask Sam for the office VPN config\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Ask Sam for the office VPN config",
+   "font": "14/500",
+   "box": [
+    476,
+    2335,
+    181,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-quiet \"Waiting on Sam · Dec 16\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Waiting on Sam · Dec 16",
+   "font": "12/700",
+   "box": [
+    792,
+    2329,
+    116,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Done",
+   "font": "13/500",
+   "box": [
+    924,
+    2328,
+    26,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2328,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"2d\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "2d",
+   "font": "12/400",
+   "box": [
+    1067,
+    2329,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2#g-stopped \"Stopped 3\"",
+   "uh": "needs-you.queue.stopped",
+   "text": "Stopped 3",
+   "font": "14/700",
+   "box": [
+    428,
+    2387,
+    46,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"3\"",
+   "uh": "needs-you.queue.stopped",
+   "text": "3",
+   "font": "13/400",
+   "box": [
+    481,
+    2387,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Release lines",
+   "font": "14/700",
+   "box": [
+    476,
+    2426,
+    74,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-fail \"2 missed\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "2 missed",
+   "font": "12/700",
+   "box": [
+    817,
+    2427,
+    43,
+    14
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.holds \"Holds the goal\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Holds the goal",
+   "font": "12/400",
+   "box": [
+    870,
+    2427,
+    65,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Restart both\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Restart both",
+   "font": "13/500",
+   "box": [
+    951,
+    2427,
+    61,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"6h\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "6h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2427,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"taskboard · Jira desk\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "taskboard · Jira desk",
+   "font": "12/400",
+   "box": [
+    476,
+    2462,
+    52,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Jira desk\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Jira desk",
+   "font": "12/400",
+   "box": [
+    529,
+    2462,
+    40,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Retry the Jira sync after a rate limit\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Retry the Jira sync after a rate limit",
+   "font": "14/500",
+   "box": [
+    476,
+    2478,
+    189,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-done \"Looks finished\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Looks finished",
+   "font": "12/700",
+   "box": [
+    812,
+    2471,
+    69,
+    14
+   ],
+   "fg": "#4cc38a",
+   "bg": "#1a1f26",
+   "ratio": 7.48,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Mark done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Mark done",
+   "font": "13/500",
+   "box": [
+    897,
+    2471,
+    53,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2471,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"8h\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "8h",
+   "font": "12/400",
+   "box": [
+    1067,
+    2471,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "div.above \"roon-bridge · Roon remote\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "roon-bridge · Roon remote",
+   "font": "12/400",
+   "box": [
+    476,
+    2509,
+    61,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"Roon remote\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Roon remote",
+   "font": "12/400",
+   "box": [
+    537,
+    2509,
+    57,
+    14
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "a.title \"Find the Roon Core from the bridge\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Find the Roon Core from the bridge",
+   "font": "14/500",
+   "box": [
+    476,
+    2525,
+    190,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.tag.t-fail \"Couldn’t start\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Couldn’t start",
+   "font": "12/700",
+   "box": [
+    823,
+    2518,
+    65,
+    14
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Try again\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Try again",
+   "font": "13/500",
+   "box": [
+    905,
+    2517,
+    45,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "Later",
+   "font": "13/500",
+   "box": [
+    972,
+    2517,
+    25,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.age.num \"1d\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "text": "1d",
+   "font": "12/400",
+   "box": [
+    1067,
+    2518,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2#today-h \"Today\"",
+   "uh": "needs-you.today",
+   "text": "Today",
+   "font": "12/700",
+   "box": [
+    1142,
+    171,
+    28,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#171c22",
+   "ratio": 7.37,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Agent time today\"",
+   "uh": "needs-you.today",
+   "text": "Agent time today",
+   "font": "13/400",
+   "box": [
+    1142,
+    194,
+    82,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#171c22",
+   "ratio": 10.38,
+   "need": 4.5
+  },
+  {
+   "el": "dd.num \"6h 40m\"",
+   "uh": "needs-you.today",
+   "text": "6h 40m",
+   "font": "13/700",
+   "box": [
+    1326,
+    194,
+    40,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171c22",
+   "ratio": 14.08,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Done today\"",
+   "uh": "needs-you.today",
+   "text": "Done today",
+   "font": "13/400",
+   "box": [
+    1142,
+    220,
+    55,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#171c22",
+   "ratio": 10.38,
+   "need": 4.5
+  },
+  {
+   "el": "dd.num \"9\"",
+   "uh": "needs-you.today",
+   "text": "9",
+   "font": "13/700",
+   "box": [
+    1359,
+    220,
+    7,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171c22",
+   "ratio": 14.08,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"PRs opened\"",
+   "uh": "needs-you.today",
+   "text": "PRs opened",
+   "font": "13/400",
+   "box": [
+    1142,
+    246,
+    58,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#171c22",
+   "ratio": 10.38,
+   "need": 4.5
+  },
+  {
+   "el": "dd.num \"4\"",
+   "uh": "needs-you.today",
+   "text": "4",
+   "font": "13/700",
+   "box": [
+    1359,
+    246,
+    7,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171c22",
+   "ratio": 14.08,
+   "need": 4.5
+  },
+  {
+   "el": "dt \"Saved this week\"",
+   "uh": "needs-you.today",
+   "text": "Saved this week",
+   "font": "13/400",
+   "box": [
+    1142,
+    273,
+    77,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#171c22",
+   "ratio": 10.38,
+   "need": 4.5
+  },
+  {
+   "el": "dd.num \"11h\"",
+   "uh": "needs-you.today",
+   "text": "11h",
+   "font": "13/700",
+   "box": [
+    1346,
+    273,
+    20,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171c22",
+   "ratio": 14.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2#g-ideas \"Ideas waiting 3\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Ideas waiting 3",
+   "font": "13/700",
+   "box": [
+    1127,
+    321,
+    69,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"3\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "3",
+   "font": "13/400",
+   "box": [
+    1203,
+    321,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill \"Asks you\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Asks you",
+   "font": "11/700",
+   "box": [
+    1132,
+    365,
+    39,
+    12
+   ],
+   "fg": "#a996f5",
+   "bg": "#2a2347",
+   "ratio": 5.85,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"I301\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "I301",
+   "font": "12/400",
+   "box": [
+    1183,
+    349,
+    24,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "a.t \"Let a goal finish on a date, not only when its tasks are don\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Let a goal finish on a date, not only when its tas",
+   "font": "13/400",
+   "box": [
+    1214,
+    348,
+    128,
+    45
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.w.num \"1h\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "1h",
+   "font": "12/400",
+   "box": [
+    1365,
+    349,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.go \"Ready\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Ready",
+   "font": "11/700",
+   "box": [
+    1132,
+    413,
+    27,
+    12
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#16301f",
+   "ratio": 8.4,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"I298\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "I298",
+   "font": "12/400",
+   "box": [
+    1171,
+    405,
+    24,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "a.t \"Group the Days page by project when more than one ran\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Group the Days page by project when more than one ",
+   "font": "13/400",
+   "box": [
+    1202,
+    404,
+    152,
+    30
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.w.num \"5h\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "5h",
+   "font": "12/400",
+   "box": [
+    1365,
+    405,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.go \"Ready\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Ready",
+   "font": "11/700",
+   "box": [
+    1132,
+    454,
+    27,
+    12
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#16301f",
+   "ratio": 8.4,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"I290\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "I290",
+   "font": "12/400",
+   "box": [
+    1171,
+    446,
+    24,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "a.t \"Show a release’s download count on its line\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "Show a release’s download count on its line",
+   "font": "13/400",
+   "box": [
+    1202,
+    445,
+    129,
+    30
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.w.num \"2d\"",
+   "uh": "needs-you.quiet.ideas",
+   "text": "2d",
+   "font": "12/400",
+   "box": [
+    1365,
+    446,
+    12,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.fold-line \"Later 4 · next back at 6:00 PM\"",
+   "uh": "needs-you.quiet.later",
+   "text": "Later 4 · next back at 6:00 PM",
+   "font": "13/700",
+   "box": [
+    1148,
+    507,
+    26,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"4\"",
+   "uh": "needs-you.quiet.later",
+   "text": "4",
+   "font": "13/400",
+   "box": [
+    1181,
+    507,
+    7,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.when \"· next back at 6:00 PM\"",
+   "uh": "needs-you.quiet.later",
+   "text": "· next back at 6:00 PM",
+   "font": "13/400",
+   "box": [
+    1194,
+    507,
+    110,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.fold-line \"Handled for you 12\"",
+   "uh": "needs-you.quiet.handled",
+   "text": "Handled for you 12",
+   "font": "13/700",
+   "box": [
+    1148,
+    554,
+    81,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.n.num \"12\"",
+   "uh": "needs-you.quiet.handled",
+   "text": "12",
+   "font": "13/400",
+   "box": [
+    1236,
+    554,
+    14,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.nav \"Needs you 8\"",
+   "uh": "needs-you.sidebar.nav.needs-you",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    144,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Projects 5\"",
+   "uh": "needs-you.sidebar.nav.projects",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    173,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Goals 7 · 1 stopped\"",
+   "uh": "needs-you.sidebar.nav.goals",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    202,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Backlog 23\"",
+   "uh": "needs-you.sidebar.nav.backlog",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    230,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Ideas 11\"",
+   "uh": "needs-you.sidebar.nav.ideas",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    259,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Days\"",
+   "uh": "needs-you.sidebar.nav.days",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    288,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button.nav \"Releases\"",
+   "uh": "needs-you.sidebar.nav.releases",
+   "control": true,
+   "size": [
+    223,
+    32
+   ],
+   "box": [
+    202,
+    316,
+    188,
+    27
+   ]
+  },
+  {
+   "el": "button#filter.btn \"All projects\"",
+   "uh": "needs-you.header.project-filter",
+   "control": true,
+   "size": [
+    107,
+    28
+   ],
+   "box": [
+    1207,
+    116,
+    90,
+    24
+   ]
+  },
+  {
+   "el": "button#talk.btn \"Talk it over\"",
+   "uh": "needs-you.header.talk-it-over",
+   "control": true,
+   "size": [
+    87,
+    28
+   ],
+   "box": [
+    1307,
+    116,
+    73,
+    24
+   ]
+  },
+  {
+   "el": "article.q.cur \"roon-bridge · Roon remote Pick where the Roon bridge runs Th\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    788,
+    347
+   ],
+   "box": [
+    428,
+    187,
+    665,
+    293
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4120\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    198,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    198,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4120\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    198,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.choice \"1 You point me at a RoonOS 3 box on the office network (ROCK\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    75
+   ],
+   "box": [
+    464,
+    285,
+    615,
+    63
+   ]
+  },
+  {
+   "el": "button.choice \"2 Raspberry Pi The Pi 4 on the shelf. I set it up from scrat\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    57
+   ],
+   "box": [
+    464,
+    348,
+    615,
+    48
+   ]
+  },
+  {
+   "el": "button.choice \"3 Your Mac Quickest to try, but the bridge stops whenever th\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    396,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    155,
+    28
+   ],
+   "box": [
+    463,
+    442,
+    131,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4133\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    501,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    501,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4133\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    501,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=radio] \"1 Review Treat QA like PR review: the task waits and no agen\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    40
+   ],
+   "box": [
+    464,
+    565,
+    615,
+    34
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=radio] \"2 Doing Keep the task in progress until QA signs off.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    599,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=radio] \"3 Stopped Shows under Stopped with Restart.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    40
+   ],
+   "box": [
+    464,
+    667,
+    615,
+    34
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=radio] \"4 Later Hidden until the ticket moves again.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    701,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Open terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    128,
+    28
+   ],
+   "box": [
+    513,
+    746,
+    108,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4140\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    806,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    806,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4140\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    806,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=checkbox] \"1 Goals The filter sits above the goal list, as it does toda\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    40
+   ],
+   "box": [
+    464,
+    875,
+    615,
+    34
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=checkbox] \"2 Backlog Replaces its own project picker.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    909,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=checkbox] \"3 Releases Releases shows every project at once today.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    944,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.choice.multi[role=checkbox] \"4 Days Would filter the day cards too.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    978,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    155,
+    28
+   ],
+   "box": [
+    513,
+    1024,
+    131,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4151\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    1083,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    1083,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4151\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    1083,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.primary \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    155,
+    28
+   ],
+   "box": [
+    463,
+    1187,
+    131,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4160\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    457,
+    1268,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    1268,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4160\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    1268,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.choice \"1 Internal Only the team. Builds go out with no Beta review.\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    703,
+    40
+   ],
+   "box": [
+    485,
+    1327,
+    594,
+    34
+   ]
+  },
+  {
+   "el": "button.choice \"2 Friends Outside testers. Each build waits for Beta review,\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    703,
+    41
+   ],
+   "box": [
+    485,
+    1361,
+    594,
+    35
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    155,
+    28
+   ],
+   "box": [
+    484,
+    1407,
+    131,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Unfold T4161\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    457,
+    1462,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    1462,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4161\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    1462,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Unfold T4162\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    457,
+    1526,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    1526,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4162\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    1526,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Fold T4170\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    1594,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    996,
+    1594,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4170\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1059,
+    1594,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.choice \"1 Rename them Tag, Write notes, Upload and staple, Notarise,\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    40
+   ],
+   "box": [
+    464,
+    1723,
+    615,
+    34
+   ]
+  },
+  {
+   "el": "button.choice \"2 Keep the names Add one line under each step saying what it\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    41
+   ],
+   "box": [
+    464,
+    1757,
+    615,
+    35
+   ]
+  },
+  {
+   "el": "button.choice \"3 Rename, and keep the old name in brackets for one release \"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    728,
+    57
+   ],
+   "box": [
+    464,
+    1792,
+    615,
+    48
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Open new terminal\"",
+   "uh": "needs-you.queue.agents-waiting.list.row",
+   "control": true,
+   "size": [
+    155,
+    28
+   ],
+   "box": [
+    463,
+    1851,
+    131,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Open T4169\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    1956,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Approve\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    900,
+    1955,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    1955,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4169\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    1955,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Close Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    2001,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Make all 3 into tasks\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    143,
+    28
+   ],
+   "box": [
+    901,
+    1999,
+    121,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    1999,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    104,
+    28
+   ],
+   "box": [
+    806,
+    2039,
+    88,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    73,
+    28
+   ],
+   "box": [
+    897,
+    2039,
+    62,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2039,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for I212\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2039,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    104,
+    28
+   ],
+   "box": [
+    806,
+    2081,
+    88,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    73,
+    28
+   ],
+   "box": [
+    897,
+    2081,
+    62,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2081,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for I214\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2081,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Make it a task\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    104,
+    28
+   ],
+   "box": [
+    806,
+    2129,
+    88,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    73,
+    28
+   ],
+   "box": [
+    897,
+    2129,
+    62,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2129,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for I215\"",
+   "uh": "needs-you.queue.kids.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2129,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Open A88\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    2178,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Talk it over\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    87,
+    28
+   ],
+   "box": [
+    886,
+    2176,
+    73,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2176,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for A88\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2176,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Open T4155\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    2279,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    52,
+    28
+   ],
+   "box": [
+    915,
+    2277,
+    44,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2277,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4155\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2277,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Open T4158\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    2326,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    52,
+    28
+   ],
+   "box": [
+    915,
+    2324,
+    44,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2324,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4158\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2324,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold \"Open Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    24,
+    24
+   ],
+   "box": [
+    436,
+    2424,
+    20,
+    20
+   ]
+  },
+  {
+   "el": "button.btn \"Restart both\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    95,
+    28
+   ],
+   "box": [
+    942,
+    2423,
+    80,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for Release lines\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2423,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Mark done\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    84,
+    28
+   ],
+   "box": [
+    888,
+    2467,
+    71,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2467,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4098\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2467,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.btn \"Try again\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    76,
+    28
+   ],
+   "box": [
+    895,
+    2513,
+    64,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.ghost \"Later\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    70,
+    28
+   ],
+   "box": [
+    963,
+    2513,
+    59,
+    24
+   ]
+  },
+  {
+   "el": "button.ib \"More for T4093\"",
+   "uh": "needs-you.queue.rows.list.row",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    1025,
+    2513,
+    24,
+    24
+   ]
+  },
+  {
+   "el": "button.fold-line \"Later 4 · next back at 6:00 PM\"",
+   "uh": "needs-you.quiet.later",
+   "control": true,
+   "size": [
+    300,
+    32
+   ],
+   "box": [
+    1127,
+    501,
+    253,
+    27
+   ]
+  },
+  {
+   "el": "button.fold-line \"Handled for you 12\"",
+   "uh": "needs-you.quiet.handled",
+   "control": true,
+   "size": [
+    300,
+    32
+   ],
+   "box": [
+    1127,
+    548,
+    253,
+    27
+   ]
+  }
+ ]
+}
