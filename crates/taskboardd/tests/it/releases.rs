@@ -492,6 +492,39 @@ fn a_pending_cut_drops_and_tells_the_owner_when_its_work_fails() {
     assert_eq!(get(&app, "/releases", "webapp")["dropped"], Value::Null, "cut by hand");
 }
 
+/// Keeps a dropped-cut report for the project as the board does, dated `at`.
+fn drop_report(app: &App, project: &str, name: &str, at: &str) {
+    let v = json!({"name": name, "why": "the release script exited 1", "at": at, "next": format!("tb release cut {name}")});
+    app.db.set_setting(&format!("pending_cut_dropped:{project}"), Some(&v.to_string())).unwrap();
+}
+
+#[test]
+fn a_later_release_hides_an_older_dropped_cut() {
+    let (_d, app) = new_board();
+    releases_on(&app, "webapp");
+    let t = task(&app, "webapp", "Login form", None);
+    done(&app, t, None);
+    call(&app, "POST", "/releases", json!({"name": "v1.3", "project": "webapp"}));
+    // Dropped after v1.3 went out: shown.
+    drop_report(&app, "webapp", "v1.4", "2999-01-01T00:00:00Z");
+    assert_eq!(get(&app, "/releases", "webapp")["dropped"]["name"], "v1.4");
+    // Dropped long ago, and v1.3 went out since under another name: the release shows instead.
+    drop_report(&app, "webapp", "v1.4", "2000-01-01T00:00:00Z");
+    assert_eq!(get(&app, "/releases", "webapp")["dropped"], Value::Null);
+    assert_eq!(get(&app, "/releases", "api")["dropped"], Value::Null);
+}
+
+#[test]
+fn cancel_with_no_cut_pending_dismisses_the_dropped_report() {
+    let (_d, app) = new_board();
+    releases_on(&app, "webapp");
+    drop_report(&app, "webapp", "v1.4", "2999-01-01T00:00:00Z");
+    let v = call(&app, "POST", "/releases/pending/cancel", json!({"project": "webapp"}));
+    assert_eq!((v["name"].as_str(), v["dismissed"].as_bool()), (Some("v1.4"), Some(true)), "{v}");
+    assert_eq!(get(&app, "/releases", "webapp")["dropped"], Value::Null);
+    assert_eq!(try_call(&app, "POST", "/releases/pending/cancel", &[], json!({"project": "webapp"})).unwrap_err().0, 404, "nothing left to dismiss");
+}
+
 #[test]
 fn a_pending_cut_with_nothing_to_release_drops_instead_of_cutting() {
     let (_d, app) = new_board();

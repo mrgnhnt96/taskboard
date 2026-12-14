@@ -230,9 +230,16 @@ pub fn make(app: &App, project: &str, name: &str, notes: Option<String>, body: &
     dict(app, &for_project(app, project)?.ok_or_else(|| ApiError::new(500, "The pending cut wasn't kept."))?)
 }
 
-/// `POST /releases/pending/cancel`: drops the project's pending cut.
+/// `POST /releases/pending/cancel`: drops the project's pending cut, or with none pending, dismisses the
+/// report of its last dropped one.
 pub fn cancel(app: &App, project: &str) -> Result<Value> {
-    let Some(r) = for_project(app, project)? else { return err(404, format!("{project} has no cut pending.")) };
+    let Some(r) = for_project(app, project)? else {
+        let d = dropped(app, project)?;
+        let Some(name) = d["name"].as_str() else { return err(404, format!("{project} has no cut pending.")) };
+        app.db.set_setting(&dropped_key(project), None)?;
+        app.info(format!("pending cut: {project}: dismissed the report of dropped {name}"));
+        return Ok(json!({"project": project, "name": name, "dismissed": true}));
+    };
     if r.s("running_at").is_some() {
         return err(409, format!("{} is being cut right now; it can't be cancelled.", r.st("name")));
     }
@@ -246,12 +253,19 @@ fn dropped_key(project: &str) -> String {
 }
 
 /// The project's last dropped pending cut: its name, why it dropped, when, and the command that cuts it
-/// by hand. Null once a cut by that name went out or a new cut is pending.
+/// by hand. Null once a cut by that name went out, any release was recorded after it dropped, a new cut
+/// is pending, or the report was dismissed (`tb release cancel`).
 pub fn dropped(app: &App, project: &str) -> Result<Value> {
     let Some(raw) = app.db.get_setting(&dropped_key(project))? else { return Ok(Value::Null) };
     let v: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
     let Some(name) = v["name"].as_str() else { return Ok(Value::Null) };
     if for_project(app, project)?.is_some() || crate::releases::named(app, project, name, 0)? {
+        return Ok(Value::Null);
+    }
+    // A later cut went out: the release shows, not this older drop. Same second counts as later: the drop
+    // is what freed the way for it.
+    let at = v["at"].as_str().unwrap_or("");
+    if app.db.count("SELECT COUNT(*) FROM releases WHERE project = ? AND cut_at >= ?", p![project, at])? > 0 {
         return Ok(Value::Null);
     }
     Ok(v)
