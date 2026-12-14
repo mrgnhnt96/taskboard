@@ -474,7 +474,8 @@ default_product = ""                 # a ticket's product when its goal has none
 canceled = ""                        # status when a task finishes without its PR (tb submit --no-pr), with the
                                      # reason as a comment, e.g. "Withdrawn"; empty = like any task without a PR
 merged_note = false                  # a task that ships a PR on a ticket finishes with a note for testers
-                                     # (tb submit --merged-note); the board posts it before the ticket moves to merged
+                                     # (tb submit --merged-note); the board posts it before the ticket moves to merged,
+                                     # with the PR link as its last line: the ticket's one comment (no submit summary)
 merged_note_guide = ""               # a markdown file of the note's parts (what changed, what to test, …); tb jira shows it
 merged_labels = []                   # labels a ticket gets when its PR merges, added to its own (Jira replaces the
                                      # whole list, so the board adds them), e.g. ["qa"]; set even with merged empty

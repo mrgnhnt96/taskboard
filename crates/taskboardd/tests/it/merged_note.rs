@@ -138,7 +138,7 @@ fn no_pr_and_tasks_without_a_ticket_aren_t_asked_for_a_note() {
 }
 
 #[test]
-fn at_merge_the_note_then_the_merged_line_post_before_the_move() {
+fn at_merge_the_note_ending_with_the_merged_line_posts_before_the_move() {
     let b = board_with(|_| {});
     let t = b.ticketed();
     b.post(&format!("/tasks/T{t}"), json!({"merged_note": "1. What changed: login"}));
@@ -147,15 +147,36 @@ fn at_merge_the_note_then_the_merged_line_post_before_the_move() {
     assert_eq!(b.note_jobs().len(), 1);
     b.run_jira();
 
+    // #1343: one comment, the note with the PR link as its last line.
     let calls = b.claude_calls();
+    assert!(calls.contains("1. What changed: login\n\nPR #9 was merged: https://github.com/acme/webapp/pull/9\n"), "{calls}");
+    assert_eq!(calls.matches("Add the comment below to PROJ-4").count(), 1, "{calls}");
+    assert_eq!(calls.matches("PR #9 was merged").count(), 1, "{calls}");
     let note = calls.find("1. What changed: login").expect("the note was posted");
-    let line = calls.find("PR #9 was merged: https://github.com/acme/webapp/pull/9").expect("the merged line was posted");
     let mv = calls.find("Move PROJ-4 to the status “Ready for QA”").expect("the ticket moved");
-    assert!(note < line && line < mv, "{calls}");
+    assert!(note < mv, "{calls}");
     let tk = b.task(t);
     assert_eq!(tk.st("jira_status"), "Ready for QA");
     assert!(tk.s("merged_note_wait").is_none());
+    assert_eq!(tk.st("merged_note_posted"), "note");
     assert_eq!(b.note_jobs()[0].st("state"), "done");
+}
+
+#[test]
+fn submit_leaves_no_summary_comment_on_a_ticket_whose_note_comes_at_merge() {
+    // #1343: the summary is for the owner; testers get the note at merge.
+    let b = board_with(|_| {});
+    let t = b.ticketed();
+    b.report("tb.done", json!({"summary": "Added login (B782)", "pr": "https://github.com/acme/webapp/pull/9", "merged_note": "Login."})).unwrap();
+    assert_eq!(b.task(t).st("status"), "done");
+    let summary = b.app.db.count("SELECT COUNT(*) FROM jobs WHERE kind = 'jira' AND json_extract(args, '$.comment') LIKE '%Added login%'", vec![]).unwrap();
+    assert_eq!(summary, 0, "no summary comment queued");
+
+    let b = board_with(|c| c.jira.merged_note = false);
+    b.ticketed();
+    b.report("tb.done", json!({"summary": "Added login (B782)", "pr": "https://github.com/acme/webapp/pull/9"})).unwrap();
+    let summary = b.app.db.count("SELECT COUNT(*) FROM jobs WHERE kind = 'jira' AND json_extract(args, '$.comment') LIKE '%Added login%'", vec![]).unwrap();
+    assert_eq!(summary, 1, "with merged_note off the summary still goes on the ticket");
 }
 
 #[test]
@@ -181,8 +202,8 @@ fn a_failed_post_holds_the_ticket_alerts_and_retries_without_posting_twice() {
     b.run_jira();
     assert_eq!(b.note_jobs().len(), 2);
     let calls = b.claude_calls();
-    assert!(!calls.contains("1. What changed: login"), "the posted note isn't posted again: {calls}");
-    assert!(calls.contains("PR #9 was merged"), "{calls}");
+    assert!(!calls.contains("1. What changed: login") && !calls.contains("PR #9 was merged"), "the posted note isn't posted again: {calls}");
+    assert!(calls.contains("Move PROJ-4"), "{calls}");
     assert_eq!(b.task(t).st("jira_status"), "Ready for QA");
     assert!(b.alert_for(t).is_none(), "the alert clears once it moved");
 }
@@ -199,7 +220,7 @@ fn a_comment_that_went_on_before_a_denied_edit_isnt_posted_again_and_isnt_retrie
     let job = &b.note_jobs()[0];
     assert_eq!(job.st("state"), "failed");
     assert_eq!(serde_json::from_str::<Value>(&job.st("result")).unwrap()["lasting"], true, "{job:?}");
-    assert_eq!(b.task(t).st("merged_note_posted"), "both", "both comments are on the ticket");
+    assert_eq!(b.task(t).st("merged_note_posted"), "note", "the note is on the ticket");
     assert_eq!(b.claude_calls().matches("1. What changed: login").count(), 1);
     let alert = b.alert_for(t).expect("an alert");
     assert!(alert.contains("won't help") && alert.contains(&format!("task set T{t} --merged-note")), "{alert}");
@@ -362,8 +383,8 @@ fn a_head_merged_ticket_moves_once_its_stack_reaches_main() {
 
     mark_merged(&b, bottom);
     assert_eq!(note_keys(&b), vec!["PROJ-4", "PROJ-5", "PROJ-6"]);
-    let comments: Vec<String> = b.note_jobs().iter().map(|j| board::job_args(j).st("comment")).collect();
-    assert_eq!(comments[2], "PR #11 was merged: https://github.com/acme/webapp/pull/11");
+    let notes: Vec<String> = b.note_jobs().iter().map(|j| board::job_args(j).st("note")).collect();
+    assert!(notes[2].ends_with("\n\nPR #11 was merged: https://github.com/acme/webapp/pull/11"), "{}", notes[2]);
     assert!(b.task(top).s("merged_note_wait").is_some());
 }
 

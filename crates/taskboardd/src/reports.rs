@@ -2545,7 +2545,9 @@ pub fn finish_task(app: &App, t: &Row, who: &str, summary: &str, failed: bool, a
         } else {
             None
         };
-        board::jira_keep_in_step(app, &t, target.as_deref(), Some(&text))?;
+        // A ticket whose note for testers goes on at merge gets that one comment, not this summary too (#1343).
+        let noted = pr.i("pr_num").is_some() && crate::merged_note::needed(app, &t)?;
+        board::jira_keep_in_step(app, &t, target.as_deref(), Some(text.as_str()).filter(|_| !noted))?;
     }
     app.wake_runner();
     Ok(t)
