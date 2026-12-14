@@ -1,0 +1,423 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.74,
+ "counts": {
+  "text": 12,
+  "controls": 13,
+  "tabStops": 8,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "input \"Search tasks, goals and refs\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  }
+ ],
+ "focusOrder": [
+  "1 input \"Search tasks, goals and refs\" @529,71",
+  "2 button.ny \"Needs you, nothing\" @454,99",
+  "3 button.pg \"Projects, 17\" @454,797",
+  "4 button.fold \"Page names\" @629,797",
+  "5 button.fb.health \"Midna running\" @454,833",
+  "6 button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\" @534,833",
+  "7 button.fb.usage \"Usage, today 0% left\" @576,833",
+  "8 button.fb.gear \"Settings\" @626,833"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/left-panel/rounds/1/shots/inspect-snap-clear.json",
+ "elements": [
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "needs-you.titlebar.search",
+   "text": "Search",
+   "font": "13/400",
+   "box": [
+    529,
+    71,
+    92,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "uh": "needs-you.titlebar",
+   "text": "⌘K",
+   "font": "11/400",
+   "box": [
+    627,
+    75,
+    13,
+    9
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.lab \"Needs you\"",
+   "uh": "needs-you.needs-you.row",
+   "text": "Needs you",
+   "font": "14/700",
+   "box": [
+    477,
+    106,
+    52,
+    12
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "p.goals-empty \"No active goals\"",
+   "uh": "needs-you.goals",
+   "text": "No active goals",
+   "font": "12/400",
+   "box": [
+    460,
+    142,
+    61,
+    10
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c \"17\"",
+   "uh": "needs-you.pages.icons.projects",
+   "text": "17",
+   "font": "11/400",
+   "box": [
+    461,
+    813,
+    9,
+    9
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c \"315\"",
+   "uh": "needs-you.pages.icons.backlog",
+   "text": "315",
+   "font": "11/400",
+   "box": [
+    518,
+    813,
+    13,
+    9
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c.loud \"5\"",
+   "uh": "needs-you.pages.icons.days",
+   "text": "5",
+   "font": "11/700",
+   "box": [
+    582,
+    813,
+    4,
+    10
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span.txt \"Midna running\"",
+   "uh": "needs-you.status.health",
+   "text": "Midna running",
+   "font": "11/400",
+   "box": [
+    466,
+    838,
+    52,
+    9
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.htxt \"8a–2:30p\"",
+   "uh": "needs-you.status.hours",
+   "text": "8a–2:30p",
+   "font": "11/400",
+   "box": [
+    536,
+    838,
+    33,
+    9
+   ],
+   "fg": "#17693a",
+   "bg": "#eceff3",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.utxt \"0% left\"",
+   "uh": "needs-you.status.usage",
+   "text": "0% left",
+   "font": "11/700",
+   "box": [
+    593,
+    838,
+    27,
+    10
+   ],
+   "fg": "#b42318",
+   "bg": "#eceff3",
+   "ratio": 5.7,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Needs you 8\"",
+   "uh": "needs-you.page",
+   "text": "Needs you 8",
+   "font": "14/700",
+   "box": [
+    665,
+    74,
+    52,
+    12
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.empty-page \"Nothing needs you.\"",
+   "uh": "needs-you.page",
+   "text": "Nothing needs you.",
+   "font": "13/400",
+   "box": [
+    665,
+    109,
+    83,
+    11
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "needs-you.titlebar.search",
+   "control": true,
+   "size": [
+    125,
+    26
+   ],
+   "box": [
+    529,
+    71,
+    92,
+    19
+   ]
+  },
+  {
+   "el": "button.ny \"Needs you, nothing\"",
+   "uh": "needs-you.needs-you.row",
+   "control": true,
+   "size": [
+    263,
+    36
+   ],
+   "box": [
+    454,
+    99,
+    193,
+    26
+   ]
+  },
+  {
+   "el": "button.pg \"Projects, 17\"",
+   "uh": "needs-you.pages.icons.projects",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    454,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.pg \"Goals\"",
+   "uh": "needs-you.pages.icons.goals",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    484,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.pg \"Backlog, 315\"",
+   "uh": "needs-you.pages.icons.backlog",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    513,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.pg \"Ideas\"",
+   "uh": "needs-you.pages.icons.ideas",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    543,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.pg \"Days, 5, 5 unseen recaps\"",
+   "uh": "needs-you.pages.icons.days",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    573,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.pg \"Releases\"",
+   "uh": "needs-you.pages.icons.releases",
+   "control": true,
+   "size": [
+    32,
+    40
+   ],
+   "box": [
+    603,
+    797,
+    23,
+    29
+   ]
+  },
+  {
+   "el": "button.fold \"Page names\"",
+   "uh": "needs-you.pages.page-names",
+   "control": true,
+   "size": [
+    24,
+    40
+   ],
+   "box": [
+    629,
+    797,
+    18,
+    29
+   ]
+  },
+  {
+   "el": "button.fb.health \"Midna running\"",
+   "uh": "needs-you.status.health",
+   "control": true,
+   "size": [
+    105,
+    28
+   ],
+   "box": [
+    454,
+    833,
+    77,
+    21
+   ]
+  },
+  {
+   "el": "button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\"",
+   "uh": "needs-you.status.hours",
+   "control": true,
+   "size": [
+    53,
+    28
+   ],
+   "box": [
+    534,
+    833,
+    39,
+    21
+   ]
+  },
+  {
+   "el": "button.fb.usage \"Usage, today 0% left\"",
+   "uh": "needs-you.status.usage",
+   "control": true,
+   "size": [
+    65,
+    28
+   ],
+   "box": [
+    576,
+    833,
+    48,
+    21
+   ]
+  },
+  {
+   "el": "button.fb.gear \"Settings\"",
+   "uh": "needs-you.status.settings",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    626,
+    833,
+    21,
+    21
+   ]
+  }
+ ]
+}

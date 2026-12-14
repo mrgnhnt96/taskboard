@@ -1,0 +1,28 @@
+{
+ "title": "Left panel \u00b7 layout options",
+ "initialPreset": "macbook",
+ "limits": {
+  "minWidth": 900,
+  "minHeight": 560,
+  "maxWidth": 2560,
+  "maxHeight": 1440
+ },
+ "states": [
+  {
+   "id": "default",
+   "label": "Default"
+  },
+  {
+   "id": "many",
+   "label": "Many goals"
+  },
+  {
+   "id": "clear",
+   "label": "All clear"
+  },
+  {
+   "id": "problem",
+   "label": "Problem"
+  }
+ ]
+}

@@ -1,0 +1,2314 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "counts": {
+  "text": 90,
+  "controls": 31,
+  "tabStops": 13,
+  "issues": 60,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "by": "itself",
+   "px": 420
+  },
+  {
+   "kind": "covered",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "by": "span.tref \"G349 · T4171\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"0 of 11 · ? Needs your answer\"",
+   "by": "itself",
+   "px": 170
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Taskboard app fixes\"",
+   "by": "itself",
+   "px": 141
+  },
+  {
+   "kind": "covered",
+   "el": "span.name \"Taskboard app fixes\"",
+   "by": "span.ago \"8m ago\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"2 of 7 · ? Needs your answer\"",
+   "by": "itself",
+   "px": 156
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "by": "itself",
+   "px": 665
+  },
+  {
+   "kind": "covered",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "by": "span.tref \"G345 · T4098\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"8 of 9 · × Failed\"",
+   "by": "itself",
+   "px": 6
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Clear sip's open backlog\"",
+   "by": "itself",
+   "px": 188
+  },
+  {
+   "kind": "covered",
+   "el": "span.name \"Clear sip's open backlog\"",
+   "by": "span.ago \"1h ago\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.ref \"G338\"",
+   "by": "span.c \"14\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "by": "itself",
+   "px": 917
+  },
+  {
+   "kind": "covered",
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "by": "main.page \"Needs you 8 G341 · T4165 asks: Which layout for the left pan\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.ago \"3m ago\"",
+   "by": "span.c"
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"19 of 20 · 1 in review\"",
+   "by": "itself",
+   "px": 55
+  },
+  {
+   "kind": "covered",
+   "el": "span.what \"19 of 20 · 1 in review\"",
+   "by": "span.txt \"Midna running\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Put the new landing page on thealleyway.info\"",
+   "by": "itself",
+   "px": 431
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Reminders and daily summary\"",
+   "by": "itself",
+   "px": 257
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"9 of 11 · 1 in review\"",
+   "by": "itself",
+   "px": 42
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Gmail unsubscribe button for cold email\"",
+   "by": "itself",
+   "px": 464
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Family calendar\"",
+   "by": "itself",
+   "px": 76
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"iPhone and iPad app\"",
+   "by": "itself",
+   "px": 61
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"0 of 2 · Starts after G15\"",
+   "by": "itself",
+   "px": 84
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"The desktop app\"",
+   "by": "itself",
+   "px": 104
+  },
+  {
+   "kind": "cut",
+   "el": "span.what \"99 of 100 · running\"",
+   "by": "itself",
+   "px": 34
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Tasks page filters on fewer lines\"",
+   "by": "itself",
+   "px": 288
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Picto: take payments through Stripe instead of Lemon Squeezy\"",
+   "by": "itself",
+   "px": 653
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "with": "span.ago \"4m ago\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "with": "span.tref \"G349 · T4171\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "with": "span.msg \"asks: Use the dark or the light logo on the booth receipts?\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "with": "span.verb \"asks:\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.what \"0 of 11 · ? Needs your answer\"",
+   "with": "span.tref \"G349 · T4171\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Taskboard app fixes\"",
+   "with": "span.ago \"8m ago\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Taskboard app fixes\"",
+   "with": "span.tref \"G344 · T4120\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.what \"2 of 7 · ? Needs your answer\"",
+   "with": "span.tref \"G344 · T4120\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "with": "span.ago \"22m ago\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "with": "span.tref \"G345 · T4098\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "with": "span.msg \"held: Waiting on the sip 2.0 release notes\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "with": "span.verb \"held:\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Clear sip's open backlog\"",
+   "with": "span.ago \"1h ago\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ref \"G338\"",
+   "with": "span.c \"17\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ref \"G338\"",
+   "with": "span.c \"14\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "with": "span.ago \"3m ago\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "with": "span.c \"315\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "with": "span.c.loud \"5\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ago \"3m ago\"",
+   "with": "span.c.loud \"5\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.what \"19 of 20 · 1 in review\"",
+   "with": "span.txt \"Midna running\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input \"Search tasks, goals and refs\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.fb.gear \"Settings\"",
+   "to": "button.row \"G341 · T4165 asks: Which layout for the left panel? 8m ago\""
+  },
+  {
+   "kind": "cut",
+   "more": 2
+  },
+  {
+   "kind": "overlap",
+   "more": 8
+  }
+ ],
+ "focusOrder": [
+  "1 input \"Search tasks, goals and refs\" @228,169",
+  "2 button.ny \"Needs you, 8\" @125,208",
+  "3 button.goal.stopped \"G349 Put The Alleyway logo everywhere we brand, 0 of 11, Nee\" @133,298",
+  "4 button.pg \"Projects, 17\" @125,670",
+  "5 button.fold \"Page names\" @364,670",
+  "6 button.fb.health \"Midna running\" @125,725",
+  "7 button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\" @300,727",
+  "8 button.fb.usage \"Usage, today 0% left\" @332,727",
+  "9 button.fb.gear \"Settings\" @360,727",
+  "10 button.row \"G341 · T4165 asks: Which layout for the left panel? 8m ago\" @422,213",
+  "11 button.row \"G349 · T4171 asks: Use the dark or the light logo on the boo\" @422,307",
+  "12 button.row \"G344 · T4120 failed: MDM profile rejected 22m ago\" @422,401",
+  "13 button.row \"G345 · T4098 held: Waiting on the sip 2.0 release notes 1h a\" @422,458"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/left-panel/rounds/1/shots/inspect-1366x600-many-t200.json",
+ "elements": [
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "needs-you.titlebar.search",
+   "text": "Search",
+   "font": "26/400",
+   "box": [
+    228,
+    169,
+    108,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "uh": "needs-you.titlebar",
+   "text": "⌘K",
+   "font": "22/400",
+   "box": [
+    344,
+    169,
+    35,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.lab \"Needs you\"",
+   "uh": "needs-you.needs-you.row",
+   "text": "Needs you",
+   "font": "28/700",
+   "box": [
+    157,
+    211,
+    141,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "span.cnt \"8\"",
+   "uh": "needs-you.needs-you.row",
+   "text": "8",
+   "font": "24/700",
+   "box": [
+    361,
+    214,
+    13,
+    28
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 3
+  },
+  {
+   "el": "span \"Waiting on you\"",
+   "uh": "needs-you.goals",
+   "text": "Waiting on you",
+   "font": "22/700",
+   "box": [
+    133,
+    269,
+    201,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.n \"4\"",
+   "uh": "needs-you.goals",
+   "text": "4",
+   "font": "22/700",
+   "box": [
+    342,
+    269,
+    12,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G349\"",
+   "uh": "needs-you.goals.waiting.row",
+   "text": "G349",
+   "font": "24/600",
+   "box": [
+    141,
+    309,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Put The Alleyway logo everywhere we brand\"",
+   "uh": "needs-you.goals.waiting.row",
+   "text": "Put The Alleyway logo everywhere we brand",
+   "font": "26/400",
+   "box": [
+    205,
+    306,
+    513,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 420
+   },
+   "covered": "span.tref \"G349 · T4171\""
+  },
+  {
+   "el": "span.ago \"4m ago\"",
+   "uh": "needs-you.goals.waiting.row",
+   "text": "4m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    309,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"0 of 11 · ? Needs your answer\"",
+   "uh": "needs-you.goals.waiting.row",
+   "text": "0 of 11 · ? Needs your answer",
+   "font": "24/600",
+   "box": [
+    141,
+    345,
+    337,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 170
+   }
+  },
+  {
+   "el": "span.glyph \"?\"",
+   "uh": "needs-you.goals.waiting.row",
+   "text": "?",
+   "font": "24/700",
+   "box": [
+    237,
+    345,
+    13,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G341\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "text": "G341",
+   "font": "24/600",
+   "box": [
+    141,
+    394,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Taskboard app fixes\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "text": "Taskboard app fixes",
+   "font": "26/400",
+   "box": [
+    205,
+    391,
+    234,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 141
+   },
+   "covered": "span.ago \"8m ago\""
+  },
+  {
+   "el": "span.ago \"8m ago\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "text": "8m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    394,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"2 of 7 · ? Needs your answer\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "text": "2 of 7 · ? Needs your answer",
+   "font": "24/600",
+   "box": [
+    141,
+    430,
+    323,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 156
+   }
+  },
+  {
+   "el": "span.glyph \"?\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "text": "?",
+   "font": "24/700",
+   "box": [
+    224,
+    430,
+    13,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G344\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "text": "G344",
+   "font": "24/600",
+   "box": [
+    141,
+    479,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Booth iPads install new app releases on their own through MD\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "text": "Booth iPads install new app releases on their own ",
+   "font": "26/400",
+   "box": [
+    205,
+    476,
+    746,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 665
+   },
+   "covered": "span.tref \"G345 · T4098\""
+  },
+  {
+   "el": "span.ago \"22m ago\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "text": "22m ago",
+   "font": "22/400",
+   "box": [
+    294,
+    479,
+    86,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"8 of 9 · × Failed\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "text": "8 of 9 · × Failed",
+   "font": "24/600",
+   "box": [
+    141,
+    515,
+    173,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 6
+   }
+  },
+  {
+   "el": "span.glyph \"×\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "text": "×",
+   "font": "24/700",
+   "box": [
+    224,
+    515,
+    14,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G345\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "text": "G345",
+   "font": "24/600",
+   "box": [
+    141,
+    564,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Clear sip's open backlog\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "text": "Clear sip's open backlog",
+   "font": "26/400",
+   "box": [
+    205,
+    561,
+    288,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 188
+   },
+   "covered": "span.ago \"1h ago\""
+  },
+  {
+   "el": "span.ago \"1h ago\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "text": "1h ago",
+   "font": "22/400",
+   "box": [
+    312,
+    564,
+    68,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"3 of 7 · ‖ Held\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "text": "3 of 7 · ‖ Held",
+   "font": "24/600",
+   "box": [
+    141,
+    600,
+    155,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.glyph \"‖\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "text": "‖",
+   "font": "24/700",
+   "box": [
+    224,
+    600,
+    13,
+    28
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span \"In progress\"",
+   "uh": "needs-you.goals",
+   "text": "In progress",
+   "font": "22/700",
+   "box": [
+    133,
+    650,
+    162,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.n \"10\"",
+   "uh": "needs-you.goals",
+   "text": "10",
+   "font": "22/700",
+   "box": [
+    303,
+    650,
+    24,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G338\"",
+   "uh": "needs-you.goals.moving.row-5",
+   "text": "G338",
+   "font": "24/600",
+   "box": [
+    141,
+    690,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3,
+   "covered": "span.c \"14\""
+  },
+  {
+   "el": "span.name \"Get thealleyway.info measured, indexed and listed, with Addi\"",
+   "uh": "needs-you.goals.moving.row-5",
+   "text": "Get thealleyway.info measured, indexed and listed,",
+   "font": "26/400",
+   "box": [
+    205,
+    687,
+    1010,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 917
+   },
+   "covered": "main.page \"Needs you 8 G341 · T4165 asks: Which layout for the left pan\""
+  },
+  {
+   "el": "span.ago \"3m ago\"",
+   "uh": "needs-you.goals.moving.row-5",
+   "text": "3m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    690,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5,
+   "covered": "span.c"
+  },
+  {
+   "el": "span.what \"19 of 20 · 1 in review\"",
+   "uh": "needs-you.goals.moving.row-5",
+   "text": "19 of 20 · 1 in review",
+   "font": "24/400",
+   "box": [
+    141,
+    726,
+    222,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 55
+   },
+   "covered": "span.txt \"Midna running\""
+  },
+  {
+   "el": "span.ref \"G336\"",
+   "uh": "needs-you.goals.moving.row-6",
+   "text": "G336",
+   "font": "24/600",
+   "box": [
+    141,
+    775,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Put the new landing page on thealleyway.info\"",
+   "uh": "needs-you.goals.moving.row-6",
+   "text": "Put the new landing page on thealleyway.info",
+   "font": "26/400",
+   "box": [
+    205,
+    772,
+    524,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 431
+   }
+  },
+  {
+   "el": "span.ago \"1m ago\"",
+   "uh": "needs-you.goals.moving.row-6",
+   "text": "1m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    775,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"3 of 5 · running\"",
+   "uh": "needs-you.goals.moving.row-6",
+   "text": "3 of 5 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    811,
+    161,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G17\"",
+   "uh": "needs-you.goals.moving.row-7",
+   "text": "G17",
+   "font": "24/600",
+   "box": [
+    141,
+    860,
+    43,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Reminders and daily summary\"",
+   "uh": "needs-you.goals.moving.row-7",
+   "text": "Reminders and daily summary",
+   "font": "26/400",
+   "box": [
+    190,
+    857,
+    352,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 257
+   }
+  },
+  {
+   "el": "span.ago \"12m ago\"",
+   "uh": "needs-you.goals.moving.row-7",
+   "text": "12m ago",
+   "font": "22/400",
+   "box": [
+    294,
+    860,
+    86,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"9 of 11 · 1 in review\"",
+   "uh": "needs-you.goals.moving.row-7",
+   "text": "9 of 11 · 1 in review",
+   "font": "24/400",
+   "box": [
+    141,
+    896,
+    209,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 42
+   }
+  },
+  {
+   "el": "span.ref \"G225\"",
+   "uh": "needs-you.goals.moving.row-8",
+   "text": "G225",
+   "font": "24/600",
+   "box": [
+    141,
+    945,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Gmail unsubscribe button for cold email\"",
+   "uh": "needs-you.goals.moving.row-8",
+   "text": "Gmail unsubscribe button for cold email",
+   "font": "26/400",
+   "box": [
+    205,
+    942,
+    465,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 464
+   }
+  },
+  {
+   "el": "span.ago.stuck \"48m ago · stuck\"",
+   "uh": "needs-you.goals.moving.row-8",
+   "text": "48m ago · stuck",
+   "font": "22/700",
+   "box": [
+    214,
+    945,
+    166,
+    26
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.what \"2 of 3 · running\"",
+   "uh": "needs-you.goals.moving.row-8",
+   "text": "2 of 3 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    981,
+    161,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G15\"",
+   "uh": "needs-you.goals.moving.row-9",
+   "text": "G15",
+   "font": "24/600",
+   "box": [
+    141,
+    1030,
+    43,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Family calendar\"",
+   "uh": "needs-you.goals.moving.row-9",
+   "text": "Family calendar",
+   "font": "26/400",
+   "box": [
+    190,
+    1027,
+    183,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 76
+   }
+  },
+  {
+   "el": "span.ago \"6m ago\"",
+   "uh": "needs-you.goals.moving.row-9",
+   "text": "6m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    1030,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"0 of 3 · running\"",
+   "uh": "needs-you.goals.moving.row-9",
+   "text": "0 of 3 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    1066,
+    161,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G20\"",
+   "uh": "needs-you.goals.moving.row-10",
+   "text": "G20",
+   "font": "24/600",
+   "box": [
+    141,
+    1115,
+    43,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"iPhone and iPad app\"",
+   "uh": "needs-you.goals.moving.row-10",
+   "text": "iPhone and iPad app",
+   "font": "26/400",
+   "box": [
+    190,
+    1112,
+    243,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 61
+   }
+  },
+  {
+   "el": "span.what \"0 of 2 · Starts after G15\"",
+   "uh": "needs-you.goals.moving.row-10",
+   "text": "0 of 2 · Starts after G15",
+   "font": "24/400",
+   "box": [
+    141,
+    1151,
+    251,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 84
+   }
+  },
+  {
+   "el": "span.ref \"G222\"",
+   "uh": "needs-you.goals.moving.row-11",
+   "text": "G222",
+   "font": "24/600",
+   "box": [
+    141,
+    1200,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"The desktop app\"",
+   "uh": "needs-you.goals.moving.row-11",
+   "text": "The desktop app",
+   "font": "26/400",
+   "box": [
+    205,
+    1197,
+    197,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 104
+   }
+  },
+  {
+   "el": "span.ago \"2m ago\"",
+   "uh": "needs-you.goals.moving.row-11",
+   "text": "2m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    1200,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"99 of 100 · running\"",
+   "uh": "needs-you.goals.moving.row-11",
+   "text": "99 of 100 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    1236,
+    201,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 34
+   }
+  },
+  {
+   "el": "span.ref \"G101\"",
+   "uh": "needs-you.goals.moving.row-12",
+   "text": "G101",
+   "font": "24/600",
+   "box": [
+    141,
+    1285,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Tasks page filters on fewer lines\"",
+   "uh": "needs-you.goals.moving.row-12",
+   "text": "Tasks page filters on fewer lines",
+   "font": "26/400",
+   "box": [
+    205,
+    1282,
+    369,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 288
+   }
+  },
+  {
+   "el": "span.ago \"15m ago\"",
+   "uh": "needs-you.goals.moving.row-12",
+   "text": "15m ago",
+   "font": "22/400",
+   "box": [
+    294,
+    1285,
+    86,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"1 of 2 · running\"",
+   "uh": "needs-you.goals.moving.row-12",
+   "text": "1 of 2 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    1321,
+    161,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.ref \"G193\"",
+   "uh": "needs-you.goals.moving.row-13",
+   "text": "G193",
+   "font": "24/600",
+   "box": [
+    141,
+    1370,
+    58,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Picto: take payments through Stripe instead of Lemon Squeezy\"",
+   "uh": "needs-you.goals.moving.row-13",
+   "text": "Picto: take payments through Stripe instead of Lem",
+   "font": "26/400",
+   "box": [
+    205,
+    1367,
+    734,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 653
+   }
+  },
+  {
+   "el": "span.ago \"30m ago\"",
+   "uh": "needs-you.goals.moving.row-13",
+   "text": "30m ago",
+   "font": "22/400",
+   "box": [
+    294,
+    1370,
+    86,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"11 of 12 · 1 in review\"",
+   "uh": "needs-you.goals.moving.row-13",
+   "text": "11 of 12 · 1 in review",
+   "font": "24/400",
+   "box": [
+    141,
+    1406,
+    222,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 55
+   }
+  },
+  {
+   "el": "span.ref \"G81\"",
+   "uh": "needs-you.goals.moving.row-14",
+   "text": "G81",
+   "font": "24/600",
+   "box": [
+    141,
+    1455,
+    43,
+    28
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#eceff3",
+   "ratio": 6.17,
+   "need": 3
+  },
+  {
+   "el": "span.name \"Apple Card spending from the iPhone\"",
+   "uh": "needs-you.goals.moving.row-14",
+   "text": "Apple Card spending from the iPhone",
+   "font": "26/400",
+   "box": [
+    190,
+    1452,
+    437,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 330
+   }
+  },
+  {
+   "el": "span.ago \"9m ago\"",
+   "uh": "needs-you.goals.moving.row-14",
+   "text": "9m ago",
+   "font": "22/400",
+   "box": [
+    306,
+    1455,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.what \"6 of 7 · running\"",
+   "uh": "needs-you.goals.moving.row-14",
+   "text": "6 of 7 · running",
+   "font": "24/400",
+   "box": [
+    141,
+    1491,
+    161,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 3
+  },
+  {
+   "el": "span.c \"17\"",
+   "uh": "needs-you.pages.icons.projects",
+   "text": "17",
+   "font": "22/400",
+   "box": [
+    129,
+    689,
+    24,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c \"14\"",
+   "uh": "needs-you.pages.icons.goals",
+   "text": "14",
+   "font": "22/400",
+   "box": [
+    169,
+    689,
+    24,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c \"315\"",
+   "uh": "needs-you.pages.icons.backlog",
+   "text": "315",
+   "font": "22/400",
+   "box": [
+    204,
+    689,
+    37,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.c.loud \"5\"",
+   "uh": "needs-you.pages.icons.days",
+   "text": "5",
+   "font": "22/700",
+   "box": [
+    297,
+    689,
+    12,
+    26
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "span.txt \"Midna running\"",
+   "uh": "needs-you.status.health",
+   "text": "Midna running",
+   "font": "22/400",
+   "box": [
+    141,
+    727,
+    141,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Needs you 8\"",
+   "uh": "needs-you.page",
+   "text": "Needs you 8",
+   "font": "28/700",
+   "box": [
+    421,
+    165,
+    141,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.n \"8\"",
+   "uh": "needs-you.page",
+   "text": "8",
+   "font": "28/700",
+   "box": [
+    570,
+    165,
+    16,
+    33
+   ],
+   "fg": "#9a3409",
+   "bg": "#f6f7f9",
+   "ratio": 6.83,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"G341 · T4165\"",
+   "uh": "needs-you.page.list.row",
+   "text": "G341 · T4165",
+   "font": "24/400",
+   "box": [
+    434,
+    228,
+    173,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.msg \"asks: Which layout for the left panel?\"",
+   "uh": "needs-you.page.list.row",
+   "text": "asks: Which layout for the left panel?",
+   "font": "26/400",
+   "box": [
+    615,
+    225,
+    348,
+    67
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.verb \"asks:\"",
+   "uh": "needs-you.page.list.row",
+   "text": "asks:",
+   "font": "26/700",
+   "box": [
+    615,
+    225,
+    65,
+    31
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 3
+  },
+  {
+   "el": "span.ago \"8m ago\"",
+   "uh": "needs-you.page.list.row",
+   "text": "8m ago",
+   "font": "22/400",
+   "box": [
+    1046,
+    229,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"G349 · T4171\"",
+   "uh": "needs-you.page.list.row-2",
+   "text": "G349 · T4171",
+   "font": "24/400",
+   "box": [
+    434,
+    322,
+    173,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.msg \"asks: Use the dark or the light logo on the booth receipts?\"",
+   "uh": "needs-you.page.list.row-2",
+   "text": "asks: Use the dark or the light logo on the booth ",
+   "font": "26/400",
+   "box": [
+    615,
+    319,
+    409,
+    67
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.verb \"asks:\"",
+   "uh": "needs-you.page.list.row-2",
+   "text": "asks:",
+   "font": "26/700",
+   "box": [
+    615,
+    319,
+    65,
+    31
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 3
+  },
+  {
+   "el": "span.ago \"4m ago\"",
+   "uh": "needs-you.page.list.row-2",
+   "text": "4m ago",
+   "font": "22/400",
+   "box": [
+    1046,
+    323,
+    74,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"G344 · T4120\"",
+   "uh": "needs-you.page.list.row-3",
+   "text": "G344 · T4120",
+   "font": "24/400",
+   "box": [
+    434,
+    416,
+    173,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.msg \"failed: MDM profile rejected\"",
+   "uh": "needs-you.page.list.row-3",
+   "text": "failed: MDM profile rejected",
+   "font": "26/400",
+   "box": [
+    690,
+    413,
+    250,
+    31
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.verb.fail \"failed:\"",
+   "uh": "needs-you.page.list.row-3",
+   "text": "failed:",
+   "font": "26/700",
+   "box": [
+    615,
+    413,
+    75,
+    31
+   ],
+   "fg": "#b42318",
+   "bg": "#ffffff",
+   "ratio": 6.57,
+   "need": 3
+  },
+  {
+   "el": "span.ago \"22m ago\"",
+   "uh": "needs-you.page.list.row-3",
+   "text": "22m ago",
+   "font": "22/400",
+   "box": [
+    1034,
+    417,
+    86,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"G345 · T4098\"",
+   "uh": "needs-you.page.list.row-4",
+   "text": "G345 · T4098",
+   "font": "24/400",
+   "box": [
+    434,
+    473,
+    173,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "span.msg \"held: Waiting on the sip 2.0 release notes\"",
+   "uh": "needs-you.page.list.row-4",
+   "text": "held: Waiting on the sip 2.0 release notes",
+   "font": "26/400",
+   "box": [
+    615,
+    470,
+    409,
+    67
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.verb \"held:\"",
+   "uh": "needs-you.page.list.row-4",
+   "text": "held:",
+   "font": "26/700",
+   "box": [
+    615,
+    470,
+    60,
+    31
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 3
+  },
+  {
+   "el": "span.ago \"1h ago\"",
+   "uh": "needs-you.page.list.row-4",
+   "text": "1h ago",
+   "font": "22/400",
+   "box": [
+    1052,
+    474,
+    68,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "needs-you.titlebar.search",
+   "control": true,
+   "size": [
+    108,
+    26
+   ],
+   "box": [
+    228,
+    169,
+    108,
+    26
+   ]
+  },
+  {
+   "el": "button.ny \"Needs you, 8\"",
+   "uh": "needs-you.needs-you.row",
+   "control": true,
+   "size": [
+    263,
+    40
+   ],
+   "box": [
+    125,
+    208,
+    263,
+    40
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G349 Put The Alleyway logo everywhere we brand, 0 of 11, Nee\"",
+   "uh": "needs-you.goals.waiting.row",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    298,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G341 Taskboard app fixes, 2 of 7, Needs your answer, 8m ago\"",
+   "uh": "needs-you.goals.waiting.row-2",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    383,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G344 Booth iPads install new app releases on their own throu\"",
+   "uh": "needs-you.goals.waiting.row-3",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    468,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G345 Clear sip's open backlog, 3 of 7, Held, 1h ago\"",
+   "uh": "needs-you.goals.waiting.row-4",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    553,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G338 Get thealleyway.info measured, indexed and listed, with\"",
+   "uh": "needs-you.goals.moving.row-5",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    679,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G336 Put the new landing page on thealleyway.info, 3 of 5, r\"",
+   "uh": "needs-you.goals.moving.row-6",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    764,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G17 Reminders and daily summary, 9 of 11, 1 in review, 12m a\"",
+   "uh": "needs-you.goals.moving.row-7",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    849,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G225 Gmail unsubscribe button for cold email, 2 of 3, runnin\"",
+   "uh": "needs-you.goals.moving.row-8",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    934,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G15 Family calendar, 0 of 3, running, 6m ago\"",
+   "uh": "needs-you.goals.moving.row-9",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1019,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G20 iPhone and iPad app, 0 of 2, Starts after G15\"",
+   "uh": "needs-you.goals.moving.row-10",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1104,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G222 The desktop app, 99 of 100, running, 2m ago\"",
+   "uh": "needs-you.goals.moving.row-11",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1189,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G101 Tasks page filters on fewer lines, 1 of 2, running, 15m\"",
+   "uh": "needs-you.goals.moving.row-12",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1274,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G193 Picto: take payments through Stripe instead of Lemon Sq\"",
+   "uh": "needs-you.goals.moving.row-13",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1359,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.goal \"G81 Apple Card spending from the iPhone, 6 of 7, running, 9m\"",
+   "uh": "needs-you.goals.moving.row-14",
+   "control": true,
+   "size": [
+    255,
+    85
+   ],
+   "box": [
+    133,
+    1444,
+    255,
+    85
+   ]
+  },
+  {
+   "el": "button.pg \"Projects, 17\"",
+   "uh": "needs-you.pages.icons.projects",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    125,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.pg \"Goals, 14, 4 stopped\"",
+   "uh": "needs-you.pages.icons.goals",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    166,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.pg \"Backlog, 315\"",
+   "uh": "needs-you.pages.icons.backlog",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    206,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.pg \"Ideas\"",
+   "uh": "needs-you.pages.icons.ideas",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    247,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.pg \"Days, 5, 5 unseen recaps\"",
+   "uh": "needs-you.pages.icons.days",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    287,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.pg \"Releases\"",
+   "uh": "needs-you.pages.icons.releases",
+   "control": true,
+   "size": [
+    32,
+    46
+   ],
+   "box": [
+    328,
+    670,
+    32,
+    46
+   ]
+  },
+  {
+   "el": "button.fold \"Page names\"",
+   "uh": "needs-you.pages.page-names",
+   "control": true,
+   "size": [
+    24,
+    40
+   ],
+   "box": [
+    364,
+    670,
+    24,
+    40
+   ]
+  },
+  {
+   "el": "button.fb.health \"Midna running\"",
+   "uh": "needs-you.status.health",
+   "control": true,
+   "size": [
+    171,
+    31
+   ],
+   "box": [
+    125,
+    725,
+    171,
+    31
+   ]
+  },
+  {
+   "el": "button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\"",
+   "uh": "needs-you.status.hours",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    300,
+    727,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.fb.usage \"Usage, today 0% left\"",
+   "uh": "needs-you.status.usage",
+   "control": true,
+   "size": [
+    24,
+    28
+   ],
+   "box": [
+    332,
+    727,
+    24,
+    28
+   ]
+  },
+  {
+   "el": "button.fb.gear \"Settings\"",
+   "uh": "needs-you.status.settings",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    360,
+    727,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.row \"G341 · T4165 asks: Which layout for the left panel? 8m ago\"",
+   "uh": "needs-you.page.list.row",
+   "control": true,
+   "size": [
+    710,
+    93
+   ],
+   "box": [
+    422,
+    213,
+    710,
+    93
+   ]
+  },
+  {
+   "el": "button.row \"G349 · T4171 asks: Use the dark or the light logo on the boo\"",
+   "uh": "needs-you.page.list.row-2",
+   "control": true,
+   "size": [
+    710,
+    93
+   ],
+   "box": [
+    422,
+    307,
+    710,
+    93
+   ]
+  },
+  {
+   "el": "button.row \"G344 · T4120 failed: MDM profile rejected 22m ago\"",
+   "uh": "needs-you.page.list.row-3",
+   "control": true,
+   "size": [
+    710,
+    57
+   ],
+   "box": [
+    422,
+    401,
+    710,
+    57
+   ]
+  },
+  {
+   "el": "button.row \"G345 · T4098 held: Waiting on the sip 2.0 release notes 1h a\"",
+   "uh": "needs-you.page.list.row-4",
+   "control": true,
+   "size": [
+    710,
+    93
+   ],
+   "box": [
+    422,
+    458,
+    710,
+    93
+   ]
+  }
+ ]
+}

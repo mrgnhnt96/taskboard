@@ -1,0 +1,6 @@
+{
+  "title": "Left panel · layout options",
+  "initialPreset": "macbook",
+  "states": ["default", "many", "clear", "problem"],
+  "limits": { "minWidth": 900, "minHeight": 560, "maxWidth": 2560, "maxHeight": 1440 }
+}
