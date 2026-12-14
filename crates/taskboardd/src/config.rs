@@ -593,6 +593,11 @@ pub struct JiraConfig {
     pub merged_note: bool,
     /// A markdown file of the parts that note has. Agents read it in `tb jira`.
     pub merged_note_guide: String,
+    /// Labels a ticket gets when its PR merges, added to the ones it has (`jira_merge.rs`).
+    pub merged_labels: Vec<String>,
+    /// Fields set on the move to `merged`, as Jira's REST API takes them: on the move's own screen
+    /// when it has them, else by an edit just before it.
+    pub merged_fields: BTreeMap<String, toml::Value>,
 }
 
 impl Default for JiraConfig {
@@ -629,6 +634,8 @@ impl Default for JiraConfig {
             ticket_guide: String::new(),
             merged_note: false,
             merged_note_guide: String::new(),
+            merged_labels: vec![],
+            merged_fields: BTreeMap::new(),
         }
     }
 }

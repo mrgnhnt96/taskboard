@@ -1,6 +1,6 @@
 //! `[jira] merged_note`: the agent's note for testers. A task that ships a PR on a ticket finishes with one
 //! (`tb submit --merged-note`), and once its PR merges the board posts it on the ticket, then the "PR #n was
-//! merged" line, and only then moves the ticket to `[jira] merged`. A merge with no note leaves the ticket
+//! merged" line, and only then makes the merge move (`jira_merge.rs`). A merge with no note leaves the ticket
 //! where it is, raises an alert and brings the conversation back to write one. A post or move that fails
 //! raises an alert and is tried again every `RETRY_SECS` until the ticket has moved, unless trying again
 //! can't help (a refused sign-in or permission): then the owner hears once and setting the note again retries.
@@ -104,8 +104,7 @@ fn stack_landed(app: &App, t: &Row) -> Result<()> {
 
 fn landed(app: &App, t: &Row, comment: &str) -> Result<()> {
     if !on(app) || !has(t.s("jira_key")) || !t.b("jira_sync") {
-        let st = app.cfg.jira.merged.clone();
-        board::jira_keep_in_step(app, t, Some(&st), Some(comment))?;
+        crate::jira_merge::request(app, t, comment)?;
         return Ok(());
     }
     board::update_task(app, t.id(), fields!["merged_note_wait" => now_iso(), "merged_note_posted" => null])?;
@@ -171,12 +170,12 @@ pub fn ask_now(app: &App, id: i64) -> Result<bool> {
 
 fn post(app: &App, t: &Row) -> Result<()> {
     let comment = crate::prflow::merged_comment(t);
-    crate::jira::request_job(
-        app,
-        json!({"op": "merged_note", "key": t.st("jira_key"), "status": app.cfg.jira.merged, "note": t.st("merged_note"),
-               "comment": comment, "by": "board"}),
-        json!({"task": t.id()}),
-    )?;
+    let mut a = json!({"op": "merged_note", "key": t.st("jira_key"), "status": app.cfg.jira.merged, "note": t.st("merged_note"),
+                       "comment": comment, "by": "board"});
+    for (k, v) in crate::jira_merge::args(app).as_object().cloned().unwrap_or_default() {
+        a[k] = v;
+    }
+    crate::jira::request_job(app, a, json!({"task": t.id()}))?;
     Ok(())
 }
 

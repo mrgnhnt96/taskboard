@@ -476,6 +476,15 @@ canceled = ""                        # status when a task finishes without its P
 merged_note = false                  # a task that ships a PR on a ticket finishes with a note for testers
                                      # (tb submit --merged-note); the board posts it before the ticket moves to merged
 merged_note_guide = ""               # a markdown file of the note's parts (what changed, what to test, …); tb jira shows it
+merged_labels = []                   # labels a ticket gets when its PR merges, added to its own (Jira replaces the
+                                     # whole list, so the board adds them), e.g. ["qa"]; set even with merged empty
+merged_fields = {}                   # fields set on the move to merged, as Jira's REST API takes them, e.g. a field a
+                                     # validator on Done needs: { customfield_12345 = "Merged. QA tests it later." }
+                                     # or { resolution = { name = "Done" } }. One the move's screen lacks is set by an
+                                     # edit just before it; text for a paragraph field becomes Jira's rich text.
+                                     # With via = "claude" and a ticket_guide, the merge move reads the guide first
+                                     # and follows its rules for a merged ticket (e.g. a parent waits for its open
+                                     # subtasks); one that holds it is named in the task's log. Over REST it isn't read.
 
 # Products decide the labels, components and extra fields on a goal's tickets (`tb goal set G1 --product web`).
 # A goal with none gets the product its work best matches by `what` (Claude or the desk picks it), or default_product.

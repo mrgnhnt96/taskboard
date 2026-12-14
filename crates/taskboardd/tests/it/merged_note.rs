@@ -378,3 +378,108 @@ fn a_tail_merged_ticket_moves_when_its_pr_merges() {
     mark_merged(&b, child);
     assert_eq!(note_keys(&b), vec!["PROJ-4", "PROJ-5"]);
 }
+
+// --- #1338: the merge move's labels, fields and the ticket guide's merge rules ---
+
+fn events(b: &Board, t: i64) -> Vec<String> {
+    b.app.db.q("SELECT text FROM events WHERE task_id = ? AND kind = 'jira' ORDER BY id", p![t]).unwrap().iter().map(|e| e.st("text")).collect()
+}
+
+fn with_merge_extras(c: &mut Config, guide: Option<&std::path::Path>) {
+    c.jira.merged = "Done".into();
+    c.jira.merged_labels = vec!["qa".into(), " qa ".into(), "".into()];
+    c.jira.merged_fields = [("customfield_12345".to_string(), toml::Value::String("Merged. QA tests it later.".into()))].into_iter().collect();
+    if let Some(g) = guide {
+        c.jira.ticket_guide = g.to_string_lossy().into();
+    }
+}
+
+#[test]
+fn the_merge_move_adds_labels_sets_fields_and_follows_the_ticket_guide() {
+    let dir = tempfile::tempdir().unwrap();
+    let guide = dir.path().join("guide.md");
+    std::fs::write(&guide, "## On merge\nA parent doesn't move while a subtask is open.").unwrap();
+    let b = board_with(|c| with_merge_extras(c, Some(&guide)));
+    let t = b.ticketed();
+    b.post(&format!("/tasks/T{t}"), json!({"merged_note": "1. What changed: login"}));
+    b.merge(t);
+    let a = board::job_args(&b.note_jobs()[0]);
+    assert_eq!(a.v("labels"), json!(["qa"]));
+    assert_eq!(a.v("fields"), json!({"customfield_12345": "Merged. QA tests it later."}));
+
+    b.answer(json!({"ok": true, "status": "Done", "guide": "It has no subtasks, so it moves."}));
+    b.run_jira();
+    let calls = b.claude_calls();
+    let read = calls.find("A parent doesn't move while a subtask is open.").expect("the guide is in the merge move's prompt");
+    let mv = calls.find("Move PROJ-4 to the status “Done”").expect("the ticket moved");
+    assert!(calls.find("1. What changed: login").unwrap() < read && read < mv, "{calls}");
+    assert!(calls.contains("Add the label qa to PROJ-4") && calls.contains("customfield_12345"), "{calls}");
+    assert!(calls.contains("mcp__claude_ai_Atlassian_MCP__editJiraIssue"), "labels need the edit tool: {calls}");
+    assert_eq!(b.task(t).st("jira_status"), "Done");
+    let log = events(&b, t).join("\n");
+    assert!(
+        log.contains("Posted the note for testers on PROJ-4 and moved it to Done, added the label qa, set customfield_12345. Ticket guide: It has no subtasks, so it moves"),
+        "{log}"
+    );
+    let result: Value = serde_json::from_str(&b.note_jobs()[0].st("result")).unwrap();
+    assert_eq!(result["merge"]["guide"], "It has no subtasks, so it moves.");
+}
+
+#[test]
+fn a_ticket_guide_rule_holds_the_merge_move_and_the_log_names_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let guide = dir.path().join("guide.md");
+    std::fs::write(&guide, "Don't move a ticket already shipped in a release tag.").unwrap();
+    let b = board_with(|c| with_merge_extras(c, Some(&guide)));
+    let t = b.ticketed();
+    b.post(&format!("/tasks/T{t}"), json!({"merged_note": "1. What changed: login"}));
+    b.merge(t);
+    b.answer(json!({"ok": true, "status": "In Review", "held": true, "held_by": "It already shipped in release 2.3.", "guide": "Checked its fix versions."}));
+    b.run_jira();
+    let tk = b.task(t);
+    assert_eq!(tk.st("jira_status"), "In Review");
+    assert!(tk.s("merged_note_wait").is_none(), "a held move is done, not retried");
+    let log = events(&b, t).join("\n");
+    assert!(log.contains("Posted the note for testers on PROJ-4 and kept PROJ-4 in In Review. Ticket guide: It already shipped in release 2.3"), "{log}");
+    let result: Value = serde_json::from_str(&b.note_jobs()[0].st("result")).unwrap();
+    assert_eq!(result["merge"]["held"], true);
+    assert_eq!(result["merge"]["labels"], json!([]), "a held ticket gets no labels");
+}
+
+#[test]
+fn without_a_note_the_merge_move_still_carries_labels_and_fields() {
+    let b = board_with(|c| {
+        c.jira.merged_note = false;
+        with_merge_extras(c, None);
+    });
+    let t = b.ticketed();
+    b.merge(t);
+    let moves = b.app.db.q("SELECT * FROM jobs WHERE kind = 'jira' AND json_extract(args, '$.op') = 'transition'", vec![]).unwrap();
+    assert_eq!(moves.len(), 1);
+    let a = board::job_args(&moves[0]);
+    assert!(a.b("merge"));
+    assert_eq!(a.st("comment"), "PR #9 was merged: https://github.com/acme/webapp/pull/9");
+    b.answer(json!({"ok": true, "status": "Done"}));
+    b.run_jira();
+    let calls = b.claude_calls();
+    assert!(calls.contains("Add the label qa to PROJ-4") && calls.contains("Move PROJ-4 to the status “Done”") && calls.contains("PR #9 was merged"), "{calls}");
+    assert!(!calls.contains("ticket guide"), "no guide set: {calls}");
+    assert!(events(&b, t).join("\n").contains("Moved PROJ-4 to Done, added the label qa, set customfield_12345"));
+}
+
+#[test]
+fn tb_jira_shows_what_the_merge_move_does() {
+    let dir = tempfile::tempdir().unwrap();
+    let guide = dir.path().join("guide.md");
+    std::fs::write(&guide, "Rules").unwrap();
+    let b = board_with(|c| with_merge_extras(c, Some(&guide)));
+    let j = b.get("/jira");
+    assert_eq!(j["merged_labels"], json!(["qa"]));
+    assert_eq!(j["merged_fields"], json!(["customfield_12345"]));
+    assert_eq!(j["merge_reads_guide"], true);
+    let rest = board_with(|c| {
+        with_merge_extras(c, Some(&guide));
+        c.jira.via = "rest".into();
+    });
+    assert_eq!(rest.get("/jira")["merge_reads_guide"], false);
+}
