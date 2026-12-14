@@ -1333,6 +1333,101 @@ fn default_branch_refused(payload: &Value, cfg: &Config, cwd: &str) -> bool {
     true
 }
 
+/// The branches `git push <args>`, from a checkout on `current`, writes to: each refspec's destination
+/// (`HEAD` is `current`), else `current`. A delete writes nothing; `--tags` alone pushes only tags.
+fn push_targets(args: &str, current: Option<&str>) -> Vec<String> {
+    let (mut named, mut tags, mut all) = (vec![], false, false);
+    let mut words = args.split_whitespace();
+    while let Some(w) = words.next() {
+        match w {
+            "-d" | "--delete" => return vec![],
+            "--all" | "--branches" | "--mirror" => all = true,
+            "--tags" => tags = true,
+            "-o" | "--push-option" | "--repo" | "--receive-pack" | "--exec" => {
+                words.next();
+            }
+            _ if w.starts_with('-') => {}
+            _ => named.push(w.trim_matches(['"', '\''])),
+        }
+    }
+    let refspecs = named.get(1..).unwrap_or_default();
+    let mut out: Vec<String> = vec![];
+    if refspecs.is_empty() || all {
+        if !tags || all {
+            out.extend(current.map(str::to_string));
+        }
+    }
+    for r in refspecs {
+        let r = r.trim_start_matches('+');
+        if r.starts_with(':') {
+            continue;
+        }
+        let to = r.rsplit_once(':').map_or(r, |(_, to)| to);
+        let to = to.strip_prefix("refs/heads/").unwrap_or(to);
+        let to = if to == "HEAD" { current.unwrap_or("") } else { to };
+        if !to.is_empty() && !to.starts_with("refs/") && !out.iter().any(|o| o == to) {
+            out.push(to.to_string());
+        }
+    }
+    out
+}
+
+/// Whether this terminal was told already that `branch`'s PR closed without merging, noting that it
+/// has been now: the second try goes through, after the owner said to reuse the branch.
+fn told_closed(cfg: &Config, session: &str, branch: &str) -> bool {
+    let name: String = format!("{session}-{branch}").chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '_' }).collect();
+    let file = cfg.data.join("closed-pr").join(name);
+    if file.exists() {
+        return true;
+    }
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::write(&file, chrono::Utc::now().to_rfc3339());
+    false
+}
+
+/// `PreToolUse`: a commit or push onto the branch of a PR this terminal worked on that is closed for new
+/// work (#1345). Merged: refused, the work goes to a new branch and PR. Closed without merging: refused
+/// the first time, to ask the owner before reusing the branch; the next try goes through. The board
+/// judges it (`GET /closed-pr`); no board, no task's PR, or a checkout that switches first: carry on.
+fn closed_pr_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str) -> bool {
+    if payload["tool_name"] != "Bash" || session.is_empty() {
+        return false;
+    }
+    let cmd = payload["tool_input"]["command"].as_str().unwrap_or("");
+    let masked = unquoted(cmd);
+    for c in COMMIT_PUSH_RE.captures_iter(&masked) {
+        let Some(m) = c.get(0) else { continue };
+        if SWITCH_RE.is_match(&masked[..m.start()]) {
+            continue;
+        }
+        let dir = runs_in(cmd, Some(m), cwd);
+        let current = git_out(&dir, &["symbolic-ref", "--short", "-q", "HEAD"]);
+        let args = c.get(2).map_or("", |a| cmd.get(a.range()).unwrap_or(a.as_str()));
+        let kind = &c[1];
+        let branches = if kind == "commit" { current.into_iter().collect() } else { push_targets(args, current.as_deref()) };
+        let url = git_out(&dir, &["remote", "get-url", &cfg.pr_body.remote]).unwrap_or_default();
+        for b in branches {
+            let path = format!(
+                "/closed-pr?session={}&branch={}&remote={}&dir={}&what={kind}",
+                crate::tb::qv(session),
+                crate::tb::qv(&b),
+                crate::tb::qv(&url),
+                crate::tb::qv(&dir.to_string_lossy())
+            );
+            let Ok(v) = board_call(cfg, "GET", &path, None, hook_timeout()) else { return false };
+            let Some(reason) = v["refusal"].as_str() else { continue };
+            if v["closed"]["merged"] != true && told_closed(cfg, session, &b) {
+                continue;
+            }
+            deny(reason);
+            return true;
+        }
+    }
+    false
+}
+
 /// The head of the task's own checkout (`{worktree}` and `{branch}` in a `GET /steps` answer): its
 /// branch's tip there, else the checkout's head.
 fn own_head(vars: &Value) -> Option<String> {
@@ -1377,7 +1472,7 @@ fn pre_tool_use(payload: &Value, session: &str) -> bool {
         return elsewhere_refused(payload, session, &cfg, cwd.as_deref().unwrap_or(""));
     }
     let here = cwd.as_deref().unwrap_or("");
-    if default_branch_refused(payload, &cfg, here) {
+    if default_branch_refused(payload, &cfg, here) || closed_pr_refused(payload, session, &cfg, here) {
         return true;
     }
     if elsewhere_refused(payload, session, &cfg, here) || design_build_refused(payload, session, &cfg, here) || stray_worktree_refused(payload, session, &cfg, here) || shared_branch_refused(payload, session, &cfg, here) || shared_checkout_refused(payload, session, &cfg, here) || fan_out_refused(payload, session, &cfg) || device_bypass_refused(payload, session, &cfg) {
@@ -2368,6 +2463,20 @@ mod tests {
         assert!(!on_fix("") && !on_fix(" origin") && !on_fix(" -u origin fix") && !on_fix(" origin HEAD"));
         assert!(!on_main(" origin v1.2.0") && !on_main(" --tags") && !on_main(" origin :refs/tags/v1.2.0") && !on_main(" origin main:fix"));
         assert!(!on_fix(" -o ci.skip origin mainline"));
+    }
+
+    #[test]
+    fn push_targets_are_the_branches_a_push_writes() {
+        let on_fix = |args: &str| push_targets(args, Some("fix"));
+        assert_eq!(on_fix(""), ["fix"]);
+        assert_eq!(on_fix(" -u origin"), ["fix"]);
+        assert_eq!(on_fix(" origin HEAD"), ["fix"]);
+        assert_eq!(on_fix(" origin fix other"), ["fix", "other"]);
+        assert_eq!(on_fix(" origin +HEAD:refs/heads/feat"), ["feat"]);
+        assert_eq!(on_fix(" -o ci.skip origin fix:feat"), ["feat"]);
+        assert!(on_fix(" origin :fix").is_empty() && on_fix(" --delete origin fix").is_empty());
+        assert!(on_fix(" --tags").is_empty() && on_fix(" origin v1.2.0:refs/tags/v1.2.0").is_empty());
+        assert!(push_targets(" origin", None).is_empty());
     }
 
     #[test]

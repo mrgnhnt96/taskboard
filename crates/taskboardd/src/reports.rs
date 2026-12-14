@@ -1342,6 +1342,11 @@ fn note_own_commits(app: &App, task_id: i64, shas: &[String]) -> Result<()> {
 fn on_commit(r: &mut Report) -> Result<Value> {
     let app = r.app;
     r.touch_session(true)?;
+    if r.b("command").contains("git push") && !r.spooled {
+        if let (Some(sid), Some(dir)) = (r.sid(), r.place()) {
+            crate::stranded::after_push(app, sid, &dir)?;
+        }
+    }
     let Some(t) = r.task()? else { return Ok(ok(None, None)) };
     let cmd = r.b("command");
     let out = clip(&r.b("output"), 1000);
@@ -2555,8 +2560,22 @@ pub fn finish_task(app: &App, t: &Row, who: &str, summary: &str, failed: bool, a
 
 fn on_done(r: &mut Report) -> Result<Value> {
     r.touch_session(true)?;
-    let Some(t) = r.task()?.or(prflow::visited_by(r.app, r.sid().unwrap_or(""))?) else { return Ok(ok(None, None)) };
+    let Some(t) = r.task()?.or(prflow::visited_by(r.app, r.sid().unwrap_or(""))?) else {
+        // Submitting again from a terminal whose task was handed in and whose PR merged, with follow-up
+        // commits past the merge: no PR carries them (#1345).
+        if let Some(last) = board::last_task_of(r.app, r.sid().unwrap_or(""))?.filter(|_| !r.spooled) {
+            if let Some(why) = crate::stranded::submit_refusal(r.app, &last, r.cwd.as_deref().unwrap_or(""))? {
+                return err(409, why);
+            }
+        }
+        return Ok(ok(None, None));
+    };
     if board::handed_in(&t) {
+        if !r.spooled {
+            if let Some(why) = crate::stranded::submit_refusal(r.app, &t, r.cwd.as_deref().unwrap_or(""))? {
+                return err(409, why);
+            }
+        }
         return Ok(ok(Some(&t), None));
     }
     crate::human::refuse_agent_finish(r.app, &t)?;
