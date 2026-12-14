@@ -812,12 +812,12 @@ pub static APPROVES: Lazy<Kind> = Lazy::new(|| {
     Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
 });
 
-/// A prompt that's only an approval ("approved", "lgtm", "looks good", "design looks good", "ship it",
+/// A prompt that's only an approval ("approved", "design is approved", "lgtm", "looks good", "design looks good", "ship it",
 /// "👍"), with filler around it ("ok, approved!", "approved, thanks", "looks good. build it"), and a slip
 /// of the keys glued on before it ("a\approved", "\approved"): one mark, with at most one letter beside
 /// it, so "unapproved" isn't one.
 static BARE_APPROVAL_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:\w?[^\w\s?]\w?)?(?:approved?(?:\s+(?:it|this|that))?|lgtm|(?:(?:(?:the|this|that|your|my|our)\s+)?(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|mockups?|canvas|it|this|that)(?:\s+looks|'s|\s+is)\s+|looks\s+)(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|(?:(?:go\s+ahead\s+and|go|please|let's|now)\s+)?(?:build|start\s+building)\s+it(?:\s+now)?|start\s+the\s+build|👍|✅))*[\s.!]*$").unwrap()
+    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:\w?[^\w\s?]\w?)?(?:approved?(?:\s+(?:it|this|that))?|(?:(?:the|this|that|your|my|our)\s+)?(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|mockups?|canvas|it|this|that)(?:['’]s|\s+is)?\s+approved|lgtm|(?:(?:(?:the|this|that|your|my|our)\s+)?(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|mockups?|canvas|it|this|that)(?:\s+looks|'s|\s+is)\s+|looks\s+)(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|(?:(?:go\s+ahead\s+and|go|please|let's|now)\s+)?(?:build|start\s+building)\s+it(?:\s+now)?|start\s+the\s+build|👍|✅))*[\s.!]*$").unwrap()
 });
 /// What may follow an approval as a note for the build ("put it in 1 PR"): anything that asks, holds,
 /// or wants a change first isn't one.
@@ -1056,14 +1056,14 @@ mod tests {
 
     #[test]
     fn a_bare_approval_approves_the_terminals_design() {
-        for said in ["approved", "Approved!", "ok, approved", "approve", "approve it", "lgtm", "looks good", "looks great to me", "ship it", "👍", "approved, thanks", "yes, approved", "a\\approved", "\\approved", "ok, a\\approved!"] {
+        for said in ["approved", "Approved!", "ok, approved", "approve", "approve it", "lgtm", "looks good", "looks great to me", "ship it", "👍", "approved, thanks", "yes, approved", "a\\approved", "\\approved", "ok, a\\approved!", "design is approved", "the design is approved", "design approved", "it's approved", "it’s approved", "the new design's approved", "ok, design is approved. build it"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), Some(0), "{said}");
         }
         assert_eq!(approve_word_in(&[prompt("approved", None)], 8, false), None, "not this terminal's task, and not talked of");
         assert_eq!(approve_word_in(&[prompt("approved", Some("T8 is ready for your approval."))], 8, false), Some(0), "the agent named it");
         assert_eq!(approve_word_in(&[prompt("yes", Some("Next is your approval, which starts the build."))], 8, true), Some(0));
         assert_eq!(approve_word_in(&[prompt("yes", Some("Want me to rename it?"))], 8, true), None, "a yes to something else");
-        for said in ["approved?", "not approved", "looks fine, what's next?", "approved but change the header first", "is it approved", "unapproved", "disapproved", "a\\approved?", "not a\\approved"] {
+        for said in ["approved?", "not approved", "looks fine, what's next?", "approved but change the header first", "is it approved", "unapproved", "disapproved", "a\\approved?", "not a\\approved", "is the design approved", "design is approved?", "design is not approved", "design is unapproved", "design is approved but change the header"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), None, "{said}");
         }
         assert_eq!(approve_word_in(&[prompt("what's next?", None), prompt("approved", None)], 8, true), None, "only the latest prompt");
