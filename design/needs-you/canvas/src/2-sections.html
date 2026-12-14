@@ -1,0 +1,44 @@
+<section data-screen="needs-you" data-title="Needs you" data-uh="needs-you">
+  <div class="app" id="app">
+    <nav class="side" aria-label="Taskboard" data-section="Sidebar" data-uh="needs-you.sidebar">
+      <div class="brand"><i aria-hidden="true"></i>Taskboard</div>
+      <button class="nav" aria-current="page" data-uh="needs-you.sidebar.nav.needs-you"><span class="mk" style="background:var(--warn)"></span><span class="lbl">Needs you</span><span class="n hot num" id="nav-count">8</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.projects"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Projects</span><span class="n num">5</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.goals"><span class="mk sq" style="background:var(--goal)"></span><span class="lbl">Goals</span><span class="n num">7 · 1 stopped</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.backlog"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Backlog</span><span class="n num">23</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.ideas"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Ideas</span><span class="n num">11</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.days"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Days</span></button>
+      <button class="nav" data-uh="needs-you.sidebar.nav.releases"><span class="mk sq" style="background:var(--faint)"></span><span class="lbl">Releases</span></button>
+    </nav>
+
+    <main class="page" id="page" data-section="Page" data-uh="needs-you.page">
+      <div class="wrap">
+        <div class="banner" role="status" data-show-state="down" data-uh="needs-you.page.board-down">
+          <svg class="i" viewBox="0 0 16 16"><path d="M8 2.5 14.5 13.5h-13z"/><path d="M8 7v3M8 11.8v.2"/></svg>
+          <span class="grow"><b>The board isn't answering.</b> Answers and Later wait until it's back; nothing you see is lost.</span>
+          <button class="btn" id="retry" data-uh="needs-you.page.board-down.try-again">Try again</button>
+        </div>
+
+        <header class="head" data-section="Header" data-uh="needs-you.header">
+          <h1>Needs you</h1>
+          <span class="sub" id="sub">8 agents waiting</span>
+          <span class="grow"></span>
+          <button class="btn" id="filter" aria-haspopup="menu" aria-expanded="false" data-uh="needs-you.header.project-filter"><span id="filter-name">All projects</span><svg class="i car" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+          <button class="btn" id="talk" data-uh="needs-you.header.talk-it-over">Talk it over</button>
+        </header>
+
+        <div class="cols">
+          <div class="main-col" id="main" data-section="Queue" data-uh="needs-you.queue"><div class="m-asks" id="m-asks"></div><div class="m-rows" id="m-rows"></div></div>
+          <section class="today" aria-labelledby="today-h" data-section="Today" data-uh="needs-you.today">
+            <h2 id="today-h">Today</h2>
+            <dl id="today" style="display:contents"></dl>
+          </section>
+          <div class="rest" id="rest" data-section="Quiet lists" data-uh="needs-you.quiet"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="menu" id="menu" role="menu" hidden data-uh="needs-you.menu"></div>
+    <div class="toast" id="toast" role="status" hidden data-uh="needs-you.toast"><span id="toast-t"></span><button class="btn ghost" id="undo" data-uh="needs-you.toast.undo">Undo</button></div>
+  </div>
+</section>
