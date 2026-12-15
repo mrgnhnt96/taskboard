@@ -1066,7 +1066,7 @@ fn build_item(m: &mut MainWindow, t: &Theme, r: &str, it: &Item, window: &mut Wi
         Item::Facts => facts(t, &b).into_any_element(),
         Item::TasksHead => {
             let n: usize = arr(&b, "groups").iter().map(|g| arr(g, "tasks").len()).sum();
-            let input = m.lines.filter.as_ref()?.render(t, "build-filter", window).w(px(260.));
+            let input = m.lines.filter.as_ref()?.render(t, "build-filter", window, cx).w(px(260.));
             heading(t, "Your tasks", Some(n.to_string())).debug_selector(|| "build.tasks".into()).child(div().flex_1()).child(input).into_any_element()
         }
         Item::HeldHead => heading(t, "Was in it", Some(arr(&b, "held").iter().map(|g| arr(g, "tasks").len()).sum::<usize>().to_string())).into_any_element(),

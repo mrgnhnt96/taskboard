@@ -8,6 +8,7 @@
 use crate::app::{MainWindow, Page};
 use crate::fmt::{self, arr, i, s};
 use crate::theme::{Theme, ThemeMode};
+use crate::ui::a11y::Node;
 use crate::ui::goals_page::{GoalGroup, goal_group, goal_projects};
 use crate::ui::side_icon::{SideIcon, icon};
 use crate::ui::stop::{self, Kind};
@@ -338,8 +339,7 @@ fn title_bar(t: &Theme, cx: &mut Context<MainWindow>) -> Div {
         .child(
             focus::stop(t, div().id("sidebar-search"))
                 .debug_selector(|| "title-bar.search".into())
-                .role(Role::SearchInput)
-                .aria_label("Search tasks, goals and refs")
+                .node(Role::SearchInput, "Search tasks, goals and refs")
                 .aria_keyshortcuts("Meta+K")
                 .flex()
                 .flex_1()
@@ -374,8 +374,7 @@ fn needs_you(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Div {
     div().flex_none().pt(px(4.)).px(px(8.)).pb(px(8.)).child(
         focus::stop(t, div().id("nav-needs"))
             .debug_selector(|| "needs-you.row".into())
-            .role(Role::Link)
-            .aria_label(name)
+            .node(Role::Link, name)
             .aria_keyshortcuts("Meta+1")
             .aria_selected(on)
             .flex()
@@ -434,7 +433,7 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
         return col.child(
             focus::stop(t, div().id("goals-empty"))
                 .debug_selector(|| "active-goals.empty".into())
-                .role(Role::Link)
+                .node(Role::Link, words.clone())
                 .flex()
                 .items_center()
                 .gap(px(8.))
@@ -455,6 +454,7 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
     let (waiting, moving): (Vec<&Value>, Vec<&Value>) = shown.iter().partition(|g| stop::of(g).is_some());
     let mut list = div()
         .id("sidebar-goals")
+        .node(Role::List, "Active goals")
         .debug_selector(|| "active-goals.list".into())
         .flex()
         .flex_col()
@@ -494,8 +494,7 @@ fn filter_bar(m: &mut MainWindow, t: &Theme, projects: &[(String, usize)], filte
     let label = filter.map_or("All projects".to_string(), str::to_string);
     let button = focus::stop(t, div().id("project-filter"))
         .debug_selector(|| PROJECT_MENU.into())
-        .role(Role::Button)
-        .aria_label(format!("Project filter: {}", filter.unwrap_or("all projects")))
+        .node(Role::Button, format!("Project filter: {}", filter.unwrap_or("all projects")))
         .aria_expanded(open.is_some())
         .relative()
         .flex()
@@ -522,8 +521,7 @@ fn filter_bar(m: &mut MainWindow, t: &Theme, projects: &[(String, usize)], filte
         bar = bar.child(
             focus::stop(t, div().id("clear-filter"))
                 .debug_selector(|| "active-goals.clear-filter".into())
-                .role(Role::Button)
-                .aria_label("Show all projects")
+                .node(Role::Button, "Show all projects")
                 .flex()
                 .flex_none()
                 .items_center()
@@ -559,7 +557,7 @@ fn project_menu(t: &Theme, projects: &[(String, usize)], filter: Option<&str>, a
     let item = |id: SharedString, label: String, count: usize, on: bool| {
         let h = t.panel_2;
         focus::stop(t, div().id(id))
-            .role(Role::MenuItemRadio)
+            .node(Role::MenuItemRadio, label.clone())
             .aria_selected(on)
             .flex()
             .items_center()
@@ -577,6 +575,7 @@ fn project_menu(t: &Theme, projects: &[(String, usize)], filter: Option<&str>, a
     };
     let mut menu = kit::menu_box(t, 220.)
         .id("project-menu")
+        .node(Role::Menu, "Projects")
         .max_h(px(360.))
         .overflow_y_scroll()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -643,8 +642,7 @@ fn goal_row(m: &mut MainWindow, t: &Theme, g: &Value, filter: Option<&str>, open
         .child(bar(t, v.bar));
     let row = focus::stop(t, div().id(SharedString::from(format!("side-goal-{}", v.r))))
         .debug_selector(|| "active-goals.list.row".into())
-        .role(Role::Link)
-        .aria_label(v.label.clone())
+        .node(Role::Link, v.label.clone())
         .aria_selected(cur)
         .group(group.clone())
         .relative()
@@ -706,7 +704,7 @@ fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Poi
     let item = |key: &'static str, label: String, hint: &'static str| {
         let h = t.panel_2;
         focus::stop(t, div().id(key))
-            .role(Role::MenuItem)
+            .node(Role::MenuItem, label.clone())
             .flex()
             .items_center()
             .gap(px(8.))
@@ -723,6 +721,7 @@ fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Poi
     let (open_r, copy_r) = (r.clone(), r.clone());
     let mut menu = kit::menu_box(t, 220.)
         .id("goal-menu")
+        .node(Role::Menu, format!("Goal {r}"))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .child(item("goal-menu-open", "Open goal".into(), "↩").on_click(cx.listener(move |m, _, _, cx| {
             m.menu = None;
@@ -771,8 +770,7 @@ fn pages_strip(m: &MainWindow, t: &Theme, links: Vec<PageLink>, cx: &mut Context
     let hover = (t.hover_overlay, t.text);
     let fold = focus::stop(t, div().id("page-names"))
         .debug_selector(|| "pages.page-names".into())
-        .role(Role::Button)
-        .aria_label("Page names")
+        .node(Role::Button, "Page names")
         .aria_expanded(open)
         .flex()
         .flex_none()
@@ -799,8 +797,7 @@ fn pages_strip(m: &MainWindow, t: &Theme, links: Vec<PageLink>, cx: &mut Context
             list = list.child(
                 focus::stop(t, div().id(SharedString::from(format!("page-name-{}", p.id))))
                     .debug_selector(|| "pages.names.row".into())
-                    .role(Role::Link)
-                    .aria_label(p.name())
+                    .node(Role::Link, p.name())
                     .aria_selected(p.on)
                     .flex()
                     .items_center()
@@ -831,8 +828,7 @@ fn pages_strip(m: &MainWindow, t: &Theme, links: Vec<PageLink>, cx: &mut Context
             strip = strip.child(
                 focus::stop(t, div().id(SharedString::from(format!("page-icon-{}", p.id))))
                     .debug_selector(|| "pages.icons.row".into())
-                    .role(Role::Link)
-                    .aria_label(p.name())
+                    .node(Role::Link, p.name())
                     .aria_selected(p.on)
                     .relative()
                     .flex()
@@ -893,8 +889,7 @@ pub fn divider(m: &MainWindow, t: &Theme, window: &Window, cx: &mut Context<Main
     let shown = w.round().to_string();
     focus::stop(t, div().id("panel-divider"))
         .debug_selector(|| "panel.divider".into())
-        .role(Role::Splitter)
-        .aria_label("Panel width")
+        .node(Role::Splitter, "Panel width")
         .aria_orientation(Orientation::Vertical)
         .aria_value(shown)
         .aria_min_numeric_value(MIN_W as f64)

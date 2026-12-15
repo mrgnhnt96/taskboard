@@ -1121,7 +1121,7 @@ fn questions_el(m: &MainWindow, t: &Theme, key: &str, talk: Option<&str>, ask: O
                 };
                 let send2 = send.clone();
                 let field = input
-                    .render(t, SharedString::from(format!("idea-answer-{q}")), window)
+                    .render(t, SharedString::from(format!("idea-answer-{q}")), window, cx)
                     .flex_1()
                     .min_w_0()
                     .max_w(px(400.))

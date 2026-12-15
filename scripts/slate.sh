@@ -6,6 +6,8 @@
 #   scripts/slate.sh shoot --out shot.png [--size 1360x860] [--wait 2000]
 #   scripts/slate.sh drive --steps steps.json --out shots/ [--size 1360x860] [--wait 2000]
 #   scripts/slate.sh --url http://127.0.0.1:18792 shoot …   # against a temp daemon, not the sample board
+#   scripts/slate.sh test [--update-baselines] [--tags smoke] [-t search]   # the suite in slate/
+#   scripts/slate.sh ids                                       # slate doctor ids over that suite
 #
 # Everything after the subcommand goes to `slate` (its README has the steps file); the app is
 # added after `--`. The app runs on the in-process sample board (TASKBOARD_BACKEND=fake) unless
@@ -22,7 +24,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 usage() {
-  sed -n '5,8p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,10p' "$0" | sed 's/^# *//' >&2
   exit 2
 }
 
@@ -32,7 +34,7 @@ if [ "${1:-}" = "--url" ]; then
   URL="$2"
   shift 2
 fi
-case "${1:-}" in shoot | drive) ;; *) usage ;; esac
+case "${1:-}" in shoot | drive | test | ids) ;; *) usage ;; esac
 
 if [ -n "$URL" ]; then
   port=$(printf '%s' "$URL" | sed -n 's|^https\{0,1\}://[^/:]*:\([0-9]*\).*|\1|p')
@@ -65,4 +67,9 @@ else
 fi
 # Dev mode: no install, login item or update check, even from a bundle.
 export TASKBOARD_DEV=1
+case "$1" in
+  # The suite drives by accessibility id; its report and shots go in <target>/slate-run.
+  test) shift; exec "$slate" drive --steps "$ROOT/slate/taskboard.slate" --out "$CARGO_TARGET_DIR/slate-run" "$@" -- "$app" ;;
+  ids) shift; exec "$slate" doctor ids --steps "$ROOT/slate/taskboard.slate" "$@" -- "$app" ;;
+esac
 "$slate" "$@" -- "$app"

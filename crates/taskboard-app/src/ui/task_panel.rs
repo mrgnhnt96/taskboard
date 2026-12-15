@@ -10,6 +10,7 @@ mod view;
 use crate::app::{MainWindow, Page, Panel, TaskTab};
 use crate::fmt::{self, s};
 use crate::theme::{Theme, ThemeMode};
+use crate::ui::a11y::Node as _;
 use crate::ui::{focus, kit};
 use crate::ui::select::{sel, sel_styled};
 use gpui_kit::prelude::*;
@@ -840,6 +841,64 @@ fn sync_fields(m: &mut MainWindow, n: &Node, window: &mut Window, cx: &mut Conte
     }
 }
 
+/// A control's accessibility id: what it does and on what, so it holds while the panel around it
+/// changes, unlike its element id, which is its place in the view.
+fn act_id(a: &Act) -> SharedString {
+    let mut id = format!("tp-{}", a.act);
+    for part in [&a.arg, &a.id].into_iter().filter(|p| !p.is_empty()) {
+        id.push('-');
+        id.push_str(&slug(part));
+    }
+    id.into()
+}
+
+/// A link's accessibility id: where it goes. The header's goal chip goes where the crumb does, so it
+/// says it's the chip.
+fn go_id(g: &Go, label: &str, look: LinkLook) -> SharedString {
+    let id = match g {
+        Go::Goal(r) | Go::GoalWave(r, _) if look == LinkLook::Chip => format!("tp-goal-chip-{r}"),
+        Go::Goal(r) | Go::Issue(r) => format!("tp-go-{r}"),
+        Go::GoalWave(r, w) => format!("tp-go-{r}-wave-{w}"),
+        Go::Session(s) => format!("tp-session-{}", slug(s)),
+        Go::Build(b) => format!("tp-build-{b}"),
+        Go::Findings => "tp-findings".into(),
+        Go::Url(_) => format!("tp-link-{}", slug(label)),
+    };
+    id.into()
+}
+
+/// What an icon button does, for a screen reader, when it has no words or tooltip of its own.
+fn icon_name(icon: Icon) -> &'static str {
+    match icon {
+        Icon::Close => "Close",
+        Icon::Back => "Back",
+        Icon::More => "More",
+        Icon::Remove => "Remove",
+        Icon::Focus => "Focus in Midna",
+    }
+}
+
+/// What a panel field is for, from its draft key (`answer:T3`).
+fn field_name(key: &str) -> &'static str {
+    match key.split(':').next().unwrap_or("") {
+        "answer" => "Your answer",
+        "did" => "What you did",
+        "design-note" => "What to change in the design",
+        "start_at" => "When to start",
+        _ => "Note",
+    }
+}
+
+/// Words made into an id: lowercase letters and digits joined by dashes, at most 48 long.
+fn slug(s: &str) -> String {
+    let words: Vec<String> = s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+    let mut out = words.join("-");
+    if let Some((cut, _)) = out.char_indices().nth(48) {
+        out.truncate(cut);
+    }
+    out.trim_end_matches('-').to_string()
+}
+
 /// The web's `input` listener: `data-k` → drafts.
 fn on_input(_m: &mut MainWindow, key: &str, text: String) {
     ui(|u| u.drafts.insert(key.to_string(), text));
@@ -864,6 +923,7 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
     };
     div()
         .id("task-panel")
+        .node(Role::Pane, "Task")
         .flex()
         .flex_col()
         .flex_none()
@@ -1097,6 +1157,16 @@ impl Draw<'_> {
     fn leaf_btn(&self, label: &str, a: &Act, look: Look, disabled: bool, tip: &Option<String>, boxed: Option<BoxTone>, cx: &mut Context<MainWindow>) -> AnyElement {
         let chip = self.parent() == Some(K::Chips);
         let tab = self.parent() == Some(K::Tabs);
+        let role = if a.act == "tab" || (matches!(look, Look::Tab { .. }) && !chip) { Role::Tab } else { Role::Button };
+        let on = match look {
+            Look::Tab { on } | Look::Chip { on } | Look::PanelTab { on } => Some(on),
+            _ => None,
+        };
+        let said = match (label, tip, look) {
+            ("", Some(tip), _) => tip.clone(),
+            ("", None, Look::Icon(icon)) => icon_name(icon).to_string(),
+            _ => label.to_string(),
+        };
         let b = match look {
             Look::Tab { on } if tab => tab_btn(self.t, self.id("btn"), label, on),
             Look::Tab { on } if chip => fchip(self.t, self.id("btn"), label, on),
@@ -1106,6 +1176,7 @@ impl Draw<'_> {
             _ if boxed.is_some() && !matches!(look, Look::Icon(_) | Look::Menu | Look::Ref) => button(self.t, self.id("btn"), label, look).px(px(12.)),
             _ => button(self.t, self.id("btn"), label, look),
         };
+        let b = b.role(role).aria_label(said).accessibility_id(act_id(a)).when_some(on, |b, on| b.aria_selected(on));
         let sel = format!("panel-btn:{}", a.act);
         let b = b.debug_selector(move || sel);
         let b = if disabled || (self.down && a.posts()) {
@@ -1129,6 +1200,11 @@ impl Draw<'_> {
 
     #[inline(never)]
     fn leaf_link(&self, s: &str, g: &Go, tip: &Option<String>, look: LinkLook, cx: &mut Context<MainWindow>) -> AnyElement {
+        let node = go_id(g, s, look);
+        let said = match (look, tip) {
+            (LinkLook::Chip, Some(tip)) => tip.clone(),
+            _ => s.to_string(),
+        };
         let g = g.clone();
         let t = self.t;
         let l = if self.parent() == Some(K::PrHead) {
@@ -1142,7 +1218,7 @@ impl Draw<'_> {
         } else {
             link(t, self.id("link"), s, look)
         };
-        let l = focus::stop(t, l).on_click(cx.listener(move |m, _, _, cx| go(m, &g, cx)));
+        let l = focus::stop(t, l).role(Role::Link).aria_label(said).accessibility_id(node).on_click(cx.listener(move |m, _, _, cx| go(m, &g, cx)));
         match tip {
             Some(tip) => l.tooltip(kit::tip(tip.clone())).into_any_element(),
             None => l.into_any_element(),
@@ -1156,7 +1232,9 @@ impl Draw<'_> {
         let k = key.to_string();
         let focused = input.focus.is_focused(self.window);
         input
-            .render(t, self.id("field"), self.window)
+            .render(t, self.id("field"), self.window, cx)
+            .aria_label(field_name(key))
+            .accessibility_id(SharedString::from(format!("tp-field-{}", slug(key))))
             // `.input`: 14px, 10px 12px, 9px corners.
             .text_size(px(14.))
             .px(px(12.))
@@ -1358,6 +1436,9 @@ impl Draw<'_> {
             // The popover's "Reviewed this week": 13px, a little brighter.
             Fold::Findings | Fold::Tail | Fold::Reviewed => div()
                 .id(self.id("fold"))
+                .role(Role::Button)
+                .aria_label(label.clone())
+                .accessibility_id(SharedString::from(format!("tp-fold-{}", slug(&label))))
                 .flex()
                 .items_center()
                 .gap(px(4.))
@@ -1925,7 +2006,7 @@ impl Draw<'_> {
             _ => String::new(),
         };
         let tint = t.tint;
-        let item = div().id(self.id("menu-item"));
+        let item = div().id(self.id("menu-item")).role(Role::MenuItem).aria_label(label.clone()).accessibility_id(act_id(&a));
         // With the board down it waits, greyed.
         let item = if self.down && a.posts() { kit::disabled(item) } else { focus::stop(t, item).cursor_pointer().hover(move |d| d.bg(tint)).on_click(cx.listener(move |m, _, _, cx| act(m, &a, cx))) };
         item.flex()

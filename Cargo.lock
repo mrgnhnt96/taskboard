@@ -6509,12 +6509,15 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 [[package]]
 name = "slate"
 version = "0.1.0"
-source = "git+https://github.com/mrgnhnt96/slate?rev=34b9471f4ce2828733589d8377336043ff47eba2#34b9471f4ce2828733589d8377336043ff47eba2"
+source = "git+https://github.com/mrgnhnt96/slate?rev=9dd931db74536e603cebcfc9e395246723dfb4c0#9dd931db74536e603cebcfc9e395246723dfb4c0"
 dependencies = [
+ "async-channel",
+ "block2 0.6.2",
  "gpui-kit",
  "image",
  "objc",
  "raw-window-handle",
+ "regex",
  "serde",
  "serde_json",
 ]

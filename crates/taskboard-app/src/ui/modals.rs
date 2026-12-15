@@ -4,6 +4,7 @@
 //! issues are made and changed through Claude (`tb`), never typed in here.
 use crate::app::{CloseOverlay, MainWindow};
 use crate::theme::Theme;
+use crate::ui::a11y::Node;
 use crate::ui::kit;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -130,6 +131,13 @@ fn close(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) 
 /// The dialog over a dimmed backdrop. As on the web, clicks on the backdrop do nothing.
 pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
+    let name = match &m.modal {
+        Some(Modal::Note(_)) => "Note",
+        Some(Modal::NewIdea) => "New idea",
+        Some(Modal::Finish(_)) => "Finish",
+        Some(Modal::LastMiss(_)) => "Last miss",
+        _ => "Dialog",
+    };
     let body = match &m.modal {
         Some(Modal::Search) => return crate::ui::search::render(m, window, cx),
         Some(Modal::Note(text)) => {
@@ -149,7 +157,7 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
             .justify_center()
             .on_action(cx.listener(|m, _: &CloseOverlay, window, cx| on_escape(m, window, cx)))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(div().id("modal-body").debug_selector(|| "modal-body".into()).flex().flex_col().max_h(relative(0.9)).child(body)),
+            .child(div().id("modal-body").node(Role::Dialog, name).debug_selector(|| "modal-body".into()).flex().flex_col().max_h(relative(0.9)).child(body)),
     )
     .with_priority(1)
     .into_any_element()

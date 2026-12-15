@@ -15,6 +15,7 @@
 use crate::app::{MainWindow, Page, Panel, Toast};
 use crate::fmt::{self, arr, s};
 use crate::theme::Theme;
+use crate::ui::a11y::Node;
 use crate::ui::focus;
 use crate::ui::issue_panel as ip;
 use crate::ui::kit;
@@ -870,9 +871,16 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
 
 // ------------------------------------------------------------------ render
 
-fn check_box(t: &Theme, id: SharedString, c: Check) -> Stateful<Div> {
+fn check_box(t: &Theme, id: SharedString, label: String, c: Check) -> Stateful<Div> {
     let on = c != Check::None;
+    let toggled = match c {
+        Check::None => Toggled::False,
+        Check::Some => Toggled::Mixed,
+        Check::All => Toggled::True,
+    };
     focus::stop(t, div().id(id))
+        .node(Role::CheckBox, label)
+        .aria_toggled(toggled)
         .flex()
         .flex_none()
         .items_center()
@@ -1255,7 +1263,7 @@ fn group_head(m: &MainWindow, t: &Theme, gi: usize, id: &str, cx: &mut Context<M
         .py(px(6.))
         .bg(t.bg)
         .child(
-            check_box(t, SharedString::from(format!("{id}-check-{gi}")), g.check)
+            check_box(t, SharedString::from(format!("{id}-check-{gi}")), format!("Pick all {}", g.total), g.check)
                 .tooltip(kit::tip(if all { "Unpick all".to_string() } else { format!("Pick all {}", g.total) }))
                 .on_click(cx.listener(move |m, _, _, cx| toggle(m, &refs, !all, cx))),
         )
@@ -1372,7 +1380,7 @@ fn row_el(m: &MainWindow, t: &Theme, v: &RowView, cx: &mut Context<MainWindow>) 
     }
     let check = {
         let r = r.clone();
-        check_box(t, SharedString::from(format!("plan-check-{}", v.r)), if on { Check::All } else { Check::None })
+        check_box(t, SharedString::from(format!("plan-check-{}", v.r)), format!("Pick {}", v.r), if on { Check::All } else { Check::None })
             .tooltip(kit::tip(if on { "Unpick" } else { "Pick for the new goal" }))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |m, _, _, cx| {
@@ -1401,6 +1409,7 @@ fn row_el(m: &MainWindow, t: &Theme, v: &RowView, cx: &mut Context<MainWindow>) 
         .child(impact_bars(t, SharedString::from(format!("plan-impact-{}", v.r)), &v.impact))
         .child(prio_pill(t, &v.priority));
     focus::stop(t, div().id(SharedString::from(format!("plan-row-{}", v.r))))
+        .node(Role::ListItem, format!("{} {}", v.r, v.title))
         .flex()
         .when(narrow, |d| d.flex_col().items_start().gap(px(6.)))
         .when(!narrow, |d| d.items_center().gap(px(12.)))

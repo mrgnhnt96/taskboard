@@ -9,6 +9,7 @@
 use crate::app::{MainWindow, Page};
 use crate::fmt::{self, arr, b, i, obj, opt_s, s};
 use crate::theme::Theme;
+use crate::ui::a11y::Node;
 use crate::ui::issue_panel as ip;
 use crate::ui::kit;
 use crate::ui::status::St;

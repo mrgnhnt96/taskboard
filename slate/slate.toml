@@ -1,0 +1,13 @@
+# The app the suite in this folder drives: this checkout's debug build on the in-process sample
+# board. Run it with scripts/slate.sh test, which builds the app and installs slate first.
+[app]
+path = "../target/debug/taskboard-app"
+size = "1360x860"
+env = { TASKBOARD_BACKEND = "fake", TASKBOARD_DEV = "1" }
+
+[timeouts]
+launch = 60000
+wait = 500
+
+[run]
+shots = "failure"

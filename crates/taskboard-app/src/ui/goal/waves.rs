@@ -3,6 +3,7 @@
 //! one, a card for each goal they came from. A wave the goal stopped at, held or failed offers its
 //! one signal: let the goal go on.
 use super::*;
+use crate::ui::a11y::Node;
 use crate::ui::status::{self, St};
 use crate::ui::stop::Kind;
 
@@ -501,6 +502,7 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
     // A tighter chip than the board's, borrowing 6px of the gap so the ref and title stay put.
     let chip = div().flex_none().w(px(CHIP_W)).mr(px(-6.)).child(status::chip(t, x.row.st).w(px(CHIP_W)).px(px(5.)).text_size(px(11.)));
     let r = div().flex_none().w(px(REF_W)).whitespace_nowrap().text_size(px(11.)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone());
+    let label = format!("{} {}", x.r, x.title);
     let words = div()
         .id(SharedString::from(format!("goal-task-title-{o2}")))
         .min_w_0()
@@ -523,6 +525,8 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
     // The task open in the panel: a soft accent fill and a 2px accent edge on its left.
     let on = crate::app::open_ref(m) == Some(x.r.as_str());
     let base = focus::stop(t, div().id(SharedString::from(format!("goal-task-{}", x.r))))
+        .node(Role::ListItem, label)
+        .aria_selected(on)
         .relative()
         .when(on, |d| d.bg(t.accent_soft).child(div().absolute().left_0().top_0().bottom_0().w(px(2.)).bg(t.accent)))
         .px(px(18.))
@@ -576,7 +580,7 @@ pub fn piece(m: &MainWindow, t: &Theme, gr: &str, cards: &[Card], c: usize, k: u
                 (Some(h), Some((key, _))) => {
                     let hover = t.panel_2;
                     let id = SharedString::from(format!("goal-fold-{key}"));
-                    Some(focus::stop(t, div().id(id)).cursor_pointer().hover(move |s| s.bg(hover)).child(h).on_click(cx.listener(move |m, _, _, cx| toggle(m, &key, cx))).into_any_element())
+                    Some(focus::stop(t, div().id(id)).node(Role::Button, format!("Fold {key}")).cursor_pointer().hover(move |s| s.bg(hover)).child(h).on_click(cx.listener(move |m, _, _, cx| toggle(m, &key, cx))).into_any_element())
                 }
                 (h, _) => h.map(IntoElement::into_any_element),
             };
@@ -641,7 +645,7 @@ pub fn chips(m: &MainWindow, t: &Theme, window: &Window, cx: &mut Context<MainWi
         cx.notify();
     })));
     let search = m.goal_page.search.as_ref().map(|i| {
-        i.render(t, "goal-search", window).flex_1().min_w(px(160.)).on_key_down(cx.listener(|m, ev: &KeyDownEvent, _, cx| {
+        i.render(t, "goal-search", window, cx).flex_1().min_w(px(160.)).on_key_down(cx.listener(|m, ev: &KeyDownEvent, _, cx| {
             let Some(i) = m.goal_page.search.as_ref() else { return };
             if matches!(i.on_key(ev, cx), kit::KeyOutcome::Cancel) {
                 i.clear(cx);

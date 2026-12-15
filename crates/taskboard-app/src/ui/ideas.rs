@@ -12,6 +12,7 @@ use crate::ui::kit::KeyOutcome;
 use crate::ui::modals::{self, Modal};
 use crate::ui::paged::Paged;
 use crate::ui::text_input::FieldChanged;
+use crate::ui::a11y::Node;
 use crate::ui::{idea, kit};
 use chrono::{DateTime, NaiveDate, Utc};
 use gpui_kit::prelude::*;
@@ -466,11 +467,11 @@ pub fn form(m: &mut MainWindow, t: &Theme, window: &mut Window, cx: &mut Context
     if std::mem::take(&mut f.refocus) {
         window.focus(&f.title.focus, cx);
     }
-    let title = f.title.render(t, "new-idea-title", window).on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| on_key(m, ev, false, window, cx)));
+    let title = f.title.render(t, "new-idea-title", window, cx).on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| on_key(m, ev, false, window, cx)));
     // Only the detail scrolls once it outgrows its box; the dialog keeps its size.
     let detail = f
         .detail
-        .render(t, "new-idea-detail", window)
+        .render(t, "new-idea-detail", window, cx)
         .items_start()
         .flex_none()
         .min_h(px(120.))
@@ -531,6 +532,7 @@ fn row(t: &Theme, row: &Row, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let hover = t.panel_2;
     let cell = |w: f32| div().flex_none().w(px(w)).min_w_0().overflow_hidden();
     crate::ui::focus::stop(t, div().id(SharedString::from(format!("ideas-row-{}", row.r))))
+        .node(Role::ListItem, format!("{} {}", row.r, row.title))
         .flex()
         .items_center()
         .gap(px(12.))

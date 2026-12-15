@@ -151,6 +151,26 @@ The steps file is Slate's (its README lists the steps), for example
 through; `TASKBOARD_PAGE=settings` shoots the Settings window. `--url http://127.0.0.1:18792` runs it
 against a daemon you started instead of the sample board (never the real board's).
 
+`slate/` holds a suite that drives the main screens (Needs you, Goals, a goal, the task panel, Backlog,
+Ideas, search) through the accessibility tree, the one VoiceOver reads: each step names a control by its
+accessibility id, never by where it is, and waits for it to show up rather than for a fixed time. Run it
+hidden with one command:
+
+```sh
+scripts/slate.sh test                       # every test; report in target/slate-run/report.html
+scripts/slate.sh test -t search             # the tests whose name has "search" in it
+scripts/slate.sh test --update-baselines    # rewrite the pictures in slate/baselines/gpui-macos/
+scripts/slate.sh ids                        # ids two controls share, controls with no id
+```
+
+`slate/taskboard.slate` is the suite and `slate/slate.toml` the app it runs. Each test starts a fresh app
+on the sample board, writes the window's tree as JSON (`tree` steps) and compares a few screens against
+the pictures in `slate/baselines/gpui-macos/`. A control is in the tree when it has an id and a role:
+`.node(Role::Button, label)` from `ui::a11y` gives it both, plus its label, and takes the accessibility
+id from its element id. The shared widgets in `ui::kit` (buttons, links, tabs, menu items, text fields)
+already call it. In the task panel, a control's id says what it does (`tp-tab-context`,
+`tp-field-answer-t3`), since its element id is its place in the view.
+
 main only takes PRs (a GitHub ruleset; force-pushes and deletes are refused too). Releases are the
 exception: `scripts/release.sh` pushes its version commit with a deploy key the ruleset lets past,
 `~/.ssh/taskboard-release` (or `TB_RELEASE_DEPLOY_KEY`). On a new machine, make one and add it to the
