@@ -276,7 +276,7 @@ fn the_handoff_says_tb_device_start_for_a_device_the_board_boots() {
     let t = b.task("Sim", "ios");
     runner::start_queued(&b.app).unwrap();
     let h = handoff::build(&b.app, t).unwrap();
-    assert!(h.contains("Start it: tb device start\nStop it when you're done: tb device stop"), "{h}");
+    assert!(h.contains("Start it: tb device start\nDone with it: tb device stop"), "{h}");
     assert!(!h.contains("simctl"), "no raw commands: {h}");
 
     // Two lent devices: each line names its device.
@@ -286,7 +286,7 @@ fn the_handoff_says_tb_device_start_for_a_device_the_board_boots() {
     b.post("devices", json!({"name": "emu-b", "tags": "android", "kind": "android", "target": "Pixel_7"}));
     runner::start_queued(&b.app).unwrap();
     let h = handoff::build(&b.app, two).unwrap();
-    assert!(h.contains("emu-a:\n  Start it: tb device start emu-a\n  Stop it when you're done: tb device stop emu-a"), "{h}");
+    assert!(h.contains("emu-a:\n  Start it: tb device start emu-a\n  Done with it: tb device stop emu-a"), "{h}");
     assert!(h.contains("emu-b:\n  Start it: tb device start emu-b"), "{h}");
 
     // Clearing a simulator's own start command hands it to the board.

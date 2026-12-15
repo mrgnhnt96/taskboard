@@ -196,6 +196,47 @@ pub fn bypass(cmd: &str) -> Option<Bypass> {
     })
 }
 
+/// Whether one command (its words, wrappers already taken off) works a simulator, emulator or phone:
+/// adb, simctl, idb, a UI test runner, `flutter run`/`drive`/`install`/`attach`/`screenshot`/`logs`, an
+/// integration test, `xcodebuild` on a destination, or the board's own `tb device`.
+fn works_device(w: &[&str]) -> bool {
+    let Some(first) = w.first().map(|f| base(f)) else { return false };
+    let rest = &w[1..];
+    match first {
+        "adb" | "simctl" | "idb" | "maestro" | "patrol" | "detox" | "appium" | "simslim" | "avdslim" => true,
+        "xcrun" => {
+            let (_, tool) = verb_at(rest, &["--sdk", "-sdk", "--toolchain", "-toolchain"]);
+            matches!(tool, Some("simctl" | "devicectl" | "xctrace"))
+        }
+        "flutter" | "fvm" => {
+            let rest = if first == "fvm" { rest.strip_prefix(&["flutter"]).unwrap_or(rest) } else { rest };
+            let (i, verb) = verb_at(rest, &["--device-id", "-d"]);
+            match verb {
+                Some("run" | "drive" | "install" | "attach" | "screenshot" | "logs") => true,
+                Some("test") => rest[i + 1..].iter().any(|a| a.contains("integration_test") || matches!(*a, "-d" | "--device-id") || a.starts_with("--device-id=")),
+                _ => false,
+            }
+        }
+        "xcodebuild" => rest.iter().any(|a| *a == "-destination" || a.starts_with("-destination=")),
+        "tb" => matches!(verb_at(rest, &["--task"]).1, Some("device")),
+        _ => {
+            let gradle = first == "gradlew" || first == "gradle";
+            gradle && rest.iter().any(|a| a.contains("connected") && a.contains("AndroidTest"))
+        }
+    }
+}
+
+/// Whether `cmd`, a shell command line, works a device: the hook marks such a call, and while a task's
+/// calls keep working its lent devices the board doesn't take them back (`taskboardd::devreturn`).
+pub fn uses_device(cmd: &str) -> bool {
+    let masked = unquoted(cmd);
+    parts(&masked).into_iter().any(|(at, part)| {
+        let words = words_of(cmd, part, at);
+        let words: Vec<&str> = words.into_iter().filter(|w| !w.is_empty()).collect();
+        works_device(unwrapped(&words))
+    })
+}
+
 /// The hook's refusal for `task` running `b`, saying what to run instead.
 pub fn refusal(task: &str, b: &Bypass, tb: &str) -> String {
     let instead = match b.act {
@@ -206,7 +247,7 @@ pub fn refusal(task: &str, b: &Bypass, tb: &str) -> String {
              for a new one. Need a feature slim mode turns off (android-auto, camera…)? {tb} device enable <feature> turns it on for \
              {task}'s loan."
         ),
-        Act::Stop => format!("To shut down a device lent to {task}, run {tb} device stop <name>; the board also stops it when {task} hands it back."),
+        Act::Stop => format!("To shut down a device lent to {task}, run {tb} device stop <name>, which also gives it back to the pool; the board stops it when {task} hands it back."),
         Act::Make => format!(
             "To get a new one, run {tb} device request --kind ios|android [--model \"iPhone 16\"] [--runtime <version>] --why \"<what for>\": \
              the owner approves it, then the board creates it, checks it and lends it to {task}. Or borrow one from the pool: {tb} task \
@@ -318,5 +359,27 @@ mod tests {
         assert!(make.contains("tb device request --kind ios|android") && make.contains("lends it to T7"), "{make}");
         let slim = refusal("T7", &bypass("avdslim run P").unwrap(), "tb");
         assert!(slim.contains("avdslim run directly") && slim.contains("tb device start") && slim.contains("tb device enable <feature>"), "{slim}");
+    }
+
+    #[test]
+    fn sees_commands_that_work_a_device() {
+        for cmd in [
+            "adb -s emulator-5554 shell input tap 10 10",
+            "xcrun simctl io booted screenshot /tmp/a.png",
+            "cd app && flutter run -d 1A2B",
+            "fvm flutter drive --target=test_driver/app.dart",
+            "flutter test integration_test/results_test.dart",
+            "flutter test -d emulator-5554",
+            "maestro test flows/login.yaml",
+            "xcodebuild test -scheme App -destination 'id=1A2B'",
+            "./gradlew connectedDebugAndroidTest",
+            "tb device status",
+            "timeout 600 adb logcat",
+        ] {
+            assert!(uses_device(cmd), "{cmd}");
+        }
+        for cmd in ["cargo test -p app", "flutter test test/results_test.dart", "flutter analyze", "xcodebuild -scheme App build", "echo 'adb shell'", "tb status", "git commit -m 'flutter run'"] {
+            assert!(!uses_device(cmd), "{cmd}");
+        }
     }
 }

@@ -744,7 +744,8 @@ pub fn reslim_with(app: &App, tools: &Tools, d: &Row, task: Option<&Row>) -> Res
 
 /// `POST /devices/power` (`tb device start | stop | restart | status [<name>]`): `{"action", "name"?,
 /// "task"?, "by_session"?}`. With no name, the device lent to the caller's task. A task may start
-/// and stop only the devices lent to it; status works for any device.
+/// and stop only the devices lent to it; status works for any device. A task's stop gives the device
+/// back to the pool, and its start borrows again once it gave its devices back (`devreturn`).
 pub fn power(app: &App, body: &Value) -> Result<Value> {
     power_with(app, &Tools::real(app), body)
 }
@@ -753,6 +754,9 @@ pub fn power_with(app: &App, tools: &Tools, body: &Value) -> Result<Value> {
     let action = body_str(body, "action").trim().to_lowercase();
     if !["start", "stop", "restart", "status"].contains(&action.as_str()) {
         return err(400, "Say start, stop, restart or status.");
+    }
+    if action == "start" || action == "restart" {
+        borrow_if_returned(app, body)?;
     }
     let (task, lent, name) = target(app, body, &action)?;
     let tb = board::tb_cmd(app);
@@ -767,7 +771,16 @@ pub fn power_with(app: &App, tools: &Tools, body: &Value) -> Result<Value> {
     }
     let mut out = match action.as_str() {
         "start" => start_with(app, tools, &d, task.as_ref())?,
-        "stop" => stop_with(app, tools, &d, task.as_ref())?,
+        "stop" => {
+            // A phone with no stop command of its own goes back without one.
+            let stops = adapter_of(&d).builtin() || filled(app, &d, task.as_ref(), "stop_cmd").is_some() || task.is_none();
+            let mut out = if stops { stop_with(app, tools, &d, task.as_ref())? } else { json!({}) };
+            if let Some(t) = &task {
+                let back = app.db.tx(|| crate::devreturn::give_back(app, t, &name, "its task was done with it", None))?;
+                out["returned"] = json!(back);
+            }
+            out
+        }
         _ => {
             stop_with(app, tools, &d, task.as_ref())?;
             start_with(app, tools, &row(app, &name)?, task.as_ref())?
@@ -779,16 +792,37 @@ pub fn power_with(app: &App, tools: &Tools, body: &Value) -> Result<Value> {
     Ok(out)
 }
 
+/// The task a device request is for: `task`, else the caller's.
+fn task_of(app: &App, body: &Value) -> Result<Option<Row>> {
+    match body_str(body, "task").trim() {
+        "" => board::task_for_session(app, body["by_session"].as_str()),
+        r => match parse_ref_str(r, "task")? {
+            Some(id) => Ok(Some(board::get_task(app, id)?)),
+            None => err(400, format!("“{r}” isn't a task. Give one like T12.")),
+        },
+    }
+}
+
+/// A start from a task that gave its devices back: it asks for them again and borrows what's free,
+/// or hears why none is.
+fn borrow_if_returned(app: &App, body: &Value) -> Result<()> {
+    let Some(t) = task_of(app, body)? else { return Ok(()) };
+    if !crate::devreturn::gave_back(app, t.id())? {
+        return Ok(());
+    }
+    let now = app.db.tx(|| crate::devreturn::borrow_again(app, &t))?;
+    if now.is_empty() && !crate::devices::needs(app, &t)?.is_empty() {
+        let tb = board::tb_cmd(app);
+        let why = crate::devices::blocker(app, &t)?.unwrap_or_else(|| "none is free".into());
+        return refuse(format!("{} gave its devices back, and there's none to borrow again yet: {why}. {tb} devices says who has them.", rf("task", t.id())));
+    }
+    Ok(())
+}
+
 /// The task a device request is for (`task`, else the caller's), the devices lent to it, and the
 /// device named (`name`, else the one lent to it). `action` is the `tb device` word, for a refusal.
 pub(crate) fn target(app: &App, body: &Value, action: &str) -> Result<(Option<Row>, Vec<String>, String)> {
-    let task = match body_str(body, "task").trim() {
-        "" => board::task_for_session(app, body["by_session"].as_str())?,
-        r => match parse_ref_str(r, "task")? {
-            Some(id) => Some(board::get_task(app, id)?),
-            None => return err(400, format!("“{r}” isn't a task. Give one like T12.")),
-        },
-    };
+    let task = task_of(app, body)?;
     let lent = match &task {
         Some(t) => crate::devices::lent(app, t.id())?,
         None => vec![],

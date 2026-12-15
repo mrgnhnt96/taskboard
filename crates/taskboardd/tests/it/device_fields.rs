@@ -200,7 +200,7 @@ fn device_commands_and_goal_setup_fill_the_task_and_device_placeholders() {
     let h = handoff::build(&b.app, a).unwrap();
     assert!(h.contains(&format!("Start it: boot emu-1 emulator-5554 for {a} in wave 2 of G{g} (T{a})")), "{{jira}} falls back to the task's ref: {h}");
     assert!(h.contains(&format!("Use {} ({}) and {} ({}) for T{a}.", lent[0], target(&lent[0]), lent[1], target(&lent[1]))), "{h}");
-    assert!(h.contains("They go back when the task is done."), "{h}");
+    assert!(h.contains("Give each back the moment you're done with it, even while the task goes on") && h.contains("tb device stop <name> shuts it down and returns it"), "{h}");
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn one_device_goes_back_and_the_others_in_use_are_named() {
     let mine = taskboardd::devices::lent(&b.app, a).unwrap();
     let theirs = taskboardd::devices::lent(&b.app, c).unwrap();
     let h = handoff::build(&b.app, a).unwrap();
-    assert!(h.contains("use only that one. It goes back when the task is done. If it needs another, tb device request --kind ios|android"), "{h}");
+    assert!(h.contains("use only that one. Give it back the moment you're done with it, even while the task goes on, so another task can use it: tb device stop shuts it down and returns it, and tb device start borrows one again if you need it later. The board also takes back a device this task hasn't used for 10 minutes. If it needs another, tb device request --kind ios|android"), "{h}");
     assert!(h.contains(&format!("Leave these devices alone, other tasks or goals have them: {}.", theirs[0])), "{h}");
     assert!(!h.contains(&format!("have them: {}", mine[0])), "its own device isn't listed as another's: {h}");
 
@@ -300,7 +300,7 @@ fn a_goal_setup_that_covers_the_lent_device_isnt_repeated() {
     let a = b.post("/tasks", json!({"title": "Tab", "detail": "Do it.", "project": "webapp", "goal_id": g, "devices": "ios"}))["id"].as_i64().unwrap();
     runner::start_queued(&b.app).unwrap();
     let h = handoff::build(&b.app, a).unwrap();
-    assert!(h.contains("The board lent this task the device ipad-sim (iOS simulator, B3CF-UDID): use only that one. It goes back when the task is done."), "{h}");
+    assert!(h.contains("The board lent this task the device ipad-sim (iOS simulator, B3CF-UDID): use only that one. Give it back the moment you're done with it"), "{h}");
     assert!(!h.contains("Open Simulator.app"), "the goal's setup covers the device, so its note isn't repeated: {h}");
     assert!(!h.contains("Start it:"), "the setup already boots it: {h}");
     assert!(h.contains("Stop it when you're done: xcrun simctl shutdown B3CF-UDID"), "the setup doesn't stop it: {h}");

@@ -1118,13 +1118,15 @@ enum DeviceCmd {
     },
     /// Raise the device's window (runs its focus command)
     Focus { name: String },
-    /// Boot a device: the one lent to this task, or the one named. The board boots simulators and emulators itself
+    /// Boot a device: the one lent to this task, or the one named. The board boots simulators and emulators itself. A task
+    /// that gave its devices back borrows one again
     Start {
         name: Option<String>,
         #[command(flatten)]
         t: TaskArg,
     },
-    /// Shut a device down: the one lent to this task, or the one named
+    /// Shut a device down: the one lent to this task, or the one named. From a task it also gives the device back to the
+    /// pool, so run it the moment you're done with it
     Stop {
         name: Option<String>,
         #[command(flatten)]
@@ -5119,6 +5121,7 @@ fn device_features(c: &Ctx, action: &str, features: String, name: Option<String>
 fn power_line(v: &Value) -> String {
     let dev = v["device"].as_str().unwrap_or("the device");
     let mut line = match v["action"].as_str() {
+        Some("stop") if v["returned"] == true => format!("Stopped {dev} and gave it back to the pool. tb device start borrows one again."),
         Some("stop") => format!("Stopped {dev}."),
         Some("restart") => format!("Restarted {dev}."),
         _ => format!("Started {dev}."),
