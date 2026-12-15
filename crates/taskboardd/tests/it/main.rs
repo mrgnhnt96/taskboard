@@ -40,6 +40,7 @@ mod device_requests;
 mod device_cap;
 mod device_fields;
 mod device_park;
+mod device_return;
 mod device_slim;
 mod done_leftovers;
 mod doneword;

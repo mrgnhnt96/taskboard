@@ -18,10 +18,10 @@ use taskboardd::devpark::{self, LEAD_SECS, PARK_AFTER_SECS};
 use taskboardd::util::{advance_clock, iso, now_ts, reset_clock, RowExt};
 use taskboardd::{deliver, devices, midna, p, reports, transcript};
 
-struct Board {
-    app: Arc<App>,
-    dir: tempfile::TempDir,
-    tools: Tools,
+pub(crate) struct Board {
+    pub(crate) app: Arc<App>,
+    pub(crate) dir: tempfile::TempDir,
+    pub(crate) tools: Tools,
 }
 
 fn exe(path: &Path, body: &str) {
@@ -94,12 +94,14 @@ esac"#
 }
 
 /// A board with a terminal for each of `terms` (s1, s2, …), at their prompts.
-fn board_with(terms: &[&str], cfg: impl FnOnce(&mut Config)) -> Board {
+pub(crate) fn board_with(terms: &[&str], cfg: impl FnOnce(&mut Config)) -> Board {
     reset_clock();
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("webapp");
     std::fs::create_dir_all(&repo).unwrap();
     let mut c = Config::for_tests(dir.path());
+    // These tests are about parking: the board doesn't take an unused device back here (`device_return`).
+    c.devices.return_after_mins = Some(0.0);
     cfg(&mut c);
     let app = App::for_tests(c);
     app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
@@ -113,13 +115,13 @@ fn board_with(terms: &[&str], cfg: impl FnOnce(&mut Config)) -> Board {
 }
 
 impl Board {
-    fn get(&self, path: &str) -> Value {
+    pub(crate) fn get(&self, path: &str) -> Value {
         api::dispatch(&self.app, "GET", path, &Query::new(), &json!({})).unwrap_or_else(|e| panic!("GET {path}: {}", e.message))
     }
-    fn post(&self, path: &str, body: Value) -> Value {
+    pub(crate) fn post(&self, path: &str, body: Value) -> Value {
         api::dispatch(&self.app, "POST", path, &Query::new(), &body).unwrap_or_else(|e| panic!("POST {path}: {}", e.message))
     }
-    fn report(&self, sid: &str, event: &str, extra: Value) -> Value {
+    pub(crate) fn report(&self, sid: &str, event: &str, extra: Value) -> Value {
         let mut b = json!({"event": event, "session": sid, "claude_session": format!("c-{sid}"), "cwd": ""});
         for (k, v) in extra.as_object().unwrap() {
             b[k] = v.clone();
@@ -127,39 +129,39 @@ impl Board {
         reports::handle(&self.app, b, false).unwrap_or_else(|e| panic!("{event}: {}", e.message))
     }
     /// Task T<n> asking for `devices`, taken by terminal `sid`, with its lent device booted by the board.
-    fn running(&self, sid: &str, title: &str, devices: &str) -> i64 {
+    pub(crate) fn running(&self, sid: &str, title: &str, devices: &str) -> i64 {
         let t = self.post("/tasks", json!({"title": title, "detail": "Do it.", "project": "webapp", "devices": devices}))["id"].as_i64().unwrap();
         self.report(sid, "tb.take", json!({"task": format!("T{t}")}));
         self.report(sid, "hook.prompt", json!({"prompt": format!("[task-board:T{t}] go")}));
         devadapter::power_with(&self.app, &self.tools, &json!({"action": "start", "task": format!("T{t}")})).unwrap();
         t
     }
-    fn stop(&self, sid: &str, extra: Value) {
+    pub(crate) fn stop(&self, sid: &str, extra: Value) {
         let mut b = json!({"last_message": "Waiting.", "reply": "Waiting."});
         for (k, v) in extra.as_object().unwrap() {
             b[k] = v.clone();
         }
         self.report(sid, "hook.stop", b);
     }
-    fn sweep(&self) {
+    pub(crate) fn sweep(&self) {
         devpark::sweep_with(&self.app, &self.tools).unwrap();
     }
-    fn log(&self, tool: &str) -> String {
+    pub(crate) fn log(&self, tool: &str) -> String {
         std::fs::read_to_string(self.dir.path().join(format!("mac/{tool}.log"))).unwrap_or_default()
     }
-    fn state(&self, name: &str) -> Value {
+    pub(crate) fn state(&self, name: &str) -> Value {
         self.get(&format!("devices/{name}"))["booted"].clone()
     }
-    fn sim(&self, name: &str, target: &str) {
+    pub(crate) fn sim(&self, name: &str, target: &str) {
         self.post("devices", json!({"name": name, "tags": "ios", "kind": "ios", "target": target}));
     }
-    fn parked(&self, task: i64) -> bool {
+    pub(crate) fn parked(&self, task: i64) -> bool {
         devpark::holds(&self.app, task).unwrap()
     }
-    fn events(&self, task: i64, has: &str) -> usize {
+    pub(crate) fn events(&self, task: i64, has: &str) -> usize {
         self.app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND text LIKE ?", p![task, format!("%{has}%")]).unwrap() as usize
     }
-    fn transcript(&self, sid: &str, lines: &[Value]) -> String {
+    pub(crate) fn transcript(&self, sid: &str, lines: &[Value]) -> String {
         let dir = self.app.cfg.claude_projects.join("-webapp");
         std::fs::create_dir_all(&dir).unwrap();
         let p: PathBuf = dir.join(format!("c-{sid}.jsonl"));

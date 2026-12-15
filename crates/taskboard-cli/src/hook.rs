@@ -1583,6 +1583,9 @@ fn tool_window_body(payload: &Value, session: &str, event: &str) -> Option<Value
     body["tool"] = json!(tool);
     body["tool_use_id"] = json!(tool_call_id(payload));
     body["background"] = json!(payload["tool_input"]["run_in_background"] == true);
+    if tool == "Bash" && crate::devguard::uses_device(payload["tool_input"]["command"].as_str().unwrap_or("")) {
+        body["device"] = json!(true);
+    }
     if event == "hook.tool_start" {
         body["ends"] = json!(hooks_send_tool_end(plugin_root().as_deref(), &claude_settings()));
     }

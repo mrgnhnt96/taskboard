@@ -132,13 +132,16 @@ pub struct DevicesConfig {
     pub probe_secs: f64,
     /// Seconds the board waits for a device to boot (`tb device start`).
     pub boot_timeout_secs: f64,
+    /// Minutes a lent device may go unused before the board gives it back to the pool (`devreturn`);
+    /// 0: only at the task's end. Unset: `devreturn::RETURN_AFTER_MINS`.
+    pub return_after_mins: Option<f64>,
     /// `[devices.slim]`: slim mode for each kind and the features it keeps (`devslim`).
     pub slim: crate::devslim::SlimConfig,
 }
 
 impl Default for DevicesConfig {
     fn default() -> Self {
-        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0, slim: Default::default() }
+        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0, return_after_mins: None, slim: Default::default() }
     }
 }
 
@@ -394,6 +397,7 @@ pub fn take_needs(app: &App, kind: &str, id: i64, body: &Value, who: &str) -> Re
         board::log_event(app, id, who, "note", &text)?;
         // A task that's already running gets what it now asks for, as it would have at its start.
         let t = board::get_task(app, id)?;
+        crate::devreturn::asks_again(app, id)?;
         if is_active(app, id)? {
             relend(app, &t, true)?;
         }
@@ -684,6 +688,7 @@ pub fn lend(app: &App, t: &Row) -> Result<Vec<String>> {
     let carried = crate::devfeatures::carried(app, t.id())?;
     let now = now_iso();
     app.db.x("UPDATE device_loans SET released_at = ? WHERE task_id = ? AND released_at IS NULL", p![now, t.id()])?;
+    crate::devreturn::asks_again(app, t.id())?;
     if needs.is_empty() {
         return Ok(vec![]);
     }
@@ -765,11 +770,16 @@ fn relend(app: &App, t: &Row, fresh: bool) -> Result<Vec<String>> {
     Ok(new)
 }
 
+/// Lends running task `t` what it asks for and lacks, from the free devices. The names newly lent.
+pub(crate) fn relend_for(app: &App, t: &Row) -> Result<Vec<String>> {
+    relend(app, t, false)
+}
+
 /// Lends running tasks that are short of what they ask for the devices that have come free.
 pub fn top_up(app: &App) -> Result<usize> {
     let mut n = 0;
     for t in app.db.q(&format!("SELECT t.* FROM tasks t WHERE {ACTIVE_SQL} ORDER BY t.id"), p![])? {
-        if !needs(app, &t)?.is_empty() {
+        if !needs(app, &t)?.is_empty() && !crate::devreturn::gave_back(app, t.id())? {
             n += relend(app, &t, false)?.len();
         }
     }
@@ -1343,7 +1353,7 @@ fn cmd_lines(app: &App, t: &Row, d: &Row, several: bool) -> Vec<(String, String)
         let tb = board::tb_cmd(app);
         let which = if several { format!(" {}", d.st("name")) } else { String::new() };
         let (start, stop) = (format!("{tb} device start{which}"), format!("{tb} device stop{which}"));
-        return vec![(format!("Start it: {start}"), start), (format!("Stop it when you're done: {stop}"), stop)];
+        return vec![(format!("Start it: {start}"), start), (format!("Done with it: {stop}"), stop)];
     }
     let vars = cmd_vars(app, t, d);
     let mut out = vec![];
@@ -1444,11 +1454,17 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
         .collect();
     let one = names.len() == 1;
     let mut text = format!(
-        "The board lent this task {} {}: use only {}. {} when the task is done.",
+        "The board lent this task {} {}: use only {}. Give {} back the moment you're done with it, even while the task goes on, so \
+         another task can use {}: {tb} device stop{} shuts it down and returns it, and {tb} device start borrows one again if you need it \
+         later. The board also takes back a device this task hasn't used for {} minutes.",
         if one { "the device" } else { "the devices" },
         described.join(", "),
         if one { "that one" } else { "these" },
-        if one { "It goes back" } else { "They go back" }
+        if one { "it" } else { "each" },
+        if one { "it" } else { "them" },
+        if one { "" } else { " <name>" },
+        app.cfg.devices.return_after_mins.unwrap_or(crate::devreturn::RETURN_AFTER_MINS).round() as i64,
+        tb = board::tb_cmd(app)
     );
     text += &format!(" {}.", request_hint(&board::tb_cmd(app), "If it needs another"));
     for (n, d) in names.iter().zip(&rows) {

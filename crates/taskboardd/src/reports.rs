@@ -620,6 +620,7 @@ fn on_prompt(r: &mut Report) -> Result<Value> {
     let t = board::get_task(app, t.id())?;
     let mut ctx = if r.needs_context(&t)? { vec![r.handoff_for(&t)?] } else { vec![] };
     ctx.extend(crate::devpark::on_turn(app, &t)?);
+    ctx.extend(crate::devreturn::on_turn(app, &t)?);
     if m.is_none() && owners_ask(&prompt) {
         if let Some(sid) = r.sid() {
             ctx.push(lines::split_check(app, &t, sid)?);
@@ -1509,6 +1510,11 @@ fn on_tool_start(r: &mut Report) -> Result<Value> {
     }
     let id = r.b("tool_use_id");
     let background = as_bool(r.body.get("background"), false);
+    // A call that works a device: its task's devices are in use while it runs (`devreturn`).
+    let device = as_bool(r.body.get("device"), false);
+    if device {
+        crate::devreturn::used(app, sid)?;
+    }
     // One window per call, in the order they started: the same id again (one the hook made from the
     // call's tool and input) is another call, with its own stamp.
     let order = windows["count"].as_u64().unwrap_or(0);
@@ -1519,7 +1525,7 @@ fn on_tool_start(r: &mut Report) -> Result<Value> {
         windows["calls"][&id] = json!([]);
     }
     if let Some(list) = windows["calls"][&id].as_array_mut() {
-        list.push(json!({"tree": tree, "tool": r.b("tool"), "background": background, "order": order, "closed": false, "inside": inside}));
+        list.push(json!({"tree": tree, "tool": r.b("tool"), "background": background, "order": order, "closed": false, "inside": inside, "device": device}));
     }
     if as_bool(r.body.get("ends"), false) {
         // Opened by hooks that send ToolEnd: the Stop can go by the windows before the first one ends.
@@ -1536,6 +1542,9 @@ fn on_tool_end(r: &mut Report) -> Result<Value> {
     let app = r.app;
     // These hooks close the windows they open, so the Stop can go by them.
     app.db.x("UPDATE sessions SET tool_ends = 1 WHERE id = ? AND COALESCE(tool_ends, 0) = 0", p![sid])?;
+    if as_bool(r.body.get("device"), false) {
+        crate::devreturn::used(app, sid)?;
+    }
     let Some(mut windows) = turn_windows(app, sid)? else { return Ok(ok(None, None)) };
     let id = r.b("tool_use_id");
     // The newest of this id's calls still open: a twin left open before it was refused (no end comes

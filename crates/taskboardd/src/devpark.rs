@@ -127,6 +127,8 @@ pub fn sweep(app: &App) -> Result<()> {
 /// Stops the devices of tasks that parked, then boots those of tasks that resumed, first parked first,
 /// so a slot one frees can go to the next. Outside a transaction: simctl, the emulator and adb take a while.
 pub fn sweep_with(app: &App, tools: &Tools) -> Result<()> {
+    // Devices their tasks stopped using go back to the pool first, so none is parked only to come back.
+    crate::devreturn::sweep_with(app, tools)?;
     let loans = app.db.q(
         &format!("SELECT l.* FROM device_loans l JOIN tasks t ON t.id = l.task_id WHERE l.released_at IS NULL AND {ACTIVE_SQL} ORDER BY l.parked_at IS NOT NULL, l.parked_at, l.id"),
         p![],
