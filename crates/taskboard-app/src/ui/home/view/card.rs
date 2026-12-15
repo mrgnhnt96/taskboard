@@ -75,10 +75,11 @@ pub(super) fn ico(kind: Ico, size: f32, color: Hsla) -> impl IntoElement {
     .flex_none()
 }
 
-/// A square icon button, 28px: muted, darker on hover.
-pub(super) fn icon_button(t: &Theme, id: impl Into<ElementId>, kind: Ico) -> Stateful<Div> {
+/// A square icon button, 28px: muted, darker on hover. `label` is what a screen reader says.
+pub(super) fn icon_button(t: &Theme, id: impl Into<ElementId>, kind: Ico, label: impl Into<SharedString>) -> Stateful<Div> {
     let (hover, down, text) = (t.hover_overlay, t.border, t.text);
     crate::ui::focus::stop(t, div().id(id))
+        .node(Role::Button, label)
         .flex()
         .flex_none()
         .items_center()
@@ -149,6 +150,8 @@ pub(super) fn fold_button(t: &Theme, key: &str, open: bool, note: bool, cx: &mut
     let k = key.to_string();
     let hover = t.hover_overlay;
     crate::ui::focus::stop(t, div().id(SharedString::from(format!("home-fold-{key}"))))
+        .node(Role::Button, if open { "Fold" } else { "Unfold" })
+        .aria_expanded(open)
         .flex()
         .flex_none()
         .items_center()
@@ -224,7 +227,7 @@ pub(super) fn ask_card(m: &mut MainWindow, t: &Theme, a: &Ask, c: Card, window: 
         .text_color(if is_old(&a.at) { t.warn_fg } else { t.muted })
         .child(a.time.clone());
     let term_btn = term.clone().filter(|_| choices).map(|act| {
-        let b = icon_button(t, ask_id(a, "term"), Ico::Term).tooltip(kit::tip(format!("{} (T)", act.label())));
+        let b = icon_button(t, ask_id(a, "term"), Ico::Term, act.label()).tooltip(kit::tip(format!("{} (T)", act.label())));
         let b = if c.paused { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| {
             cx.stop_propagation();
             run_act(m, &act, cx);
@@ -265,6 +268,8 @@ pub(super) fn ask_card(m: &mut MainWindow, t: &Theme, a: &Ask, c: Card, window: 
     let k = key.clone();
     div()
         .id(SharedString::from(format!("home-card-{key}")))
+        .node(Role::ListItem, a.title.clone())
+        .aria_expanded(c.open)
         .group(group.clone())
         .relative()
         .flex()

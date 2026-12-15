@@ -866,7 +866,7 @@ fn menu_btn(t: &Theme, key: &str, menu: &'static str, label: &'static str, quiet
 /// ⋯: the row's whole menu.
 fn more_btn(t: &Theme, key: &str, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let open = format!("{MORE_MENU}{key}");
-    card::icon_button(t, SharedString::from(open.clone()), Ico::More).tooltip(kit::tip("More")).child(kit::anchor(open.clone())).on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
+    card::icon_button(t, SharedString::from(open.clone()), Ico::More, "More").tooltip(kit::tip("More")).child(kit::anchor(open.clone())).on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
         cx.stop_propagation();
         let p = e.position();
         m.toggle_menu(&open, point(p.x - px(150.), p.y + px(14.)), cx);
@@ -925,8 +925,8 @@ fn row_el(t: &Theme, h: Head, nested: bool, narrow: bool, cx: &mut Context<MainW
     let age = (!h.time.is_empty() && !narrow).then(|| div().flex_none().w(px(36.)).flex().justify_end().text_size(px(size::META)).text_color(if h.old { t.warn_fg } else { t.muted }).child(h.time.clone()));
     let (flip_key, note) = (key.clone(), h.note);
     let fold = if h.opens { card::fold_button(t, &key, h.chevron == Some(true), note, cx).into_any_element() } else { div().flex_none().size(px(height::SMALL)).into_any_element() };
-    let head = div().id(SharedString::from(format!("home-head-{key}")));
-    let head = if h.opens { crate::ui::focus::stop(t, head) } else { head };
+    let head = div().id(SharedString::from(format!("home-head-{key}"))).node(Role::ListItem, h.title.clone());
+    let head = if h.opens { crate::ui::focus::stop(t, head.aria_expanded(h.chevron == Some(true))) } else { head };
     let line = div().flex().items_start().gap(px(space::S2)).child(div().pt(px(if nested || (h.project.is_empty() && h.above.is_empty()) { 0. } else { 16. })).child(fold)).child(glyph).child(words);
     let head = head
         .group(group.clone())
@@ -1137,7 +1137,7 @@ fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Win
     let c = m.home.notes.entry(key.clone()).or_insert_with(|| Composer::new(cx));
     let (kind, until) = (c.kind, c.until.clone());
     let (k, tr) = (key.clone(), r.clone());
-    let field = c.input.render(t, ask_id(a, "note"), window).on_key_down(cx.listener(move |m, ev: &KeyDownEvent, _, cx| {
+    let field = c.input.render(t, ask_id(a, "note"), window, cx).on_key_down(cx.listener(move |m, ev: &KeyDownEvent, _, cx| {
         let Some(c) = m.home.notes.get(&k) else { return };
         match c.input.on_key(ev, cx) {
             kit::KeyOutcome::Submit => send_note(m, &k, &tr, cx),
@@ -1189,7 +1189,7 @@ fn approval_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut
     let r = a.task.as_ref().map(|(r, _)| r.clone()).unwrap_or_default();
     let c = m.home.notes.entry(key.clone()).or_insert_with(|| Composer::new(cx));
     let k = key.clone();
-    let field = c.input.render(t, ask_id(a, "note"), window).on_key_down(cx.listener(move |m, ev: &KeyDownEvent, _, cx| {
+    let field = c.input.render(t, ask_id(a, "note"), window, cx).on_key_down(cx.listener(move |m, ev: &KeyDownEvent, _, cx| {
         let Some(c) = m.home.notes.get(&k) else { return };
         if let kit::KeyOutcome::Cancel = c.input.on_key(ev, cx) {
             close_note(m, &k, cx);

@@ -13,3 +13,5 @@ config.toml
 *.db
 # Cargo build settings (sccache wrapper) are shared, not local.
 !/.cargo/config.toml
+# Slate: each person's own test values.
+slate.local.toml

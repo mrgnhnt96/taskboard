@@ -2,6 +2,7 @@
 //! control, text fields, tooltips, popover menus and the modal shell. Their sizes follow the
 //! web board's `app.css` so the native app reads the same.
 use crate::theme::{Theme, height, opacity, radius, space, text as size};
+use crate::ui::a11y::Node;
 use crate::ui::focus;
 use crate::ui::text_input::TextField;
 use gpui_kit::prelude::*;
@@ -183,7 +184,9 @@ fn button_shape(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedStri
         Size::Small => (height::SMALL, space::S2, size::META, space::S1),
         Size::Regular => (height::CONTROL, space::S3, size::BODY, space::S2),
     };
+    let label = label.into();
     focus::stop(t, div().id(id))
+        .node(Role::Button, label.clone())
         .flex()
         .flex_none()
         .items_center()
@@ -197,7 +200,7 @@ fn button_shape(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedStri
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap()
         .cursor_pointer()
-        .child(label.into())
+        .child(label)
 }
 
 /// An outlined button.
@@ -241,8 +244,8 @@ pub fn icon_btn(t: &Theme, id: impl Into<ElementId>, child: impl IntoElement) ->
 
 /// A borderless text button (links inside rows).
 pub fn link(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
-    let fg = t.accent;
-    focus::stop(t, div().id(id)).flex_none().cursor_pointer().text_color(fg).hover(|s| s.underline()).child(label.into())
+    let (fg, label) = (t.accent, label.into());
+    focus::stop(t, div().id(id)).node(Role::Link, label.clone()).flex_none().cursor_pointer().text_color(fg).hover(|s| s.underline()).child(label)
 }
 
 /// Disabled look for any button (the caller simply doesn't attach `on_click`). Tab skips it.
@@ -271,6 +274,8 @@ where
         let sel = i == on;
         let (text, hover) = (t.text, t.border);
         let item = focus::stop(t, div().id(SharedString::from(format!("{id}-{i}"))))
+            .node(Role::Tab, l.to_string())
+            .aria_selected(sel)
             .flex()
             .items_center()
             .h(px(height::SMALL))
@@ -292,6 +297,8 @@ where
 pub fn tab(t: &Theme, id: impl Into<ElementId>, label: &str, on: bool) -> Stateful<Div> {
     let (text, line) = (t.text, t.border_2);
     focus::stop(t, div().id(id))
+        .node(Role::Tab, label.to_string())
+        .aria_selected(on)
         .flex()
         .items_center()
         .h(px(height::CONTROL))
@@ -353,8 +360,10 @@ pub fn menu_box(t: &Theme, width: f32) -> Div {
 
 /// One row in a popover menu.
 pub fn menu_item(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
-    let h = t.panel_2;
+    let (h, label) = (t.panel_2, label.into());
     focus::stop(t, div().id(id))
+        .node(Role::MenuItem, label.clone())
+        .aria_selected(selected)
         .flex()
         .items_center()
         .gap(px(space::S2))
@@ -367,7 +376,7 @@ pub fn menu_item(t: &Theme, id: impl Into<ElementId>, label: impl Into<SharedStr
         .text_color(if selected { t.accent_fg } else { t.text })
         .when(selected, |d| d.bg(t.accent_soft).font_weight(FontWeight::MEDIUM))
         .hover(move |s| s.bg(h))
-        .child(label.into())
+        .child(label)
 }
 
 /// A popover at a point (a right-click menu at the pointer), drawn above everything.
@@ -480,12 +489,19 @@ impl Input {
         }
     }
 
-    /// The field's box. The caller attaches `on_key_down` if it wants submit/cancel.
-    pub fn render(&self, t: &Theme, id: impl Into<ElementId>, window: &Window) -> Stateful<Div> {
+    /// The field's box. The caller attaches `on_key_down` if it wants submit/cancel. It is the
+    /// field's node, labelled by its placeholder and holding its text (never a secret's); a
+    /// screen reader's focus lands in the field.
+    pub fn render(&self, t: &Theme, id: impl Into<ElementId>, window: &Window, cx: &App) -> Stateful<Div> {
         let focused = self.focus.is_focused(window);
         let focus = self.focus.clone();
+        let (into, f) = (self.focus.clone(), self.field.read(cx));
+        let role = if f.wrap { Role::MultilineTextInput } else { Role::TextInput };
         div()
             .id(id)
+            .node(role, f.placeholder.clone())
+            .when(!f.secret, |d| d.aria_value(f.text().to_string()))
+            .on_a11y_action(AccessibleAction::Focus, move |_, window, cx| window.focus(&into, cx))
             .flex()
             .items_center()
             .min_h(px(height::CONTROL))

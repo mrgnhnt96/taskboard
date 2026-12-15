@@ -15,6 +15,7 @@ use crate::ui::modals::Modal;
 use crate::ui::projects::{self, ProjectRow};
 use crate::ui::status::{self, St};
 use crate::ui::text_input::FieldChanged;
+use crate::ui::a11y::Node;
 use crate::ui::{issue_panel, kit, sidebar};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -1137,8 +1138,12 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
     let down = m.search.failed.clone().filter(|_| !answered(m, &q));
     let scoped = m.search.scope.is_some();
 
+    let into = focus.clone();
     let head = div()
         .id("search-q")
+        .node(Role::SearchInput, "Search")
+        .aria_value(q.clone())
+        .on_a11y_action(AccessibleAction::Focus, move |_, window, cx| window.focus(&into, cx))
         .flex()
         .flex_none()
         .items_center()
@@ -1189,7 +1194,7 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
             .items_center()
             .pt(px(96.))
             .on_mouse_down(MouseButton::Left, cx.listener(|m, _, window, cx| close(m, window, cx)))
-            .child(div().id("search-box").flex().flex_col().min_h_0().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(dialog)),
+            .child(div().id("search-box").node(Role::Dialog, "Search").flex().flex_col().min_h_0().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(dialog)),
     )
     .with_priority(1)
     .into_any_element()
@@ -1207,12 +1212,12 @@ fn list_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<Mai
         Some(Line::Hit(g, h)) => result_row(&t, &v.groups[*g].hits[*h], k, on, cx).into_any_element(),
         Some(Line::More(g)) => {
             let g = &v.groups[*g];
-            pick_row(&t, ("search-more", k), k, on, MORE_H, cx).text_size(px(13.)).text_color(t.accent).child(format!("Show all {} {}", g.total, g.kind.many())).into_any_element()
+            pick_row(&t, ("search-more", k), k, on, MORE_H, cx).role(Role::ListBoxOption).aria_label(format!("Show all {}", g.kind.many())).accessibility_id(format!("search-more-{}", g.kind.many())).text_size(px(13.)).text_color(t.accent).child(format!("Show all {} {}", g.total, g.kind.many())).into_any_element()
         }
         Some(Line::Every) => {
             let q = typed(m, cx);
             let label = if q.trim().is_empty() { "Search everything".to_string() } else { format!("Search everything for “{}”", q.trim()) };
-            pick_row(&t, ("search-every", k), k, on, ROW_H, cx).gap(px(10.)).child(kit::glyph(kit::Glyph::Search, 14., t.muted)).child(div().min_w_0().truncate().child(label)).into_any_element()
+            pick_row(&t, ("search-every", k), k, on, ROW_H, cx).role(Role::ListBoxOption).aria_label(label.clone()).accessibility_id("search-every").gap(px(10.)).child(kit::glyph(kit::Glyph::Search, 14., t.muted)).child(div().min_w_0().truncate().child(label)).into_any_element()
         }
         None => div().into_any_element(),
     }
@@ -1247,6 +1252,7 @@ fn pick_row(t: &Theme, id: impl Into<ElementId>, k: usize, on: bool, h: f32, cx:
         .text_size(px(14.))
         .text_color(t.text)
         .cursor_pointer()
+        .aria_selected(on)
         .when(on, |d| d.bg(t.accent_soft))
         .on_mouse_move(cx.listener(move |m, _: &MouseMoveEvent, _, cx| select(m, k, false, cx)))
         .on_click(cx.listener(move |m, _, window, cx| pick(m, k, window, cx)))
@@ -1262,7 +1268,12 @@ fn result_row(t: &Theme, h: &Hit, k: usize, on: bool, cx: &mut Context<MainWindo
         }
         Tone::Named(n) => kit::tone_pill(t, n, label.clone()),
     });
+    let label = if h.r.is_empty() { h.title.clone() } else { format!("{} {}", h.r, h.title) };
+    let node = if h.r.is_empty() { format!("search-hit-{k}") } else { format!("search-hit-{}", h.r) };
     pick_row(t, ("search-hit", k), k, on, if h.second().is_some() { WHY_ROW_H } else { ROW_H }, cx)
+        .role(Role::ListBoxOption)
+        .aria_label(label)
+        .accessibility_id(node)
         .gap(px(10.))
         .when(!h.r.is_empty(), |d| d.child(div().flex_none().min_w(px(38.)).whitespace_nowrap().font_family(t.mono_font.clone()).text_size(px(12.5)).text_color(t.muted).child(h.r.clone())))
         .child(

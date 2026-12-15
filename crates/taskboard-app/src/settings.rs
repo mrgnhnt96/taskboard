@@ -1292,7 +1292,7 @@ impl SettingsWindow {
             }
         }
         if self.bb_form {
-            let email = self.bb_email.render(t, "bb-email", window).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("bitbucket", &self.bb_email, cx));
+            let email = self.bb_email.render(t, "bb-email", window, cx).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("bitbucket", &self.bb_email, cx));
             rows.push(line(t, "bb-email-row", false, false, "Atlassian email", "The email you sign in to Bitbucket with.", None).child(field_box().child(email)).into_any_element());
             rows.push(self.token_row(
                 t,
@@ -1321,7 +1321,7 @@ impl SettingsWindow {
             }
         }
         if self.az_form {
-            let org = self.az_org.render(t, "az-org", window).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("azure", &self.az_org, cx));
+            let org = self.az_org.render(t, "az-org", window, cx).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("azure", &self.az_org, cx));
             rows.push(line(t, "az-org-row", false, false, "Organization", "The organization your pipelines run in.", None).child(field_box().child(org)).into_any_element());
             rows.push(self.token_row(t, "azure", "Personal access token", "A token with Build (Read) and Test Management (Read).", &self.az_token, window, cx, false));
             rows.push(link_row(t, "az-create", "How to make a personal access token", taskboardd::accounts::AZURE_TOKEN_URL, cx));
@@ -1341,7 +1341,7 @@ impl SettingsWindow {
             if a["site"].as_str().unwrap_or("").is_empty() {
                 rows.push(line(t, "jira-site-row", false, false, "Site", "Set [jira] site in config.toml (acme.atlassian.net), then connect.", None).into_any_element());
             } else {
-                let email = self.jira_email.render(t, "jira-email", window).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("jira", &self.jira_email, cx));
+                let email = self.jira_email.render(t, "jira-email", window, cx).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys("jira", &self.jira_email, cx));
                 let about = format!("The email you sign in to {} with.", a["site"].as_str().unwrap_or("Jira"));
                 rows.push(line(t, "jira-email-row", false, false, "Atlassian email", &about, None).child(field_box().child(email)).into_any_element());
                 rows.push(self.token_row(t, "jira", "API token", "An Atlassian API token made by the same account.", &self.jira_token, window, cx, false));
@@ -1441,7 +1441,7 @@ impl SettingsWindow {
     #[allow(clippy::too_many_arguments)]
     fn token_row(&self, t: &Theme, id: &'static str, label: &str, note: &str, field: &Input, window: &Window, cx: &mut Context<Self>, first: bool) -> AnyElement {
         let busy = self.busy == Some(id);
-        let input = field.render(t, SharedString::from(format!("{id}-token")), window).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys(id, field, cx));
+        let input = field.render(t, SharedString::from(format!("{id}-token")), window, cx).flex_1().min_w(px(140.)).max_w(px(260.)).on_key_down(self.field_keys(id, field, cx));
         let btn = kit::btn_primary(t, SharedString::from(format!("{id}-connect")), if busy { "Checking…" } else { "Connect" }).h(px(32.)).text_size(px(12.5));
         let btn = if busy { kit::disabled(btn) } else { btn.on_click(cx.listener(move |s, _, _, cx| s.connect(id, cx))) };
         line(t, &format!("{id}-token-row"), first, false, label, note, None).child(field_box().child(input).child(btn)).into_any_element()

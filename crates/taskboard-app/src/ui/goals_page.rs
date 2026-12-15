@@ -4,6 +4,7 @@
 use crate::app::MainWindow;
 use crate::fmt::{self, arr, i, opt_s, s};
 use crate::theme::Theme;
+use crate::ui::a11y::Node;
 use crate::ui::goals::nav_kind;
 use crate::ui::issue_panel as ip;
 use crate::ui::modals::locale_cmp;
@@ -626,6 +627,7 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
                 .gap(px(8.))
                 .child(
                     focus::stop(t, div().id(SharedString::from(format!("goals-ref-{r}"))))
+                        .node(Role::Link, format!("Open {}", row.r))
                         .text_size(px(12.))
                         .font_family(t.mono_font.clone())
                         .font_weight(FontWeight::SEMIBOLD)
@@ -677,6 +679,8 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
         act = act.child(action_btn(t, &row.r, ix, a, busy, cx));
     }
     focus::stop(t, div().id(SharedString::from(format!("goals-row-{}", row.r))))
+        .node(Role::ListItem, format!("{} {}", row.r, row.name))
+        .aria_expanded(open)
         .flex()
         .items_center()
         .gap(px(20.))
@@ -734,6 +738,7 @@ fn task_row(t: &Theme, c: &Value, cx: &mut Context<MainWindow>) -> Stateful<Div>
     let hover = t.panel_2;
     let link = t.accent;
     focus::stop(t, div().id(SharedString::from(format!("goals-task-{r}"))))
+        .node(Role::ListItem, format!("{r} {}", s(c, "title")))
         .flex()
         .items_center()
         .gap(px(12.))
@@ -969,6 +974,7 @@ fn shelf_line(t: &Theme, key: &str, l: &Line, roomy: bool, busy: bool, cx: &mut 
         });
     let about = (roomy && !l.about.is_empty()).then(|| div().max_w(px(820.)).text_size(px(12.5)).line_height(relative(1.45)).text_color(t.muted).line_clamp(2).child(l.about.clone()));
     focus::stop(t, div().id(SharedString::from(format!("goals-shelf-{}", l.r))))
+        .node(Role::ListItem, format!("{} {}", l.r, l.name))
         .flex()
         .flex_col()
         .gap(px(3.))

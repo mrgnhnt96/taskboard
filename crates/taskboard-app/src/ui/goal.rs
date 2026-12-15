@@ -10,6 +10,7 @@
 use crate::app::{MainWindow, Page};
 use crate::fmt::{self, arr, b, i, s};
 use crate::theme::Theme;
+use crate::ui::a11y::Node;
 use crate::ui::{focus, kit};
 use crate::ui::select::sel;
 use crate::ui::status::{self, St};
@@ -1130,7 +1131,7 @@ pub(super) fn side_head(t: &Theme, title: &str, count: Option<String>) -> Div {
 /// Goals › haymay › G31: the project crumb opens the Goals page on that project, Goals on all.
 fn crumbs(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Div {
     let hover = t.text;
-    let link = |id: &'static str, text: String| focus::stop(t, div().id(id)).cursor_pointer().hover(move |s| s.text_color(hover)).child(text);
+    let link = |id: &'static str, text: String| focus::stop(t, div().id(id)).node(Role::Link, text.clone()).cursor_pointer().hover(move |s| s.text_color(hover)).child(text);
     let sep = || div().text_color(t.faint).child("›");
     div()
         .flex()
@@ -1182,7 +1183,7 @@ fn buttons(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -
                         .flex()
                         .child(main.rounded_r(px(0.)))
                         .child(
-                            kit::btn_primary(t, "goal-run-caret", "▾")
+                            kit::btn_primary(t, "goal-run-caret", "▾").aria_label("More ways to start")
                                 .rounded_l(px(0.))
                                 .border_l_1()
                                 .border_color(t.accent_fg)
@@ -1243,7 +1244,7 @@ fn buttons(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -
             }
             // The rest of the goal's actions sit in the ⋯ menu.
             _ => {
-                let b = kit::btn(t, "goal-more", if is_busy { label } else { "⋯".to_string() }).px(px(10.)).child(kit::anchor(MORE_MENU)).tooltip(kit::tip("More actions"));
+                let b = kit::btn(t, "goal-more", if is_busy { label } else { "⋯".to_string() }).px(px(10.)).child(kit::anchor(MORE_MENU)).when(!is_busy, |b| b.aria_label("More actions")).tooltip(kit::tip("More actions"));
                 if is_busy {
                     kit::disabled(b)
                 } else {
@@ -1269,6 +1270,7 @@ fn start_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>
         let gr = gr.clone();
         menu = menu.child(
             focus::stop(t, div().id(act))
+                .node(Role::MenuItem, title.to_string())
                 .flex()
                 .flex_col()
                 .gap(px(2.))
@@ -1305,6 +1307,7 @@ fn more_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>)
         let gr = gr.clone();
         menu = menu.child(
             focus::stop(t, div().id("goal-plan"))
+                .node(Role::MenuItem, "Edit the plan")
                 .flex()
                 .flex_col()
                 .gap(px(2.))
@@ -1333,6 +1336,7 @@ fn wait_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>)
         let gr = gr.clone();
         menu = menu.child(
             focus::stop(t, div().id(act))
+                .node(Role::MenuItem, title.to_string())
                 .flex()
                 .flex_col()
                 .gap(px(2.))
@@ -1471,6 +1475,7 @@ fn sched_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>
         let gr = gr.clone();
         menu = menu.child(
             focus::stop(t, div().id(act))
+                .node(Role::MenuItem, title.to_string())
                 .flex()
                 .flex_col()
                 .gap(px(2.))
@@ -1538,6 +1543,7 @@ fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<M
         let hover = t.text;
         let open = p.clone();
         focus::stop(t, div().id("goal-project"))
+            .node(Role::Link, p.clone())
             .cursor_pointer()
             .hover(move |s| s.text_color(hover))
             .on_click(cx.listener(move |m, _, _, cx| open_project(m, &open, cx)))

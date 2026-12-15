@@ -1,0 +1,83 @@
+// The main screens, driven by their accessibility tree: every step names a node by its
+// accessibility id, none by where it is. Each test starts a fresh app on the sample board.
+// Run with scripts/slate.sh test; scripts/slate.sh test --update-baselines rewrites the pictures.
+
+// The health readout and work hours say what this machine has running, so pictures leave them out.
+fn snap(name) {
+  compare "${name}" tolerance 16 allow 0.5% mask #footer-summary mask #hours-readout
+}
+
+test "needs you" @smoke {
+  wait for #nav-needs within 10s
+  tree "needs-you"
+  expect #"home-card-task:T3"
+  expect #"home-more:task:T3" is enabled
+  snap("needs-you")
+  tap #"home-fold-task:T3"
+  wait for button "Unfold" within 2s
+}
+
+test "goals page" @nav {
+  wait for #nav-needs within 10s
+  tap #page-icon-goals
+  wait for #goals-row-G1 within 5s
+  tree "goals"
+  expect count(listitem in #goals-row-G1) == 0
+  tap #goals-row-G1
+  wait for #goals-task-T1 within 3s
+  snap("goals")
+  tap #goals-ref-G1
+  wait for #goal-task-T1 within 5s
+  expect count([id^="goal-task-T"]) == 4
+}
+
+test "goal and task panel" @nav {
+  wait for #nav-needs within 10s
+  tap #side-goal-G1
+  wait for #goal-task-T3 within 5s
+  tree "goal"
+  snap("goal")
+  tap #goal-task-T3
+  wait for #task-panel within 5s
+  tree "task-panel"
+  expect #tp-tab-overview is checked
+  type "Keep the old flow" into #tp-field-answer-t3
+  expect text(#tp-field-answer-t3) contains "Keep the old flow"
+  tap #tp-tab-context
+  wait for #tp-tab-context is checked within 2s
+  tap #tp-close-panel
+  wait for count(#task-panel) == 0 within 2s
+}
+
+test "backlog" @nav {
+  wait for #nav-needs within 10s
+  tap #page-icon-backlog
+  wait for #plan-row-B3 within 5s
+  tree "backlog"
+  snap("backlog")
+  tap #plan-check-B3
+  wait for #plan-check-B3 is checked within 2s
+  tap #plan-lens-3
+  wait for #plan-lens-3 is checked within 2s
+}
+
+test "ideas" @nav {
+  wait for #nav-needs within 10s
+  tap #page-icon-ideas
+  wait for #ideas-row-I1 within 5s
+  tree "ideas"
+  snap("ideas")
+  tap #ideas-tab-1
+  wait for #ideas-tab-1 is checked within 2s
+}
+
+test "search" @smoke {
+  wait for #nav-needs within 10s
+  tap #sidebar-search
+  wait for #search-q within 3s
+  type "passkey" into #search-q
+  wait for #search-hit-G1 within 3s
+  tree "search"
+  tap #search-hit-G1
+  wait for #goal-task-T1 within 5s
+}

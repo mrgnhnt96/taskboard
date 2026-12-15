@@ -1088,7 +1088,7 @@ pub fn render_picker(m: &mut MainWindow, t: &Theme, window: &mut Window, cx: &mu
                 .on_click(cx.listener(move |m, _, window, cx| pick(m, v.clone(), window, cx))),
         );
     }
-    let field = p.q.render(t, "picker-q", window).on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| {
+    let field = p.q.render(t, "picker-q", window, cx).on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| {
         let Some(p) = m.issue_panel.picker.as_ref() else { return };
         let q = p.q.text(cx);
         let items = p.items(&q, m.state(), &m.data.goals);
