@@ -548,6 +548,11 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
         }
         "requeue" => run(m, a, tp("/requeue"), json!({}), |_, _| "Back in the queue".into(), cx),
         "pr-reviewed" => run(m, a, tp("/pr/reviewed"), json!({}), |_, _| "Marked reviewed".into(), cx),
+        "pr-hold" => {
+            ui(|u| u.pr_menu = false);
+            let off = a.arg == "off";
+            run(m, a, tp("/pr/hold"), json!({"off": off}), move |_, _| if off { "Hold released".into() } else { "Held from merging".into() }, cx);
+        }
         // Only asks: the confirm merges it.
         "pr-merge-now" => {
             ui(|u| u.pr_menu = false);

@@ -906,6 +906,17 @@ pub fn merge(app: &App, id: i64, body: &Value) -> Result<Value> {
             format!("{} merges this project's PRs (agents_merge is off), and hasn't told you to merge this one in this terminal. Run tb pr wait and leave it to them.", app.cfg.owner),
         );
     }
+    // The owner's hold on this PR (`tb pr hold`): only their own merge goes through, their word in the
+    // terminal included.
+    if agent && word.is_none() && !asks_owner {
+        if let Some(h) = prflow::merge_hold(&before) {
+            let why = h["why"].as_str().filter(|w| !w.is_empty()).map(|w| format!(" ({w})")).unwrap_or_default();
+            return err(
+                403,
+                format!("{} is holding this PR from merging{why}. Don't merge it: run tb pr wait and stop here. The board brings you back once they release it.", app.cfg.owner),
+            );
+        }
+    }
     if !override_why.is_empty() && agent && word.is_none() && !asks_owner {
         return err(
             403,

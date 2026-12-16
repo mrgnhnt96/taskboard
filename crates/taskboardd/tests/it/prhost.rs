@@ -2343,3 +2343,45 @@ fn a_tb_api_read_of_a_pr_the_board_follows_is_kept_until_the_board_s_read_of_it_
     let other = "https://api.bitbucket.org/2.0/repositories/acme/webapp/pullrequests/10/comments";
     assert_eq!(prhost::rest::keep_for(&b.app, taskboardd::accounts::Provider::Bitbucket, other), (60.0, None), "a PR the board doesn't follow");
 }
+
+/// The owner holds one task's PR without turning agents_merge off: no wake to merge, an agent's merge is
+/// refused, an agent can't release it, and the owner's release brings an agent back to merge.
+#[test]
+fn a_held_pr_waits_for_the_owner_while_agents_merge_others() {
+    let b = board_with(|c| {
+        c.pr.wake = true;
+        c.pr.agents_merge = Some(true);
+    });
+    let id = b.pr_task(BB);
+    let mut rec = green();
+    rec.reviewers = vec![reviewer("a", "approved")];
+    let h = fake(&b, rec);
+    b.post(&format!("/tasks/T{id}/pr/hold"), json!({"why": "waits on the API release"}));
+    poll(&b);
+    assert_eq!(b.phase(id), "merge");
+    assert!(wakes(&b, id).is_empty(), "no wake to merge a held PR");
+    assert_eq!(board::pr_card(&b.app, &b.task(id))["stage"]["merge_hold"]["why"], "waits on the API release");
+    let e = b.try_post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true})).unwrap_err();
+    assert!(e.contains("is holding this PR from merging (waits on the API release)"), "{e}");
+    let e = b.try_post(&format!("/tasks/T{id}/pr/hold"), json!({"off": true, "agent": true})).unwrap_err();
+    assert!(e.contains("releases a hold"), "{e}");
+    assert!(!h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+    b.post(&format!("/tasks/T{id}/pr/hold"), json!({"off": true}));
+    assert!(b.flow(id).get("merge_hold").is_none());
+    assert_eq!(wakes(&b, id).len(), 1, "released, an agent comes back to merge it");
+    b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true}));
+    assert_eq!(b.phase(id), "merged");
+}
+
+/// The owner's word to merge it in the terminal is their own merge: the hold doesn't stop it.
+#[test]
+fn the_owners_word_merges_a_held_pr() {
+    let b = board_with(|c| c.pr.agents_merge = Some(true));
+    let id = b.pr_task(BB);
+    let h = fake(&b, green());
+    poll(&b);
+    b.post(&format!("/tasks/T{id}/pr/hold"), json!({}));
+    b.report("hook.prompt", "s1", json!({"prompt": "merge PR #9, approved"}));
+    b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true, "via_session": "s1"}));
+    assert!(h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+}

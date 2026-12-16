@@ -2730,6 +2730,16 @@ enum PrCmd {
         #[arg(num_args = 1..=2, required = true)]
         args: Vec<String>,
     },
+    /// Hold a task's PR from merging (agents and the board leave it open; your own merge still goes through), or release the hold with --off
+    Hold {
+        task: Option<String>,
+        /// Why it waits (shown on the task and to an agent that tries to merge it)
+        #[arg(long, default_value = "")]
+        why: String,
+        /// Release the hold
+        #[arg(long)]
+        off: bool,
+    },
     /// Count checks that were stopped or never ran as passed (e.g. a hook cancelled the builds); not failures (use not-ours)
     SkipChecks {
         task: Option<String>,
@@ -9629,6 +9639,18 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 let t = c.pr_task(task)?;
                 c.call_progress("POST", &format!("/tasks/{t}/pr/wait"), Some(json!({})))?;
                 out(&format!("The board watches {t}'s PR again and brings this conversation back when it needs you. You can stop here."));
+                Ok(0)
+            }
+            PrCmd::Hold { task, why, off } => {
+                let t = c.pr_task(task)?;
+                let v = c.call("POST", &format!("/tasks/{t}/pr/hold"), Some(json!({"why": why, "off": off, "agent": !c.session.is_empty(), "by_session": c.session})))?;
+                let changed = v["changed"].as_bool() == Some(true);
+                out(&match (off, changed) {
+                    (false, true) => format!("Held {t}'s PR from merging: no agent merges it until you run tb pr hold {t} --off (or Release hold in the app)."),
+                    (false, false) => format!("{t}'s PR is already held from merging."),
+                    (true, true) => format!("Released the hold on {t}'s PR: it can merge again."),
+                    (true, false) => format!("{t}'s PR wasn't held."),
+                });
                 Ok(0)
             }
             PrCmd::SkipChecks { task, reason, all } => {

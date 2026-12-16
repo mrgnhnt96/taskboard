@@ -8637,11 +8637,13 @@
           "tab:what",
           "tab:context",
           "tab:log",
-          "term-focus"
+          "term-focus",
+          "pr-menu"
         ],
         "titles": [
           "Project · /tmp/webapp",
           "Open the terminal doing this",
+          "More PR actions",
           "Open the pull request"
         ],
         "values": []
