@@ -1585,6 +1585,7 @@ pub fn apply(app: &App, id: i64, rec: &Value) -> Result<Value> {
     let rec = &with_azure(app, id, rec)?;
     let t = board::get_task(app, id)?;
     note_expected(app, &t, rec)?;
+    crate::backport::note(app, &board::get_task(app, id)?, rec)?;
     note_stages(app, &board::get_task(app, id)?, rec, false)?;
     let t = board::get_task(app, id)?;
     gate(app, &t, rec)?;
@@ -1925,6 +1926,9 @@ pub fn expected_for(app: &App, t: &Row, rec: &Value) -> Expected {
     let head = rec["head"].as_str().unwrap_or("");
     let has_cmd = rules.expected_cmd.as_deref().is_some_and(|c| !c.trim().is_empty());
     let f = flow(t);
+    if crate::backport::is(app, t, &f, rec) {
+        return Expected { checks: Some(vec![]), source: Some("backport"), error: None };
+    }
     if let Some(e) = f.get("expected_by_head").and_then(|m| m.get(head)).filter(|_| has_cmd && !head.is_empty()) {
         let checks = e["checks"].as_array().map(|_| str_list(&e["checks"]));
         return Expected { checks, source: Some("command"), error: e["error"].as_str().map(|s| s.to_string()) };
@@ -2628,16 +2632,19 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
         f.insert("auto_cancelled".into(), auto.clone());
         changes.push(("auto_cancelled", auto));
     }
-    // The owner's review is off: a green PR that would wait for them is marked reviewed by the board.
+    // The owner's review is off, or the PR is a backport: a green PR that would wait for them is marked
+    // reviewed by the board.
+    let backport = crate::backport::is(app, t, &f, rec);
     if t.s("status") == Some("done")
         && !f.contains_key("reviewed")
-        && !owner_review_on(app, t.s("project"))
+        && (backport || !owner_review_on(app, t.s("project")))
         && phase_of(app, &probe(t, &f), rec) == "review"
     {
         let at = now_iso();
         f.insert("reviewed".into(), json!(at));
         changes.push(("reviewed", json!(at)));
-        board::log_event(app, t.id(), board::BOARD, "status", &format!("PR #{}: marked reviewed for {} (owner review is off)", t.i0("pr_num"), app.cfg.owner))?;
+        let why = if backport { "it's a backport" } else { "owner review is off" };
+        board::log_event(app, t.id(), board::BOARD, "status", &format!("PR #{}: marked reviewed for {} ({why})", t.i0("pr_num"), app.cfg.owner))?;
     }
     if let Some(heads) = heads {
         changes.push(("head_at", heads));
@@ -3086,6 +3093,7 @@ fn poll_host(app: &App, host: &str, tasks: &[Row], skip_covered: bool, streams: 
         let rec = with_azure(app, t.id(), &rec)?;
         let t = board::get_task(app, t.id())?;
         note_expected(app, &t, &rec)?;
+        crate::backport::note(app, &board::get_task(app, t.id())?, &rec)?;
         note_stages(app, &board::get_task(app, t.id())?, &rec, false)?;
         gate(app, &board::get_task(app, t.id())?, &rec)?;
         let t = board::get_task(app, t.id())?;

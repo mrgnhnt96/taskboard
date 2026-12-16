@@ -444,6 +444,10 @@ pub struct PrProject {
     pub agents_merge: Option<bool>,
     /// A green PR waits for the owner's review. Off: the board marks it reviewed. Unset: `pr.owner_review`.
     pub owner_review: Option<bool>,
+    /// Backports (`backport.rs`): a PR into another branch whose commits are all on the default branch
+    /// already skips the code review, the wait for checks that don't start and the owner's review.
+    /// Unset: on.
+    pub backports: Option<bool>,
     /// When to rebase its PRs onto their base. Unset: `pr.rebase`.
     pub rebase: Option<RebasePolicy>,
     /// The Azure DevOps project its Azure Pipelines checks build in: `org/project`, or a dev.azure.com

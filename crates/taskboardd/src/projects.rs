@@ -14,7 +14,7 @@ const PR_FLOW_SETTING: &str = "project_pr_flow";
 /// `tb project set --approvals / --expected-check / --expected-wait / --ask-stage / --swap / --review / --agents-merge / --owner-review`: name → the rules set on the board.
 const PR_RULES_SETTING: &str = "project_pr_rules";
 /// The PR rules `tb project set` can change, over `[pr.projects.<name>]`.
-pub const PR_RULE_KEYS: &[&str] = &["approvals", "expected", "expected_wait_mins", "required", "ask_stage", "swap", "review", "agents_merge", "owner_review"];
+pub const PR_RULE_KEYS: &[&str] = &["approvals", "expected", "expected_wait_mins", "required", "ask_stage", "swap", "review", "agents_merge", "owner_review", "backports"];
 pub const PR_FLOWS: &[&str] = &["auto", "on", "off"];
 /// `tb project agents-merge on|off`: the board's own word on `pr.agents_merge`, over config.toml's
 /// (`taskboardd import` turns it on: the old board's agents merged on every project).
@@ -247,6 +247,9 @@ pub fn pr_rules(app: &App, name: Option<&str>) -> crate::config::PrProject {
     if let Some(b) = set.get("owner_review").and_then(|v| v.as_bool()) {
         r.owner_review = Some(b);
     }
+    if let Some(b) = set.get("backports").and_then(|v| v.as_bool()) {
+        r.backports = Some(b);
+    }
     r
 }
 
@@ -281,7 +284,7 @@ pub fn set_pr_rules(app: &App, name: &str, body: &Value) -> Result<bool> {
                 }
                 json!(names)
             }
-            "ask_stage" | "swap" | "review" | "agents_merge" | "owner_review" => match v.as_bool().or_else(|| match v.as_str() {
+            "ask_stage" | "swap" | "review" | "agents_merge" | "owner_review" | "backports" => match v.as_bool().or_else(|| match v.as_str() {
                 Some("on") => Some(true),
                 Some("off") => Some(false),
                 _ => None,
@@ -545,6 +548,7 @@ pub fn describe(app: &App, p: &Value) -> Result<Value> {
                "review": crate::reviewers::review_on(app, Some(name)),
                "agents_merge": crate::prflow::agents_merge_on(app, Some(name)),
                "owner_review": crate::prflow::owner_review_on(app, Some(name)),
+               "backports": crate::backport::on(app, Some(name)),
                "set": pr_rules_set(app, name)?}),
     );
     Ok(d)

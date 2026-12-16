@@ -888,3 +888,80 @@ fn a_restart_names_the_reviews_it_would_cut_short() {
     assert_eq!((v["code_reviews"][1]["ref"].as_str(), v["code_reviews"][1]["round"].as_u64()), (Some(format!("T{a}").as_str()), Some(2)));
     assert_eq!(v["code_reviews"][1]["title"], "Login");
 }
+
+/// Lands a fix on origin's main and cuts `release/1.x` from before it; then a task set to go into the
+/// release branch, on a branch from it that cherry-picks the fix. The fix's commit on main.
+fn backport_task(b: &Board) -> (i64, String) {
+    git(&b.repo, &["push", "-q", "origin", "main:release/1.x"]);
+    b.move_base("fix.txt");
+    git(&b.repo, &["fetch", "-q", "origin"]);
+    let fix = git(&b.repo, &["rev-parse", "origin/main"]);
+    let id = b.post("/tasks", json!({"title": "Port the fix", "detail": "To 1.x.", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    b.post(&format!("/tasks/T{id}"), json!({"pr_base": "release/1.x"})).unwrap();
+    midna::sync(&b.app, &[json!({"id": "s1", "name": "Term", "agent": "claude", "cwd": b.repo.to_string_lossy(), "status": {"state": "working"}})], &[]).unwrap();
+    b.report("tb.take", json!({"task": format!("T{id}")})).unwrap();
+    git(&b.repo, &["switch", "-q", "-c", "feat/passkeys", "origin/release/1.x"]);
+    git(&b.repo, &["cherry-pick", "-x", &fix]);
+    (id, fix)
+}
+
+#[test]
+fn a_backport_of_commits_already_on_main_skips_the_code_review() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    let (id, _) = backport_task(&b);
+    b.push();
+    let v = b.done().unwrap();
+    assert_ne!(v["code_review"], true, "{v}");
+    assert_eq!(b.row(id).i("pr_num"), Some(77));
+    assert!(code_review::rounds(&b.app, id).unwrap().is_empty());
+    let log = log_texts(&b, id);
+    assert!(log.iter().any(|l| l.starts_with("Code review skipped") && l.contains("a backport: its commit is on main already")), "{log:?}");
+}
+
+#[test]
+fn a_backport_with_a_commit_of_its_own_is_reviewed() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    let (id, _) = backport_task(&b);
+    b.commit("tweak.txt", "only on 1.x\n");
+    b.push();
+    assert_eq!(b.done().unwrap()["code_review"], true);
+    assert!(code_review::in_review(&b.row(id)));
+}
+
+#[test]
+fn a_project_with_backports_off_reviews_them() {
+    let b = new_board(|d| Some(reviewer(d, PASS)));
+    b.post("/projects/webapp", json!({"backports": "off"})).unwrap();
+    let (id, _) = backport_task(&b);
+    b.push();
+    assert_eq!(b.done().unwrap()["code_review"], true);
+    assert!(code_review::in_review(&b.row(id)));
+}
+
+#[test]
+fn a_backports_pr_waits_for_no_expected_checks_and_is_marked_reviewed_for_the_owner() {
+    let b = new_board(|_| None);
+    let (id, _) = backport_task(&b);
+    b.push();
+    b.done().unwrap();
+    let head = git(&b.repo, &["rev-parse", "HEAD"]);
+    let rec = json!({"state": "OPEN", "head": head, "base": "release/1.x", "checks": [], "failed": [], "running": 0,
+                     "comments": 0, "approvals": 0, "review_decision": "", "changes_at": ""});
+    taskboardd::backport::note(&b.app, &b.row(id), &rec).unwrap();
+    let t = b.row(id);
+    assert_eq!(taskboardd::prflow::expected_for(&b.app, &t, &rec).checks, Some(vec![]), "nothing to wait for");
+    let green = json!({"state": "OPEN", "head": head, "base": "release/1.x", "checks": [{"name": "ci", "state": "passed"}], "failed": [], "running": 0,
+                       "comments": 0, "approvals": 0, "review_decision": "", "changes_at": ""});
+    b.app.db.tx(|| taskboardd::prflow::step(&b.app, &b.row(id), &green)).unwrap();
+    let t = b.row(id);
+    assert!(!taskboardd::prflow::awaiting_owner(&t), "the owner isn't waited on");
+    let log = log_texts(&b, id);
+    assert!(log.iter().any(|l| l.contains("marked reviewed") && l.contains("backport")), "{log:?}");
+
+    // A push with a commit of its own is ordinary work again.
+    b.commit("tweak.txt", "only on 1.x\n");
+    b.push();
+    let rec = json!({"head": git(&b.repo, &["rev-parse", "HEAD"]), "base": "release/1.x"});
+    taskboardd::backport::note(&b.app, &b.row(id), &rec).unwrap();
+    assert!(!taskboardd::backport::latest(&b.app, &b.row(id)));
+}

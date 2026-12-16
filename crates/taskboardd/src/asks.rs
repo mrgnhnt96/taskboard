@@ -229,6 +229,7 @@ const PAST_ASKING: &[&str] = &["rereview", "merge", "waits", "stack", "merged", 
 pub fn needs_owner_review(app: &App, t: &Row) -> Result<bool> {
     if !reviewers::ask_stage_on(app, t.s("project"))
         || !crate::prflow::owner_review_on(app, t.s("project"))
+        || crate::backport::latest(app, t)
         || PAST_ASKING.contains(&t.s("pr_phase").unwrap_or("")) {
         return Ok(false);
     }
