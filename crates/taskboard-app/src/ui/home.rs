@@ -650,6 +650,8 @@ pub fn tile_vm(c: &Value) -> Tile {
                     "comments" => ("Comments", "goal", num.clone()),
                     // The board ran out of tries to merge it: the owner's Merge anyway is what's left.
                     "merge" if stage.is_some_and(|st| b(st, "gave_up")) => ("Needs you", "needs", format!("{num} · couldn't merge")),
+                    // The owner's hold (tb pr hold): green, but nobody merges it until they release it.
+                    "merge" if stage.and_then(|st| obj(st, "merge_hold")).is_some() => ("Held", "goal", format!("{num} · held from merging")),
                     "merge" => ("Ready to merge", "up", num.clone()),
                     // Approved, held until the PR it stacks on merges: "PR #59 · after T212".
                     "waits" => match opt_s(&p["bar"]["waits_on_base"], "ref") {
@@ -993,6 +995,10 @@ mod tests {
         gave_up["pr"]["stage"]["gave_up"] = json!(true);
         let t = tile_vm(&gave_up);
         assert_eq!((t.status.as_str(), t.tone, t.line.as_str()), ("Needs you", "needs", "PR #119 · couldn't merge"), "the board ran out of merge tries");
+        let mut held = pr("merge");
+        held["pr"]["stage"]["merge_hold"] = json!({"why": ""});
+        let t = tile_vm(&held);
+        assert_eq!((t.status.as_str(), t.line.as_str()), ("Held", "PR #119 · held from merging"), "the owner holds it");
     }
 
     #[test]

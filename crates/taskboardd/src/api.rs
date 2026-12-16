@@ -129,6 +129,21 @@ fn pr_skip_checks(app: &App, id: i64, body: &Value) -> Result<Value> {
     Ok(json!({"ok": true, "task": rf("task", id), "pr": board::pr_card(app, &t)}))
 }
 
+/// `tb pr hold T<n> [--why]` / `--off`: holds the task's PR from merging, or releases it. Anyone may set a
+/// hold; only the owner releases one (the app, or `tb` outside an agent's terminal).
+fn pr_hold(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
+    let off = as_bool(body.get("off"), false);
+    let app_side = from_app(query);
+    if off && !app_side && as_bool(body.get("agent"), false) {
+        return err(403, format!("Only {} releases a hold on a PR: Release hold in its PR menu in the app. Run tb pr wait and leave it to them.", app.cfg.owner));
+    }
+    let why = one_line(&body_str(body, "why"), 300);
+    let who = if app_side { format!("{} in the app", app.cfg.owner) } else { board::caller(app, body, OWNER) };
+    let changed = app.db.tx(|| prflow::set_merge_hold(app, id, !off, &why, &who))?;
+    let t = board::get_task(app, id)?;
+    Ok(json!({"ok": true, "changed": changed, "held": !off, "task": rf("task", id), "pr": board::pr_card(app, &t)}))
+}
+
 /// What a hook would read for an event on a task (`tb hooks test`): the task given, else the newest one.
 fn hook_payload(app: &App, query: &Query) -> Result<Value> {
     let event = q(query, "event", "");
@@ -430,6 +445,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("GET", ["tasks", id, "slot"]) => slot_held(app, tid(id)?),
         ("POST", ["tasks", id, "slot", "release"]) => slot_release(app, tid(id)?),
         ("POST", ["tasks", id, "pr", "skip-checks"]) => pr_skip_checks(app, tid(id)?, body),
+        ("POST", ["tasks", id, "pr", "hold"]) => pr_hold(app, tid(id)?, query, body),
         ("POST", ["tasks", id, "pr", "merged"]) => pr_merged(app, tid(id)?, body),
         ("POST", ["tasks", id, "pr", "reply"]) => crate::prcmds::reply(app, tid(id)?, body),
         ("POST", ["tasks", id, "pr", "ack"]) => crate::prcmds::ack(app, tid(id)?, body),

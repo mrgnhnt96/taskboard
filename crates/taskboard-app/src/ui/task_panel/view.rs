@@ -121,7 +121,7 @@ pub struct Act {
 /// The controls that ask the board for a change: `task_panel::act` sends each through `run` (or a
 /// dialog that does).
 const POSTS: &[&str] = &[
-    "start", "schedule", "queue-planned", "answer", "answer-opt", "pick", "requeue", "pr-reviewed", "pr-merge-now", "detach", "close-term", "focus", "step", "did",
+    "start", "schedule", "queue-planned", "answer", "answer-opt", "pick", "requeue", "pr-reviewed", "pr-merge-now", "pr-hold", "detach", "close-term", "focus", "step", "did",
     "owner-reopen", "talk", "term-focus", "resume", "write-note", "grant-confirm", "open-midna", "design-approve", "design-changes",
 ];
 
@@ -2728,12 +2728,30 @@ fn pr_nodes(c: &Ctx, t: &Value) -> Vec<Node> {
     let gave_up = phase == "merge" && obj(p, "stage").is_some_and(|st| b(st, "gave_up"));
     let conflicted = p["mergeable"] == "CONFLICTING" || p["mergeable"] == false;
     let merging = matches!(phase, "stack" | "rebase" | "merge") && !gave_up;
-    if pr_open(p) && !matches!(merge.st, StepSt::Done | StepSt::Fail) && !merging && !conflicted {
+    // The owner's hold (tb pr hold): no agent merges it until they release it.
+    let hold = obj(p, "stage").and_then(|st| obj(st, "merge_hold"));
+    let open = pr_open(p) && !matches!(merge.st, StepSt::Done | StepSt::Fail);
+    if let Some(h) = hold.filter(|_| open) {
+        let line = match opt_s(h, "why").filter(|w| !w.is_empty()) {
+            Some(why) => format!("Held from merging: {why}"),
+            None => "Held from merging".to_string(),
+        };
+        body.push(Node::El { k: K::PrBar { warn: true }, tip: None, kids: vec![Node::Dot(Dot::Faint), txt(line, St::Plain)] });
+    }
+    if open {
         let r = rf(t, "T");
         let grp = format!("merge:{r}");
         let mut row = vec![c.btn("", Act::new("pr-menu", "", &r, ""), Look::Icon(Icon::More), false, Some("More PR actions"))];
         if c.ui.pr_menu {
-            row.push(el(K::TermMenu, vec![menu_item(c, "Merge anyway…", "Merges past its checks and reviews; asks first", Act::new("pr-merge-now", "", &r, &grp), true)]));
+            let mut items = vec![];
+            if !merging && !conflicted {
+                items.push(menu_item(c, "Merge anyway…", "Merges past its checks and reviews; asks first", Act::new("pr-merge-now", "", &r, &grp), true));
+            }
+            items.push(match hold {
+                Some(_) => menu_item(c, "Release hold", "Lets it merge again", Act::new("pr-hold", "off", &r, &grp), false),
+                None => menu_item(c, "Hold from merging", "No agent merges it until you release it", Act::new("pr-hold", "on", &r, &grp), false),
+            });
+            row.push(el(K::TermMenu, items));
         }
         row.extend(c.note(&grp));
         body.push(el(K::TlActs, row));

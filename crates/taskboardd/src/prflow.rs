@@ -238,7 +238,7 @@ pub fn link_pr(app: &App, t: &Row, pr: &PrLink, who: &str) -> Result<bool> {
 
 /// What a re-linked task keeps of its PR flow: the terminal and conversation its PR visits go back to.
 /// The rest describes the old PR (its last read, reviews, merge tries) and starts again with the new one.
-const RELINK_KEEPS: [&str; 2] = ["session", "resume_cid"];
+const RELINK_KEEPS: [&str; 3] = ["session", "resume_cid", MERGE_HOLD];
 
 /// `tb task set T<n> --pr-link <link> --replace`: the task's PR is now `pr` (its repo moved host and the
 /// branch was opened again there). The task keeps its status, its stack links (`pr_after`, by task) and
@@ -397,6 +397,42 @@ fn event_link(ev: &Value) -> Option<PrLink> {
     (!repo.is_empty()).then_some(PrLink { host, repo, num, url })
 }
 
+/// The flow key of the owner's hold on a task's PR (`tb pr hold`): `{why, who, at}`. While it's set no
+/// agent merges the PR and the board doesn't bring one back to; the owner's own merge still goes through.
+pub const MERGE_HOLD: &str = "merge_hold";
+
+/// The owner's hold on the task's PR, if they set one.
+pub fn merge_hold(t: &Row) -> Option<Value> {
+    flow(t).get(MERGE_HOLD).filter(|h| h.is_object()).cloned()
+}
+
+/// `tb pr hold T<n>` (`on`) or `--off`: holds the task's PR from merging, or releases it. Releasing a PR
+/// that's ready to merge steps it on its last record, so an agent comes back to merge it now.
+pub fn set_merge_hold(app: &App, id: i64, on: bool, why: &str, who: &str) -> Result<bool> {
+    let t = board::get_task(app, id)?;
+    let held = merge_hold(&t).is_some();
+    if held == on {
+        return Ok(false);
+    }
+    let what = match (t.i("pr_num"), on) {
+        (Some(n), true) => format!("PR #{n}: held from merging"),
+        (Some(n), false) => format!("PR #{n}: hold released, so it can merge"),
+        (None, true) => "Its PR is held from merging".into(),
+        (None, false) => "Hold on its PR released".into(),
+    };
+    let entry = if on { json!({"why": why, "who": who, "at": now_iso()}) } else { Value::Null };
+    // A merge visit settled under the hold starts over once it's released.
+    let reset = if on { vec![] } else { fields!["handled" => null, "merge_tries" => null, "merge_gave_up" => null, "merge_alerted" => null] };
+    let mut changes = fields![MERGE_HOLD => entry];
+    changes.extend(reset);
+    let f = merge_flow(app, id, changes)?;
+    board::log_event(app, id, who, "status", &if why.is_empty() { what } else { format!("{what}: {why}") })?;
+    if let Some(rec) = f.get("rec").filter(|r| r.is_object()) {
+        step(app, &board::get_task(app, id)?, rec)?;
+    }
+    Ok(true)
+}
+
 pub fn card(t: &Row) -> Value {
     let Some(phase) = t.s("pr_phase").filter(|p| !p.is_empty()) else { return Value::Null };
     if t.i("pr_num").is_none() {
@@ -411,6 +447,7 @@ pub fn card(t: &Row) -> Value {
         "stopped": if waking { f.v("stopped") } else { Value::Null },
         // The board ran out of merge tries: the owner's Merge anyway is what's left (#1033).
         "gave_up": phase == "merge" && f.contains_key("merge_gave_up"),
+        "merge_hold": f.get(MERGE_HOLD).cloned().unwrap_or(Value::Null),
         "failed_checks": rec.get("failed").cloned().unwrap_or(json!([])),
         "comments": rec.get("comments").cloned().unwrap_or(json!(0)),
         "open_threads": open_threads(&f, &rec).len(),
@@ -2699,7 +2736,8 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
         changes.push(("review_alerted", json!(now_iso())));
     }
     let key = wake_key(&phase, rec);
-    let may_wake = app.cfg.pr.wake && (phase != "merge" || agents_merge_on(app, t.s("project")));
+    let hold = f.contains_key(MERGE_HOLD);
+    let may_wake = app.cfg.pr.wake && (phase != "merge" || (agents_merge_on(app, t.s("project")) && !hold));
     let mut now_flow = f.clone();
     for (k, v) in &changes {
         if v.is_null() {
@@ -2791,6 +2829,7 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
     }
     if phase == "merge"
         && !agents_merge_on(app, t.s("project"))
+        && !hold
         && t.s("status") == Some("done")
         && f.s("merge_alerted") != Some(head.as_str())
         && f.s("held") != Some(key.as_str())

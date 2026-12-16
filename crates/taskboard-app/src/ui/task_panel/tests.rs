@@ -947,12 +947,26 @@ fn merge_anyway_sits_behind_the_pr_menu_and_hides_when_it_cant_merge() {
         let mut t = awaiting_review(false);
         t["pr"][k] = v.clone();
         let a = acts(&t, true);
-        assert!(!a.iter().any(|a| a == "pr-menu" || a == "pr-merge-now"), "{k}={v}: {a:?}");
+        assert!(!a.iter().any(|a| a == "pr-merge-now") && a.iter().any(|a| a.starts_with("pr-hold")), "{k}={v}: {a:?}");
     }
     // Once the board runs out of tries to merge it, Merge anyway is what's left (#1033).
     let mut t = awaiting_review(false);
     t["pr"]["stage"] = json!({"phase": "merge", "label": "Merging", "gave_up": true});
     assert!(acts(&t, true).iter().any(|a| a == "pr-merge-now"), "{:?}", acts(&t, true));
+}
+
+#[::core::prelude::v1::test]
+fn the_pr_menu_holds_an_open_pr_and_a_held_one_says_so_and_releases() {
+    let task = awaiting_review(false);
+    let text = view::text(&tree(&json!({"task": task, "state": {}, "ui": {"pr_menu": true}})));
+    assert!(text.contains("Hold from merging") && !text.contains("Release hold") && !text.contains("Held from merging:"), "{text}");
+    let mut held = awaiting_review(false);
+    held["pr"]["stage"] = json!({"phase": "merge", "label": "Ready to merge", "merge_hold": {"why": "waiting on the API release", "who": "Morgan"}});
+    let text = view::text(&tree(&json!({"task": held, "state": {}, "ui": {"pr_menu": true}})));
+    assert!(text.contains("Held from merging: waiting on the API release") && text.contains("Release hold"), "{text}");
+    held["pr"]["state"] = json!("MERGED");
+    let text = view::text(&tree(&json!({"task": held, "state": {}, "ui": {"pr_menu": true}})));
+    assert!(!text.contains("Held from merging") && !text.contains("Release hold"), "{text}");
 }
 
 #[gpui_kit::test]
