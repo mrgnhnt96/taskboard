@@ -237,7 +237,11 @@ fn hold(app: &App, body: &Value, t: &Row, spooled: bool) -> Result<Option<Value>
     }
     let me = rf("task", t.id());
     if !in_review(t) {
-        if let Some(why) = crate::review_skip::why(app, t)? {
+        let skip = match crate::review_skip::why(app, t)? {
+            Some(why) => Some(why),
+            None => crate::backport::at_submit(app, t)?,
+        };
+        if let Some(why) = skip {
             crate::review_skip::note_skipped(app, t, &why, head_of(&worktree(app, t)).as_deref())?;
             return Ok(None);
         }

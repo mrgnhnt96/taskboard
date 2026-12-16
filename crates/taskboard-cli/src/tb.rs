@@ -2635,6 +2635,9 @@ enum ProjectCmd {
         /// A green PR waits for your review; off: the board marks it reviewed for you (default: config.toml's pr.owner_review)
         #[arg(long = "owner-review", value_parser = ["on", "off", "default"])]
         owner_review: Option<String>,
+        /// A PR into another branch whose commits are all on the default branch already (a backport) skips the code review, the wait for checks that don't start and your review (default: on)
+        #[arg(long, value_parser = ["on", "off", "default"])]
+        backports: Option<String>,
         /// Busy terminals the project may have before its queued tasks wait for one to free up (default: config.toml's [terminals] project_max)
         #[arg(long = "max-terminals")]
         max_terminals: Option<String>,
@@ -9795,7 +9798,7 @@ fn project_line(p: &Value) -> String {
         _ => String::new(),
     };
     let expected = expected + &required;
-    let switches: String = [("ask_stage", "ask stage"), ("swap", "swaps"), ("review", "review"), ("agents_merge", "agents merge"), ("owner_review", "owner review")]
+    let switches: String = [("ask_stage", "ask stage"), ("swap", "swaps"), ("review", "review"), ("agents_merge", "agents merge"), ("owner_review", "owner review"), ("backports", "backports")]
         .iter()
         .filter_map(|(k, label)| r[*k].as_bool().map(|on| format!(" · {label} {}", if on { "on" } else { "off" })))
         .collect();
@@ -9949,7 +9952,7 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             }
             Ok(0)
         }
-        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, release_tag_format, code_review, ci, auto_cancel_builds } => {
+        ProjectCmd::Set { name, pr_flow, approvals, expected_check, required_check, expected_wait, ask_stage, swap, review, agents_merge, owner_review, backports, max_terminals, min_slots, max_slots, idle_trim_days, idle_remove_days, low_disk_gb, waits_on, stack_merge_default, devices, releases, release_tags, release_script, release_tag_format, code_review, ci, auto_cancel_builds } => {
             let mut body = project_rules(approvals, expected_check, expected_wait, required_check)?;
             for (key, flag, v) in [
                 ("min_slots", "--min-slots", min_slots),
@@ -9988,6 +9991,7 @@ fn project_cmd(c: &Ctx, action: ProjectCmd) -> Result<i32, String> {
             project_switch(&mut body, "review", review);
             project_switch(&mut body, "agents_merge", agents_merge);
             project_switch(&mut body, "owner_review", owner_review);
+            project_switch(&mut body, "backports", backports);
             project_switch(&mut body, "releases", releases);
             if let Some(t) = release_tags {
                 body.insert("release_tags".into(), json!(t));

@@ -208,6 +208,7 @@ approvals = 2                        # approvals a PR needs before it's ready to
 # agents_merge = true                 # agents merge its approved, green PRs (unset: pr.agents_merge; tb project set --agents-merge)
 # rebase = "moved"                   # when to rebase its PRs onto their base (unset: pr.rebase)
 # owner_review = false                # its green PRs don't wait for your review (unset: pr.owner_review; tb project set --owner-review)
+# backports = false                   # a PR into another branch whose commits are all on the default branch already (a backport) skips the code review, the wait for checks that don't start and your review (unset: on; tb project set --backports)
 
 # PR updates from a feed: a listener (a Slack app on the team's git-notification channel, a webhook
 # relay) posts one event per PR change or build to POST /prs/event (`tb feed event <pr link>`) and
