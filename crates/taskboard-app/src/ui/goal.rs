@@ -32,14 +32,12 @@ const AT_MENU: &str = "goal-start-at";
 const SCHED_MENU: &str = "goal-scheduled";
 const TERMS_MENU: &str = "goal-terminals";
 const MORE_MENU: &str = "goal-more";
-/// How many open issues the Backlog section lists before "N more".
-const BACKLOG_SHOWN: usize = 5;
 /// The terminals popover's range.
 const TERMS_MIN: i64 = 1;
 const TERMS_MAX: i64 = 6;
 
-/// The page's tabs. Tasks and Outcome show at every width; the side column's sections join them
-/// when the page is too narrow for the column.
+/// The page's tabs: Tasks and Outcome, then a tab for each section the goal has (Notes,
+/// Attached, Bits, Backlog).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Tab {
     #[default]
@@ -76,19 +74,15 @@ pub struct Terms {
 pub struct State {
     // Reset when the goal changes.
     for_goal: String,
-    /// Opened from a backlog link: the Backlog section lists every open issue.
+    /// Opened from a backlog link (`?view=backlog`): the page opens on its Backlog tab.
     pub backlog_view: bool,
-    /// The Backlog section is expanded; folded by default, open from a backlog link.
-    backlog_open: bool,
     /// The search over the goal's tasks and backlog, and what's typed in it, trimmed.
     search: Option<kit::Input>,
     pub q: String,
     /// Opened at a wave (the panel's goal chip, `#/goals/G3?wave=2`): the waves list scrolls to
     /// that wave's card once the goal's cards are built, then this clears.
     pub at_wave: Option<i64>,
-    /// The Notes section is expanded, and the one kind it lists (`None`: every kind).
-    notes_open: bool,
-    /// The tab picked; a side section's tab falls back to Tasks once the column shows it.
+    /// The tab picked; one the goal has no section for falls back to Tasks.
     pub tab: Tab,
     /// The terminals popover while it's open, and the count sent while its answer is on the way.
     pub terms: Option<Terms>,
@@ -97,6 +91,7 @@ pub struct State {
     focus: Vec<FocusHandle>,
     /// The Plan review findings showing their detail, by their place in the review.
     review_open: HashSet<usize>,
+    /// The one kind the Notes tab lists (`None`: every kind).
     note_filter: Option<&'static str>,
     /// The kind of file the Attached card narrows to.
     att_filter: attached::Filter,
@@ -123,15 +118,18 @@ impl State {
         self.lists = lists::Lists::default();
         self.at_wave = None;
         self.backlog_view = std::env::var("TASKBOARD_GOAL_VIEW").is_ok_and(|v| v == "backlog");
-        self.backlog_open = self.backlog_view;
         self.search = None;
         self.q.clear();
-        // Dev: `TASKBOARD_GOAL_NOTES=open|Decision|Finding|Reference` expands Notes, filtered to that kind (screenshots).
+        // Dev: `TASKBOARD_GOAL_NOTES=open|Decision|Finding|Reference` opens on Notes, filtered to that kind (screenshots).
         let notes = std::env::var("TASKBOARD_GOAL_NOTES").unwrap_or_default();
-        self.notes_open = !notes.is_empty();
         // Dev: `TASKBOARD_GOAL_TAB=outcome|notes|backlog` opens on that tab (screenshots).
         let tab = std::env::var("TASKBOARD_GOAL_TAB").unwrap_or_default();
         self.tab = [Tab::Outcome, Tab::Notes, Tab::Attached, Tab::Bits, Tab::Backlog].into_iter().find(|x| x.label().eq_ignore_ascii_case(&tab)).unwrap_or_default();
+        if tab.is_empty() && self.backlog_view {
+            self.tab = Tab::Backlog;
+        } else if tab.is_empty() && !notes.is_empty() {
+            self.tab = Tab::Notes;
+        }
         self.terms = None;
         self.folds = waves::kept_folds(goal);
         // Dev: `TASKBOARD_GOAL_REVIEW_OPEN=1,3` shows those Plan review findings' detail (screenshots).
@@ -146,12 +144,14 @@ impl State {
     }
 }
 
-/// Open a goal's page, with its whole backlog listed when `backlog` (`#/goals/G3?view=backlog`).
+/// Open a goal's page, on its Backlog tab when `backlog` (`#/goals/G3?view=backlog`).
 pub fn open(m: &mut MainWindow, r: &str, backlog: bool, cx: &mut Context<MainWindow>) {
     m.go(Page::Goal(r.to_string()), cx);
     m.goal_page.reset_for(r);
     m.goal_page.backlog_view = backlog;
-    m.goal_page.backlog_open = backlog;
+    if backlog {
+        m.goal_page.tab = Tab::Backlog;
+    }
     cx.notify();
 }
 
@@ -1170,7 +1170,7 @@ fn inline_note(m: &MainWindow, t: &Theme, grp: &str) -> Option<Div> {
 
 // ------------------------------------------------------------------ render
 
-/// An aside section: an uppercase title with its count, then the body; a divider under it.
+/// A section: an uppercase title with its count, then the body; a divider under it.
 pub(super) fn side(t: &Theme, title: &str, count: Option<String>, body: impl IntoElement) -> Div {
     side_box(t).child(side_head(t, title, count).pb(px(8.))).child(body)
 }
@@ -1179,7 +1179,7 @@ fn side_box(t: &Theme) -> Div {
     div().flex().flex_col().px(px(18.)).py(px(16.)).border_b_1().border_color(t.divider)
 }
 
-/// One piece of an aside section drawn as its own list item: the first holds the section's top,
+/// One piece of a section drawn as its own list item: the first holds the section's top,
 /// the last its bottom and divider; `gap` stands for the space its column had above it.
 pub(super) fn side_piece(t: &Theme, first: bool, last: bool, gap: f32, body: impl IntoElement) -> Div {
     div()
@@ -1957,33 +1957,10 @@ fn stop_review_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainW
     Some(kit::menu_under(STOP_REVIEW_MENU, kit::Align::Left, at, menu))
 }
 
-/// An aside head's Show or Hide, flipping the section's open flag.
-fn fold_toggle(t: &Theme, id: &'static str, open: bool, cx: &mut Context<MainWindow>, flag: fn(&mut MainWindow) -> &mut bool) -> Stateful<Div> {
-    let hover = t.accent;
-    focus::stop(t, div().id(id))
-        .text_size(px(12.))
-        .font_weight(FontWeight::NORMAL)
-        .text_color(t.accent)
-        .cursor_pointer()
-        .hover(move |s| s.text_color(hover).underline())
-        .child(if open { "Hide" } else { "Show" })
-        .on_click(cx.listener(move |m, _, _, cx| {
-            let f = flag(m);
-            *f = !*f;
-            cx.notify();
-        }))
-}
-
-/// The Notes head: the count and Show or Hide; open, the kind filter under it.
-fn notes_head(m: &MainWindow, t: &Theme, v: &lists::Notes, cx: &mut Context<MainWindow>) -> Div {
-    // In its tab (a narrow page) the section is the tab's whole content, always open.
-    let tabbed = m.goal_page.lists.narrow;
-    let open = m.goal_page.notes_open || tabbed;
+/// The Notes head: the count, and the kind filter under it.
+fn notes_head(t: &Theme, v: &lists::Notes, cx: &mut Context<MainWindow>) -> Div {
     let count = if v.filter.is_some() { format!("{} of {}", v.shown.len(), v.total) } else { v.total.to_string() };
-    let head = side_head(t, "Notes", Some(count)).child(div().flex_1()).when(!tabbed, |d| d.child(fold_toggle(t, "goal-notes-toggle", open, cx, |m| &mut m.goal_page.notes_open)));
-    if !open {
-        return side_box(t).child(head);
-    }
+    let head = side_head(t, "Notes", Some(count));
     let mut out = side_piece(t, true, v.shown.is_empty() && !v.more, 0., head.pb(px(8.)));
     if v.groups.len() > 1 {
         let groups = v.groups.clone();
@@ -2025,19 +2002,11 @@ fn notes_more(t: &Theme, any: bool) -> Div {
     side_piece(t, false, true, if any { 10. } else { 0. }, kit::help(t, "Loading…"))
 }
 
-/// The Backlog head: the count (of the matches while searching) and Show or Hide. Folded, it's
-/// the whole section; a search lists its matches without opening it.
-fn backlog_head(m: &MainWindow, t: &Theme, shown: usize, total: usize, cx: &mut Context<MainWindow>) -> Div {
-    let searching = !m.goal_page.q.is_empty();
-    let count = if searching { format!("{shown} of {total}") } else { format!("{total} open") };
+/// The Backlog head: the count, of the matches while searching.
+fn backlog_head(m: &MainWindow, t: &Theme, shown: usize, total: usize) -> Div {
+    let count = if m.goal_page.q.is_empty() { format!("{total} open") } else { format!("{shown} of {total}") };
     let head = side_head(t, "Backlog", Some(count));
-    if searching {
-        return if shown == 0 { side_box(t).child(head) } else { side_piece(t, true, false, 0., head.pb(px(8.))) };
-    }
-    let tabbed = m.goal_page.lists.narrow;
-    let open = m.goal_page.backlog_open || tabbed;
-    let head = head.child(div().flex_1()).when(!tabbed, |d| d.child(fold_toggle(t, "goal-backlog-toggle", open, cx, |m| &mut m.goal_page.backlog_open)));
-    if !open {
+    if shown == 0 {
         return side_box(t).child(head);
     }
     side_piece(t, true, false, 0., head.pb(px(8.)))
@@ -2069,8 +2038,7 @@ fn issue_piece(t: &Theme, Issue { r, title, misses_goal, blocks }: Issue, ix: us
     side_piece(t, false, last, if ix == 0 { 0. } else { 6. }, piece)
 }
 
-/// The tabs over the main column: Tasks, Outcome (with its open misses), and in a narrow page
-/// the side column's sections.
+/// The tabs over the main column: Tasks, Outcome (with its open misses), and the goal's sections.
 fn tabs_row(t: &Theme, g: &Value, tabs: &[Tab], on: Tab, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let misses = open_misses(g).len();
     let mut row = div().id("goal.tabs.nav").node(Role::TabList, "Goal").flex().items_end().gap(px(4.)).mb(px(12.)).border_b_1().border_color(t.divider);
@@ -2131,16 +2099,6 @@ fn outcome_card(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<
         card = card.child(list);
     }
     div().id("goal.outcome").node(Role::TabPanel, "Outcome").child(card)
-}
-
-/// "N more" under the first few open issues: lists them all.
-fn backlog_more(t: &Theme, more: usize, cx: &mut Context<MainWindow>) -> Div {
-    let link = kit::link(t, "goal-backlog-more", format!("{more} more")).text_size(px(12.)).on_click(cx.listener(|m, _, _, cx| {
-        m.goal_page.backlog_view = true;
-        m.goal_page.backlog_open = true;
-        cx.notify();
-    }));
-    side_piece(t, false, true, 6., link)
 }
 
 pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>) -> AnyElement {
