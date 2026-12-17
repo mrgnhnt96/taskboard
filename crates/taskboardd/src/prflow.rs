@@ -2762,7 +2762,7 @@ pub fn step(app: &App, t: &Row, rec: &Value) -> Result<bool> {
         && f.s("held") != Some(key.as_str())
         && !retry_later(&f)
         && !visit_live(app, t)?
-        && hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref())
+        && hours::task_open(app, t)?
         && !goal_paused(app, t)?;
     // A visit whose step works on the host waits while the account the PR's host signs in as is
     // rate-limited: its first tb pr call would fail. Other hosts and accounts go on. A comments visit

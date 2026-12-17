@@ -145,7 +145,7 @@ pub fn drop(app: &App, task_id: i64, why: &str) -> Result<()> {
 }
 
 fn hours_open(app: &App, t: &Row) -> Result<bool> {
-    Ok(hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()))
+    hours::task_open(app, t)
 }
 
 fn sending(app: &App, target: &Row) -> Result<bool> {

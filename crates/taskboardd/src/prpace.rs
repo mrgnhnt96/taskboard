@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use crate::app::App;
 use crate::prflow;
 use crate::util::*;
-use crate::{board, dispatch, hours};
+use crate::{dispatch, hours};
 
 /// (still for at least, read every), in seconds.
 const LADDER: [(f64, f64); 4] = [(0.0, 180.0), (1800.0, 600.0), (7200.0, 1800.0), (21600.0, 3600.0)];
@@ -65,7 +65,7 @@ pub fn stirred(app: &App, task_id: i64) -> Result<()> {
 }
 
 fn open_now(app: &App, t: &Row) -> Result<bool> {
-    Ok(hours::is_open(app) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()))
+    Ok(hours::is_open(app) || hours::task_open(app, t)?)
 }
 
 /// The PR can move while no one works: the agents merge it, or a reviewer's bot is due to look.

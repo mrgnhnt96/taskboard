@@ -392,9 +392,28 @@ pub fn may_start(app: &App) -> bool {
     is_open(app) && usage::out_until(app).is_none() && usage_daily::limited_until(app).is_none()
 }
 
+/// `may_start` for task `t`: past today's usage limit while it or its goal holds today's pass.
+pub fn may_start_for(app: &App, t: &Row) -> Result<bool> {
+    if !is_open(app) || usage::out_until(app).is_some() {
+        return Ok(false);
+    }
+    Ok(usage_daily::limited_for(app, Some(t), crate::board::find_goal(app, t.i("goal_id"))?.as_ref()).is_none())
+}
+
 /// Whether a goal's work may start now: inside the hours, or the goal was started "now" until the hours open.
 pub fn goal_open(app: &App, g: Option<&Row>) -> bool {
-    if usage::out_until(app).is_some() || usage_daily::limited_until(app).is_some() {
+    open_for(app, None, g)
+}
+
+/// Whether task `t`'s work may start now: as `goal_open` for its goal, and past today's usage limit
+/// while it or its goal holds today's pass.
+pub fn task_open(app: &App, t: &Row) -> Result<bool> {
+    Ok(open_for(app, Some(t), crate::board::find_goal(app, t.i("goal_id"))?.as_ref()))
+}
+
+/// `goal_open`, where task `t` (when given) or goal `g` holding today's pass starts past the daily limit.
+pub fn open_for(app: &App, t: Option<&Row>, g: Option<&Row>) -> bool {
+    if usage::out_until(app).is_some() || usage_daily::limited_for(app, t, g).is_some() {
         return false;
     }
     if is_open(app) {
@@ -558,10 +577,15 @@ pub fn state(app: &App) -> Value {
 
 /// Why a queued task waits on the clock, if it does.
 pub fn blocker(app: &App) -> Option<String> {
+    blocker_for(app, None, None)
+}
+
+/// `blocker` for task `t` of goal `g`: no wait for today's usage limit while either holds today's pass.
+pub fn blocker_for(app: &App, t: Option<&Row>, g: Option<&Row>) -> Option<String> {
     if let Some(out) = usage::out_until(app) {
         return Some(format!("Waits for the usage to reset ({})", say_reset(&out)));
     }
-    if let Some(until) = usage_daily::limited_until(app) {
+    if let Some(until) = usage_daily::limited_for(app, t, g) {
         return Some(format!("Waits for today's usage limit ({})", say_when(&until)));
     }
     if is_open(app) {
@@ -713,5 +737,34 @@ mod tests {
         let odd = h("09:00", "17:00", &["mon", "sat", "sun"]);
         assert_eq!(span(&odd, Weekday::Sun), "9am–5pm Sun, Mon, Sat");
         assert_eq!(span(&odd, Weekday::Mon), "9am–5pm Mon, Sat, Sun");
+    }
+
+    #[test]
+    fn todays_pass_lets_a_goal_or_task_past_the_daily_limit_but_not_the_weekly_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(crate::config::Config::for_tests(dir.path()));
+        let now = now_ts();
+        let weekly = |pct: i64, at: f64| json!({"seven_day": {"used_percentage": pct, "resets_at": iso(now + 3.0 * 86400.0)}, "observed_at": iso(at)});
+        app.shared.lock().midna_usage = Some(weekly(30, now - 60.0));
+        usage_daily::set(&app, &json!({"base": "even"})).unwrap();
+        assert_eq!(usage_daily::limited_until(&app), None, "today starts at 30%");
+        app.shared.lock().midna_usage = Some(weekly(95, now));
+        let row = |day: Option<String>| -> Row { serde_json::from_value(json!({"past_limit_day": day})).unwrap() };
+        let today = Some(usage_daily::day_str(usage_daily::today_local()));
+        let (passed, plain) = (row(today.clone()), row(None));
+        let lapsed = row(Some(usage_daily::day_str(usage_daily::today_local() - Duration::days(1))));
+
+        assert!(blocker(&app).unwrap().starts_with("Waits for today's usage limit"));
+        assert!(!open_for(&app, Some(&plain), Some(&plain)));
+        assert!(!open_for(&app, Some(&lapsed), Some(&lapsed)), "yesterday's pass lapsed at midnight");
+        assert!(open_for(&app, None, Some(&passed)), "a passed goal's tasks start");
+        assert!(open_for(&app, Some(&passed), Some(&plain)), "a task's own pass works without its goal's");
+        assert!(open_for(&app, Some(&passed), None));
+        assert_eq!(blocker_for(&app, Some(&passed), None), None);
+        assert!(blocker_for(&app, Some(&plain), Some(&lapsed)).unwrap().starts_with("Waits for today's usage limit"));
+
+        app.shared.lock().midna_usage = Some(weekly(100, now));
+        assert!(!open_for(&app, Some(&passed), Some(&passed)), "the weekly cap still stops everything");
+        assert!(blocker_for(&app, Some(&passed), None).unwrap().starts_with("Waits for the usage to reset"));
     }
 }

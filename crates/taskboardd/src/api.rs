@@ -1856,6 +1856,24 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
             task_detail(app, id)
         });
     }
+    let pass = match body.get("past_limit").filter(|v| !v.is_null()) {
+        Some(v) => Some(crate::usage_daily::pass_word(v)?),
+        None => None,
+    };
+    if pass == Some(false) {
+        return drop_pass(app, "task", id, query, &via);
+    }
+    // `past_limit`: today's pass past the daily usage limit, given as it starts.
+    let go = |app: &App, id: i64, mode: &str, sid: Option<&str>, started: &str, via: &str| -> Result<Value> {
+        if pass == Some(true) {
+            app.db.tx(|| crate::usage_daily::set_pass(app, "tasks", id, true))?;
+        }
+        let mut v = launch(app, id, mode, sid, started, via)?;
+        if let Some(hint) = limit_hint(app, &board::get_task(app, id)?)? {
+            v["limit_hint"] = json!(hint);
+        }
+        Ok(v)
+    };
     let started = if via.is_empty() {
         if !from_app(query) {
             return err(
@@ -1872,11 +1890,11 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         if !crate::startword::granted(app, &via, id, false)? && crate::startword::owners_word(app, &via, id)?.is_none() {
             if let Some(grant) = crate::start_grants::honored(app, &via, &t)? {
                 let started = format!("{grant} via {}", board::session_name(app, Some(&via), None));
-                return with_wait_line(app, &via, &[id], launch(app, id, &mode, body["session_id"].as_str(), &started, &via)?);
+                return with_wait_line(app, &via, &[id], go(app, id, &mode, body["session_id"].as_str(), &started, &via)?);
             }
             if crate::agent_starts::allowed(app, &via, t.s("project"))? {
                 let started = format!("Started by {}", board::session_name(app, Some(&via), None));
-                return with_wait_line(app, &via, &[id], launch(app, id, &mode, body["session_id"].as_str(), &started, &via)?);
+                return with_wait_line(app, &via, &[id], go(app, id, &mode, body["session_id"].as_str(), &started, &via)?);
             }
             // An ask for the goal ("start the goal") is no word for each of its tasks; the goal runs them.
             let goal = board::find_goal(app, t.i("goal_id"))?
@@ -1895,7 +1913,48 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         }
         format!("Started by {} via {}", app.cfg.owner, board::session_name(app, Some(&via), None))
     };
-    with_wait_line(app, &via, &[id], launch(app, id, &mode, body["session_id"].as_str(), &started, &via)?)
+    with_wait_line(app, &via, &[id], go(app, id, &mode, body["session_id"].as_str(), &started, &via)?)
+}
+
+/// What a queued task held by today's usage limit says about pushing past it: None while it isn't.
+fn limit_hint(app: &App, t: &Row) -> Result<Option<String>> {
+    if t.s("status") != Some("queued") || crate::usage::out_until(app).is_some() {
+        return Ok(None);
+    }
+    let g = board::find_goal(app, t.i("goal_id"))?;
+    Ok(crate::usage_daily::limited_for(app, Some(t), g.as_ref()).map(|until| {
+        let r = rf("task", t.id());
+        format!("{r} waits for today's usage limit ({}). To start it past the limit until midnight, run tb start {r} --past-limit.", hours::say_when(&until))
+    }))
+}
+
+/// `past_limit: off` on a start (`tb start G5 --past-limit off`): drops the goal's or task's pass past
+/// today's usage limit, starting nothing. The owner's from the app, or on their word in terminal `via`.
+fn drop_pass(app: &App, kind: &str, id: i64, query: &Query, via: &str) -> Result<Value> {
+    let r = rf(kind, id);
+    let goal = kind == "goal";
+    if !from_app(query) {
+        let word = !via.is_empty()
+            && (crate::startword::granted(app, via, id, goal)?
+                || if goal { crate::startword::owners_goal_word(app, via, id)?.is_some() } else { crate::startword::owners_word(app, via, id)?.is_some() });
+        if !word {
+            log_miss(app, &r, via)?;
+            return err(403, format!("Only a human can drop {r}'s pass past today's usage limit: nobody asked for it in this terminal's conversation."));
+        }
+    }
+    let table = if goal { "goals" } else { "tasks" };
+    app.db.tx(|| {
+        crate::usage_daily::set_pass(app, table, id, false)?;
+        if !goal {
+            board::log_event(app, id, OWNER, "note", "Its pass past today's usage limit was dropped")?;
+        }
+        Ok(())
+    })?;
+    if goal {
+        goal_detail(app, id)
+    } else {
+        task_detail(app, id)
+    }
 }
 
 /// A start's reply with `wait_line` when the terminal that started them is on a task they name
@@ -1929,6 +1988,13 @@ fn start_many(app: &App, body: &Value) -> Result<Value> {
     }
     if ids.is_empty() {
         return err(400, "Name the tasks to start.");
+    }
+    let pass = match body.get("past_limit").filter(|v| !v.is_null()) {
+        Some(v) => crate::usage_daily::pass_word(v)?,
+        None => false,
+    };
+    if body.get("past_limit").is_some_and(|v| !v.is_null()) && !pass {
+        return err(400, "Drop passes past today's usage limit one at a time: tb start T<n> --past-limit off.");
     }
     let via = body_str(body, "via_session");
     let all = alerts::say_refs(&ids.iter().map(|&id| rf("task", id)).collect::<Vec<_>>());
@@ -1981,7 +2047,15 @@ fn start_many(app: &App, body: &Value) -> Result<Value> {
     // A start that fails past the checks above (a hook stops it, no worktree) leaves the ones before it started.
     let (mut started, mut done) = (vec![], vec![]);
     for (id, by) in go {
-        match launch(app, id, &mode, None, &by, &via) {
+        if pass {
+            app.db.tx(|| crate::usage_daily::set_pass(app, "tasks", id, true))?;
+        }
+        match launch(app, id, &mode, None, &by, &via).and_then(|mut v| {
+            if let Some(hint) = limit_hint(app, &board::get_task(app, id)?)? {
+                v["limit_hint"] = json!(hint);
+            }
+            Ok(v)
+        }) {
             Ok(v) => {
                 started.push(v);
                 done.push(rf("task", id));
@@ -3380,6 +3454,14 @@ fn run_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         });
     }
     let now = as_bool(body.get("now"), false);
+    let pass = match body.get("past_limit").filter(|v| !v.is_null()) {
+        Some(v) => Some(crate::usage_daily::pass_word(v)?),
+        None => None,
+    };
+    if pass == Some(false) {
+        board::get_goal(app, id)?;
+        return drop_pass(app, "goal", id, query, &body_str(body, "via_session"));
+    }
     // From `tb start G2` or `tb goal set G2 --run` in a terminal: only on a human's word there, as for a
     // task. The board's Run sends no terminal, and only the app's own request is that; any other caller
     // with no terminal is no one's word. The app's own request is the owner's Run, whatever terminal it
@@ -3434,6 +3516,9 @@ fn run_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         if has(g.s("start_at")) {
             app.db.update("goals", &json!(id), fields!["start_at" => null])?;
         }
+        if pass == Some(true) {
+            crate::usage_daily::set_pass(app, "goals", id, true)?;
+        }
         let n = crate::chain::queue_planned(app, id, &who, "Queued with the rest of the goal", "Queued again with the rest of the goal")?;
         let r = resume_parked(app, id, &who)?;
         if g.b("paused") || g.b("deprioritized") {
@@ -3452,6 +3537,13 @@ fn run_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
     d["resumed_now"] = json!(resumed);
     d["waiting"] = json!(waiting);
     d["hours_wait"] = json!(hours_wait);
+    let g = board::get_goal(app, id)?;
+    if crate::usage::out_until(app).is_none() {
+        if let Some(until) = crate::usage_daily::limited_for(app, None, Some(&g)) {
+            let r = rf("goal", id);
+            d["limit_hint"] = json!(format!("{r} waits for today's usage limit ({}). To run it past the limit until midnight, run tb start {r} --past-limit.", hours::say_when(&until)));
+        }
+    }
     Ok(d)
 }
 
@@ -3509,7 +3601,7 @@ fn restart_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value
 /// do H197"), and the goal's own wait for the work hours. Tasks held only by their wave or turn aren't listed.
 fn play_waits(app: &App, id: i64) -> Result<(Vec<String>, Option<String>)> {
     let g = board::get_goal(app, id)?;
-    let hours_wait = (!hours::goal_open(app, Some(&g))).then(|| hours::blocker(app)).flatten();
+    let hours_wait = (!hours::goal_open(app, Some(&g))).then(|| hours::blocker_for(app, None, Some(&g))).flatten();
     let chained = crate::chain::blocker(app, &g)?.is_some();
     let mut out = vec![];
     for t in board::goal_tasks(app, id)? {

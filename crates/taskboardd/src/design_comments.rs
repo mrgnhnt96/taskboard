@@ -57,7 +57,7 @@ pub fn tick(app: &App) -> Result<()> {
         if !design::waiting(&t) || t.b("lost") || board::live_session(app, &t)?.is_none() {
             continue;
         }
-        if !hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
+        if !hours::task_open(app, &t)? {
             continue;
         }
         let Some(link) = artifact_link(app, &t)? else { continue };

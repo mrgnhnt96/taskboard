@@ -456,6 +456,8 @@ pub fn task_card(app: &App, t: &Row) -> Result<Value> {
         o.insert("pr_base".into(), t.v("pr_base"));
         o.insert("start_retry_at".into(), start_retry_at(t, &status));
         o.insert("start_at".into(), t.v("start_at"));
+        // Whether it holds today's pass past the daily usage limit (`usage_daily.rs`).
+        o.insert("past_limit".into(), json!(crate::usage_daily::passed(Some(t))));
         // When a working task that parked itself resumes, and what it does then (`wait_until.rs`).
         let (until, plan) = crate::wait_until::card(t);
         o.insert("waiting_until".into(), until);
@@ -1073,6 +1075,7 @@ fn read_goal_dict(app: &App, g: &Row) -> Result<(Value, Option<Vec<i64>>)> {
     let mut d = json!({
         "id": g.id(), "ref": rf("goal", g.id()), "name": g.v("name"), "outcome": g.v("outcome"),
         "tldr": g.s("tldr").unwrap_or(""), "hours_until": g.v("hours_until"), "start_at": crate::scheduled::goal_card(g),
+        "past_limit": crate::usage_daily::passed(Some(g)),
         "project": g.v("project"), "projects": goal_projects(app, g)?, "area": g.v("area"), "repo_path": g.v("repo_path"),
         "epic_key": g.v("epic_key"), "epic_status": g.v("epic_status"),
         "epic_url": jira_url(app, g.s("epic_key").unwrap_or("")), "product": g.v("product"),

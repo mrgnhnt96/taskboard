@@ -210,6 +210,10 @@ enum Cmd {
         /// Only when the human said when in this conversation
         #[arg(long, conflicts_with_all = ["queue", "now"])]
         at: Option<String>,
+        /// Let it start work past today's usage limit until midnight (a pass for the goal or task, for
+        /// today only); off drops the pass and starts nothing. The weekly cap and work hours still hold
+        #[arg(long, num_args = 0..=1, default_missing_value = "on", value_name = "off", conflicts_with = "at")]
+        past_limit: Option<String>,
     },
     /// Stop tasks in their tracks, only when the human told you to in this conversation, naming them (the
     /// board checks their prompts): closes each one's terminal, killing a busy command, and it waits in the
@@ -3902,6 +3906,33 @@ fn out_play_waits(v: &Value) {
     }
 }
 
+/// `--past-limit`: Some(true) for a pass, Some(false) for `off`, None without the flag.
+fn past_limit_arg(v: Option<&str>) -> Result<Option<bool>, String> {
+    match v.map(|s| s.trim().to_ascii_lowercase()) {
+        None => Ok(None),
+        Some(s) if matches!(s.as_str(), "" | "on" | "yes" | "today") => Ok(Some(true)),
+        Some(s) if matches!(s.as_str(), "off" | "no" | "none" | "clear") => Ok(Some(false)),
+        Some(s) => Err(format!("--past-limit takes no value, or off to drop the pass, not \"{s}\".")),
+    }
+}
+
+/// The board's line on how to start a goal or task past today's usage limit, while that holds it.
+fn out_limit_hint(v: &Value) {
+    if let Some(h) = v["limit_hint"].as_str().filter(|h| !h.is_empty()) {
+        out(h);
+    }
+}
+
+/// `tb start G5 --past-limit off`: drops the pass, starting nothing.
+fn drop_pass(c: &Ctx, r: &str, path: &str) -> Result<i32, String> {
+    if c.session.is_empty() {
+        return Err("tb start --past-limit off only works in a Midna terminal, on a human's word there.".into());
+    }
+    c.call("POST", path, Some(json!({"past_limit": "off", "via_session": c.session})))?;
+    out(&format!("{r} waits for today's usage limit again, like the rest of the board."));
+    Ok(0)
+}
+
 /// `tb start T8 --at 5pm` / `tb start G2 --at tomorrow 9am`, and `--at off` to drop it.
 fn schedule_start(c: &Ctx, task: &str, at: &str) -> Result<i32, String> {
     let goal = task.trim().starts_with(['G', 'g']);
@@ -3922,7 +3953,7 @@ fn schedule_start(c: &Ctx, task: &str, at: &str) -> Result<i32, String> {
 /// What `tb start T<n>` did, from the task the board sends back: a `task.starting` hook may have
 /// skipped it, so it's only "opening" when the board says it's starting.
 /// `tb start T4 T5 T6`: each task starts on the human's word, all or none (the board checks every one first).
-fn start_several(c: &Ctx, refs: &[String], queue: bool, now: bool, at: bool) -> Result<i32, String> {
+fn start_several(c: &Ctx, refs: &[String], queue: bool, now: bool, at: bool, pass: Option<bool>) -> Result<i32, String> {
     if refs.iter().any(|r| !r.trim().starts_with(['T', 't'])) {
         return Err("tb start takes several tasks (T<n>), not goals or backlog items: start a goal or an item on its own.".into());
     }
@@ -3932,6 +3963,9 @@ fn start_several(c: &Ctx, refs: &[String], queue: bool, now: bool, at: bool) -> 
     if at {
         return Err("--at schedules one at a time: run tb start T<n> --at <time> for each.".into());
     }
+    if pass == Some(false) {
+        return Err("--past-limit off drops one pass at a time: run tb start T<n> --past-limit off for each.".into());
+    }
     let mut refs = refs.iter().map(|r| task_ref(r)).collect::<Result<Vec<_>, _>>()?;
     let mut seen = std::collections::HashSet::new();
     refs.retain(|r| seen.insert(r.clone()));
@@ -3939,9 +3973,13 @@ fn start_several(c: &Ctx, refs: &[String], queue: bool, now: bool, at: bool) -> 
         return Err(format!("tb start only works in a Midna terminal, on a human's word there. A human can press Start on {} on the board.", refs.join(", ")));
     }
     let mode = if queue { "queue" } else { "new" };
-    let v = c.call_progress("POST", "/tasks/start", Some(json!({"tasks": refs, "mode": mode, "via_session": c.session})))?;
+    let v = c.call_progress("POST", "/tasks/start", Some(json!({"tasks": refs, "mode": mode, "via_session": c.session, "past_limit": pass})))?;
     for (r, t) in refs.iter().zip(v["tasks"].as_array().into_iter().flatten()) {
         out(&start_said(r, queue, t));
+        out_limit_hint(t);
+    }
+    if pass == Some(true) {
+        out(&format!("{} may start past today's usage limit until midnight.", refs.join(", ")));
     }
     print_wait_line(&v);
     Ok(0)
@@ -8018,9 +8056,10 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             }
             Ok(0)
         }
-        Cmd::Start { task, queue, now, at } => {
+        Cmd::Start { task, queue, now, at, past_limit } => {
+            let pass = past_limit_arg(past_limit.as_deref())?;
             if task.len() > 1 {
-                return start_several(c, &task, queue, now, at.is_some());
+                return start_several(c, &task, queue, now, at.is_some(), pass);
             }
             let task = task.into_iter().next().unwrap_or_default();
             if let Some(at) = at {
@@ -8034,11 +8073,16 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 if c.session.is_empty() {
                     return Err(goal_run_needs_terminal("tb start", &g));
                 }
-                let v = c.call("POST", &format!("/goals/{g}/run"), Some(json!({"via_session": c.session, "now": now})))?;
+                if pass == Some(false) {
+                    return drop_pass(c, &g, &format!("/goals/{g}/run"));
+                }
+                let v = c.call("POST", &format!("/goals/{g}/run"), Some(json!({"via_session": c.session, "now": now, "past_limit": pass})))?;
                 let n = v["queued_now"].as_i64().unwrap_or(0);
                 let until = v["hours_until"].as_str().filter(|_| now).map(|at| format!(" It runs outside work hours until they open ({}).", taskboardd::hours::say_when(at))).unwrap_or_default();
-                out(&format!("{g} runs: queued {n} planned task{}. The board starts them in their waves.{until}", if n == 1 { "" } else { "s" }));
+                let past = if v["past_limit"] == true { " It may start work past today's usage limit until midnight." } else { "" };
+                out(&format!("{g} runs: queued {n} planned task{}. The board starts them in their waves.{until}{past}", if n == 1 { "" } else { "s" }));
                 out_play_waits(&v);
+                out_limit_hint(&v);
                 return Ok(0);
             }
             if now {
@@ -8052,9 +8096,16 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             if c.session.is_empty() {
                 return Err(format!("tb start only works in a Midna terminal, on a human's word there. A human can press Start on {r} on the board."));
             }
+            if pass == Some(false) {
+                return drop_pass(c, &r, &format!("/tasks/{r}/start"));
+            }
             let mode = if queue { "queue" } else { "new" };
-            let v = c.call_progress("POST", &format!("/tasks/{r}/start"), Some(json!({"mode": mode, "via_session": c.session})))?;
+            let v = c.call_progress("POST", &format!("/tasks/{r}/start"), Some(json!({"mode": mode, "via_session": c.session, "past_limit": pass})))?;
             out(&start_said(&r, queue, &v));
+            if v["past_limit"] == true {
+                out(&format!("{r} may start past today's usage limit until midnight."));
+            }
+            out_limit_hint(&v);
             print_wait_line(&v);
             Ok(0)
         }
@@ -12032,6 +12083,18 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "start", "T4", "T5", "T6"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "start"]).is_err());
         assert!(Cli::try_parse_from(["tb", "start", "G1", "--now", "--queue"]).is_err());
+        let pass = |args: &[&str]| match Cli::try_parse_from(args).unwrap().cmd {
+            Cmd::Start { task, past_limit, .. } => (task, past_limit),
+            _ => unreachable!(),
+        };
+        assert_eq!(pass(&["tb", "start", "G5", "--past-limit"]), (vec!["G5".to_string()], Some("on".to_string())));
+        assert_eq!(pass(&["tb", "start", "T12", "--past-limit", "off"]), (vec!["T12".to_string()], Some("off".to_string())));
+        assert_eq!(pass(&["tb", "start", "T4", "T5"]).1, None);
+        assert!(Cli::try_parse_from(["tb", "start", "T4", "--past-limit", "--at", "5pm"]).is_err());
+        assert_eq!(past_limit_arg(Some("on")), Ok(Some(true)));
+        assert_eq!(past_limit_arg(Some("off")), Ok(Some(false)));
+        assert_eq!(past_limit_arg(None), Ok(None));
+        assert!(past_limit_arg(Some("later")).is_err());
         assert!(Cli::try_parse_from(["tb", "review", "--week", "last"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "review", "T12"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "review", "--list", "--week", "last"]).is_err());

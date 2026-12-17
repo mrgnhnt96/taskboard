@@ -325,7 +325,7 @@ pub fn pick(app: &App, t: &Row, rec: &Value, n: usize, skip: &[String]) -> Resul
     let me = selves(app, repo.as_deref(), rec);
     let skip: Vec<String> = skip.iter().map(|s| s.to_lowercase()).collect();
     // Slack is checked only while the ask could go out, by the same rule as the rest of the ask.
-    let open = crate::hours::goal_open(app, crate::board::find_goal(app, t.i("goal_id"))?.as_ref());
+    let open = crate::hours::task_open(app, t)?;
     let mut cands: Vec<Pick> = vec![];
     for r in reviewers::roster(app, &project)? {
         let Some((user, due, weight)) = usable(app, &r, &me)? else { continue };

@@ -191,7 +191,7 @@ fn ready_but_for_others(app: &App, t: &Row) -> Result<bool> {
         return Ok(false);
     }
     let g = board::find_goal(app, t.i("goal_id"))?;
-    if !hours::may_start(app) && !hours::goal_open(app, g.as_ref()) {
+    if !hours::may_start(app) && !hours::open_for(app, Some(t), g.as_ref()) {
         return Ok(false);
     }
     if jira::ticket_blocker(app, t)? || waitsfor::blocker(app, t)?.is_some() {

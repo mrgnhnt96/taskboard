@@ -121,7 +121,7 @@ fn candidate(app: &App, s: &Row, t: &Row) -> Result<bool> {
         return Ok(false);
     }
     let goal = board::find_goal(app, t.i("goal_id"))?;
-    Ok(hours::goal_open(app, goal.as_ref()) && !goal.as_ref().is_some_and(|g| g.b("paused") || g.b("deprioritized") || g.b("archived")))
+    Ok(hours::open_for(app, Some(t), goal.as_ref()) && !goal.as_ref().is_some_and(|g| g.b("paused") || g.b("deprioritized") || g.b("archived")))
 }
 
 /// Whether a terminal idle `idle_secs` is due its read.

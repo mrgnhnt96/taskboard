@@ -38,9 +38,6 @@ pub fn settles_a_decision(kind: &str, title: &str) -> bool {
 
 /// Reviews each running goal again whose scope moved since its latest round and has been quiet since.
 pub fn tick(app: &App, now: f64) -> Result<Vec<i64>> {
-    if plan_review::held(app).is_some() {
-        return Ok(vec![]);
-    }
     let goals = app.db.q(
         "SELECT g.id FROM goals g WHERE COALESCE(g.archived, 0) = 0 AND g.ran_at IS NOT NULL \
          AND EXISTS (SELECT 1 FROM plan_reviews r WHERE r.goal_id = g.id)",
@@ -49,7 +46,7 @@ pub fn tick(app: &App, now: f64) -> Result<Vec<i64>> {
     let mut queued = vec![];
     for g in goals {
         let gid = g.id();
-        if !board::goal_running(app, gid)? || app.shared.lock().plan_reviewing.contains(&gid) {
+        if !board::goal_running(app, gid)? || app.shared.lock().plan_reviewing.contains(&gid) || plan_review::held(app, gid).is_some() {
             continue;
         }
         if let Some(reason) = due(app, gid, now)? {

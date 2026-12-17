@@ -120,10 +120,11 @@ pub fn drop(app: &App, t: &Row, who: &str, why: &str) -> Result<()> {
 }
 
 /// Whether the clock holds `t` back in its line, the same as any other start: outside the work hours
-/// (unless its goal was started now until they open) or with the usage used up. It's delivered
+/// (unless its goal was started now until they open) or with the usage used up (unless it or its goal
+/// holds today's pass past the daily limit). It's delivered
 /// once they open or the usage resets; the owner's Start still runs it now.
 pub fn held_by_clock(app: &App, t: &Row) -> Result<bool> {
-    Ok(!hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()))
+    Ok(!hours::task_open(app, t)?)
 }
 
 /// The first task in terminal `sid`'s line that nothing holds back (the clock, what it waits for, a
