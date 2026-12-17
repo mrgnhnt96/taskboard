@@ -1,0 +1,2501 @@
+{
+ "viewport": [
+  2700,
+  1600
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 127,
+  "controls": 36,
+  "tabStops": 36,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button \"Goals\"",
+   "size": [
+    34,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button \"quill\"",
+   "size": [
+    24,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button.chip \"quill\"",
+   "size": [
+    34,
+    17
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row \"T1294 Docs: the device helpers, with the flags each one take\"",
+   "to": "button.tl \"T1285\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @426,272",
+  "2 button \"quill\" @479,272",
+  "3 button.chip \"quill\" @458,325",
+  "4 button#start.btn-p \"Pause\" @1645,318",
+  "5 button.btn-p.caret \"More ways to start\" @1715,318",
+  "6 button.btn \"More\" @1756,318",
+  "7 button.whead \"Wave 1 Running 4 tasks\" @427,530",
+  "8 button.row.sel \"T1283 qtools up: emulators and car screens outlive the calle\" @427,574",
+  "9 button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\" @427,622",
+  "10 button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\" @427,670",
+  "11 button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\" @427,718",
+  "12 button.whead \"Wave 2 Next Review stop after this wave 4 tasks\" @427,784",
+  "13 button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\" @427,829",
+  "14 button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\" @427,877",
+  "15 button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\" @427,925",
+  "16 button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\" @427,973",
+  "17 button.whead \"Wave 3 Waits for wave 2 3 tasks\" @427,1039",
+  "18 button.row \"T1292 quill-tests: one report for a run across three devices\" @427,1083",
+  "19 button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\" @427,1131",
+  "20 button.row \"T1294 Docs: the device helpers, with the flags each one take\" @427,1179",
+  "21 button.tl \"T1285\" @1538,605",
+  "22 button.tl \"T1284\" @1538,639",
+  "23 button.tl \"T1289\" @1538,673",
+  "24 button.tl \"T1288\" @1538,707",
+  "25 button.tl \"T1283\" @1538,741",
+  "26 button.tl \"T1287\" @1538,775",
+  "27 button.link \"Show earlier\" @1481,855",
+  "28 button.link \"Hide\" @1749,917",
+  "29 button.link \"Show\" @1742,1190",
+  "30 div#divider.divider[role=separator] \"Resize the task panel\" @1819,220",
+  "31 button.btn \"Open in its own window\" @2214,232",
+  "32 button#tp-close.btn \"Close the task (Esc)\" @2258,232",
+  "33 button[role=tab] \"Timeline\" @1863,388",
+  "34 button[role=tab] \"Brief\" @1939,388",
+  "35 button[role=tab] \"Context\" @1993,388",
+  "36 button[role=tab] \"Full log\" @2066,388"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/goal-layout/rounds/2/shots/inspect-1920-running.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    426,
+    275,
+    34,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    468,
+    275,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button \"quill\"",
+   "text": "quill",
+   "font": "13/400",
+   "box": [
+    479,
+    275,
+    24,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    511,
+    275,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.here.mono \"G66\"",
+   "text": "G66",
+   "font": "13/400",
+   "box": [
+    522,
+    275,
+    23,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.gref \"G66\"",
+   "text": "G66",
+   "font": "12/400",
+   "box": [
+    426,
+    327,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.chip \"quill\"",
+   "text": "quill",
+   "font": "11/400",
+   "box": [
+    465,
+    327,
+    20,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "text": "Pause",
+   "font": "13/700",
+   "box": [
+    1661,
+    326,
+    38,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h1#gname \"Quill backlog sweep: device helpers, real iPhones, CarPlay a\"",
+   "text": "Quill backlog sweep: device helpers, real iPhones,",
+   "font": "26/700",
+   "box": [
+    426,
+    356,
+    777,
+    62
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.tldr \"Fix the open Quill and quill-tests backlog items left over f\"",
+   "text": "Fix the open Quill and quill-tests backlog items l",
+   "font": "14/400",
+   "box": [
+    426,
+    427,
+    539,
+    16
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span#est \"Est 6h · Running 2h 10m, 0.4× the estimate\"",
+   "text": "Est 6h · Running 2h 10m, 0.4× the estimate",
+   "font": "12/400",
+   "box": [
+    426,
+    455,
+    232,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"2 of 2 terminals in use\"",
+   "text": "2 of 2 terminals in use",
+   "font": "12/400",
+   "box": [
+    674,
+    455,
+    118,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    796,
+    455,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"In order, by wave\"",
+   "text": "In order, by wave",
+   "font": "12/400",
+   "box": [
+    804,
+    455,
+    91,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    899,
+    455,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Review stop after wave 2\"",
+   "text": "Review stop after wave 2",
+   "font": "12/400",
+   "box": [
+    907,
+    455,
+    135,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    1046,
+    455,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Terminals close when done\"",
+   "text": "Terminals close when done",
+   "font": "12/400",
+   "box": [
+    1054,
+    455,
+    145,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    1203,
+    455,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Jira on\"",
+   "text": "Jira on",
+   "font": "12/400",
+   "box": [
+    1211,
+    455,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "div#counts.counts \"2 of 11 done · 3 working · 1 in review\"",
+   "text": "2 of 11 done · 3 working · 1 in review",
+   "font": "13/400",
+   "box": [
+    1623,
+    487,
+    171,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2 of 11\"",
+   "text": "2 of 11",
+   "font": "13/700",
+   "box": [
+    1577,
+    487,
+    41,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    1656,
+    487,
+    4,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    1725,
+    487,
+    4,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 1\"",
+   "text": "Wave 1",
+   "font": "14/700",
+   "box": [
+    461,
+    543,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ws \"Running\"",
+   "text": "Running",
+   "font": "13/400",
+   "box": [
+    519,
+    543,
+    48,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.wc \"4 tasks\"",
+   "text": "4 tasks",
+   "font": "12/400",
+   "box": [
+    1393,
+    544,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "11/700",
+   "box": [
+    455,
+    591,
+    28,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1283\"",
+   "text": "T1283",
+   "font": "12/400",
+   "box": [
+    546,
+    590,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"qtools up: emulators and car screens outlive the caller’s sh\"",
+   "text": "qtools up: emulators and car screens outlive the c",
+   "font": "13/600",
+   "box": [
+    622,
+    590,
+    378,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    590,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "11/700",
+   "box": [
+    455,
+    639,
+    28,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1284\"",
+   "text": "T1284",
+   "font": "12/400",
+   "box": [
+    546,
+    638,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"iOS simulator helpers: stale idb companions and log-wait aft\"",
+   "text": "iOS simulator helpers: stale idb companions and lo",
+   "font": "13/600",
+   "box": [
+    622,
+    638,
+    450,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    638,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.review \"In review\"",
+   "text": "In review",
+   "font": "11/700",
+   "box": [
+    455,
+    687,
+    47,
+    13
+   ],
+   "fg": "#0e7490",
+   "bg": "#ffffff",
+   "ratio": 5.36,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1285\"",
+   "text": "T1285",
+   "font": "12/400",
+   "box": [
+    546,
+    686,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Real iPhone: app-log counts and swipes that reach ARC\"",
+   "text": "Real iPhone: app-log counts and swipes that reach ",
+   "font": "13/600",
+   "box": [
+    622,
+    686,
+    347,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    686,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    455,
+    735,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1287\"",
+   "text": "T1287",
+   "font": "12/400",
+   "box": [
+    546,
+    735,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Scroll to top or bottom of a huge ARC list without freezing \"",
+   "text": "Scroll to top or bottom of a huge ARC list without",
+   "font": "13/600",
+   "box": [
+    622,
+    734,
+    390,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    735,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 2\"",
+   "text": "Wave 2",
+   "font": "14/700",
+   "box": [
+    461,
+    797,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ws \"Next\"",
+   "text": "Next",
+   "font": "13/400",
+   "box": [
+    519,
+    798,
+    27,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.wc \"Review stop after this wave 4 tasks\"",
+   "text": "Review stop after this wave 4 tasks",
+   "font": "12/400",
+   "box": [
+    1393,
+    799,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.stopflag \"Review stop after this wave\"",
+   "text": "Review stop after this wave",
+   "font": "12/400",
+   "box": [
+    1237,
+    799,
+    147,
+    14
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    455,
+    846,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1288\"",
+   "text": "T1288",
+   "font": "12/400",
+   "box": [
+    546,
+    845,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"CarPlay: the dashboard scene loses taps after a rotate\"",
+   "text": "CarPlay: the dashboard scene loses taps after a ro",
+   "font": "13/600",
+   "box": [
+    622,
+    844,
+    337,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    845,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    455,
+    894,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1289\"",
+   "text": "T1289",
+   "font": "12/400",
+   "box": [
+    546,
+    893,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"quill-tests: retry a flaky boot once, then fail with the dev\"",
+   "text": "quill-tests: retry a flaky boot once, then fail wi",
+   "font": "13/600",
+   "box": [
+    622,
+    892,
+    395,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    893,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    455,
+    942,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1290\"",
+   "text": "T1290",
+   "font": "12/400",
+   "box": [
+    546,
+    941,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Android emulator: cold boots past 90 s count as a hang\"",
+   "text": "Android emulator: cold boots past 90 s count as a ",
+   "font": "13/600",
+   "box": [
+    622,
+    940,
+    342,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    941,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    455,
+    990,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1291\"",
+   "text": "T1291",
+   "font": "12/400",
+   "box": [
+    546,
+    989,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "text": "Pair a real iPhone over Wi-Fi without the trust pr",
+   "font": "13/600",
+   "box": [
+    622,
+    989,
+    380,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    989,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 3\"",
+   "text": "Wave 3",
+   "font": "14/700",
+   "box": [
+    461,
+    1052,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ws \"Waits for wave 2\"",
+   "text": "Waits for wave 2",
+   "font": "13/400",
+   "box": [
+    519,
+    1052,
+    96,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.wc \"3 tasks\"",
+   "text": "3 tasks",
+   "font": "12/400",
+   "box": [
+    1393,
+    1053,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    455,
+    1100,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1292\"",
+   "text": "T1292",
+   "font": "12/400",
+   "box": [
+    546,
+    1099,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"quill-tests: one report for a run across three devices\"",
+   "text": "quill-tests: one report for a run across three dev",
+   "font": "13/600",
+   "box": [
+    622,
+    1099,
+    321,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    1099,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    455,
+    1148,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1293\"",
+   "text": "T1293",
+   "font": "12/400",
+   "box": [
+    546,
+    1147,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Screenshots from a real iPhone keep the status bar clean\"",
+   "text": "Screenshots from a real iPhone keep the status bar",
+   "font": "13/600",
+   "box": [
+    622,
+    1147,
+    355,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    1147,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    455,
+    1197,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1294\"",
+   "text": "T1294",
+   "font": "12/400",
+   "box": [
+    546,
+    1196,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Docs: the device helpers, with the flags each one takes\"",
+   "text": "Docs: the device helpers, with the flags each one ",
+   "font": "13/600",
+   "box": [
+    622,
+    1195,
+    341,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "12/400",
+   "box": [
+    1358,
+    1196,
+    73,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Activity\"",
+   "text": "Activity",
+   "font": "11/700",
+   "box": [
+    1481,
+    547,
+    55,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "div.day \"Today\"",
+   "text": "Today",
+   "font": "11/700",
+   "box": [
+    1481,
+    581,
+    31,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:41 PM\"",
+   "text": "3:41 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    607,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1285 opened its PR; checks running\"",
+   "text": "T1285 opened its PR; checks running",
+   "font": "13/400",
+   "box": [
+    1577,
+    608,
+    178,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "text": "T1285",
+   "font": "11/400",
+   "box": [
+    1538,
+    610,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:22 PM\"",
+   "text": "3:22 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    641,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1284 merged\"",
+   "text": "T1284 merged",
+   "font": "13/400",
+   "box": [
+    1577,
+    642,
+    44,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "text": "T1284",
+   "font": "11/400",
+   "box": [
+    1538,
+    644,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:05 PM\"",
+   "text": "3:05 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    675,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1289 started\"",
+   "text": "T1289 started",
+   "font": "13/400",
+   "box": [
+    1577,
+    676,
+    41,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1289\"",
+   "text": "T1289",
+   "font": "11/400",
+   "box": [
+    1538,
+    678,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:04 PM\"",
+   "text": "3:04 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    709,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1288 started\"",
+   "text": "T1288 started",
+   "font": "13/400",
+   "box": [
+    1577,
+    710,
+    41,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1288\"",
+   "text": "T1288",
+   "font": "11/400",
+   "box": [
+    1538,
+    712,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"2:58 PM\"",
+   "text": "2:58 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    743,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1283 merged\"",
+   "text": "T1283 merged",
+   "font": "13/400",
+   "box": [
+    1577,
+    744,
+    44,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1283\"",
+   "text": "T1283",
+   "font": "11/400",
+   "box": [
+    1538,
+    746,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"2:31 PM\"",
+   "text": "2:31 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    777,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1287 asked which ARC list to use; you answered\"",
+   "text": "T1287 asked which ARC list to use; you answered",
+   "font": "13/400",
+   "box": [
+    1538,
+    778,
+    230,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1287\"",
+   "text": "T1287",
+   "font": "11/400",
+   "box": [
+    1538,
+    780,
+    33,
+    13
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "time \"1:31 PM\"",
+   "text": "1:31 PM",
+   "font": "12/400",
+   "box": [
+    1481,
+    829,
+    45,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Wave 1 started\"",
+   "text": "Wave 1 started",
+   "font": "13/400",
+   "box": [
+    1538,
+    828,
+    87,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Show earlier\"",
+   "text": "Show earlier",
+   "font": "13/600",
+   "box": [
+    1481,
+    859,
+    78,
+    16
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Notes\"",
+   "text": "Notes",
+   "font": "11/700",
+   "box": [
+    1481,
+    923,
+    41,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"4\"",
+   "text": "4",
+   "font": "12/400",
+   "box": [
+    1530,
+    922,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "text": "Hide",
+   "font": "13/600",
+   "box": [
+    1749,
+    921,
+    28,
+    16
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Decision · pinned Device helpers keep their old flags; new o\"",
+   "text": "Decision · pinned Device helpers keep their old fl",
+   "font": "13/400",
+   "box": [
+    1481,
+    968,
+    285,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k.dec \"Decision · pinned\"",
+   "text": "Decision · pinned",
+   "font": "11/400",
+   "box": [
+    1481,
+    952,
+    85,
+    12
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#ffffff",
+   "ratio": 7.11,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1284 idb companions survive a reinstall; kill the\"",
+   "text": "Finding · T1284 idb companions survive a reinstall",
+   "font": "13/400",
+   "box": [
+    1481,
+    1029,
+    293,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Finding · T1284\"",
+   "text": "Finding · T1284",
+   "font": "11/400",
+   "box": [
+    1481,
+    1014,
+    76,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1285 ARC drops swipes under 120 ms on a real iPho\"",
+   "text": "Finding · T1285 ARC drops swipes under 120 ms on a",
+   "font": "13/400",
+   "box": [
+    1481,
+    1091,
+    292,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Finding · T1285\"",
+   "text": "Finding · T1285",
+   "font": "11/400",
+   "box": [
+    1481,
+    1076,
+    76,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Reference · you CarPlay simulator needs Xcode 26.2 or newer.\"",
+   "text": "Reference · you CarPlay simulator needs Xcode 26.2",
+   "font": "13/400",
+   "box": [
+    1481,
+    1135,
+    268,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Reference · you\"",
+   "text": "Reference · you",
+   "font": "11/400",
+   "box": [
+    1481,
+    1119,
+    77,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Backlog\"",
+   "text": "Backlog",
+   "font": "11/700",
+   "box": [
+    1481,
+    1195,
+    59,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"3 open\"",
+   "text": "3 open",
+   "font": "12/400",
+   "box": [
+    1548,
+    1195,
+    37,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Show\"",
+   "text": "Show",
+   "font": "13/600",
+   "box": [
+    1742,
+    1194,
+    35,
+    16
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"G66 Quill backlog sweep\"",
+   "text": "G66 Quill backlog sweep",
+   "font": "13/400",
+   "box": [
+    1863,
+    240,
+    145,
+    15
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#ffffff",
+   "ratio": 7.11,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    2016,
+    240,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span#tp-ref.mono \"T1283\"",
+   "text": "T1283",
+   "font": "13/400",
+   "box": [
+    2028,
+    240,
+    39,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "h2#tp-title \"qtools up: emulators and car screens outlive the caller’s sh\"",
+   "text": "qtools up: emulators and car screens outlive the c",
+   "font": "22/700",
+   "box": [
+    1863,
+    280,
+    390,
+    54
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span \"quill\"",
+   "text": "quill",
+   "font": "12/400",
+   "box": [
+    1873,
+    352,
+    22,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "span#tp-wave \"Wave 1 · 1 of 11\"",
+   "text": "Wave 1 · 1 of 11",
+   "font": "12/400",
+   "box": [
+    1923,
+    352,
+    87,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Timeline\"",
+   "text": "Timeline",
+   "font": "13/600",
+   "box": [
+    1863,
+    397,
+    52,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Brief\"",
+   "text": "Brief",
+   "font": "13/600",
+   "box": [
+    1939,
+    397,
+    29,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Context\"",
+   "text": "Context",
+   "font": "13/600",
+   "box": [
+    1993,
+    397,
+    49,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Full log\"",
+   "text": "Full log",
+   "font": "13/600",
+   "box": [
+    2066,
+    397,
+    45,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span#tp-pill.pill.done \"Done\"",
+   "text": "Done",
+   "font": "11/700",
+   "box": [
+    1888,
+    456,
+    28,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "p \"Then: Pull request, Checks, Review, Merge\"",
+   "text": "Then: Pull request, Checks, Review, Merge",
+   "font": "13/400",
+   "box": [
+    1879,
+    481,
+    248,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Goals\"",
+   "control": true,
+   "size": [
+    34,
+    22
+   ],
+   "box": [
+    426,
+    272,
+    34,
+    22
+   ]
+  },
+  {
+   "el": "button \"quill\"",
+   "control": true,
+   "size": [
+    24,
+    22
+   ],
+   "box": [
+    479,
+    272,
+    24,
+    22
+   ]
+  },
+  {
+   "el": "button.chip \"quill\"",
+   "control": true,
+   "size": [
+    34,
+    17
+   ],
+   "box": [
+    458,
+    325,
+    34,
+    17
+   ]
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "control": true,
+   "size": [
+    70,
+    32
+   ],
+   "box": [
+    1645,
+    318,
+    70,
+    32
+   ]
+  },
+  {
+   "el": "button.btn-p.caret \"More ways to start\"",
+   "control": true,
+   "size": [
+    33,
+    32
+   ],
+   "box": [
+    1715,
+    318,
+    33,
+    32
+   ]
+  },
+  {
+   "el": "button.btn \"More\"",
+   "control": true,
+   "size": [
+    38,
+    32
+   ],
+   "box": [
+    1756,
+    318,
+    38,
+    32
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 1 Running 4 tasks\"",
+   "control": true,
+   "size": [
+    1020,
+    45
+   ],
+   "box": [
+    427,
+    530,
+    1020,
+    45
+   ]
+  },
+  {
+   "el": "button.row.sel \"T1283 qtools up: emulators and car screens outlive the calle\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    574,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    622,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    670,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    718,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 2 Next Review stop after this wave 4 tasks\"",
+   "control": true,
+   "size": [
+    1020,
+    45
+   ],
+   "box": [
+    427,
+    784,
+    1020,
+    45
+   ]
+  },
+  {
+   "el": "button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    829,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    877,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    925,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    973,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 3 Waits for wave 2 3 tasks\"",
+   "control": true,
+   "size": [
+    1020,
+    45
+   ],
+   "box": [
+    427,
+    1039,
+    1020,
+    45
+   ]
+  },
+  {
+   "el": "button.row \"T1292 quill-tests: one report for a run across three devices\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    1083,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    1131,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1294 Docs: the device helpers, with the flags each one take\"",
+   "control": true,
+   "size": [
+    1020,
+    48
+   ],
+   "box": [
+    427,
+    1179,
+    1020,
+    48
+   ]
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    605,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    639,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.tl \"T1289\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    673,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.tl \"T1288\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    707,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.tl \"T1283\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    741,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.tl \"T1287\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    1538,
+    775,
+    33,
+    24
+   ]
+  },
+  {
+   "el": "button.link \"Show earlier\"",
+   "control": true,
+   "size": [
+    78,
+    24
+   ],
+   "box": [
+    1481,
+    855,
+    78,
+    24
+   ]
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "control": true,
+   "size": [
+    28,
+    24
+   ],
+   "box": [
+    1749,
+    917,
+    28,
+    24
+   ]
+  },
+  {
+   "el": "button.link \"Show\"",
+   "control": true,
+   "size": [
+    35,
+    24
+   ],
+   "box": [
+    1742,
+    1190,
+    35,
+    24
+   ]
+  },
+  {
+   "el": "div#divider.divider[role=separator] \"Resize the task panel\"",
+   "control": true,
+   "size": [
+    24,
+    1080
+   ],
+   "box": [
+    1819,
+    220,
+    24,
+    1080
+   ]
+  },
+  {
+   "el": "button.btn \"Open in its own window\"",
+   "control": true,
+   "size": [
+    36,
+    32
+   ],
+   "box": [
+    2214,
+    232,
+    36,
+    32
+   ]
+  },
+  {
+   "el": "button#tp-close.btn \"Close the task (Esc)\"",
+   "control": true,
+   "size": [
+    36,
+    32
+   ],
+   "box": [
+    2258,
+    232,
+    36,
+    32
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Timeline\"",
+   "control": true,
+   "size": [
+    52,
+    36
+   ],
+   "box": [
+    1863,
+    388,
+    52,
+    36
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Brief\"",
+   "control": true,
+   "size": [
+    29,
+    36
+   ],
+   "box": [
+    1939,
+    388,
+    29,
+    36
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Context\"",
+   "control": true,
+   "size": [
+    49,
+    36
+   ],
+   "box": [
+    1993,
+    388,
+    49,
+    36
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Full log\"",
+   "control": true,
+   "size": [
+    45,
+    36
+   ],
+   "box": [
+    2066,
+    388,
+    45,
+    36
+   ]
+  }
+ ]
+}

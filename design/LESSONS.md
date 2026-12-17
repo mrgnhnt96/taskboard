@@ -20,3 +20,15 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** On channel tabs the owner asked "If there's only one, why would we show them? If there's seven, this would be really full." and on a single list: "we could do a grid system because there's a ton of white space to the right."
 - **Applies to:** desktop, tablet, review
 - **From:** the owner's notes on the release-lines layout options (concepts A and C)
+
+## L4 · content · 2026-12-17
+- **Rule:** Don't show the device pool on a goal (or any per-goal or per-project page); devices are global config.
+- **Why:** "I don't want to see devices anymore, this is more of a global config, not per project"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's note on the goal page's How it runs popover (design/goal-layout, round 1)
+
+## L5 · editing · 2026-12-17
+- **Rule:** A goal's run settings (terminals, order, when done, Jira tickets) are shown read-only; they change through Claude or the CLI, never a control in the app.
+- **Why:** On the Jira On/Off switch: "I shouldn't be able to change this here, this should be through claude/cli only"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's note on the goal page's How it runs popover (design/goal-layout, round 1)
