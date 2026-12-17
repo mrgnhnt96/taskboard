@@ -461,7 +461,7 @@ fn wave_el(m: &mut MainWindow, ix: usize, window: &Window, cx: &mut Context<Main
             None => div().into_any_element(),
         },
         Some(WItem::Outcome) => match l.built.as_ref().map(|(g, _)| g.clone()) {
-            Some(g) => outcome_card(&t, &g, cx).into_any_element(),
+            Some(g) => outcome_card(m, &t, &g, cx).into_any_element(),
             None => div().into_any_element(),
         },
         Some(&WItem::Side(item, first, last)) => section_el(m, item, first, last, cx),

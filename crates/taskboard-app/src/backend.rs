@@ -760,6 +760,9 @@ fn seed_stops(board: &Board) {
     let now = util::now_iso();
     let _ = board.db.insert("issues", fields!["project" => "webapp", "goal_id" => missed, "kind" => "gap", "title" => "Dates export in UTC, not local time",
                                               "said" => "Dates export in UTC.", "how" => "Found while checking the goal.", "source" => "terminal", "state" => "open",
+                                              "misses_goal" => 1, "created_at" => now.clone(), "updated_at" => now.clone()]);
+    let _ = board.db.insert("issues", fields!["project" => "webapp", "goal_id" => missed, "kind" => "bug", "title" => "Commas in a name split the row",
+                                              "said" => "A name with a comma breaks the CSV.", "how" => "Found while checking the goal.", "source" => "terminal", "state" => "open",
                                               "misses_goal" => 1, "created_at" => now.clone(), "updated_at" => now]);
 }
 

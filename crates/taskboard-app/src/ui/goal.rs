@@ -84,6 +84,9 @@ pub struct State {
     pub at_wave: Option<i64>,
     /// The tab picked; one the goal has no section for falls back to Tasks.
     pub tab: Tab,
+    /// The goal's answer has been seen since the page opened: the tab it opens on ([`opens_on`])
+    /// is picked then, once.
+    arrived: bool,
     /// The terminals popover while it's open, and the count sent while its answer is on the way.
     pub terms: Option<Terms>,
     sending_terms: Option<(String, i64)>,
@@ -130,6 +133,8 @@ impl State {
         } else if tab.is_empty() && !notes.is_empty() {
             self.tab = Tab::Notes;
         }
+        // A tab picked for a screenshot or by a link stays; otherwise the goal's answer picks it on arrival.
+        self.arrived = self.tab != Tab::Tasks;
         self.terms = None;
         self.folds = waves::kept_folds(goal);
         // Dev: `TASKBOARD_GOAL_REVIEW_OPEN=1,3` shows those Plan review findings' detail (screenshots).
@@ -151,6 +156,7 @@ pub fn open(m: &mut MainWindow, r: &str, backlog: bool, cx: &mut Context<MainWin
     m.goal_page.backlog_view = backlog;
     if backlog {
         m.goal_page.tab = Tab::Backlog;
+        m.goal_page.arrived = true;
     }
     cx.notify();
 }
@@ -166,6 +172,8 @@ pub fn show_from_link(m: &mut MainWindow, r: &str, param: &str) {
 pub fn open_at(m: &mut MainWindow, r: &str, wave: i64, cx: &mut Context<MainWindow>) {
     open(m, r, false, cx);
     m.goal_page.at_wave = Some(wave);
+    // A wave asked for: the Tasks tab, not the one the goal would open on.
+    m.goal_page.arrived = true;
 }
 
 // ------------------------------------------------------------------ goal state
@@ -1853,7 +1861,7 @@ fn gate(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> O
             bands.push(band(t, (t.warn_fg, t.warn_soft, t.warn_line), label.to_uppercase(), None, text.to_string(), div().flex_none().child(bt)));
         }
     }
-    if let Some(st) = crate::ui::stop::of(g) {
+    if let Some(st) = band_stop(g) {
         bands.push(stop_band(m, t, &gr, st, cx));
     }
     // Resume is the header's main button; the band says what the pause holds.
@@ -1865,6 +1873,43 @@ fn gate(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> O
         return note.map(|n| div().child(n));
     }
     Some(div().flex().flex_col().gap(px(8.)).children(bands).children(note))
+}
+
+/// The goal's stop when it shows as a band. An outcome missed has none: the page opens on the
+/// Outcome tab instead ([`opens_on`]), which says what's left and lists the misses.
+fn band_stop(g: &Value) -> Option<crate::ui::stop::Stop> {
+    crate::ui::stop::of(g).filter(|x| x.kind != crate::ui::stop::Kind::Missed)
+}
+
+/// Every task is done and misses on the done-when hold the goal open: its only stop.
+pub fn outcome_missed(g: &Value) -> bool {
+    crate::ui::stop::of(g).is_some_and(|x| x.kind == crate::ui::stop::Kind::Missed)
+}
+
+/// The tab a goal's page opens on: Outcome when the outcome check is what holds it, else Tasks.
+pub fn opens_on(g: &Value) -> Tab {
+    if outcome_missed(g) { Tab::Outcome } else { Tab::Tasks }
+}
+
+/// On the goal's first answer since its page opened, the tab it opens on; an outcome missed also
+/// opens its first miss where the panel docks beside the page, unless a panel is already open.
+/// Narrower, the panel would cover the tab, so the tab shows first.
+fn arrive(m: &mut MainWindow, g: &Value, window: &Window, cx: &mut Context<MainWindow>) {
+    if m.goal_page.arrived {
+        return;
+    }
+    m.goal_page.arrived = true;
+    if opens_on(g) != Tab::Outcome {
+        return;
+    }
+    m.goal_page.tab = Tab::Outcome;
+    if m.panel.is_some() || !crate::app::docked(window) {
+        return;
+    }
+    if let Some(first) = open_misses(g).into_iter().next() {
+        let this = cx.entity();
+        cx.defer(move |cx| this.update(cx, |m, cx| m.open_issue(first.r, cx)));
+    }
 }
 
 /// A band: its label (glyph and word, so it never rests on colour), a title, a line, its buttons.
@@ -2055,10 +2100,18 @@ fn tabs_row(t: &Theme, g: &Value, tabs: &[Tab], on: Tab, cx: &mut Context<MainWi
     row
 }
 
+/// The Outcome tab's next step while misses are all that hold the goal open.
+pub const MISSED_NEXT: &str = "Every task is done. The goal finishes once each miss below is settled.";
+
 /// The Outcome tab: whether the goal's done-when is met, what it says, and the open misses on it,
 /// each opening its issue.
-fn outcome_card(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+fn outcome_card(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let rows = miss_rows(g);
+    // The miss open in the issue panel; opening a task or closing the panel clears it.
+    let open = match &m.panel {
+        Some(crate::app::Panel::Issue { r }) => Some(r.clone()),
+        _ => None,
+    };
     let (status, tone) = outcome_status(g, rows.len());
     let fg = match tone {
         "warn" => t.warn_text,
@@ -2067,16 +2120,22 @@ fn outcome_card(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<
     };
     let head = |text: &'static str| div().text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(t.muted).child(text.to_uppercase());
     let mut card = kit::card(t).px(px(18.)).py(px(16.)).gap(px(16.)).child(
-        div().id("goal.outcome.status").flex().items_center().gap(px(8.)).text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(fg).child(kit::dot(fg, 8.)).child(status),
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(div().id("goal.outcome.status").flex().items_center().gap(px(8.)).text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(fg).child(kit::dot(fg, 8.)).child(status))
+            .when(outcome_missed(g), |d| d.child(div().id("goal.outcome.next").text_size(px(13.)).line_height(relative(1.5)).text_color(t.text_2).child(MISSED_NEXT))),
     );
     if let Some(when) = fmt::opt_s(g, "outcome").filter(|x| !x.trim().is_empty()) {
         card = card.child(div().id("goal.outcome.done-when").flex().flex_col().gap(px(4.)).child(head("Done when")).child(div().max_w(px(880.)).text_size(px(13.)).line_height(relative(1.5)).child(sel(t, "goal-outcome-text", when.to_string()))));
     }
     if !rows.is_empty() {
-        let hover = t.panel_2;
+        let (hover, soft) = (t.panel_2, t.accent_soft);
         let mut list = div().id("goal.outcome.misses").flex().flex_col().gap(px(2.)).child(div().pb(px(4.)).child(head("Misses")));
         for (r, title, from) in rows {
             let target = r.clone();
+            let on = open.as_ref() == Some(&r);
             list = list.child(
                 focus::stop(t, div().id(SharedString::from(format!("goal-miss-{r}"))))
                     .node(Role::Link, format!("{r} {title}"))
@@ -2088,7 +2147,9 @@ fn outcome_card(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<
                     .py(px(6.))
                     .rounded(px(6.))
                     .cursor_pointer()
-                    .hover(move |s| s.bg(hover))
+                    .hover(move |s| s.bg(if on { soft } else { hover }))
+                    // Open in the panel: the accent bar takes 3 px of the row's left padding.
+                    .when(on, |d| d.bg(soft).border_l(px(3.)).border_color(t.accent).pl(px(5.)).rounded_l(px(0.)))
                     .child(div().flex_none().font_family(t.mono_font.clone()).text_size(px(12.)).text_color(t.muted).child(r))
                     .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(title))
                     .when_some(from, |d, from| d.child(div().flex_none().max_w(px(320.)).truncate().text_size(px(12.)).text_color(t.muted).child(from)))
@@ -2127,6 +2188,7 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
     // Loaded, the header is the waves list's first item, so the whole page scrolls as one and the
     // list still draws only what's in view. Until then it stands over the loading line.
     let body = if loaded {
+        arrive(m, &g, window, cx);
         lists::sync(m, &g, window, cx);
         lists::body(m, cx)
     } else {
@@ -2539,6 +2601,27 @@ mod tests {
             ("B1".to_string(), "Tablet header clips".to_string(), Some("Found by T12 · 3:05 PM".to_string())),
             ("B4".to_string(), "Slow sync".to_string(), None),
         ]);
+    }
+
+    #[test]
+    fn an_outcome_missed_opens_on_the_outcome_tab_with_no_band() {
+        let missed = json!({"tasks": [{"status": "done"}, {"status": "done"}], "misses": 2});
+        assert_eq!(opens_on(&missed), Tab::Outcome);
+        assert!(outcome_missed(&missed));
+        assert_eq!(band_stop(&missed), None, "the Outcome tab says it instead");
+        let working = json!({"tasks": [{"status": "done"}, {"status": "working"}], "misses": 1});
+        assert_eq!(opens_on(&working), Tab::Tasks, "work left: not missed yet");
+        assert!(!outcome_missed(&working));
+        assert_eq!(opens_on(&json!({"tasks": [{"status": "done"}]})), Tab::Tasks);
+    }
+
+    #[test]
+    fn other_stops_keep_their_band() {
+        let held = json!({"stop": {"kind": "held", "wave": 2}, "waves": [{"wave": 1}, {"wave": 2}]});
+        assert_eq!(band_stop(&held).map(|x| x.kind), Some(crate::ui::stop::Kind::Held));
+        assert_eq!(opens_on(&held), Tab::Tasks);
+        let review = json!({"stop": {"kind": "review", "wave": 1}, "waves": [{"wave": 1}, {"wave": 2}]});
+        assert_eq!(band_stop(&review).map(|x| x.kind), Some(crate::ui::stop::Kind::Review));
     }
 
     #[test]
