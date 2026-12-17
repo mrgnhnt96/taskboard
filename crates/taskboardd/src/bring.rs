@@ -65,7 +65,7 @@ pub fn picks(body: &Value) -> Result<Vec<String>> {
 
 /// The shared checkout `t` works in.
 fn shared_top(app: &App, t: &Row) -> Result<String> {
-    match crate::worktrees::repo_of(app, t)?.filter(|r| Path::new(r).is_dir()) {
+    match crate::worktrees::pool_repo(app, t)? {
         Some(r) => Ok(real(&r)),
         None => err(409, format!("The board doesn't know the folder for the project “{}”, so it can't bring edits from it.", t.st("project"))),
     }

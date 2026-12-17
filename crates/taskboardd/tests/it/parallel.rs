@@ -1554,6 +1554,61 @@ fn claims_racing_for_one_task_end_in_the_same_slot() {
     assert_eq!(b.app.db.q("SELECT id FROM worktree_slots WHERE task_id = ?", p![t]).unwrap().len(), 1, "one slot for the task");
 }
 
+/// A second project, `webapp-tests`, in its own clone of webapp's origin and with no slot pool yet.
+fn second_project(b: &Board) -> String {
+    let other = b.dir.path().join("webapp-tests");
+    git(b.dir.path(), &["clone", "-q", &b.dir.path().join("origin.git").to_string_lossy(), &other.to_string_lossy()]);
+    let projects = json!([{"name": "webapp", "path": b.repo()}, {"name": "webapp-tests", "path": other.to_string_lossy()}]);
+    b.app.db.set_setting("midna_projects", Some(&projects.to_string())).unwrap();
+    other.to_string_lossy().to_string()
+}
+
+#[test]
+fn a_claim_takes_a_slot_of_the_tasks_own_project_whatever_folder_it_was_saved_with() {
+    let b = new_board();
+    git_repo(&b);
+    let other = second_project(&b);
+    let t = b.task("Tests", json!({"project": "webapp-tests"}));
+    // Picked up in a webapp terminal, it was saved with webapp's folder (#1359).
+    b.app.db.x("UPDATE tasks SET repo_path = ? WHERE id = ?", p![b.repo(), t]).unwrap();
+
+    let out = b.post(&format!("tasks/T{t}/slot/claim"), json!({}));
+    assert_eq!(out["path"], json!(format!("{other}/.claude/worktrees/slot-1")), "{out}");
+    assert!(!Path::new(&slot(&b, 1)).exists(), "nothing taken from webapp's pool");
+    let pools: Vec<String> = b.app.db.q("SELECT repo FROM worktree_slots", p![]).unwrap().iter().map(|s| s.st("repo")).collect();
+    assert_eq!(pools, [other]);
+}
+
+#[test]
+fn a_task_that_once_ran_in_another_projects_slot_claims_again_from_its_own_pool() {
+    let b = new_board();
+    git_repo(&b);
+    let other = second_project(&b);
+    let web = b.task("Web", json!({}));
+    b.post(&format!("tasks/T{web}/slot/claim"), json!({}));
+    b.post(&format!("tasks/T{web}/slot/release"), json!({}));
+    let t = b.task("Tests", json!({"project": "webapp-tests"}));
+    working(&b, t);
+    // Its context names webapp's slot-1, free now, as the slot it last worked in.
+    let folder = slot(&b, 1);
+    b.app
+        .db
+        .x(
+            "UPDATE tasks SET context = json_set(COALESCE(context, '{}'), '$.worktree_slot', ?, '$.where', json(?)) WHERE id = ?",
+            p![folder.clone(), json!({"worktree": folder}).to_string(), t],
+        )
+        .unwrap();
+
+    let mine = format!("{other}/.claude/worktrees/slot-1");
+    for _ in 0..2 {
+        let out = b.post(&format!("tasks/T{t}/slot/claim"), json!({}));
+        assert_eq!(out["path"], json!(mine), "{out}");
+        b.post(&format!("tasks/T{t}/slot/release"), json!({}));
+    }
+    let webapp_slot = b.app.db.q1("SELECT task_id FROM worktree_slots WHERE path = ?", p![folder]).unwrap().unwrap();
+    assert_ne!(webapp_slot.i("task_id"), Some(t), "webapp's slot was never taken");
+}
+
 #[test]
 fn a_task_holding_no_slot_says_so() {
     let b = new_board();

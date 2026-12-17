@@ -96,6 +96,26 @@ pub(crate) fn repo_of(app: &App, t: &Row) -> Result<Option<String>> {
     Ok(projects::project_path(app, t.s("project"))?.or(saved.map(|r| r.to_string())))
 }
 
+/// The repo whose slot pool (and shared checkout) a task works from: its project's folder, so a slot
+/// claim never takes another project's slot, whatever folder the task was saved with or last ran in
+/// (#1359). The saved folder stands in only when the project has none and it's no other project's.
+pub fn pool_repo(app: &App, t: &Row) -> Result<Option<String>> {
+    let saved = repo_of(app, t)?.filter(|r| Path::new(r).is_dir());
+    if let Some(own) = projects::project_path(app, t.s("project"))?.filter(|p| Path::new(p).is_dir()) {
+        // The same folder as saved keeps the saved spelling: the pool's rows are keyed by it.
+        return Ok(Some(saved.filter(|s| real(s) == real(&own)).unwrap_or(own)));
+    }
+    let Some(saved) = saved else { return Ok(None) };
+    Ok((!others_folder(app, t, &saved)?).then_some(saved))
+}
+
+/// Whether `path` is in the folder of a project other than the task's.
+pub(crate) fn others_folder(app: &App, t: &Row, path: &str) -> Result<bool> {
+    let mine = t.s("project").unwrap_or_default();
+    let projects = projects::list_projects(app)?;
+    Ok(projects.iter().filter(|p| p["name"].as_str() != Some(mine)).filter_map(|p| p["path"].as_str()).any(|p| inside(path, p)))
+}
+
 /// The repo a task in `project` starts in: its goal's when the goal is in that project, else the project's.
 pub(crate) fn repo_in_goal(app: &App, goal: Option<&Row>, project: &str) -> Result<Option<String>> {
     match goal.filter(|g| g.s("project") == Some(project)) {
@@ -177,7 +197,7 @@ pub fn slot_repo(app: &App, t: &Row) -> Result<Option<String>> {
     if !in_slot(app, t)? {
         return Ok(None);
     }
-    Ok(repo_of(app, t)?.filter(|r| Path::new(r).is_dir()))
+    pool_repo(app, t)
 }
 
 /// Makes the task's worktree if it works in a slot; its folder, or None for the shared folder. Auto's
@@ -204,7 +224,7 @@ pub fn ensure(app: &App, t: &Row) -> Result<Option<String>> {
 /// its goal's base (a stacked task: its parent's branch). A 409 when the folder is unknown, git
 /// fails or the pool is full (`slots::WAIT`).
 pub fn make(app: &App, t: &Row, start: Option<&str>) -> Result<String> {
-    let Some(repo) = repo_of(app, t)?.filter(|r| Path::new(r).is_dir()) else {
+    let Some(repo) = pool_repo(app, t)? else {
         return err(409, format!("The board doesn't know the folder for the project “{}”, so it can't make a worktree.", t.st("project")));
     };
     // A task started before the slot pool keeps its own worktree.
