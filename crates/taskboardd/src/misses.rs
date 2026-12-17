@@ -81,6 +81,11 @@ pub fn hand_off(app: &App, issue: &Row) -> Result<i64> {
     f["status"] = json!("queued");
     f["priority"] = json!("normal");
     f["pickup"] = json!({"mode": "queue"});
+    // A miss that only asks for a check run ends without a PR, so it never waits for a ticket nobody makes.
+    if crate::no_pr_words::check_run(&issue.st("title"), &issue.st("detail")) {
+        f["ships_pr"] = json!(0);
+        f["jira"] = json!("none");
+    }
     let c = crate::ops::new_task(app, &f, board::BOARD, Some(&format!("Added from {b}, a miss on the goal's done-when an agent can fix")))?;
     let Some(tid) = c["id"].as_i64() else { return err(500, format!("Making {b} a task returned no task.")) };
     crate::start_pace::hold(app, tid)?;

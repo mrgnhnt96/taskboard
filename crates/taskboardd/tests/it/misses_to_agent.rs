@@ -70,6 +70,23 @@ fn a_miss_an_agent_can_fix_becomes_a_queued_task_in_its_goal() {
     assert_eq!((h[0]["by"].as_str(), h[0]["item"].as_str(), h[0]["issue"].as_i64()), (Some("misses"), Some("miss"), Some(iid)), "{h:?}");
 }
 
+/// A miss that only asks for a check run is made a task that ends without a PR or a ticket, so it never
+/// waits for a ticket the Jira desk won't make (#1365). One asking for a fix keeps the project's PR.
+#[test]
+fn a_miss_that_only_asks_for_a_check_run_ends_without_a_pr_or_ticket() {
+    let b = new_board();
+    let task_of = |v: &Value| board::get_task(&b.app, board::get_issue(&b.app, b.issue(v)).unwrap().i("task_id").unwrap()).unwrap();
+
+    let t = task_of(&b.found(json!({"title": "Re-run tb doctor on a clean HOME"})).unwrap());
+    assert_eq!((t.s("status"), t.i("ships_pr"), t.i("jira_none")), (Some("queued"), Some(0), Some(1)), "{t:?}");
+
+    let t = task_of(&b.found(json!({"title": "Nothing re-runs the suite after the fixes", "detail": "Re-run the suite on hello and kaepora."})).unwrap());
+    assert_eq!((t.i("ships_pr"), t.i("jira_none")), (Some(0), Some(1)), "the detail's first line says it: {t:?}");
+
+    let t = task_of(&b.found(json!({})).unwrap());
+    assert_eq!((t.i("ships_pr"), t.i("jira_none")), (None, Some(0)), "a fix keeps the project's PR: {t:?}");
+}
+
 #[test]
 fn a_miss_that_needs_the_owners_call_stays_on_needs_you() {
     let b = new_board();

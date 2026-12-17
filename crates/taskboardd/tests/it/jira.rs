@@ -669,6 +669,54 @@ fn the_desk_fails_a_job_with_its_reason() {
     assert!(text.contains(&format!("tb task set T{t} --jira new")) && text.contains("--jira KEY"), "{text}");
 }
 
+/// A desk that won't make a ticket because the task opens no PR (a check run) sets the task to end without
+/// a PR or a ticket, so it starts instead of waiting for a ticket forever (#1365).
+#[test]
+fn a_ticket_refused_because_the_task_opens_no_pr_lets_it_start_without_one() {
+    let b = board_with(|c, _| {
+        c.jira.desk = true;
+        c.jira.auto_ticket = true;
+    });
+    let refuse = |t: i64, body: Value| {
+        let jid = b.jobs(&format!("kind = 'jira' AND json_extract(target, '$.task') = {t}"))[0].id();
+        b.post(&format!("/jira/jobs/J{jid}"), body);
+    };
+    let ends_without = |t: i64| {
+        let task = b.task(t);
+        assert_eq!((task.i("ships_pr"), task.i("jira_none")), (Some(0), Some(1)), "{task:?}");
+        assert_eq!(jira::ticket_wait(&b.app, &task).unwrap(), None, "nothing waits for a ticket");
+        assert!(!jira::ticket_blocker(&b.app, &task).unwrap());
+        assert!(taskboardd::dispatch::alerts(&b.app).iter().all(|a| a["task_id"] != t), "no alert: nothing is left to do");
+        let log = b.get(&format!("/tasks/T{t}/log")).to_string();
+        assert!(log.contains("Ends without a PR and no ticket: the Jira desk said it opens no PR") && log.contains(&format!("tb task set T{t} --pr yes --jira new")), "{log}");
+    };
+
+    // Its words say so.
+    let t = b.new_task(json!({"title": "Re-run tb doctor on a clean HOME", "jira": "create"}));
+    refuse(t, json!({"ok": false, "message": "A check run opens no PR, so it needs no ticket. Mark it --pr no --jira none, or resend if it will open a PR"}));
+    ends_without(t);
+    b.tick();
+    assert!(b.jobs(&format!("kind = 'jira' AND state = 'pending' AND json_extract(target, '$.task') = {t}")).is_empty(), "no ticket is asked for again");
+
+    // Or the desk flags it (`tb jira J<n> fail "<why>" no_pr=yes`).
+    let t = b.new_task(json!({"title": "Confirm the fix on a clean machine", "jira": "create"}));
+    refuse(t, json!({"ok": false, "message": "Only a check", "no_pr": true}));
+    ends_without(t);
+
+    // A task that asked for its PR keeps it: the refusal stays a failure with its alert.
+    let t = b.new_task(json!({"title": "Add sign-up", "jira": "create", "ships_pr": 1}));
+    refuse(t, json!({"ok": false, "message": "It opens no PR", "no_pr": true}));
+    assert_eq!((b.task(t).i("ships_pr"), b.task(t).i("jira_none")), (Some(1), Some(0)));
+    assert!(jira::ticket_wait(&b.app, &b.task(t)).unwrap().unwrap().contains("Couldn't make it: It opens no PR"));
+    assert!(taskboardd::dispatch::alerts(&b.app).iter().any(|a| a["task_id"] == t), "the owner hears of it");
+
+    // Any other refusal still waits, with its alert.
+    let t = b.new_task(json!({"title": "Add billing", "jira": "create"}));
+    refuse(t, json!({"ok": false, "message": "PROJ needs a team"}));
+    assert_eq!(b.task(t).i("jira_none"), Some(0));
+    assert!(jira::ticket_blocker(&b.app, &b.task(t)).unwrap());
+}
+
 #[test]
 fn a_refused_desk_fails_the_jira_job_and_isn_t_opened_again_for_it() {
     let b = board_with(|c, _| {

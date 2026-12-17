@@ -1065,6 +1065,8 @@ pub fn finish_with(app: &App, job_id: i64, ok: bool, key: Option<&str>, status: 
     }
     let status = status.filter(|s| !s.is_empty()).map(|s| s.to_string());
     let why = message.unwrap_or("no reason given");
+    // A ticket refused because its task opens no PR: the task ends without one and starts, instead of waiting.
+    let mut no_pr = false;
     if let Some(tid) = target.i("task") {
         if let Some(t) = board::find_task(app, Some(tid))? {
             if ok {
@@ -1093,6 +1095,7 @@ pub fn finish_with(app: &App, job_id: i64, ok: bool, key: Option<&str>, status: 
                 }
             } else {
                 board::log_event(app, t.id(), board::BOARD, "jira", &format!("Couldn't {}: {why}", op_line(&op)))?;
+                no_pr = op == "create" && crate::no_pr_words::desk_refused(app, t.id(), why, extra["no_pr"] == true)?;
             }
             if op == "merged_note" {
                 crate::merged_note::finished(app, &board::get_task(app, t.id())?, ok, why, lasting)?;
@@ -1123,7 +1126,7 @@ pub fn finish_with(app: &App, job_id: i64, ok: bool, key: Option<&str>, status: 
             }
         }
     }
-    if !ok && op == "create" {
+    if !ok && op == "create" && !no_pr {
         ticket_failed_alert(app, &target, why)?;
     }
     app.info(format!("jira {} {}", rf("job", job_id), if ok { "ok".to_string() } else { format!("failed: {why}") }));
