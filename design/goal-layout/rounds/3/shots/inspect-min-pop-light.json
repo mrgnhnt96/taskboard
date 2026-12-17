@@ -1,0 +1,1733 @@
+{
+ "viewport": [
+  1440,
+  900
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 80,
+  "controls": 27,
+  "tabStops": 24,
+  "issues": 18,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "button[role=tab] \"Tasks 11\"",
+   "by": "button#tminus \"One fewer\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"11\"",
+   "by": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "kind": "covered",
+   "el": "button[role=tab] \"Activity\"",
+   "by": "button#tplus \"One more\""
+  },
+  {
+   "kind": "covered",
+   "el": "button[role=tab] \"Notes 4\"",
+   "by": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"4\"",
+   "by": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "kind": "covered",
+   "el": "button[role=tab] \"Backlog 3\"",
+   "by": "div.strip"
+  },
+  {
+   "kind": "covered",
+   "el": "span.n \"3\"",
+   "by": "div.strip"
+  },
+  {
+   "kind": "covered",
+   "el": "b \"Wave 1\"",
+   "by": "p \"How many of this goal's tasks run at the same time. Takes ef\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.ws \"Running\"",
+   "by": "p \"How many of this goal's tasks run at the same time. Takes ef\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "by": "span#snack-t \"Up to 3 terminals\""
+  },
+  {
+   "kind": "overlap",
+   "el": "button#tminus \"One fewer\"",
+   "with": "button[role=tab] \"Tasks 11\""
+  },
+  {
+   "kind": "overlap",
+   "el": "button#tplus \"One more\"",
+   "with": "button[role=tab] \"Activity\""
+  },
+  {
+   "kind": "overlap",
+   "el": "p \"How many of this goal's tasks run at the same time. Takes ef\"",
+   "with": "b \"Wave 1\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "with": "span#snack-t \"Up to 3 terminals\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "with": "button#snack-undo \"Undo\""
+  },
+  {
+   "kind": "target",
+   "el": "button \"Goals\"",
+   "size": [
+    34,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button \"quill\"",
+   "size": [
+    24,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row \"T1294 Docs: the device helpers, with the flags each one take\"",
+   "to": "button#snack-undo \"Undo\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @306,-119",
+  "2 button \"quill\" @359,-119",
+  "3 button#start.btn-p \"Pause\" @985,-124",
+  "4 button.btn-p.caret \"More ways to start\" @1055,-124",
+  "5 button.btn \"More\" @1096,-124",
+  "6 button#termbtn.termbtn \"2 of 2 terminals in use\" @306,38",
+  "7 button#tminus \"One fewer\" @321,107",
+  "8 button#tplus \"One more\" @385,107",
+  "9 button[role=tab] \"Tasks 11\" @306,120",
+  "10 button.whead \"Wave 1 Running 4 tasks\" @307,175",
+  "11 button.row \"T1283 qtools up: emulators and car screens outlive the calle\" @307,219",
+  "12 button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\" @307,267",
+  "13 button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\" @307,315",
+  "14 button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\" @307,363",
+  "15 button.whead \"Wave 2 Next Review stop after this wave 4 tasks\" @307,429",
+  "16 button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\" @307,474",
+  "17 button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\" @307,522",
+  "18 button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\" @307,570",
+  "19 button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\" @307,618",
+  "20 button.whead \"Wave 3 Waits for wave 2 3 tasks\" @307,684",
+  "21 button.row \"T1292 quill-tests: one report for a run across three devices\" @307,728",
+  "22 button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\" @307,776",
+  "23 button.row \"T1294 Docs: the device helpers, with the flags each one take\" @307,824",
+  "24 button#snack-undo \"Undo\" @757,630"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/goal-layout/rounds/3/shots/inspect-min-pop-light.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    306,
+    -116,
+    34,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    348,
+    -116,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button \"quill\"",
+   "text": "quill",
+   "font": "13/400",
+   "box": [
+    359,
+    -116,
+    24,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    391,
+    -116,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.here.mono \"G66\"",
+   "text": "G66",
+   "font": "13/400",
+   "box": [
+    402,
+    -116,
+    23,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "text": "Pause",
+   "font": "13/700",
+   "box": [
+    1001,
+    -116,
+    38,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h1#gname \"Quill backlog sweep: device helpers, real iPhones, CarPlay a\"",
+   "text": "Quill backlog sweep: device helpers, real iPhones,",
+   "font": "26/700",
+   "box": [
+    306,
+    -80,
+    777,
+    62
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.tldr \"Fix the open Quill and quill-tests backlog items left over f\"",
+   "text": "Fix the open Quill and quill-tests backlog items l",
+   "font": "14/400",
+   "box": [
+    306,
+    -10,
+    539,
+    16
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span#est \"Est 6h · Running 2h 10m, 0.4× the estimate\"",
+   "text": "Est 6h · Running 2h 10m, 0.4× the estimate",
+   "font": "12/400",
+   "box": [
+    306,
+    18,
+    232,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#termbtn.termbtn \"2 of 2 terminals in use\"",
+   "text": "2 of 2 terminals in use",
+   "font": "12/400",
+   "box": [
+    308,
+    43,
+    118,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    445,
+    43,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"In order, by wave\"",
+   "text": "In order, by wave",
+   "font": "12/400",
+   "box": [
+    453,
+    43,
+    91,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    549,
+    43,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Review stop after wave 2\"",
+   "text": "Review stop after wave 2",
+   "font": "12/400",
+   "box": [
+    556,
+    43,
+    135,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    695,
+    43,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Terminals close when done\"",
+   "text": "Terminals close when done",
+   "font": "12/400",
+   "box": [
+    703,
+    43,
+    145,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    853,
+    43,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Jira on\"",
+   "text": "Jira on",
+   "font": "12/400",
+   "box": [
+    860,
+    43,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2#tp-h \"Terminals at once\"",
+   "text": "Terminals at once",
+   "font": "13/700",
+   "box": [
+    321,
+    82,
+    110,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button#tminus \"One fewer\"",
+   "text": "−",
+   "font": "16/400",
+   "box": [
+    332,
+    114,
+    10,
+    18
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "output#tcount \"3\"",
+   "text": "3",
+   "font": "14/700",
+   "box": [
+    365,
+    115,
+    8,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button#tplus \"One more\"",
+   "text": "+",
+   "font": "16/400",
+   "box": [
+    396,
+    114,
+    10,
+    18
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "p \"How many of this goal's tasks run at the same time. Takes ef\"",
+   "text": "How many of this goal's tasks run at the same time",
+   "font": "12/400",
+   "box": [
+    321,
+    148,
+    215,
+    49
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "div#counts.counts \"2 of 11 done · 3 working · 1 in review\"",
+   "text": "2 of 11 done · 3 working · 1 in review",
+   "font": "13/400",
+   "box": [
+    963,
+    79,
+    171,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2 of 11\"",
+   "text": "2 of 11",
+   "font": "13/700",
+   "box": [
+    917,
+    79,
+    41,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    996,
+    79,
+    4,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    1065,
+    79,
+    4,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=tab] \"Tasks 11\"",
+   "text": "Tasks 11",
+   "font": "13/600",
+   "box": [
+    306,
+    129,
+    35,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button#tminus \"One fewer\""
+  },
+  {
+   "el": "span.n \"11\"",
+   "text": "11",
+   "font": "13/400",
+   "box": [
+    347,
+    130,
+    14,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "el": "button[role=tab] \"Activity\"",
+   "text": "Activity",
+   "font": "13/600",
+   "box": [
+    386,
+    130,
+    46,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "button#tplus \"One more\""
+  },
+  {
+   "el": "button[role=tab] \"Notes 4\"",
+   "text": "Notes 4",
+   "font": "13/600",
+   "box": [
+    456,
+    129,
+    37,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "el": "span.n \"4\"",
+   "text": "4",
+   "font": "13/400",
+   "box": [
+    498,
+    130,
+    7,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.stepper[role=group] \"− 3 +\""
+  },
+  {
+   "el": "button[role=tab] \"Backlog 3\"",
+   "text": "Backlog 3",
+   "font": "13/600",
+   "box": [
+    529,
+    129,
+    51,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.strip"
+  },
+  {
+   "el": "span.n \"3\"",
+   "text": "3",
+   "font": "13/400",
+   "box": [
+    586,
+    130,
+    7,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.strip"
+  },
+  {
+   "el": "b \"Wave 1\"",
+   "text": "Wave 1",
+   "font": "14/700",
+   "box": [
+    341,
+    188,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5,
+   "covered": "p \"How many of this goal's tasks run at the same time. Takes ef\""
+  },
+  {
+   "el": "span.ws \"Running\"",
+   "text": "Running",
+   "font": "13/400",
+   "box": [
+    399,
+    188,
+    48,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5,
+   "covered": "p \"How many of this goal's tasks run at the same time. Takes ef\""
+  },
+  {
+   "el": "span.wc \"4 tasks\"",
+   "text": "4 tasks",
+   "font": "12/400",
+   "box": [
+    1079,
+    189,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "11/700",
+   "box": [
+    335,
+    236,
+    28,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1283\"",
+   "text": "T1283",
+   "font": "12/400",
+   "box": [
+    426,
+    235,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"qtools up: emulators and car screens outlive the caller’s sh\"",
+   "text": "qtools up: emulators and car screens outlive the c",
+   "font": "13/600",
+   "box": [
+    502,
+    235,
+    378,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "11/700",
+   "box": [
+    335,
+    284,
+    28,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1284\"",
+   "text": "T1284",
+   "font": "12/400",
+   "box": [
+    426,
+    283,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"iOS simulator helpers: stale idb companions and log-wait aft\"",
+   "text": "iOS simulator helpers: stale idb companions and lo",
+   "font": "13/600",
+   "box": [
+    502,
+    283,
+    450,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.review \"In review\"",
+   "text": "In review",
+   "font": "11/700",
+   "box": [
+    335,
+    332,
+    47,
+    13
+   ],
+   "fg": "#0e7490",
+   "bg": "#ffffff",
+   "ratio": 5.36,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1285\"",
+   "text": "T1285",
+   "font": "12/400",
+   "box": [
+    426,
+    331,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Real iPhone: app-log counts and swipes that reach ARC\"",
+   "text": "Real iPhone: app-log counts and swipes that reach ",
+   "font": "13/600",
+   "box": [
+    502,
+    331,
+    347,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    335,
+    380,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1287\"",
+   "text": "T1287",
+   "font": "12/400",
+   "box": [
+    426,
+    380,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Scroll to top or bottom of a huge ARC list without freezing \"",
+   "text": "Scroll to top or bottom of a huge ARC list without",
+   "font": "13/600",
+   "box": [
+    502,
+    379,
+    390,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 2\"",
+   "text": "Wave 2",
+   "font": "14/700",
+   "box": [
+    341,
+    442,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#f3f4f4",
+   "ratio": 14.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.ws \"Next\"",
+   "text": "Next",
+   "font": "13/400",
+   "box": [
+    399,
+    443,
+    27,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f3f4f4",
+   "ratio": 4.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.wc \"Review stop after this wave 4 tasks\"",
+   "text": "Review stop after this wave 4 tasks",
+   "font": "12/400",
+   "box": [
+    1079,
+    444,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f3f4f4",
+   "ratio": 4.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.stopflag \"Review stop after this wave\"",
+   "text": "Review stop after this wave",
+   "font": "12/400",
+   "box": [
+    923,
+    444,
+    147,
+    14
+   ],
+   "fg": "#9a3409",
+   "bg": "#f3f4f4",
+   "ratio": 6.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    335,
+    491,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1288\"",
+   "text": "T1288",
+   "font": "12/400",
+   "box": [
+    426,
+    490,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"CarPlay: the dashboard scene loses taps after a rotate\"",
+   "text": "CarPlay: the dashboard scene loses taps after a ro",
+   "font": "13/600",
+   "box": [
+    502,
+    489,
+    337,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "11/700",
+   "box": [
+    335,
+    539,
+    43,
+    13
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1289\"",
+   "text": "T1289",
+   "font": "12/400",
+   "box": [
+    426,
+    538,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"quill-tests: retry a flaky boot once, then fail with the dev\"",
+   "text": "quill-tests: retry a flaky boot once, then fail wi",
+   "font": "13/600",
+   "box": [
+    502,
+    537,
+    395,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    335,
+    587,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1290\"",
+   "text": "T1290",
+   "font": "12/400",
+   "box": [
+    426,
+    586,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Android emulator: cold boots past 90 s count as a hang\"",
+   "text": "Android emulator: cold boots past 90 s count as a ",
+   "font": "13/600",
+   "box": [
+    502,
+    585,
+    342,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    335,
+    635,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1291\"",
+   "text": "T1291",
+   "font": "12/400",
+   "box": [
+    426,
+    634,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "text": "Pair a real iPhone over Wi-Fi without the trust pr",
+   "font": "13/600",
+   "box": [
+    502,
+    634,
+    380,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5,
+   "covered": "span#snack-t \"Up to 3 terminals\""
+  },
+  {
+   "el": "b \"Wave 3\"",
+   "text": "Wave 3",
+   "font": "14/700",
+   "box": [
+    341,
+    697,
+    48,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ws \"Waits for wave 2\"",
+   "text": "Waits for wave 2",
+   "font": "13/400",
+   "box": [
+    399,
+    697,
+    96,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.wc \"3 tasks\"",
+   "text": "3 tasks",
+   "font": "12/400",
+   "box": [
+    1079,
+    698,
+    38,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    335,
+    745,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1292\"",
+   "text": "T1292",
+   "font": "12/400",
+   "box": [
+    426,
+    744,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"quill-tests: one report for a run across three devices\"",
+   "text": "quill-tests: one report for a run across three dev",
+   "font": "13/600",
+   "box": [
+    502,
+    744,
+    321,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    335,
+    793,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1293\"",
+   "text": "T1293",
+   "font": "12/400",
+   "box": [
+    426,
+    792,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Screenshots from a real iPhone keep the status bar clean\"",
+   "text": "Screenshots from a real iPhone keep the status bar",
+   "font": "13/600",
+   "box": [
+    502,
+    792,
+    355,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "11/700",
+   "box": [
+    335,
+    842,
+    43,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T1294\"",
+   "text": "T1294",
+   "font": "12/400",
+   "box": [
+    426,
+    841,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ttl \"Docs: the device helpers, with the flags each one takes\"",
+   "text": "Docs: the device helpers, with the flags each one ",
+   "font": "13/600",
+   "box": [
+    502,
+    840,
+    341,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.ships \"No PR\"",
+   "text": "No PR",
+   "font": "12/400",
+   "box": [
+    1082,
+    841,
+    35,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span#snack-t \"Up to 3 terminals\"",
+   "text": "Up to 3 terminals",
+   "font": "13/400",
+   "box": [
+    642,
+    636,
+    100,
+    15
+   ],
+   "fg": "#f6f7f9",
+   "bg": "#1c2129",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "button#snack-undo \"Undo\"",
+   "text": "Undo",
+   "font": "13/700",
+   "box": [
+    765,
+    636,
+    33,
+    16
+   ],
+   "fg": "#8fb4ff",
+   "bg": "#1c2129",
+   "ratio": 7.81,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Goals\"",
+   "control": true,
+   "size": [
+    34,
+    22
+   ],
+   "box": [
+    306,
+    -119,
+    34,
+    22
+   ]
+  },
+  {
+   "el": "button \"quill\"",
+   "control": true,
+   "size": [
+    24,
+    22
+   ],
+   "box": [
+    359,
+    -119,
+    24,
+    22
+   ]
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "control": true,
+   "size": [
+    70,
+    32
+   ],
+   "box": [
+    985,
+    -124,
+    70,
+    32
+   ]
+  },
+  {
+   "el": "button.btn-p.caret \"More ways to start\"",
+   "control": true,
+   "size": [
+    33,
+    32
+   ],
+   "box": [
+    1055,
+    -124,
+    33,
+    32
+   ]
+  },
+  {
+   "el": "button.btn \"More\"",
+   "control": true,
+   "size": [
+    38,
+    32
+   ],
+   "box": [
+    1096,
+    -124,
+    38,
+    32
+   ]
+  },
+  {
+   "el": "button#termbtn.termbtn \"2 of 2 terminals in use\"",
+   "control": true,
+   "size": [
+    135,
+    24
+   ],
+   "box": [
+    306,
+    38,
+    135,
+    24
+   ]
+  },
+  {
+   "el": "button#tminus \"One fewer\"",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    321,
+    107,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button#tplus \"One more\"",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    385,
+    107,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Tasks 11\"",
+   "control": true,
+   "size": [
+    56,
+    37
+   ],
+   "box": [
+    306,
+    120,
+    56,
+    37
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Activity\"",
+   "control": true,
+   "size": [
+    46,
+    37
+   ],
+   "box": [
+    386,
+    120,
+    46,
+    37
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Notes 4\"",
+   "control": true,
+   "size": [
+    50,
+    37
+   ],
+   "box": [
+    456,
+    120,
+    50,
+    37
+   ]
+  },
+  {
+   "el": "button[role=tab] \"Backlog 3\"",
+   "control": true,
+   "size": [
+    64,
+    37
+   ],
+   "box": [
+    529,
+    120,
+    64,
+    37
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 1 Running 4 tasks\"",
+   "control": true,
+   "size": [
+    826,
+    45
+   ],
+   "box": [
+    307,
+    175,
+    826,
+    45
+   ]
+  },
+  {
+   "el": "button.row \"T1283 qtools up: emulators and car screens outlive the calle\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    219,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    267,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    315,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    363,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 2 Next Review stop after this wave 4 tasks\"",
+   "control": true,
+   "size": [
+    826,
+    45
+   ],
+   "box": [
+    307,
+    429,
+    826,
+    45
+   ]
+  },
+  {
+   "el": "button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    474,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    522,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    570,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    618,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 3 Waits for wave 2 3 tasks\"",
+   "control": true,
+   "size": [
+    826,
+    45
+   ],
+   "box": [
+    307,
+    684,
+    826,
+    45
+   ]
+  },
+  {
+   "el": "button.row \"T1292 quill-tests: one report for a run across three devices\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    728,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    776,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button.row \"T1294 Docs: the device helpers, with the flags each one take\"",
+   "control": true,
+   "size": [
+    826,
+    48
+   ],
+   "box": [
+    307,
+    824,
+    826,
+    48
+   ]
+  },
+  {
+   "el": "button#snack-undo \"Undo\"",
+   "control": true,
+   "size": [
+    49,
+    28
+   ],
+   "box": [
+    757,
+    630,
+    49,
+    28
+   ]
+  }
+ ]
+}
