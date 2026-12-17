@@ -1,0 +1,1247 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 54,
+  "controls": 21,
+  "tabStops": 17,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span.sr \"done\"",
+   "by": "itself",
+   "px": 28
+  },
+  {
+   "kind": "target",
+   "el": "button \"Goals\"",
+   "size": [
+    34,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button \"quill\"",
+   "size": [
+    24,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @153,133",
+  "2 button \"quill\" @206,133",
+  "3 button.btn \"More\" @929,128",
+  "4 button#termbtn.termbtn \"Up to 3 terminals\" @378,269",
+  "5 span.fact \"In order, by wave\" @499,274",
+  "6 span.fact \"Terminals close when done\" @602,274",
+  "7 span.fact \"Jira on\" @759,274",
+  "8 button#gt-outcome[role=tab] \"Outcome 2 misses\" @212,353",
+  "9 button.sel \"B430 quill-tests: a real iPhone over Wi-Fi drops its log aft\" @162,561",
+  "10 button \"B436 CarPlay screenshots come out blank on a real head unit \" @162,601",
+  "11 div#divider.divider[role=separator] \"Resize the task panel\" @992,76",
+  "12 button.btn \"Open in its own window\" @1387,88",
+  "13 button#tp-close.btn \"Close the task (Esc)\" @1431,88",
+  "14 button.btn-p \"Make it a task\" @1036,312",
+  "15 button.btn \"Create ticket\" @1036,354",
+  "16 button.btn \"Won’t do\" @1036,399",
+  "17 button.btn \"Finish without it\" @1036,443"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/goal-layout/rounds/5/shots/inspect-missed-laptophd.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "uh": "goal.header.breadcrumbs",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    153,
+    136,
+    34,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "uh": "goal.header.breadcrumbs",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    195,
+    136,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button \"quill\"",
+   "uh": "goal.header.breadcrumbs",
+   "text": "quill",
+   "font": "13/400",
+   "box": [
+    206,
+    136,
+    24,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "uh": "goal.header.breadcrumbs",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    238,
+    136,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.here.mono \"G66\"",
+   "uh": "goal.header.breadcrumbs",
+   "text": "G66",
+   "font": "13/400",
+   "box": [
+    249,
+    136,
+    23,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h1#gname \"Quill backlog sweep: device helpers, real iPhones, CarPlay a\"",
+   "uh": "goal.summary.title",
+   "text": "Quill backlog sweep: device helpers, real iPhones,",
+   "font": "26/700",
+   "box": [
+    153,
+    172,
+    777,
+    62
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.tldr \"Fix the open Quill and quill-tests backlog items left over f\"",
+   "uh": "goal.summary.tldr",
+   "text": "Fix the open Quill and quill-tests backlog items l",
+   "font": "14/400",
+   "box": [
+    153,
+    242,
+    539,
+    16
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span#est \"Est 6h · Ran 5h 40m, 0.9× the estimate\"",
+   "uh": "goal.summary.estimate",
+   "text": "Est 6h · Ran 5h 40m, 0.9× the estimate",
+   "font": "12/400",
+   "box": [
+    153,
+    274,
+    209,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#termbtn.termbtn \"Up to 3 terminals\"",
+   "uh": "goal.summary.terminals",
+   "text": "Up to 3 terminals",
+   "font": "12/400",
+   "box": [
+    380,
+    274,
+    92,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "uh": "goal.summary.run-facts",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    491,
+    274,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"In order, by wave\"",
+   "uh": "goal.summary.run-facts",
+   "text": "In order, by wave",
+   "font": "12/400",
+   "box": [
+    499,
+    274,
+    91,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "uh": "goal.summary.run-facts",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    594,
+    274,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"Terminals close when done\"",
+   "uh": "goal.summary.run-facts",
+   "text": "Terminals close when done",
+   "font": "12/400",
+   "box": [
+    602,
+    274,
+    145,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "uh": "goal.summary.run-facts",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    752,
+    274,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"Jira on\"",
+   "uh": "goal.summary.run-facts",
+   "text": "Jira on",
+   "font": "12/400",
+   "box": [
+    759,
+    274,
+    36,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "b \"11 of 11\"",
+   "uh": "goal.progress.counts",
+   "text": "11 of 11",
+   "font": "13/700",
+   "box": [
+    919,
+    310,
+    48,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.sr \"done\"",
+   "uh": "goal.progress.counts",
+   "text": "done",
+   "font": "13/400",
+   "box": [
+    967,
+    310,
+    29,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 28
+   }
+  },
+  {
+   "el": "button#gt-tasks[role=tab] \"Tasks\"",
+   "uh": "goal.tabs.nav",
+   "text": "Tasks",
+   "font": "13/600",
+   "box": [
+    153,
+    362,
+    35,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-outcome[role=tab] \"Outcome 2 misses\"",
+   "uh": "goal.tabs.nav",
+   "text": "Outcome 2 misses",
+   "font": "13/600",
+   "box": [
+    212,
+    362,
+    57,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.miss \"2 misses\"",
+   "uh": "goal.tabs.nav",
+   "text": "2 misses",
+   "font": "13/600",
+   "box": [
+    275,
+    362,
+    54,
+    16
+   ],
+   "fg": "#9a3409",
+   "bg": "#f6f7f9",
+   "ratio": 6.83,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-activity[role=tab] \"Activity\"",
+   "uh": "goal.tabs.nav",
+   "text": "Activity",
+   "font": "13/600",
+   "box": [
+    354,
+    362,
+    46,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-notes[role=tab] \"Notes\"",
+   "uh": "goal.tabs.nav",
+   "text": "Notes",
+   "font": "13/600",
+   "box": [
+    424,
+    362,
+    37,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-backlog[role=tab] \"Backlog\"",
+   "uh": "goal.tabs.nav",
+   "text": "Backlog",
+   "font": "13/600",
+   "box": [
+    484,
+    362,
+    51,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.ostat \"Not met\"",
+   "uh": "goal.outcome.status",
+   "text": "Not met",
+   "font": "13/700",
+   "box": [
+    188,
+    423,
+    50,
+    16
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 4.5
+  },
+  {
+   "el": "p#onext.onext \"Every task is done. The goal finishes once each miss below i\"",
+   "uh": "goal.outcome.next",
+   "text": "Every task is done. The goal finishes once each mi",
+   "font": "14/400",
+   "box": [
+    174,
+    446,
+    435,
+    16
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Done when\"",
+   "uh": "goal.outcome",
+   "text": "Done when",
+   "font": "11/700",
+   "box": [
+    174,
+    482,
+    75,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.done-when \"Every open Quill and quill-tests backlog item from G30, G31,\"",
+   "uh": "goal.outcome.done-when",
+   "text": "Every open Quill and quill-tests backlog item from",
+   "font": "14/400",
+   "box": [
+    174,
+    504,
+    672,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Misses\"",
+   "uh": "goal.outcome",
+   "text": "Misses",
+   "font": "11/700",
+   "box": [
+    174,
+    540,
+    46,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.iref \"B430\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "B430",
+   "font": "12/400",
+   "box": [
+    174,
+    575,
+    29,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.t \"quill-tests: a real iPhone over Wi-Fi drops its log after 10\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "quill-tests: a real iPhone over Wi-Fi drops its lo",
+   "font": "13/600",
+   "box": [
+    250,
+    573,
+    400,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.src \"Plan review, yesterday\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "Plan review, yesterday",
+   "font": "12/400",
+   "box": [
+    788,
+    575,
+    119,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.chev \"›\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "›",
+   "font": "12/400",
+   "box": [
+    919,
+    575,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.iref \"B436\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "B436",
+   "font": "12/400",
+   "box": [
+    174,
+    615,
+    29,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.t \"CarPlay screenshots come out blank on a real head unit\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "CarPlay screenshots come out blank on a real head ",
+   "font": "13/600",
+   "box": [
+    250,
+    613,
+    346,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.src \"Found by T1293 · 4:31 PM\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "Found by T1293 · 4:31 PM",
+   "font": "12/400",
+   "box": [
+    764,
+    615,
+    143,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.chev \"›\"",
+   "uh": "goal.outcome.misses.row",
+   "text": "›",
+   "font": "12/400",
+   "box": [
+    919,
+    615,
+    3,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"G66 Quill backlog sweep\"",
+   "uh": "goal",
+   "text": "G66 Quill backlog sweep",
+   "font": "13/400",
+   "box": [
+    1036,
+    96,
+    145,
+    15
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#ffffff",
+   "ratio": 7.11,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "uh": "goal",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    1189,
+    96,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span#tp-ref.mono \"B430\"",
+   "uh": "goal",
+   "text": "B430",
+   "font": "13/400",
+   "box": [
+    1201,
+    96,
+    31,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Backlog\"",
+   "uh": "goal",
+   "text": "Backlog",
+   "font": "11/700",
+   "box": [
+    1044,
+    131,
+    43,
+    13
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Bug\"",
+   "uh": "goal",
+   "text": "Bug",
+   "font": "11/700",
+   "box": [
+    1111,
+    131,
+    21,
+    13
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "span#ip-ref.mono \"B430\"",
+   "uh": "goal",
+   "text": "B430",
+   "font": "11/400",
+   "box": [
+    1156,
+    131,
+    27,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f0f2f5",
+   "ratio": 4.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2#ip-title \"quill-tests: a real iPhone over Wi-Fi drops its log after 10\"",
+   "uh": "goal",
+   "text": "quill-tests: a real iPhone over Wi-Fi drops its lo",
+   "font": "22/700",
+   "box": [
+    1036,
+    155,
+    365,
+    54
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.mono \"quill\"",
+   "uh": "goal",
+   "text": "quill",
+   "font": "13/400",
+   "box": [
+    1036,
+    223,
+    39,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span#ip-state \"Open · reported yesterday at 4:16 PM\"",
+   "uh": "goal",
+   "text": "Open · reported yesterday at 4:16 PM",
+   "font": "13/400",
+   "box": [
+    1087,
+    223,
+    219,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "b#ip-head \"Holds G66 open, with 1 other miss.\"",
+   "uh": "goal",
+   "text": "Holds G66 open, with 1 other miss.",
+   "font": "13/700",
+   "box": [
+    1048,
+    268,
+    215,
+    16
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#f1edfd",
+   "ratio": 6.19,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn-p \"Make it a task\"",
+   "uh": "goal",
+   "text": "Make it a task",
+   "font": "13/700",
+   "box": [
+    1081,
+    320,
+    87,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "span \"G66 stays open until the task is done.\"",
+   "uh": "goal",
+   "text": "G66 stays open until the task is done.",
+   "font": "13/400",
+   "box": [
+    1228,
+    320,
+    219,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Create ticket\"",
+   "uh": "goal",
+   "text": "Create ticket",
+   "font": "13/400",
+   "box": [
+    1087,
+    362,
+    74,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Sends it to Jira. G66 stops waiting for it.\"",
+   "uh": "goal",
+   "text": "Sends it to Jira. G66 stops waiting for it.",
+   "font": "13/400",
+   "box": [
+    1228,
+    353,
+    219,
+    33
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "goal",
+   "text": "Won’t do",
+   "font": "13/400",
+   "box": [
+    1098,
+    407,
+    52,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Closes the issue. G66 stops waiting for it.\"",
+   "uh": "goal",
+   "text": "Closes the issue. G66 stops waiting for it.",
+   "font": "13/400",
+   "box": [
+    1228,
+    397,
+    208,
+    33
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Finish without it\"",
+   "uh": "goal",
+   "text": "Finish without it",
+   "font": "13/400",
+   "box": [
+    1078,
+    451,
+    91,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Stays in the backlog. G66 stops waiting for it.\"",
+   "uh": "goal",
+   "text": "Stays in the backlog. G66 stops waiting for it.",
+   "font": "13/400",
+   "box": [
+    1228,
+    442,
+    185,
+    33
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Goals\"",
+   "uh": "goal.header.breadcrumbs",
+   "control": true,
+   "size": [
+    34,
+    22
+   ],
+   "box": [
+    153,
+    133,
+    34,
+    22
+   ]
+  },
+  {
+   "el": "button \"quill\"",
+   "uh": "goal.header.breadcrumbs",
+   "control": true,
+   "size": [
+    24,
+    22
+   ],
+   "box": [
+    206,
+    133,
+    24,
+    22
+   ]
+  },
+  {
+   "el": "button.btn \"More\"",
+   "uh": "goal.header.more",
+   "control": true,
+   "size": [
+    38,
+    32
+   ],
+   "box": [
+    929,
+    128,
+    38,
+    32
+   ]
+  },
+  {
+   "el": "button#termbtn.termbtn \"Up to 3 terminals\"",
+   "uh": "goal.summary.terminals",
+   "control": true,
+   "size": [
+    109,
+    24
+   ],
+   "box": [
+    378,
+    269,
+    109,
+    24
+   ]
+  },
+  {
+   "el": "span.fact \"In order, by wave\"",
+   "uh": "goal.summary.run-facts",
+   "control": true,
+   "size": [
+    91,
+    14
+   ],
+   "box": [
+    499,
+    274,
+    91,
+    14
+   ]
+  },
+  {
+   "el": "span.fact \"Terminals close when done\"",
+   "uh": "goal.summary.run-facts",
+   "control": true,
+   "size": [
+    145,
+    14
+   ],
+   "box": [
+    602,
+    274,
+    145,
+    14
+   ]
+  },
+  {
+   "el": "span.fact \"Jira on\"",
+   "uh": "goal.summary.run-facts",
+   "control": true,
+   "size": [
+    36,
+    14
+   ],
+   "box": [
+    759,
+    274,
+    36,
+    14
+   ]
+  },
+  {
+   "el": "button#gt-tasks[role=tab] \"Tasks\"",
+   "uh": "goal.tabs.nav",
+   "control": true,
+   "size": [
+    35,
+    36
+   ],
+   "box": [
+    153,
+    353,
+    35,
+    36
+   ]
+  },
+  {
+   "el": "button#gt-outcome[role=tab] \"Outcome 2 misses\"",
+   "uh": "goal.tabs.nav",
+   "control": true,
+   "size": [
+    117,
+    36
+   ],
+   "box": [
+    212,
+    353,
+    117,
+    36
+   ]
+  },
+  {
+   "el": "button#gt-activity[role=tab] \"Activity\"",
+   "uh": "goal.tabs.nav",
+   "control": true,
+   "size": [
+    46,
+    36
+   ],
+   "box": [
+    354,
+    353,
+    46,
+    36
+   ]
+  },
+  {
+   "el": "button#gt-notes[role=tab] \"Notes\"",
+   "uh": "goal.tabs.nav",
+   "control": true,
+   "size": [
+    37,
+    36
+   ],
+   "box": [
+    424,
+    353,
+    37,
+    36
+   ]
+  },
+  {
+   "el": "button#gt-backlog[role=tab] \"Backlog\"",
+   "uh": "goal.tabs.nav",
+   "control": true,
+   "size": [
+    51,
+    36
+   ],
+   "box": [
+    484,
+    353,
+    51,
+    36
+   ]
+  },
+  {
+   "el": "button.sel \"B430 quill-tests: a real iPhone over Wi-Fi drops its log aft\"",
+   "uh": "goal.outcome.misses.row",
+   "control": true,
+   "size": [
+    772,
+    40
+   ],
+   "box": [
+    162,
+    561,
+    772,
+    40
+   ]
+  },
+  {
+   "el": "button \"B436 CarPlay screenshots come out blank on a real head unit \"",
+   "uh": "goal.outcome.misses.row",
+   "control": true,
+   "size": [
+    772,
+    40
+   ],
+   "box": [
+    162,
+    601,
+    772,
+    40
+   ]
+  },
+  {
+   "el": "div#divider.divider[role=separator] \"Resize the task panel\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    24,
+    768
+   ],
+   "box": [
+    992,
+    76,
+    24,
+    768
+   ]
+  },
+  {
+   "el": "button.btn \"Open in its own window\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    36,
+    32
+   ],
+   "box": [
+    1387,
+    88,
+    36,
+    32
+   ]
+  },
+  {
+   "el": "button#tp-close.btn \"Close the task (Esc)\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    36,
+    32
+   ],
+   "box": [
+    1431,
+    88,
+    36,
+    32
+   ]
+  },
+  {
+   "el": "button.btn-p \"Make it a task\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    176,
+    32
+   ],
+   "box": [
+    1036,
+    312,
+    176,
+    32
+   ]
+  },
+  {
+   "el": "button.btn \"Create ticket\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    176,
+    32
+   ],
+   "box": [
+    1036,
+    354,
+    176,
+    32
+   ]
+  },
+  {
+   "el": "button.btn \"Won’t do\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    176,
+    32
+   ],
+   "box": [
+    1036,
+    399,
+    176,
+    32
+   ]
+  },
+  {
+   "el": "button.btn \"Finish without it\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    176,
+    32
+   ],
+   "box": [
+    1036,
+    443,
+    176,
+    32
+   ]
+  }
+ ]
+}

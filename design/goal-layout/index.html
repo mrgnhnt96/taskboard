@@ -1337,6 +1337,10 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
       "label": "Running"
     },
     {
+      "id": "missed",
+      "label": "Outcome missed"
+    },
+    {
       "id": "loading",
       "label": "Loading"
     },
@@ -1512,6 +1516,9 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
 .ostat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn-fg); }
 .ocard h3 { margin: 16px 0 6px; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .ocard h3 .n { letter-spacing: 0; margin-inline-start: 6px; font-weight: 400; }
+.ocard .onext { margin: 4px 0 0; font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
+.ocard .onext[hidden] { display: none; }
+.misses button.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .ocard .done-when { margin: 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text); }
 .misses { list-style: none; margin: 0; padding: 0; }
 .misses li + li button, .misses li:first-child button { border-top: 1px solid var(--border); }
@@ -1571,6 +1578,21 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
 .tp-card { margin-top: 16px; background: var(--panel-2); border-radius: 10px; padding: 14px 16px; }
 .tp-card p { margin: 8px 0 0; color: var(--muted); }
+/* A miss opened from the Outcome tab: the app's issue panel and its choices. Its Done when line shows
+   only when the panel covers the page; docked, the Outcome tab beside it already shows it. */
+.tp-body[hidden] { display: none; }
+.ip-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.ip-pills span { padding: 2px 8px; border-radius: 9px; font-size: 0.6875rem; font-weight: 700; background: var(--panel-2); color: var(--text-2); }
+.ip-pills .mono { font-weight: 400; color: var(--muted); }
+.ip-sub { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ip-hold { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: var(--goal-soft); color: var(--goal); font-size: 0.8125rem; line-height: 1.5; }
+.ip-hold b { display: block; }
+.ip-hold p { margin: 4px 0 0; color: var(--text-2); }
+.ip-hold p[hidden] { display: none; }
+.ip-acts { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 8px 16px; align-items: center; }
+.ip-acts li { display: contents; }
+.ip-acts .btn, .ip-acts .btn-p { width: 100%; justify-content: center; border-radius: 7px; box-sizing: border-box; }
+.ip-acts span { color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
 
 /* ---- Context menu ---- */
 .menu { position: absolute; z-index: 40; min-width: 200px; background: var(--card); border: 1px solid var(--border-2); border-radius: 8px; box-shadow: 0 12px 32px var(--shadow); padding: 4px; display: none; }
@@ -1611,7 +1633,7 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
     </div>
 
     <!-- The goal -->
-    <div class="content" id="content" data-show-state="default running">
+    <div class="content" id="content" data-show-state="default running missed">
       <div class="toprow" data-uh="goal.header">
         <nav class="crumbs" aria-label="Breadcrumb" data-uh="goal.header.breadcrumbs"><button type="button">Goals</button><span aria-hidden="true">›</span><button type="button">quill</button><span aria-hidden="true">›</span><span class="here mono">G66</span></nav>
         <div class="acts">
@@ -1657,12 +1679,11 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
         <div class="outcome" id="outcome" data-uh="goal.outcome">
           <section class="card ocard" aria-labelledby="gt-outcome">
             <span class="ostat" data-uh="goal.outcome.status">Not met</span>
+            <p class="onext" id="onext" data-uh="goal.outcome.next" hidden>Every task is done. The goal finishes once each miss below is settled.</p>
             <h3>Done when</h3>
             <p class="done-when" data-uh="goal.outcome.done-when">Every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason.</p>
             <h3>Misses</h3>
-            <ul class="misses" data-uh="goal.outcome.misses">
-              <li><button type="button" data-issue="B430"><span class="iref">B430</span><span class="t">quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes</span><span class="src">Plan review, yesterday</span><span class="chev" aria-hidden="true">›</span></button></li>
-            </ul>
+            <ul class="misses" id="misses" data-uh="goal.outcome.misses"></ul>
           </section>
         </div>
         </div>
@@ -1675,17 +1696,29 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
   <div class="snack" id="snack" role="status" hidden><span id="snack-t"></span><button type="button" id="snack-undo">Undo</button></div>
   <div class="scrim" id="scrim" aria-hidden="true"></div>
   <div class="tpanel" id="tpanel" role="complementary" aria-label="Task">
-    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the task panel" tabindex="0" aria-valuemin="360" aria-valuemax="720" aria-valuenow="480"></div>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" tabindex="0" aria-valuemin="360" aria-valuemax="720" aria-valuenow="480"></div>
     <div class="tp-top">
       <div class="tp-crumb"><span class="g">G66 Quill backlog sweep</span><span aria-hidden="true" style="color:var(--muted)">›</span><span class="mono" id="tp-ref">T1283</span></div>
       <button class="btn" type="button" aria-label="Open in its own window"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3H3V4h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="btn" type="button" id="tp-close" aria-label="Close the task (Esc)"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </div>
-    <div class="tp-body">
+    <div class="tp-body" id="tp-task">
       <h2 id="tp-title"></h2>
       <div class="tp-chips"><span>quill</span><span id="tp-wave"></span></div>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" type="button">Timeline</button><button role="tab" aria-selected="false" type="button">Brief</button><button role="tab" aria-selected="false" type="button">Context</button><button role="tab" aria-selected="false" type="button">Full log</button></div>
       <div class="tp-card"><span class="pill" id="tp-pill">Planned</span><p>Then: Pull request, Checks, Review, Merge</p></div>
+    </div>
+    <div class="tp-body" id="tp-issue" hidden>
+      <div class="ip-pills"><span>Backlog</span><span>Bug</span></div>
+      <h2 id="ip-title"></h2>
+      <div class="ip-sub"><span class="mono">quill</span><span id="ip-state"></span></div>
+      <div class="ip-hold"><b id="ip-head">Holds G66 open, with 1 other miss.</b><p id="ip-when" hidden>Done when every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason.</p></div>
+      <ul class="ip-acts">
+        <li><button class="btn-p" type="button" data-choice="Made it a task">Make it a task</button><span>G66 stays open until the task is done.</span></li>
+        <li><button class="btn" type="button" data-choice="Sent it to Jira">Create ticket</button><span>Sends it to Jira. G66 stops waiting for it.</span></li>
+        <li><button class="btn" type="button" data-choice="Closed it">Won’t do</button><span>Closes the issue. G66 stops waiting for it.</span></li>
+        <li><button class="btn" type="button" data-choice="Left it in the backlog">Finish without it</button><span>Stays in the backlog. G66 stops waiting for it.</span></li>
+      </ul>
     </div>
   </div>
 
@@ -1717,12 +1750,22 @@ window.ultrahandSetup = function (canvas) {
     [3, 'T1294', 'Docs: the device helpers, with the flags each one takes'],
   ];
   let open = 'T1283';
+  // Misses on the done-when: [ref, title, where it came from].
+  const MISSES = [
+    ['B430', 'quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes', 'Plan review, yesterday'],
+    ['B436', 'CarPlay screenshots come out blank on a real head unit', 'Found by T1293 · 4:31 PM'],
+  ];
+  const misses = () => missed() ? MISSES : MISSES.slice(0, 1);
+  let issue = null;
   const folded = {};
 
   const S = () => canvas.state;
-  const running = () => S() === 'running';
+  const missed = () => S() === 'missed';
+  // Every task done and the outcome check failed: drawn as a run that has finished.
+  const running = () => S() === 'running' || missed();
   const status = (k, ref) => {
     if (!running()) return ['planned', 'Planned'];
+    if (missed()) return ['done', 'Done'];
     if (k < 2) return ['done', 'Done'];
     if (k === 2) return ['review', 'In review'];
     if (k < 6 && ref !== 'T1290') return ['working', 'Working'];
@@ -1735,7 +1778,7 @@ window.ultrahandSetup = function (canvas) {
   const inUse = () => running() ? TASKS.filter((t, k) => status(k, t[1])[0] === 'working').length : 0;
   function termLabel() {
     const u = inUse();
-    if (!running()) return `Up to ${plural(terms, 'terminal')}`;
+    if (!running() || missed()) return `Up to ${plural(terms, 'terminal')}`;
     return u > terms ? `${u} running · limit ${terms}` : `${u} of ${plural(terms, 'terminal')} in use`;
   }
   function drawRun() {
@@ -1744,7 +1787,7 @@ window.ultrahandSetup = function (canvas) {
     const term = `<button class="termbtn" type="button" id="termbtn" data-uh="goal.summary.terminals" aria-haspopup="dialog" aria-controls="termpop" aria-expanded="${!$('#termpop').hidden}">${termLabel()}${caret}</button>`;
     const facts = [
       [r ? 'In order, by wave' : 'Side by side', r ? 'Each wave starts once every task in the wave before it is done.' : 'Every task can start at once, up to the terminal limit.'],
-      ...(r ? [['Review stop after wave 2', 'The goal pauses after wave 2 and waits for you before wave 3 starts.']] : []),
+      ...(r && !missed() ? [['Review stop after wave 2', 'The goal pauses after wave 2 and waits for you before wave 3 starts.']] : []),
       ['Terminals close when done', "A task's terminal closes once its PR is handed in; the board reopens it if the PR needs more work."],
       ['Jira on', 'Each task gets a Jira ticket that moves with it through review and merge.'],
     ];
@@ -1821,25 +1864,28 @@ window.ultrahandSetup = function (canvas) {
   function drawProgress() {
     const r = running();
     const n = TASKS.length;
-    const done = r ? 2 : 0, rev = r ? 1 : 0, work = r ? 3 : 0;
+    const done = missed() ? n : r ? 2 : 0, rev = r && !missed() ? 1 : 0, work = r && !missed() ? 3 : 0;
     const pct = (x) => (x / n * 100) + '%';
     $('#bar').innerHTML = `<i style="width:${pct(done)};background:var(--up)"></i><i style="width:${pct(rev)};background:var(--results)"></i><i style="width:${pct(work)};background:var(--accent)"></i>`;
     $('#bar').setAttribute('aria-label', `${done} of ${n} done`);
-    $('#counts').innerHTML = r
+    $('#counts').innerHTML = r && !missed()
       ? `<span title="${done} of ${n} tasks done"><i class="cdot" style="background:var(--up)"></i><b>${done} of ${n}</b><span class="sr"> done</span></span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--results)"></i>1 in review</span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--accent)"></i>3 working</span>`
-      : `<span title="0 of ${n} tasks done"><b>0 of ${n}</b><span class="sr"> done</span></span>`;
-    $('#est').textContent = r ? 'Est 6h · Running 2h 10m, 0.4× the estimate' : 'Est 6h';
+      : `<span title="${done} of ${n} tasks done"><b>${done} of ${n}</b><span class="sr"> done</span></span>`;
+    $('#est').textContent = missed() ? 'Est 6h · Ran 5h 40m, 0.9× the estimate' : r ? 'Est 6h · Running 2h 10m, 0.4× the estimate' : 'Est 6h';
     $('#start').textContent = r ? 'Pause' : 'Start';
+    // Nothing left to start or pause once every task is done: only ••• stays.
+    $('#start').closest('.split').hidden = missed();
   }
 
   function drawWaves() {
     const r = running();
-    const meta = { 1: r ? ['Running', true] : ['Next', false], 2: r ? ['Next', false] : ['Waits for wave 1', false], 3: ['Waits for wave 2', false] };
+    const meta = missed() ? { 1: ['Done', false], 2: ['Done', false], 3: ['Done', false] }
+      : { 1: r ? ['Running', true] : ['Next', false], 2: r ? ['Next', false] : ['Waits for wave 1', false], 3: ['Waits for wave 2', false] };
     $('#waves').innerHTML = [1, 2, 3].map((w) => {
       const ts = TASKS.filter((t) => t[0] === w);
       const k0 = TASKS.findIndex((t) => t[0] === w);
       const exp = folded[w] ? 'false' : 'true';
-      const stop = r && w === 2 ? '<span class="stopflag">Review stop after this wave</span>' : '';
+      const stop = r && !missed() && w === 2 ? '<span class="stopflag">Review stop after this wave</span>' : '';
       return `<section class="card" aria-label="Wave ${w}">
         <button class="whead" type="button" aria-expanded="${exp}" data-wave="${w}"><span class="wd ${meta[w][1] ? 'live' : ''}" aria-hidden="true"></span><b>Wave ${w}</b><span class="ws">${meta[w][0]}</span><span class="wc">${stop}${ts.length} tasks</span></button>
         <ul class="rows" data-uh="goal.tasks.waves">${ts.map(([, ref, title], j) => {
@@ -1852,7 +1898,14 @@ window.ultrahandSetup = function (canvas) {
 
   function drawAside() {
     const r = running();
-    const ACT = r ? [
+    const ACT = missed() ? [
+      ['Today'],
+      ['4:52 PM', 'T1294', 'handed in; no PR'],
+      ['4:40 PM', 'T1293', 'merged'],
+      ['4:31 PM', 'T1293', 'found a miss on the done-when: B436'],
+      ['4:12 PM', 'T1292', 'merged'],
+      ['3:30 PM', null, 'Wave 3 started'],
+    ] : r ? [
       ['Today'],
       ['3:41 PM', 'T1285', 'opened its PR; checks running'],
       ['3:22 PM', 'T1284', 'merged'],
@@ -1916,7 +1969,7 @@ window.ultrahandSetup = function (canvas) {
     boxes.forEach((b, i) => b.classList.toggle('on', names[i] === tab));
     const body = $('#body'); body.dataset.tab = tab; body.classList.toggle('side', tab !== 'tasks' && tab !== 'outcome');
     const id = (t) => 'gt-' + t.replace(/\W+/g, '-').toLowerCase();
-    const label = (t) => t === 'tasks' ? 'Tasks' : t === 'outcome' ? 'Outcome<span class="miss">1 miss</span>' : t;
+    const label = (t) => t === 'tasks' ? 'Tasks' : t === 'outcome' ? `Outcome<span class="miss">${misses().length} ${misses().length === 1 ? 'miss' : 'misses'}</span>` : t;
     const side = tab !== 'tasks' && tab !== 'outcome';
     const had = $('#tabs').contains(canvas.root.querySelector('#win').getRootNode().activeElement);
     $('#tabs').innerHTML = ['tasks', 'outcome', ...(narrow ? names : [])].map((t) => `<button type="button" role="tab" id="${id(t)}" aria-controls="${t === 'tasks' || t === 'outcome' ? 'main' : 'aside'}" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}">${label(t)}</button>`).join('');
@@ -1934,7 +1987,22 @@ window.ultrahandSetup = function (canvas) {
     tab = all[i].dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); e.preventDefault();
   });
 
+  function drawOutcome() {
+    $('#onext').hidden = !missed();
+    $('#misses').innerHTML = misses().map(([ref, t, src]) => `<li><button type="button" ${ref === issue && $('#win').classList.contains('panel-open') ? 'class="sel" aria-current="true"' : ''} data-issue="${ref}" data-uh="goal.outcome.misses.row"><span class="iref">${ref}</span><span class="t">${esc(t)}</span><span class="src">${esc(src)}</span><span class="chev" aria-hidden="true">›</span></button></li>`).join('');
+  }
+
   function drawPanel() {
+    $('#tp-task').hidden = !!issue; $('#tp-issue').hidden = !issue;
+    $('#tpanel').setAttribute('aria-label', issue ? 'Issue' : 'Task');
+    $('#tp-close').setAttribute('aria-label', issue ? 'Close the issue (Esc)' : 'Close the task (Esc)');
+    if (issue) {
+      const m = MISSES.find((x) => x[0] === issue), others = misses().length - 1;
+      $('#tp-ref').textContent = m[0]; $('#ip-title').textContent = m[1];
+      $('#ip-state').textContent = m[0] === 'B430' ? 'Open · reported yesterday at 4:16 PM' : 'Open · reported today at 4:31 PM';
+      $('#ip-head').textContent = others ? `Holds G66 open, with ${others} other ${others === 1 ? 'miss' : 'misses'}.` : missed() ? 'Last thing holding G66 open.' : 'Holds G66 open.';
+      return;
+    }
     const t = TASKS.find((x) => x[1] === open);
     $('#tp-ref').textContent = t[1];
     $('#tp-title').textContent = t[2];
@@ -1946,7 +2014,7 @@ window.ultrahandSetup = function (canvas) {
 
   let wasNarrow = null;
   new ResizeObserver(() => { const n = $('#page').clientWidth < 1180; if (n !== wasNarrow) { wasNarrow = n; drawTabs(); } }).observe($('#page'));
-  function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawTabs(); drawPanel(); canvas.refresh(); }
+  function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawTabs(); drawOutcome(); drawPanel(); canvas.refresh(); }
 
   // ---- Rows, waves, aside ----
   $('#content').addEventListener('click', (e) => {
@@ -1955,7 +2023,9 @@ window.ultrahandSetup = function (canvas) {
     const tl = e.target.closest('[data-open]');
     if (tl) { openTask(tl.dataset.open, tl); return; }
     const mi = e.target.closest('[data-issue]');
-    if (mi) { canvas.toast(`Opens ${mi.dataset.issue}`); return; }
+    if (mi) { openIssue(mi.dataset.issue, mi); return; }
+    const ch = e.target.closest('[data-choice]');
+    if (ch) { canvas.toast(`${ch.dataset.choice}: ${issue}`); return; }
     const wh = e.target.closest('.whead');
     if (wh) { const w = wh.dataset.wave; folded[w] = !folded[w]; wh.setAttribute('aria-expanded', folded[w] ? 'false' : 'true'); canvas.refresh(); return; }
     const f = e.target.closest('[data-fold]');
@@ -1968,22 +2038,30 @@ window.ultrahandSetup = function (canvas) {
     $('#page').inert = modal;
     $('#tpanel').setAttribute('role', modal ? 'dialog' : 'complementary');
     if (modal) $('#tpanel').setAttribute('aria-modal', 'true'); else $('#tpanel').removeAttribute('aria-modal');
+    $('#ip-when').hidden = !modal;
     return modal;
   }
   // Opened from a link outside the waves, focus stays on that link when the panel docks, and
   // comes back to it when the panel closes.
   let opener = null;
+  // A miss opens in the same right-hand panel, as the app's issue panel.
+  function openIssue(ref, from) {
+    issue = ref; opener = from; $('#win').classList.add('panel-open'); drawWaves(); drawOutcome(); drawPanel(); fitPanel();
+    if (syncModal()) $('#tp-close').focus();
+    else { const b = canvas.root.querySelector(`[data-issue="${ref}"]`); if (b) b.focus({ preventScroll: true }); }
+    canvas.refresh();
+  }
   function openTask(ref, from = null) {
     if (!from) tab = 'tasks';
-    opener = from; open = ref; $('#win').classList.add('panel-open'); drawWaves(); drawPanel(); fitPanel(); drawTabs();
+    issue = null; opener = from; open = ref; $('#win').classList.add('panel-open'); drawWaves(); drawOutcome(); drawPanel(); fitPanel(); drawTabs();
     if (syncModal()) $('#tp-close').focus();
     else if (from) from.focus({ preventScroll: true });
     else { const row = canvas.root.querySelector(`.row[data-ref="${ref}"]`); if (row) row.focus({ preventScroll: true }); }
     canvas.refresh();
   }
   function closeTask() {
-    $('#win').classList.remove('panel-open'); syncModal(); drawWaves();
-    let back = opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
+    $('#win').classList.remove('panel-open'); syncModal(); drawWaves(); drawOutcome();
+    let back = issue ? canvas.root.querySelector(`[data-issue="${issue}"]`) : opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
     if (back && !back.offsetParent) back = canvas.root.querySelector('#tabs [aria-selected="true"]');
     if (back) back.focus({ preventScroll: true });
     opener = null; canvas.refresh();
@@ -2073,7 +2151,13 @@ window.ultrahandSetup = function (canvas) {
   });
 
   new ResizeObserver(() => { fitPanel(); syncModal(); }).observe($('#win'));
-  canvas.onState(() => { draw(); });
+  // When the outcome check is the goal's only stop, the page opens on the Outcome tab: no band.
+  // The first miss opens beside it only where the panel docks; narrower, the tab shows first.
+  canvas.onState(() => {
+    if (missed()) { tab = 'outcome'; issue = 'B430'; $('#win').classList.toggle('panel-open', !overlay()); }
+    else if (issue) { issue = null; }
+    draw(); fitPanel(); syncModal();
+  });
   $('#win').classList.add('panel-open'); fitPanel(); syncModal();
   draw();
 };
