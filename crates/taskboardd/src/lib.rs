@@ -8,6 +8,7 @@ pub mod areas;
 pub mod ask;
 pub mod azure_checks;
 pub mod backport;
+pub mod brainstorm;
 pub mod api;
 pub mod app;
 pub mod apporigin;

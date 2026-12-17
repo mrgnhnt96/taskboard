@@ -285,10 +285,17 @@ pub fn looks_finished(card: &Value) -> Option<String> {
 pub const APPROVAL: &str = "approval";
 /// The kind of a Needs you item for a design waiting for your approval.
 pub const DESIGN_APPROVAL: &str = "Design approval";
+/// The kind of a Needs you item for a brainstorm waiting for your approval.
+pub const BRAINSTORM_APPROVAL: &str = "Brainstorm approval";
+
+/// Whether a Needs you item's kind is a design or brainstorm waiting for your approval.
+pub fn is_approval(kind: &str) -> bool {
+    kind == DESIGN_APPROVAL || kind == BRAINSTORM_APPROVAL
+}
 
 /// Approve design task `r`, with your notes for its build tasks (empty for none).
 pub fn approve_design(m: &mut MainWindow, r: &str, note: &str, cx: &mut Context<MainWindow>) {
-    let said = if note.trim().is_empty() { format!("Approved {r}’s design") } else { format!("Approved {r}’s design with your notes") };
+    let said = if note.trim().is_empty() { format!("Approved {r}") } else { format!("Approved {r} with your notes") };
     m.post(format!("tasks/{r}/design/approve"), json!({"note": note.trim()}), cx, move |m, _, cx| sent(m, said, cx));
 }
 
@@ -340,7 +347,8 @@ pub fn ask_vm(a: &Value) -> Ask {
         // A human task has no terminal: you do it and press Done on its page.
         (Sev::Warn, "Needs you", r.clone().map(Act::OpenTask))
     } else if has_card && s(card, "status") == "needs" && reason == APPROVAL {
-        (Sev::Warn, DESIGN_APPROVAL, r.clone().map(Act::Approve))
+        let kind = if s(card, "kind") == "brainstorm" { BRAINSTORM_APPROVAL } else { DESIGN_APPROVAL };
+        (Sev::Warn, kind, r.clone().map(Act::Approve))
     } else if has_card && s(card, "status") == "needs" && reason == "question" {
         (Sev::Warn, "Question", r.clone().map(focus))
     } else if has_card && s(card, "status") == "needs" {
@@ -362,7 +370,7 @@ pub fn ask_vm(a: &Value) -> Ask {
     let text = match own_title {
         _ if kind == "Looks finished" => looks_finished(card).unwrap_or_default(),
         // The design's question ("Approve the design for T8? …"), answered on the row.
-        _ if kind == DESIGN_APPROVAL => ask_text(a, card),
+        _ if is_approval(kind) => ask_text(a, card),
         Some(_) if !answer => detail.unwrap_or(s(a, "text")).to_string(),
         _ => ask_text(a, card),
     };

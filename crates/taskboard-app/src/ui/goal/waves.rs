@@ -37,6 +37,7 @@ pub struct WRow {
     pub title: String,
     pub design: bool,
     pub research: bool,
+    pub brainstorm: bool,
     pub row: status::Row,
     pub pr: String,
     /// Its start failed, or waits on a retry timer: the row offers to try it again now.
@@ -347,6 +348,7 @@ pub fn wrow(t: &Value) -> WRow {
         title: s(t, "title").to_string(),
         design: kit::is_design(t),
         research: kit::is_research(t),
+        brainstorm: kit::is_brainstorm(t),
         row: status::row(t),
         pr: pr_cell(t),
         retry: start_failed(t),
@@ -513,7 +515,8 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
             .items_center()
             .gap(px(8.))
             .when(x.design, |d| d.child(kit::design_pill(t)))
-            .when(x.research, |d| d.child(kit::research_pill(t))),
+            .when(x.research, |d| d.child(kit::research_pill(t)))
+            .when(x.brainstorm, |d| d.child(kit::brainstorm_pill(t))),
         1.,
     );
     let line = cell(div().truncate().text_size(px(12.)).text_color(if x.row.loud { loud } else { t.muted }).child(status::line_text(t, SharedString::from(format!("goal-task-line-{}", x.r)), &x.row, &x.row.line)), 1.1);

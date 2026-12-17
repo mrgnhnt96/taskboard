@@ -130,6 +130,7 @@ pub fn new_task(app: &App, body: &Value, who: &str, log_text: Option<&str>) -> R
                 match kind {
                     Some(crate::human::KIND) => "A human task ships no PR.",
                     Some(crate::research::KIND) => "A research task ships no PR: it ends with its findings attached.",
+                    Some(crate::brainstorm::KIND) => "A brainstorm task ships no PR: it ends with what it came up with attached, once approved.",
                     _ => "A design task ships no PR: it ends with its design attached.",
                 },
             );

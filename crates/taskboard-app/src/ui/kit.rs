@@ -108,6 +108,17 @@ pub fn research_pill(t: &Theme) -> Div {
     pill(t.results, t.results_soft, "Research")
 }
 
+/// Whether a task card is a brainstorm task (`kind: "brainstorm"`): it ends with its results attached,
+/// once you approve them.
+pub fn is_brainstorm(c: &serde_json::Value) -> bool {
+    c["kind"] == "brainstorm"
+}
+
+/// The "Brainstorm" pill on a brainstorm task's row, card and panel.
+pub fn brainstorm_pill(t: &Theme) -> Div {
+    pill(t.results, t.results_soft, "Brainstorm")
+}
+
 /// The pill tones the board uses, by name.
 pub fn tone(t: &Theme, name: &str) -> (Hsla, Hsla) {
     match name {

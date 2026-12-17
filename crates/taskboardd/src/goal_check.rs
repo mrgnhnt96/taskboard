@@ -78,7 +78,7 @@ pub fn plan_warnings(app: &App, g: &Row) -> Result<Vec<String>> {
             designs.push(t.id());
         }
     }
-    let builds: Vec<&Row> = open.iter().filter(|t| !crate::design::is(t) && !crate::human::is(t) && !crate::research::is(t)).collect();
+    let builds: Vec<&Row> = open.iter().filter(|t| !crate::design::is(t) && !crate::human::is(t) && !crate::research::is(t) && !crate::brainstorm::is(t)).collect();
     if designs.is_empty() || builds.is_empty() {
         return Ok(vec![]);
     }

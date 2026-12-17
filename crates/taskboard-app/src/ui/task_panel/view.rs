@@ -743,6 +743,9 @@ fn head_chips(c: &Ctx, t: &Value) -> Option<Node> {
     if s(t, "kind") == "research" {
         chips.push(Node::Pill { s: "Research".into(), tone: Tone::Results, tip: Some("Ends with its findings attached, not a PR".into()) });
     }
+    if s(t, "kind") == "brainstorm" {
+        chips.push(Node::Pill { s: "Brainstorm".into(), tone: Tone::Results, tip: Some("Ends with its ideas attached, once you approve them".into()) });
+    }
     let project = or_empty(&t["project"]);
     if !project.is_empty() {
         let path = opt_s(t, "repo_path")
@@ -1909,14 +1912,16 @@ fn approval_box(c: &Ctx, t: &Value, r: &str) -> Option<Vec<Node>> {
     let (round, since) = awaits_approval(t)?;
     let grp = format!("design:{r}");
     let empty = c.draft(&format!("design-note:{r}")).trim().is_empty();
-    let label = if round > 1 { format!("Design round {round} waits for your approval") } else { "Design waits for your approval".to_string() };
+    let brainstorm = s(t, "kind") == "brainstorm";
+    let what = if brainstorm { "Brainstorm" } else { "Design" };
+    let label = if round > 1 { format!("{what} round {round} waits for your approval") } else { format!("{what} waits for your approval") };
     let mut bx = vec![txt(stamp(&label, Some(since).filter(|x| !x.is_empty()).or(opt_s(t, "updated_at"))), St::BoxLabel)];
     bx.extend(opt_s(t, "question").filter(|q| !q.is_empty()).map(|q| txt(q, St::BannerText)));
     let k = format!("design-note:{r}");
     bx.push(Node::Field { value: c.draft(&k), key: k, placeholder: "", multi: true, mono: false });
     let mut row = vec![
-        c.btn("Approve", Act::new("design-approve", "", r, &grp), Look::Primary, false, Some("It finishes and the build tasks waiting on it start")),
-        c.btn("Approve with notes", Act::new("design-approve", "notes", r, &grp), Look::Plain, empty, Some("Your notes go to the build tasks")),
+        c.btn("Approve", Act::new("design-approve", "", r, &grp), Look::Primary, false, Some(if brainstorm { "It finishes" } else { "It finishes and the build tasks waiting on it start" })),
+        c.btn("Approve with notes", Act::new("design-approve", "notes", r, &grp), Look::Plain, empty, Some(if brainstorm { "Your notes go in its log" } else { "Your notes go to the build tasks" })),
         c.btn("Request changes", Act::new("design-changes", "", r, &grp), Look::Plain, empty, Some("Your note goes back to its terminal, which revises it")),
     ];
     row.extend(c.note(&grp));

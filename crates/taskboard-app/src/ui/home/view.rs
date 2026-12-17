@@ -1181,7 +1181,7 @@ fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Win
 /// A design waiting for your approval: Approve sits on the row; opened, the note box under its
 /// question sends Approve with notes (for its build tasks) or Request changes (back to its terminal).
 fn approves(a: &Ask) -> bool {
-    a.kind == DESIGN_APPROVAL && a.task.is_some()
+    super::is_approval(&a.kind) && a.task.is_some()
 }
 
 fn approval_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
@@ -1224,9 +1224,9 @@ fn send_design(m: &mut MainWindow, key: &str, r: &str, changes: bool, cx: &mut C
         return m.toast(ask.to_string(), true, cx);
     }
     let (path, said) = if changes {
-        (format!("tasks/{r}/design/changes"), format!("Sent {r}’s design back with your changes"))
+        (format!("tasks/{r}/design/changes"), format!("Sent {r} back with your changes"))
     } else {
-        (format!("tasks/{r}/design/approve"), format!("Approved {r}’s design with your notes"))
+        (format!("tasks/{r}/design/approve"), format!("Approved {r} with your notes"))
     };
     let key = key.to_string();
     m.post(path, json!({"note": note}), cx, move |m, _, cx| {

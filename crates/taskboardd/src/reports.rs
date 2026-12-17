@@ -2637,7 +2637,7 @@ fn on_done(r: &mut Report) -> Result<Value> {
     if !r.spooled {
         crate::declined::refuse_stranding(r.app, &board::get_task(r.app, t.id())?)?;
     }
-    if let Some(text) = crate::design::done_text(r.app, &t)?.or(crate::research::done_text(r.app, &t)?) {
+    if let Some(text) = crate::design::done_text(r.app, &t)?.or(crate::research::done_text(r.app, &t)?).or(crate::brainstorm::done_text(r.app, &t)?) {
         r.log(t.id(), "status", &text, None)?;
     }
     let t = board::get_task(r.app, t.id())?;
@@ -2752,6 +2752,9 @@ fn done_refusals(r: &Report, t: Option<&Row>) -> Result<()> {
     }
     if crate::research::is(t) {
         return crate::research::refuse_bare_submit(app, t);
+    }
+    if crate::brainstorm::is(t) {
+        return crate::brainstorm::refuse_bare_submit(app, t);
     }
     let atts = board::attachments(app, Some(t.id()), None)?;
     let design = atts.iter().find(|a| a["kind"] == "design");
@@ -3906,6 +3909,9 @@ fn new_task_here(r: &mut Report, title: &str, issue: Option<&Row>, more: &[i64])
     if crate::research::is(&t) {
         text.push_str(&format!(" {}", crate::research::HOW_IT_ENDS));
     }
+    if crate::brainstorm::is(&t) {
+        text.push_str(&format!(" {}", crate::brainstorm::HOW_IT_ENDS));
+    }
     if let Some(mine) = &current {
         text.push_str(&format!(" {} waits here to resume once {tr} is done.", rf("task", mine.id())));
     }
@@ -4317,7 +4323,7 @@ pub fn handle(app: &App, body: Value, spooled: bool) -> Result<Value> {
             if let Some(held) = crate::code_review::gate(app, &r.body, t, spooled)? {
                 return Ok(held);
             }
-            // A design waits for the owner's approval before it's done.
+            // A design or brainstorm waits for the owner's approval before it's done.
             if let Some(held) = crate::design::gate(app, &r.body, t, r.sid())? {
                 return Ok(held);
             }
