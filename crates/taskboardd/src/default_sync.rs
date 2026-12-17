@@ -58,7 +58,7 @@ fn due(repo: &str) -> bool {
 }
 
 /// The main checkout of the repo `path` is in (a worktree's path gives its repo's).
-fn top(path: &str) -> Option<String> {
+pub(crate) fn top(path: &str) -> Option<String> {
     let r = git(path, &["rev-parse", "--path-format=absolute", "--git-common-dir"], GIT_SECS);
     if r.code != 0 {
         return None;
@@ -118,7 +118,7 @@ pub fn freshen(repo: &str, start: &str, fetch_too: bool) -> Option<String> {
 
 /// Fast-forwards the local branch to origin's when it's behind and that's safe: moved in place when no
 /// worktree has it checked out, else merged `--ff-only` where it is when that checkout is clean.
-fn fast_forward(repo: &str, branch: &str) -> Option<String> {
+pub(crate) fn fast_forward(repo: &str, branch: &str) -> Option<String> {
     let (local, remote) = (format!("refs/heads/{branch}"), format!("refs/remotes/origin/{branch}"));
     let count = |range: String| {
         let r = git(repo, &["rev-list", "--count", &range], GIT_SECS);
@@ -205,8 +205,17 @@ pub(crate) fn default_branch(repo: &str) -> Option<String> {
         .find(|b| has(&format!("refs/remotes/origin/{b}")) && has(&format!("refs/heads/{b}")))
 }
 
+/// Origin's default branch's name: origin's HEAD, else main or master when origin has it. Unlike
+/// `default_branch`, the repo needn't have a local copy.
+pub(crate) fn origin_default(repo: &str) -> Option<String> {
+    let head = git(repo, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], GIT_SECS);
+    let from_head = head.out.trim().strip_prefix("origin/").map(str::to_string).filter(|_| head.code == 0);
+    let has = |b: &str| git(repo, &["rev-parse", "--verify", "--quiet", &format!("refs/remotes/origin/{b}")], GIT_SECS).code == 0;
+    from_head.into_iter().chain(["main".to_string(), "master".to_string()]).find(|b| has(b))
+}
+
 /// The worktree that has the branch checked out, if one does.
-fn checked_out(repo: &str, local: &str) -> Option<String> {
+pub(crate) fn checked_out(repo: &str, local: &str) -> Option<String> {
     let list = git(repo, &["worktree", "list", "--porcelain"], GIT_SECS);
     worktree_on(&list.out, local)
 }
@@ -220,7 +229,7 @@ fn worktree_on(porcelain: &str, local: &str) -> Option<String> {
 
 /// Why the checkout can't be moved now: changes to tracked files, or a merge, rebase, cherry-pick or
 /// revert under way.
-fn busy(at: &str) -> Option<&'static str> {
+pub(crate) fn busy(at: &str) -> Option<&'static str> {
     let status = git(at, &["status", "--porcelain=v1", "--untracked-files=no"], GIT_SECS);
     if status.code != 0 {
         return Some("couldn't be read");

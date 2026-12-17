@@ -27,6 +27,7 @@ pub mod chain;
 pub mod claude_hooks;
 pub mod checkin;
 pub mod clock;
+pub mod checkout_back;
 pub mod code_review;
 pub mod comments;
 pub mod config;
