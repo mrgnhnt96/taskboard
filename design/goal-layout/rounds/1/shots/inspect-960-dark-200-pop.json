@@ -1,0 +1,3880 @@
+{
+ "viewport": [
+  1700,
+  1150
+ ],
+ "scale": 0.88,
+ "counts": {
+  "text": 216,
+  "controls": 26,
+  "tabStops": 26,
+  "issues": 91,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"2 terminals, 2 in use\"",
+   "by": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.sep \"·\"",
+   "by": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"In order, by wave\"",
+   "by": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.off \"Jira off\"",
+   "by": "h2 \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.sep \"·\"",
+   "by": "h2 \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"35 devices\"",
+   "by": "h2 \"How it runs\""
+  },
+  {
+   "kind": "covered",
+   "el": "b \"Wave 1\"",
+   "by": "dt \"Order\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.ws \"Running\"",
+   "by": "dt \"Order\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.pill.done \"Done\"",
+   "by": "dt \"Review stop\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.tref \"T1283\"",
+   "by": "dd \"After wave 2\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.pill.done \"Done\"",
+   "by": "dt#jl \"Jira tickets\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.tref \"T1284\"",
+   "by": "button \"On\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.pill.review \"In review\"",
+   "by": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.tref \"T1285\"",
+   "by": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "kind": "covered",
+   "el": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\"",
+   "by": "button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\""
+  },
+  {
+   "kind": "cut",
+   "el": "div \"iPhone 17 Pro · iOS 26.2\"",
+   "by": "itself",
+   "px": 16
+  },
+  {
+   "kind": "cut",
+   "el": "div \"iPad Air 13″ · iPadOS 26.2\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "div.sub \"emulator · quill pool · booted\"",
+   "by": "itself",
+   "px": 38
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"2 terminals, 2 in use\"",
+   "with": "h2 \"How it runs\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.off \"Jira off\"",
+   "with": "h2 \"How it runs\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.sep \"·\"",
+   "with": "h2 \"How it runs\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"35 devices\"",
+   "with": "h2 \"How it runs\""
+  },
+  {
+   "kind": "overlap",
+   "el": "b \"Wave 1\"",
+   "with": "dt \"Order\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ws \"Running\"",
+   "with": "dd \"In order, by wave\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.done \"Done\"",
+   "with": "dt \"Review stop\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.tref \"T1283\"",
+   "with": "dd \"After wave 2\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ttl \"qtools up: emulators and car screens outlive the caller’s sh\"",
+   "with": "dd \"After wave 2\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.done \"Done\"",
+   "with": "dt#jl \"Jira tickets\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.tref \"T1284\"",
+   "with": "button \"On\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.review \"In review\"",
+   "with": "h2 \"Devices\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.review \"In review\"",
+   "with": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.tref \"T1285\"",
+   "with": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.working \"Working\"",
+   "with": "div \"iPhone 17 Pro · iOS 26.2\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.pill.working \"Working\"",
+   "with": "div.sub \"sim · quill pool · booted\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.tref \"T1287\"",
+   "with": "div \"iPhone 17 Pro · iOS 26.2\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.tref \"T1287\"",
+   "with": "div.sub \"sim · quill pool · booted\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.ttl \"Scroll to top or bottom of a huge ARC list without freezing \"",
+   "with": "span.held \"T1286\""
+  },
+  {
+   "kind": "overlap",
+   "el": "b \"Wave 2\"",
+   "with": "div.sub \"sim · quill pool\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.link \"Show\"",
+   "to": "button \"On\""
+  },
+  {
+   "kind": "overlap",
+   "more": 52
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @462,109",
+  "2 button \"quill\" @541,109",
+  "3 button.chip \"quill\" @509,166",
+  "4 button#start.btn-p \"Pause\" @1073,166",
+  "5 button.btn-p.caret \"More ways to start\" @1168,166",
+  "6 button.btn \"More\" @1204,166",
+  "7 button#run.run \"How it runs: 2 terminals, 2 in use, In order, by wave, Stops\" @461,482",
+  "8 button.whead \"Wave 1 Running 4 tasks\" @463,617",
+  "9 button.row \"T1283 qtools up: emulators and car screens outlive the calle\" @463,673",
+  "10 button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\" @463,787",
+  "11 button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\" @463,900",
+  "12 button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\" @463,982",
+  "13 button.whead \"Wave 2 Next Review stop after this wave 4 tasks\" @463,1110",
+  "14 button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\" @463,1166",
+  "15 button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\" @463,1280",
+  "16 button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\" @463,1393",
+  "17 button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\" @463,1475",
+  "18 button.whead \"Wave 3 Waits for wave 2 3 tasks\" @463,1604",
+  "19 button.row \"T1292 quill-tests: one report for a run across three devices\" @463,1660",
+  "20 button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\" @463,1741",
+  "21 button.row \"T1294 Docs: the device helpers, with the flags each one take\" @463,1855",
+  "22 button.link \"Hide\" @1173,1962",
+  "23 button.link \"Show\" @1162,2300",
+  "24 button \"On\" @665,841",
+  "25 button \"Off\" @714,841",
+  "26 button#moredevs.link.more-devs \"Show fewer\" @472,3386"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/goal-layout/rounds/1/shots/inspect-960-dark-200-pop.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "text": "Goals",
+   "font": "26/400",
+   "box": [
+    462,
+    113,
+    59,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "26/400",
+   "box": [
+    528,
+    113,
+    6,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "button \"quill\"",
+   "text": "quill",
+   "font": "26/400",
+   "box": [
+    541,
+    113,
+    41,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "26/400",
+   "box": [
+    589,
+    113,
+    6,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "span.here.mono \"G66\"",
+   "text": "G66",
+   "font": "26/400",
+   "box": [
+    602,
+    114,
+    41,
+    26
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 3
+  },
+  {
+   "el": "span.gref \"G66\"",
+   "text": "G66",
+   "font": "24/400",
+   "box": [
+    462,
+    167,
+    38,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "button.chip \"quill\"",
+   "text": "quill",
+   "font": "22/400",
+   "box": [
+    515,
+    168,
+    35,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "text": "Pause",
+   "font": "26/700",
+   "box": [
+    1087,
+    166,
+    67,
+    27
+   ],
+   "fg": "#0f1216",
+   "bg": "#7c9cff",
+   "ratio": 7.2,
+   "need": 3
+  },
+  {
+   "el": "h1 \"Quill backlog sweep: device helpers, real iPhones, CarPlay a\"",
+   "text": "Quill backlog sweep: device helpers, real iPhones,",
+   "font": "52/700",
+   "box": [
+    462,
+    200,
+    740,
+    163
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "p.tldr \"Fix the open Quill and quill-tests backlog items left over f\"",
+   "text": "Fix the open Quill and quill-tests backlog items l",
+   "font": "28/400",
+   "box": [
+    462,
+    372,
+    722,
+    65
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 3
+  },
+  {
+   "el": "span#est \"Est 6h · Running 2h 10m · 0.4×\"",
+   "text": "Est 6h · Running 2h 10m · 0.4×",
+   "font": "24/400",
+   "box": [
+    462,
+    451,
+    289,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "span.dot \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    759,
+    451,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 3
+  },
+  {
+   "el": "span \"2 terminals, 2 in use\"",
+   "text": "2 terminals, 2 in use",
+   "font": "24/400",
+   "box": [
+    466,
+    488,
+    187,
+    24
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1d2024",
+   "ratio": 9.91,
+   "need": 3,
+   "covered": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    660,
+    488,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1d2024",
+   "ratio": 7.04,
+   "need": 3,
+   "covered": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "el": "span \"In order, by wave\"",
+   "text": "In order, by wave",
+   "font": "24/400",
+   "box": [
+    672,
+    488,
+    159,
+    24
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1d2024",
+   "ratio": 9.91,
+   "need": 3,
+   "covered": "div#howpop.pop.open[role=dialog] \"How it runs\""
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    839,
+    488,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1d2024",
+   "ratio": 7.04,
+   "need": 3
+  },
+  {
+   "el": "span \"Stops after wave 2\"",
+   "text": "Stops after wave 2",
+   "font": "24/400",
+   "box": [
+    851,
+    488,
+    175,
+    24
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1d2024",
+   "ratio": 9.91,
+   "need": 3
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    1033,
+    488,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1d2024",
+   "ratio": 7.04,
+   "need": 3
+  },
+  {
+   "el": "span \"Close when done\"",
+   "text": "Close when done",
+   "font": "24/400",
+   "box": [
+    1046,
+    488,
+    163,
+    24
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1d2024",
+   "ratio": 9.91,
+   "need": 3
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    1215,
+    488,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1d2024",
+   "ratio": 7.04,
+   "need": 3
+  },
+  {
+   "el": "span.off \"Jira off\"",
+   "text": "Jira off",
+   "font": "24/400",
+   "box": [
+    466,
+    519,
+    64,
+    24
+   ],
+   "fg": "#f7b98a",
+   "bg": "#1d2024",
+   "ratio": 9.55,
+   "need": 3,
+   "covered": "h2 \"How it runs\""
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "24/400",
+   "box": [
+    536,
+    519,
+    6,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1d2024",
+   "ratio": 7.04,
+   "need": 3,
+   "covered": "h2 \"How it runs\""
+  },
+  {
+   "el": "span \"35 devices\"",
+   "text": "35 devices",
+   "font": "24/400",
+   "box": [
+    549,
+    519,
+    101,
+    24
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1d2024",
+   "ratio": 9.91,
+   "need": 3,
+   "covered": "h2 \"How it runs\""
+  },
+  {
+   "el": "div#counts.counts \"2 of 11 done · 3 working · 1 in review\"",
+   "text": "2 of 11 done · 3 working · 1 in review",
+   "font": "26/400",
+   "box": [
+    952,
+    565,
+    285,
+    27
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 3
+  },
+  {
+   "el": "b \"2 of 11\"",
+   "text": "2 of 11",
+   "font": "26/700",
+   "box": [
+    877,
+    565,
+    72,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "26/400",
+   "box": [
+    1007,
+    565,
+    6,
+    27
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 3
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "26/400",
+   "box": [
+    1119,
+    565,
+    6,
+    27
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 3
+  },
+  {
+   "el": "b \"Wave 1\"",
+   "text": "Wave 1",
+   "font": "28/700",
+   "box": [
+    493,
+    630,
+    83,
+    29
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3,
+   "covered": "dt \"Order\""
+  },
+  {
+   "el": "span.ws \"Running\"",
+   "text": "Running",
+   "font": "26/400",
+   "box": [
+    585,
+    631,
+    84,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "covered": "dt \"Order\""
+  },
+  {
+   "el": "span.wc \"4 tasks\"",
+   "text": "4 tasks",
+   "font": "24/400",
+   "box": [
+    1155,
+    632,
+    67,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "22/700",
+   "box": [
+    488,
+    718,
+    48,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3,
+   "covered": "dt \"Review stop\""
+  },
+  {
+   "el": "span.tref \"T1283\"",
+   "text": "T1283",
+   "font": "24/400",
+   "box": [
+    644,
+    717,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "covered": "dd \"After wave 2\""
+  },
+  {
+   "el": "span.ttl \"qtools up: emulators and car screens outlive the caller’s sh\"",
+   "text": "qtools up: emulators and car screens outlive the c",
+   "font": "26/600",
+   "box": [
+    766,
+    684,
+    310,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    717,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.done \"Done\"",
+   "text": "Done",
+   "font": "22/700",
+   "box": [
+    488,
+    831,
+    48,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3,
+   "covered": "dt#jl \"Jira tickets\""
+  },
+  {
+   "el": "span.tref \"T1284\"",
+   "text": "T1284",
+   "font": "24/400",
+   "box": [
+    644,
+    830,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "covered": "button \"On\""
+  },
+  {
+   "el": "span.ttl \"iOS simulator helpers: stale idb companions and log-wait aft\"",
+   "text": "iOS simulator helpers: stale idb companions and lo",
+   "font": "26/600",
+   "box": [
+    766,
+    797,
+    314,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    830,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.review \"In review\"",
+   "text": "In review",
+   "font": "22/700",
+   "box": [
+    488,
+    929,
+    82,
+    23
+   ],
+   "fg": "#4fc3d9",
+   "bg": "#1a1f26",
+   "ratio": 8,
+   "need": 3,
+   "covered": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "el": "span.tref \"T1285\"",
+   "text": "T1285",
+   "font": "24/400",
+   "box": [
+    644,
+    928,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "covered": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\""
+  },
+  {
+   "el": "span.ttl \"Real iPhone: app-log counts and swipes that reach ARC\"",
+   "text": "Real iPhone: app-log counts and swipes that reach ",
+   "font": "26/600",
+   "box": [
+    766,
+    911,
+    306,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    928,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "22/700",
+   "box": [
+    488,
+    1027,
+    75,
+    23
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#1a1f26",
+   "ratio": 9.78,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1287\"",
+   "text": "T1287",
+   "font": "24/400",
+   "box": [
+    644,
+    1025,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"Scroll to top or bottom of a huge ARC list without freezing \"",
+   "text": "Scroll to top or bottom of a huge ARC list without",
+   "font": "26/600",
+   "box": [
+    766,
+    992,
+    292,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1025,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "b \"Wave 2\"",
+   "text": "Wave 2",
+   "font": "28/700",
+   "box": [
+    493,
+    1123,
+    83,
+    29
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ws \"Next\"",
+   "text": "Next",
+   "font": "26/400",
+   "box": [
+    585,
+    1124,
+    47,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.wc \"Review stop after this wave 4 tasks\"",
+   "text": "Review stop after this wave 4 tasks",
+   "font": "24/400",
+   "box": [
+    1155,
+    1125,
+    67,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.stopflag \"Review stop after this wave\"",
+   "text": "Review stop after this wave",
+   "font": "24/400",
+   "box": [
+    891,
+    1125,
+    257,
+    24
+   ],
+   "fg": "#f7b98a",
+   "bg": "#1a1f26",
+   "ratio": 9.67,
+   "need": 3
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "22/700",
+   "box": [
+    488,
+    1211,
+    75,
+    23
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#1a1f26",
+   "ratio": 9.78,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1288\"",
+   "text": "T1288",
+   "font": "24/400",
+   "box": [
+    644,
+    1210,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"CarPlay: the dashboard scene loses taps after a rotate\"",
+   "text": "CarPlay: the dashboard scene loses taps after a ro",
+   "font": "26/600",
+   "box": [
+    766,
+    1177,
+    257,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1210,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.working \"Working\"",
+   "text": "Working",
+   "font": "22/700",
+   "box": [
+    488,
+    1325,
+    75,
+    23
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#1a1f26",
+   "ratio": 9.78,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1289\"",
+   "text": "T1289",
+   "font": "24/400",
+   "box": [
+    644,
+    1323,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"quill-tests: retry a flaky boot once, then fail with the dev\"",
+   "text": "quill-tests: retry a flaky boot once, then fail wi",
+   "font": "26/600",
+   "box": [
+    766,
+    1290,
+    303,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1323,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "22/700",
+   "box": [
+    488,
+    1422,
+    74,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1290\"",
+   "text": "T1290",
+   "font": "24/400",
+   "box": [
+    644,
+    1421,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"Android emulator: cold boots past 90 s count as a hang\"",
+   "text": "Android emulator: cold boots past 90 s count as a ",
+   "font": "26/600",
+   "box": [
+    766,
+    1404,
+    315,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1421,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "22/700",
+   "box": [
+    488,
+    1520,
+    74,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1291\"",
+   "text": "T1291",
+   "font": "24/400",
+   "box": [
+    644,
+    1519,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"Pair a real iPhone over Wi-Fi without the trust prompt loopi\"",
+   "text": "Pair a real iPhone over Wi-Fi without the trust pr",
+   "font": "26/600",
+   "box": [
+    766,
+    1486,
+    306,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1519,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "b \"Wave 3\"",
+   "text": "Wave 3",
+   "font": "28/700",
+   "box": [
+    493,
+    1617,
+    83,
+    29
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ws \"Waits for wave 2\"",
+   "text": "Waits for wave 2",
+   "font": "26/400",
+   "box": [
+    585,
+    1617,
+    168,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.wc \"3 tasks\"",
+   "text": "3 tasks",
+   "font": "24/400",
+   "box": [
+    1155,
+    1618,
+    67,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "22/700",
+   "box": [
+    488,
+    1688,
+    74,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1292\"",
+   "text": "T1292",
+   "font": "24/400",
+   "box": [
+    644,
+    1687,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"quill-tests: one report for a run across three devices\"",
+   "text": "quill-tests: one report for a run across three dev",
+   "font": "26/600",
+   "box": [
+    766,
+    1670,
+    288,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1687,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "22/700",
+   "box": [
+    488,
+    1786,
+    74,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1293\"",
+   "text": "T1293",
+   "font": "24/400",
+   "box": [
+    644,
+    1785,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"Screenshots from a real iPhone keep the status bar clean\"",
+   "text": "Screenshots from a real iPhone keep the status bar",
+   "font": "26/600",
+   "box": [
+    766,
+    1752,
+    290,
+    91
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1785,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.pill.planned \"Planned\"",
+   "text": "Planned",
+   "font": "22/700",
+   "box": [
+    488,
+    1884,
+    74,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.tref \"T1294\"",
+   "text": "T1294",
+   "font": "24/400",
+   "box": [
+    644,
+    1882,
+    63,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.ttl \"Docs: the device helpers, with the flags each one takes\"",
+   "text": "Docs: the device helpers, with the flags each one ",
+   "font": "26/600",
+   "box": [
+    766,
+    1865,
+    317,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span.ships \"Ships one PR\"",
+   "text": "Ships one PR",
+   "font": "24/400",
+   "box": [
+    1095,
+    1882,
+    127,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Notes\"",
+   "text": "Notes",
+   "font": "22/700",
+   "box": [
+    477,
+    1968,
+    72,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.n \"4\"",
+   "text": "4",
+   "font": "24/400",
+   "box": [
+    556,
+    1967,
+    12,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "text": "Hide",
+   "font": "26/600",
+   "box": [
+    1173,
+    1965,
+    50,
+    27
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "li \"Decision · pinned Device helpers keep their old flags; new o\"",
+   "text": "Decision · pinned Device helpers keep their old fl",
+   "font": "26/400",
+   "box": [
+    477,
+    2035,
+    589,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.k.dec \"Decision · pinned\"",
+   "text": "Decision · pinned",
+   "font": "22/400",
+   "box": [
+    477,
+    2008,
+    149,
+    23
+   ],
+   "fg": "#a996f5",
+   "bg": "#1a1f26",
+   "ratio": 6.6,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1284 idb companions survive a reinstall; kill the\"",
+   "text": "Finding · T1284 idb companions survive a reinstall",
+   "font": "26/400",
+   "box": [
+    477,
+    2102,
+    605,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.k \"Finding · T1284\"",
+   "text": "Finding · T1284",
+   "font": "22/400",
+   "box": [
+    477,
+    2075,
+    133,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1285 ARC drops swipes under 120 ms on a real iPho\"",
+   "text": "Finding · T1285 ARC drops swipes under 120 ms on a",
+   "font": "26/400",
+   "box": [
+    477,
+    2169,
+    510,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.k \"Finding · T1285\"",
+   "text": "Finding · T1285",
+   "font": "22/400",
+   "box": [
+    477,
+    2142,
+    133,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Reference · you CarPlay simulator needs Xcode 26.2 or newer.\"",
+   "text": "Reference · you CarPlay simulator needs Xcode 26.2",
+   "font": "26/400",
+   "box": [
+    477,
+    2237,
+    467,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.k \"Reference · you\"",
+   "text": "Reference · you",
+   "font": "22/400",
+   "box": [
+    477,
+    2210,
+    134,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Backlog\"",
+   "text": "Backlog",
+   "font": "22/700",
+   "box": [
+    477,
+    2306,
+    104,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.n \"3 open\"",
+   "text": "3 open",
+   "font": "24/400",
+   "box": [
+    588,
+    2304,
+    65,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "button.link \"Show\"",
+   "text": "Show",
+   "font": "26/600",
+   "box": [
+    1162,
+    2303,
+    60,
+    27
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "h2 \"How it runs\"",
+   "text": "How it runs",
+   "font": "22/700",
+   "box": [
+    472,
+    509,
+    143,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "dt \"Terminals\"",
+   "text": "Terminals",
+   "font": "26/400",
+   "box": [
+    472,
+    575,
+    96,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "dd \"2 at most · 2 in use\"",
+   "text": "2 at most · 2 in use",
+   "font": "26/400",
+   "box": [
+    664,
+    559,
+    108,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "dt \"Order\"",
+   "text": "Order",
+   "font": "26/400",
+   "box": [
+    472,
+    645,
+    58,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "dd \"In order, by wave\"",
+   "text": "In order, by wave",
+   "font": "26/400",
+   "box": [
+    664,
+    629,
+    84,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "dt \"Review stop\"",
+   "text": "Review stop",
+   "font": "26/400",
+   "box": [
+    472,
+    716,
+    125,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "dd \"After wave 2\"",
+   "text": "After wave 2",
+   "font": "26/400",
+   "box": [
+    664,
+    700,
+    107,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "dt \"When done\"",
+   "text": "When done",
+   "font": "26/400",
+   "box": [
+    472,
+    786,
+    116,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "dd \"Terminals close\"",
+   "text": "Terminals close",
+   "font": "26/400",
+   "box": [
+    664,
+    770,
+    96,
+    59
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "dt#jl \"Jira tickets\"",
+   "text": "Jira tickets",
+   "font": "26/400",
+   "box": [
+    472,
+    842,
+    110,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "button \"On\"",
+   "text": "On",
+   "font": "26/600",
+   "box": [
+    674,
+    842,
+    31,
+    27
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232931",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "button \"Off\"",
+   "text": "Off",
+   "font": "26/600",
+   "box": [
+    723,
+    842,
+    32,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Devices\"",
+   "text": "Devices",
+   "font": "22/700",
+   "box": [
+    472,
+    910,
+    92,
+    23
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.n \"35\"",
+   "text": "35",
+   "font": "24/400",
+   "box": [
+    570,
+    908,
+    23,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div.dev-note \"Each task: 1 iPhone simulator (quill’s default)\"",
+   "text": "Each task: 1 iPhone simulator (quill’s default)",
+   "font": "24/400",
+   "box": [
+    472,
+    941,
+    278,
+    54
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "covered": "button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\""
+  },
+  {
+   "el": "div \"iPhone 17 Pro · iOS 26.2\"",
+   "text": "iPhone 17 Pro · iOS 26.2",
+   "font": "26/400",
+   "box": [
+    472,
+    1007,
+    249,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 16
+   }
+  },
+  {
+   "el": "div.sub \"sim · quill pool · booted\"",
+   "text": "sim · quill pool · booted",
+   "font": "24/400",
+   "box": [
+    472,
+    1038,
+    219,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.held \"T1286\"",
+   "text": "T1286",
+   "font": "22/400",
+   "box": [
+    716,
+    1024,
+    58,
+    22
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "div \"iPhone 17 · iOS 26.2\"",
+   "text": "iPhone 17 · iOS 26.2",
+   "font": "26/400",
+   "box": [
+    472,
+    1075,
+    208,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · quill pool\"",
+   "text": "sim · quill pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1106,
+    135,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1090,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone SE (3rd) · iOS 18.6\"",
+   "text": "iPhone SE (3rd) · iOS 18.6",
+   "font": "26/400",
+   "box": [
+    472,
+    1143,
+    263,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · quill pool\"",
+   "text": "sim · quill pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1174,
+    135,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1159,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPad Air 13″ · iPadOS 26.2\"",
+   "text": "iPad Air 13″ · iPadOS 26.2",
+   "font": "26/400",
+   "box": [
+    472,
+    1211,
+    269,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1242,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1227,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"Morgan’s iPhone 16 Pro\"",
+   "text": "Morgan’s iPhone 16 Pro",
+   "font": "26/400",
+   "box": [
+    472,
+    1279,
+    243,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"real · usb · booted\"",
+   "text": "real · usb · booted",
+   "font": "24/400",
+   "box": [
+    472,
+    1310,
+    170,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st \"Free\"",
+   "text": "Free",
+   "font": "24/400",
+   "box": [
+    732,
+    1295,
+    41,
+    24
+   ],
+   "fg": "#7fd9a9",
+   "bg": "#1a1f26",
+   "ratio": 9.78,
+   "need": 3
+  },
+  {
+   "el": "div \"Pixel 9 · API 36\"",
+   "text": "Pixel 9 · API 36",
+   "font": "26/400",
+   "box": [
+    472,
+    1347,
+    153,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"emulator · quill pool · booted\"",
+   "text": "emulator · quill pool · booted",
+   "font": "24/400",
+   "box": [
+    472,
+    1378,
+    269,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 38
+   }
+  },
+  {
+   "el": "span.held \"T1288\"",
+   "text": "T1288",
+   "font": "22/400",
+   "box": [
+    716,
+    1364,
+    58,
+    22
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "div \"CarPlay · 800 × 480\"",
+   "text": "CarPlay · 800 × 480",
+   "font": "26/400",
+   "box": [
+    472,
+    1415,
+    200,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"car screen · quill pool\"",
+   "text": "car screen · quill pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1446,
+    200,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1431,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"Pixel Tablet · API 35\"",
+   "text": "Pixel Tablet · API 35",
+   "font": "26/400",
+   "box": [
+    472,
+    1483,
+    201,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"emulator · shared pool\"",
+   "text": "emulator · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1514,
+    210,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1499,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.0 #2\"",
+   "text": "iPhone 16 · iOS 18.0 #2",
+   "font": "26/400",
+   "box": [
+    472,
+    1551,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1583,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1567,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.1 #3\"",
+   "text": "iPhone 16 · iOS 18.1 #3",
+   "font": "26/400",
+   "box": [
+    472,
+    1619,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1651,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1635,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.2 #4\"",
+   "text": "iPhone 16 · iOS 18.2 #4",
+   "font": "26/400",
+   "box": [
+    472,
+    1687,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1719,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1703,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.3 #5\"",
+   "text": "iPhone 16 · iOS 18.3 #5",
+   "font": "26/400",
+   "box": [
+    472,
+    1755,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1787,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1771,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.4 #6\"",
+   "text": "iPhone 16 · iOS 18.4 #6",
+   "font": "26/400",
+   "box": [
+    472,
+    1823,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1855,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1839,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.5 #7\"",
+   "text": "iPhone 16 · iOS 18.5 #7",
+   "font": "26/400",
+   "box": [
+    472,
+    1891,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1923,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1907,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.0 #8\"",
+   "text": "iPhone 16 · iOS 18.0 #8",
+   "font": "26/400",
+   "box": [
+    472,
+    1959,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    1991,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    1975,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.1 #9\"",
+   "text": "iPhone 16 · iOS 18.1 #9",
+   "font": "26/400",
+   "box": [
+    472,
+    2027,
+    240,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2059,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2043,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.2 #10\"",
+   "text": "iPhone 16 · iOS 18.2 #10",
+   "font": "26/400",
+   "box": [
+    472,
+    2095,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2127,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2111,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.3 #11\"",
+   "text": "iPhone 16 · iOS 18.3 #11",
+   "font": "26/400",
+   "box": [
+    472,
+    2163,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2195,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2179,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.4 #12\"",
+   "text": "iPhone 16 · iOS 18.4 #12",
+   "font": "26/400",
+   "box": [
+    472,
+    2231,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2263,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2247,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.5 #13\"",
+   "text": "iPhone 16 · iOS 18.5 #13",
+   "font": "26/400",
+   "box": [
+    472,
+    2299,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2331,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2315,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.0 #14\"",
+   "text": "iPhone 16 · iOS 18.0 #14",
+   "font": "26/400",
+   "box": [
+    472,
+    2367,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2399,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2383,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.1 #15\"",
+   "text": "iPhone 16 · iOS 18.1 #15",
+   "font": "26/400",
+   "box": [
+    472,
+    2435,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2467,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2451,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.2 #16\"",
+   "text": "iPhone 16 · iOS 18.2 #16",
+   "font": "26/400",
+   "box": [
+    472,
+    2503,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2535,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2519,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.3 #17\"",
+   "text": "iPhone 16 · iOS 18.3 #17",
+   "font": "26/400",
+   "box": [
+    472,
+    2571,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2603,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2587,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.4 #18\"",
+   "text": "iPhone 16 · iOS 18.4 #18",
+   "font": "26/400",
+   "box": [
+    472,
+    2639,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2671,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2655,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.5 #19\"",
+   "text": "iPhone 16 · iOS 18.5 #19",
+   "font": "26/400",
+   "box": [
+    472,
+    2707,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2739,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2723,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.0 #20\"",
+   "text": "iPhone 16 · iOS 18.0 #20",
+   "font": "26/400",
+   "box": [
+    472,
+    2775,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2807,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2791,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.1 #21\"",
+   "text": "iPhone 16 · iOS 18.1 #21",
+   "font": "26/400",
+   "box": [
+    472,
+    2843,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2875,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2859,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.2 #22\"",
+   "text": "iPhone 16 · iOS 18.2 #22",
+   "font": "26/400",
+   "box": [
+    472,
+    2911,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    2943,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2927,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.3 #23\"",
+   "text": "iPhone 16 · iOS 18.3 #23",
+   "font": "26/400",
+   "box": [
+    472,
+    2979,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3011,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    2995,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.4 #24\"",
+   "text": "iPhone 16 · iOS 18.4 #24",
+   "font": "26/400",
+   "box": [
+    472,
+    3047,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3079,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    3063,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.5 #25\"",
+   "text": "iPhone 16 · iOS 18.5 #25",
+   "font": "26/400",
+   "box": [
+    472,
+    3115,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3147,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    3131,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.0 #26\"",
+   "text": "iPhone 16 · iOS 18.0 #26",
+   "font": "26/400",
+   "box": [
+    472,
+    3183,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3215,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    3199,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.1 #27\"",
+   "text": "iPhone 16 · iOS 18.1 #27",
+   "font": "26/400",
+   "box": [
+    472,
+    3251,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3283,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    3267,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "div \"iPhone 16 · iOS 18.2 #28\"",
+   "text": "iPhone 16 · iOS 18.2 #28",
+   "font": "26/400",
+   "box": [
+    472,
+    3319,
+    252,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "div.sub \"sim · shared pool\"",
+   "text": "sim · shared pool",
+   "font": "24/400",
+   "box": [
+    472,
+    3351,
+    161,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "span.st.offd \"Off\"",
+   "text": "Off",
+   "font": "24/400",
+   "box": [
+    745,
+    3335,
+    28,
+    24
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 3
+  },
+  {
+   "el": "button#moredevs.link.more-devs \"Show fewer\"",
+   "text": "Show fewer",
+   "font": "26/600",
+   "box": [
+    472,
+    3389,
+    128,
+    27
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 3
+  },
+  {
+   "el": "button \"Goals\"",
+   "control": true,
+   "size": [
+    67,
+    40
+   ],
+   "box": [
+    462,
+    109,
+    59,
+    35
+   ]
+  },
+  {
+   "el": "button \"quill\"",
+   "control": true,
+   "size": [
+    47,
+    40
+   ],
+   "box": [
+    541,
+    109,
+    41,
+    35
+   ]
+  },
+  {
+   "el": "button.chip \"quill\"",
+   "control": true,
+   "size": [
+    54,
+    33
+   ],
+   "box": [
+    509,
+    166,
+    47,
+    29
+   ]
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "control": true,
+   "size": [
+    109,
+    32
+   ],
+   "box": [
+    1073,
+    166,
+    95,
+    28
+   ]
+  },
+  {
+   "el": "button.btn-p.caret \"More ways to start\"",
+   "control": true,
+   "size": [
+    33,
+    32
+   ],
+   "box": [
+    1168,
+    166,
+    29,
+    28
+   ]
+  },
+  {
+   "el": "button.btn \"More\"",
+   "control": true,
+   "size": [
+    38,
+    32
+   ],
+   "box": [
+    1204,
+    166,
+    33,
+    28
+   ]
+  },
+  {
+   "el": "button#run.run \"How it runs: 2 terminals, 2 in use, In order, by wave, Stops\"",
+   "control": true,
+   "size": [
+    888,
+    78
+   ],
+   "box": [
+    461,
+    482,
+    775,
+    68
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 1 Running 4 tasks\"",
+   "control": true,
+   "size": [
+    886,
+    64
+   ],
+   "box": [
+    463,
+    617,
+    773,
+    56
+   ]
+  },
+  {
+   "el": "button.row \"T1283 qtools up: emulators and car screens outlive the calle\"",
+   "control": true,
+   "size": [
+    886,
+    130
+   ],
+   "box": [
+    463,
+    673,
+    773,
+    114
+   ]
+  },
+  {
+   "el": "button.row \"T1284 iOS simulator helpers: stale idb companions and log-wa\"",
+   "control": true,
+   "size": [
+    886,
+    130
+   ],
+   "box": [
+    463,
+    787,
+    773,
+    114
+   ]
+  },
+  {
+   "el": "button.row \"T1285 Real iPhone: app-log counts and swipes that reach ARC,\"",
+   "control": true,
+   "size": [
+    886,
+    94
+   ],
+   "box": [
+    463,
+    900,
+    773,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"T1287 Scroll to top or bottom of a huge ARC list without fre\"",
+   "control": true,
+   "size": [
+    886,
+    129
+   ],
+   "box": [
+    463,
+    982,
+    773,
+    113
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 2 Next Review stop after this wave 4 tasks\"",
+   "control": true,
+   "size": [
+    886,
+    64
+   ],
+   "box": [
+    463,
+    1110,
+    773,
+    56
+   ]
+  },
+  {
+   "el": "button.row \"T1288 CarPlay: the dashboard scene loses taps after a rotate\"",
+   "control": true,
+   "size": [
+    886,
+    130
+   ],
+   "box": [
+    463,
+    1166,
+    773,
+    114
+   ]
+  },
+  {
+   "el": "button.row \"T1289 quill-tests: retry a flaky boot once, then fail with t\"",
+   "control": true,
+   "size": [
+    886,
+    130
+   ],
+   "box": [
+    463,
+    1280,
+    773,
+    114
+   ]
+  },
+  {
+   "el": "button.row \"T1290 Android emulator: cold boots past 90 s count as a hang\"",
+   "control": true,
+   "size": [
+    886,
+    94
+   ],
+   "box": [
+    463,
+    1393,
+    773,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"T1291 Pair a real iPhone over Wi-Fi without the trust prompt\"",
+   "control": true,
+   "size": [
+    886,
+    129
+   ],
+   "box": [
+    463,
+    1475,
+    773,
+    113
+   ]
+  },
+  {
+   "el": "button.whead \"Wave 3 Waits for wave 2 3 tasks\"",
+   "control": true,
+   "size": [
+    886,
+    64
+   ],
+   "box": [
+    463,
+    1604,
+    773,
+    56
+   ]
+  },
+  {
+   "el": "button.row \"T1292 quill-tests: one report for a run across three devices\"",
+   "control": true,
+   "size": [
+    886,
+    94
+   ],
+   "box": [
+    463,
+    1660,
+    773,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"T1293 Screenshots from a real iPhone keep the status bar cle\"",
+   "control": true,
+   "size": [
+    886,
+    130
+   ],
+   "box": [
+    463,
+    1741,
+    773,
+    114
+   ]
+  },
+  {
+   "el": "button.row \"T1294 Docs: the device helpers, with the flags each one take\"",
+   "control": true,
+   "size": [
+    886,
+    93
+   ],
+   "box": [
+    463,
+    1855,
+    773,
+    81
+   ]
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "control": true,
+   "size": [
+    57,
+    40
+   ],
+   "box": [
+    1173,
+    1962,
+    50,
+    35
+   ]
+  },
+  {
+   "el": "button.link \"Show\"",
+   "control": true,
+   "size": [
+    69,
+    40
+   ],
+   "box": [
+    1162,
+    2300,
+    60,
+    35
+   ]
+  },
+  {
+   "el": "button \"On\"",
+   "control": true,
+   "size": [
+    56,
+    24
+   ],
+   "box": [
+    665,
+    841,
+    49,
+    21
+   ]
+  },
+  {
+   "el": "button \"Off\"",
+   "control": true,
+   "size": [
+    57,
+    24
+   ],
+   "box": [
+    714,
+    841,
+    50,
+    21
+   ]
+  },
+  {
+   "el": "button#moredevs.link.more-devs \"Show fewer\"",
+   "control": true,
+   "size": [
+    146,
+    40
+   ],
+   "box": [
+    472,
+    3386,
+    128,
+    35
+   ]
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "viewport": [
+  1700,
+  1150
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 6,
+  "controls": 2,
+  "tabStops": 2,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button \"Goals\"",
+   "size": [
+    34,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @166,137",
+  "2 button#retry.btn \"Try again\" @166,289"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/design/goal-layout/rounds/1/shots/inspect-1440-error.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    166,
+    140,
+    34,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    208,
+    140,
+    3,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.here \"G66\"",
+   "text": "G66",
+   "font": "13/400",
+   "box": [
+    219,
+    140,
+    24,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"G66 didn’t load\"",
+   "text": "G66 didn’t load",
+   "font": "18/700",
+   "box": [
+    166,
+    222,
+    129,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p \"The board didn’t answer. It may be restarting.\"",
+   "text": "The board didn’t answer. It may be restarting.",
+   "font": "13/400",
+   "box": [
+    166,
+    259,
+    263,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button#retry.btn \"Try again\"",
+   "text": "Try again",
+   "font": "13/400",
+   "box": [
+    177,
+    297,
+    52,
+    15
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Goals\"",
+   "control": true,
+   "size": [
+    34,
+    22
+   ],
+   "box": [
+    166,
+    137,
+    34,
+    22
+   ]
+  },
+  {
+   "el": "button#retry.btn \"Try again\"",
+   "control": true,
+   "size": [
+    74,
+    32
+   ],
+   "box": [
+    166,
+    289,
+    74,
+    32
+   ]
+  }
+ ]
+}
