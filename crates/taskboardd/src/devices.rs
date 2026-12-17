@@ -1372,8 +1372,8 @@ fn cmd_lines(app: &App, t: &Row, d: &Row, several: bool) -> Vec<(String, String)
 /// pool has nothing like, which is the only way it gets a new one.
 fn request_hint(tb: &str, when: &str) -> String {
     format!(
-        "{when}, {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner for a new one, \
-         which the board makes and lends to this task"
+        "{when}, {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner for a new simulator \
+         or emulator, which the board makes and lends to this task (a real phone or tablet it can't make: ask the owner with {tb} question)"
     )
 }
 
