@@ -6,6 +6,7 @@
   "states": [
     { "id": "default", "label": "Planned" },
     { "id": "running", "label": "Running" },
+    { "id": "missed",  "label": "Outcome missed" },
     { "id": "loading", "label": "Loading" },
     { "id": "error", "label": "Didn't load" }
   ],
