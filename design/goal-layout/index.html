@@ -1451,8 +1451,6 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
 .bar i { display: block; height: 100%; }
 .counts { flex: none; white-space: nowrap; font-size: 0.8125rem; color: var(--text-2); display: flex; gap: 4px; }
 .counts b { color: var(--text); }
-.notmet { color: var(--warn-fg); font-weight: 600; padding-inline-start: 6px; border-radius: 4px; }
-.notmet:hover { text-decoration: underline; }
 @container page (width < 760px) { .prog { flex-wrap: wrap; } .bar { flex-basis: 100%; } }
 
 .link { color: var(--accent); font-weight: 600; border-radius: 4px; min-height: 24px; padding: 2px 0; }
@@ -1496,21 +1494,42 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
 .snack button { color: light-dark(#8fb4ff, #2b5fd9); font-weight: 700; padding: 0 8px; min-height: 28px; border-radius: 4px; }
 .aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 /* Below 1180 px there's no room beside the waves: Tasks and each side section become tabs. */
-.gtabs { display: none; margin-top: 24px; gap: 24px; border-bottom: 1px solid var(--border); }
+.mainc { min-width: 0; }
+.gtabs { display: flex; overflow-x: auto; margin-top: 0; gap: 24px; border-bottom: 1px solid var(--border); }
 .gtabs button { padding: 8px 0; min-height: 32px; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .gtabs button:hover { color: var(--text); }
 .gtabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
 .sktabs { border-bottom: 0; }
+.gtabs .miss { color: var(--warn-fg); font-weight: 600; margin-inline-start: 6px; }
+.gtabs + .main { margin-top: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 5px; vertical-align: 0; }
+.outcome { display: none; }
+.body[data-tab="outcome"] .outcome { display: block; }
+.body:not([data-tab="tasks"]) .waves { display: none; }
+.ocard { padding: 16px 20px 20px; }
+.ostat { display: inline-flex; align-items: center; gap: 6px; color: var(--warn-fg); font-weight: 700; font-size: 0.8125rem; }
+.ostat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn-fg); }
+.ocard h3 { margin: 16px 0 6px; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.ocard h3 .n { letter-spacing: 0; margin-inline-start: 6px; font-weight: 400; }
+.ocard .done-when { margin: 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text); }
+.misses { list-style: none; margin: 0; padding: 0; }
+.misses li + li button, .misses li:first-child button { border-top: 1px solid var(--border); }
+.misses button:hover .t, .misses button:focus-visible .t { text-decoration: underline; }
+.misses .chev { color: var(--muted); font-size: 0.75rem; }
+.misses button { width: 100%; display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; text-align: start; padding: 10px 12px; margin: 0 -12px; border-radius: 7px; }
+.misses button:hover { background: var(--hover); }
+.misses .iref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.misses .t { font-weight: 600; }
+.misses .src { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
 .gtabs .n { color: var(--muted); font-weight: 400; margin-inline-start: 6px; }
 @container page (width < 1180px) {
-  .content .gtabs { display: flex; overflow-x: auto; }
-  .content .gtabs + .body { margin-top: 16px; }
-  .body[data-tab="tasks"] .aside { display: none; }
-  .body:not([data-tab="tasks"]) .waves { display: none; }
-  .body:not([data-tab="tasks"]) .abox:not(.on) { display: none; }
-  .body:not([data-tab="tasks"]) .abox .ahead { display: none; }
-  .body:not([data-tab="tasks"]) .abox .alist, .body:not([data-tab="tasks"]) .abox .acts-list { margin-top: 0; }
-  .body:not([data-tab="tasks"]) .abox .alist[hidden] { display: flex; }
+  .body[data-tab="tasks"] .aside, .body[data-tab="outcome"] .aside { display: none; }
+  .body.side .main { display: none; }
+  .body.side .abox:not(.on) { display: none; }
+  .body.side .abox .ahead { display: none; }
+  .body.side .abox .alist, .body.side .abox .acts-list { margin-top: 0; }
+  .body.side .abox .alist[hidden] { display: flex; }
 }
 .abox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
 .ahead { display: flex; align-items: center; gap: 8px; min-height: 24px; }
@@ -1578,8 +1597,7 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
       <div class="sk" style="width:min(640px,100%);height:28px"></div>
       <div class="sk" style="width:min(520px,100%);height:14px;margin-top:12px"></div>
       <div class="sk" style="width:100%;height:10px;margin-top:24px"></div>
-      <div class="gtabs sktabs"><div class="sk" style="width:360px;max-width:100%;height:32px"></div></div>
-      <div class="body"><div class="sk" style="height:220px;border-radius:10px"></div><div class="sk" style="height:160px;border-radius:10px"></div></div>
+      <div class="body"><div><div class="gtabs sktabs"><div class="sk" style="width:180px;max-width:100%;height:32px"></div></div><div class="sk" style="height:220px;border-radius:10px;margin-top:16px"></div></div><div class="sk" style="height:160px;border-radius:10px"></div></div>
     </div>
 
     <!-- Didn't load -->
@@ -1629,9 +1647,24 @@ h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-wid
         <div class="counts" id="counts"></div>
       </div>
 
-      <div class="gtabs" id="tabs" role="tablist" aria-label="Goal"></div>
       <div class="body" id="body" data-tab="tasks">
+       <div class="mainc">
+        <div class="gtabs" id="tabs" role="tablist" aria-label="Goal"></div>
+        <div class="main" id="main">
         <div class="waves" id="waves"></div>
+        <div class="outcome" id="outcome">
+          <section class="card ocard" aria-labelledby="gt-outcome">
+            <span class="ostat">Not met</span>
+            <h3>Done when</h3>
+            <p class="done-when">Every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason.</p>
+            <h3>Misses</h3>
+            <ul class="misses">
+              <li><button type="button" data-issue="B430"><span class="iref">B430</span><span class="t">quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes</span><span class="src">Plan review, yesterday</span><span class="chev" aria-hidden="true">›</span></button></li>
+            </ul>
+          </section>
+        </div>
+        </div>
+       </div>
         <aside class="aside" id="aside" aria-label="Activity, notes and backlog"></aside>
       </div>
     </div>
@@ -1791,8 +1824,8 @@ window.ultrahandSetup = function (canvas) {
     $('#bar').innerHTML = `<i style="width:${pct(done)};background:var(--up)"></i><i style="width:${pct(rev)};background:var(--results)"></i><i style="width:${pct(work)};background:var(--accent)"></i>`;
     $('#bar').setAttribute('aria-label', `${done} of ${n} done`);
     $('#counts').innerHTML = r
-      ? `<b>${done} of ${n}</b> done <span aria-hidden="true">·</span> 3 working <span aria-hidden="true">·</span> 1 in review`
-      : `<b>0 of ${n}</b> done <span aria-hidden="true">·</span> ${n} planned <button class="notmet" type="button">Outcome not met · 1 miss</button>`;
+      ? `<span title="${done} of ${n} tasks done"><i class="cdot" style="background:var(--up)"></i><b>${done} of ${n}</b><span class="sr"> done</span></span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--results)"></i>1 in review</span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--accent)"></i>3 working</span>`
+      : `<span title="0 of ${n} tasks done"><b>0 of ${n}</b><span class="sr"> done</span></span>`;
     $('#est').textContent = r ? 'Est 6h · Running 2h 10m, 0.4× the estimate' : 'Est 6h';
     $('#start').textContent = r ? 'Pause' : 'Start';
   }
@@ -1877,13 +1910,19 @@ window.ultrahandSetup = function (canvas) {
     const boxes = [...$('#aside').querySelectorAll('.abox')];
     const names = boxes.map((b) => b.querySelector('h2').textContent);
     const narrow = $('#page').clientWidth < 1180;
-    if (!narrow || (tab !== 'tasks' && !names.includes(tab))) tab = 'tasks';
+    if (tab !== 'tasks' && tab !== 'outcome' && (!narrow || !names.includes(tab))) tab = 'tasks';
     boxes.forEach((b, i) => b.classList.toggle('on', names[i] === tab));
-    const body = $('#body'); body.dataset.tab = tab;
+    const body = $('#body'); body.dataset.tab = tab; body.classList.toggle('side', tab !== 'tasks' && tab !== 'outcome');
     const id = (t) => 'gt-' + t.replace(/\W+/g, '-').toLowerCase();
-    $('#tabs').innerHTML = ['tasks', ...names].map((t) => `<button type="button" role="tab" id="${id(t)}" aria-controls="body" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}">${t === 'tasks' ? 'Tasks' : t}</button>`).join('');
-    if (narrow) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', id(tab)); if (tab === 'tasks') body.removeAttribute('tabindex'); else body.tabIndex = 0; }
-    else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); body.removeAttribute('tabindex'); }
+    const label = (t) => t === 'tasks' ? 'Tasks' : t === 'outcome' ? 'Outcome<span class="miss">1 miss</span>' : t;
+    const side = tab !== 'tasks' && tab !== 'outcome';
+    const had = $('#tabs').contains(canvas.root.querySelector('#win').getRootNode().activeElement);
+    $('#tabs').innerHTML = ['tasks', 'outcome', ...(narrow ? names : [])].map((t) => `<button type="button" role="tab" id="${id(t)}" aria-controls="${t === 'tasks' || t === 'outcome' ? 'main' : 'aside'}" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}">${label(t)}</button>`).join('');
+    const main = $('#main'), aside = $('#aside');
+    main.setAttribute('role', 'tabpanel'); main.setAttribute('aria-labelledby', id(side ? 'tasks' : tab));
+    if (side) { aside.setAttribute('role', 'tabpanel'); aside.setAttribute('aria-labelledby', id(tab)); aside.removeAttribute('aria-label'); aside.tabIndex = 0; }
+    else { aside.removeAttribute('role'); aside.removeAttribute('aria-labelledby'); aside.setAttribute('aria-label', 'Activity, notes and backlog'); aside.removeAttribute('tabindex'); }
+    if (had) $(`#tabs [data-tab="${tab}"]`).focus({ preventScroll: true });
   }
   $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[role=tab]'); if (b) { tab = b.dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); } });
   $('#tabs').addEventListener('keydown', (e) => {
@@ -1913,6 +1952,8 @@ window.ultrahandSetup = function (canvas) {
     if (row) { openTask(row.dataset.ref); return; }
     const tl = e.target.closest('[data-open]');
     if (tl) { openTask(tl.dataset.open, tl); return; }
+    const mi = e.target.closest('[data-issue]');
+    if (mi) { canvas.toast(`Opens ${mi.dataset.issue}`); return; }
     const wh = e.target.closest('.whead');
     if (wh) { const w = wh.dataset.wave; folded[w] = !folded[w]; wh.setAttribute('aria-expanded', folded[w] ? 'false' : 'true'); canvas.refresh(); return; }
     const f = e.target.closest('[data-fold]');
@@ -1940,7 +1981,8 @@ window.ultrahandSetup = function (canvas) {
   }
   function closeTask() {
     $('#win').classList.remove('panel-open'); syncModal(); drawWaves();
-    const back = opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
+    let back = opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
+    if (back && !back.offsetParent) back = canvas.root.querySelector('#tabs [aria-selected="true"]');
     if (back) back.focus({ preventScroll: true });
     opener = null; canvas.refresh();
   }

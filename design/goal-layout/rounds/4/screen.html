@@ -1,0 +1,726 @@
+<template id="uh-screen">
+<style>
+/* ---- Taskboard theme (design/goal-layout/theme.css, from crates/taskboard-app/src/theme.rs) ---- */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);
+  --side: light-dark(#eceff3, #171c22);
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);
+  --warn-fg: light-dark(#9a3409, #f7b98a);
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);
+  --goal: light-dark(#5b3fc4, #a996f5);
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+/* Proposed theme addition (as in design/left-panel): a field edge that meets 3:1 in both schemes. */
+.win { --field-edge: light-dark(#7a8593, #6f7a88); }
+
+[data-screen] { height: 100%; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: start; }
+:is(button, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
+svg { display: block; flex: none; }
+.mono { font-family: var(--mono); }
+
+/* ---- Window: the page, and the task panel docked at the right ---- */
+.win { position: relative; height: 100%; display: flex; font-size: 0.8125rem; line-height: 1.4; }
+.page { flex: 1; min-width: 0; height: 100%; overflow-y: auto; container: page / inline-size; scroll-padding-top: 56px; }
+.strip { position: sticky; top: 0; z-index: 4; height: 44px; display: flex; align-items: center; padding: 0 16px; background: var(--bg); }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.win.panel-open .lights { visibility: visible; }
+
+/* Content: the waves and the side column (330 px) beside them, 1466 px at most. */
+.content { padding: 8px 36px 48px; box-sizing: content-box; }
+.content { max-width: 1466px; }
+
+/* ---- Header ---- */
+.crumbs { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; margin-bottom: 24px; }
+.toprow { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; min-height: 32px; }
+.toprow .crumbs { flex: 1; min-width: 0; margin: 0; }
+.crumbs button { color: var(--muted); border-radius: 4px; padding: 2px 0; }
+.crumbs button:hover { color: var(--text); text-decoration: underline; }
+.crumbs .here { color: var(--text-2); }
+.acts { display: flex; gap: 8px; flex: none; }
+.split { display: flex; border-radius: 7px; overflow: hidden; }
+.btn-p { background: var(--accent); color: light-dark(#fff, #0f1216); font-weight: 700; height: 32px; padding: 0 16px; display: flex; align-items: center; }
+.btn-p:hover { filter: brightness(1.08); }
+.btn-p.caret { padding: 0 10px; border-inline-start: 1px solid light-dark(rgb(255 255 255 / .35), rgb(0 0 0 / .3)); }
+.btn { height: 32px; min-width: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-2); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.btn:hover { background: var(--hover); }
+h1:focus { outline: none; }
+h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-width: 52rem; }
+.tldr { margin: 6px 0 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
+
+/* The facts line: Est, then how the goal runs, as plain text (set through Claude or the CLI). */
+.facts { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 0.75rem; color: var(--muted); }
+.run .sep { padding: 0 1px; }
+.facts { position: relative; }
+.termbtn { color: var(--text-2); border-radius: 4px; min-height: 24px; padding: 0 2px; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.termbtn:hover { color: var(--text); background: var(--hover); }
+.termbtn svg { color: var(--muted); }
+.termpop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 248px; background: var(--card); border: 1px solid var(--border-2); border-radius: 10px; box-shadow: 0 12px 32px var(--shadow); padding: 12px 14px; color: var(--text-2); font-size: 0.8125rem; }
+.termpop[hidden] { display: none; }
+.termpop h2 { margin: 0 0 8px; font-size: 0.8125rem; color: var(--text); }
+.termpop p { margin: 8px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border-2); color: var(--text-2); font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+.stepper button:hover:not([aria-disabled="true"]) { background: var(--hover); }
+
+.stepper [role=spinbutton] { min-width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-weight: 700; color: var(--text); font-size: 0.875rem; }
+.stepper button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.fact { white-space: nowrap; border-radius: 4px; cursor: help; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
+.tip { position: absolute; z-index: 35; max-width: 280px; padding: 6px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--border-2); box-shadow: 0 8px 24px var(--shadow); color: var(--text-2); font-size: 0.75rem; line-height: 1.45; }
+.tip[hidden] { display: none; }
+
+.prog { margin-top: 16px; display: flex; align-items: center; gap: 16px; }
+.bar { flex: 1; min-width: 80px; height: 10px; border-radius: 5px; background: var(--seg); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.counts { flex: none; white-space: nowrap; font-size: 0.8125rem; color: var(--text-2); display: flex; gap: 4px; }
+.counts b { color: var(--text); }
+@container page (width < 760px) { .prog { flex-wrap: wrap; } .bar { flex-basis: 100%; } }
+
+.link { color: var(--accent); font-weight: 600; border-radius: 4px; min-height: 24px; padding: 2px 0; }
+.link:hover { text-decoration: underline; }
+
+/* ---- Body: the waves, and the aside beside them only when it has something ---- */
+.body { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container page (width >= 1180px) {
+  .content .body { grid-template-columns: minmax(0, 1fr) 330px; }
+}
+.waves { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.whead { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 16px; min-height: 44px; box-sizing: border-box; border-bottom: 1px solid var(--border); }
+.whead:hover { background: var(--hover); }
+.whead .wd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.whead .wd.live { background: var(--up); }
+.whead b { font-size: 0.875rem; }
+.whead .ws { color: var(--muted); }
+.whead .wc { margin-inline-start: auto; color: var(--muted); font-size: 0.75rem; display: flex; align-items: center; gap: 8px; }
+.whead[aria-expanded="false"] { border-bottom: 0; }
+.whead[aria-expanded="false"] + .rows { display: none; }
+.stopflag { color: var(--warn-fg); font-size: 0.75rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row {
+  width: 100%; display: grid; grid-template-columns: 5.5rem 4rem minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  padding: 10px 16px; min-height: 48px; box-sizing: border-box; border-bottom: 1px solid var(--border); border-inline-start: 3px solid transparent;
+}
+.rows li:last-child .row { border-bottom: 0; }
+.row:hover { background: var(--hover); }
+.row.sel { background: var(--accent-soft); border-inline-start-color: var(--accent); }
+.pill { justify-self: start; font-size: 0.6875rem; font-weight: 700; padding: 2px 8px; border-radius: 9px; border: 1px solid var(--border-2); color: var(--muted); white-space: nowrap; }
+.pill.working { color: var(--up-fg); border-color: color-mix(in oklab, var(--up) 50%, transparent); }
+.pill.review { color: var(--results); border-color: color-mix(in oklab, var(--results) 50%, transparent); }
+.pill.done { color: var(--muted); background: var(--panel-2); border-color: transparent; }
+.row .tref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.row .ttl { font-weight: 600; min-width: 0; }
+.row .ships { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+
+.snack { position: absolute; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 0.8125rem; box-shadow: 0 8px 24px var(--shadow); }
+.snack[hidden] { display: none; }
+.snack button { color: light-dark(#8fb4ff, #2b5fd9); font-weight: 700; padding: 0 8px; min-height: 28px; border-radius: 4px; }
+.aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Below 1180 px there's no room beside the waves: Tasks and each side section become tabs. */
+.mainc { min-width: 0; }
+.gtabs { display: flex; overflow-x: auto; margin-top: 0; gap: 24px; border-bottom: 1px solid var(--border); }
+.gtabs button { padding: 8px 0; min-height: 32px; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.gtabs button:hover { color: var(--text); }
+.gtabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+.sktabs { border-bottom: 0; }
+.gtabs .miss { color: var(--warn-fg); font-weight: 600; margin-inline-start: 6px; }
+.gtabs + .main { margin-top: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 5px; vertical-align: 0; }
+.outcome { display: none; }
+.body[data-tab="outcome"] .outcome { display: block; }
+.body:not([data-tab="tasks"]) .waves { display: none; }
+.ocard { padding: 16px 20px 20px; }
+.ostat { display: inline-flex; align-items: center; gap: 6px; color: var(--warn-fg); font-weight: 700; font-size: 0.8125rem; }
+.ostat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn-fg); }
+.ocard h3 { margin: 16px 0 6px; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.ocard h3 .n { letter-spacing: 0; margin-inline-start: 6px; font-weight: 400; }
+.ocard .done-when { margin: 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text); }
+.misses { list-style: none; margin: 0; padding: 0; }
+.misses li + li button, .misses li:first-child button { border-top: 1px solid var(--border); }
+.misses button:hover .t, .misses button:focus-visible .t { text-decoration: underline; }
+.misses .chev { color: var(--muted); font-size: 0.75rem; }
+.misses button { width: 100%; display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; text-align: start; padding: 10px 12px; margin: 0 -12px; border-radius: 7px; }
+.misses button:hover { background: var(--hover); }
+.misses .iref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.misses .t { font-weight: 600; }
+.misses .src { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.gtabs .n { color: var(--muted); font-weight: 400; margin-inline-start: 6px; }
+@container page (width < 1180px) {
+  .body[data-tab="tasks"] .aside, .body[data-tab="outcome"] .aside { display: none; }
+  .body.side .main { display: none; }
+  .body.side .abox:not(.on) { display: none; }
+  .body.side .abox .ahead { display: none; }
+  .body.side .abox .alist, .body.side .abox .acts-list { margin-top: 0; }
+  .body.side .abox .alist[hidden] { display: flex; }
+}
+.abox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+.ahead { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.ahead h2 { margin: 0; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.ahead .n { font-size: 0.75rem; color: var(--muted); }
+.ahead .link { margin-inline-start: auto; }
+.alist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.8125rem; }
+.alist .k { font-size: 0.6875rem; color: var(--muted); }
+.alist .k.dec { color: var(--goal); }
+.acts-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; font-size: 0.8125rem; }
+.acts-list li { display: contents; }
+.acts-list time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; padding-top: 1px; }
+.tl { color: var(--muted); font-family: var(--mono); font-size: 0.6875rem; border-radius: 4px; margin-inline-end: 6px; min-height: 24px; }
+.tl:hover { color: var(--text); text-decoration: underline; }
+.acts-list .day { grid-column: 1 / -1; font-size: 0.6875rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.alist .iref { font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); margin-inline-end: 6px; }
+
+/* ---- Task panel (docked; over the page when the window is too narrow to share) ---- */
+.tpanel { display: none; flex: none; width: var(--tp-w, 480px); height: 100%; position: relative; background: var(--card); border-inline-start: 1px solid var(--border); flex-direction: column; }
+.win.panel-open .tpanel { display: flex; }
+.divider { position: absolute; top: 0; bottom: 0; inset-inline-start: -12px; width: 24px; z-index: 3; cursor: col-resize; }
+.divider:hover, .divider.drag { background: linear-gradient(to right, transparent 11px, var(--accent) 11px, var(--accent) 13px, transparent 13px); }
+.divider:focus-visible { outline: none; background: linear-gradient(to right, transparent 10px, var(--focus-ring) 10px, var(--focus-ring) 14px, transparent 14px); }
+.scrim { display: none; }
+@container screen (width < 1180px) {
+  .win.panel-open .scrim { display: block; position: absolute; inset: 0; z-index: 29; background: light-dark(rgb(16 24 40 / .28), rgb(0 0 0 / .5)); }
+  .win.panel-open .tpanel { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 30; width: min(480px, 100% - 64px); box-shadow: -12px 0 32px var(--shadow); }
+  .divider { display: none; }
+}
+.tp-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0 32px; height: 44px; box-sizing: border-box; }
+.tp-crumb { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; }
+.tp-crumb .g { color: var(--goal); overflow: hidden; text-overflow: ellipsis; }
+.tp-body { padding: 8px 32px 24px; overflow-y: auto; }
+.tp-body h2 { font-size: 1.375rem; line-height: 1.25; margin: 8px 0 12px; }
+.tp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.tp-chips span { padding: 4px 10px; border-radius: 7px; background: var(--panel-2); font-size: 0.75rem; color: var(--text-2); }
+.tabs { display: flex; gap: 24px; margin-top: 16px; border-bottom: 1px solid var(--border); }
+.tabs button { padding: 8px 0; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+.tp-card { margin-top: 16px; background: var(--panel-2); border-radius: 10px; padding: 14px 16px; }
+.tp-card p { margin: 8px 0 0; color: var(--muted); }
+
+/* ---- Context menu ---- */
+.menu { position: absolute; z-index: 40; min-width: 200px; background: var(--card); border: 1px solid var(--border-2); border-radius: 8px; box-shadow: 0 12px 32px var(--shadow); padding: 4px; display: none; }
+.menu.open { display: block; }
+.menu button { width: 100%; display: flex; justify-content: space-between; gap: 24px; padding: 6px 10px; border-radius: 5px; min-height: 28px; box-sizing: border-box; }
+.menu button:hover, .menu button:focus-visible { background: var(--accent); color: light-dark(#fff, #0f1216); outline: none; }
+.menu kbd { font: inherit; color: inherit; opacity: .7; }
+
+/* ---- Loading and error ---- */
+.sk { background: var(--seg); border-radius: 6px; }
+.err { margin-top: 64px; max-width: 30rem; }
+.err h1 { font-size: 1.125rem; }
+.err p { color: var(--text-2); }
+</style>
+
+<section data-screen="goal" data-title="Goal">
+<div class="tb win" id="win">
+  <div class="page" id="page">
+    <div class="strip"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div></div>
+
+    <!-- Loading -->
+    <div class="content" id="loading" tabindex="-1" data-show-state="loading" aria-busy="true" aria-label="Loading G66">
+      <div class="toprow"><div class="sk" style="width:180px;height:14px"></div><div class="sk" style="width:64px;height:32px;margin-left:auto;border-radius:7px"></div></div>
+      <div class="sk" style="width:min(640px,100%);height:28px"></div>
+      <div class="sk" style="width:min(520px,100%);height:14px;margin-top:12px"></div>
+      <div class="sk" style="width:100%;height:10px;margin-top:24px"></div>
+      <div class="body"><div><div class="gtabs sktabs"><div class="sk" style="width:180px;max-width:100%;height:32px"></div></div><div class="sk" style="height:220px;border-radius:10px;margin-top:16px"></div></div><div class="sk" style="height:160px;border-radius:10px"></div></div>
+    </div>
+
+    <!-- Didn't load -->
+    <div class="content" data-show-state="error">
+      <nav class="crumbs" aria-label="Breadcrumb"><button type="button">Goals</button><span aria-hidden="true">›</span><span class="here">G66</span></nav>
+      <div class="err" role="alert">
+        <h1>G66 didn’t load</h1>
+        <p>The board didn’t answer. It may be restarting.</p>
+        <button class="btn" type="button" id="retry">Try again</button>
+      </div>
+    </div>
+
+    <!-- The goal -->
+    <div class="content" id="content" data-show-state="default running">
+      <div class="toprow">
+        <nav class="crumbs" aria-label="Breadcrumb"><button type="button">Goals</button><span aria-hidden="true">›</span><button type="button">quill</button><span aria-hidden="true">›</span><span class="here mono">G66</span></nav>
+        <div class="acts">
+          <div class="split" role="group" aria-label="Start">
+            <button class="btn-p" type="button" id="start">Start</button>
+            <button class="btn-p caret" type="button" aria-label="More ways to start">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <button class="btn" type="button" aria-label="More">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <h1 id="gname" tabindex="-1">Quill backlog sweep: device helpers, real iPhones, CarPlay and quill-tests</h1>
+      <p class="tldr">Fix the open Quill and quill-tests backlog items left over from G30, G31, G43 and G61.</p>
+      <div class="facts">
+        <span id="est">Est 6h</span>
+        <span class="run" id="runtext"></span>
+        <div class="tip" id="tip" role="tooltip" hidden></div>
+        <div class="termpop" id="termpop" role="dialog" aria-label="Terminals" hidden>
+          <h2 id="tp-h">Terminals at once</h2>
+          <div class="stepper">
+            <button type="button" id="tminus" tabindex="-1" aria-hidden="true">−</button>
+            <span id="tcount" role="spinbutton" tabindex="0" aria-labelledby="tp-h" aria-valuemin="1" aria-valuemax="6" aria-valuenow="3">3</span>
+            <button type="button" id="tplus" tabindex="-1" aria-hidden="true">+</button>
+          </div>
+          <p id="tnote"></p>
+        </div>
+      </div>
+      <div class="prog">
+        <div class="bar" id="bar" role="img"></div>
+        <div class="counts" id="counts"></div>
+      </div>
+
+      <div class="body" id="body" data-tab="tasks">
+       <div class="mainc">
+        <div class="gtabs" id="tabs" role="tablist" aria-label="Goal"></div>
+        <div class="main" id="main">
+        <div class="waves" id="waves"></div>
+        <div class="outcome" id="outcome">
+          <section class="card ocard" aria-labelledby="gt-outcome">
+            <span class="ostat">Not met</span>
+            <h3>Done when</h3>
+            <p class="done-when">Every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason.</p>
+            <h3>Misses</h3>
+            <ul class="misses">
+              <li><button type="button" data-issue="B430"><span class="iref">B430</span><span class="t">quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes</span><span class="src">Plan review, yesterday</span><span class="chev" aria-hidden="true">›</span></button></li>
+            </ul>
+          </section>
+        </div>
+        </div>
+       </div>
+        <aside class="aside" id="aside" aria-label="Activity, notes and backlog"></aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="snack" id="snack" role="status" hidden><span id="snack-t"></span><button type="button" id="snack-undo">Undo</button></div>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <div class="tpanel" id="tpanel" role="complementary" aria-label="Task">
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the task panel" tabindex="0" aria-valuemin="360" aria-valuemax="720" aria-valuenow="480"></div>
+    <div class="tp-top">
+      <div class="tp-crumb"><span class="g">G66 Quill backlog sweep</span><span aria-hidden="true" style="color:var(--muted)">›</span><span class="mono" id="tp-ref">T1283</span></div>
+      <button class="btn" type="button" aria-label="Open in its own window"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 10v3H3V4h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn" type="button" id="tp-close" aria-label="Close the task (Esc)"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="tp-body">
+      <h2 id="tp-title"></h2>
+      <div class="tp-chips"><span>quill</span><span id="tp-wave"></span></div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" type="button">Timeline</button><button role="tab" aria-selected="false" type="button">Brief</button><button role="tab" aria-selected="false" type="button">Context</button><button role="tab" aria-selected="false" type="button">Full log</button></div>
+      <div class="tp-card"><span class="pill" id="tp-pill">Planned</span><p>Then: Pull request, Checks, Review, Merge</p></div>
+    </div>
+  </div>
+
+  <div class="menu" id="ctx" role="menu" aria-label="Task">
+    <button role="menuitem" type="button" data-act="open">Open <kbd>↩</kbd></button>
+    <button role="menuitem" type="button" data-act="copy">Copy link <kbd>⌘C</kbd></button>
+  </div>
+</div>
+</section>
+</template>
+
+<script>
+window.ultrahandSetup = function (canvas) {
+  const $ = (s) => canvas.root.querySelector(s);
+  const $$ = (s) => [...canvas.root.querySelectorAll(s)];
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  const TASKS = [
+    [1, 'T1283', 'qtools up: emulators and car screens outlive the caller’s shell'],
+    [1, 'T1284', 'iOS simulator helpers: stale idb companions and log-wait after a reinstall'],
+    [1, 'T1285', 'Real iPhone: app-log counts and swipes that reach ARC'],
+    [1, 'T1287', 'Scroll to top or bottom of a huge ARC list without freezing ARC'],
+    [2, 'T1288', 'CarPlay: the dashboard scene loses taps after a rotate'],
+    [2, 'T1289', 'quill-tests: retry a flaky boot once, then fail with the device’s log'],
+    [2, 'T1290', 'Android emulator: cold boots past 90 s count as a hang'],
+    [2, 'T1291', 'Pair a real iPhone over Wi-Fi without the trust prompt looping'],
+    [3, 'T1292', 'quill-tests: one report for a run across three devices'],
+    [3, 'T1293', 'Screenshots from a real iPhone keep the status bar clean'],
+    [3, 'T1294', 'Docs: the device helpers, with the flags each one takes'],
+  ];
+  let open = 'T1283';
+  const folded = {};
+
+  const S = () => canvas.state;
+  const running = () => S() === 'running';
+  const status = (k, ref) => {
+    if (!running()) return ['planned', 'Planned'];
+    if (k < 2) return ['done', 'Done'];
+    if (k === 2) return ['review', 'In review'];
+    if (k < 6 && ref !== 'T1290') return ['working', 'Working'];
+    return ['planned', 'Planned'];
+  };
+
+  // How the goal runs: the terminal count opens a small popover; the other facts are text with tooltips.
+  let terms = 3, termsBefore = 3;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const inUse = () => running() ? TASKS.filter((t, k) => status(k, t[1])[0] === 'working').length : 0;
+  function termLabel() {
+    const u = inUse();
+    if (!running()) return `Up to ${plural(terms, 'terminal')}`;
+    return u > terms ? `${u} running · limit ${terms}` : `${u} of ${plural(terms, 'terminal')} in use`;
+  }
+  function drawRun() {
+    const r = running();
+    const caret = '<svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const term = `<button class="termbtn" type="button" id="termbtn" aria-haspopup="dialog" aria-controls="termpop" aria-expanded="${!$('#termpop').hidden}">${termLabel()}${caret}</button>`;
+    const facts = [
+      [r ? 'In order, by wave' : 'Side by side', r ? 'Each wave starts once every task in the wave before it is done.' : 'Every task can start at once, up to the terminal limit.'],
+      ...(r ? [['Review stop after wave 2', 'The goal pauses after wave 2 and waits for you before wave 3 starts.']] : []),
+      ['Terminals close when done', "A task's terminal closes once its PR is handed in; the board reopens it if the PR needs more work."],
+      ['Jira on', 'Each task gets a Jira ticket that moves with it through review and merge.'],
+    ];
+    $('#runtext').innerHTML = term + facts.map(([x, tip], i) => ` <span class="sep" aria-hidden="true">·</span> <span class="fact" tabindex="0" data-tip="${esc(tip)}" aria-describedby="tip">${x}</span>`).join('');
+  }
+  function drawStepper() {
+    const sb = $('#tcount');
+    sb.textContent = terms; sb.setAttribute('aria-valuenow', terms); sb.setAttribute('aria-valuetext', plural(terms, 'terminal'));
+    $('#tminus').setAttribute('aria-disabled', terms <= 1); $('#tplus').setAttribute('aria-disabled', terms >= 6);
+    const u = inUse();
+    $('#tnote').textContent = running() && u > terms
+      ? `${plural(u, 'task')} are running. They finish; no new task starts until ${terms === 1 ? 'they are all done' : `fewer than ${terms} are running`}.`
+      : "How many of this goal's tasks run at the same time. Takes effect when the next task starts.";
+  }
+  function openTerms() {
+    termsBefore = terms; const pop = $('#termpop'), btn = $('#termbtn');
+    pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    const facts = pop.parentElement;
+    pop.style.left = Math.max(0, Math.min(btn.offsetLeft, facts.clientWidth - pop.offsetWidth)) + 'px';
+    drawStepper(); $('#tcount').focus(); canvas.refresh();
+  }
+  function closeTerms(back = true) {
+    if ($('#termpop').hidden) return;
+    $('#termpop').hidden = true; drawRun(); if (back) $('#termbtn').focus();
+    if (terms !== termsBefore) { const was = termsBefore; snack(`${plural(terms, 'terminal')} at once · was ${was}`, () => { terms = was; drawRun(); if (!$('#termpop').hidden) drawStepper(); }); }
+    canvas.refresh();
+  }
+  function setTerms(n) {
+    n = Math.max(1, Math.min(6, n)); if (n === terms) return;
+    terms = n; drawStepper();
+    const open = !$('#termpop').hidden; drawRun(); if (open) $('#termbtn').setAttribute('aria-expanded', 'true');
+  }
+  // Undo snackbar: 10 s, held while hovered or focused, Cmd+Z while it shows; focus goes back to the trigger.
+  let snackT = 0, undoFn = null;
+  const hideSnack = () => { $('#snack').hidden = true; undoFn = null; };
+  const armSnack = () => { clearTimeout(snackT); snackT = setTimeout(hideSnack, 10000); };
+  function snack(text, undo) { $('#snack-t').textContent = text; undoFn = undo; $('#snack').hidden = false; armSnack(); }
+  function doUndo() { if (!undoFn) return; undoFn(); hideSnack(); $('#termbtn').focus(); canvas.refresh(); }
+  $('#snack-undo').addEventListener('click', doUndo);
+  $('#snack').addEventListener('pointerenter', () => clearTimeout(snackT));
+  $('#snack').addEventListener('pointerleave', armSnack);
+  $('#snack').addEventListener('focusin', () => clearTimeout(snackT));
+  $('#snack').addEventListener('focusout', armSnack);
+  canvas.root.addEventListener('keydown', (e) => { if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !$('#snack').hidden) { doUndo(); e.preventDefault(); } });
+  $('#content').addEventListener('click', (e) => {
+    if (e.target.closest('#termbtn')) { $('#termpop').hidden ? openTerms() : closeTerms(); return; }
+    if (e.target.closest('#tminus')) { setTerms(terms - 1); $('#tcount').focus(); }
+    if (e.target.closest('#tplus')) { setTerms(terms + 1); $('#tcount').focus(); }
+  });
+  $('#tcount').addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (d) { setTerms(terms + d); e.preventDefault(); }
+    if (e.key === 'Home') { setTerms(1); e.preventDefault(); }
+    if (e.key === 'End') { setTerms(6); e.preventDefault(); }
+    if (e.key === 'Enter') { closeTerms(); e.preventDefault(); }
+  });
+  $('#termpop').addEventListener('focusout', (e) => { if (!e.relatedTarget || !e.relatedTarget.closest('#termpop, #termbtn')) closeTerms(false); });
+  // Tooltips on the run facts: hover or keyboard focus, after 500 ms; stay while hovered; Esc closes.
+  let tipT = 0, tipFor = null;
+  function showTip(el) {
+    const tip = $('#tip'); tip.textContent = el.dataset.tip; tip.hidden = false; tipFor = el;
+    const f = el.closest('.facts'), r = el.getBoundingClientRect(), fr = f.getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.min(r.left - fr.left, f.clientWidth - tip.offsetWidth)) + 'px';
+    tip.style.top = (r.bottom - fr.top + 6) + 'px';
+  }
+  const hideTip = () => { clearTimeout(tipT); $('#tip').hidden = true; tipFor = null; };
+  $('#runtext').addEventListener('pointerover', (e) => { const f = e.target.closest('.fact'); if (f && f !== tipFor) { clearTimeout(tipT); tipT = setTimeout(() => showTip(f), 500); } });
+  $('.facts').addEventListener('pointerleave', hideTip);
+  $('#runtext').addEventListener('pointerout', (e) => { const f = e.target.closest('.fact'); if (f && !(e.relatedTarget && (f.contains(e.relatedTarget) || e.relatedTarget.closest('#tip')))) { clearTimeout(tipT); if (tipFor === f) tipT = setTimeout(hideTip, 200); } });
+  $('#tip').addEventListener('pointerenter', () => clearTimeout(tipT));
+  $('#runtext').addEventListener('focusin', (e) => { const f = e.target.closest('.fact'); if (f) { clearTimeout(tipT); tipT = setTimeout(() => showTip(f), 500); } });
+  $('#runtext').addEventListener('focusout', hideTip);
+
+  function drawProgress() {
+    const r = running();
+    const n = TASKS.length;
+    const done = r ? 2 : 0, rev = r ? 1 : 0, work = r ? 3 : 0;
+    const pct = (x) => (x / n * 100) + '%';
+    $('#bar').innerHTML = `<i style="width:${pct(done)};background:var(--up)"></i><i style="width:${pct(rev)};background:var(--results)"></i><i style="width:${pct(work)};background:var(--accent)"></i>`;
+    $('#bar').setAttribute('aria-label', `${done} of ${n} done`);
+    $('#counts').innerHTML = r
+      ? `<span title="${done} of ${n} tasks done"><i class="cdot" style="background:var(--up)"></i><b>${done} of ${n}</b><span class="sr"> done</span></span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--results)"></i>1 in review</span> <span aria-hidden="true">·</span> <span><i class="cdot" style="background:var(--accent)"></i>3 working</span>`
+      : `<span title="0 of ${n} tasks done"><b>0 of ${n}</b><span class="sr"> done</span></span>`;
+    $('#est').textContent = r ? 'Est 6h · Running 2h 10m, 0.4× the estimate' : 'Est 6h';
+    $('#start').textContent = r ? 'Pause' : 'Start';
+  }
+
+  function drawWaves() {
+    const r = running();
+    const meta = { 1: r ? ['Running', true] : ['Next', false], 2: r ? ['Next', false] : ['Waits for wave 1', false], 3: ['Waits for wave 2', false] };
+    $('#waves').innerHTML = [1, 2, 3].map((w) => {
+      const ts = TASKS.filter((t) => t[0] === w);
+      const k0 = TASKS.findIndex((t) => t[0] === w);
+      const exp = folded[w] ? 'false' : 'true';
+      const stop = r && w === 2 ? '<span class="stopflag">Review stop after this wave</span>' : '';
+      return `<section class="card" aria-label="Wave ${w}">
+        <button class="whead" type="button" aria-expanded="${exp}" data-wave="${w}"><span class="wd ${meta[w][1] ? 'live' : ''}" aria-hidden="true"></span><b>Wave ${w}</b><span class="ws">${meta[w][0]}</span><span class="wc">${stop}${ts.length} tasks</span></button>
+        <ul class="rows">${ts.map(([, ref, title], j) => {
+          const [cls, label] = status(k0 + j, ref);
+          return `<li><button class="row ${ref === open && canvas.root.querySelector('#win').classList.contains('panel-open') ? 'sel' : ''}" type="button" data-ref="${ref}" aria-label="${ref} ${esc(title)}, ${label}">
+            <span class="pill ${cls}">${label}</span><span class="tref">${ref}</span><span class="ttl">${esc(title)}</span>${ref === 'T1294' ? '<span class="ships">No PR</span>' : '<span></span>'}</button></li>`;
+        }).join('')}</ul></section>`;
+    }).join('');
+  }
+
+  function drawAside() {
+    const r = running();
+    const ACT = r ? [
+      ['Today'],
+      ['3:41 PM', 'T1285', 'opened its PR; checks running'],
+      ['3:22 PM', 'T1284', 'merged'],
+      ['3:05 PM', 'T1289', 'started'],
+      ['3:04 PM', 'T1288', 'started'],
+      ['2:58 PM', 'T1283', 'merged'],
+      ['2:31 PM', 'T1287', 'asked which ARC list to use; you answered'],
+      ['1:31 PM', null, 'Wave 1 started'],
+    ] : [
+      ['Yesterday'],
+      ['4:16 PM', null, 'Plan reviewed: 1 finding left open'],
+      ['4:05 PM', null, '11 tasks planned in 3 waves'],
+      ['4:02 PM', null, 'Goal made from 4 backlog items'],
+    ];
+    const act = `<section class="abox"><div class="ahead"><h2>Activity</h2></div>
+        <ul class="acts-list">${ACT.map(([t, ref, what]) => ref === undefined
+          ? `<li><div class="day">${t}</div></li>`
+          : `<li><time>${t}</time><span>${ref ? `<button class="tl" type="button" data-open="${ref}">${ref}</button>` : ''}${esc(what)}</span></li>`).join('')}</ul>
+        ${r ? '<button class="link" type="button" style="margin-top:10px">Show earlier</button>' : ''}</section>`;
+    if (!r) {
+      $('#aside').innerHTML = act + `
+      <section class="abox"><div class="ahead"><h2>Notes</h2><span class="n">1</span></div>
+        <ul class="alist"><li><div class="k dec">Decision · pinned</div>Device helpers keep their old flags; new ones are additive.</li></ul></section>
+      <section class="abox"><div class="ahead"><h2>Made from</h2><span class="n">4 backlog items</span></div>
+        <ul class="alist">
+          <li><span class="iref">B377</span>qtools up leaves emulators running after the shell exits</li>
+          <li><span class="iref">B381</span>idb companions go stale after a reinstall</li>
+          <li><span class="iref">B390</span>Swipes on a real iPhone never reach ARC</li>
+          <li><span class="iref">B402</span>Scrolling a huge ARC list freezes ARC</li>
+        </ul></section>
+      <section class="abox"><div class="ahead"><h2>Backlog</h2><span class="n">3 open</span><button class="link" type="button" data-fold="backlog" aria-expanded="false">Show</button></div>
+        <ul class="alist" id="backlog" hidden>
+          <li><span class="iref">B412</span>quill-tests: one log per device</li>
+          <li><span class="iref">B418</span>Real iPhone unlock between runs</li>
+          <li><span class="iref">B421</span>CarPlay night mode screenshots</li>
+        </ul></section>`;
+      return;
+    }
+    $('#aside').innerHTML = act + `
+      <section class="abox"><div class="ahead"><h2>Notes</h2><span class="n">4</span><button class="link" type="button" data-fold="notes" aria-expanded="true">Hide</button></div>
+        <ul class="alist" id="notes">
+          <li><div class="k dec">Decision · pinned</div>Device helpers keep their old flags; new ones are additive.</li>
+          <li><div class="k">Finding · <button class="tl" type="button" data-open="T1284">T1284</button></div>idb companions survive a reinstall; kill them before log-wait.</li>
+          <li><div class="k">Finding · <button class="tl" type="button" data-open="T1285">T1285</button></div>ARC drops swipes under 120 ms on a real iPhone.</li>
+          <li><div class="k">Reference · you</div>CarPlay simulator needs Xcode 26.2 or newer.</li>
+        </ul></section>
+      <section class="abox"><div class="ahead"><h2>Backlog</h2><span class="n">3 open</span><button class="link" type="button" data-fold="backlog" aria-expanded="false">Show</button></div>
+        <ul class="alist" id="backlog" hidden>
+          <li><span class="iref">B412</span>quill-tests: one log per device</li>
+          <li><span class="iref">B418</span>Real iPhone unlock between runs</li>
+          <li><span class="iref">B421</span>CarPlay night mode screenshots</li>
+        </ul></section>`;
+  }
+
+  let tab = 'tasks';
+  function drawTabs() {
+    const boxes = [...$('#aside').querySelectorAll('.abox')];
+    const names = boxes.map((b) => b.querySelector('h2').textContent);
+    const narrow = $('#page').clientWidth < 1180;
+    if (tab !== 'tasks' && tab !== 'outcome' && (!narrow || !names.includes(tab))) tab = 'tasks';
+    boxes.forEach((b, i) => b.classList.toggle('on', names[i] === tab));
+    const body = $('#body'); body.dataset.tab = tab; body.classList.toggle('side', tab !== 'tasks' && tab !== 'outcome');
+    const id = (t) => 'gt-' + t.replace(/\W+/g, '-').toLowerCase();
+    const label = (t) => t === 'tasks' ? 'Tasks' : t === 'outcome' ? 'Outcome<span class="miss">1 miss</span>' : t;
+    const side = tab !== 'tasks' && tab !== 'outcome';
+    const had = $('#tabs').contains(canvas.root.querySelector('#win').getRootNode().activeElement);
+    $('#tabs').innerHTML = ['tasks', 'outcome', ...(narrow ? names : [])].map((t) => `<button type="button" role="tab" id="${id(t)}" aria-controls="${t === 'tasks' || t === 'outcome' ? 'main' : 'aside'}" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}">${label(t)}</button>`).join('');
+    const main = $('#main'), aside = $('#aside');
+    main.setAttribute('role', 'tabpanel'); main.setAttribute('aria-labelledby', id(side ? 'tasks' : tab));
+    if (side) { aside.setAttribute('role', 'tabpanel'); aside.setAttribute('aria-labelledby', id(tab)); aside.removeAttribute('aria-label'); aside.tabIndex = 0; }
+    else { aside.removeAttribute('role'); aside.removeAttribute('aria-labelledby'); aside.setAttribute('aria-label', 'Activity, notes and backlog'); aside.removeAttribute('tabindex'); }
+    if (had) $(`#tabs [data-tab="${tab}"]`).focus({ preventScroll: true });
+  }
+  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[role=tab]'); if (b) { tab = b.dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); } });
+  $('#tabs').addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const all = [...$('#tabs').querySelectorAll('[role=tab]')]; let i = all.findIndex((b) => b.dataset.tab === tab);
+    i = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+    tab = all[i].dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); e.preventDefault();
+  });
+
+  function drawPanel() {
+    const t = TASKS.find((x) => x[1] === open);
+    $('#tp-ref').textContent = t[1];
+    $('#tp-title').textContent = t[2];
+    $('#tp-wave').textContent = `Wave ${t[0]} · ${TASKS.indexOf(t) + 1} of ${TASKS.length}`;
+    const [cls, label] = status(TASKS.indexOf(t), t[1]);
+    $('#tp-pill').className = 'pill ' + cls;
+    $('#tp-pill').textContent = label;
+  }
+
+  let wasNarrow = null;
+  new ResizeObserver(() => { const n = $('#page').clientWidth < 1180; if (n !== wasNarrow) { wasNarrow = n; drawTabs(); } }).observe($('#page'));
+  function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawTabs(); drawPanel(); canvas.refresh(); }
+
+  // ---- Rows, waves, aside ----
+  $('#content').addEventListener('click', (e) => {
+    const row = e.target.closest('.row');
+    if (row) { openTask(row.dataset.ref); return; }
+    const tl = e.target.closest('[data-open]');
+    if (tl) { openTask(tl.dataset.open, tl); return; }
+    const mi = e.target.closest('[data-issue]');
+    if (mi) { canvas.toast(`Opens ${mi.dataset.issue}`); return; }
+    const wh = e.target.closest('.whead');
+    if (wh) { const w = wh.dataset.wave; folded[w] = !folded[w]; wh.setAttribute('aria-expanded', folded[w] ? 'false' : 'true'); canvas.refresh(); return; }
+    const f = e.target.closest('[data-fold]');
+    if (f) { const list = $('#' + f.dataset.fold); list.hidden = !list.hidden; f.textContent = list.hidden ? 'Show' : 'Hide'; f.setAttribute('aria-expanded', String(!list.hidden)); canvas.refresh(); }
+  });
+  // Under 1180 px the panel covers the page: it is modal there (page inert, scrim, focus inside).
+  const overlay = () => $('#win').offsetWidth < 1180;
+  function syncModal() {
+    const modal = overlay() && $('#win').classList.contains('panel-open');
+    $('#page').inert = modal;
+    $('#tpanel').setAttribute('role', modal ? 'dialog' : 'complementary');
+    if (modal) $('#tpanel').setAttribute('aria-modal', 'true'); else $('#tpanel').removeAttribute('aria-modal');
+    return modal;
+  }
+  // Opened from a link outside the waves, focus stays on that link when the panel docks, and
+  // comes back to it when the panel closes.
+  let opener = null;
+  function openTask(ref, from = null) {
+    if (!from) tab = 'tasks';
+    opener = from; open = ref; $('#win').classList.add('panel-open'); drawWaves(); drawPanel(); fitPanel(); drawTabs();
+    if (syncModal()) $('#tp-close').focus();
+    else if (from) from.focus({ preventScroll: true });
+    else { const row = canvas.root.querySelector(`.row[data-ref="${ref}"]`); if (row) row.focus({ preventScroll: true }); }
+    canvas.refresh();
+  }
+  function closeTask() {
+    $('#win').classList.remove('panel-open'); syncModal(); drawWaves();
+    let back = opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
+    if (back && !back.offsetParent) back = canvas.root.querySelector('#tabs [aria-selected="true"]');
+    if (back) back.focus({ preventScroll: true });
+    opener = null; canvas.refresh();
+  }
+  $('#scrim').addEventListener('click', closeTask);
+  $('#tp-close').addEventListener('click', closeTask);
+  $('#retry').addEventListener('click', () => {
+    canvas.setState('loading'); $('#loading').focus();
+    setTimeout(() => { canvas.setState('default'); $('#gname').focus(); }, 900);
+  });
+
+  // Arrow keys move through the task rows.
+  $('#content').addEventListener('keydown', (e) => {
+    const row = e.target.closest('.row');
+    if (!row || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const rows = $$('.card .whead[aria-expanded="true"] + .rows .row');
+    const i = rows.indexOf(row);
+    const nx = rows[i + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (nx) { nx.focus(); e.preventDefault(); }
+  });
+
+  // ---- Context menu on a task row ----
+  const ctx = $('#ctx');
+  let ctxRef = null;
+  function openCtx(row, x, y) {
+    ctxRef = row.dataset.ref;
+    const w = $('#win').getBoundingClientRect();
+    ctx.classList.add('open');
+    ctx.style.left = Math.min(x - w.left, w.width - 212) + 'px';
+    ctx.style.top = Math.min(y - w.top, w.height - 80) + 'px';
+    ctx.querySelector('button').focus();
+    canvas.refresh();
+  }
+  function closeCtx() { if (!ctx.classList.contains('open')) return; ctx.classList.remove('open'); const r = canvas.root.querySelector(`.row[data-ref="${ctxRef}"]`); if (r) r.focus(); canvas.refresh(); }
+  $('#content').addEventListener('contextmenu', (e) => { const row = e.target.closest('.row'); if (!row) return; e.preventDefault(); openCtx(row, e.clientX, e.clientY); });
+  $('#content').addEventListener('keydown', (e) => {
+    const row = e.target.closest('.row');
+    if (row && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); const b = row.getBoundingClientRect(); openCtx(row, b.left + 120, b.bottom - 8); }
+  });
+  ctx.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const ref = ctxRef; closeCtx();
+    if (b.dataset.act === 'open') openTask(ref); else canvas.toast(`Copied the link to ${ref}`);
+  });
+  ctx.addEventListener('keydown', (e) => {
+    const items = [...ctx.querySelectorAll('button')]; const i = items.indexOf(canvas.root.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    if (e.key === 'Tab') { e.preventDefault(); closeCtx(); }
+  });
+
+  // ---- Esc and clicks outside ----
+  canvas.root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (ctx.classList.contains('open')) { closeCtx(); e.preventDefault(); return; }
+    if (!$('#tip').hidden) { hideTip(); e.preventDefault(); return; }
+    if (!$('#termpop').hidden) { closeTerms(); e.preventDefault(); return; }
+    if ($('#win').classList.contains('panel-open')) { closeTask(); e.preventDefault(); }
+  });
+  canvas.root.addEventListener('mousedown', (e) => {
+    if (ctx.classList.contains('open') && !e.target.closest('#ctx')) closeCtx();
+    if (!$('#termpop').hidden && !e.target.closest('#termpop, #termbtn')) closeTerms(false);
+  });
+  // ---- Task panel divider: drag or arrow keys, 360 to 720 px ----
+  const div = $('#divider'), tp = $('#tpanel');
+  let dragged = false;
+  function fitPanel() {
+    if (dragged || overlay()) return;
+    const spare = $('#win').offsetWidth - 1466 - 72 - 480;
+    setW(480 + Math.max(0, spare));
+  }
+  const setW = (w) => { w = Math.max(360, Math.min(720, Math.round(w))); tp.style.setProperty('--tp-w', w + 'px'); div.setAttribute('aria-valuenow', w); };
+  div.addEventListener('pointerdown', (e) => {
+    dragged = true; div.setPointerCapture(e.pointerId); div.classList.add('drag');
+    const x0 = e.clientX, w0 = tp.getBoundingClientRect().width, z = canvas.size && canvas.size.zoom ? canvas.size.zoom : 1;
+    const mv = (ev) => setW(w0 - (ev.clientX - x0) / (tp.getBoundingClientRect().width / tp.offsetWidth || z));
+    const up = () => { div.classList.remove('drag'); div.removeEventListener('pointermove', mv); div.removeEventListener('pointerup', up); };
+    div.addEventListener('pointermove', mv); div.addEventListener('pointerup', up);
+  });
+  div.addEventListener('dblclick', () => { dragged = false; setW(480); fitPanel(); });
+  div.addEventListener('keydown', (e) => {
+    const w = +div.getAttribute('aria-valuenow'), st = e.shiftKey ? 40 : 10;
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) dragged = true;
+    if (e.key === 'ArrowLeft') { setW(w + st); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { setW(w - st); e.preventDefault(); }
+    if (e.key === 'Home') { setW(360); e.preventDefault(); }
+    if (e.key === 'End') { setW(720); e.preventDefault(); }
+  });
+
+  new ResizeObserver(() => { fitPanel(); syncModal(); }).observe($('#win'));
+  canvas.onState(() => { draw(); });
+  $('#win').classList.add('panel-open'); fitPanel(); syncModal();
+  draw();
+};
+</script>

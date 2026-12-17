@@ -1,0 +1,25 @@
+{
+  "title": "Goal page · How it runs in the header",
+  "platform": "macOS",
+  "frame": "none",
+  "initialPreset": "macbook",
+  "states": [
+    { "id": "default", "label": "Planned" },
+    { "id": "running", "label": "Running" },
+    { "id": "loading", "label": "Loading" },
+    { "id": "error", "label": "Didn't load" }
+  ],
+  "limits": { "minWidth": 900, "minHeight": 560, "maxWidth": 2560, "maxHeight": 1440 },
+  "presets": [
+    { "id": "laptop-hd",   "label": "Laptop · 1366 × 768",      "width": 1366, "height": 768,  "group": "Laptop",  "platform": "macos", "frame": "none" },
+    { "id": "macbook",     "label": "MacBook 13″ · 1440 × 900", "width": 1440, "height": 900,  "group": "Laptop",  "platform": "macos", "frame": "none" },
+    { "id": "macbook-15",  "label": "MacBook 15″ · 1680 × 1050", "width": 1680, "height": 1050, "group": "Laptop",  "platform": "macos", "frame": "none" },
+    { "id": "desktop-fhd", "label": "1080p · 1920 × 1080",      "width": 1920, "height": 1080, "group": "Desktop", "platform": "macos", "frame": "none" },
+    { "id": "desktop-qhd", "label": "1440p · 2560 × 1440",      "width": 2560, "height": 1440, "group": "Desktop", "platform": "macos", "frame": "none" },
+    { "id": "snap-half",   "label": "Half screen · 960 × 1080", "width": 960,  "height": 1080, "group": "Window",  "platform": "macos", "frame": "none" }
+  ],
+  "extraChecks": [
+    { "id": "min-window", "label": "Min window · 900 × 560",   "width": 900,  "height": 560, "platform": "macos", "frame": "none" },
+    { "id": "short",      "label": "Short window · 1366 × 600", "width": 1366, "height": 600, "platform": "macos", "frame": "none" }
+  ]
+}

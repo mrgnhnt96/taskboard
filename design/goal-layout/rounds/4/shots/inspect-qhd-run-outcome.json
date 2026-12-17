@@ -1,0 +1,1470 @@
+{
+ "viewport": [
+  1600,
+  1000
+ ],
+ "scale": 0.55,
+ "counts": {
+  "text": 71,
+  "controls": 24,
+  "tabStops": 23,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "button \"Goals\"",
+   "size": [
+    34,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "button \"quill\"",
+   "size": [
+    24,
+    22
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button \"B430 quill-tests: a real iPhone over Wi-Fi drops its log aft\"",
+   "to": "button.tl \"T1285\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Goals\" @116,95",
+  "2 button \"quill\" @145,95",
+  "3 button#start.btn-p \"Pause\" @840,93",
+  "4 button.btn-p.caret \"More ways to start\" @879,93",
+  "5 button.btn \"More\" @901,93",
+  "6 button#termbtn.termbtn \"3 of 3 terminals in use\" @252,170",
+  "7 span.fact \"In order, by wave\" @333,173",
+  "8 span.fact \"Review stop after wave 2\" @390,173",
+  "9 span.fact \"Terminals close when done\" @471,173",
+  "10 span.fact \"Jira on\" @557,173",
+  "11 button#gt-outcome[role=tab] \"Outcome 1 miss\" @148,216",
+  "12 button \"B430 quill-tests: a real iPhone over Wi-Fi drops its log aft\" @121,316",
+  "13 button.tl \"T1285\" @781,286",
+  "14 button.tl \"T1284\" @781,305",
+  "15 button.tl \"T1289\" @781,324",
+  "16 button.tl \"T1288\" @781,342",
+  "17 button.tl \"T1283\" @781,361",
+  "18 button.tl \"T1287\" @781,380",
+  "19 button.link \"Show earlier\" @750,424",
+  "20 button.link \"Hide\" @897,458",
+  "21 button.tl \"T1284\" @775,511",
+  "22 button.tl \"T1285\" @775,549",
+  "23 button.link \"Show\" @894,618"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-1/design/goal-layout/rounds/4/shots/inspect-qhd-run-outcome.json",
+ "elements": [
+  {
+   "el": "button \"Goals\"",
+   "text": "Goals",
+   "font": "13/400",
+   "box": [
+    116,
+    97,
+    19,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    139,
+    97,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button \"quill\"",
+   "text": "quill",
+   "font": "13/400",
+   "box": [
+    145,
+    97,
+    13,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"›\"",
+   "text": "›",
+   "font": "13/400",
+   "box": [
+    162,
+    97,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.here.mono \"G66\"",
+   "text": "G66",
+   "font": "13/400",
+   "box": [
+    169,
+    97,
+    13,
+    8
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "text": "Pause",
+   "font": "13/700",
+   "box": [
+    849,
+    97,
+    21,
+    9
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h1#gname \"Quill backlog sweep: device helpers, real iPhones, CarPlay a\"",
+   "text": "Quill backlog sweep: device helpers, real iPhones,",
+   "font": "26/700",
+   "box": [
+    116,
+    117,
+    427,
+    34
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.tldr \"Fix the open Quill and quill-tests backlog items left over f\"",
+   "text": "Fix the open Quill and quill-tests backlog items l",
+   "font": "14/400",
+   "box": [
+    116,
+    156,
+    297,
+    9
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span#est \"Est 6h · Running 2h 10m, 0.4× the estimate\"",
+   "text": "Est 6h · Running 2h 10m, 0.4× the estimate",
+   "font": "12/400",
+   "box": [
+    116,
+    173,
+    127,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#termbtn.termbtn \"3 of 3 terminals in use\"",
+   "text": "3 of 3 terminals in use",
+   "font": "12/400",
+   "box": [
+    253,
+    173,
+    65,
+    8
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    329,
+    173,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"In order, by wave\"",
+   "text": "In order, by wave",
+   "font": "12/400",
+   "box": [
+    333,
+    173,
+    50,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    385,
+    173,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"Review stop after wave 2\"",
+   "text": "Review stop after wave 2",
+   "font": "12/400",
+   "box": [
+    390,
+    173,
+    74,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    466,
+    173,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"Terminals close when done\"",
+   "text": "Terminals close when done",
+   "font": "12/400",
+   "box": [
+    471,
+    173,
+    80,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.sep \"·\"",
+   "text": "·",
+   "font": "12/400",
+   "box": [
+    553,
+    173,
+    2,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.fact \"Jira on\"",
+   "text": "Jira on",
+   "font": "12/400",
+   "box": [
+    557,
+    173,
+    20,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "div#counts.counts \"2 of 11 · 3 working · 1 in review\"",
+   "text": "2 of 11 · 3 working · 1 in review",
+   "font": "13/400",
+   "box": [
+    850,
+    193,
+    72,
+    8
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2 of 11 done\"",
+   "text": "2 of 11",
+   "font": "13/700",
+   "box": [
+    821,
+    193,
+    23,
+    9
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    846,
+    193,
+    2,
+    8
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"·\"",
+   "text": "·",
+   "font": "13/400",
+   "box": [
+    884,
+    193,
+    2,
+    8
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-tasks[role=tab] \"Tasks\"",
+   "text": "Tasks",
+   "font": "13/600",
+   "box": [
+    116,
+    221,
+    19,
+    9
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button#gt-outcome[role=tab] \"Outcome 1 miss\"",
+   "text": "Outcome 1 miss",
+   "font": "13/600",
+   "box": [
+    148,
+    221,
+    31,
+    9
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.miss \"1 miss\"",
+   "text": "1 miss",
+   "font": "13/600",
+   "box": [
+    183,
+    221,
+    22,
+    9
+   ],
+   "fg": "#9a3409",
+   "bg": "#f6f7f9",
+   "ratio": 6.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.ostat \"Not met\"",
+   "text": "Not met",
+   "font": "13/700",
+   "box": [
+    135,
+    254,
+    27,
+    9
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Done when\"",
+   "text": "Done when",
+   "font": "11/700",
+   "box": [
+    127,
+    273,
+    41,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.done-when \"Every open Quill and quill-tests backlog item from G30, G31,\"",
+   "text": "Every open Quill and quill-tests backlog item from",
+   "font": "14/400",
+   "box": [
+    127,
+    285,
+    370,
+    9
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Misses\"",
+   "text": "Misses",
+   "font": "11/700",
+   "box": [
+    127,
+    305,
+    25,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.iref \"B430\"",
+   "text": "B430",
+   "font": "12/400",
+   "box": [
+    127,
+    323,
+    16,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f3f4f4",
+   "ratio": 4.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.t \"quill-tests: a real iPhone over Wi-Fi drops its log after 10\"",
+   "text": "quill-tests: a real iPhone over Wi-Fi drops its lo",
+   "font": "13/600",
+   "box": [
+    169,
+    322,
+    220,
+    9
+   ],
+   "fg": "#1c2129",
+   "bg": "#f3f4f4",
+   "ratio": 14.67,
+   "need": 4.5
+  },
+  {
+   "el": "span.src \"Plan review, yesterday\"",
+   "text": "Plan review, yesterday",
+   "font": "12/400",
+   "box": [
+    641,
+    323,
+    66,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f3f4f4",
+   "ratio": 4.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Activity\"",
+   "text": "Activity",
+   "font": "11/700",
+   "box": [
+    750,
+    254,
+    30,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "div.day \"Today\"",
+   "text": "Today",
+   "font": "11/700",
+   "box": [
+    750,
+    273,
+    17,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:41 PM\"",
+   "text": "3:41 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    287,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1285 opened its PR; checks running\"",
+   "text": "T1285 opened its PR; checks running",
+   "font": "13/400",
+   "box": [
+    803,
+    288,
+    98,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "text": "T1285",
+   "font": "11/400",
+   "box": [
+    781,
+    289,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:22 PM\"",
+   "text": "3:22 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    306,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1284 merged\"",
+   "text": "T1284 merged",
+   "font": "13/400",
+   "box": [
+    803,
+    307,
+    24,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "text": "T1284",
+   "font": "11/400",
+   "box": [
+    781,
+    308,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:05 PM\"",
+   "text": "3:05 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    325,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1289 started\"",
+   "text": "T1289 started",
+   "font": "13/400",
+   "box": [
+    803,
+    325,
+    22,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1289\"",
+   "text": "T1289",
+   "font": "11/400",
+   "box": [
+    781,
+    327,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"3:04 PM\"",
+   "text": "3:04 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    343,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1288 started\"",
+   "text": "T1288 started",
+   "font": "13/400",
+   "box": [
+    803,
+    344,
+    22,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1288\"",
+   "text": "T1288",
+   "font": "11/400",
+   "box": [
+    781,
+    345,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"2:58 PM\"",
+   "text": "2:58 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    362,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1283 merged\"",
+   "text": "T1283 merged",
+   "font": "13/400",
+   "box": [
+    803,
+    363,
+    24,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1283\"",
+   "text": "T1283",
+   "font": "11/400",
+   "box": [
+    781,
+    364,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"2:31 PM\"",
+   "text": "2:31 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    381,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T1287 asked which ARC list to use; you answered\"",
+   "text": "T1287 asked which ARC list to use; you answered",
+   "font": "13/400",
+   "box": [
+    781,
+    382,
+    127,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1287\"",
+   "text": "T1287",
+   "font": "11/400",
+   "box": [
+    781,
+    383,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "time \"1:31 PM\"",
+   "text": "1:31 PM",
+   "font": "12/400",
+   "box": [
+    750,
+    410,
+    25,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Wave 1 started\"",
+   "text": "Wave 1 started",
+   "font": "13/400",
+   "box": [
+    781,
+    409,
+    48,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Show earlier\"",
+   "text": "Show earlier",
+   "font": "13/600",
+   "box": [
+    750,
+    426,
+    43,
+    9
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Notes\"",
+   "text": "Notes",
+   "font": "11/700",
+   "box": [
+    750,
+    461,
+    23,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"4\"",
+   "text": "4",
+   "font": "12/400",
+   "box": [
+    777,
+    461,
+    4,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "text": "Hide",
+   "font": "13/600",
+   "box": [
+    897,
+    460,
+    16,
+    9
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Decision · pinned Device helpers keep their old flags; new o\"",
+   "text": "Decision · pinned Device helpers keep their old fl",
+   "font": "13/400",
+   "box": [
+    750,
+    486,
+    157,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k.dec \"Decision · pinned\"",
+   "text": "Decision · pinned",
+   "font": "11/400",
+   "box": [
+    750,
+    477,
+    47,
+    7
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#ffffff",
+   "ratio": 7.11,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1284 idb companions survive a reinstall; kill the\"",
+   "text": "Finding · T1284 idb companions survive a reinstall",
+   "font": "13/400",
+   "box": [
+    750,
+    525,
+    161,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Finding · T1284\"",
+   "text": "Finding · T1284",
+   "font": "11/400",
+   "box": [
+    750,
+    514,
+    25,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "text": "T1284",
+   "font": "11/400",
+   "box": [
+    775,
+    514,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Finding · T1285 ARC drops swipes under 120 ms on a real iPho\"",
+   "text": "Finding · T1285 ARC drops swipes under 120 ms on a",
+   "font": "13/400",
+   "box": [
+    750,
+    563,
+    161,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Finding · T1285\"",
+   "text": "Finding · T1285",
+   "font": "11/400",
+   "box": [
+    750,
+    552,
+    25,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "text": "T1285",
+   "font": "11/400",
+   "box": [
+    775,
+    552,
+    18,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "li \"Reference · you CarPlay simulator needs Xcode 26.2 or newer.\"",
+   "text": "Reference · you CarPlay simulator needs Xcode 26.2",
+   "font": "13/400",
+   "box": [
+    750,
+    587,
+    147,
+    8
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.k \"Reference · you\"",
+   "text": "Reference · you",
+   "font": "11/400",
+   "box": [
+    750,
+    579,
+    42,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Backlog\"",
+   "text": "Backlog",
+   "font": "11/700",
+   "box": [
+    750,
+    620,
+    33,
+    7
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"3 open\"",
+   "text": "3 open",
+   "font": "12/400",
+   "box": [
+    787,
+    620,
+    20,
+    8
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.link \"Show\"",
+   "text": "Show",
+   "font": "13/600",
+   "box": [
+    894,
+    620,
+    19,
+    9
+   ],
+   "fg": "#3563e9",
+   "bg": "#ffffff",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Goals\"",
+   "control": true,
+   "size": [
+    34,
+    22
+   ],
+   "box": [
+    116,
+    95,
+    19,
+    12
+   ]
+  },
+  {
+   "el": "button \"quill\"",
+   "control": true,
+   "size": [
+    24,
+    22
+   ],
+   "box": [
+    145,
+    95,
+    13,
+    12
+   ]
+  },
+  {
+   "el": "button#start.btn-p \"Pause\"",
+   "control": true,
+   "size": [
+    70,
+    32
+   ],
+   "box": [
+    840,
+    93,
+    39,
+    18
+   ]
+  },
+  {
+   "el": "button.btn-p.caret \"More ways to start\"",
+   "control": true,
+   "size": [
+    33,
+    32
+   ],
+   "box": [
+    879,
+    93,
+    18,
+    18
+   ]
+  },
+  {
+   "el": "button.btn \"More\"",
+   "control": true,
+   "size": [
+    38,
+    32
+   ],
+   "box": [
+    901,
+    93,
+    21,
+    18
+   ]
+  },
+  {
+   "el": "button#termbtn.termbtn \"3 of 3 terminals in use\"",
+   "control": true,
+   "size": [
+    135,
+    24
+   ],
+   "box": [
+    252,
+    170,
+    74,
+    13
+   ]
+  },
+  {
+   "el": "span.fact \"In order, by wave\"",
+   "control": true,
+   "size": [
+    91,
+    14
+   ],
+   "box": [
+    333,
+    173,
+    50,
+    8
+   ]
+  },
+  {
+   "el": "span.fact \"Review stop after wave 2\"",
+   "control": true,
+   "size": [
+    135,
+    14
+   ],
+   "box": [
+    390,
+    173,
+    74,
+    8
+   ]
+  },
+  {
+   "el": "span.fact \"Terminals close when done\"",
+   "control": true,
+   "size": [
+    145,
+    14
+   ],
+   "box": [
+    471,
+    173,
+    80,
+    8
+   ]
+  },
+  {
+   "el": "span.fact \"Jira on\"",
+   "control": true,
+   "size": [
+    36,
+    14
+   ],
+   "box": [
+    557,
+    173,
+    20,
+    8
+   ]
+  },
+  {
+   "el": "button#gt-tasks[role=tab] \"Tasks\"",
+   "control": true,
+   "size": [
+    35,
+    36
+   ],
+   "box": [
+    116,
+    216,
+    19,
+    20
+   ]
+  },
+  {
+   "el": "button#gt-outcome[role=tab] \"Outcome 1 miss\"",
+   "control": true,
+   "size": [
+    103,
+    36
+   ],
+   "box": [
+    148,
+    216,
+    57,
+    20
+   ]
+  },
+  {
+   "el": "button \"B430 quill-tests: a real iPhone over Wi-Fi drops its log aft\"",
+   "control": true,
+   "size": [
+    1078,
+    39
+   ],
+   "box": [
+    121,
+    316,
+    593,
+    21
+   ]
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    286,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    305,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1289\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    324,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1288\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    342,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1283\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    361,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1287\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    781,
+    380,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.link \"Show earlier\"",
+   "control": true,
+   "size": [
+    78,
+    24
+   ],
+   "box": [
+    750,
+    424,
+    43,
+    13
+   ]
+  },
+  {
+   "el": "button.link \"Hide\"",
+   "control": true,
+   "size": [
+    28,
+    24
+   ],
+   "box": [
+    897,
+    458,
+    16,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1284\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    775,
+    511,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.tl \"T1285\"",
+   "control": true,
+   "size": [
+    33,
+    24
+   ],
+   "box": [
+    775,
+    549,
+    18,
+    13
+   ]
+  },
+  {
+   "el": "button.link \"Show\"",
+   "control": true,
+   "size": [
+    35,
+    24
+   ],
+   "box": [
+    894,
+    618,
+    19,
+    13
+   ]
+  }
+ ]
+}

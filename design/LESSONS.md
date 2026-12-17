@@ -50,3 +50,9 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** "How do I see this stuff while we have a small window?"
 - **Applies to:** desktop, tablet, review
 - **From:** the owner's note on the goal page's side column at 1376×900 (design/goal-layout, round 2)
+
+## L9 · content · 2026-12-17
+- **Rule:** Progress counts say only what the bar can't: "2 of 11", not "2 of 11 done · 11 planned"; drop words and counts the reader can infer.
+- **Why:** "Can we drop 11 planned?" and "Do we need \"done\" after 0 of 11?"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's notes on the goal page's progress line (design/goal-layout, round 3)
