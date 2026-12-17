@@ -332,7 +332,7 @@ mod tests {
         settle(cx);
         w.update(cx, |m, _, _| {
             assert_eq!(m.page, crate::app::Page::Goal("G1".into()));
-            assert!(m.goal_page.backlog_view);
+            assert_eq!(m.goal_page.tab, crate::ui::goal::Tab::Backlog);
         })
         .unwrap();
     }

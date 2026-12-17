@@ -1,37 +1,27 @@
-//! The Goal page body as two lists that draw only what's in view: the main column (the header,
-//! the tabs, and the picked tab: the wave cards, one item per card head and task row, or the
-//! outcome) and the side column, one item per section piece, note and open issue. Below
-//! `STACK_BELOW` wide there is no side column: its sections join the tabs, so the work keeps its
-//! width.
+//! The Goal page body as one list that draws only what's in view: the header, the tabs, and the
+//! picked tab: the wave cards (one item per card head and task row), the outcome, or a section
+//! (Notes, Attached, Bits, Backlog), one item per piece, note and open issue.
 //!
 //! The goal carries its newest page of notes and their total; older pages are fetched by cursor
-//! as the aside nears its end, the same way the task panel's Full log pages.
+//! as the Notes tab nears its end, the same way the task panel's Full log pages.
 
 use super::*;
 
 /// How many older notes one fetch asks for (the goal itself carries the newest `NOTE_PAGE`).
 const NOTE_PAGE: usize = 100;
-/// Fetch the next page once the aside is scrolled within this many items of the notes' end.
+/// Fetch the next page once the Notes tab is scrolled within this many items of the notes' end.
 const NOTE_AHEAD: usize = 20;
-/// Narrower than this, the side column's sections join the tabs.
-const STACK_BELOW: f32 = 1180.;
 /// The widest the page's content gets.
 const CONTENT_MAX: f32 = 1466.;
-/// The body's side padding and, side by side, the gap and the aside beside the waves.
+/// The body's side padding.
 const BODY_X: f32 = 36.;
-const ASIDE_W: f32 = 330.;
-const ASIDE_GAP: f32 = 16.;
 
 #[derive(Default)]
 pub struct Lists {
-    /// The main column: the header, the tabs and the picked tab's content.
+    /// The page: the header, the tabs and the picked tab's content.
     waves: Option<Body>,
-    /// The side column, drawn only in a wide page.
-    aside: Option<Body>,
-    /// The page was narrower than `STACK_BELOW` when the lists last drew.
-    pub narrow: bool,
-    /// The tabs over the main column, and the one showing (a side tab falls back to Tasks once
-    /// the page is wide enough for the side column).
+    /// The tabs over the page, and the one showing (one the goal has no section for falls back
+    /// to Tasks).
     pub tabs: Rc<Vec<Tab>>,
     pub tab: Tab,
     /// The waves column was narrower than `waves::ROWS_SHORT_BELOW`: task rows leave their latest
@@ -43,7 +33,6 @@ pub struct Lists {
     /// The chips over the waves, when the goal is big enough for them.
     pub bar: Option<Bar>,
     wave_items: Rc<Vec<WItem>>,
-    aside_items: Rc<Vec<AItem>>,
     issues: Rc<Vec<Issue>>,
     attached: Rc<attached::Rollup>,
     notes: Notes,
@@ -65,24 +54,20 @@ pub struct Bar {
 /// What, besides the goal answer, decides the items.
 #[derive(Clone, PartialEq)]
 struct View {
-    notes_open: bool,
     note_filter: Option<&'static str>,
     tab: Tab,
-    narrow: bool,
-    backlog_view: bool,
     att_filter: attached::Filter,
     att_wave: HashMap<String, String>,
     notes_rev: u64,
     show: Option<waves::Show>,
     folds: HashMap<String, bool>,
-    backlog_open: bool,
     q: String,
 }
 
 impl View {
     fn of(m: &MainWindow) -> View {
         let p = &m.goal_page;
-        View { notes_open: p.notes_open, note_filter: p.note_filter, tab: p.tab, narrow: p.lists.narrow, backlog_view: p.backlog_view, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev, show: p.show.get(&p.for_goal).copied(), folds: p.folds.clone(), backlog_open: p.backlog_open, q: p.q.clone() }
+        View { note_filter: p.note_filter, tab: p.tab, att_filter: p.att_filter, att_wave: p.att_wave.clone(), notes_rev: p.lists.cache.rev, show: p.show.get(&p.for_goal).copied(), folds: p.folds.clone(), q: p.q.clone() }
     }
 }
 
@@ -110,7 +95,7 @@ impl Body {
     }
 }
 
-/// The notes as the aside shows them: those fetched so far under the kind filter.
+/// The notes as the Notes tab shows them: those fetched so far under the kind filter.
 #[derive(Default)]
 pub struct Notes {
     /// Every note the goal has, fetched or not.
@@ -171,8 +156,7 @@ enum WItem {
     Tabs,
     /// The Outcome tab's card.
     Outcome,
-    /// A side section's piece, in its tab in a narrow page: the piece, and whether it's the
-    /// card's first and last.
+    /// A section's piece, in its tab: the piece, and whether it's the card's first and last.
     Side(AItem, bool, bool),
     /// The chips and search over the cards.
     Chips,
@@ -194,13 +178,10 @@ enum AItem {
     BacklogHead(usize, usize),
     /// The `k`th issue shown, and whether it's the section's last piece.
     Issue(usize, bool),
-    BacklogMore(usize),
-    /// The space under the aside.
-    End,
 }
 
-/// Bring the lists, the notes and their items up to date with goal `g`, and fetch older notes
-/// when the aside nears their end. The items are built again only for a new answer or view.
+/// Bring the list, the notes and their items up to date with goal `g`, and fetch older notes
+/// when the Notes tab nears their end. The items are built again only for a new answer or view.
 pub fn sync(m: &mut MainWindow, g: &Rc<Value>, window: &Window, cx: &mut Context<MainWindow>) {
     measure(m, window);
     let l = &mut m.goal_page.lists;
@@ -274,22 +255,17 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     let (ids, shown): (Vec<String>, Vec<NoteItem>) = l.cache.rows.iter().zip(items).filter(|(_, x)| filter.is_none_or(|k| x.group == k)).map(|(n, x)| (format!("{}:{}", n["id"], s(n, "text").len()), x)).unzip();
     l.notes = Notes { total, groups, filter, shown: Rc::new(shown), more: total > l.cache.rows.len() && !l.cache.done };
 
-    // The side sections, each its own group of pieces: the side column holds them all in a wide
-    // page; in a narrow one each is a tab, open, holding its pieces.
-    let narrow = view.narrow;
+    // The sections, each a tab holding its pieces.
     let mut groups: Vec<(Tab, Vec<AItem>, Vec<String>)> = Vec::new();
     if total > 0 {
-        let open = view.notes_open || (narrow && view.tab == Tab::Notes);
-        let (mut ai, mut ak) = (vec![AItem::NotesHead], vec![format!("notes:{open}:{narrow}")]);
-        if open {
-            for (k, id) in ids.into_iter().enumerate() {
-                ai.push(AItem::Note(k));
-                ak.push(format!("note:{id}"));
-            }
-            if l.notes.more {
-                ai.push(AItem::NotesMore);
-                ak.push("notes-more".into());
-            }
+        let (mut ai, mut ak) = (vec![AItem::NotesHead], vec!["notes".to_string()]);
+        for (k, id) in ids.into_iter().enumerate() {
+            ai.push(AItem::Note(k));
+            ak.push(format!("note:{id}"));
+        }
+        if l.notes.more {
+            ai.push(AItem::NotesMore);
+            ak.push("notes-more".into());
         }
         groups.push((Tab::Notes, ai, ak));
     }
@@ -303,31 +279,21 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     if !pool::bit_rows(g).is_empty() {
         groups.push((Tab::Bits, vec![AItem::Bits], vec!["bits".into()]));
     }
-    // The backlog: folded until opened, narrowed by the search, which lists its matches.
+    // The backlog, narrowed by the search.
     let every = open_issues(g);
     let total = every.len();
     let issues: Vec<Issue> = every.into_iter().filter(|x| issue_matches(x, &view.q)).collect();
     if total > 0 {
-        let searching = !view.q.is_empty();
-        let tabbed = narrow && view.tab == Tab::Backlog;
-        let open = view.backlog_open || searching || tabbed;
-        let (mut ai, mut ak) = (vec![AItem::BacklogHead(issues.len(), total)], vec![format!("backlog:{}:{total}:{open}:{tabbed}:{}", issues.len(), view.q)]);
-        let shown = if !open { 0 } else if m.goal_page.backlog_view || searching || tabbed { issues.len() } else { issues.len().min(BACKLOG_SHOWN) };
-        let more = issues.len() - shown;
-        for (k, Issue { r, .. }) in issues.iter().take(shown).enumerate() {
-            ai.push(AItem::Issue(k, k + 1 == shown && more == 0));
+        let shown = issues.len();
+        let (mut ai, mut ak) = (vec![AItem::BacklogHead(shown, total)], vec![format!("backlog:{shown}:{total}:{}", view.q)]);
+        for (k, Issue { r, .. }) in issues.iter().enumerate() {
+            ai.push(AItem::Issue(k, k + 1 == shown));
             ak.push(format!("issue:{r}"));
-        }
-        if open && more > 0 {
-            ai.push(AItem::BacklogMore(more));
-            ak.push("backlog-more".into());
         }
         groups.push((Tab::Backlog, ai, ak));
     }
     let mut tabs = vec![Tab::Tasks, Tab::Outcome];
-    if narrow {
-        tabs.extend(groups.iter().map(|(t, _, _)| *t));
-    }
+    tabs.extend(groups.iter().map(|(t, _, _)| *t));
     let tab = if tabs.contains(&view.tab) { view.tab } else { Tab::Tasks };
 
     // The main column: the header, the tabs, then the tab picked.
@@ -384,17 +350,6 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     wi.push(WItem::End);
     wk.push("end".into());
 
-    let mut ai: Vec<AItem> = Vec::new();
-    let mut ak: Vec<String> = Vec::new();
-    if !narrow {
-        for (_, i, k) in groups {
-            ai.extend(i);
-            ak.extend(k);
-        }
-    }
-    ai.push(AItem::End);
-    ak.push("end".into());
-
     let l = &mut m.goal_page.lists;
     l.cards = Rc::new(cards);
     l.empty = empty;
@@ -402,30 +357,22 @@ fn build(m: &mut MainWindow, g: &Rc<Value>, total: usize, view: View) {
     l.tabs = Rc::new(tabs);
     l.tab = tab;
     l.wave_items = Rc::new(wi);
-    l.aside_items = Rc::new(ai);
     l.issues = Rc::new(issues);
     l.attached = Rc::new(rollup);
     l.built = Some((g.clone(), view));
     Body::sync(&mut l.waves, wk);
-    Body::sync(&mut l.aside, ak);
 }
 
-/// Where the notes are and the item at the top of their list: the main column's items in the
-/// Notes tab, the side column's in a wide page; none while the notes aren't showing.
+/// Where the notes end and the item at the top of the list, while the Notes tab shows.
 fn notes_place(l: &Lists) -> Option<(usize, usize)> {
-    if l.narrow {
-        if l.tab != Tab::Notes {
-            return None;
-        }
-        let end = l.wave_items.iter().position(|x| matches!(x, WItem::Side(AItem::NotesMore, ..)))?;
-        Some((l.waves.as_ref()?.state.logical_scroll_top().item_ix, end))
-    } else {
-        let end = l.aside_items.iter().position(|x| matches!(x, AItem::NotesMore))?;
-        Some((l.aside.as_ref()?.state.logical_scroll_top().item_ix, end))
+    if l.tab != Tab::Notes {
+        return None;
     }
+    let end = l.wave_items.iter().position(|x| matches!(x, WItem::Side(AItem::NotesMore, ..)))?;
+    Some((l.waves.as_ref()?.state.logical_scroll_top().item_ix, end))
 }
 
-/// Fetch the next older page of notes when the aside is scrolled near their end.
+/// Fetch the next older page of notes when the Notes tab is scrolled near their end.
 fn load_older_notes(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
     let l = &mut m.goal_page.lists;
     let Some((top, end)) = notes_place(l) else { return };
@@ -465,43 +412,31 @@ fn load_older_notes(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
     .detach();
 }
 
-/// The main column and the side column beside it, or the main column alone in a narrow page;
-/// the content no wider than `CONTENT_MAX`.
+/// The page's list, no wider than `CONTENT_MAX`.
 pub fn body(m: &mut MainWindow, cx: &mut Context<MainWindow>) -> Div {
-    let l = &m.goal_page.lists;
-    let mut out = div().flex_1().min_h_0().w_full().max_w(px(CONTENT_MAX + 2. * BODY_X)).mx_auto().flex().gap(px(ASIDE_GAP)).pt(px(20.)).px(px(BODY_X));
-    out = if l.narrow { out.debug_selector(|| "goal-body-stacked".into()) } else { out.debug_selector(|| "goal-body-beside".into()) };
+    let mut out = div().flex_1().min_h_0().w_full().max_w(px(CONTENT_MAX + 2. * BODY_X)).mx_auto().flex().pt(px(20.)).px(px(BODY_X));
     waves::ensure_search(m, cx);
-    let l = &m.goal_page.lists;
-    let column = |body: List| div().debug_selector(|| "goal-waves-column".into()).flex_1().min_w_0().h_full().flex().flex_col().child(body.flex_1().min_h_0().w_full());
-    if l.narrow {
-        if let Some(w) = &l.waves {
-            out = out.child(column(list(w.state.clone(), cx.processor(wave_item))));
-        }
-    } else if let (Some(w), Some(a)) = (&l.waves, &l.aside) {
-        out = out.child(column(list(w.state.clone(), cx.processor(wave_item)))).child(list(a.state.clone(), cx.processor(aside_item)).flex_none().w(px(ASIDE_W)).h_full());
+    if let Some(w) = &m.goal_page.lists.waves {
+        let column = div().debug_selector(|| "goal-waves-column".into()).flex_1().min_w_0().h_full().flex().flex_col();
+        out = out.child(column.child(list(w.state.clone(), cx.processor(wave_item)).flex_1().min_h_0().w_full()));
     }
     out
 }
 
 /// How wide the waves column is in a page `room` wide: past the left panel (`side` wide) and the
-/// body's padding, no wider than the content gets, and the aside beside it when the window is
-/// wide enough for one.
+/// body's padding, no wider than the content gets.
 pub fn waves_width(room: f32, side: f32) -> f32 {
-    let w = (room - side - 2. * BODY_X).min(CONTENT_MAX);
-    if room < STACK_BELOW { w } else { w - ASIDE_GAP - ASIDE_W }
+    (room - side - 2. * BODY_X).min(CONTENT_MAX)
 }
 
 /// Lay the body out for the page's room before it draws, so the first frame after a resize or a
-/// docked panel opening or closing is already right: crossing `STACK_BELOW` stacks the lists, and
-/// whether the task rows leave their latest out follows the waves column's width. That width changes with the room, so
-/// the list measures its rows again under the new flag.
+/// docked panel opening or closing is already right: whether the task rows leave their latest out
+/// follows the waves column's width. That width changes with the room, so the list measures its
+/// rows again under the new flag.
 fn measure(m: &mut MainWindow, window: &Window) {
     let room = f32::from(crate::app::room(m, window));
     let side = crate::ui::sidebar::width_in(m, window);
-    let l = &mut m.goal_page.lists;
-    l.narrow = room < STACK_BELOW;
-    l.short_rows = waves_width(room, side) < waves::ROWS_SHORT_BELOW;
+    m.goal_page.lists.short_rows = waves_width(room, side) < waves::ROWS_SHORT_BELOW;
 }
 
 /// Wrapped: a list lays each item out as a root, and only a block root takes
@@ -509,15 +444,6 @@ fn measure(m: &mut MainWindow, window: &Window) {
 /// pushed the header, the count line and the plan review past the column's edge.
 fn wave_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     div().w_full().child(wave_el(m, ix, window, cx)).into_any_element()
-}
-
-fn aside_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
-    let items = m.goal_page.lists.aside_items.clone();
-    match items.get(ix) {
-        Some(AItem::End) | None => div().h(px(48.)).into_any_element(),
-        // The side column is one card, drawn a slice per item; the space under it isn't.
-        Some(&item) => aside_el(m, item, ix == 0, ix + 2 == items.len(), cx),
-    }
 }
 
 fn wave_el(m: &mut MainWindow, ix: usize, window: &Window, cx: &mut Context<MainWindow>) -> AnyElement {
@@ -538,7 +464,7 @@ fn wave_el(m: &mut MainWindow, ix: usize, window: &Window, cx: &mut Context<Main
             Some(g) => outcome_card(&t, &g, cx).into_any_element(),
             None => div().into_any_element(),
         },
-        Some(&WItem::Side(item, first, last)) => aside_el(m, item, first, last, cx),
+        Some(&WItem::Side(item, first, last)) => section_el(m, item, first, last, cx),
         Some(WItem::Chips) => waves::chips(m, &t, window, cx).unwrap_or_else(div).into_any_element(),
         Some(WItem::Piece(c, k)) => waves::piece(m, &t, &gr, &cards, *c, *k, cx),
         Some(WItem::Empty) => div().px(px(18.)).py(px(14.)).rounded(px(12.)).border_1().border_color(t.border).bg(t.card).text_size(px(13.)).text_color(t.muted).child(l.empty.clone()).into_any_element(),
@@ -548,12 +474,12 @@ fn wave_el(m: &mut MainWindow, ix: usize, window: &Window, cx: &mut Context<Main
 
 /// A side section's piece, as one slice of the card holding it: `first` and `last` say whether
 /// it's the card's top or bottom.
-fn aside_el(m: &mut MainWindow, item: AItem, first: bool, last: bool, cx: &mut Context<MainWindow>) -> AnyElement {
+fn section_el(m: &mut MainWindow, item: AItem, first: bool, last: bool, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
     let l = &m.goal_page.lists;
     let Some(g) = l.built.as_ref().map(|(g, _)| g.clone()) else { return div().into_any_element() };
     let body = match item {
-        AItem::NotesHead => notes_head(m, &t, &l.notes, cx),
+        AItem::NotesHead => notes_head(&t, &l.notes, cx),
         AItem::Note(k) => {
             let shown = l.notes.shown.clone();
             let last = k + 1 == shown.len() && !l.notes.more;
@@ -562,13 +488,11 @@ fn aside_el(m: &mut MainWindow, item: AItem, first: bool, last: bool, cx: &mut C
         AItem::NotesMore => notes_more(&t, !l.notes.shown.is_empty()),
         AItem::Att(k) => attached::attached_piece(&t, &l.attached.clone(), k, cx),
         AItem::Bits => pool::bits_aside(&t, &g).unwrap_or_else(div),
-        AItem::BacklogHead(shown, total) => backlog_head(m, &t, shown, total, cx),
+        AItem::BacklogHead(shown, total) => backlog_head(m, &t, shown, total),
         AItem::Issue(k, last) => {
             let issues = l.issues.clone();
             issue_piece(&t, issues[k].clone(), k, last, cx)
         }
-        AItem::BacklogMore(n) => backlog_more(&t, n, cx),
-        AItem::End => return div().h(px(48.)).into_any_element(),
     };
     // The card, drawn a slice per item: its sides on each, its top and bottom on the ends.
     let id = match item {
@@ -613,20 +537,20 @@ mod tests {
         w.update(cx, |m, _, cx| m.go(Page::Goal("G1".into()), cx)).unwrap();
         crate::parity::settle(cx);
         draw(cx);
-        let built = |cx: &mut gpui_kit::TestAppContext| w.update(cx, |m, _, _| (m.goal_page.lists.cards.clone(), m.goal_page.lists.aside_items.clone())).unwrap();
-        let (cards, aside) = built(cx);
+        let built = |cx: &mut gpui_kit::TestAppContext| w.update(cx, |m, _, _| (m.goal_page.lists.cards.clone(), m.goal_page.lists.wave_items.clone())).unwrap();
+        let (cards, items) = built(cx);
         draw(cx);
-        let (again, aside_again) = built(cx);
-        assert!(Rc::ptr_eq(&cards, &again) && Rc::ptr_eq(&aside, &aside_again), "a redraw keeps what was built");
+        let (again, items_again) = built(cx);
+        assert!(Rc::ptr_eq(&cards, &again) && Rc::ptr_eq(&items, &items_again), "a redraw keeps what was built");
 
         w.update(cx, |m, _, cx| {
-            m.goal_page.notes_open = true;
+            m.goal_page.tab = Tab::Outcome;
             cx.notify();
         })
         .unwrap();
         draw(cx);
-        let (_, opened) = built(cx);
-        assert!(!Rc::ptr_eq(&aside, &opened), "opening the notes builds the aside again");
+        let (_, picked) = built(cx);
+        assert!(!Rc::ptr_eq(&items, &picked), "picking a tab builds the items again");
 
         w.update(cx, |m, _, cx| m.refresh(cx)).unwrap();
         crate::parity::settle(cx);
@@ -635,11 +559,10 @@ mod tests {
         assert!(!Rc::ptr_eq(&cards, &fresh), "a new answer builds the cards again");
     }
 
-    /// Wide, the side sections sit in their own column; narrow, they become tabs after Tasks and
-    /// Outcome, each showing its section open, and a side tab falls back to Tasks once the page is
-    /// wide again.
+    /// The goal's sections are tabs after Tasks and Outcome at every width, each showing its
+    /// section whole; the page has no side column.
     #[gpui_kit::test]
-    fn a_narrow_page_puts_the_side_sections_in_tabs(cx: &mut gpui_kit::TestAppContext) {
+    fn the_sections_are_tabs_at_every_width(cx: &mut gpui_kit::TestAppContext) {
         use gpui_kit::{VisualTestContext, size};
         let (w, rec) = crate::parity::window(cx);
         rec.board().post("goals/G1/notes", json!({"kind": "decision", "text": "Keep the old flags"})).unwrap();
@@ -656,41 +579,45 @@ mod tests {
                 cx.run_until_parked();
             }
         };
-        let narrow = |cx: &mut VisualTestContext| w.update(cx, |m, _, _| m.goal_page.lists.narrow).unwrap();
         let state = |cx: &mut VisualTestContext| {
             w.update(cx, |m, _, _| {
                 let l = &m.goal_page.lists;
-                (l.tabs.to_vec(), l.tab, l.waves.as_ref().unwrap().keys.clone(), l.aside_items.len())
+                (l.tabs.to_vec(), l.tab, l.waves.as_ref().unwrap().keys.clone())
             })
             .unwrap()
         };
-        cx.simulate_resize(size(px(1400.), px(900.)));
-        draw(cx);
-        assert!(!narrow(cx), "wide, the side column sits beside the main one");
-        let (tabs, _, _, aside) = state(cx);
-        assert_eq!(tabs, [Tab::Tasks, Tab::Outcome]);
-        assert!(aside > 1, "the side column holds the notes and the backlog");
-
-        cx.simulate_resize(size(px(900.), px(900.)));
-        draw(cx);
-        assert!(narrow(cx), "narrow, no side column");
-        let (tabs, tab, keys, aside) = state(cx);
-        assert_eq!(&tabs[..2], [Tab::Tasks, Tab::Outcome]);
-        assert!(tabs.contains(&Tab::Notes) && tabs.last() == Some(&Tab::Backlog), "the side sections join the tabs: {tabs:?}");
-        assert_eq!((tab, aside), (Tab::Tasks, 1), "Tasks shows; the side column is empty");
-        assert_eq!(&keys[..1], ["top"]);
-        assert!(keys[1].starts_with("tabs:"));
+        for width in [1600., 900.] {
+            cx.simulate_resize(size(px(width), px(900.)));
+            draw(cx);
+            let (tabs, tab, keys) = state(cx);
+            assert_eq!(&tabs[..2], [Tab::Tasks, Tab::Outcome]);
+            assert!(tabs.contains(&Tab::Notes) && tabs.last() == Some(&Tab::Backlog), "at {width} the sections are tabs: {tabs:?}");
+            assert_eq!(tab, Tab::Tasks);
+            assert_eq!(&keys[..1], ["top"]);
+            assert!(keys[1].starts_with("tabs:"));
+            assert!(!keys.iter().any(|k| k.starts_with("side:")), "Tasks shows no section");
+        }
 
         w.update(cx, |m, _, cx| {
             m.goal_page.tab = Tab::Backlog;
             cx.notify();
         })
         .unwrap();
+        cx.simulate_resize(size(px(1600.), px(900.)));
         draw(cx);
-        let (_, tab, keys, _) = state(cx);
+        let (_, tab, keys) = state(cx);
         assert_eq!(tab, Tab::Backlog);
-        assert!(keys.iter().any(|k| k.starts_with("side:issue:")), "the Backlog tab lists its issues, open: {keys:?}");
+        assert!(keys.iter().any(|k| k.starts_with("side:issue:")), "the Backlog tab lists its issues: {keys:?}");
         assert!(!keys.iter().any(|k| k.starts_with("w:")), "and no wave cards");
+
+        w.update(cx, |m, _, cx| {
+            m.goal_page.tab = Tab::Notes;
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
+        let (_, _, keys) = state(cx);
+        assert!(keys.iter().any(|k| k.starts_with("side:note:")), "the Notes tab lists its notes: {keys:?}");
 
         w.update(cx, |m, _, cx| {
             m.goal_page.tab = Tab::Outcome;
@@ -698,19 +625,8 @@ mod tests {
         })
         .unwrap();
         draw(cx);
-        let (_, _, keys, _) = state(cx);
+        let (_, _, keys) = state(cx);
         assert!(keys.iter().any(|k| k.starts_with("outcome:")), "Outcome shows its card: {keys:?}");
-
-        w.update(cx, |m, _, cx| {
-            m.goal_page.tab = Tab::Notes;
-            cx.notify();
-        })
-        .unwrap();
-        cx.simulate_resize(size(px(1400.), px(900.)));
-        draw(cx);
-        let (tabs, tab, _, _) = state(cx);
-        assert!(!narrow(cx), "wide again");
-        assert_eq!((tabs.len(), tab), (2, Tab::Tasks), "a side tab falls back to Tasks beside the side column");
     }
 
     /// A big goal opens on Not done with its done waves out of the way; All folds waves 1–3 into
@@ -780,11 +696,10 @@ mod tests {
         assert_eq!(top, head, "and the list starts at it");
     }
 
-    /// The Backlog is folded to its head until opened (or opened from a backlog link); a search
-    /// lists its matches and narrows the waves to matching tasks, with no fold or default chip
-    /// (Not done, at 30+ tasks) hiding them.
+    /// The Backlog tab lists every open issue; a search narrows it to its matches and the waves to
+    /// matching tasks, with no fold or default chip (Not done, at 30+ tasks) hiding them.
     #[gpui_kit::test]
-    fn the_backlog_folds_and_a_search_narrows_it_and_the_tasks(cx: &mut gpui_kit::TestAppContext) {
+    fn a_search_narrows_the_backlog_and_the_tasks(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = crate::parity::window(cx);
         for wave in 1..=8 {
             for k in 0..4 {
@@ -809,8 +724,8 @@ mod tests {
         let issues = |cx: &mut gpui_kit::TestAppContext| {
             w.update(cx, |m, _, _| {
                 let l = &m.goal_page.lists;
-                let head = l.aside_items.iter().find_map(|x| if let AItem::BacklogHead(n, t) = x { Some((*n, *t)) } else { None });
-                let listed: Vec<String> = l.aside_items.iter().filter_map(|x| if let AItem::Issue(k, _) = x { Some(l.issues[*k].title.clone()) } else { None }).collect();
+                let head = l.wave_items.iter().find_map(|x| if let WItem::Side(AItem::BacklogHead(n, t), ..) = x { Some((*n, *t)) } else { None });
+                let listed: Vec<String> = l.wave_items.iter().filter_map(|x| if let WItem::Side(AItem::Issue(k, _), ..) = x { Some(l.issues[*k].title.clone()) } else { None }).collect();
                 (head, listed)
             })
             .unwrap()
@@ -818,26 +733,28 @@ mod tests {
         w.update(cx, |m, _, cx| crate::ui::goal::open(m, "G1", false, cx)).unwrap();
         crate::parity::settle(cx);
         draw(cx);
-        let (head, listed) = issues(cx);
-        let total = head.expect("the Backlog head shows").1;
-        assert!(total >= 2 && listed.is_empty(), "folded, the Backlog lists nothing: {listed:?}");
+        assert_eq!(issues(cx), (None, vec![]), "Tasks shows no backlog");
 
         w.update(cx, |m, _, cx| {
-            m.goal_page.backlog_open = true;
+            m.goal_page.tab = Tab::Backlog;
             cx.notify();
         })
         .unwrap();
         draw(cx);
-        assert!(issues(cx).1.contains(&"Slow sync".to_string()), "opened, it lists its issues");
-        w.update(cx, |m, _, cx| {
-            m.goal_page.backlog_open = false;
-            m.goal_page.search.as_ref().unwrap().set_text("tablet", cx);
-        })
-        .unwrap();
+        let (head, listed) = issues(cx);
+        let total = head.expect("the Backlog head shows").1;
+        assert!(total >= 2 && listed.contains(&"Slow sync".to_string()), "the Backlog tab lists its issues: {listed:?}");
+        w.update(cx, |m, _, cx| m.goal_page.search.as_ref().unwrap().set_text("tablet", cx)).unwrap();
         draw(cx);
         assert_eq!(w.update(cx, |m, _, _| m.goal_page.q.clone()).unwrap(), "tablet", "typing sets the search");
         let (head, listed) = issues(cx);
-        assert_eq!((head, listed), (Some((1, total)), vec!["Tablet rotation glitch".to_string()]), "the search lists the matching issues, folded or not");
+        assert_eq!((head, listed), (Some((1, total)), vec!["Tablet rotation glitch".to_string()]), "the search lists the matching issues");
+        w.update(cx, |m, _, cx| {
+            m.goal_page.tab = Tab::Tasks;
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
         let rows = w.update(cx, |m, _, _| m.goal_page.lists.cards.iter().flat_map(|c| c.rows.iter().map(|r| r.title.clone())).collect::<Vec<_>>()).unwrap();
         assert_eq!(rows, ["Tablet header"], "and the waves only the matching task, out of its done wave's fold and past the Not done default");
 
@@ -925,10 +842,10 @@ mod tests {
     }
 
     #[test]
-    fn the_waves_column_leaves_room_for_the_sidebar_and_the_aside() {
+    fn the_waves_column_leaves_room_for_the_sidebar() {
         assert_eq!(waves_width(1000., 280.), 1000. - 280. - 72.);
-        assert_eq!(waves_width(1600., 320.), 1600. - 320. - 72. - 346.);
-        assert_eq!(waves_width(2400., 280.), 1466. - 346., "the content stops at 1466");
+        assert_eq!(waves_width(1600., 320.), 1600. - 320. - 72.);
+        assert_eq!(waves_width(2400., 280.), 1466., "the content stops at 1466");
     }
 
     #[gpui_kit::test]
@@ -951,43 +868,40 @@ mod tests {
         };
         assert!(!at(1800., cx), "a wide waves column shows each row's latest");
         assert!(at(960., cx), "at 960 the rows leave the latest out so titles keep their room");
-        assert!(at(1300., cx), "beside the aside the column is narrow too");
         assert!(!at(1800., cx), "wide again, the latest is back");
     }
 
-    /// At the default 1360 window a docked task panel leaves the page 880 wide: the aside goes
-    /// under the waves and the task rows leave their latest out, so titles keep their room. The first
-    /// frame after the panel opens or closes is already laid out that way (one draw, no catch-up).
+    /// At the default 1360 window a docked task panel leaves the page 880 wide: the task rows
+    /// leave their latest out, so titles keep their room. The first frame after the panel opens or
+    /// closes is already laid out that way (one draw, no catch-up).
     #[gpui_kit::test]
-    fn a_docked_task_panel_stacks_the_lists_and_the_rows(cx: &mut gpui_kit::TestAppContext) {
+    fn a_docked_task_panel_shortens_the_rows(cx: &mut gpui_kit::TestAppContext) {
         use gpui_kit::{VisualTestContext, size};
         let (w, _rec) = crate::parity::window(cx);
         w.update(cx, |m, _, cx| m.go(Page::Goal("G1".into()), cx)).unwrap();
         crate::parity::settle(cx);
         let cx = &mut VisualTestContext::from_window(w.into(), cx);
-        // One frame: what it drew, and whether its task rows left their latest out.
+        // One frame: whether its task rows left their latest out.
         let draw = |cx: &mut VisualTestContext| {
             cx.update(|window, cx| {
                 window.refresh();
                 window.draw(cx).clear(cx);
             });
-            let stacked = cx.debug_bounds("goal-body-stacked").is_some();
-            assert_ne!(stacked, cx.debug_bounds("goal-body-beside").is_some(), "one body or the other");
-            (stacked, w.update(cx, |m, _, _| m.goal_page.lists.short_rows).unwrap())
+            w.update(cx, |m, _, _| m.goal_page.lists.short_rows).unwrap()
         };
         cx.simulate_resize(size(px(1360.), px(860.)));
-        assert_eq!(draw(cx), (false, true), "no panel: the aside sits beside the waves");
+        assert!(!draw(cx), "no panel: the rows show their latest");
 
         w.update(cx, |m, _, cx| m.open_task("T2", cx)).unwrap();
         crate::parity::settle(cx);
-        assert_eq!(draw(cx), (true, true), "the docked panel stacks the aside and shortens the rows");
+        assert!(draw(cx), "the docked panel shortens the rows");
 
         w.update(cx, |m, _, _| m.panel = None).unwrap();
-        assert_eq!(draw(cx), (false, true), "closed, the aside comes back beside the waves");
+        assert!(!draw(cx), "closed, the latest is back");
     }
 
     #[gpui_kit::test]
-    fn a_goal_with_hundreds_of_notes_pages_them_in_as_the_aside_scrolls(cx: &mut gpui_kit::TestAppContext) {
+    fn a_goal_with_hundreds_of_notes_pages_them_in_as_the_notes_tab_scrolls(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = crate::parity::window(cx);
         for k in 0..300 {
             let kind = if k % 3 == 0 { "decision" } else { "finding" };
@@ -1009,7 +923,7 @@ mod tests {
         assert_eq!((n, more), (NOTE_PAGE, true), "only the goal's newest page until the notes are shown");
 
         w.update(cx, |m, _, cx| {
-            m.goal_page.notes_open = true;
+            m.goal_page.tab = Tab::Notes;
             cx.notify();
         })
         .unwrap();
@@ -1017,7 +931,7 @@ mod tests {
             draw(cx);
             w.update(cx, |m, _, _| {
                 let l = &m.goal_page.lists;
-                l.aside.as_ref().unwrap().state.scroll_to(ListOffset { item_ix: l.aside_items.len(), offset_in_item: px(0.) });
+                l.waves.as_ref().unwrap().state.scroll_to(ListOffset { item_ix: l.wave_items.len(), offset_in_item: px(0.) });
             })
             .unwrap();
         }
