@@ -158,3 +158,23 @@ fn a_go_ahead_the_task_holds_for_the_owner_shows_the_screener_whether_the_owner_
     assert!(p.contains(&format!("{owner}'s own prompts in the agent's terminal since the task started, oldest first:\n- Go ahead and make more.py")), "{p}");
     assert!(!p.contains("- [task-board:T1]"), "{p}");
 }
+
+#[test]
+fn a_question_needing_the_owners_hands_goes_to_the_owner_unless_they_did_it() {
+    let side = "Turn the phone on its side so Calculator goes landscape, then tell me when it's ready.";
+    // The screener says the owner did it, from a prompt about something else.
+    let b = board_screening(json!({"verdict": "answered", "answer": "Ready. The phone is on its side.", "source": "the context"}));
+    b.report("hook.prompt", json!({"prompt": "My phone is plugged in now"}));
+    let res = b.report("tb.question", json!({"text": side}));
+    assert_eq!(res.get("answer"), None, "{res}");
+    let t = b.task();
+    assert_eq!((t.s("status"), t.s("needs_reason")), (Some("needs"), Some("question")), "the owner is asked");
+    assert!(b.screened_prompt().contains("Never answer that as done"), "the screener is told");
+
+    // The owner says they did that exact thing, and the screener finds it.
+    let b = board_screening(json!({"verdict": "answered", "answer": "The phone is on its side now.", "source": "the context", "hands_on": true, "owner_did_it": true}));
+    b.report("hook.prompt", json!({"prompt": "I turned the phone on its side"}));
+    let res = b.report("tb.question", json!({"text": side}));
+    assert_eq!(res["answer"], "The phone is on its side now.", "{res}");
+    assert_eq!(b.task().s("status"), Some("working"));
+}
