@@ -172,8 +172,9 @@ pub struct RowView {
     pub stuck: bool,
     /// Its accessible name: "G341 Taskboard app fixes, taskboard, 2 of 7, Asks you, 8m ago".
     pub label: String,
-    /// The bar's parts: done, in review, waiting on you and the rest.
-    pub bar: [i64; 4],
+    /// The bar's parts in the goal page bar's order: done, working, waiting on you, in review
+    /// and the rest.
+    pub bar: [i64; 5],
 }
 
 /// A stop's short word in a row: a question is "Asks you".
@@ -203,7 +204,9 @@ pub fn row_view(g: &Value, filter: Option<&str>) -> RowView {
     };
     let (done, total) = (i(g, "done"), i(g, "total"));
     let needs = if st.is_some() { i(g, "needs").max(1) } else { i(g, "needs") };
-    let rest = (total - done - review - needs).max(0);
+    let open = (total - done - review - needs).max(0);
+    let working = (i(g, "active") - i(g, "needs")).clamp(0, open);
+    let rest = open - working;
     let ago = fmt::opt_s(g, "last_update").map(fmt::ago).filter(|a| !a.is_empty());
     let stuck = stale(g);
     let mut label = format!("{r} {}", s(g, "name"));
@@ -217,7 +220,7 @@ pub fn row_view(g: &Value, filter: Option<&str>) -> RowView {
     if stuck {
         label.push_str(", looks stuck");
     }
-    RowView { r, name: s(g, "name").to_string(), proj, what, stopped: st.is_some(), frac: format!("{done}/{total}"), ago, stuck, label, bar: [done, review, needs, rest] }
+    RowView { r, name: s(g, "name").to_string(), proj, what, stopped: st.is_some(), frac: format!("{done}/{total}"), ago, stuck, label, bar: [done, working, needs, review, rest] }
 }
 
 /// The panel's background: a step darker than the page in light, a step lighter in dark.
@@ -685,9 +688,10 @@ fn goal_row(m: &mut MainWindow, t: &Theme, g: &Value, filter: Option<&str>, open
     out.into_any_element()
 }
 
-/// A row's 48 × 4 bar: done, in review, waiting on you, the rest.
-fn bar(t: &Theme, parts: [i64; 4]) -> Div {
-    let colors = [t.up, t.results, t.warn, t.border_2];
+/// A row's 48 × 4 bar in the goal page bar's colors: done, working, waiting on you, in review,
+/// the rest.
+fn bar(t: &Theme, parts: [i64; 5]) -> Div {
+    let colors = [t.up, t.accent, t.warn, t.results, t.border_2];
     let mut b = div().flex().flex_none().gap(px(1.)).w(px(48.)).h(px(4.)).rounded(px(2.)).overflow_hidden();
     for (n, c) in parts.into_iter().zip(colors) {
         if n > 0 {
@@ -1066,7 +1070,7 @@ mod tests {
         assert_eq!(v.proj, "addison + purah");
         assert_eq!(v.what, "1 in review");
         assert_eq!(v.frac, "19/20");
-        assert_eq!(v.bar, [19, 1, 0, 0]);
+        assert_eq!(v.bar, [19, 0, 0, 1, 0]);
         assert_eq!(v.label, "G338 Get it measured, addison + purah, 19 of 20, 1 in review, 3m ago");
         assert_eq!(row_view(&g, Some("purah")).proj, "+ addison");
         assert_eq!(row_view(&json!({"id": 1, "project": "sip"}), Some("sip")).proj, "");
@@ -1074,7 +1078,9 @@ mod tests {
         let v = row_view(&asks, None);
         assert_eq!(v.what, "? Asks you");
         assert!(v.stopped);
-        assert_eq!(v.bar, [2, 0, 1, 4]);
+        assert_eq!(v.bar, [2, 0, 1, 0, 4]);
+        let running = json!({"id": 377, "name": "N", "project": "purah", "done": 8, "total": 9, "active": 1});
+        assert_eq!(row_view(&running, None).bar, [8, 1, 0, 0, 0], "a working task shows blue, as on the goal page");
         assert_eq!(v.label, "G341 App fixes, taskboard, 2 of 7, Asks you");
         let stuck = row_view(&json!({"id": 9, "name": "N", "project": "p", "done": 0, "total": 1, "active": 1, "last_update": ago(48)}), None);
         assert!(stuck.stuck);
