@@ -1149,6 +1149,36 @@ fn slot_row(b: &Board, n: i64) -> taskboardd::util::Row {
 }
 
 #[test]
+fn a_slot_another_running_task_holds_is_never_named_to_a_second_one() {
+    let b = new_board();
+    git_repo(&b);
+    let g = b.side_by_side();
+    b.post(&format!("goals/G{g}"), json!({"worktree_base": "origin/main"}));
+    b.post("projects/webapp", json!({"min_slots": 1, "max_slots": 1}));
+    let (one, two) = (b.task("One", json!({"goal_id": g})), b.task("Two", json!({"goal_id": g})));
+    runner::start_queued(&b.app).unwrap();
+    assert_eq!(b.started(), vec![one]);
+    let folder = slot(&b, 1);
+    // Two once had slot-1 and gave it back; its context still names it, and one holds it now.
+    b.app
+        .db
+        .x(
+            "UPDATE tasks SET context = json_set(COALESCE(context, '{}'), '$.worktree_slot', ?, '$.where', json(?)) WHERE id = ?",
+            p![folder.clone(), json!({"worktree": folder}).to_string(), two],
+        )
+        .unwrap();
+    let h = b.handoff(one);
+    assert!(h.contains(&format!("The board gave the task the worktree slot-1 from its pool: {folder}")), "{h}");
+    let h = b.handoff(two);
+    assert!(!h.contains("The board gave the task the worktree slot-1"), "{h}");
+    assert!(h.contains(&format!("slot-1 ({folder}) went back to the pool and T{one} works there now, so don't work in it")), "{h}");
+    assert!(h.contains("slot claim and work in the folder it prints"), "{h}");
+
+    b.post(&format!("tasks/T{two}/resume"), json!({"mode": "fresh"}));
+    assert_ne!(b.start_job(two).st("cwd"), folder, "a new terminal for two doesn't open in one's slot");
+}
+
+#[test]
 fn submitting_gives_the_slot_back_detached_with_its_branch_kept() {
     let b = new_board();
     git_repo(&b);

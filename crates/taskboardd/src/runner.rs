@@ -1,6 +1,5 @@
 //! The runner: starts queued tasks, closes finished terminals, delivers messages, reads the spool.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -199,11 +198,10 @@ pub(crate) enum Again {
 /// Starts task `t` again in a new terminal, in its slot: its saved conversation carries on with
 /// `resume` when it's small and recent enough, else it starts fresh from `fresh` (the handoff when None).
 pub(crate) fn start_again(app: &App, t: &Row, resume: String, fresh: Option<String>) -> Result<Again> {
-    let ctx = board::task_context(t);
     // A slot's root, not the subfolder it last reported from: the conversation is saved under the root.
     let wt = match worktrees::made(app, t)? {
         Some(w) => Some(w),
-        None => ctx.get("where").and_then(|w| w.get("worktree")).and_then(|v| v.as_str()).filter(|w| Path::new(w).is_dir()).map(|s| s.to_string()),
+        None => crate::slots::last_worktree(app, t)?,
     };
     let cwd = match &wt {
         Some(w) => Some(w.clone()),
