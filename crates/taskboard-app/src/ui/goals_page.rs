@@ -625,8 +625,11 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
                 .flex()
                 .items_center()
                 .gap(px(8.))
+                .min_w_0()
+                .overflow_hidden()
                 .child(
                     focus::stop(t, div().id(SharedString::from(format!("goals-ref-{r}"))))
+                        .flex_none()
                         .node(Role::Link, format!("Open {}", row.r))
                         .text_size(px(12.))
                         .font_family(t.mono_font.clone())
@@ -640,8 +643,8 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
                             goal::open(m, &r2, false, cx);
                         })),
                 )
-                .child(kit::chip(t, row.project.clone()))
-                .when(!row.area.is_empty(), |d| d.child(kit::chip(t, row.area.clone()))),
+                .child(shrink_chip(t, row.project.clone()))
+                .when(!row.area.is_empty(), |d| d.child(shrink_chip(t, row.area.clone()))),
         )
         .child(div().text_size(px(16.)).font_weight(FontWeight::BOLD).truncate().child(row.name.clone()));
     let progress = div()
@@ -656,8 +659,15 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
                 .gap(px(8.))
                 .text_size(px(12.))
                 .text_color(t.muted)
-                .child(div().flex().gap(px(4.)).child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(format!("{} of {}", row.done, row.total))).child(if row.review > 0 { format!("done · {} in review", row.review) } else { "done".into() }))
-                .child(div().truncate().child(row.wave.clone())),
+                .child(
+                    div()
+                        .flex()
+                        .min_w_0()
+                        .gap(px(4.))
+                        .child(div().flex_none().whitespace_nowrap().font_weight(FontWeight::BOLD).text_color(t.text).child(format!("{} of {}", row.done, row.total)))
+                        .child(div().min_w_0().truncate().child(if row.review > 0 { format!("done · {} in review", row.review) } else { "done".into() })),
+                )
+                .when(!row.wave.is_empty(), |d| d.child(div().min_w_0().flex_shrink(1.).truncate().child(row.wave.clone()))),
         );
     let now = div()
         .flex()
@@ -666,7 +676,7 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
         .text_size(px(13.))
         .child(div().font_weight(FontWeight::SEMIBOLD).text_color(now_fg).truncate().child(row.now.clone()))
         .when(!row.next.is_empty(), |d| d.child(div().text_size(px(12.)).text_color(t.muted).truncate().child(row.next.clone())));
-    let mut act = div().flex().flex_none().w(px(240.)).items_center().justify_end().gap(px(8.));
+    let mut act = div().flex().flex_none().items_center().justify_end().gap(px(8.));
     if row.stop.as_ref().is_some_and(|x| x.review) {
         // Its review: the wave's tasks, open in place.
         act = act.child(kit::link(t, SharedString::from(format!("goals-review-{}", row.r)), "Review").text_size(px(12.)).on_click(cx.listener(move |m, _, _, cx| {
@@ -688,16 +698,23 @@ fn goal_head(t: &Theme, row: &GoalRow, open: bool, busy: bool, cx: &mut Context<
         .py(px(14.))
         .cursor_pointer()
         .child(div().flex_none().w(px(20.)).text_size(px(12.)).text_color(t.muted).child(if open { "▾" } else { "▸" }))
-        .child(fr(name, 2.2))
-        .child(fr(progress, 2.))
-        .child(fr(now, 2.4))
-        .child(act)
+        .child(fr(name, 2.2).overflow_hidden())
+        .child(fr(progress, 2.).overflow_hidden())
+        .child(fr(now, 2.4).overflow_hidden())
+        .when(!row.actions.is_empty() || row.stop.as_ref().is_some_and(|x| x.review), |d| d.child(act))
         .on_click(cx.listener(move |m, _, _, cx| {
             if !m.goals.open.remove(&r) {
                 m.goals.open.insert(r.clone());
             }
             m.refresh(cx);
         }))
+}
+
+/// A tag that gives up width before the row overflows: its text truncates.
+fn shrink_chip(t: &Theme, text: impl Into<SharedString>) -> Div {
+    let mut c = kit::chip(t, "").min_w_0().child(div().min_w_0().truncate().child(text.into()));
+    c.style().flex_shrink = Some(1.);
+    c
 }
 
 fn wave_head(t: &Theme, title: String, meta: String) -> Div {
