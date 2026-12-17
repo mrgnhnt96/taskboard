@@ -20,3 +20,39 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** On channel tabs the owner asked "If there's only one, why would we show them? If there's seven, this would be really full." and on a single list: "we could do a grid system because there's a ton of white space to the right."
 - **Applies to:** desktop, tablet, review
 - **From:** the owner's notes on the release-lines layout options (concepts A and C)
+
+## L4 · content · 2026-12-17
+- **Rule:** Don't show the device pool on a goal (or any per-goal or per-project page); devices are global config.
+- **Why:** "I don't want to see devices anymore, this is more of a global config, not per project"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's note on the goal page's How it runs popover (design/goal-layout, round 1)
+
+## L5 · editing · 2026-12-17
+- **Rule:** A goal's run settings (order, when done, Jira tickets) are shown read-only; they change through Claude or the CLI, never a control in the app. The one exception is the terminal count, which a small popover on the run line changes (owner, 2026-12-17: "What if we had a small pop up that I could change this?").
+- **Why:** On the Jira On/Off switch: "I shouldn't be able to change this here, this should be through claude/cli only"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's note on the goal page's How it runs popover (design/goal-layout, round 1)
+
+## L6 · content · 2026-12-17
+- **Rule:** A tooltip explains what the thing means or does ("Each wave starts once the one before it is done"), never where it's set or that it can't be changed here.
+- **Why:** "The tooltips should be helpful, not 'set through claude or cli'"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's note on the goal page's run line (design/goal-layout, round 2)
+
+## L7 · layout · 2026-12-17
+- **Rule:** Don't repeat what the breadcrumbs already say (ref, project) in a row of its own; put the page's actions on the breadcrumb row instead of spending a row on them.
+- **Why:** "Why didn't we get rid of these? They are in the breadcrumbs, and these are causing so much space to be lost" and, on Start, "This could move inline with the breadcrumbs"
+- **Applies to:** desktop, tablet, review
+- **From:** the owner's notes on the goal page header (design/goal-layout, round 2)
+
+## L8 · layout · 2026-12-17
+- **Rule:** When a side column has no room beside the main content at a narrow window, make its sections reachable near the top (tabs beside the main list), not stacked far below it.
+- **Why:** "How do I see this stuff while we have a small window?"
+- **Applies to:** desktop, tablet, review
+- **From:** the owner's note on the goal page's side column at 1376×900 (design/goal-layout, round 2)
+
+## L9 · content · 2026-12-17
+- **Rule:** Progress counts say only what the bar can't: "2 of 11", not "2 of 11 done · 11 planned"; drop words and counts the reader can infer.
+- **Why:** "Can we drop 11 planned?" and "Do we need \"done\" after 0 of 11?"
+- **Applies to:** desktop, mobile, tablet, review
+- **From:** the owner's notes on the goal page's progress line (design/goal-layout, round 3)

@@ -1,0 +1,221 @@
+--- rounds/3/base.html	2026-12-17 09:50:10
++++ screen.html	2026-12-17 09:52:25
+@@ -57,14 +57,11 @@
+ 
+ /* ---- Header ---- */
+ .crumbs { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; margin-bottom: 24px; }
++.toprow { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; min-height: 32px; }
++.toprow .crumbs { flex: 1; min-width: 0; margin: 0; }
+ .crumbs button { color: var(--muted); border-radius: 4px; padding: 2px 0; }
+ .crumbs button:hover { color: var(--text); text-decoration: underline; }
+ .crumbs .here { color: var(--text-2); }
+-.top { display: flex; align-items: center; gap: 16px; }
+-.ids { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+-.gref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+-.chip { padding: 1px 7px; border-radius: 9px; background: var(--panel-2); color: var(--muted); font-size: 0.6875rem; }
+-.chip:hover { color: var(--text); }
+ .acts { display: flex; gap: 8px; flex: none; }
+ .split { display: flex; border-radius: 7px; overflow: hidden; }
+ .btn-p { background: var(--accent); color: light-dark(#fff, #0f1216); font-weight: 700; height: 32px; padding: 0 16px; display: flex; align-items: center; }
+@@ -73,12 +70,26 @@
+ .btn { height: 32px; min-width: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-2); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+ .btn:hover { background: var(--hover); }
+ h1:focus { outline: none; }
+-h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-width: 52rem; }
++h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-width: 52rem; }
+ .tldr { margin: 6px 0 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
+ 
+ /* The facts line: Est, then how the goal runs, as plain text (set through Claude or the CLI). */
+ .facts { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 0.75rem; color: var(--muted); }
+ .run .sep { padding: 0 1px; }
++.facts { position: relative; }
++.run [title] { cursor: help; }
++.termbtn { color: var(--text-2); border-radius: 4px; min-height: 24px; padding: 0 2px; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
++.termbtn:hover { color: var(--text); background: var(--hover); }
++.termbtn svg { color: var(--muted); }
++.termpop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 248px; background: var(--card); border: 1px solid var(--border-2); border-radius: 10px; box-shadow: 0 12px 32px var(--shadow); padding: 12px 14px; color: var(--text-2); font-size: 0.8125rem; }
++.termpop[hidden] { display: none; }
++.termpop h2 { margin: 0 0 8px; font-size: 0.8125rem; color: var(--text); }
++.termpop p { margin: 8px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
++.stepper { display: flex; align-items: center; gap: 8px; }
++.stepper button { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border-2); color: var(--text-2); font-size: 1rem; display: flex; align-items: center; justify-content: center; }
++.stepper button:hover:not(:disabled) { background: var(--hover); }
++.stepper button:disabled { opacity: .4; }
++.stepper output { min-width: 2ch; text-align: center; font-weight: 700; color: var(--text); font-size: 0.875rem; }
+ 
+ .prog { margin-top: 16px; display: flex; align-items: center; gap: 16px; }
+ .bar { flex: 1; min-width: 80px; height: 10px; border-radius: 5px; background: var(--seg); overflow: hidden; display: flex; }
+@@ -125,7 +136,26 @@
+ .row .ttl { font-weight: 600; min-width: 0; }
+ .row .ships { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+ 
++.snack { position: absolute; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 0.8125rem; box-shadow: 0 8px 24px var(--shadow); }
++.snack[hidden] { display: none; }
++.snack button { color: light-dark(#8fb4ff, #2b5fd9); font-weight: 700; padding: 0 8px; min-height: 28px; border-radius: 4px; }
+ .aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
++/* Below 1180 px there's no room beside the waves: Tasks and each side section become tabs. */
++.gtabs { display: none; margin-top: 24px; gap: 24px; border-bottom: 1px solid var(--border); }
++.gtabs button { padding: 8px 0; min-height: 32px; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
++.gtabs button:hover { color: var(--text); }
++.gtabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
++.gtabs .n { color: var(--muted); font-weight: 400; margin-inline-start: 6px; }
++@container page (width < 1180px) {
++  .content .gtabs { display: flex; overflow-x: auto; }
++  .content .gtabs + .body { margin-top: 16px; }
++  .body[data-tab="tasks"] .aside { display: none; }
++  .body:not([data-tab="tasks"]) .waves { display: none; }
++  .body:not([data-tab="tasks"]) .abox:not(.on) { display: none; }
++  .body:not([data-tab="tasks"]) .abox .ahead { display: none; }
++  .body:not([data-tab="tasks"]) .abox .alist, .body:not([data-tab="tasks"]) .abox .acts-list { margin-top: 0; }
++  .body:not([data-tab="tasks"]) .abox .alist[hidden] { display: flex; }
++}
+ .abox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+ .ahead { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+ .ahead h2 { margin: 0; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+@@ -208,9 +238,8 @@
+ 
+     <!-- The goal -->
+     <div class="content" id="content" data-show-state="default running">
+-      <nav class="crumbs" aria-label="Breadcrumb"><button type="button">Goals</button><span aria-hidden="true">›</span><button type="button">quill</button><span aria-hidden="true">›</span><span class="here mono">G66</span></nav>
+-      <div class="top">
+-        <div class="ids"><span class="gref">G66</span><button class="chip" type="button">quill</button></div>
++      <div class="toprow">
++        <nav class="crumbs" aria-label="Breadcrumb"><button type="button">Goals</button><span aria-hidden="true">›</span><button type="button">quill</button><span aria-hidden="true">›</span><span class="here mono">G66</span></nav>
+         <div class="acts">
+           <div class="split" role="group" aria-label="Start">
+             <button class="btn-p" type="button" id="start">Start</button>
+@@ -227,20 +256,31 @@
+       <p class="tldr">Fix the open Quill and quill-tests backlog items left over from G30, G31, G43 and G61.</p>
+       <div class="facts">
+         <span id="est">Est 6h</span>
+-        <span class="run" id="runtext" title="Set through Claude or the CLI"></span>
++        <span class="run" id="runtext"></span>
++        <div class="termpop" id="termpop" role="dialog" aria-label="Terminals" hidden>
++          <h2 id="tp-h">Terminals at once</h2>
++          <div class="stepper" role="group" aria-labelledby="tp-h">
++            <button type="button" id="tminus" aria-label="One fewer">−</button>
++            <output id="tcount" aria-live="polite">2</output>
++            <button type="button" id="tplus" aria-label="One more">+</button>
++          </div>
++          <p>How many of this goal's tasks run at the same time. Takes effect when the next task starts.</p>
++        </div>
+       </div>
+       <div class="prog">
+         <div class="bar" id="bar" role="img"></div>
+         <div class="counts" id="counts"></div>
+       </div>
+ 
+-      <div class="body">
++      <div class="gtabs" id="tabs" role="tablist" aria-label="Goal"></div>
++      <div class="body" id="body" data-tab="tasks">
+         <div class="waves" id="waves"></div>
+         <aside class="aside" id="aside" aria-label="Activity, notes and backlog"></aside>
+       </div>
+     </div>
+   </div>
+ 
++  <div class="snack" id="snack" role="status" hidden><span id="snack-t"></span><button type="button" id="snack-undo">Undo</button></div>
+   <div class="scrim" id="scrim" aria-hidden="true"></div>
+   <div class="tpanel" id="tpanel" role="complementary" aria-label="Task">
+     <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the task panel" tabindex="0" aria-valuemin="360" aria-valuemax="720" aria-valuenow="480"></div>
+@@ -298,17 +338,45 @@
+   };
+ 
+   // How the goal runs, as one line of plain text: set through Claude or the CLI, not here.
++  let terms = 2;
+   function drawRun() {
+     const r = running();
+-    const line = [
+-      r ? '2 of 2 terminals in use' : 'Up to 2 terminals',
+-      r ? 'In order, by wave' : 'Side by side',
+-      ...(r ? ['Review stop after wave 2'] : []),
+-      'Terminals close when done',
+-      'Jira on',
++    const caret = '<svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
++    const term = `<button class="termbtn" type="button" id="termbtn" aria-haspopup="dialog" aria-expanded="${!$('#termpop').hidden}">${r ? `2 of ${terms} terminals in use` : `Up to ${terms} terminals`}${caret}</button>`;
++    const facts = [
++      [r ? 'In order, by wave' : 'Side by side', r ? 'Each wave starts once every task in the wave before it is done.' : 'Every task can start at once, up to the terminal limit.'],
++      ...(r ? [['Review stop after wave 2', 'The goal pauses after wave 2 and waits for you before wave 3 starts.']] : []),
++      ['Terminals close when done', "A task's terminal closes once its PR is handed in; the board reopens it if the PR needs more work."],
++      ['Jira on', 'Each task gets a Jira ticket that moves with it. Turn it off with Claude or tb.'],
+     ];
+-    $('#runtext').innerHTML = line.map((x, i) => (i ? ' <span class="sep" aria-hidden="true">·</span> ' : '') + `<span style="white-space:nowrap">${x}</span>`).join('');
++    $('#runtext').innerHTML = term + facts.map(([x, tip]) => ` <span class="sep" aria-hidden="true">·</span> <span style="white-space:nowrap" title="${esc(tip)}">${x}</span>`).join('');
+   }
++  function openTerms() {
++    $('#termpop').hidden = false; $('#termbtn').setAttribute('aria-expanded', 'true');
++    $('#tcount').textContent = terms; $('#tminus').disabled = terms <= 1; $('#tplus').disabled = terms >= 6;
++    $('#tplus').focus(); canvas.refresh();
++  }
++  function closeTerms(back = true) {
++    if ($('#termpop').hidden) return;
++    $('#termpop').hidden = true; drawRun(); if (back) $('#termbtn').focus(); canvas.refresh();
++  }
++  function setTerms(n) {
++    const was = terms; terms = Math.max(1, Math.min(6, n));
++    if (terms === was) return;
++    $('#tcount').textContent = terms; $('#tminus').disabled = terms <= 1; $('#tplus').disabled = terms >= 6;
++    snack(`Up to ${terms} terminals`, () => { terms = was; drawRun(); });
++  }
++  let snackT = 0, undoFn = null;
++  function snack(text, undo) {
++    $('#snack-t').textContent = text; undoFn = undo; $('#snack').hidden = false;
++    clearTimeout(snackT); snackT = setTimeout(() => { $('#snack').hidden = true; }, 8000);
++  }
++  $('#snack-undo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('#snack').hidden = true; });
++  $('#content').addEventListener('click', (e) => {
++    if (e.target.closest('#termbtn')) { $('#termpop').hidden ? openTerms() : closeTerms(); return; }
++    if (e.target.closest('#tminus')) setTerms(terms - 1);
++    if (e.target.closest('#tplus')) setTerms(terms + 1);
++  });
+ 
+   function drawProgress() {
+     const r = running();
+@@ -399,6 +467,25 @@
+         </ul></section>`;
+   }
+ 
++  let tab = 'tasks';
++  function drawTabs() {
++    const boxes = [...$('#aside').querySelectorAll('.abox')];
++    const names = boxes.map((b) => b.querySelector('h2').textContent);
++    if (tab !== 'tasks' && !names.includes(tab)) tab = 'tasks';
++    boxes.forEach((b, i) => b.classList.toggle('on', names[i] === tab));
++    $('#body').dataset.tab = tab;
++    const n = (b) => { const c = b.querySelector('.ahead .n'); return c ? `<span class="n">${c.textContent.replace(/ .*/, '')}</span>` : ''; };
++    $('#tabs').innerHTML = `<button type="button" role="tab" data-tab="tasks" aria-selected="${tab === 'tasks'}" tabindex="${tab === 'tasks' ? 0 : -1}">Tasks<span class="n">${TASKS.length}</span></button>`
++      + boxes.map((b, i) => `<button type="button" role="tab" data-tab="${names[i]}" aria-selected="${tab === names[i]}" tabindex="${tab === names[i] ? 0 : -1}">${names[i]}${n(b)}</button>`).join('');
++  }
++  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[role=tab]'); if (b) { tab = b.dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); } });
++  $('#tabs').addEventListener('keydown', (e) => {
++    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
++    const all = [...$('#tabs').querySelectorAll('[role=tab]')]; let i = all.findIndex((b) => b.dataset.tab === tab);
++    i = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
++    tab = all[i].dataset.tab; drawTabs(); $(`#tabs [data-tab="${tab}"]`).focus(); canvas.refresh(); e.preventDefault();
++  });
++
+   function drawPanel() {
+     const t = TASKS.find((x) => x[1] === open);
+     $('#tp-ref').textContent = t[1];
+@@ -409,7 +496,7 @@
+     $('#tp-pill').textContent = label;
+   }
+ 
+-  function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawPanel(); canvas.refresh(); }
++  function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawTabs(); drawPanel(); canvas.refresh(); }
+ 
+   // ---- Rows, waves, aside ----
+   $('#content').addEventListener('click', (e) => {
+@@ -497,10 +584,12 @@
+   canvas.root.addEventListener('keydown', (e) => {
+     if (e.key !== 'Escape') return;
+     if (ctx.classList.contains('open')) { closeCtx(); e.preventDefault(); return; }
++    if (!$('#termpop').hidden) { closeTerms(); e.preventDefault(); return; }
+     if ($('#win').classList.contains('panel-open')) { closeTask(); e.preventDefault(); }
+   });
+   canvas.root.addEventListener('mousedown', (e) => {
+     if (ctx.classList.contains('open') && !e.target.closest('#ctx')) closeCtx();
++    if (!$('#termpop').hidden && !e.target.closest('#termpop, #termbtn')) closeTerms(false);
+   });
+   // ---- Task panel divider: drag or arrow keys, 360 to 720 px ----
+   const div = $('#divider'), tp = $('#tpanel');
