@@ -1,0 +1,634 @@
+{
+  "spec": 1,
+  "title": "Goal page · How it runs in the header",
+  "platform": "desktop",
+  "design": {
+    "artifact": "https://claude.ai/artifact/Qr451NqmBF5C74RSTdnAXg",
+    "round": 4,
+    "approved": "2026-12-17"
+  },
+  "theme": null,
+  "locale": "en",
+  "sizeClasses": {
+    "width": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 600
+      },
+      {
+        "name": "expanded",
+        "min": 840
+      },
+      {
+        "name": "large",
+        "min": 1200
+      },
+      {
+        "name": "extra-large",
+        "min": 1600
+      }
+    ],
+    "height": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 480
+      },
+      {
+        "name": "expanded",
+        "min": 900
+      }
+    ]
+  },
+  "presets": [
+    {
+      "id": "laptop-hd",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "id": "laptop-125",
+      "width": 1536,
+      "height": 864
+    },
+    {
+      "id": "macbook",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "id": "desktop-fhd",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "desktop-qhd",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "id": "snap-half",
+      "width": 960,
+      "height": 1080
+    },
+    {
+      "id": "mac-half",
+      "width": 720,
+      "height": 900
+    },
+    {
+      "id": "browser",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "shots": [
+    "mac-half",
+    "desktop-qhd"
+  ],
+  "states": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "running"
+    },
+    {
+      "id": "loading"
+    },
+    {
+      "id": "error"
+    }
+  ],
+  "screens": [
+    {
+      "id": "goal",
+      "anchor": "goal",
+      "title": "Goal",
+      "sections": [
+        {
+          "id": "header",
+          "anchor": "goal.header",
+          "name": "Header",
+          "job": "Say where this goal sits and start or pause it",
+          "role": "chrome",
+          "place": "top",
+          "layout": {
+            "compact": {
+              "sticky": true
+            },
+            "height-compact": {
+              "sticky": false
+            }
+          },
+          "members": [
+            {
+              "id": "breadcrumbs",
+              "anchor": "goal.header.breadcrumbs",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Goals",
+                  "anchor": "goal.header.breadcrumbs.row"
+                },
+                {
+                  "text": "quill",
+                  "anchor": "goal.header.breadcrumbs.row"
+                },
+                {
+                  "text": "G66",
+                  "anchor": "goal.header.breadcrumbs.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "start",
+              "anchor": "goal.header.start",
+              "kind": "button",
+              "text": "Start",
+              "copy": "fixed",
+              "emphasis": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "more",
+              "anchor": "goal.header.more",
+              "kind": "button",
+              "text": "More",
+              "copy": "fixed",
+              "rare": true,
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "compact": {
+                  "show": "more"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "summary",
+          "anchor": "goal.summary",
+          "name": "Summary",
+          "job": "Say what the goal is and how it runs",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "title",
+              "anchor": "goal.summary.title",
+              "kind": "title",
+              "text": "Quill backlog sweep: device helpers, real iPhones, CarPlay and quill-tests",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "tldr",
+              "anchor": "goal.summary.tldr",
+              "kind": "text",
+              "text": "Fix the open Quill and quill-tests backlog items left over from G30, G31, G43 and G61.",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "estimate",
+              "anchor": "goal.summary.estimate",
+              "kind": "text",
+              "text": "Est 6h",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "terminals",
+              "anchor": "goal.summary.terminals",
+              "kind": "button",
+              "text": "Up to 3 terminals",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            },
+            {
+              "id": "run-facts",
+              "anchor": "goal.summary.run-facts",
+              "kind": "text",
+              "text": "·",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "progress",
+          "anchor": "goal.progress",
+          "name": "Progress",
+          "job": "Show how far the goal has got",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "bar",
+              "anchor": "goal.progress.bar",
+              "kind": "image",
+              "text": "Progress bar",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "counts",
+              "anchor": "goal.progress.counts",
+              "kind": "stat",
+              "text": "0 of 11",
+              "label": "Done",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "tabs",
+          "anchor": "goal.tabs",
+          "name": "Tabs",
+          "job": "Switch between the tasks and the outcome check",
+          "role": "content",
+          "pane": "primary",
+          "members": [
+            {
+              "id": "nav",
+              "anchor": "goal.tabs.nav",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Tasks",
+                  "anchor": "goal.tabs.nav.row"
+                },
+                {
+                  "text": "Outcome",
+                  "anchor": "goal.tabs.nav.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "tasks",
+          "anchor": "goal.tasks",
+          "name": "Tasks",
+          "job": "Follow and open the goal's tasks by wave",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "id": "waves",
+              "anchor": "goal.tasks.waves",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "qtools up: emulators and car screens outlive the caller's shell",
+                  "meta": "Planned · T1283",
+                  "anchor": "goal.tasks.waves.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null
+            }
+          ]
+        },
+        {
+          "id": "outcome",
+          "anchor": "goal.outcome",
+          "name": "Outcome",
+          "job": "Show whether the goal's outcome is met",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "id": "status",
+              "anchor": "goal.outcome.status",
+              "kind": "text",
+              "text": "Not met",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "done-when",
+              "anchor": "goal.outcome.done-when",
+              "kind": "text",
+              "text": "Every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason.",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            },
+            {
+              "id": "misses",
+              "anchor": "goal.outcome.misses",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes",
+                  "meta": "B430 · Plan review, yesterday",
+                  "anchor": "goal.outcome.misses.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "activity",
+          "anchor": "goal.activity",
+          "name": "Activity",
+          "job": "Show what happened on the goal lately",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "extra-large": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "events",
+              "anchor": "goal.activity.events",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Plan reviewed: 1 finding left open",
+                  "meta": "4:16 PM",
+                  "anchor": "goal.activity.events.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                },
+                "extra-large": {
+                  "show": "visible"
+                }
+              }
+            },
+            {
+              "id": "show-earlier",
+              "anchor": "goal.activity.show-earlier",
+              "kind": "button",
+              "text": "Show earlier",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "notes",
+          "anchor": "goal.notes",
+          "name": "Notes",
+          "job": "Keep the goal's decisions and findings in view",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "extra-large": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "notes",
+              "anchor": "goal.notes.notes",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Device helpers keep their old flags; new ones are additive.",
+                  "meta": "Decision · pinned",
+                  "anchor": "goal.notes.notes.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                },
+                "extra-large": {
+                  "show": "visible"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "made-from",
+          "anchor": "goal.made-from",
+          "name": "Made from",
+          "job": "Show the backlog items the goal came from",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "extra-large": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "items",
+              "anchor": "goal.made-from.items",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "qtools up leaves emulators running after the shell exits",
+                  "meta": "B377",
+                  "anchor": "goal.made-from.items.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                },
+                "extra-large": {
+                  "show": "visible"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "backlog",
+          "anchor": "goal.backlog",
+          "name": "Backlog",
+          "job": "Show the project's open backlog nearby",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "expanded": {
+              "beside": true
+            },
+            "extra-large": {
+              "beside": false
+            }
+          },
+          "members": [
+            {
+              "id": "issues",
+              "anchor": "goal.backlog.issues",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "quill-tests: one log per device",
+                  "meta": "B412",
+                  "anchor": "goal.backlog.issues.row"
+                }
+              ],
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": null,
+              "layout": {
+                "medium": {
+                  "show": "hidden"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

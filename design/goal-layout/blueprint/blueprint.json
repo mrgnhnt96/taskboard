@@ -1,0 +1,265 @@
+{
+  "title": "Goal page · How it runs in the header",
+  "states": [
+    "default",
+    "running",
+    "loading",
+    "error"
+  ],
+  "screens": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "sections": [
+        {
+          "name": "Header",
+          "job": "Say where this goal sits and start or pause it",
+          "role": "chrome",
+          "place": "top",
+          "members": [
+            {
+              "kind": "list",
+              "id": "breadcrumbs",
+              "items": [
+                {
+                  "text": "Goals"
+                },
+                {
+                  "text": "quill"
+                },
+                {
+                  "text": "G66"
+                }
+              ]
+            },
+            {
+              "kind": "button",
+              "id": "start",
+              "text": "Start",
+              "emphasis": true
+            },
+            {
+              "kind": "button",
+              "id": "more",
+              "text": "More",
+              "rare": true
+            }
+          ]
+        },
+        {
+          "name": "Summary",
+          "job": "Say what the goal is and how it runs",
+          "role": "content",
+          "members": [
+            {
+              "kind": "title",
+              "id": "title",
+              "text": "Quill backlog sweep: device helpers, real iPhones, CarPlay and quill-tests"
+            },
+            {
+              "kind": "text",
+              "id": "tldr",
+              "text": "Fix the open Quill and quill-tests backlog items left over from G30, G31, G43 and G61."
+            },
+            {
+              "kind": "text",
+              "id": "estimate",
+              "text": "Est 6h"
+            },
+            {
+              "kind": "button",
+              "id": "terminals",
+              "text": "Up to 3 terminals"
+            },
+            {
+              "kind": "text",
+              "id": "run-facts",
+              "text": "Side by side · Terminals close when done · Jira on"
+            }
+          ]
+        },
+        {
+          "name": "Progress",
+          "job": "Show how far the goal has got",
+          "role": "content",
+          "members": [
+            {
+              "kind": "image",
+              "id": "bar",
+              "text": "Progress bar"
+            },
+            {
+              "kind": "stat",
+              "id": "counts",
+              "label": "Done",
+              "text": "0 of 11"
+            }
+          ]
+        },
+        {
+          "name": "Tabs",
+          "job": "Switch between the tasks and the outcome check",
+          "role": "content",
+          "members": [
+            {
+              "kind": "list",
+              "id": "nav",
+              "items": [
+                {
+                  "text": "Tasks"
+                },
+                {
+                  "text": "Outcome"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Tasks",
+          "job": "Follow and open the goal's tasks by wave",
+          "role": "content",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "kind": "list",
+              "id": "waves",
+              "items": [
+                {
+                  "text": "qtools up: emulators and car screens outlive the caller's shell",
+                  "meta": "Planned · T1283"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Outcome",
+          "job": "Show whether the goal's outcome is met",
+          "role": "content",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "kind": "text",
+              "id": "status",
+              "text": "Not met"
+            },
+            {
+              "kind": "text",
+              "id": "done-when",
+              "text": "Every open Quill and quill-tests backlog item from G30, G31, G43 and G61 is fixed, or closed with a reason."
+            },
+            {
+              "kind": "list",
+              "id": "misses",
+              "items": [
+                {
+                  "text": "quill-tests: a real iPhone over Wi-Fi drops its log after 10 minutes",
+                  "meta": "B430 · Plan review, yesterday"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Activity",
+          "job": "Show what happened on the goal lately",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "kind": "list",
+              "id": "events",
+              "items": [
+                {
+                  "text": "Plan reviewed: 1 finding left open",
+                  "meta": "4:16 PM"
+                }
+              ]
+            },
+            {
+              "kind": "button",
+              "id": "show-earlier",
+              "text": "Show earlier"
+            }
+          ]
+        },
+        {
+          "name": "Notes",
+          "job": "Keep the goal's decisions and findings in view",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "kind": "list",
+              "id": "notes",
+              "items": [
+                {
+                  "text": "Device helpers keep their old flags; new ones are additive.",
+                  "meta": "Decision · pinned"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Made from",
+          "job": "Show the backlog items the goal came from",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default"
+          ],
+          "members": [
+            {
+              "kind": "list",
+              "id": "items",
+              "items": [
+                {
+                  "text": "qtools up leaves emulators running after the shell exits",
+                  "meta": "B377"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Backlog",
+          "job": "Show the project's open backlog nearby",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "running"
+          ],
+          "members": [
+            {
+              "kind": "list",
+              "id": "issues",
+              "items": [
+                {
+                  "text": "quill-tests: one log per device",
+                  "meta": "B412"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
