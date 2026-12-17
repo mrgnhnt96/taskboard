@@ -151,12 +151,12 @@ fn sync_hist_list(st: &mut State, rows: &Rc<Vec<Value>>, more: bool) {
 }
 
 /// One item of the panel's list: 0 is the sheet above the history, the last the end below.
-fn hist_list_item(m: &mut MainWindow, ix: usize, _: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
+fn hist_list_item(m: &mut MainWindow, ix: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> AnyElement {
     let t = cx.global::<Theme>().clone();
     let (Some(l), Some(b)) = (&m.issue_panel.hist_list, m.data.issue.clone()) else { return div().into_any_element() };
     let (rows, more) = (l.rows.clone(), l.more);
     if ix == 0 {
-        return panel_sheet(m, &t, &b, rows.is_empty() && !more, cx).into_any_element();
+        return panel_sheet(m, &t, &b, rows.is_empty() && !more, crate::app::docked(window), cx).into_any_element();
     }
     let row = div().px(px(24.)).line_height(relative(1.5));
     match rows.get(ix - 1) {
@@ -1347,8 +1347,9 @@ pub fn render(m: &mut MainWindow, docked: bool, window: &mut Window, cx: &mut Co
     .into_any_element()
 }
 
-/// The panel above its history: the list's first item. `empty`: no history at all.
-fn panel_sheet(m: &mut MainWindow, t: &Theme, b: &Value, empty: bool, cx: &mut Context<MainWindow>) -> Div {
+/// The panel above its history: the list's first item. `empty`: no history at all. `docked`: the
+/// page beside it still shows, so a miss leaves out the goal's Done when (its Outcome tab has it).
+fn panel_sheet(m: &mut MainWindow, t: &Theme, b: &Value, empty: bool, docked: bool, cx: &mut Context<MainWindow>) -> Div {
     let v = panel_head(&Ctx::of(m), b);
     let close = close_btn(t).on_click(cx.listener(|m, _, _, cx| m.close_panel(cx)));
     let r = v.r.clone();
@@ -1408,7 +1409,7 @@ fn panel_sheet(m: &mut MainWindow, t: &Theme, b: &Value, empty: bool, cx: &mut C
                     .text_color(t.goal)
                     .text_size(px(12.5))
                     .child(div().font_weight(FontWeight::BOLD).child(sel(t, "issue-miss-head", mv.head.clone())))
-                    .children(mv.done_when.clone().map(|d| sel(t, "issue-miss-done", d))),
+                    .children(mv.done_when.clone().filter(|_| !docked).map(|d| sel(t, "issue-miss-done", d))),
             )
             .child(choices);
     } else if !v.acts.is_empty() {
@@ -1462,7 +1463,7 @@ fn close_btn(t: &Theme) -> Stateful<Div> {
         .bg(t.card)
         .cursor_pointer()
         .hover(move |d| d.border_color(hover))
-        .tooltip(kit::tip("Close"))
+        .tooltip(kit::tip("Close the issue (Esc)"))
         .child(kit::glyph(kit::Glyph::X, 16., t.muted))
 }
 
