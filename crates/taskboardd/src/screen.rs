@@ -42,11 +42,48 @@ fn keep_for_owner(verdict: Value, design: bool, to_owner: &str) -> Value {
     }
 }
 
+/// A question asking the owner to do something with their hands: move, hold or plug in a real device,
+/// press its buttons, unlock it.
+static HANDS_ON_ASK: LazyLock<Regex> = LazyLock::new(|| {
+    let verb = r"(turn|rotate|tilt|flip|hold|pick up|lay|put|plug|unplug|connect|disconnect|unlock|wake|press|tap|shake|reboot|restart|power)";
+    let thing = r"(phone|iphone|ipad|tablet|cable|usb|charger|lightning|headphones|airpods|yubikey|security key|hardware key)";
+    Regex::new(&format!(
+        r"(?i)\b{verb}\w*\b[^.?!\n]{{0,60}}\b{thing}s?\b|\b{thing}s?\b[^.?!\n]{{0,60}}\b({verb}\w*|on its side|landscape|portrait|upside down)\b"
+    ))
+    .unwrap()
+});
+
+/// A simulator or emulator, which the agent drives itself.
+static VIRTUAL_DEVICE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(simulator|emulator)s?\b").unwrap());
+
+/// A screen size, layout or field named after a device, which isn't one in the owner's hands.
+static NAMED_AFTER_DEVICE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(phone|iphone|ipad|tablet)\s+(numbers?|calls?|layouts?|screens?|sizes?|widths?|views?|breakpoints?|mock-?ups?|designs?|fields?)\b").unwrap()
+});
+
+fn hands_on_ask(text: &str) -> bool {
+    !VIRTUAL_DEVICE.is_match(text) && HANDS_ON_ASK.is_match(&NAMED_AFTER_DEVICE.replace_all(text, " "))
+}
+
+/// An "answered" verdict on a question that needs the owner's hands becomes "ask", unless the screener
+/// found the owner's own prompts say they did that exact thing, and the owner did write. Something
+/// else they said about the device ("it's plugged in") doesn't do.
+fn keep_hands_on(verdict: Value, text: &str, owner_wrote: bool) -> Value {
+    let hands_on = verdict["hands_on"] == true || hands_on_ask(text);
+    let did_it = owner_wrote && verdict["owner_did_it"] == true;
+    if verdict["verdict"] == "answered" && hands_on && !did_it {
+        json!({"verdict": "ask", "question": verdict["question"]})
+    } else {
+        verdict
+    }
+}
+
 fn verdict_schema(reply: bool) -> Value {
     let verdicts = if reply { json!(["answered", "ask", "none"]) } else { json!(["answered", "ask"]) };
-    json!({"type": "object", "required": ["verdict"], "properties": {
+    json!({"type": "object", "required": ["verdict", "hands_on", "owner_did_it"], "properties": {
         "verdict": {"enum": verdicts}, "answer": {"type": "string"},
-        "source": {"type": "string"}, "question": {"type": "string"}}})
+        "source": {"type": "string"}, "question": {"type": "string"},
+        "hands_on": {"type": "boolean"}, "owner_did_it": {"type": "boolean"}}})
 }
 
 /// How much of the owner's rules the screener reads, all files together, and how many files.
@@ -230,6 +267,10 @@ fn prompt(app: &App, t: Option<&Row>, question: &str, reply: bool) -> Result<Str
          word), until {owner}'s own prompts below give it, even when the answer looks plainly right: the board's \
          handoff, its reminders and earlier screened answers aren't {owner}'s word. Rewrite the question for \
          {owner} in plain words: say what it's about, explain every reference and term, and keep it short.\n\
+         - hands_on: true when it needs {owner} to physically do something (move, turn or hold a device, press a \
+         button on it, plug or unplug something, unlock it). Never answer that as done for {owner}: ask, unless \
+         {owner}'s own prompts below say they did that exact thing. Then set owner_did_it to true. Something else \
+         they said about the device (that it's plugged in, that it's on) isn't the thing asked.\n\
          Never invent a rule."
     )];
     if reply {
@@ -294,6 +335,8 @@ fn screen(app: &App, t: Option<&Row>, text: &str, reply: bool, model: &str) -> O
     let p = prompt(app, t, text, reply).ok()?;
     let v = ask_claude(app, p, model, &verdict_schema(reply), "the question")?;
     let v = keep_for_owner(v, owners_design_call(t, text), "ask");
+    let owner_wrote = t.is_some_and(|t| !owner_prompts(app, t.s("session_id"), t.s("started_at")).is_empty());
+    let v = keep_hands_on(v, text, owner_wrote);
     match v["verdict"].as_str() {
         Some("answered") if v["answer"].as_str().map(|a| !a.trim().is_empty()).unwrap_or(false) => Some(json!({
             "verdict": "answered", "answer": v["answer"], "source": v["source"].as_str().filter(|s| !s.is_empty()).unwrap_or("the rules")})),
@@ -808,6 +851,46 @@ mod tests {
         assert_eq!(keep_for_owner(answered.clone(), true, "ask"), json!({"verdict": "ask"}));
         assert_eq!(keep_for_owner(answered.clone(), false, "ask"), answered);
         assert_eq!(keep_for_owner(json!({"verdict": "none"}), true, "ask")["verdict"], "none");
+    }
+
+    #[test]
+    fn a_hands_on_question_is_never_answered_as_done_for_the_owner() {
+        let side = "Turn the phone on its side so Calculator goes landscape, then tell me when it's ready.";
+        for text in [
+            side,
+            "Please plug the iPhone in with the USB cable.",
+            "Can you unlock your phone and tap Trust?",
+            "Is the iPad in landscape now?",
+            "Press the button on your YubiKey.",
+        ] {
+            assert!(hands_on_ask(text), "{text}");
+        }
+        for text in [
+            "Should the cap be 3 or 5 retries?",
+            "Rotate the iPhone simulator to landscape?",
+            "Should I put the phone number field first?",
+            "Turn on the phone layout for widths under 600?",
+            "Should I restart the daemon?",
+        ] {
+            assert!(!hands_on_ask(text), "{text}");
+        }
+
+        let answered = json!({"verdict": "answered", "answer": "Ready. Morgan has the phone on its side."});
+        // "My phone is plugged in now" isn't turning it on its side: the screener says so, or says nothing.
+        assert_eq!(keep_hands_on(answered.clone(), side, true)["verdict"], "ask");
+        let said_else = json!({"verdict": "answered", "answer": "Ready.", "hands_on": true, "owner_did_it": false});
+        assert_eq!(keep_hands_on(said_else, side, true)["verdict"], "ask");
+        // The screener's own flag counts where the words don't show it.
+        let flagged = json!({"verdict": "answered", "answer": "Done.", "hands_on": true});
+        assert_eq!(keep_hands_on(flagged, "Ready for the landscape check?", true)["verdict"], "ask");
+        // Only the owner's own word that they did it lets it be answered.
+        let did_it = json!({"verdict": "answered", "answer": "It's on its side.", "hands_on": true, "owner_did_it": true});
+        assert_eq!(keep_hands_on(did_it.clone(), side, true), did_it);
+        assert_eq!(keep_hands_on(did_it, side, false)["verdict"], "ask", "the owner hasn't written");
+        // Other questions, and other verdicts, stand.
+        let cap = json!({"verdict": "answered", "answer": "3"});
+        assert_eq!(keep_hands_on(cap.clone(), "Should the cap be 3 or 5 retries?", false), cap);
+        assert_eq!(keep_hands_on(json!({"verdict": "none"}), side, false)["verdict"], "none");
     }
 
     #[test]
