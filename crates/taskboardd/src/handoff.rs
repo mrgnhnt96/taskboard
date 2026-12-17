@@ -138,6 +138,8 @@ fn pr_lines(app: &App, t: &Row, ships: bool) -> Result<String> {
         let s = format!("{why}, so it has no Jira ticket. Don't make or link one; a branch it needs is named <type>/<short-slug>.");
         return Ok(if crate::research::is(t) {
             format!("{s}\n{}", crate::research::HOW_IT_ENDS)
+        } else if crate::brainstorm::is(t) {
+            format!("{s}\n{}", crate::brainstorm::HOW_IT_ENDS)
         } else if crate::design::is(t) {
             format!("{s}\n{}", crate::design::how_it_ends(&app.cfg.owner))
         } else {

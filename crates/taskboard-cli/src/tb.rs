@@ -182,8 +182,8 @@ enum Cmd {
     /// Move the task this terminal is on to a new terminal of its own, only when the human told you to in
     /// this conversation; its checkpoints, notes and slot go with it and this terminal is left on no task
     Move { task: Option<String> },
-    /// A design task waiting for the human's approval: approve it or ask for changes, only when the human
-    /// told you to in this conversation (the board checks their prompts)
+    /// A design or brainstorm task waiting for the human's approval: approve it or ask for changes, only
+    /// when the human told you to in this conversation (the board checks their prompts)
     Design {
         #[command(subcommand)]
         action: DesignCmd,
@@ -601,7 +601,7 @@ enum Cmd {
         #[arg(long, value_parser = ["planned", "queued", "working", "needs", "review", "done"])]
         status: Option<String>,
         /// Only tasks of this kind
-        #[arg(long, value_parser = ["design", "human", "research"])]
+        #[arg(long, value_parser = ["design", "human", "research", "brainstorm"])]
         kind: Option<String>,
         /// Print the board's answer as JSON
         #[arg(long)]
@@ -2063,15 +2063,15 @@ enum UsageCmd {
 
 #[derive(Subcommand)]
 enum DesignCmd {
-    /// Approve the design: its task finishes and the build tasks waiting on it start
+    /// Approve the design (or brainstorm): its task finishes and the build tasks waiting on it start
     Approve {
         task: String,
         /// The human's notes for the build, passed to the build tasks' handoffs
         #[arg(long)]
         note: Option<String>,
     },
-    /// Send the design back to its own terminal with what to change; it revises and submits again. An
-    /// approved design that's done opens again
+    /// Send the design (or brainstorm) back to its own terminal with what to change; it revises and
+    /// submits again. An approved one that's done opens again
     Changes {
         task: String,
         /// What to change
@@ -2237,8 +2237,10 @@ enum TaskCmd {
         /// design: its work is a design (concepts, a canvas, mockups). It ends without a PR once its design
         /// is attached (tb attach <link> --kind design). It needs --goal: make the goal first, and its build
         /// tasks join it and wait for the design's approval; it can't be handed in until one does.
-        /// research: its work is answering a question. It ends without a PR once its findings are attached
-        #[arg(long, value_parser = ["design", "research", "none"], conflicts_with = "pr")]
+        /// research: its work is answering a question. It ends without a PR once its findings are attached.
+        /// brainstorm: its work is thinking a problem through where the human wants a say in the result. It
+        /// ends without a PR once what it came up with is attached (--kind results) and the human approves it
+        #[arg(long, value_parser = ["design", "research", "brainstorm", "none"], conflicts_with = "pr")]
         kind: Option<String>,
         /// With --kind design: it finishes when it's handed in, without waiting for the human's approval.
         /// Only when the human told you to in this conversation (the board checks their prompts)
@@ -2341,10 +2343,10 @@ enum TaskCmd {
         /// Whether it ends in a PR: yes, no, or auto (its project's default)
         #[arg(long, value_parser = ["yes", "no", "auto"])]
         pr: Option<String>,
-        /// design or research (it ends with its design or findings attached, not a PR) or none. A design task
-        /// needs a goal. Taking an unapproved design's kind away skips its approval: only on the human's
+        /// design, research or brainstorm (it ends with its design, findings or ideas attached, not a PR) or none.
+        /// A design task needs a goal; a brainstorm, like a design, waits for the human's approval. Taking an unapproved design's kind away skips its approval: only on the human's
         /// word, never while it waits
-        #[arg(long, value_parser = ["design", "research", "none"])]
+        #[arg(long, value_parser = ["design", "research", "brainstorm", "none"])]
         kind: Option<String>,
         /// on: its design finishes when it's handed in, without waiting for the human's approval (only when
         /// the human told you to in this conversation); off: it waits for approval again

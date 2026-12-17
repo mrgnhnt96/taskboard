@@ -251,7 +251,7 @@ pub fn tag_of(a: &Ask, nested: bool) -> Option<String> {
     match a.kind.as_str() {
         "Done-when missed" if nested => None,
         "Done-when missed" => Some("1 missed".into()),
-        "Gone quiet" | "Failed" | "Terminal lost" | "Couldn’t start" | "Checks failed" | "Review the PR" | "Ready to merge" | "Urgent" | "Looks finished" | "Holds a PR" | super::DESIGN_APPROVAL => Some(a.kind.clone()),
+        "Gone quiet" | "Failed" | "Terminal lost" | "Couldn’t start" | "Checks failed" | "Review the PR" | "Ready to merge" | "Urgent" | "Looks finished" | "Holds a PR" | super::DESIGN_APPROVAL | super::BRAINSTORM_APPROVAL => Some(a.kind.clone()),
         _ => None,
     }
 }

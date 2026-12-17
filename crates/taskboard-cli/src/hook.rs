@@ -1226,7 +1226,7 @@ fn fan_out_refused(payload: &Value, session: &str, cfg: &Config) -> bool {
     }
     let told_file = file.with_extension("told");
     let state = told(std::fs::read_to_string(&told_file).ok().and_then(|t| t.trim().parse().ok()), now);
-    if state == Told::GoAhead || judged(cfg, session, "", |v| (v["kind"] != taskboardd::research::KIND).then_some(())).is_none() {
+    if state == Told::GoAhead || judged(cfg, session, "", |v| (v["kind"] != taskboardd::research::KIND && v["kind"] != taskboardd::brainstorm::KIND).then_some(())).is_none() {
         return false;
     }
     if state == Told::Refuse {

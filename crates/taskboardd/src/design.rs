@@ -27,7 +27,7 @@ use crate::app::App;
 use crate::board;
 use crate::startword::{read_of, Ask, Kind, Prompt, LISTED, NAMED, NAMED_GOAL};
 use crate::util::*;
-use crate::{fields, human, p, research};
+use crate::{brainstorm, fields, human, p, research};
 
 pub const KIND: &str = "design";
 pub const ADDED: &[(&str, &str, &str)] = &[
@@ -51,6 +51,22 @@ pub const OUTDATED_KEY: &str = "design-outdated:";
 
 pub fn is(t: &Row) -> bool {
     t.s("kind") == Some(KIND)
+}
+
+/// Whether task `t`'s submit waits for the owner's review: a design, or a brainstorm ([`brainstorm`]).
+/// Both share the approval flow (`tasks.design_approval`, [`gate`], [`approve`], [`changes`]); the build
+/// side (build tasks, versions, outdated builds, skipping) is a design's alone.
+pub fn reviewed(t: &Row) -> bool {
+    is(t) || brainstorm::is(t)
+}
+
+/// What the owner reviews on task `t`: "design" or "brainstorm".
+fn noun(t: &Row) -> &'static str {
+    if brainstorm::is(t) {
+        brainstorm::KIND
+    } else {
+        "design"
+    }
 }
 
 /// The top folders a repository keeps its designs in (the design skills' specs, screens, theme and
@@ -94,7 +110,7 @@ pub fn build_refusal(task: &str, what: &str, owner: &str, tb: &str) -> String {
     )
 }
 
-/// `kind` from a body: `human`, `design`, `research`, or none for an agent's task.
+/// `kind` from a body: `human`, `design`, `research`, `brainstorm`, or none for an agent's task.
 pub fn clean_kind(v: Option<&Value>) -> Result<Option<&'static str>> {
     match v {
         None | Some(Value::Null) => Ok(None),
@@ -104,9 +120,10 @@ pub fn clean_kind(v: Option<&Value>) -> Result<Option<&'static str>> {
             k if k == human::KIND => Ok(Some(human::KIND)),
             k if k == KIND => Ok(Some(KIND)),
             k if k == research::KIND => Ok(Some(research::KIND)),
-            _ => err(400, "A task's kind is design, research, human, or none for an agent's task."),
+            k if k == brainstorm::KIND => Ok(Some(brainstorm::KIND)),
+            _ => err(400, "A task's kind is design, research, brainstorm, human, or none for an agent's task."),
         },
-        _ => err(400, "A task's kind is design, research, human, or none for an agent's task."),
+        _ => err(400, "A task's kind is design, research, brainstorm, human, or none for an agent's task."),
     }
 }
 
@@ -124,22 +141,24 @@ pub fn refuse_goalless(kind: Option<&str>, goal: Option<i64>) -> Result<()> {
     Ok(())
 }
 
-/// Sets a task's kind from `tb task set --kind design|research|none`, logging the change. False when it didn't change.
+/// Sets a task's kind from `tb task set --kind design|research|brainstorm|none`, logging the change. False when it didn't change.
 pub fn set(app: &App, t: &Row, v: &Value, who: &str) -> Result<bool> {
     let want = clean_kind(Some(v))?;
     if human::is(t) || want == Some(human::KIND) {
-        return err(400, "A human task is made with tb task new --human and stays one; --kind is design, research or none.");
+        return err(400, "A human task is made with tb task new --human and stays one; --kind is design, research, brainstorm or none.");
     }
     if want == t.s("kind") {
         return Ok(false);
     }
-    // A design or research task ends without a PR; back to none, it ends in one as its project does.
+    // A design, research or brainstorm task ends without a PR; back to none, it ends in one as its project does.
     let ships_pr = want.map(|_| 0);
     board::update_task(app, t.id(), fields!["kind" => want, "ships_pr" => ships_pr])?;
     let text = match (want, t.s("kind")) {
         (Some(KIND), _) => "Made a design task: it ends with its design attached, not a PR",
+        (Some(brainstorm::KIND), _) => "Made a brainstorm task: it ends with what it came up with attached, once the owner approves it",
         (Some(_), _) => "Made a research task: it ends with its findings attached, not a PR",
         (None, Some(research::KIND)) => "No longer a research task",
+        (None, Some(brainstorm::KIND)) => "No longer a brainstorm task",
         (None, _) => "No longer a design task",
     };
     board::log_event(app, t.id(), who, "note", text)?;
@@ -205,7 +224,7 @@ pub fn refuse_bare_submit(app: &App, t: &Row) -> Result<()> {
 /// another task, or one built from an earlier version of it (approving a new version flags that one).
 fn has_build(app: &App, t: &Row) -> Result<bool> {
     let id = t.id();
-    let build = |o: &Row| !is(o) && !human::is(o) && !research::is(o);
+    let build = |o: &Row| !is(o) && !human::is(o) && !research::is(o) && !brainstorm::is(o);
     if builds_of(app, id)?.iter().any(build) {
         return Ok(true);
     }
@@ -256,7 +275,7 @@ pub fn open_in_goal(app: &App, goal_id: i64, except: i64) -> Result<Vec<i64>> {
 
 /// What a build task joining a goal waits for: what it waited for already, plus the goal's open design tasks.
 pub fn waits_with_goal(app: &App, t: &Row, goal_id: i64) -> Result<Option<String>> {
-    if is(t) || human::is(t) || research::is(t) {
+    if is(t) || human::is(t) || research::is(t) || brainstorm::is(t) {
         return Ok(t.s("waits_for").map(|s| s.to_string()));
     }
     let mut ids = crate::waitsfor::ids(t);
@@ -277,9 +296,9 @@ fn save(app: &App, id: i64, v: &Value) -> Result<()> {
     board::update_task(app, id, fields!["design_approval" => jdumps(v)])
 }
 
-/// Whether a design task waits for the owner's approval.
+/// Whether a design or brainstorm task waits for the owner's approval.
 pub fn waiting(t: &Row) -> bool {
-    is(t) && approval(t)["state"] == "waiting"
+    reviewed(t) && approval(t)["state"] == "waiting"
 }
 
 /// Whether the board keeps task `t`'s terminal open while the owner is around, rather than closing it
@@ -319,7 +338,7 @@ pub fn skips(app: &App, t: &Row) -> Result<bool> {
 
 /// The task's approval for its card: its state and round, and the note of the last approval or change request.
 pub fn card(t: &Row) -> Value {
-    if !is(t) {
+    if !reviewed(t) {
         return Value::Null;
     }
     let a = approval(t);
@@ -330,10 +349,10 @@ pub fn card(t: &Row) -> Value {
     json!({"state": a["state"], "round": a["round"], "since": a["since"], "note": a["note"], "by": a["by"], "at": a["at"], "skip": skip})
 }
 
-/// `tb submit` on a design task: held until the owner approves, unless they said it needs none. The
-/// task waits on them (Needs you) with its terminal kept; the reply tells the agent to end its turn.
+/// `tb submit` on a design or brainstorm task: held until the owner approves, unless they said a design
+/// needs none. The task waits on them (Needs you) with its terminal kept; the reply tells the agent to end its turn.
 pub fn gate(app: &App, body: &Value, t: &Row, sid: Option<&str>) -> Result<Option<Value>> {
-    if !is(t) || body[REPLAY] == true || board::handed_in(t) || skips(app, t)? {
+    if !reviewed(t) || body[REPLAY] == true || board::handed_in(t) || (is(t) && skips(app, t)?) {
         return Ok(None);
     }
     let a = approval(t);
@@ -354,8 +373,14 @@ pub fn gate(app: &App, body: &Value, t: &Row, sid: Option<&str>) -> Result<Optio
         o.remove("at");
         o.insert("task".into(), json!(me));
     }
-    let design = done_text(app, t)?.unwrap_or_else(|| "Design".into());
-    let question = format!("Approve the design for {me}? {}", design.trim_start_matches("Design: "));
+    let brainstorm = brainstorm::is(t);
+    let design = if brainstorm {
+        brainstorm::done_text(app, t)?.unwrap_or_else(|| "Brainstorm".into())
+    } else {
+        done_text(app, t)?.unwrap_or_else(|| "Design".into())
+    };
+    let what = design.trim_start_matches("Design: ").trim_start_matches("Brainstorm: ");
+    let question = format!("Approve the {} for {me}? {what}", noun(t));
     app.db.tx(|| {
         save(app, t.id(), &json!({"state": "waiting", "round": round, "since": now_iso(), "body": held}))?;
         board::update_task(app, t.id(), fields!["status" => "needs", "needs_reason" => REASON, "question" => question.clone(), "answered_at" => null,
@@ -365,20 +390,25 @@ pub fn gate(app: &App, body: &Value, t: &Row, sid: Option<&str>) -> Result<Optio
         }
         board::log_event(app, t.id(), board::BOARD, "status", &format!("Waits for {owner}'s approval (round {round}). {design}"))
     })?;
-    Ok(Some(json!({
-        "ok": true, "task": me, "design_approval": true,
-        "message": format!(
+    let message = if brainstorm {
+        format!(
+            "{me}'s brainstorm waits for {owner}'s review. End your turn now. If {owner} asks for changes, their note comes back to \
+             this terminal: revise it, attach the new version and run tb submit again."
+        )
+    } else {
+        format!(
             "{me}'s design waits for {owner}'s approval; nothing that builds on it starts until then. End your turn now. \
              If {owner} asks for changes, their note comes back to this terminal: revise the design, attach the new version and run tb submit again. \
              Don't build here, even once it's approved: each build is a separate task, which the board starts in its own terminal."
-        ),
-    })))
+        )
+    };
+    Ok(Some(json!({"ok": true, "task": me, "design_approval": true, "message": message})))
 }
 
 fn need_waiting(app: &App, t: &Row) -> Result<()> {
     let me = rf("task", t.id());
-    if !is(t) {
-        return err(400, format!("{me} isn't a design task."));
+    if !reviewed(t) {
+        return err(400, format!("{me} isn't a design or brainstorm task."));
     }
     if !waiting(t) {
         let now = match approval(t)["state"].as_str() {
@@ -416,15 +446,20 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
     let round = a["round"].as_u64().unwrap_or(1);
     let note = note.trim();
     let version = version_label(app, &t, round)?;
+    let brainstorm = brainstorm::is(&t);
     app.db.tx(|| {
         save(
             app,
             id,
             &json!({"state": "approved", "round": round, "version": version, "at": now_iso(), "by": by, "note": if note.is_empty() { Value::Null } else { json!(note) }}),
         )?;
-        let line = if note.is_empty() { format!("Design approved (round {round})") } else { format!("Design approved (round {round}) with notes: {note}") };
+        let what = if brainstorm { "Brainstorm" } else { "Design" };
+        let line = if note.is_empty() { format!("{what} approved (round {round})") } else { format!("{what} approved (round {round}) with notes: {note}") };
         let named = if version.starts_with("round ") { String::new() } else { format!(" · version {version}") };
         board::log_event(app, id, by, "status", &format!("{line}{named}"))?;
+        if brainstorm {
+            return Ok(());
+        }
         flag_outdated(app, id, &version, by)?;
         if !note.is_empty() {
             let entry = format!("From {me}'s approval: “{note}” ({})", local_clock(None));
@@ -437,18 +472,20 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
     })?;
     let mut body = a["body"].clone();
     if !body.is_object() {
-        body = json!({"event": "tb.done", "task": me, "summary": "Design approved"});
+        body = json!({"event": "tb.done", "task": me, "summary": if brainstorm { "Brainstorm approved" } else { "Design approved" }});
     }
     body[REPLAY] = json!(true);
     if let Err(e) = crate::reports::handle(app, body, true) {
         // Approved, but its submit can't finish it yet: the terminal deals with that and submits again.
         let text = format!(
-            "[task-board] {} approved {me}'s design, but its tb submit was turned back: {}\nDeal with that, then run tb submit again.",
-            app.cfg.owner, e.message
+            "[task-board] {} approved {me}'s {}, but its tb submit was turned back: {}\nDeal with that, then run tb submit again.",
+            app.cfg.owner,
+            noun(&t),
+            e.message
         );
         app.db.tx(|| {
             board::update_task(app, id, fields!["status" => "working", "needs_reason" => null, "question" => null])?;
-            crate::dispatch::add_alert(app, &format!("{me}: tb submit was turned back after its design was approved: {}", one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
+            crate::dispatch::add_alert(app, &format!("{me}: tb submit was turned back after its {} was approved: {}", noun(&t), one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
             crate::deliver::add(app, CHANGES, &text, id, None, None).map(|_| ())
         })?;
     }
@@ -461,21 +498,29 @@ pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
     let t = board::get_task(app, id)?;
     // An approved design that's done goes back for changes too: it opens again, and the version it hands
     // in next, once approved, flags the build tasks built from this one.
-    let reopen = is(&t) && approval(&t)["state"] == "approved" && board::handed_in(&t);
+    let reopen = reviewed(&t) && approval(&t)["state"] == "approved" && board::handed_in(&t);
     if !reopen {
         need_waiting(app, &t)?;
     }
     let note = note.trim();
     let me = rf("task", id);
+    let what = noun(&t);
     if note.is_empty() {
-        return err(400, format!("Say what to change in {me}'s design: the note goes to its terminal."));
+        return err(400, format!("Say what to change in {me}'s {what}: the note goes to its terminal."));
     }
     let round = approval(&t)["round"].as_u64().unwrap_or(1);
     let owner = app.cfg.owner.clone();
-    let message = format!(
-        "[task-board] {owner} asked for changes to {me}'s design (round {round}): {note}\n\
-         Revise the design here and attach the new version (tb attach <link> --kind design), then run tb submit again: it waits for their approval once more. Don't start building in this conversation."
-    );
+    let message = if brainstorm::is(&t) {
+        format!(
+            "[task-board] {owner} asked for changes to {me}'s brainstorm (round {round}): {note}\n\
+             Revise it here and attach the new version (tb attach <link> --kind results), then run tb submit again: it waits for their review once more."
+        )
+    } else {
+        format!(
+            "[task-board] {owner} asked for changes to {me}'s design (round {round}): {note}\n\
+             Revise the design here and attach the new version (tb attach <link> --kind design), then run tb submit again: it waits for their approval once more. Don't start building in this conversation."
+        )
+    };
     let live = !reopen && board::live_session(app, &t)?.is_some();
     app.db.tx(|| {
         save(app, id, &json!({"state": "changes", "round": round, "at": now_iso(), "by": by, "note": note}))?;
@@ -483,9 +528,9 @@ pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
             board::update_task(app, id, fields!["finished_at" => null, "failed" => 0])?;
         }
         keep_note(app, &t, &format!("Changes asked after round {round}: “{note}” ({})", local_clock(None)))?;
-        board::log_event(app, id, by, "status", &format!("Changes asked for the design (round {round}): {note}"))?;
+        board::log_event(app, id, by, "status", &format!("Changes asked for the {what} (round {round}): {note}"))?;
         if live {
-            board::update_task(app, id, fields!["status" => "working", "needs_reason" => null, "question" => null, "answered_at" => now_iso(), "latest" => "Revising the design"])?;
+            board::update_task(app, id, fields!["status" => "working", "needs_reason" => null, "question" => null, "answered_at" => now_iso(), "latest" => format!("Revising the {what}")])?;
             crate::deliver::add(app, CHANGES, &message, id, None, None)?;
             return Ok(());
         }
@@ -523,6 +568,10 @@ pub fn refuse_skip(app: &App, t: &Row, on: bool, body: &Value, word: &Word) -> R
 /// build tasks waiting on it keep waiting until it finishes.
 pub fn refuse_kind(app: &App, t: &Row, body: &Value, word: &Word) -> Result<()> {
     let Some(k) = body.get("kind") else { return Ok(()) };
+    if brainstorm::is(t) && waiting(t) && clean_kind(Some(k))? != Some(brainstorm::KIND) {
+        let me = rf("task", t.id());
+        return err(409, format!("{me} waits for {}'s review, so its kind stays brainstorm: approve it or ask for changes first.", app.cfg.owner));
+    }
     if !is(t) || clean_kind(Some(k))? == Some(KIND) || t.s("status") == Some("done") || approval(t)["state"] == "approved" || skips(app, t)? {
         return Ok(());
     }
@@ -622,14 +671,14 @@ pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> R
     match action {
         "approve" => {
             need_waiting(app, &t)?;
-            word.refuse(app, &format!("approves {me}'s design"), &format!("approve {me}"), |p| approve_word_in(p, id, own))?;
+            word.refuse(app, &format!("approves {me}'s {}", noun(&t)), &format!("approve {me}"), |p| approve_word_in(p, id, own))?;
             approve(app, id, note, &word.who(app)).map(|_| None)
         }
         "changes" => {
             if !(approval(&t)["state"] == "approved" && board::handed_in(&t)) {
                 need_waiting(app, &t)?;
             }
-            word.refuse(app, &format!("asks for changes to {me}'s design"), &format!("request changes on {me}: …"), |p| word_in(&CHANGE_ASKS, p, id, own))?;
+            word.refuse(app, &format!("asks for changes to {me}'s {}", noun(&t)), &format!("request changes on {me}: …"), |p| word_in(&CHANGE_ASKS, p, id, own))?;
             changes(app, id, note, &word.who(app)).map(|_| None)
         }
         "redo" | "adjust" | "keep" => {
@@ -801,9 +850,9 @@ pub fn settle(app: &App, id: i64, pick: &str, by: &str) -> Result<Option<String>
 
 /// A design ask that doesn't name its task: "the design", "this mockup", "it".
 const UNNAMED_DESIGN: &str =
-    r"(?:(?:the|this|that|your|its|my|our)\s+(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|designs|mockups?|canvas|concepts?|one|task)|it|this|that)";
+    r"(?:(?:the|this|that|your|its|my|our)\s+(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|designs|mockups?|canvas|concepts?|brainstorm|ideas|one|task)|it|this|that)";
 /// "The design for T8": what may come before the task an ask names.
-const DESIGN_OF: &str = r"(?:(?:the\s+|your\s+)?(?:design|mockups?|canvas)\s+(?:for|of|in)\s+)?";
+const DESIGN_OF: &str = r"(?:(?:the\s+|your\s+)?(?:design|mockups?|canvas|brainstorm)\s+(?:for|of|in)\s+)?";
 const APPROVE_VERB: &str = r"(?:approve|sign\s+off\s+on|green[\s-]?light|accept)";
 
 /// Approvals of a design (`tb design approve`): "approve T8", "approve the design for T8", "sign off on it".
@@ -874,11 +923,12 @@ static APPROVAL_TALK_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\bapprov|\b
 /// handed in that asks for approval (or a withdraw after the owner approved it here) is refused too, with
 /// the way through: `tb submit`, then `tb design approve`. `None` lets any other withdraw go on.
 pub fn withdraw(app: &App, t: &Row, sid: Option<&str>, why: &str) -> Result<Option<Value>> {
-    if !is(t) || t.s("status") != Some("needs") {
+    if !reviewed(t) || t.s("status") != Some("needs") {
         return Ok(None);
     }
     let me = rf("task", t.id());
     let owner = app.cfg.owner.clone();
+    let what = noun(t);
     let own = sid.filter(|s| t.s("session_id") == Some(*s));
     let approved_here = match own {
         Some(sid) => approve_word_in(&crate::startword::prompts(app, sid)?, t.id(), true).is_some(),
@@ -892,22 +942,23 @@ pub fn withdraw(app: &App, t: &Row, sid: Option<&str>, why: &str) -> Result<Opti
                 "ok": true, "task": me, "design_approved": true,
                 "message": format!(
                     "{me} waited for {owner}'s approval, which isn't a question to withdraw. {owner} approved it in this terminal, \
-                     so the board recorded the approval as tb design approve {me} does: it's done, and the build tasks waiting on it can start. \
-                     Next time run tb design approve {me}."
+                     so the board recorded the approval as tb design approve {me} does: it's done{}. \
+                     Next time run tb design approve {me}.",
+                    if is(t) { ", and the build tasks waiting on it can start" } else { "" }
                 ),
             })));
         }
         return err(
             409,
             format!(
-                "{me} waits for {owner}'s approval of its design, which isn't a question to withdraw, so nothing changed. \
+                "{me} waits for {owner}'s approval of its {what}, which isn't a question to withdraw, so nothing changed. \
                  If {owner} approved it in this terminal, run tb design approve {me}: the approval counts only once that succeeds. \
                  Otherwise end your turn; a change request comes back here."
             ),
         );
     }
     let asks = APPROVAL_TALK_RE.is_match(t.s("question").unwrap_or("")) || APPROVAL_TALK_RE.is_match(why);
-    if t.s("needs_reason") == Some("question") && approval(t)["state"] != "approved" && (asks || approved_here) {
+    if is(t) && t.s("needs_reason") == Some("question") && approval(t)["state"] != "approved" && (asks || approved_here) {
         return err(
             409,
             format!(
