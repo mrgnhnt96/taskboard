@@ -73,8 +73,9 @@ pub const HAND_BACK_MAX: i64 = 2;
 /// The purpose of the message job that sends a round's findings back to its planner.
 pub const HAND_BACK: &str = "plan_review";
 
-/// Why a review can't run now; None when it can.
-pub(crate) fn held(app: &App) -> Option<&'static str> {
+/// Why goal `gid`'s review can't run now; None when it can. A goal holding today's pass past the
+/// daily usage limit is reviewed past it.
+pub(crate) fn held(app: &App, gid: i64) -> Option<&'static str> {
     if !app.cfg.planning.review {
         return Some("plan review is off ([planning] review in config.toml)");
     }
@@ -84,7 +85,7 @@ pub(crate) fn held(app: &App) -> Option<&'static str> {
     if crate::usage::out_until(app).is_some() {
         return Some("the usage is used up");
     }
-    if crate::usage_daily::limited_until(app).is_some() {
+    if crate::usage_daily::limited_for(app, None, board::find_goal(app, Some(gid)).ok().flatten().as_ref()).is_some() {
         return Some("today's share of the usage is used");
     }
     None
@@ -121,7 +122,7 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str, sid: Option<&str>)
         }
     }
     let upto = crate::plan_review_again::upto(app, gid)?;
-    if let Some(why) = held(app) {
+    if let Some(why) = held(app, gid) {
         let now = now_iso();
         app.db.insert(
             "plan_reviews",
@@ -331,7 +332,7 @@ pub fn start(app: &App, gid: i64, body: &Value) -> Result<Value> {
     if board::goal_tasks(app, gid)?.is_empty() {
         return err(409, format!("{me} has no tasks yet, so there's no plan to review."));
     }
-    if let Some(why) = held(app) {
+    if let Some(why) = held(app, gid) {
         return err(409, format!("{me}'s plan can't be reviewed now: {why}."));
     }
     if !app.shared.lock().plan_reviewing.contains(&gid) {

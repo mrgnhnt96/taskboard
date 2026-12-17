@@ -451,7 +451,7 @@ pub fn start_queued(app: &App) -> Result<Vec<i64>> {
         let g = board::find_goal(app, t.i("goal_id"))?;
         // A start at a set time waits for it, then runs whatever the hours and its waves say.
         let due = crate::scheduled::due(&t);
-        if crate::scheduled::waiting(&t) || (!due && !in_hours && !hours::goal_open(app, g.as_ref())) {
+        if crate::scheduled::waiting(&t) || (!due && !in_hours && !hours::open_for(app, Some(&t), g.as_ref())) {
             continue;
         }
         // A design closed while its owner was away starts again once they're back.
@@ -723,7 +723,7 @@ pub fn close_idle_after_hours(app: &App) -> Result<()> {
             continue;
         }
         // Parked until a set time: closing its terminal would lose what wakes it.
-        if crate::wait_until::waiting(&t) || hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) {
+        if crate::wait_until::waiting(&t) || hours::task_open(app, &t)? {
             continue;
         }
         app.db.tx(|| close_for(app, &s, &t, board::HOURS_CLOSE, "It's idle after work hours"))?;

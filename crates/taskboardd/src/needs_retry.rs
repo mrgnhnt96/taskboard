@@ -103,7 +103,7 @@ pub enum Outcome {
 /// work hours, queue it to start again after the next wait. In a transaction.
 pub fn try_again(app: &App, t: &Row, kind: Kind, why: &str) -> Result<Outcome> {
     let s = State::of(t);
-    match step(&s, hours::may_start(app), now_ts()) {
+    match step(&s, hours::may_start_for(app, t)?, now_ts()) {
         Step::Wait => Ok(Outcome::No),
         Step::GiveUp { tries } => {
             save(app, t.id(), json!({"tries": tries, "at": s.at.map(iso), "held": GAVE_UP}))?;
@@ -119,7 +119,7 @@ pub fn try_again(app: &App, t: &Row, kind: Kind, why: &str) -> Result<Outcome> {
 
 /// Whether `try_again` would queue task `t` to start again now.
 pub fn will_retry(app: &App, t: &Row) -> bool {
-    matches!(step(&State::of(t), hours::may_start(app), now_ts()), Step::Retry { .. })
+    matches!(step(&State::of(t), hours::may_start_for(app, t).unwrap_or(false), now_ts()), Step::Retry { .. })
 }
 
 /// A start that isn't tried again (stopped by a hook, refused by Morgan, nothing to start from): the
@@ -247,10 +247,13 @@ pub fn sweep(app: &App) -> Result<()> {
             app.db.update("tasks", &json!(t.id()), fields!["needs_retry" => null])?;
         }
     }
-    if !hours::may_start(app) {
+    if !hours::is_open(app) {
         return Ok(());
     }
     for t in app.db.q("SELECT * FROM tasks WHERE status = 'needs' AND needs_reason IN ('start_failed', 'lost')", p![])? {
+        if !hours::may_start_for(app, &t)? {
+            continue;
+        }
         let Some(kind) = kind_of(app, &t)? else { continue };
         if let Outcome::GaveUp(n) = try_again(app, &t, kind, &t.st("latest"))? {
             let line = gave_up_line(&t.st("latest"), kind, n);

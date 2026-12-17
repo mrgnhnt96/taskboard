@@ -498,7 +498,7 @@ pub fn waiting_line(app: &App, t: &Row) -> Result<Value> {
         return Ok(json!(why));
     }
     if has(t.s("line_session")) && crate::lines::held_by_clock(app, t)? {
-        return Ok(json!(hours::blocker(app)));
+        return Ok(json!(hours::blocker_for(app, Some(t), board::find_goal(app, t.i("goal_id"))?.as_ref())));
     }
     if waits_for_start(app, t)? {
         return Ok(json!("Waits for you to press Start"));
@@ -507,13 +507,13 @@ pub fn waiting_line(app: &App, t: &Row) -> Result<Value> {
         return Ok(json!(format!("Trying again at {}", local_clock(Some(r)))));
     }
     if let Some(g) = board::find_goal(app, t.i("goal_id"))? {
-        if !hours::goal_open(app, Some(&g)) {
-            return Ok(json!(hours::blocker(app)));
+        if !hours::open_for(app, Some(t), Some(&g)) {
+            return Ok(json!(hours::blocker_for(app, Some(t), Some(&g))));
         }
         if let Some(why) = crate::runner::goal_blocker(app, t, &g)? {
             return Ok(json!(why));
         }
-    } else if let Some(why) = hours::blocker(app) {
+    } else if let Some(why) = hours::blocker_for(app, Some(t), None) {
         return Ok(json!(why));
     }
     if let Some(why) = crate::locks::blocker(app, t)? {
@@ -870,7 +870,7 @@ pub fn follow_ups(app: &App) -> Result<i64> {
             let text = lines.join("\n");
             if live {
                 deliver::add(app, "follow", &text, t.id(), None, None)?;
-            } else if prflow::waking(app, &t)? || !hours::goal_open(app, board::find_goal(app, t.i("goal_id"))?.as_ref()) || prflow::goal_paused(app, &t)? {
+            } else if prflow::waking(app, &t)? || !hours::task_open(app, &t)? || prflow::goal_paused(app, &t)? {
                 continue;
             } else if prflow::follow_wake(app, &t, &text)?.is_none() {
                 // No slot or a visit under way: left unrecorded, so the next poll wakes it.

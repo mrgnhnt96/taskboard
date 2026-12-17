@@ -1,6 +1,7 @@
 //! The daily limit on the weekly (7-day) usage: each local day gets a share of what's left of the week,
 //! and once today's share is used the board starts no new work until midnight or an override. Running
-//! agents carry on.
+//! agents carry on. A goal or task can hold a pass for the day (`past_limit_day`): it keeps starting
+//! work past the limit until midnight, while everything else waits.
 
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
@@ -20,6 +21,8 @@ pub const OVERRIDE_KEY: &str = "usage_daily_override";
 /// The local day the owner was last told the limit was reached.
 pub const TOLD_KEY: &str = "usage_daily_told";
 const DAY: &str = "%Y-%m-%d";
+/// The day pass on goals and tasks: the local day (`YYYY-MM-DD`) they may start past today's limit.
+pub const ADDED: &[(&str, &str, &str)] = &[("goals", "past_limit_day", "TEXT"), ("tasks", "past_limit_day", "TEXT")];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Base {
@@ -129,7 +132,7 @@ fn date(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, DAY).ok()
 }
 
-fn day_str(d: NaiveDate) -> String {
+pub(crate) fn day_str(d: NaiveDate) -> String {
     d.format(DAY).to_string()
 }
 
@@ -209,7 +212,7 @@ pub fn set(app: &App, body: &Value) -> Result<Setting> {
     Ok(s)
 }
 
-fn today_local() -> NaiveDate {
+pub(crate) fn today_local() -> NaiveDate {
     hours::now_local().date()
 }
 
@@ -231,6 +234,31 @@ pub fn set_override(app: &App, off: bool) -> Result<()> {
     }
     app.notify_jobs();
     Ok(())
+}
+
+/// Whether a goal or task holds today's pass past the limit: a stamp for another day has lapsed.
+pub fn passed(r: Option<&Row>) -> bool {
+    lifted(r.and_then(|r| r.s("past_limit_day")), today_local())
+}
+
+/// Gives a goal or task (`table` is goals or tasks) today's pass past the limit, or (`on` false) takes it away.
+pub fn set_pass(app: &App, table: &str, id: i64, on: bool) -> Result<()> {
+    let day = on.then(|| day_str(today_local()));
+    app.db.update(table, &json!(id), crate::fields!["past_limit_day" => day])?;
+    app.notify_jobs();
+    Ok(())
+}
+
+/// What a `past_limit` field asks for: true, or false for `off`/`no`/`false`.
+pub fn pass_word(v: &Value) -> Result<bool> {
+    if let Some(b) = v.as_bool() {
+        return Ok(b);
+    }
+    match v.as_str().unwrap_or("").trim().to_ascii_lowercase().as_str() {
+        "" | "on" | "yes" | "true" | "today" => Ok(true),
+        "off" | "no" | "false" | "none" | "clear" => Ok(false),
+        other => err(400, format!("--past-limit takes no value, or off to drop the pass, not \"{other}\".")),
+    }
 }
 
 struct Now {
@@ -270,6 +298,14 @@ fn midnight_after(day: NaiveDate) -> String {
 pub fn limited_until(app: &App) -> Option<String> {
     let n = now(app)?;
     (n.today.limited && !n.overridden).then(|| midnight_after(n.day))
+}
+
+/// `limited_until` for a task `t` of goal `g`: None while either holds today's pass.
+pub fn limited_for(app: &App, t: Option<&Row>, g: Option<&Row>) -> Option<String> {
+    if passed(t) || passed(g) {
+        return None;
+    }
+    limited_until(app)
 }
 
 fn pct(n: f64) -> String {
@@ -518,6 +554,18 @@ mod tests {
         assert!(lifted(Some("2026-11-02"), d("2026-11-02")));
         assert!(!lifted(Some("2026-11-02"), d("2026-11-03")), "it expires at midnight");
         assert!(!lifted(None, d("2026-11-02")));
+    }
+
+    #[test]
+    fn a_pass_holds_for_the_day_it_was_given() {
+        let today = day_str(today_local());
+        let row = |day: Option<&str>| -> Row { serde_json::from_value(json!({"past_limit_day": day})).unwrap() };
+        assert!(passed(Some(&row(Some(&today)))));
+        assert!(!passed(Some(&row(Some("2020-01-01")))), "yesterday's pass has lapsed");
+        assert!(!passed(Some(&row(None))) && !passed(None));
+        assert_eq!(pass_word(&json!(true)).unwrap(), true);
+        assert_eq!(pass_word(&json!("off")).unwrap(), false);
+        assert!(pass_word(&json!("later")).is_err());
     }
 
     #[test]
