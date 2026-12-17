@@ -439,18 +439,25 @@ fn shown_el(c: &Card, s: &Shown, t: &Theme, screen: &str, cur: Option<usize>, op
     if !s.bars.is_empty() {
         let ba = a("bars");
         let row = a("bars.row");
-        out = out.child(div().flex().flex_col().gap(px(8.)).debug_selector(move || ba.to_string()).children(s.bars.iter().map(|b| {
+        // Labels come first: their column is as wide as the widest label (up to 60% of the card),
+        // the bars take what is left, and a label still cut shows all of it on hover.
+        const ROW_H: f32 = 16.;
+        let labels = div().flex().flex_col().gap(px(8.)).flex_none().max_w(relative(0.6)).min_w_0().children(s.bars.iter().enumerate().map(|(i, b)| {
+            let cell = div().h(px(ROW_H)).flex().items_center().min_w_0().truncate();
+            if live { cell.child(kit::clipped(ElementId::Name(format!("{}.label{i}", a("bars")).into()), b.label.clone())) } else { cell.child(b.label.clone()) }
+        }));
+        let rows = div().flex().flex_col().gap(px(8.)).flex_1().min_w(px(48.)).children(s.bars.iter().map(|b| {
             let row = row.clone();
             div()
+                .h(px(ROW_H))
                 .flex()
                 .items_center()
                 .gap(px(12.))
-                .text_size(px(12.))
                 .debug_selector(move || row.to_string())
-                .child(div().w(px(72.)).flex_none().truncate().child(b.label.clone()))
                 .child(div().flex_1().h(px(8.)).rounded(px(4.)).bg(t.divider).child(div().h_full().w(relative(b.share)).rounded(px(4.)).bg(t.muted)))
-                .child(div().w(px(24.)).flex_none().flex().justify_end().child(b.value.clone()))
-        })));
+                .child(div().min_w(px(24.)).flex_none().flex().justify_end().child(b.value.clone()))
+        }));
+        out = out.child(div().flex().gap(px(12.)).text_size(px(12.)).debug_selector(move || ba.to_string()).child(labels).child(rows));
     }
     if !s.items.is_empty() {
         out = out.child(list_el(c, &s.items, t, screen, open && live, cx));
