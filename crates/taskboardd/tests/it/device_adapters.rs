@@ -14,6 +14,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::devadapter::{self, Tools};
 use taskboardd::device_doctor::Env;
+use taskboardd::devfocus::{self, WindowTools};
 use taskboardd::{handoff, runner};
 
 struct Board {
@@ -31,7 +32,9 @@ pub(crate) fn exe(path: &Path, body: &str) {
 const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-17-5", "name": "iOS 17.5", "platform": "iOS", "isAvailable": true}]}"#;
 
 /// A fake Mac in `dir`: Xcode whose simctl boots one simulator (AAAA-1111, booted while `booted`
-/// exists), `open`, and an Android SDK whose emulator runs while `emu-running` holds its port, with
+/// exists), `open`, a Simulator app (running while `sim-app` exists, showing the simulator's window
+/// while `window` does; a `wedged` one draws no windows and ignores a quit until it's killed), and an
+/// Android SDK whose emulator runs while `emu-running` holds its port, with
 /// an AVD called Pixel_7. Every tool logs its arguments to `<tool>.log`.
 pub(crate) fn fake(dir: &Path) -> Tools {
     let d = dir.display();
@@ -55,7 +58,22 @@ esac"#
         ),
     );
     exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
-    exe(&dir.join("bin/open"), &format!(r#"echo "$*" >> {d}/open.log"#));
+    exe(&dir.join("bin/open"), &format!(r#"echo "$*" >> {d}/open.log; touch {d}/sim-app; [ -f {d}/wedged ] || touch {d}/window"#));
+    exe(
+        &dir.join("bin/osascript"),
+        &format!(
+            r#"case "$2" in
+  *'to quit'*) echo quit >> {d}/osascript.log; [ -f {d}/wedged ] || rm -f {d}/sim-app {d}/window ;;
+  *AXRaise*) echo raise >> {d}/osascript.log; [ -f {d}/sim-app ] && [ -f {d}/window ] && grep -q 'iPhone 15 – ' <<EOF && echo ok && exit 0
+$2
+EOF
+    echo none ;;
+  *) echo look >> {d}/osascript.log; [ -f {d}/sim-app ] && [ -f {d}/window ] && echo ok && exit 0; echo none ;;
+esac"#
+        ),
+    );
+    exe(&dir.join("bin/pgrep"), &format!(r#"[ "$*" = "-x Simulator" ] && [ -f {d}/sim-app ]"#));
+    exe(&dir.join("bin/pkill"), &format!(r#"echo "$*" >> {d}/pkill.log; rm -f {d}/sim-app {d}/window {d}/wedged"#));
     let sdk = dir.join("sdk");
     exe(&sdk.join("emulator/emulator"), &format!(r#"echo "$*" >> {d}/emulator.log; echo "$4" > {d}/emu-running; while [ -f {d}/emu-running ]; do sleep 0.05; done"#));
     exe(
@@ -86,6 +104,7 @@ esac"#
             timeout: 10.0,
         },
         open: dir.join("bin/open"),
+        windows: WindowTools::under(&dir.join("bin")),
         boot_timeout: 10.0,
         poll: Duration::from_millis(50),
         logs: dir.join("logs"),
@@ -162,6 +181,68 @@ fn the_board_boots_and_stops_a_lent_simulator() {
     assert_eq!(r["action"], "restart");
     assert_eq!(b.state("sim-a"), "booted");
     assert!(b.mac().join("booted").exists());
+}
+
+#[test]
+fn a_start_relaunches_a_simulator_app_that_draws_no_windows() {
+    let b = new_board();
+    b.sim();
+    let t = b.task("Sim", "ios");
+    runner::start_queued(&b.app).unwrap();
+    // Simulator has been open since login, drawing nothing, and ignores a quit (#1360).
+    std::fs::write(b.mac().join("sim-app"), "").unwrap();
+    std::fs::write(b.mac().join("wedged"), "").unwrap();
+
+    let v = b.power(json!({"action": "start", "task": format!("T{t}")})).unwrap();
+    assert_eq!(v["relaunched_simulator"], true, "{v}");
+    assert!(b.log("osascript").contains("quit\n"), "asked to quit first: {}", b.log("osascript"));
+    assert_eq!(b.log("pkill"), "-TERM -x Simulator\n", "a TERM was enough, so no KILL");
+    assert_eq!(b.log("open").lines().count(), 3, "opened by the boot, again, then after the relaunch: {}", b.log("open"));
+    assert!(b.mac().join("window").exists(), "the window is up");
+    assert_eq!(b.state("sim-a"), "booted");
+}
+
+#[test]
+fn a_start_leaves_a_simulator_app_that_shows_the_window_alone() {
+    let b = new_board();
+    b.sim();
+    let t = b.task("Sim", "ios");
+    runner::start_queued(&b.app).unwrap();
+
+    let v = b.power(json!({"action": "start", "task": format!("T{t}")})).unwrap();
+    assert_eq!(v["relaunched_simulator"], false, "{v}");
+    assert_eq!(b.log("osascript"), "look\n", "one look, and nothing raised by a start");
+    assert_eq!(b.log("pkill"), "");
+}
+
+#[test]
+fn focus_relaunches_simulator_for_a_booted_simulator_with_no_window() {
+    let b = new_board();
+    for f in ["booted", "sim-app", "wedged"] {
+        std::fs::write(b.mac().join(f), "").unwrap();
+    }
+    let mac = b.tools.mac();
+    assert_eq!(devfocus::ios_window(&mac, "sim-a", "AAAA-1111", true), Ok(devfocus::Shown::Relaunched));
+    assert_eq!(b.log("pkill"), "-TERM -x Simulator\n");
+    assert!(b.log("osascript").ends_with("quit\nraise\n"), "raised once it's back: {}", b.log("osascript"));
+
+    // Now it's there: raised, with nothing else run.
+    std::fs::remove_file(b.mac().join("osascript.log")).unwrap();
+    assert_eq!(devfocus::focus_with(&mac, "sim-a", "ios", "AAAA-1111"), Ok(()));
+    assert_eq!(b.log("osascript"), "raise\n");
+    assert_eq!(b.log("pkill").lines().count(), 1);
+}
+
+#[test]
+fn focus_never_relaunches_simulator_for_a_simulator_that_isn_t_booted() {
+    let b = new_board();
+    for f in ["sim-app", "wedged"] {
+        std::fs::write(b.mac().join(f), "").unwrap();
+    }
+    let e = devfocus::ios_window(&b.tools.mac(), "sim-a", "AAAA-1111", true).unwrap_err();
+    assert_eq!(e, "sim-a isn't booted, and Simulator didn't boot it. tb device start sim-a boots it.");
+    assert_eq!(b.log("pkill"), "", "other simulators' windows stay");
+    assert!(!b.log("osascript").contains("quit"));
 }
 
 #[test]

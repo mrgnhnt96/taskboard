@@ -14,6 +14,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::devadapter::{self, Tools};
 use taskboardd::device_doctor::Env;
+use taskboardd::devfocus::WindowTools;
 use taskboardd::devpark::{self, LEAD_SECS, PARK_AFTER_SECS};
 use taskboardd::util::{advance_clock, iso, now_ts, reset_clock, RowExt};
 use taskboardd::{deliver, devices, midna, p, reports, transcript};
@@ -87,6 +88,7 @@ esac"#
             timeout: 10.0,
         },
         open: dir.join("bin/open"),
+        windows: WindowTools::under(&dir.join("bin")),
         boot_timeout: 10.0,
         poll: Duration::from_millis(50),
         logs: dir.join("logs"),

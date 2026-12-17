@@ -2,7 +2,8 @@
 //! restart | status [<name>]`, and the board runs the device's adapter.
 //!
 //! - `ios-simulator` (an iOS simulator with no start command of its own): `xcrun simctl boot <udid>`,
-//!   Simulator.app opened on it, then `simctl bootstatus` until it's booted; `simctl shutdown` stops it.
+//!   Simulator.app opened on it, then `simctl bootstatus` until it's booted, and Simulator relaunched
+//!   when it draws no window for it (`devfocus::ios_window`, #1360); `simctl shutdown` stops it.
 //! - `android-emulator` (an Android emulator with no start command of its own): `emulator -avd <name>`
 //!   with the board's flags on a free port, `adb wait-for-device`, then `sys.boot_completed`; `adb emu
 //!   kill` stops it.
@@ -91,6 +92,8 @@ fn emulator_flags(_opts: &BootOpts) -> Vec<String> {
 pub struct Tools {
     pub env: Env,
     pub open: PathBuf,
+    /// What looks for a simulator's window and relaunches Simulator.
+    pub windows: crate::devfocus::WindowTools,
     /// Seconds a boot may take, from start until it says it's booted.
     pub boot_timeout: f64,
     /// How often a boot asks whether it's done.
@@ -104,9 +107,21 @@ impl Tools {
         Tools {
             env: Env::real(),
             open: PathBuf::from("/usr/bin/open"),
+            windows: crate::devfocus::WindowTools::real(),
             boot_timeout: app.cfg.devices.boot_timeout_secs,
             poll: Duration::from_secs(2),
             logs: app.cfg.data.join("devices"),
+        }
+    }
+
+    /// The window tools as the built-in focus takes them.
+    pub fn mac(&self) -> crate::devfocus::Mac {
+        crate::devfocus::Mac {
+            xcrun: self.env.xcrun.clone(),
+            open: self.open.clone(),
+            windows: self.windows.clone(),
+            tick: self.poll.min(Duration::from_secs(1)),
+            timeout: self.env.timeout,
         }
     }
 
@@ -180,7 +195,10 @@ fn boot_ios(app: &App, tools: &Tools, d: &Row, opts: &BootOpts) -> Result<Value>
     if let Some(after) = live {
         crate::devslim::after_ios_boot(app, tools, d, &udid, after)?;
     }
-    Ok(json!({"udid": udid, "slim": opts.slim}))
+    // Simulator can stay open drawing no windows at all (#1360): relaunch it then. Only a look, so the
+    // boot stands when it can't tell (no Accessibility permission) or the window still won't show.
+    let relaunched = matches!(crate::devfocus::ios_window(&tools.mac(), &name, &udid, false), Ok(crate::devfocus::Shown::Relaunched));
+    Ok(json!({"udid": udid, "slim": opts.slim, "relaunched_simulator": relaunched}))
 }
 
 fn stop_ios(tools: &Tools, d: &Row) -> Result<Value> {
