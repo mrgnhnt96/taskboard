@@ -510,6 +510,20 @@ pub fn holds(app: &App, t: &Row, path: &str) -> Result<bool> {
     Ok(slot_at(app, path)?.is_some_and(|s| s.i("task_id") == Some(t.id())))
 }
 
+/// The folder `t` last worked in (`where.worktree`), while it's there and still `t`'s to work in: a
+/// slot only while `t` holds it. A slot it gave back may be lent to another task by now, and one no
+/// task holds may be at any moment, so a start there would share it with that task (#1353).
+pub fn last_worktree(app: &App, t: &Row) -> Result<Option<String>> {
+    let ctx = board::task_context(t);
+    let Some(w) = ctx.get("where").and_then(|w| w.get("worktree")).and_then(|v| v.as_str()).filter(|w| Path::new(w).is_dir()) else {
+        return Ok(None);
+    };
+    if is_slot(w) && !holds(app, t, w)? {
+        return Ok(None);
+    }
+    Ok(Some(w.to_string()))
+}
+
 /// Another task holding the slot `path` is in.
 pub fn held_by_other(app: &App, path: &str, t: &Row) -> Result<Option<Row>> {
     let Some(s) = slot_at(app, path)? else { return Ok(None) };
@@ -1624,6 +1638,25 @@ mod tests {
         let id = app.db.insert("tasks", crate::fields!["title" => "A", "status" => status]).unwrap();
         app.db.insert("worktree_slots", crate::fields!["repo" => repo.clone(), "n" => 1, "path" => slot.clone(), "task_id" => id]).unwrap();
         (repo, slot, board::get_task(app, id).unwrap())
+    }
+
+    #[test]
+    fn a_task_goes_back_to_a_slot_only_while_it_holds_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let (repo, slot, a) = held_slot(&app, dir.path(), "working");
+        let at = |folder: &str| json!({"where": {"worktree": folder}, "worktree_slot": slot}).to_string();
+        let b = app.db.insert("tasks", crate::fields!["title" => "B", "status" => "working", "context" => at(&slot)]).unwrap();
+        let b = board::get_task(&app, b).unwrap();
+        board::update_task(&app, a.id(), crate::fields!["context" => at(&slot)]).unwrap();
+        let a = board::get_task(&app, a.id()).unwrap();
+        assert_eq!(last_worktree(&app, &a).unwrap(), Some(slot.clone()), "its own slot");
+        assert_eq!(last_worktree(&app, &b).unwrap(), None, "never a slot another running task holds");
+        app.db.x("UPDATE worktree_slots SET task_id = NULL", p![]).unwrap();
+        assert_eq!(last_worktree(&app, &a).unwrap(), None, "nor one it gave back: the next claim may lend it");
+        board::update_task(&app, a.id(), crate::fields!["context" => at(&repo)]).unwrap();
+        let a = board::get_task(&app, a.id()).unwrap();
+        assert_eq!(last_worktree(&app, &a).unwrap(), Some(repo), "a folder outside the pool is still its own");
     }
 
     #[test]

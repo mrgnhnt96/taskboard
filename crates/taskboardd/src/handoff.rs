@@ -436,7 +436,24 @@ fn lane_line(app: &App, t: &Row) -> Result<Option<String>> {
 fn worktree_and_lock_lines(app: &App, t: &Row, ctx: &Row) -> Result<Vec<String>> {
     let mut lines = vec![];
     lines.extend(lane_line(app, t)?);
-    if let Some(slot) = ctx.s("worktree_slot").filter(|s| !s.is_empty()) {
+    let slot = ctx.s("worktree_slot").filter(|s| !s.is_empty());
+    // Named only while the task holds it: one it gave back may be another task's by now (#1353).
+    let held = match slot {
+        Some(s) => crate::slots::holds(app, t, s)?,
+        None => false,
+    };
+    if let Some(slot) = slot.filter(|_| !held) {
+        let name = slot.rsplit('/').next().unwrap_or(slot);
+        let tb = board::tb_cmd(app);
+        let now = match crate::slots::held_by_other(app, slot, t)? {
+            Some(o) => format!(" and {} works there now", rf("task", o.id())),
+            None => String::new(),
+        };
+        lines.push(format!(
+            "The task holds no worktree slot now: {name} ({slot}) went back to the pool{now}, so don't work in it. \
+             Run {tb} slot claim and work in the folder it prints."
+        ));
+    } else if let Some(slot) = slot {
         let name = slot.rsplit('/').next().unwrap_or(slot);
         let base = ctx.s("worktree_base").map(|b| format!(", detached at {b}")).unwrap_or_default();
         lines.push(format!(

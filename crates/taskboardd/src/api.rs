@@ -2673,8 +2673,7 @@ fn resume(app: &App, id: i64, body: &Value) -> Result<Value> {
         crate::startwatch::start_over(app, &t)?;
         let finish = (mode == "finish").then(|| crate::lost_done::finish_prompt(&t, &board::tb_cmd(app)));
         let ask = (mode == "ask").then(|| ask_again_prompt(&t, &board::tb_cmd(app), &app.cfg.owner));
-        let ctx = board::task_context(&t);
-        let cwd = ctx.get("where").and_then(|w| w.get("worktree")).and_then(|v| v.as_str()).filter(|w| Path::new(w).is_dir()).map(|s| s.to_string());
+        let cwd = crate::slots::last_worktree(app, &t)?;
         let repo = t.s("repo_path").filter(|r| !r.is_empty()).map(|r| r.to_string()).or(cwd.clone());
         board::update_task(app, id, fields!["lost" => 0, "session_id" => null, "needs_reason" => null, "question" => null, "repo_path" => repo])?;
         let t = board::get_task(app, id)?;

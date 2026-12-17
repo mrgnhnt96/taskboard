@@ -1041,9 +1041,7 @@ pub(crate) fn pr_cwd(app: &App, t: &Row) -> Result<Option<String>> {
         Ok(None) => {}
         Err(()) => return Ok(None),
     }
-    let ctx = board::task_context(t);
-    let wt = ctx.get("where").and_then(|w| w.get("worktree")).and_then(|v| v.as_str()).filter(|w| Path::new(w).is_dir()).map(|s| s.to_string());
-    Ok(match wt {
+    Ok(match crate::slots::last_worktree(app, t)? {
         Some(w) => Some(w),
         None => runner::task_cwd(app, t)?,
     })
