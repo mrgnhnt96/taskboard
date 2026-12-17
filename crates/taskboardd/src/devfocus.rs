@@ -3,13 +3,17 @@
 //!
 //! - iOS: the target is a simulator UDID. Its name comes from `xcrun simctl list devices --json`, and the
 //!   Simulator window whose title starts with "<name> – " is raised. With no such window, Simulator is
-//!   opened on that UDID and the raise is tried again.
+//!   opened on that UDID and the raise is tried again. A booted simulator that still has no window
+//!   means Simulator is stuck drawing none (#1360): the board quits it (TERM, then KILL, when it
+//!   ignores the quit), opens it again on the UDID and tries once more. Booted simulators keep running
+//!   while Simulator is down. `tb device start` runs the same steps, only looking, after a boot.
 //! - Android: the target is `emulator-<port>`, and the `qemu-system…` window whose title ends with
 //!   ":<port>" is raised.
 //!
 //! Windows are raised through System Events, which needs the Accessibility permission.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -39,48 +43,161 @@ pub fn builtin_kind(kind: &str) -> Option<Builtin> {
     }
 }
 
+/// The tools that look at and drive Mac apps: osascript (System Events and quitting Simulator), and
+/// pgrep and pkill for a Simulator that won't quit. Tests point them at fakes.
+#[derive(Debug, Clone)]
+pub struct WindowTools {
+    pub osascript: PathBuf,
+    pub pgrep: PathBuf,
+    pub pkill: PathBuf,
+}
+
+impl WindowTools {
+    pub fn real() -> WindowTools {
+        WindowTools::under(Path::new("/usr/bin"))
+    }
+
+    /// The three tools in one folder.
+    pub fn under(dir: &Path) -> WindowTools {
+        WindowTools { osascript: dir.join("osascript"), pgrep: dir.join("pgrep"), pkill: dir.join("pkill") }
+    }
+}
+
+/// Everything a built-in focus runs.
+#[derive(Debug, Clone)]
+pub struct Mac {
+    pub xcrun: PathBuf,
+    pub open: PathBuf,
+    pub windows: WindowTools,
+    /// The pause between looks for a window, and while Simulator quits.
+    pub tick: Duration,
+    pub timeout: f64,
+}
+
+impl Mac {
+    pub fn real(timeout: f64) -> Mac {
+        Mac { xcrun: PathBuf::from("/usr/bin/xcrun"), open: PathBuf::from("/usr/bin/open"), windows: WindowTools::real(), tick: Duration::from_secs(1), timeout }
+    }
+}
+
+/// Looks after Simulator opens on a UDID, and after it relaunches (it starts slower then).
+const OPEN_TICKS: u32 = 5;
+const RELAUNCH_TICKS: u32 = 15;
+/// Looks while Simulator quits, after each of the quit, TERM and KILL.
+const QUIT_TICKS: u32 = 5;
+
 /// Raises the device's window. The error is a sentence for whoever asked.
 pub fn focus(name: &str, kind: &str, target: &str, timeout: f64) -> Result<(), String> {
+    focus_with(&Mac::real(timeout), name, kind, target)
+}
+
+pub fn focus_with(mac: &Mac, name: &str, kind: &str, target: &str) -> Result<(), String> {
     match builtin_for(kind, target) {
-        Some(Builtin::Ios) => focus_ios(name, target.trim(), timeout),
-        Some(Builtin::Android) => focus_android(name, target.trim(), timeout),
+        Some(Builtin::Ios) => ios_window(mac, name, target.trim(), true).map(|_| ()),
+        Some(Builtin::Android) => focus_android(mac, name, target.trim()),
         None => Err(format!("The board can't find a window for {name}.")),
     }
 }
 
-fn focus_ios(name: &str, udid: &str, timeout: f64) -> Result<(), String> {
-    let list = run_with(Path::new("/usr/bin/xcrun"), &args(&["simctl", "list", "devices", "--json"]), None, timeout, &[], None);
-    let sim = match list {
-        Ok(o) if o.code == Some(0) => sim_name(&o.stdout, udid),
-        _ => None,
-    };
-    let Some(sim) = sim else { return Err(format!("{name}'s simulator isn't on this Mac.")) };
-    let script = raise_script("name is \"Simulator\"", &format!("starts with \"{}\"", quoted(&format!("{sim} – "))));
-    if raise(name, &script, timeout)? {
-        return Ok(());
-    }
-    let _ = run_with(Path::new("/usr/bin/open"), &args(&["-a", "Simulator", "--args", "-CurrentDeviceUDID", udid]), None, timeout, &[], None);
-    for _ in 0..5 {
-        std::thread::sleep(std::time::Duration::from_secs(1));
-        if raise(name, &script, timeout)? {
-            return Ok(());
-        }
-    }
-    Err(format!("{name} is running, but its window didn't open."))
+/// How a simulator's window came up.
+#[derive(Debug, PartialEq)]
+pub enum Shown {
+    /// It was there.
+    Already,
+    /// Opening Simulator on the UDID brought it.
+    Opened,
+    /// Simulator drew none until the board relaunched it.
+    Relaunched,
 }
 
-fn focus_android(name: &str, target: &str, timeout: f64) -> Result<(), String> {
+/// Makes sure Simulator shows the window of the simulator `udid`, raising it when `raise` (else only
+/// looking): opens Simulator on the UDID when there's none, and relaunches Simulator when the
+/// simulator is booted and still has none.
+pub fn ios_window(mac: &Mac, name: &str, udid: &str, raise: bool) -> Result<Shown, String> {
+    let Some((sim, _)) = sim_state(mac, udid) else { return Err(format!("{name}'s simulator isn't on this Mac.")) };
+    let title = format!("starts with \"{}\"", quoted(&format!("{sim} – ")));
+    let script = window_script("name is \"Simulator\"", &title, raise);
+    if look(mac, name, &script)? {
+        return Ok(Shown::Already);
+    }
+    open_on(mac, udid);
+    if wait_for(mac, name, &script, OPEN_TICKS)? {
+        return Ok(Shown::Opened);
+    }
+    if sim_state(mac, udid).is_none_or(|(_, state)| state != "Booted") {
+        return Err(format!("{name} isn't booted, and Simulator didn't boot it. tb device start {name} boots it."));
+    }
+    crate::progress::stage(&format!("Simulator shows no window for {name}, so the board is relaunching Simulator"));
+    relaunch(mac)?;
+    open_on(mac, udid);
+    if wait_for(mac, name, &script, RELAUNCH_TICKS)? {
+        return Ok(Shown::Relaunched);
+    }
+    Err(format!("{name} is booted, but Simulator didn't open its window, even after the board relaunched Simulator."))
+}
+
+/// The simulator's name and state, asked of simctl.
+fn sim_state(mac: &Mac, udid: &str) -> Option<(String, String)> {
+    match run_with(&mac.xcrun, &args(&["simctl", "list", "devices", "--json"]), None, mac.timeout, &[], None) {
+        Ok(o) if o.code == Some(0) => sim_entry(&o.stdout, udid),
+        _ => None,
+    }
+}
+
+fn open_on(mac: &Mac, udid: &str) {
+    let _ = run_with(&mac.open, &args(&["-a", "Simulator", "--args", "-CurrentDeviceUDID", udid]), None, mac.timeout, &[], None);
+}
+
+/// Looks up to `ticks` times, a tick apart, for the window.
+fn wait_for(mac: &Mac, name: &str, script: &str, ticks: u32) -> Result<bool, String> {
+    for _ in 0..ticks {
+        std::thread::sleep(mac.tick);
+        if look(mac, name, script)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Quits Simulator, then TERMs and KILLs it when it won't go, and waits until it's gone.
+fn relaunch(mac: &Mac) -> Result<(), String> {
+    let w = &mac.windows;
+    let quit = "if application \"Simulator\" is running then tell application \"Simulator\" to quit";
+    let _ = run_with(&w.osascript, &args(&["-e", quit]), None, mac.timeout, &[], None);
+    for signal in [None, Some("-TERM"), Some("-KILL")] {
+        if let Some(sig) = signal {
+            let _ = run_with(&w.pkill, &args(&[sig, "-x", "Simulator"]), None, mac.timeout, &[], None);
+        }
+        for _ in 0..QUIT_TICKS {
+            if !simulator_running(mac) {
+                return Ok(());
+            }
+            std::thread::sleep(mac.tick);
+        }
+    }
+    if simulator_running(mac) {
+        return Err("Simulator shows no windows and won't quit, even when killed, so the board can't relaunch it.".into());
+    }
+    Ok(())
+}
+
+fn simulator_running(mac: &Mac) -> bool {
+    matches!(run_with(&mac.windows.pgrep, &args(&["-x", "Simulator"]), None, mac.timeout, &[], None), Ok(o) if o.code == Some(0))
+}
+
+fn focus_android(mac: &Mac, name: &str, target: &str) -> Result<(), String> {
     let Some(port) = emulator_port(target) else { return Err(format!("The board can't find a window for {name}.")) };
     let script = raise_script("name starts with \"qemu-system\"", &format!("ends with \":{port}\""));
-    if raise(name, &script, timeout)? {
+    if look(mac, name, &script)? {
         return Ok(());
     }
     Err(format!("{name} isn't running."))
 }
 
-/// Runs a raise script: true when it raised a window, false when it found none.
-fn raise(name: &str, script: &str, timeout: f64) -> Result<bool, String> {
-    match run_with(Path::new("/usr/bin/osascript"), &args(&["-e", script]), None, timeout, &[], None) {
+/// Runs a window script: true when it found (and raised) a window, false when it found none.
+fn look(mac: &Mac, name: &str, script: &str) -> Result<bool, String> {
+    let timeout = mac.timeout;
+    match run_with(&mac.windows.osascript, &args(&["-e", script]), None, timeout, &[], None) {
         Ok(o) if o.code == Some(0) => Ok(o.stdout.trim() == "ok"),
         Ok(o) => Err(osascript_error(name, &o.stderr)),
         Err(RunError::TimedOut) => Err(format!("Raising {name}'s window took over {timeout} seconds.")),
@@ -107,13 +224,18 @@ pub fn osascript_error(name: &str, stderr: &str) -> String {
 /// An AppleScript that raises the first window, in the processes `procs` picks, whose name matches
 /// `title` (both System Events conditions), and prints "ok", or "none" when there's no such window.
 pub fn raise_script(procs: &str, title: &str) -> String {
+    window_script(procs, title, true)
+}
+
+/// The same script, raising the window only when `raise`.
+fn window_script(procs: &str, title: &str, raise: bool) -> String {
+    let act = if raise { "perform action \"AXRaise\" of w\nset frontmost of p to true\n" } else { "" };
     format!(
         "tell application \"System Events\"\n\
          repeat with p in (every process whose {procs})\n\
          repeat with w in (windows of p)\n\
          if name of w {title} then\n\
-         perform action \"AXRaise\" of w\n\
-         set frontmost of p to true\n\
+         {act}\
          return \"ok\"\n\
          end if\n\
          end repeat\n\
@@ -130,8 +252,14 @@ fn quoted(s: &str) -> String {
 
 /// The simulator's name for a UDID, from `xcrun simctl list devices --json`.
 pub fn sim_name(json: &str, udid: &str) -> Option<String> {
+    sim_entry(json, udid).map(|(name, _)| name)
+}
+
+/// The simulator's name and state ("Booted", "Shutdown", …) for a UDID.
+fn sim_entry(json: &str, udid: &str) -> Option<(String, String)> {
     let v: Value = serde_json::from_str(json).ok()?;
-    v["devices"].as_object()?.values().filter_map(|l| l.as_array()).flatten().find(|d| d["udid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(udid))).and_then(|d| d["name"].as_str().map(str::to_string))
+    let d = v["devices"].as_object()?.values().filter_map(|l| l.as_array()).flatten().find(|d| d["udid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(udid)))?;
+    Some((d["name"].as_str()?.to_string(), d["state"].as_str().unwrap_or_default().to_string()))
 }
 
 /// The console port in an `emulator-<port>` target.
@@ -177,6 +305,9 @@ mod tests {
         assert!(s.contains("if name of w starts with \"iPad \\\"Air\\\" – \" then"), "{s}");
         assert!(s.contains("perform action \"AXRaise\" of w"));
         assert!(s.ends_with("return \"none\""));
+        let look = window_script("name is \"Simulator\"", "starts with \"iPhone 15 – \"", false);
+        assert!(!look.contains("AXRaise") && !look.contains("frontmost"), "a look raises nothing: {look}");
+        assert!(look.contains("return \"ok\""), "{look}");
     }
 
     #[test]

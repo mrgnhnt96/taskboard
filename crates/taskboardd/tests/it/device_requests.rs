@@ -14,6 +14,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::devadapter::Tools;
 use taskboardd::device_doctor::Env;
+use taskboardd::devfocus::WindowTools;
 use taskboardd::util::RowExt;
 use taskboardd::{devrequest, dispatch, p, runner};
 
@@ -100,6 +101,7 @@ exit 0"#,
             timeout: 10.0,
         },
         open: dir.join("bin/open"),
+        windows: WindowTools::under(&dir.join("bin")),
         boot_timeout: 10.0,
         poll: Duration::from_millis(50),
         logs: dir.join("logs"),
