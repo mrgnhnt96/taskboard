@@ -4417,6 +4417,8 @@ pub fn handle(app: &App, body: Value, spooled: bool) -> Result<Value> {
 
 /// A task that's done, failed or parked gives its worktree slot back, unless something there isn't
 /// pushed yet (the log says what). So does a PR visit that ends, so the next work can take the slot.
+/// A done one puts the shared checkout back on the default branch when it left it on its own
+/// (`checkout_back`).
 pub(crate) fn give_back_slot(app: &App, id: i64) {
     let Ok(t) = board::get_task(app, id) else { return };
     if t.s("status") != Some("done") && waitsfor::parked(&t).is_none() {
@@ -4425,6 +4427,7 @@ pub(crate) fn give_back_slot(app: &App, id: i64) {
     if let Err(e) = crate::slots::release_if_clean(app, &t) {
         app.info(format!("worktrees: {} couldn't give back its slot: {}", rf("task", id), e.message));
     }
+    crate::checkout_back::after(app, id);
 }
 
 /// The end a hook gives a spooled report while it sends it in the background (`tb hook Send`); the

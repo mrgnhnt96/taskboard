@@ -844,17 +844,21 @@ fn check_out(path: &str, start: &str, branch: Option<&str>) -> Result<String> {
 }
 
 /// Review fixes, a rebase or a failing check on a task that gave its slot back: claims a slot again
-/// (its own when free) on its pushed branch. The slot it holds already; None when it never worked in
-/// a slot; a 409 `WAIT` while the pool is full.
+/// (its own when free) on its pushed branch. A submitted task that worked in the shared checkout
+/// claims one on its branch too, as that checkout goes back to the default branch once the task is
+/// through with it (`checkout_back`), and its fixes must never land there. The slot it holds already;
+/// None when it has no slot to claim; a 409 `WAIT` while the pool is full.
 pub fn reclaim(app: &App, t: &Row) -> Result<Option<String>> {
     let ctx = board::task_context(t);
-    let Some(before) = slot_before(t, &ctx) else { return Ok(None) };
+    let Some((repo, shared)) = pr_pool(app, t, &ctx)? else { return Ok(None) };
     if let Some(s) = held(app, t)? {
         return Ok(Some(s.st("path")));
     }
-    let Some(repo) = pool_of(app, t, &before)? else { return Ok(None) };
-    let start = ctx.s("worktree_base").unwrap_or("HEAD").to_string();
-    let branch = ctx.s("worktree_branch").or_else(|| ctx.get("where").and_then(|w| w.get("branch")).and_then(|b| b.as_str())).map(|b| b.to_string());
+    let start = match ctx.s("worktree_base") {
+        Some(b) => b.to_string(),
+        None => crate::default_sync::origin_default(&repo).map(|d| format!("origin/{d}")).unwrap_or_else(|| "HEAD".into()),
+    };
+    let branch = shared.or_else(|| ctx.s("worktree_branch").or_else(|| ctx.get("where").and_then(|w| w.get("branch")).and_then(|b| b.as_str())).map(|b| b.to_string()));
     let claimed = claim_on(app, t, &repo, &start, branch.as_deref());
     if claimed.as_ref().is_err_and(|e| e.message == WAIT) && t.s("status") == Some("done") {
         let mut ctx = board::task_context(&board::get_task(app, t.id())?);
@@ -912,8 +916,29 @@ pub fn resume_pr_waits(app: &App) -> Result<()> {
 /// holding the database does that first without it.
 pub fn needs_claim(app: &App, t: &Row) -> Result<bool> {
     let ctx = board::task_context(t);
-    let Some(before) = slot_before(t, &ctx) else { return Ok(false) };
-    Ok(pool_of(app, t, &before)?.is_some() && held(app, t)?.is_none())
+    Ok(pr_pool(app, t, &ctx)?.is_some() && held(app, t)?.is_none())
+}
+
+/// The pool `reclaim` claims `t` a slot from: the one it last worked in a slot of (`pool_of`), else,
+/// for a submitted task that only worked in the shared checkout on a branch of its own, its project's,
+/// with that branch. Not while that branch is still checked out somewhere (the shared checkout kept it):
+/// a slot couldn't have it, and the work carries on there as before.
+fn pr_pool(app: &App, t: &Row, ctx: &Row) -> Result<Option<(String, Option<String>)>> {
+    if let Some(before) = slot_before(t, ctx) {
+        return Ok(pool_of(app, t, &before)?.map(|r| (r, None)));
+    }
+    let Some(branch) = crate::checkout_back::branches(ctx).into_iter().next() else { return Ok(None) };
+    if t.s("status") != Some("done") || crate::worklane::pick(app, t)? == "alone" {
+        return Ok(None);
+    }
+    let Some(repo) = crate::worktrees::pool_repo(app, t)? else { return Ok(None) };
+    if crate::default_sync::origin_default(&repo).is_none_or(|d| d == branch) {
+        return Ok(None);
+    }
+    if crate::default_sync::checked_out(&repo, &format!("refs/heads/{branch}")).is_some() {
+        return Ok(None);
+    }
+    Ok(Some((repo, Some(branch))))
 }
 
 /// The slot `t` last worked in: the one it claimed, else the one its checkout or folder is in, so a
@@ -1070,6 +1095,8 @@ pub(crate) fn give_back(app: &App, t: &Row) -> Result<bool> {
         branch = branch_of(&path);
         let rebased = rebased_copy(&path);
         let base = ctx.s("worktree_base").unwrap_or("HEAD");
+        let fresh = freed_at(app, t, &s.st("repo"), base);
+        let base = fresh.as_deref().unwrap_or(base);
         // Off its branch either way, so a reclaimed slot elsewhere can check it out.
         if git(&path, &["switch", "--detach", base], GIT_SECS).code != 0 {
             git(&path, &["switch", "--detach"], GIT_SECS);
@@ -1097,6 +1124,38 @@ pub(crate) fn give_back(app: &App, t: &Row) -> Result<bool> {
         board::log_event(app, t.id(), board::BOARD, "midna", &format!("Gave back worktree slot-{n}{kept}"))?;
         Ok(true)
     })
+}
+
+/// Where a freed slot is left, so it doesn't sit on the commit its last claim started from: origin's
+/// latest. A goal with its own base that isn't the default branch (`tb goal set --worktrees
+/// origin/<b>`) gets `origin/<b>`; a slot taken at HEAD, a bare commit, the default branch or
+/// `origin/<default>` gets `origin/<default>`. Origin is fetched first, except by a caller holding the
+/// database, which takes origin's copy as the last fetch left it. None, so it's detached at `recorded`
+/// as before, for any other base, when the fetch fails, or when origin has no such branch. The task's
+/// `worktree_base` stays as it is: its next claim starts from it.
+fn freed_at(app: &App, t: &Row, repo: &str, recorded: &str) -> Option<String> {
+    if !Path::new(repo).is_dir() {
+        return None;
+    }
+    let default = crate::default_sync::origin_default(repo)?;
+    let goal = board::find_goal(app, t.i("goal_id")).ok().flatten().and_then(|g| g.s("worktree_base").map(str::to_string));
+    let own = goal.as_deref().map(|b| b.strip_prefix("origin/").unwrap_or(b)).filter(|b| !b.is_empty() && *b != default);
+    let to = match own {
+        Some(b) => format!("origin/{b}"),
+        None if on_default(recorded, &default) => format!("origin/{default}"),
+        None => return None,
+    };
+    if !app.db.held_here() && crate::default_sync::fetch(repo).code != 0 {
+        return None;
+    }
+    let names = git(repo, &["rev-parse", "--verify", "--quiet", &format!("refs/remotes/{to}^{{commit}}")], GIT_SECS).code == 0;
+    names.then_some(to)
+}
+
+/// Whether a slot's recorded base is only ever a start from the default branch's latest.
+fn on_default(base: &str, default: &str) -> bool {
+    let sha = (4..=64).contains(&base.len()) && base.chars().all(|c| c.is_ascii_hexdigit());
+    sha || base == "HEAD" || base == default || base.strip_prefix("origin/") == Some(default) || base.strip_prefix("refs/remotes/origin/") == Some(default)
 }
 
 /// Every slot for `GET /slots`: who holds it, who waits for one, when it was last used and its size;
@@ -1905,5 +1964,120 @@ mod tests {
         assert_eq!(git_op(repo).map(|o| o.what), Some("a rebase"));
         std::fs::write(gd.join("rebase-apply/applying"), "").unwrap();
         assert_eq!(git_op(repo).map(|o| o.quit), Some(["am", "--quit"].as_slice()), "a mailbox apply is an am");
+    }
+
+    fn sh(at: &str, args: &[&str]) -> String {
+        let r = git(at, args, GIT_SECS);
+        assert_eq!(r.code, 0, "git {args:?}: {}", r.err);
+        r.out.trim().to_string()
+    }
+
+    fn commit_in(at: &str, file: &str) {
+        std::fs::write(Path::new(at).join(file), file).unwrap();
+        sh(at, &["add", file]);
+        sh(at, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", file]);
+    }
+
+    /// An origin with `main` and `develop`, the repo a clone of it, and its slot-1 detached at main,
+    /// held by a done task whose claim started at `base`, in a goal with `goal_base`. Origin then moves
+    /// on: both branches get a commit. The origin, the slot and the task.
+    fn freed(app: &App, dir: &Path, base: &str, goal_base: Option<&str>) -> (String, String, Row) {
+        let (origin, repo) = (dir.join("origin").to_str().unwrap().to_string(), dir.join("repo").to_str().unwrap().to_string());
+        std::fs::create_dir_all(&origin).unwrap();
+        sh(&origin, &["init", "-q", "-b", "main"]);
+        commit_in(&origin, "a");
+        sh(&origin, &["switch", "-q", "-c", "develop"]);
+        commit_in(&origin, "d");
+        sh(&origin, &["switch", "-q", "main"]);
+        sh(dir.to_str().unwrap(), &["clone", "-q", &origin, &repo]);
+        let slot = slot_path(&repo, 1);
+        sh(&repo, &["worktree", "add", "-q", "--detach", &slot, "HEAD"]);
+        let base = if base == "sha" { sh(&repo, &["rev-parse", "HEAD"]) } else { base.to_string() };
+        let goal = goal_base.map(|b| app.db.insert("goals", crate::fields!["name" => "G", "worktree_base" => b]).unwrap());
+        let ctx = json!({"worktree_slot": slot, "worktree_base": base}).to_string();
+        let id = app.db.insert("tasks", crate::fields!["title" => "A", "status" => "done", "context" => ctx, "goal_id" => goal]).unwrap();
+        app.db.insert("worktree_slots", crate::fields!["repo" => repo.clone(), "n" => 1, "path" => slot.clone(), "task_id" => id]).unwrap();
+        commit_in(&origin, "b");
+        sh(&origin, &["switch", "-q", "develop"]);
+        commit_in(&origin, "e");
+        sh(&origin, &["switch", "-q", "main"]);
+        (origin, slot, board::get_task(app, id).unwrap())
+    }
+
+    #[test]
+    fn a_freed_slot_is_left_at_origins_latest_default_branch() {
+        for base in ["HEAD", "main", "origin/main", "sha"] {
+            let dir = tempfile::tempdir().unwrap();
+            let app = App::for_tests(Config::for_tests(dir.path()));
+            let (origin, slot, t) = freed(&app, dir.path(), base, None);
+            let recorded = board::task_context(&t).s("worktree_base").unwrap().to_string();
+            assert!(release_if_clean(&app, &t).unwrap(), "given back");
+            assert_eq!(sh(&slot, &["rev-parse", "HEAD"]), sh(&origin, &["rev-parse", "main"]), "taken at {base}: fetched and left at origin/main");
+            assert_eq!(branch_of(&slot), None, "detached");
+            let ctx = board::task_context(&board::get_task(&app, t.id()).unwrap());
+            assert_eq!(ctx.s("worktree_base"), Some(recorded.as_str()), "the next claim still starts from what it was taken at");
+        }
+    }
+
+    #[test]
+    fn a_freed_slot_of_a_goal_with_its_own_base_is_left_at_that_bases_latest() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let (origin, slot, t) = freed(&app, dir.path(), "origin/develop", Some("origin/develop"));
+        assert!(release_if_clean(&app, &t).unwrap());
+        assert_eq!(sh(&slot, &["rev-parse", "HEAD"]), sh(&origin, &["rev-parse", "develop"]));
+    }
+
+    #[test]
+    fn a_freed_slot_taken_at_another_base_or_that_cant_fetch_is_left_where_it_was_taken() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let (origin, slot, t) = freed(&app, dir.path(), "origin/develop", None);
+        let old = sh(&slot, &["rev-parse", "origin/develop"]);
+        assert!(release_if_clean(&app, &t).unwrap());
+        assert_eq!(sh(&slot, &["rev-parse", "HEAD"]), old, "a base not the goal's own nor the default stays as it was");
+        assert_ne!(old, sh(&origin, &["rev-parse", "develop"]));
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let (origin, slot, t) = freed(&app, dir.path(), "HEAD", None);
+        let old = sh(&slot, &["rev-parse", "HEAD"]);
+        std::fs::remove_dir_all(&origin).unwrap();
+        assert!(release_if_clean(&app, &t).unwrap(), "given back all the same");
+        assert_eq!(sh(&slot, &["rev-parse", "HEAD"]), old, "the fetch failed, so it's detached as before");
+    }
+
+    #[test]
+    fn a_fix_visit_for_a_task_that_worked_in_the_shared_checkout_gets_a_slot_on_its_branch() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::for_tests(Config::for_tests(dir.path()));
+        let (origin, repo) = (dir.path().join("origin").to_str().unwrap().to_string(), dir.path().join("repo").to_str().unwrap().to_string());
+        std::fs::create_dir_all(&origin).unwrap();
+        sh(&origin, &["init", "-q", "-b", "main"]);
+        commit_in(&origin, "a");
+        sh(dir.path().to_str().unwrap(), &["clone", "-q", &origin, &repo]);
+        sh(&repo, &["switch", "-q", "-c", "feat/s"]);
+        commit_in(&repo, "s");
+        sh(&repo, &["push", "-q", "-u", "origin", "feat/s"]);
+        let ctx = json!({"where": {"worktree": repo, "committed_in": repo, "committed_branch": "feat/s", "branch": "feat/s"}}).to_string();
+        let id = app.db.insert("tasks", crate::fields!["title" => "A", "status" => "done", "lane" => "shared", "repo_path" => repo.clone(), "context" => ctx]).unwrap();
+        let t = board::get_task(&app, id).unwrap();
+        assert!(!needs_claim(&app, &t).unwrap(), "while the shared checkout keeps its branch, its work carries on there");
+        assert_eq!(reclaim(&app, &t).unwrap(), None);
+
+        sh(&repo, &["switch", "-q", "main"]);
+        assert!(needs_claim(&app, &t).unwrap(), "back on main, the shared checkout is no place for its fixes");
+        let path = reclaim(&app, &t).unwrap().expect("a slot");
+        assert!(is_slot(&path), "{path}");
+        assert_eq!(branch_of(&path).as_deref(), Some("feat/s"), "on its branch");
+        assert_eq!(branch_of(&repo).as_deref(), Some("main"), "the shared checkout stays on main");
+        let t = board::get_task(&app, id).unwrap();
+        assert!(release_if_clean(&app, &t).unwrap(), "given back as usual once the visit ends");
+        let ctx = board::task_context(&board::get_task(&app, id).unwrap());
+        assert_eq!(ctx.s("worktree_branch"), Some("feat/s"));
+
+        let working = app.db.insert("tasks", crate::fields!["title" => "B", "status" => "working", "lane" => "shared", "repo_path" => repo.clone(),
+            "context" => json!({"where": {"worktree": repo, "branch": "feat/b"}}).to_string()]).unwrap();
+        assert!(!needs_claim(&app, &board::get_task(&app, working).unwrap()).unwrap(), "only a submitted task's PR work moves to a slot");
     }
 }
