@@ -78,12 +78,37 @@ fn keep_hands_on(verdict: Value, text: &str, owner_wrote: bool) -> Value {
     }
 }
 
+/// A need for a real phone, tablet or other hardware, not a simulator or emulator.
+static PHYSICAL_DEVICE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(physical|real|actual)\s+(\w+\s+)?(device|phone|iphone|ipad|tablet|hardware|handset|android)s?\b|\bon[- ]device\b|\bhardware\s+(device|phone)s?\b",
+    )
+    .unwrap()
+});
+
+/// An answer sending the agent to `tb device request`.
+static DEVICE_REQUEST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bdevice\s+request\b").unwrap());
+
+/// An "answered" verdict that sends a question needing real hardware to `tb device request` becomes
+/// "ask": a device request only makes a new simulator or emulator, so only the owner can get a real
+/// phone or tablet ready.
+fn keep_physical(verdict: Value, text: &str) -> Value {
+    let physical = verdict["physical_device"] == true || PHYSICAL_DEVICE.is_match(text);
+    let to_request = DEVICE_REQUEST.is_match(verdict["answer"].as_str().unwrap_or(""));
+    if verdict["verdict"] == "answered" && physical && to_request {
+        json!({"verdict": "ask", "question": verdict["question"]})
+    } else {
+        verdict
+    }
+}
+
 fn verdict_schema(reply: bool) -> Value {
     let verdicts = if reply { json!(["answered", "ask", "none"]) } else { json!(["answered", "ask"]) };
-    json!({"type": "object", "required": ["verdict", "hands_on", "owner_did_it"], "properties": {
+    json!({"type": "object", "required": ["verdict", "hands_on", "owner_did_it", "physical_device"], "properties": {
         "verdict": {"enum": verdicts}, "answer": {"type": "string"},
         "source": {"type": "string"}, "question": {"type": "string"},
-        "hands_on": {"type": "boolean"}, "owner_did_it": {"type": "boolean"}}})
+        "hands_on": {"type": "boolean"}, "owner_did_it": {"type": "boolean"},
+        "physical_device": {"type": "boolean"}}})
 }
 
 /// How much of the owner's rules the screener reads, all files together, and how many files.
@@ -271,6 +296,9 @@ fn prompt(app: &App, t: Option<&Row>, question: &str, reply: bool) -> Result<Str
          button on it, plug or unplug something, unlock it). Never answer that as done for {owner}: ask, unless \
          {owner}'s own prompts below say they did that exact thing. Then set owner_did_it to true. Something else \
          they said about the device (that it's plugged in, that it's on) isn't the thing asked.\n\
+         - physical_device: true when the work needs a real phone, tablet or other hardware, not a simulator or \
+         emulator. `tb device request` only makes a new simulator or emulator, so it never answers that: ask {owner} \
+         to get the hardware ready.\n\
          Never invent a rule."
     )];
     if reply {
@@ -337,6 +365,7 @@ fn screen(app: &App, t: Option<&Row>, text: &str, reply: bool, model: &str) -> O
     let v = keep_for_owner(v, owners_design_call(t, text), "ask");
     let owner_wrote = t.is_some_and(|t| !owner_prompts(app, t.s("session_id"), t.s("started_at")).is_empty());
     let v = keep_hands_on(v, text, owner_wrote);
+    let v = keep_physical(v, text);
     match v["verdict"].as_str() {
         Some("answered") if v["answer"].as_str().map(|a| !a.trim().is_empty()).unwrap_or(false) => Some(json!({
             "verdict": "answered", "answer": v["answer"], "source": v["source"].as_str().filter(|s| !s.is_empty()).unwrap_or("the rules")})),
@@ -891,6 +920,35 @@ mod tests {
         let cap = json!({"verdict": "answered", "answer": "3"});
         assert_eq!(keep_hands_on(cap.clone(), "Should the cap be 3 or 5 retries?", false), cap);
         assert_eq!(keep_hands_on(json!({"verdict": "none"}), side, false)["verdict"], "none");
+    }
+
+    #[test]
+    fn a_question_needing_real_hardware_is_never_sent_to_a_device_request() {
+        let heat = "Heat has to be measured on a physical iPhone, the simulator can't show it. Which device should I use?";
+        for text in [
+            heat,
+            "Do you have a real Android phone I can run this on?",
+            "This needs real hardware to check the camera.",
+            "Can I test it on-device?",
+        ] {
+            assert!(PHYSICAL_DEVICE.is_match(text), "{text}");
+        }
+        for text in ["Which iPhone simulator should I use?", "Should the phone layout stack the cards?", "Is the real data in staging?"] {
+            assert!(!PHYSICAL_DEVICE.is_match(text), "{text}");
+        }
+
+        // The incident: a real phone was needed and the screener answered with a simulator request.
+        let request = json!({"verdict": "answered", "answer": "Run tb device request --kind ios --model \"iPhone 16\" and wait."});
+        assert_eq!(keep_physical(request.clone(), heat)["verdict"], "ask");
+        // The screener's own flag counts where the words don't show it.
+        let flagged = json!({"verdict": "answered", "answer": "Use tb device request --kind android.", "physical_device": true});
+        assert_eq!(keep_physical(flagged, "Which device do I measure battery drain on?")["verdict"], "ask");
+        // A simulator question may still be sent to a device request.
+        assert_eq!(keep_physical(request.clone(), "No iOS simulator fits this task: which one do I ask for?"), request);
+        // Other answers to a real-hardware question, and other verdicts, stand.
+        let sim = json!({"verdict": "answered", "answer": "Use the simulator; the task only checks layout."});
+        assert_eq!(keep_physical(sim.clone(), heat), sim);
+        assert_eq!(keep_physical(json!({"verdict": "ask"}), heat)["verdict"], "ask");
     }
 
     #[test]
