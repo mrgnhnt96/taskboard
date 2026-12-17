@@ -1330,11 +1330,11 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   "states": [
     {
       "id": "default",
-      "label": "Planned · nothing beside"
+      "label": "Planned"
     },
     {
       "id": "running",
-      "label": "Running · notes and backlog"
+      "label": "Running"
     },
     {
       "id": "loading",
@@ -1403,9 +1403,9 @@ svg { display: block; flex: none; }
 .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
 .win.panel-open .lights { visibility: visible; }
 
-/* Content: one column capped at 1120 px; with an aside beside it, 1120 + 16 + 330. */
-.content { padding: 8px 36px 48px; max-width: 1120px; box-sizing: content-box; }
-.content.has-aside { max-width: 1466px; }
+/* Content: the waves and the side column (330 px) beside them, 1466 px at most. */
+.content { padding: 8px 36px 48px; box-sizing: content-box; }
+.content { max-width: 1466px; }
 
 /* ---- Header ---- */
 .crumbs { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; margin-bottom: 24px; }
@@ -1428,17 +1428,9 @@ h1:focus { outline: none; }
 h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; max-width: 52rem; }
 .tldr { margin: 6px 0 0; max-width: 55rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
 
-/* The facts line: Est, then How it runs as one quiet button that opens its popover. */
-.facts { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 0.75rem; color: var(--muted); }
-.facts .dot { color: var(--muted); }
-.run {
-  display: inline-block; min-height: 24px; padding: 2px 8px; border: 1px solid var(--border-2); border-radius: 6px;
-  color: var(--muted); text-align: start; line-height: 1.5; max-width: 100%; box-sizing: border-box;
-}
-.run:hover, .run[aria-expanded="true"] { background: var(--hover); color: var(--text-2); }
-.run .sep { color: var(--muted); padding: 0 1px; }
-.run .off { color: var(--warn-fg); }
-.run .cv { display: inline-block; vertical-align: -1px; margin-inline-start: 4px; }
+/* The facts line: Est, then how the goal runs, as plain text (set through Claude or the CLI). */
+.facts { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 0.75rem; color: var(--muted); }
+.run .sep { padding: 0 1px; }
 
 .prog { margin-top: 16px; display: flex; align-items: center; gap: 16px; }
 .bar { flex: 1; min-width: 80px; height: 10px; border-radius: 5px; background: var(--seg); overflow: hidden; display: flex; }
@@ -1449,43 +1441,13 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
 .notmet:hover { text-decoration: underline; }
 @container page (width < 760px) { .prog { flex-wrap: wrap; } .bar { flex-basis: 100%; } }
 
-/* ---- Popover: How it runs ---- */
-.pop {
-  position: absolute; z-index: 20; width: min(380px, calc(100% - 24px)); background: var(--card); border: 1px solid var(--border-2);
-  border-radius: 10px; box-shadow: 0 12px 32px var(--shadow); padding: 16px; display: none; box-sizing: border-box;
-  overflow-y: auto; overscroll-behavior: contain;
-}
-.pop.open { display: block; }
-.pop h2 { margin: 0 0 12px; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-.kv { display: grid; grid-template-columns: 6.5rem 1fr; gap: 8px 12px; align-items: center; font-size: 0.8125rem; }
-.kv dt { color: var(--muted); }
-.kv dd { margin: 0; min-width: 0; }
-.seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--seg); }
-.seg button { min-width: 44px; height: 24px; padding: 0 10px; border-radius: 5px; color: var(--muted); font-weight: 600; text-align: center; }
-.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border-2); }
-.seg button:disabled { cursor: default; }
-.pop hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0 12px; }
-.dev-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.dev-head h2 { margin: 0; }
-.dev-head .n { font-size: 0.75rem; color: var(--muted); }
-.dev-note { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
-.devs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.devs li { display: flex; align-items: center; gap: 10px; }
-.devs .nm { flex: 1; min-width: 0; }
-.devs .nm div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.devs .sub { font-size: 0.75rem; color: var(--muted); }
-.devs .st { font-size: 0.75rem; color: var(--up-fg); }
-.devs .st.offd { color: var(--muted); }
-.devs .held { font-family: var(--mono); font-size: 0.6875rem; color: var(--accent); }
 .link { color: var(--accent); font-weight: 600; border-radius: 4px; min-height: 24px; padding: 2px 0; }
 .link:hover { text-decoration: underline; }
-.more-devs { margin-top: 8px; }
 
 /* ---- Body: the waves, and the aside beside them only when it has something ---- */
 .body { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @container page (width >= 1180px) {
-  .content.has-aside .body { grid-template-columns: minmax(0, 1fr) 330px; }
-  .content.has-aside .aside { position: sticky; top: 56px; }
+  .content .body { grid-template-columns: minmax(0, 1fr) 330px; }
 }
 .waves { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
@@ -1514,19 +1476,6 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
 .row .tref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
 .row .ttl { font-weight: 600; min-width: 0; }
 .row .ships { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
-/* Narrow waves column: the outcome drops under the title, left-aligned with it. */
-@container page (width < 860px) {
-  .row { grid-template-columns: 5.5rem 4rem minmax(0, 1fr); }
-  .row .ships { grid-column: 3; }
-}
-@container page (width >= 1180px) {
-  .content.has-aside .row { grid-template-columns: 5.5rem 4rem minmax(0, 1fr); }
-  .content.has-aside .row .ships { grid-column: 3; }
-}
-@container page (width >= 1420px) {
-  .content.has-aside .row { grid-template-columns: 5.5rem 4rem minmax(0, 1fr) auto; }
-  .content.has-aside .row .ships { grid-column: auto; }
-}
 
 .aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .abox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
@@ -1537,6 +1486,12 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
 .alist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.8125rem; }
 .alist .k { font-size: 0.6875rem; color: var(--muted); }
 .alist .k.dec { color: var(--goal); }
+.acts-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; font-size: 0.8125rem; }
+.acts-list li { display: contents; }
+.acts-list time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; padding-top: 1px; }
+.tl { color: var(--muted); font-family: var(--mono); font-size: 0.6875rem; border-radius: 4px; margin-inline-end: 6px; min-height: 24px; }
+.tl:hover { color: var(--text); text-decoration: underline; }
+.acts-list .day { grid-column: 1 / -1; font-size: 0.6875rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
 .alist .iref { font-family: var(--mono); font-size: 0.6875rem; color: var(--muted); margin-inline-end: 6px; }
 
 /* ---- Task panel (docked; over the page when the window is too narrow to share) ---- */
@@ -1590,7 +1545,7 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
       <div class="sk" style="width:min(640px,100%);height:28px;margin-top:12px"></div>
       <div class="sk" style="width:min(520px,100%);height:14px;margin-top:12px"></div>
       <div class="sk" style="width:100%;height:10px;margin-top:24px"></div>
-      <div class="sk" style="width:100%;height:220px;margin-top:24px;border-radius:10px"></div>
+      <div class="body"><div class="sk" style="height:220px;border-radius:10px"></div><div class="sk" style="height:160px;border-radius:10px"></div></div>
     </div>
 
     <!-- Didn't load -->
@@ -1624,20 +1579,7 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
       <p class="tldr">Fix the open Quill and quill-tests backlog items left over from G30, G31, G43 and G61.</p>
       <div class="facts">
         <span id="est">Est 6h</span>
-        <button class="run" type="button" id="run" aria-haspopup="dialog" aria-expanded="false" aria-controls="howpop">
-          <span id="runtext"></span>
-          <svg class="cv" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-  <div class="pop" id="howpop" role="dialog" aria-label="How it runs">
-    <h2>How it runs</h2>
-    <dl class="kv" id="kv"></dl>
-    <hr>
-    <div class="dev-head"><h2>Devices</h2><span class="n">35</span></div>
-    <div class="dev-note">Each task: 1 iPhone simulator (quill’s default)</div>
-    <ul class="devs" id="devs"></ul>
-    <button class="link more-devs" type="button" id="moredevs">Show all 35</button>
-  </div>
-
+        <span class="run" id="runtext" title="Set through Claude or the CLI"></span>
       </div>
       <div class="prog">
         <div class="bar" id="bar" role="img"></div>
@@ -1646,7 +1588,7 @@ h1 { margin: 6px 0 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; m
 
       <div class="body">
         <div class="waves" id="waves"></div>
-        <aside class="aside" id="aside" aria-label="Notes and backlog"></aside>
+        <aside class="aside" id="aside" aria-label="Activity, notes and backlog"></aside>
       </div>
     </div>
   </div>
@@ -1694,19 +1636,7 @@ window.ultrahandSetup = function (canvas) {
     [3, 'T1293', 'Screenshots from a real iPhone keep the status bar clean'],
     [3, 'T1294', 'Docs: the device helpers, with the flags each one takes'],
   ];
-  const DEVICES = [
-    ['iPhone 17 Pro · iOS 26.2', 'sim · quill pool · booted', 'Free'],
-    ['iPhone 17 · iOS 26.2', 'sim · quill pool', 'Off'],
-    ['iPhone SE (3rd) · iOS 18.6', 'sim · quill pool', 'Off'],
-    ['iPad Air 13″ · iPadOS 26.2', 'sim · shared pool', 'Off'],
-    ['Morgan’s iPhone 16 Pro', 'real · usb · booted', 'Free'],
-    ['Pixel 9 · API 36', 'emulator · quill pool · booted', 'Free'],
-    ['CarPlay · 800 × 480', 'car screen · quill pool', 'Off'],
-    ['Pixel Tablet · API 35', 'emulator · shared pool', 'Off'],
-  ];
-  let jiraOff = false;
   let open = 'T1283';
-  let allDevs = false;
   const folded = {};
 
   const S = () => canvas.state;
@@ -1719,40 +1649,17 @@ window.ultrahandSetup = function (canvas) {
     return ['planned', 'Planned'];
   };
 
-  // The run facts, short for the header line and in full for the popover.
-  function facts() {
-    const r = running();
-    return {
-      line: [
-        r ? '2 terminals, 2 in use' : '2 terminals',
-        r ? 'In order, by wave' : 'Side by side',
-        ...(r ? ['Stops after wave 2'] : []),
-        'Close when done',
-        jiraOff ? '<span class="off">Jira off</span>' : 'Jira on',
-        '35 devices',
-      ],
-      rows: [
-        ['Terminals', r ? '2 at most · 2 in use' : '2 at most · 0 in use'],
-        ['Order', r ? 'In order, by wave' : 'Side by side'],
-        ...(r ? [['Review stop', 'After wave 2']] : []),
-        ['When done', 'Terminals close'],
-      ],
-    };
-  }
-
+  // How the goal runs, as one line of plain text: set through Claude or the CLI, not here.
   function drawRun() {
-    const f = facts();
-    $('#runtext').innerHTML = f.line.map((x, i) => (i ? ' <span class="sep" aria-hidden="true">·</span> ' : '') + `<span style="white-space:nowrap">${x}</span>`).join('');
-    $('#run').setAttribute('aria-label', 'How it runs: ' + f.line.map((x) => x.replace(/<[^>]+>/g, '')).join(', '));
-    $('#kv').innerHTML = f.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') +
-      `<dt id="jl">Jira tickets</dt><dd><div class="seg" role="group" aria-labelledby="jl">
-        <button type="button" data-jira="on" aria-pressed="${!jiraOff}">On</button><button type="button" data-jira="off" aria-pressed="${jiraOff}">Off</button></div></dd>`;
-    const devs = allDevs ? DEVICES.concat(Array.from({ length: 27 }, (_, i) => [`iPhone 16 · iOS 18.${i % 6} #${i + 2}`, 'sim · shared pool', 'Off'])) : DEVICES.slice(0, 5);
-    $('#devs').innerHTML = devs.map(([n, sub, st], i) => {
-      const held = running() && i === 0 ? '<span class="held">T1286</span>' : running() && i === 5 ? '<span class="held">T1288</span>' : `<span class="st ${st === 'Off' ? 'offd' : ''}">${st}</span>`;
-      return `<li><div class="nm"><div>${esc(n)}</div><div class="sub">${esc(sub)}</div></div>${held}</li>`;
-    }).join('');
-    $('#moredevs').textContent = allDevs ? 'Show fewer' : 'Show all 35';
+    const r = running();
+    const line = [
+      r ? '2 of 2 terminals in use' : 'Up to 2 terminals',
+      r ? 'In order, by wave' : 'Side by side',
+      ...(r ? ['Review stop after wave 2'] : []),
+      'Terminals close when done',
+      'Jira on',
+    ];
+    $('#runtext').innerHTML = line.map((x, i) => (i ? ' <span class="sep" aria-hidden="true">·</span> ' : '') + `<span style="white-space:nowrap">${x}</span>`).join('');
   }
 
   function drawProgress() {
@@ -1782,22 +1689,58 @@ window.ultrahandSetup = function (canvas) {
         <ul class="rows">${ts.map(([, ref, title], j) => {
           const [cls, label] = status(k0 + j, ref);
           return `<li><button class="row ${ref === open && canvas.root.querySelector('#win').classList.contains('panel-open') ? 'sel' : ''}" type="button" data-ref="${ref}" aria-label="${ref} ${esc(title)}, ${label}">
-            <span class="pill ${cls}">${label}</span><span class="tref">${ref}</span><span class="ttl">${esc(title)}</span><span class="ships">Ships one PR</span></button></li>`;
+            <span class="pill ${cls}">${label}</span><span class="tref">${ref}</span><span class="ttl">${esc(title)}</span>${ref === 'T1294' ? '<span class="ships">No PR</span>' : '<span></span>'}</button></li>`;
         }).join('')}</ul></section>`;
     }).join('');
   }
 
   function drawAside() {
     const r = running();
-    $('#content').classList.toggle('has-aside', r);
-    $('#aside').hidden = !r;
-    if (!r) { $('#aside').innerHTML = ''; return; }
-    $('#aside').innerHTML = `
+    const ACT = r ? [
+      ['Today'],
+      ['3:41 PM', 'T1285', 'opened its PR; checks running'],
+      ['3:22 PM', 'T1284', 'merged'],
+      ['3:05 PM', 'T1289', 'started'],
+      ['3:04 PM', 'T1288', 'started'],
+      ['2:58 PM', 'T1283', 'merged'],
+      ['2:31 PM', 'T1287', 'asked which ARC list to use; you answered'],
+      ['1:31 PM', null, 'Wave 1 started'],
+    ] : [
+      ['Yesterday'],
+      ['4:16 PM', null, 'Plan reviewed: 1 finding left open'],
+      ['4:05 PM', null, '11 tasks planned in 3 waves'],
+      ['4:02 PM', null, 'Goal made from 4 backlog items'],
+    ];
+    const act = `<section class="abox"><div class="ahead"><h2>Activity</h2></div>
+        <ul class="acts-list">${ACT.map(([t, ref, what]) => ref === undefined
+          ? `<li><div class="day">${t}</div></li>`
+          : `<li><time>${t}</time><span>${ref ? `<button class="tl" type="button" data-open="${ref}">${ref}</button>` : ''}${esc(what)}</span></li>`).join('')}</ul>
+        ${r ? '<button class="link" type="button" style="margin-top:10px">Show earlier</button>' : ''}</section>`;
+    if (!r) {
+      $('#aside').innerHTML = act + `
+      <section class="abox"><div class="ahead"><h2>Notes</h2><span class="n">1</span></div>
+        <ul class="alist"><li><div class="k dec">Decision · pinned</div>Device helpers keep their old flags; new ones are additive.</li></ul></section>
+      <section class="abox"><div class="ahead"><h2>Made from</h2><span class="n">4 backlog items</span></div>
+        <ul class="alist">
+          <li><span class="iref">B377</span>qtools up leaves emulators running after the shell exits</li>
+          <li><span class="iref">B381</span>idb companions go stale after a reinstall</li>
+          <li><span class="iref">B390</span>Swipes on a real iPhone never reach ARC</li>
+          <li><span class="iref">B402</span>Scrolling a huge ARC list freezes ARC</li>
+        </ul></section>
+      <section class="abox"><div class="ahead"><h2>Backlog</h2><span class="n">3 open</span><button class="link" type="button" data-fold="backlog" aria-expanded="false">Show</button></div>
+        <ul class="alist" id="backlog" hidden>
+          <li><span class="iref">B412</span>quill-tests: one log per device</li>
+          <li><span class="iref">B418</span>Real iPhone unlock between runs</li>
+          <li><span class="iref">B421</span>CarPlay night mode screenshots</li>
+        </ul></section>`;
+      return;
+    }
+    $('#aside').innerHTML = act + `
       <section class="abox"><div class="ahead"><h2>Notes</h2><span class="n">4</span><button class="link" type="button" data-fold="notes" aria-expanded="true">Hide</button></div>
         <ul class="alist" id="notes">
           <li><div class="k dec">Decision · pinned</div>Device helpers keep their old flags; new ones are additive.</li>
-          <li><div class="k">Finding · T1284</div>idb companions survive a reinstall; kill them before log-wait.</li>
-          <li><div class="k">Finding · T1285</div>ARC drops swipes under 120 ms on a real iPhone.</li>
+          <li><div class="k">Finding · <button class="tl" type="button" data-open="T1284">T1284</button></div>idb companions survive a reinstall; kill them before log-wait.</li>
+          <li><div class="k">Finding · <button class="tl" type="button" data-open="T1285">T1285</button></div>ARC drops swipes under 120 ms on a real iPhone.</li>
           <li><div class="k">Reference · you</div>CarPlay simulator needs Xcode 26.2 or newer.</li>
         </ul></section>
       <section class="abox"><div class="ahead"><h2>Backlog</h2><span class="n">3 open</span><button class="link" type="button" data-fold="backlog" aria-expanded="false">Show</button></div>
@@ -1820,44 +1763,12 @@ window.ultrahandSetup = function (canvas) {
 
   function draw() { drawRun(); drawProgress(); drawWaves(); drawAside(); drawPanel(); canvas.refresh(); }
 
-  // ---- How it runs popover ----
-  const pop = $('#howpop'), run = $('#run');
-  // Below the line while 280 px fit under it, else above it; never past the window, which
-  // scrolls the popover's own body instead. Positions are in the window's own px (the canvas scales it).
-  function placePop() {
-    const win = $('#win'), w = win.getBoundingClientRect(), k = w.width / win.offsetWidth;
-    const b = run.getBoundingClientRect();
-    const W = win.offsetWidth, H = win.offsetHeight;
-    const top = (b.top - w.top) / k, bottom = (b.bottom - w.top) / k;
-    const pw = Math.min(380, W - 24);
-    pop.style.left = Math.max(12, Math.min((b.left - w.left) / k, W - pw - 12)) + 'px';
-    pop.style.maxHeight = '';
-    const natural = Math.min(pop.scrollHeight, 560);
-    const below = H - bottom - 6 - 12, above = top - 6 - 52;
-    if (below >= Math.min(natural, 280) || below >= above) {
-      pop.style.top = (bottom + 6) + 'px'; pop.style.maxHeight = Math.min(560, below) + 'px';
-    } else {
-      const h = Math.max(120, Math.min(natural, above));
-      pop.style.top = (top - 6 - h) + 'px'; pop.style.maxHeight = h + 'px';
-    }
-  }
-  function openPop() { drawRun(); run.scrollIntoView({ block: 'nearest' }); pop.classList.add('open'); run.setAttribute('aria-expanded', 'true'); placePop(); pop.querySelector('button[aria-pressed="true"]').focus(); canvas.refresh(); }
-  function closePop(back = true) { if (!pop.classList.contains('open')) return; pop.classList.remove('open'); run.setAttribute('aria-expanded', 'false'); if (back) run.focus(); canvas.refresh(); }
-  run.addEventListener('click', () => (pop.classList.contains('open') ? closePop() : openPop()));
-  pop.addEventListener('click', (e) => {
-    const j = e.target.closest('[data-jira]');
-    if (j) {
-      const off = j.dataset.jira === 'off';
-      if (off !== jiraOff) { jiraOff = off; drawRun(); pop.querySelector(`[data-jira="${off ? 'off' : 'on'}"]`).focus(); canvas.toast(off ? 'Jira off for G66’s tasks' : 'Jira back on for G66’s tasks'); }
-    }
-    if (e.target.closest('#moredevs')) { allDevs = !allDevs; drawRun(); placePop(); $('#moredevs').focus(); canvas.refresh(); }
-  });
-  $('#page').addEventListener('scroll', () => { if (pop.classList.contains('open')) placePop(); });
-
   // ---- Rows, waves, aside ----
   $('#content').addEventListener('click', (e) => {
     const row = e.target.closest('.row');
     if (row) { openTask(row.dataset.ref); return; }
+    const tl = e.target.closest('[data-open]');
+    if (tl) { openTask(tl.dataset.open, tl); return; }
     const wh = e.target.closest('.whead');
     if (wh) { const w = wh.dataset.wave; folded[w] = !folded[w]; wh.setAttribute('aria-expanded', folded[w] ? 'false' : 'true'); canvas.refresh(); return; }
     const f = e.target.closest('[data-fold]');
@@ -1872,13 +1783,22 @@ window.ultrahandSetup = function (canvas) {
     if (modal) $('#tpanel').setAttribute('aria-modal', 'true'); else $('#tpanel').removeAttribute('aria-modal');
     return modal;
   }
-  function openTask(ref) {
-    open = ref; $('#win').classList.add('panel-open'); drawWaves(); drawPanel(); fitPanel();
+  // Opened from a link outside the waves, focus stays on that link when the panel docks, and
+  // comes back to it when the panel closes.
+  let opener = null;
+  function openTask(ref, from = null) {
+    opener = from; open = ref; $('#win').classList.add('panel-open'); drawWaves(); drawPanel(); fitPanel();
     if (syncModal()) $('#tp-close').focus();
-    else { const row = canvas.root.querySelector(`.row[data-ref="${ref}"]`); if (row) row.focus(); }
+    else if (from) from.focus({ preventScroll: true });
+    else { const row = canvas.root.querySelector(`.row[data-ref="${ref}"]`); if (row) row.focus({ preventScroll: true }); }
     canvas.refresh();
   }
-  function closeTask() { $('#win').classList.remove('panel-open'); syncModal(); drawWaves(); const row = canvas.root.querySelector(`.row[data-ref="${open}"]`); if (row) row.focus(); canvas.refresh(); }
+  function closeTask() {
+    $('#win').classList.remove('panel-open'); syncModal(); drawWaves();
+    const back = opener && opener.isConnected ? opener : canvas.root.querySelector(`.row[data-ref="${open}"]`);
+    if (back) back.focus({ preventScroll: true });
+    opener = null; canvas.refresh();
+  }
   $('#scrim').addEventListener('click', closeTask);
   $('#tp-close').addEventListener('click', closeTask);
   $('#retry').addEventListener('click', () => {
@@ -1929,20 +1849,11 @@ window.ultrahandSetup = function (canvas) {
   canvas.root.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (ctx.classList.contains('open')) { closeCtx(); e.preventDefault(); return; }
-    if (pop.classList.contains('open')) { closePop(); e.preventDefault(); return; }
     if ($('#win').classList.contains('panel-open')) { closeTask(); e.preventDefault(); }
   });
   canvas.root.addEventListener('mousedown', (e) => {
     if (ctx.classList.contains('open') && !e.target.closest('#ctx')) closeCtx();
-    if (pop.classList.contains('open') && !e.target.closest('#howpop') && !e.target.closest('#run')) closePop(false);
   });
-  pop.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return;
-    const f = [...pop.querySelectorAll('button')];
-    if (!e.shiftKey && canvas.root.activeElement === f[f.length - 1]) { closePop(false); }  // the next stop follows the popover in the markup
-    if (e.shiftKey && canvas.root.activeElement === f[0]) { e.preventDefault(); closePop(); }
-  });
-
   // ---- Task panel divider: drag or arrow keys, 360 to 720 px ----
   const div = $('#divider'), tp = $('#tpanel');
   let dragged = false;
@@ -1956,7 +1867,7 @@ window.ultrahandSetup = function (canvas) {
     dragged = true; div.setPointerCapture(e.pointerId); div.classList.add('drag');
     const x0 = e.clientX, w0 = tp.getBoundingClientRect().width, z = canvas.size && canvas.size.zoom ? canvas.size.zoom : 1;
     const mv = (ev) => setW(w0 - (ev.clientX - x0) / (tp.getBoundingClientRect().width / tp.offsetWidth || z));
-    const up = () => { div.classList.remove('drag'); div.removeEventListener('pointermove', mv); div.removeEventListener('pointerup', up); if (pop.classList.contains('open')) placePop(); };
+    const up = () => { div.classList.remove('drag'); div.removeEventListener('pointermove', mv); div.removeEventListener('pointerup', up); };
     div.addEventListener('pointermove', mv); div.addEventListener('pointerup', up);
   });
   div.addEventListener('dblclick', () => { dragged = false; setW(480); fitPanel(); });
@@ -1969,8 +1880,8 @@ window.ultrahandSetup = function (canvas) {
     if (e.key === 'End') { setW(720); e.preventDefault(); }
   });
 
-  new ResizeObserver(() => { fitPanel(); syncModal(); if (pop.classList.contains('open')) placePop(); }).observe($('#win'));
-  canvas.onState(() => { closePop(false); draw(); });
+  new ResizeObserver(() => { fitPanel(); syncModal(); }).observe($('#win'));
+  canvas.onState(() => { draw(); });
   $('#win').classList.add('panel-open'); fitPanel(); syncModal();
   draw();
 };

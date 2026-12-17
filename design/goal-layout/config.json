@@ -4,8 +4,8 @@
   "frame": "none",
   "initialPreset": "macbook",
   "states": [
-    { "id": "default", "label": "Planned · nothing beside" },
-    { "id": "running", "label": "Running · notes and backlog" },
+    { "id": "default", "label": "Planned" },
+    { "id": "running", "label": "Running" },
     { "id": "loading", "label": "Loading" },
     { "id": "error", "label": "Didn't load" }
   ],
