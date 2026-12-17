@@ -852,10 +852,10 @@ pub fn reclaim(app: &App, t: &Row) -> Result<Option<String>> {
     if let Some(s) = held(app, t)? {
         return Ok(Some(s.st("path")));
     }
-    let Some(repo) = slot_repo(&before) else { return Ok(None) };
+    let Some(repo) = pool_of(app, t, &before)? else { return Ok(None) };
     let start = ctx.s("worktree_base").unwrap_or("HEAD").to_string();
     let branch = ctx.s("worktree_branch").or_else(|| ctx.get("where").and_then(|w| w.get("branch")).and_then(|b| b.as_str())).map(|b| b.to_string());
-    let claimed = claim_on(app, t, repo, &start, branch.as_deref());
+    let claimed = claim_on(app, t, &repo, &start, branch.as_deref());
     if claimed.as_ref().is_err_and(|e| e.message == WAIT) && t.s("status") == Some("done") {
         let mut ctx = board::task_context(&board::get_task(app, t.id())?);
         ctx.insert(PR_WAIT.into(), json!(now_iso()));
@@ -913,7 +913,7 @@ pub fn resume_pr_waits(app: &App) -> Result<()> {
 pub fn needs_claim(app: &App, t: &Row) -> Result<bool> {
     let ctx = board::task_context(t);
     let Some(before) = slot_before(t, &ctx) else { return Ok(false) };
-    Ok(slot_repo(&before).is_some() && held(app, t)?.is_none())
+    Ok(pool_of(app, t, &before)?.is_some() && held(app, t)?.is_none())
 }
 
 /// The slot `t` last worked in: the one it claimed, else the one its checkout or folder is in, so a
@@ -921,6 +921,17 @@ pub fn needs_claim(app: &App, t: &Row) -> Result<bool> {
 fn slot_before(t: &Row, ctx: &Row) -> Option<String> {
     let wt = ctx.get("where").and_then(|w| w.get("worktree")).and_then(|v| v.as_str());
     [ctx.s("worktree_slot"), wt, t.s("repo_path")].into_iter().flatten().find(|p| is_slot(p)).and_then(|p| crate::worktrees::root_of(Some(p)))
+}
+
+/// The pool a task that last worked in the slot `before` claims from again: its own project's
+/// (`worktrees::pool_repo`), so a slot it once ran in of another project's pool is never taken (#1359).
+fn pool_of(app: &App, t: &Row, before: &str) -> Result<Option<String>> {
+    let Some(repo) = slot_repo(before) else { return Ok(None) };
+    Ok(match crate::worktrees::pool_repo(app, t)? {
+        Some(own) if crate::worktrees::real(&own) == crate::worktrees::real(repo) => Some(repo.to_string()),
+        Some(own) => Some(own),
+        None => (!crate::worktrees::others_folder(app, t, repo)?).then(|| repo.to_string()),
+    })
 }
 
 /// The repository a slot folder belongs to, while it's still there.
