@@ -598,9 +598,9 @@ fn action_btn(t: &Theme, r: &str, ix: usize, a: Action, busy: bool, cx: &mut Con
             if busy && matches!(step, Step::Continue(_)) {
                 return kit::disabled(b).into_any_element();
             }
-            b.on_click(cx.listener(move |m, e: &ClickEvent, _, cx| {
+            b.on_click(cx.listener(move |m, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
-                goal::take_step(m, &gr, &step, false, e.position(), cx);
+                goal::take_step(m, &gr, &step, false, cx);
             }))
             .into_any_element()
         }

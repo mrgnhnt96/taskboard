@@ -313,7 +313,8 @@ pub fn gate(w: &Value, next: Option<&Value>) -> Option<Gate> {
     None
 }
 
-/// The PR column: "PR #398 merged", "PR #401 · In review", the branch, "Ships one PR", "No PR".
+/// The PR column: "PR #398 merged", "PR #401 · In review", the branch, "No PR". A task that will
+/// ship its own PR, as most do, says nothing until it has one.
 pub fn pr_cell(t: &Value) -> String {
     if has_pr(t) {
         let n = num_text(&t["pr"]["num"]);
@@ -335,7 +336,6 @@ pub fn pr_cell(t: &Value) -> String {
         return format!("Shares T{n}'s PR");
     }
     match t["ships_pr"].as_bool() {
-        Some(true) if s(t, "status") != "done" => "Ships one PR".into(),
         Some(false) => "No PR".into(),
         _ => String::new(),
     }
@@ -474,19 +474,16 @@ fn gate_el(m: &MainWindow, t: &Theme, gr: &str, g: Gate, cx: &mut Context<MainWi
         .children(inline_note(m, t, &format!("wgate:{gr}")))
 }
 
-/// A waves column narrower than this stacks each task row onto two lines (status and ref beside
-/// the title, then its latest, PR and time under the title), so titles and status words keep
-/// their room.
-pub const ROWS_STACK_BELOW: f32 = 760.;
+/// A waves column narrower than this leaves each task row's latest out, so the row stays one line
+/// and its title keeps its room; the task panel has the latest.
+pub const ROWS_SHORT_BELOW: f32 = 760.;
 /// The chip's width; it borrows 6px of the gap after it.
 const CHIP_W: f32 = 92.;
 const REF_W: f32 = 44.;
 const ROW_GAP: f32 = 12.;
-/// Where a stacked row's second line starts: under the title, past the chip and ref.
-const STACK_INDENT: f32 = CHIP_W - 6. + ROW_GAP + REF_W + ROW_GAP;
 
 fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> Stateful<Div> {
-    let stacked = m.goal_page.lists.stack_rows;
+    let short = m.goal_page.lists.short_rows;
     let (loud, _, _) = x.row.st.colors(t);
     let (o1, o2) = (x.r.clone(), x.r.clone());
     let (hover, link) = (t.panel_2, t.accent);
@@ -498,7 +495,7 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
         d
     };
     // Just words: a click here opens the task like the rest of the row; its panel links the PR.
-    let pr = div().flex_none().w(px(120.)).min_w_0().truncate().text_size(px(12.)).text_color(t.muted).child(kit::clipped(SharedString::from(format!("goal-task-pr-{}", x.r)), x.pr.clone()));
+    let pr = (!x.pr.is_empty()).then(|| div().flex_none().max_w(px(120.)).whitespace_nowrap().min_w_0().truncate().text_size(px(12.)).text_color(t.muted).child(kit::clipped(SharedString::from(format!("goal-task-pr-{}", x.r)), x.pr.clone())));
     // A tighter chip than the board's, borrowing 6px of the gap so the ref and title stay put.
     let chip = div().flex_none().w(px(CHIP_W)).mr(px(-6.)).child(status::chip(t, x.row.st).w(px(CHIP_W)).px(px(5.)).text_size(px(11.)));
     let r = div().flex_none().w(px(REF_W)).whitespace_nowrap().text_size(px(11.)).font_family(t.mono_font.clone()).text_color(t.muted).child(x.r.clone());
@@ -512,14 +509,14 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
     let title = cell(
         div()
             .flex()
-            .child(if stacked { words.line_clamp(2) } else { words.truncate() })
+            .child(words.truncate())
             .items_center()
             .gap(px(8.))
             .when(x.design, |d| d.child(kit::design_pill(t)))
             .when(x.research, |d| d.child(kit::research_pill(t))),
         1.,
     );
-    let line = |grow| cell(div().truncate().text_size(px(12.)).text_color(if x.row.loud { loud } else { t.muted }).child(status::line_text(t, SharedString::from(format!("goal-task-line-{}", x.r)), &x.row, &x.row.line)), grow);
+    let line = cell(div().truncate().text_size(px(12.)).text_color(if x.row.loud { loud } else { t.muted }).child(status::line_text(t, SharedString::from(format!("goal-task-line-{}", x.r)), &x.row, &x.row.line)), 1.1);
     let age = div().flex_none().w(px(44.)).whitespace_nowrap().text_size(px(12.)).text_color(t.muted).text_right().child(x.row.age.clone());
     let retry = x.retry.then(|| retry_btn(m, t, &x.r, cx));
     // The task open in the panel: a soft accent fill and a 2px accent edge on its left.
@@ -536,16 +533,7 @@ fn row_el(m: &MainWindow, t: &Theme, x: WRow, cx: &mut Context<MainWindow>) -> S
         .when(!on, |d| d.hover(move |s| s.bg(hover)))
         .cursor_pointer()
         .on_click(cx.listener(move |m, _, _, cx| m.open_task(o1.clone(), cx)));
-    if stacked {
-        return base
-            .flex()
-            .flex_col()
-            .gap(px(4.))
-            .py(px(8.))
-            .child(div().flex().items_center().gap(px(ROW_GAP)).child(chip).child(r).child(title))
-            .child(div().flex().items_center().gap(px(ROW_GAP)).pl(px(STACK_INDENT)).child(line(1.)).children(retry).child(pr).child(age));
-    }
-    base.flex().items_center().gap(px(ROW_GAP)).h(px(36.)).child(chip).child(r).child(title).child(line(1.1)).children(retry).child(pr).child(age)
+    base.flex().items_center().gap(px(ROW_GAP)).h(px(36.)).child(chip).child(r).child(title).when(!short, |d| d.child(line)).children(retry).children(pr).child(age)
 }
 
 fn retry_btn(m: &MainWindow, t: &Theme, r: &str, cx: &mut Context<MainWindow>) -> Stateful<Div> {
@@ -752,9 +740,10 @@ mod tests {
     fn the_pr_column_says_where_the_work_lands() {
         assert_eq!(pr_cell(&json!({"pr": {"num": 398, "state": "MERGED"}})), "PR #398 merged");
         assert_eq!(pr_cell(&json!({"pr": {"num": 4, "state": "OPEN", "stage": {"label": "In review"}}})), "PR #4 · In review");
-        assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": true})), "Ships one PR");
+        assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": true})), "", "one PR of its own goes unsaid");
+        assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": false})), "No PR");
         assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": true, "same_pr": 1666})), "Shares T1666's PR");
-        assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": true, "same_pr": null})), "Ships one PR");
+        assert_eq!(pr_cell(&json!({"status": "queued", "ships_pr": true, "same_pr": null})), "");
         assert_eq!(pr_cell(&json!({"status": "done", "ships_pr": true, "no_pr": "not needed"})), "No PR: not needed");
     }
 

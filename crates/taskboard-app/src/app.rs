@@ -181,6 +181,8 @@ pub struct Toast {
     pub at: Instant,
     /// The POST its Undo sends, if it has one.
     pub undo: Option<String>,
+    /// The body that POST sends; `{}` unless the toast says otherwise.
+    pub undo_body: serde_json::Value,
 }
 
 /// A task link's acts and a goal link's (`?do=`), as Midna's link menu sends them (`tb preview`).
@@ -744,7 +746,7 @@ impl MainWindow {
     pub fn idea_draft_toast(&mut self, cx: &mut Context<Self>) {
         let at = Instant::now();
         self.idea_toast = Some(at);
-        self.show_toast(Toast { text: "Idea draft kept".into(), err: false, at, undo: None }, cx);
+        self.show_toast(Toast { text: "Idea draft kept".into(), err: false, at, undo: None, undo_body: serde_json::Value::Null }, cx);
     }
 
     /// A link from outside (a notification, `tb`): a dialog closes first, keeping a New idea
@@ -914,18 +916,23 @@ impl MainWindow {
     pub fn toast(&mut self, text: impl Into<String>, err: bool, cx: &mut Context<Self>) {
         let text = text.into();
         let text = if err { ui::status::plain_error(&text) } else { text };
-        self.show_toast(Toast { text, err, at: Instant::now(), undo: None }, cx);
+        self.show_toast(Toast { text, err, at: Instant::now(), undo: None, undo_body: serde_json::Value::Null }, cx);
     }
 
     /// A toast with Undo, which POSTs `undo`; it stays 6 s.
     pub fn toast_undo(&mut self, text: impl Into<String>, undo: impl Into<String>, cx: &mut Context<Self>) {
-        self.show_toast(Toast { text: text.into(), err: false, at: Instant::now(), undo: Some(undo.into()) }, cx);
+        self.toast_undo_with(text, undo, serde_json::json!({}), cx);
+    }
+
+    /// A toast with Undo, which POSTs `body` to `undo`; it stays 6 s.
+    pub fn toast_undo_with(&mut self, text: impl Into<String>, undo: impl Into<String>, body: serde_json::Value, cx: &mut Context<Self>) {
+        self.show_toast(Toast { text: text.into(), err: false, at: Instant::now(), undo: Some(undo.into()), undo_body: body }, cx);
     }
 
     /// The toast's Undo, or Edit › Undo (⌘Z) for the newest toast that has one: the toast goes and
     /// its undo is POSTed. False when no toast has an Undo.
     pub fn undo_toast(&mut self, at: Option<Instant>, cx: &mut Context<Self>) -> bool {
-        let Some((at, path)) = self.toasts.iter().rev().filter(|t| at.is_none_or(|a| a == t.at)).find_map(|t| t.undo.clone().map(|u| (t.at, u))) else {
+        let Some((at, path, body)) = self.toasts.iter().rev().filter(|t| at.is_none_or(|a| a == t.at)).find_map(|t| t.undo.clone().map(|u| (t.at, u, t.undo_body.clone()))) else {
             return false;
         };
         self.dismiss_toast(at, cx);
@@ -934,7 +941,7 @@ impl MainWindow {
             return true;
         }
         // What was taken back shows on the backlog's next look, not its next timed one.
-        self.post(path, serde_json::json!({}), cx, |m, _, _| ui::backlog::stale(m));
+        self.post(path, body, cx, |m, _, _| ui::backlog::stale(m));
         true
     }
 
