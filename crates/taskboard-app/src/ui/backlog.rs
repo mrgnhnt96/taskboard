@@ -484,7 +484,7 @@ pub fn pick(m: &mut MainWindow, r: &str) {
 pub fn toast_open(m: &mut MainWindow, text: String, task: String, cx: &mut Context<MainWindow>) {
     let at = Instant::now();
     m.toasts.retain(|t| t.err);
-    m.toasts.push(Toast { text, err: false, at, undo: None });
+    m.toasts.push(Toast { text, err: false, at, undo: None, undo_body: serde_json::Value::Null });
     m.backlog.open_toast = Some((at, task));
     cx.spawn(async move |this, cx| {
         cx.background_executor().timer(OPEN_TOAST).await;

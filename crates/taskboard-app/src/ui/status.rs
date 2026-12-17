@@ -199,6 +199,17 @@ pub fn chip(t: &Theme, st: St) -> Div {
         .when(matches!(st, St::Planned | St::Pending | St::Waiting), |d| d.border_1().border_color(line))
 }
 
+/// A status's colour in the bar, and in the dot beside its count.
+pub fn fill(t: &Theme, st: St) -> Hsla {
+    let (_, _, solid) = st.colors(t);
+    match st {
+        St::Queued | St::Planned => t.border_2,
+        St::Pending => solid.opacity(0.5),
+        St::Waiting => solid.opacity(0.45),
+        _ => solid,
+    }
+}
+
 /// A bar split by status: (status, how many), in the order given.
 pub fn bar(t: &Theme, parts: &[(St, i64)], h: f32) -> Div {
     let total: i64 = parts.iter().map(|(_, n)| n).sum();
@@ -207,14 +218,7 @@ pub fn bar(t: &Theme, parts: &[(St, i64)], h: f32) -> Div {
         return d;
     }
     for (st, n) in parts.iter().copied().filter(|(_, n)| *n > 0) {
-        let (_, _, solid) = st.colors(t);
-        let fill = match st {
-            St::Queued | St::Planned => t.border_2,
-            St::Pending => solid.opacity(0.5),
-            St::Waiting => solid.opacity(0.45),
-            _ => solid,
-        };
-        let mut seg = div().h_full().bg(fill);
+        let mut seg = div().h_full().bg(fill(t, st));
         seg.style().flex_grow = Some(n as f32);
         seg.style().flex_shrink = Some(1.);
         seg.style().flex_basis = Some(relative(0.).into());

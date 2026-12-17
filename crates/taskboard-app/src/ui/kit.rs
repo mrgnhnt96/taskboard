@@ -531,21 +531,24 @@ impl Render for Tip {
         let t = cx.global::<Theme>();
         // The tip is placed at the pointer and flips up near the window's bottom edge: an equal
         // clear band above and below keeps the visible box off the pointer and its button either way.
-        div().py(px(space::S6)).child(
-            div()
-                .max_w(px(360.))
-                .px(px(space::S2))
-                .py(px(space::S1))
-                .rounded(px(radius::CONTROL))
-                .bg(t.text)
-                .text_color(t.bg)
-                .text_size(px(size::META))
-                .line_height(px(16.))
-                .font_family(t.ui_font.clone())
-                .shadow(t.shadow_overlay())
-                .child(self.text.clone()),
-        )
+        div().py(px(space::S6)).child(tip_box(t, self.text.clone()))
     }
+}
+
+/// A tooltip's box, for a tip drawn by hand (under an element with keyboard focus).
+pub fn tip_box(t: &Theme, text: impl Into<SharedString>) -> Div {
+    div()
+        .max_w(px(360.))
+        .px(px(space::S2))
+        .py(px(space::S1))
+        .rounded(px(radius::CONTROL))
+        .bg(t.text)
+        .text_color(t.bg)
+        .text_size(px(size::META))
+        .line_height(px(16.))
+        .font_family(t.ui_font.clone())
+        .shadow(t.shadow_overlay())
+        .child(text.into())
 }
 
 /// A plain text tooltip: `.tooltip(tip("…"))`.

@@ -30,10 +30,47 @@ const START_MENU: &str = "goal-start";
 const WAIT_MENU: &str = "goal-wait";
 const AT_MENU: &str = "goal-start-at";
 const SCHED_MENU: &str = "goal-scheduled";
-const MISSES_MENU: &str = "goal-misses";
+const TERMS_MENU: &str = "goal-terminals";
 const MORE_MENU: &str = "goal-more";
 /// How many open issues the Backlog section lists before "N more".
 const BACKLOG_SHOWN: usize = 5;
+/// The terminals popover's range.
+const TERMS_MIN: i64 = 1;
+const TERMS_MAX: i64 = 6;
+
+/// The page's tabs. Tasks and Outcome show at every width; the side column's sections join them
+/// when the page is too narrow for the column.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Tab {
+    #[default]
+    Tasks,
+    Outcome,
+    Notes,
+    Attached,
+    Bits,
+    Backlog,
+}
+
+impl Tab {
+    pub fn label(self) -> &'static str {
+        match self {
+            Tab::Tasks => "Tasks",
+            Tab::Outcome => "Outcome",
+            Tab::Notes => "Notes",
+            Tab::Attached => "Attached",
+            Tab::Bits => "Bits",
+            Tab::Backlog => "Backlog",
+        }
+    }
+}
+
+/// The terminals popover while it's open: the goal, the count it opened on, and the one picked.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Terms {
+    pub goal: String,
+    pub was: i64,
+    pub now: i64,
+}
 
 #[derive(Default)]
 pub struct State {
@@ -51,8 +88,13 @@ pub struct State {
     pub at_wave: Option<i64>,
     /// The Notes section is expanded, and the one kind it lists (`None`: every kind).
     notes_open: bool,
-    /// The Devices section is expanded; folded by default.
-    devices_open: bool,
+    /// The tab picked; a side section's tab falls back to Tasks once the column shows it.
+    pub tab: Tab,
+    /// The terminals popover while it's open, and the count sent while its answer is on the way.
+    pub terms: Option<Terms>,
+    sending_terms: Option<(String, i64)>,
+    /// Focus for the run line's facts (their tips show on keyboard focus) and the popover's count.
+    focus: Vec<FocusHandle>,
     /// The Plan review findings showing their detail, by their place in the review.
     review_open: HashSet<usize>,
     note_filter: Option<&'static str>,
@@ -87,7 +129,10 @@ impl State {
         // Dev: `TASKBOARD_GOAL_NOTES=open|Decision|Finding|Reference` expands Notes, filtered to that kind (screenshots).
         let notes = std::env::var("TASKBOARD_GOAL_NOTES").unwrap_or_default();
         self.notes_open = !notes.is_empty();
-        self.devices_open = false;
+        // Dev: `TASKBOARD_GOAL_TAB=outcome|notes|backlog` opens on that tab (screenshots).
+        let tab = std::env::var("TASKBOARD_GOAL_TAB").unwrap_or_default();
+        self.tab = [Tab::Outcome, Tab::Notes, Tab::Attached, Tab::Bits, Tab::Backlog].into_iter().find(|x| x.label().eq_ignore_ascii_case(&tab)).unwrap_or_default();
+        self.terms = None;
         self.folds = waves::kept_folds(goal);
         // Dev: `TASKBOARD_GOAL_REVIEW_OPEN=1,3` shows those Plan review findings' detail (screenshots).
         let open = std::env::var("TASKBOARD_GOAL_REVIEW_OPEN").unwrap_or_default();
@@ -265,48 +310,29 @@ pub fn progress(g: &Value) -> (Vec<(St, i64)>, String, String) {
     (parts, lead, tail)
 }
 
-/// Where a part of the header's count line leads: the chip listing those tasks, or a wave's card.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum To {
-    Show(waves::Show),
-    Wave(i64),
-}
-
 /// The chip that lists tasks in status `st`.
 fn chip_of(st: St) -> waves::Show {
     use waves::Show;
     [Show::Done, Show::Working, Show::Review, Show::Queued].into_iter().find(|sh| sh.keeps(st)).unwrap_or(Show::All)
 }
 
-/// The header's count line after "2 of 7 done", a part per status and then the wave running
-/// ("wave 3 of 5 running"), each with where a click on it leads.
-pub fn strip(g: &Value) -> Vec<(String, To)> {
+/// The counts beside the bar after "2 of 11": a part per status that's under way or settled
+/// ("3 working", "1 in review"), with the chip a click on it picks. Queued and planned tasks
+/// are the rest of the bar and go unsaid.
+pub fn strip(g: &Value) -> Vec<(St, String, waves::Show)> {
     let (parts, _, _) = progress(g);
-    let mut out: Vec<(String, To)> = parts.iter().filter(|(st, _)| *st != St::Done).map(|(st, x)| (format!("{x} {}", st.label().to_lowercase()), To::Show(chip_of(*st)))).collect();
-    let ws = arr(g, "waves");
-    let last = ws.iter().map(|w| i(w, "wave")).max().unwrap_or(0);
-    if let Some(w) = ws.iter().find(|w| s(w, "state") == "running").filter(|_| ws.len() > 1) {
-        let n = i(w, "wave");
-        out.push((format!("wave {n} of {last} running"), To::Wave(n)));
-    }
-    out
+    parts
+        .into_iter()
+        .filter(|(st, _)| !matches!(st, St::Done | St::Queued | St::Planned))
+        .map(|(st, x)| (st, format!("{x} {}", st.label().to_lowercase()), chip_of(st)))
+        .collect()
 }
 
-/// A click on a part of the header's count line: its chip, or its wave's card with the search cleared.
-fn go_to(m: &mut MainWindow, to: To, cx: &mut Context<MainWindow>) {
-    match to {
-        To::Show(sh) => {
-            let g = m.goal_page.for_goal.clone();
-            m.goal_page.show.insert(g, sh);
-        }
-        To::Wave(n) => {
-            if let Some(i) = &m.goal_page.search {
-                i.clear(cx);
-            }
-            m.goal_page.q.clear();
-            m.goal_page.at_wave = Some(n);
-        }
-    }
+/// A click on a count: the Tasks tab, under its chip.
+fn go_to(m: &mut MainWindow, sh: waves::Show, cx: &mut Context<MainWindow>) {
+    let g = m.goal_page.for_goal.clone();
+    m.goal_page.show.insert(g, sh);
+    m.goal_page.tab = Tab::Tasks;
     cx.notify();
 }
 
@@ -591,9 +617,9 @@ pub fn resume(m: &mut MainWindow, gr: &str, planned: bool, here: bool, cx: &mut 
     }
 }
 
-/// A stop's next step. `here`: on the goal's page, where a Continue answers under the band and the
-/// misses open as a menu at `at`; from elsewhere it answers in a toast and the misses open the page.
-pub fn take_step(m: &mut MainWindow, gr: &str, step: &crate::ui::stop::Step, here: bool, at: Point<Pixels>, cx: &mut Context<MainWindow>) {
+/// A stop's next step. `here`: on the goal's page, where a Continue answers under the band; from
+/// elsewhere it answers in a toast. The misses open the page's Outcome tab.
+pub fn take_step(m: &mut MainWindow, gr: &str, step: &crate::ui::stop::Step, here: bool, cx: &mut Context<MainWindow>) {
     use crate::ui::stop::Step;
     match step {
         Step::Continue(n) => {
@@ -604,8 +630,14 @@ pub fn take_step(m: &mut MainWindow, gr: &str, step: &crate::ui::stop::Step, her
             });
         }
         Step::Task(r) => m.open_task(r.clone(), cx),
-        Step::Misses if here => m.toggle_menu(MISSES_MENU, point(at.x - px(300.), at.y + px(14.)), cx),
-        Step::Misses | Step::Goal => open(m, gr, false, cx),
+        Step::Misses => {
+            if !here {
+                open(m, gr, false, cx);
+            }
+            m.goal_page.tab = Tab::Outcome;
+            cx.notify();
+        }
+        Step::Goal => open(m, gr, false, cx),
     }
 }
 
@@ -650,39 +682,73 @@ pub fn estimate_line(g: &Value) -> Option<String> {
 
 // ------------------------------------------------------------------ aside
 
-/// "How it runs": (key, value) rows; the review stop only while one is ahead.
-pub fn how_runs(g: &Value) -> Vec<(&'static str, String)> {
+/// The most terminals the goal's tasks run in at once: the board's default (2) when it has none.
+pub fn max_terminals(g: &Value) -> i64 {
     let max = match &g["max_terminals"] {
         Value::Number(x) => x.as_i64().unwrap_or(0),
         Value::String(x) => x.trim().parse().unwrap_or(0),
         _ => 0,
     };
-    let max = if max <= 0 { 2 } else { max };
-    // Only an open terminal is in use and takes a slot; a task whose terminal closed (idle, after hours,
-    // lost, closed by hand) is counted as closed and frees its slot (`runner::goal_blocker`).
+    if max <= 0 { 2 } else { max }
+}
+
+/// The goal's tasks with an open terminal. A task whose terminal closed (idle, after hours, lost,
+/// closed by hand) frees its slot (`runner::goal_blocker`).
+pub fn terminals_in_use(g: &Value) -> i64 {
     let open = |t: &&Value| matches!(s(t, "status"), "working" | "needs");
     let has_terminal = |t: &&Value| !s(t, "session_id").is_empty() && !b(t, "lost");
-    let in_use = arr(g, "tasks").iter().filter(open).filter(has_terminal).count();
-    let closed = arr(g, "tasks").iter().filter(open).filter(|t| !has_terminal(t)).count();
+    arr(g, "tasks").iter().filter(open).filter(has_terminal).count() as i64
+}
+
+/// The run line's terminal count, "Up to 3 terminals": the limit only. What's running shows in
+/// the progress counts, and the popover says what a limit below it does.
+pub fn terminals_label(max: i64) -> String {
+    format!("Up to {}", fmt::plural(max, "terminal", "terminals"))
+}
+
+/// What the terminals popover says under its count: what the limit does, or, below the tasks
+/// already running, what happens to them.
+pub fn terminals_note(max: i64, in_use: i64) -> String {
+    if in_use > max {
+        let until = if max == 1 { "they are all done".to_string() } else { format!("fewer than {max} are running") };
+        format!("{} are running. They finish; no new task starts until {until}.", fmt::plural(in_use, "task", "tasks"))
+    } else {
+        "How many of this goal’s tasks run at the same time. Takes effect when the next task starts.".into()
+    }
+}
+
+/// The run line's facts after the terminal count, each with the tip that explains it: the order,
+/// the review stops still ahead, whether terminals close when done, and Jira (`jira`: the board
+/// has it on).
+pub fn run_facts(g: &Value, jira: bool) -> Vec<(String, String)> {
     let on = |k: &str| !matches!(g.get(k), Some(Value::Bool(false))) && !matches!(g.get(k), Some(Value::Number(x)) if x.as_f64() == Some(0.));
+    let fact = |text: &str, tip: &str| (text.to_string(), tip.to_string());
     let waved = !arr(g, "waves").is_empty();
-    let order = match (on("run_in_order"), waved) {
-        (true, true) => "In order, by wave",
-        (true, false) => "In order",
-        (false, _) => "Side by side",
-    };
-    let mut out = vec![
-        ("Terminals", format!("{max} at most · {in_use} in use{}", if closed > 0 { format!(" · {closed} closed") } else { String::new() })),
-        ("Order", order.to_string()),
-        ("When done", if on("auto_close") { "Terminals close" } else { "Terminals stay open" }.to_string()),
-    ];
-    let stops: Vec<String> = arr(g, "waves")
-        .iter()
-        .filter(|w| b(w, "stop_after") && s(w, "state") != "done")
-        .map(|w| format!("After wave {}", i(w, "wave")))
-        .collect();
-    if !stops.is_empty() {
-        out.push(("Review stop", stops.join(", ")));
+    let mut out = vec![match (on("run_in_order"), waved) {
+        (true, true) => fact("In order, by wave", "Each wave starts once every task in the wave before it is done."),
+        (true, false) => fact("In order", "Each task starts once the one before it is done."),
+        (false, _) => fact("Side by side", "Every task can start at once, up to the terminal limit."),
+    }];
+    let stops: Vec<i64> = arr(g, "waves").iter().filter(|w| b(w, "stop_after") && s(w, "state") != "done").map(|w| i(w, "wave")).collect();
+    match stops.as_slice() {
+        [] => {}
+        [n] => out.push((format!("Review stop after wave {n}"), format!("The goal pauses after wave {n} and waits for you before wave {} starts.", n + 1))),
+        many => {
+            let list = many.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+            out.push((format!("Review stops after waves {list}"), "The goal pauses after each of these waves and waits for you before the next one starts.".into()));
+        }
+    }
+    out.push(if on("auto_close") {
+        fact("Terminals close when done", "A task’s terminal closes once its PR is handed in; the board reopens it if the PR needs more work.")
+    } else {
+        fact("Terminals stay open when done", "A task’s terminal stays open after its PR is handed in.")
+    });
+    if jira {
+        out.push(if b(g, "jira_off") {
+            fact("Jira off", "This goal’s tasks get no Jira tickets.")
+        } else {
+            fact("Jira on", "Each task gets a Jira ticket that moves with it through review and merge.")
+        });
     }
     out
 }
@@ -808,10 +874,26 @@ pub fn open_misses(g: &Value) -> Vec<Issue> {
         .collect()
 }
 
-/// Why a goal with every task done is still open, when it's an open miss on its done-when.
-pub fn outcome_not_met(g: &Value) -> Option<String> {
-    let misses = i(g, "misses");
-    (misses > 0).then(|| format!("Outcome not met · {}", fmt::plural(misses, "miss", "misses")))
+/// The Outcome tab's status: "Not met" while a miss is open, "Met" once every task is done,
+/// else "Not checked yet"; and its tone (warn, up, muted).
+pub fn outcome_status(g: &Value, misses: usize) -> (&'static str, &'static str) {
+    let tasks = counted(g);
+    if misses > 0 || i(g, "misses") > 0 {
+        ("Not met", "warn")
+    } else if !tasks.is_empty() && tasks.iter().all(|t| s(t, "status") == "done" && !b(t, "failed")) {
+        ("Met", "up")
+    } else {
+        ("Not checked yet", "muted")
+    }
+}
+
+/// One miss on the Outcome tab: its ref, title, and where it came from ("Found by T12 · 3:05 PM").
+pub fn miss_rows(g: &Value) -> Vec<(String, String, Option<String>)> {
+    let from: HashMap<String, String> = arr(g, "backlog").iter().filter_map(|x| Some((fmt::ref_of(x, "B"), fmt::opt_s(x, "from")?.to_string()))).collect();
+    open_misses(g).into_iter().map(|x| {
+        let src = from.get(&x.r).cloned();
+        (x.r, x.title, src)
+    }).collect()
 }
 
 // ------------------------------------------------------------------ note text (links and code)
@@ -1065,13 +1147,6 @@ pub fn set_paused(m: &mut MainWindow, gr: &str, on: bool, cx: &mut Context<MainW
     });
 }
 
-/// Jira off (`off`) or back on for the goal's tasks, from the How it runs box.
-pub fn set_jira_off(m: &mut MainWindow, gr: &str, off: bool, cx: &mut Context<MainWindow>) {
-    run(m, format!("goal-jira::{gr}"), Some(format!("gjira:{gr}")), false, format!("goals/{gr}"), json!({"jira_off": off}), cx, move |_, _, _| {
-        if off { "Jira off: its tasks ask for no tickets.".into() } else { "Jira on for new tasks. Tasks it already has still make no ticket.".into() }
-    });
-}
-
 /// "Bring it back": a deprioritized goal's banner.
 pub fn bring_back(m: &mut MainWindow, gr: &str, cx: &mut Context<MainWindow>) {
     run(m, format!("goal-deprio:off:{gr}"), Some(format!("ggate:{gr}")), true, format!("goals/{gr}"), json!({"deprioritized": false}), cx, |_, _, _| {
@@ -1129,12 +1204,14 @@ pub(super) fn side_head(t: &Theme, title: &str, count: Option<String>) -> Div {
 }
 
 /// Goals › haymay › G31: the project crumb opens the Goals page on that project, Goals on all.
-fn crumbs(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Div {
+fn crumbs(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<Div> {
     let hover = t.text;
     let link = |id: &'static str, text: String| focus::stop(t, div().id(id)).node(Role::Link, text.clone()).cursor_pointer().hover(move |s| s.text_color(hover)).child(text);
     let sep = || div().text_color(t.faint).child("›");
     div()
+        .id("goal.header.breadcrumbs")
         .flex()
+        .min_w_0()
         .items_center()
         .gap(px(6.))
         .text_size(px(12.))
@@ -1499,80 +1576,41 @@ fn sched_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>
     Some(kit::menu_under(SCHED_MENU, kit::Align::Right, at, menu))
 }
 
-/// The misses behind "Outcome not met": each opens its issue.
-fn misses_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
-    let at = m.menu_open(MISSES_MENU)?;
-    let mut menu = kit::menu_box(t, 380.).id("goal-misses-menu").on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
-    for Issue { r, title, .. } in open_misses(g) {
-        let hover = t.panel_2;
-        let target = r.clone();
-        menu = menu.child(
-            focus::stop(t, div().id(SharedString::from(format!("goal-miss-{r}"))))
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .px(px(10.))
-                .py(px(7.))
-                .rounded(px(6.))
-                .text_size(px(13.))
-                .cursor_pointer()
-                .hover(move |d| d.bg(hover))
-                .child(div().flex_none().font_family(t.mono_font.clone()).text_size(px(11.)).text_color(t.muted).child(r))
-                .child(div().flex_1().min_w_0().truncate().child(title))
-                .on_click(cx.listener(move |m, _, _, cx| {
-                    m.menu = None;
-                    m.open_issue(target.clone(), cx)
-                })),
-        );
-    }
-    Some(kit::menu_under(MISSES_MENU, kit::Align::Left, at, menu))
-}
-
-/// The run buttons wait for the goal's tasks (`loaded`); a `/goals` row alone can't tell which apply.
-fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<MainWindow>) -> Div {
-    let gr = fmt::ref_of(g, "G");
-    let epic: Option<AnyElement> = fmt::opt_s(g, "epic_key").map(|key| {
+/// The goal's Jira epic, when it has one: a link to it, or its key alone.
+fn epic(t: &Theme, g: &Value) -> Option<AnyElement> {
+    fmt::opt_s(g, "epic_key").map(|key| {
         let url = fmt::opt_s(g, "epic_url").filter(|u| u.starts_with("http://") || u.starts_with("https://")).map(str::to_string);
         let label = format!("{key}{}", fmt::opt_s(g, "epic_status").map(|x| format!(" · {x}")).unwrap_or_default());
         match url {
             Some(u) => kit::link(t, "goal-epic", label).text_size(px(12.)).on_click(move |_, _, cx| cx.open_url(&u)).into_any_element(),
             None => div().text_size(px(12.)).text_color(t.muted).child(label).into_any_element(),
         }
-    });
-    let project = project_of(g).map(|p| {
-        let hover = t.text;
-        let open = p.clone();
-        focus::stop(t, div().id("goal-project"))
-            .node(Role::Link, p.clone())
-            .cursor_pointer()
-            .hover(move |s| s.text_color(hover))
-            .on_click(cx.listener(move |m, _, _, cx| open_project(m, &open, cx)))
-            .px(px(7.))
-            .py(px(1.))
-            .rounded(px(9.))
-            .bg(t.panel_2)
-            .text_size(px(11.))
-            .text_color(t.muted)
-            .child(p)
-            .when_some(fmt::opt_s(g, "repo_path").map(str::to_string), |d, r| d.tooltip(kit::tip(r)))
-    });
-    let (parts, lead, tail) = progress(g);
-    // Loaded, each part of the count line leads to its tasks: "2 of 7 done" to Done, "1 working"
-    // to Working, "wave 3 of 5 running" to that wave.
-    let counts = if loaded {
-        let hover = t.text;
-        let part = |id: String, to: To, body: Div| focus::stop(t, div().id(SharedString::from(id))).cursor_pointer().hover(move |s| s.text_color(hover).underline()).child(body).on_click(cx.listener(move |m, _, _, cx| go_to(m, to, cx)));
-        let done = part("goal-count-done".into(), To::Show(waves::Show::Done), div().flex().child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead)).child(" done"));
-        let mut row = div().flex().child(done);
-        for (k, (text, to)) in strip(g).into_iter().enumerate() {
-            row = row.child(div().px(px(4.)).child("·")).child(part(format!("goal-count-{k}"), to, div().child(text)));
-        }
-        row
+    })
+}
+
+/// The header: the breadcrumb with the run buttons on its row, the name and TLDR, the run line,
+/// and the status bar with its counts. The run buttons and the counts' links wait for the goal's
+/// tasks (`loaded`); a `/goals` row alone can't tell which apply.
+fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, window: &Window, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let (parts, lead, _) = progress(g);
+    let hover = t.text;
+    let mut counts = div().id("goal.progress.counts").flex().flex_none().items_center().gap(px(6.)).whitespace_nowrap().text_size(px(13.)).text_color(t.text_2);
+    let done = div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead);
+    counts = counts.child(if loaded {
+        focus::stop(t, div().id("goal-count-done")).cursor_pointer().hover(move |s| s.underline()).child(done).on_click(cx.listener(|m, _, _, cx| go_to(m, waves::Show::Done, cx))).into_any_element()
     } else {
-        div().flex().child(div().font_weight(FontWeight::BOLD).text_color(t.text).child(lead)).child(tail)
-    };
-    let not_met = outcome_not_met(g);
+        done.into_any_element()
+    });
+    for (k, (st, text, sh)) in strip(g).into_iter().enumerate() {
+        let part = div().flex().items_center().gap(px(5.)).child(kit::dot(status::fill(t, st), 7.)).child(text);
+        counts = counts.child(div().text_color(t.faint).child("·")).child(if loaded {
+            focus::stop(t, div().id(SharedString::from(format!("goal-count-{k}")))).cursor_pointer().hover(move |s| s.text_color(hover).underline()).child(part).on_click(cx.listener(move |m, _, _, cx| go_to(m, sh, cx))).into_any_element()
+        } else {
+            part.into_any_element()
+        });
+    }
     div()
+        .id("goal.header")
         .flex()
         .flex_col()
         .gap(px(16.))
@@ -1586,66 +1624,218 @@ fn header(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<M
                         .flex()
                         .items_center()
                         .gap(px(16.))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_1()
-                                .min_w_0()
-                                .items_center()
-                                .gap(px(10.))
-                                .child(div().text_size(px(12.)).font_family(t.mono_font.clone()).text_color(t.muted).child(sel(t, "goal-ref", gr)))
-                                .children(project)
-                                .children(epic),
-                        )
+                        .child(div().flex().flex_1().min_w_0().items_center().gap(px(10.)).child(crumbs(t, g, cx)).children(epic(t, g)))
                         .when(loaded, |d| d.child(buttons(m, t, g, cx))),
                 )
-                .child(div().text_size(px(26.)).font_weight(FontWeight::BOLD).line_height(relative(1.2)).child(sel(t, "goal-name", s(g, "name").to_string())))
+                .child(div().id("goal.summary.title").pt(px(4.)).text_size(px(26.)).font_weight(FontWeight::BOLD).line_height(relative(1.2)).child(sel(t, "goal-name", s(g, "name").to_string())))
                 .when_some(fmt::opt_s(g, "tldr").map(str::to_string), |d, tl| {
-                    d.child(div().max_w(px(880.)).text_size(px(14.)).line_height(relative(1.5)).text_color(t.text_2).child(sel(t, "goal-tldr", tl)))
+                    d.child(div().id("goal.summary.tldr").max_w(px(880.)).text_size(px(14.)).line_height(relative(1.5)).text_color(t.text_2).child(sel(t, "goal-tldr", tl)))
                 })
-                .when_some(estimate_line(g), |d, line| {
-                    d.child(
-                        div()
-                            .id("goal-estimate")
-                            .text_size(px(12.))
-                            .text_color(t.muted)
-                            .child(line)
-                            .tooltip(kit::tip("The agents’ estimate of the goal’s running time (while any of its tasks was working), against the time it has run; then its tasks’ working time added up. Time waiting on you or a review doesn’t count.")),
-                    )
-                }),
+                .child(run_line(m, t, g, loaded, window, cx)),
         )
         .child(
             div()
+                .id("goal.progress")
                 .flex()
                 .items_center()
                 .gap(px(16.))
-                .child(div().flex_1().min_w_0().child(status::bar(t, &parts, 10.)))
-                .child(
-                    div()
-                        .flex()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .text_size(px(13.))
-                        .text_color(t.text_2)
-                        .child(counts)
-                        .when_some(not_met, |d, why| {
-                            d.child(
-                                focus::stop(t, div().id("goal-not-met"))
-                                    .pl(px(10.))
-                                    .text_color(t.warn_text)
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .cursor_pointer()
-                                    .hover(|s| s.underline())
-                                    .child(why)
-                                    .child(kit::anchor(MISSES_MENU))
-                                    .on_click(cx.listener(|m, e: &ClickEvent, _, cx| {
-                                        let p = e.position();
-                                        m.toggle_menu(MISSES_MENU, point(p.x - px(300.), p.y + px(14.)), cx);
-                                    })),
-                            )
-                        }),
-                ),
+                .child(div().id("goal.progress.bar").flex_1().min_w_0().child(status::bar(t, &parts, 10.)))
+                .child(counts),
         )
+}
+
+/// The count the run line shows: the one picked in the popover while it's open, then the one
+/// sent until the answer brings it back.
+fn shown_terminals(m: &MainWindow, g: &Value) -> i64 {
+    let gr = fmt::ref_of(g, "G");
+    match (&m.goal_page.terms, &m.goal_page.sending_terms) {
+        (Some(x), _) if x.goal == gr => x.now,
+        (_, Some((goal, n))) if *goal == gr => *n,
+        _ => max_terminals(g),
+    }
+}
+
+/// Under the TLDR: the estimate, the terminal count (a button that opens the popover) and how the
+/// goal runs, as text whose tips say what each means.
+fn run_line(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, window: &Window, cx: &mut Context<MainWindow>) -> Div {
+    let max = shown_terminals(m, g);
+    let open = m.menu_open(TERMS_MENU).is_some();
+    let mut row = div().flex().flex_wrap().items_center().gap_x(px(6.)).gap_y(px(2.)).text_size(px(12.)).text_color(t.muted);
+    if let Some(line) = estimate_line(g) {
+        row = row.child(
+            div()
+                .id("goal-estimate")
+                .mr(px(8.))
+                .child(line)
+                .tooltip(kit::tip("The agents’ estimate of the goal’s running time (while any of its tasks was working), against the time it has run; then its tasks’ working time added up. Time waiting on you or a review doesn’t count.")),
+        );
+    }
+    let label = terminals_label(max);
+    let hover = t.text;
+    let terms = focus::stop(t, div().id("goal.summary.terminals"))
+        .node(Role::Button, label.clone())
+        .aria_expanded(open)
+        .flex()
+        .items_center()
+        .gap(px(3.))
+        .text_color(t.text_2)
+        .font_weight(FontWeight::MEDIUM)
+        .child(label)
+        .child(div().text_size(px(10.)).child("▾"))
+        .child(kit::anchor(TERMS_MENU));
+    let can = loaded && !m.paused();
+    row = row.child(if can {
+        terms.cursor_pointer().hover(move |s| s.text_color(hover)).on_click(cx.listener(|m, e: &ClickEvent, window, cx| open_terms(m, e.position(), window, cx))).into_any_element()
+    } else {
+        terms.into_any_element()
+    });
+    let jira = m.jira_on();
+    let mut facts = div().id("goal.summary.run-facts").flex().flex_wrap().items_center().gap_x(px(6.));
+    for (k, (text, tip)) in run_facts(g, jira).into_iter().enumerate() {
+        let focus = m.goal_page.focus.get(k + 1).cloned();
+        let keyed = focus.as_ref().is_some_and(|f| f.is_focused(window)) && window.last_input_was_keyboard();
+        let mut fact = div()
+            .id(SharedString::from(format!("goal-fact-{k}")))
+            .relative()
+            .whitespace_nowrap()
+            .cursor(CursorStyle::Arrow)
+            .hover(move |s| s.text_color(hover))
+            .aria_description(tip.clone())
+            .child(text)
+            .tooltip(kit::tip(tip.clone()));
+        if let Some(f) = &focus {
+            fact = focus::stop(t, fact.track_focus(f));
+        }
+        let fact = fact.when(keyed, |d| d.child(div().absolute().top_full().left_0().child(deferred(anchored().child(kit::tip_box(t, tip))).with_priority(1))));
+        facts = facts.child(div().text_color(t.faint).child("·")).child(fact);
+    }
+    row.child(facts)
+}
+
+/// Open the terminals popover on the goal's count, with focus on it for the arrow keys.
+fn open_terms(m: &mut MainWindow, at: Point<Pixels>, window: &mut Window, cx: &mut Context<MainWindow>) {
+    let Some(g) = m.data.goal.clone() else { return };
+    let gr = fmt::ref_of(&g, "G");
+    if m.menu_open(TERMS_MENU).is_some() {
+        m.menu = None;
+        cx.notify();
+        return;
+    }
+    let n = max_terminals(&g);
+    m.goal_page.terms = Some(Terms { goal: gr, was: n, now: n });
+    m.toggle_menu(TERMS_MENU, point(at.x, at.y + px(14.)), cx);
+    if let Some(f) = m.goal_page.focus.first() {
+        window.focus(f, cx);
+    }
+}
+
+/// Step the popover's count by `by`, or set it (`to`), inside its range.
+fn step_terms(m: &mut MainWindow, by: i64, to: Option<i64>, cx: &mut Context<MainWindow>) {
+    if let Some(x) = m.goal_page.terms.as_mut() {
+        let hi = TERMS_MAX.max(x.was);
+        x.now = to.unwrap_or(x.now + by).clamp(TERMS_MIN, hi);
+        cx.notify();
+    }
+}
+
+/// The popover closed: send the count picked when it changed, with Undo putting back the old one.
+fn close_terms(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
+    let Some(Terms { goal, was, now }) = m.goal_page.terms.take() else { return };
+    if now == was {
+        return;
+    }
+    m.goal_page.sending_terms = Some((goal.clone(), now));
+    let path = format!("goals/{goal}");
+    let (g1, g2) = (goal.clone(), goal);
+    m.post_or(
+        path.clone(),
+        json!({"max_terminals": now}),
+        cx,
+        move |m, _, cx| {
+            if m.goal_page.sending_terms.as_ref().is_some_and(|(g, _)| *g == g1) {
+                m.goal_page.sending_terms = None;
+            }
+            m.toast_undo_with(format!("{} at once · was {was}", fmt::plural(now, "terminal", "terminals")), path, json!({"max_terminals": was}), cx);
+        },
+        move |m, e, cx| {
+            if m.goal_page.sending_terms.as_ref().is_some_and(|(g, _)| *g == g2) {
+                m.goal_page.sending_terms = None;
+            }
+            m.toast(e.message, true, cx);
+        },
+    );
+    cx.notify();
+}
+
+/// The terminals popover: the count with − and +, and what it does.
+fn terms_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Option<AnyElement> {
+    let at = m.menu_open(TERMS_MENU)?;
+    let x = m.goal_page.terms.clone()?;
+    let hi = TERMS_MAX.max(x.was);
+    let in_use = terminals_in_use(g);
+    let step = |id: &'static str, text: &'static str, label: &'static str, by: i64, off: bool| {
+        let line = t.border_2;
+        let hover = t.panel_2;
+        // Not a tab stop: the count's arrow keys do the same.
+        let b = div()
+            .id(id)
+            .node(Role::Button, label)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(32.))
+            .rounded(px(7.))
+            .border_1()
+            .border_color(line)
+            .text_size(px(16.))
+            .text_color(t.text_2)
+            .child(text);
+        if off { b.opacity(0.4) } else { b.cursor_pointer().hover(move |s| s.bg(hover)).on_click(cx.listener(move |m, _, _, cx| step_terms(m, by, None, cx))) }
+    };
+    let count = div()
+        .id("goal-terms-count")
+        .when_some(m.goal_page.focus.first(), |d, f| d.track_focus(f))
+        .node(Role::SpinButton, "Terminals at once")
+        .aria_numeric_value(x.now as f64)
+        .aria_min_numeric_value(TERMS_MIN as f64)
+        .aria_max_numeric_value(hi as f64)
+        .aria_value(fmt::plural(x.now, "terminal", "terminals"))
+        .flex()
+        .items_center()
+        .justify_center()
+        .min_w(px(32.))
+        .h(px(32.))
+        .rounded(px(7.))
+        .text_size(px(14.))
+        .font_weight(FontWeight::BOLD)
+        .child(x.now.to_string())
+        .on_key_down(cx.listener(move |m, e: &KeyDownEvent, _, cx| {
+            if e.keystroke.modifiers.modified() {
+                return;
+            }
+            match e.keystroke.key.as_str() {
+                "up" | "right" => step_terms(m, 1, None, cx),
+                "down" | "left" => step_terms(m, -1, None, cx),
+                "home" => step_terms(m, 0, Some(TERMS_MIN), cx),
+                "end" => step_terms(m, 0, Some(hi), cx),
+                "enter" => {
+                    m.menu = None;
+                    cx.notify();
+                }
+                _ => return,
+            }
+            cx.stop_propagation();
+        }));
+    let menu = kit::menu_box(t, 260.)
+        .id("goal-terms-menu")
+        .node(Role::Dialog, "Terminals")
+        .p(px(14.))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(div().pb(px(8.)).text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("Terminals at once"))
+        .child(div().flex().items_center().gap(px(8.)).child(step("goal-terms-less", "−", "Fewer terminals", -1, x.now <= TERMS_MIN)).child(focus::stop(t, count)).child(step("goal-terms-more", "+", "More terminals", 1, x.now >= hi)))
+        .child(div().pt(px(8.)).text_size(px(12.)).line_height(relative(1.45)).text_color(t.muted).child(terminals_note(x.now, in_use)));
+    Some(kit::menu_under(TERMS_MENU, kit::Align::Left, at, menu))
 }
 
 /// The bands under the header: deprioritized, then the goal's stop, then paused; the answer to
@@ -1726,12 +1916,11 @@ fn stop_band(m: &MainWindow, t: &Theme, gr: &str, st: crate::ui::stop::Stop, cx:
 fn step_btn(m: &MainWindow, t: &Theme, gr: &str, id: &'static str, label: String, step: crate::ui::stop::Step, primary: bool, cx: &mut Context<MainWindow>) -> AnyElement {
     let is_busy = step_busy(m, gr, &step);
     let bt = if primary { kit::btn_primary(t, id, if is_busy { "Sending…".to_string() } else { label }) } else { kit::btn(t, id, if is_busy { "Sending…".to_string() } else { label }) };
-    let bt = if matches!(step, crate::ui::stop::Step::Misses) { bt.child(kit::anchor(MISSES_MENU)) } else { bt };
     let gr = gr.to_string();
     if is_busy {
         kit::disabled(bt).into_any_element()
     } else {
-        bt.on_click(cx.listener(move |m, e: &ClickEvent, _, cx| take_step(m, &gr, &step, true, e.position(), cx))).into_any_element()
+        bt.on_click(cx.listener(move |m, _, _, cx| take_step(m, &gr, &step, true, cx))).into_any_element()
     }
 }
 
@@ -1768,33 +1957,6 @@ fn stop_review_menu(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainW
     Some(kit::menu_under(STOP_REVIEW_MENU, kit::Align::Left, at, menu))
 }
 
-fn how_runs_el(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Div {
-    let mut kv = div().flex().flex_col().gap(px(6.)).text_size(px(13.));
-    for (k, v) in how_runs(g) {
-        kv = kv.child(div().flex().child(div().flex_none().w(px(96.)).text_color(t.muted).child(k)).child(div().flex_1().min_w_0().child(v)));
-    }
-    if m.jira_on() {
-        kv = kv.child(jira_row(m, t, g, cx));
-    }
-    side(t, "How it runs", None, kv.children(inline_note(m, t, &format!("gjira:{}", fmt::ref_of(g, "G")))))
-}
-
-/// Jira On/Off for the goal's tasks: off, none of them asks for a ticket unless it opts in.
-fn jira_row(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Div {
-    let gr = fmt::ref_of(g, "G");
-    let off = b(g, "jira_off");
-    let is_busy = busy(m, &format!("goal-jira::{gr}"));
-    let control = kit::seg(t, "goal-jira", &["On", "Off"], off as usize, |i, item| {
-        let gr = gr.clone();
-        if is_busy || (i == 1) == off { item } else { item.on_click(cx.listener(move |m, _, _, cx| set_jira_off(m, &gr, i == 1, cx))) }
-    });
-    div()
-        .flex()
-        .items_center()
-        .child(div().flex_none().w(px(96.)).text_color(t.muted).child("Jira tickets"))
-        .child(div().flex_1().min_w_0().flex().child(control))
-}
-
 /// An aside head's Show or Hide, flipping the section's open flag.
 fn fold_toggle(t: &Theme, id: &'static str, open: bool, cx: &mut Context<MainWindow>, flag: fn(&mut MainWindow) -> &mut bool) -> Stateful<Div> {
     let hover = t.accent;
@@ -1814,9 +1976,11 @@ fn fold_toggle(t: &Theme, id: &'static str, open: bool, cx: &mut Context<MainWin
 
 /// The Notes head: the count and Show or Hide; open, the kind filter under it.
 fn notes_head(m: &MainWindow, t: &Theme, v: &lists::Notes, cx: &mut Context<MainWindow>) -> Div {
-    let open = m.goal_page.notes_open;
+    // In its tab (a narrow page) the section is the tab's whole content, always open.
+    let tabbed = m.goal_page.lists.narrow;
+    let open = m.goal_page.notes_open || tabbed;
     let count = if v.filter.is_some() { format!("{} of {}", v.shown.len(), v.total) } else { v.total.to_string() };
-    let head = side_head(t, "Notes", Some(count)).child(div().flex_1()).child(fold_toggle(t, "goal-notes-toggle", open, cx, |m| &mut m.goal_page.notes_open));
+    let head = side_head(t, "Notes", Some(count)).child(div().flex_1()).when(!tabbed, |d| d.child(fold_toggle(t, "goal-notes-toggle", open, cx, |m| &mut m.goal_page.notes_open)));
     if !open {
         return side_box(t).child(head);
     }
@@ -1870,8 +2034,9 @@ fn backlog_head(m: &MainWindow, t: &Theme, shown: usize, total: usize, cx: &mut 
     if searching {
         return if shown == 0 { side_box(t).child(head) } else { side_piece(t, true, false, 0., head.pb(px(8.))) };
     }
-    let open = m.goal_page.backlog_open;
-    let head = head.child(div().flex_1()).child(fold_toggle(t, "goal-backlog-toggle", open, cx, |m| &mut m.goal_page.backlog_open));
+    let tabbed = m.goal_page.lists.narrow;
+    let open = m.goal_page.backlog_open || tabbed;
+    let head = head.child(div().flex_1()).when(!tabbed, |d| d.child(fold_toggle(t, "goal-backlog-toggle", open, cx, |m| &mut m.goal_page.backlog_open)));
     if !open {
         return side_box(t).child(head);
     }
@@ -1904,6 +2069,70 @@ fn issue_piece(t: &Theme, Issue { r, title, misses_goal, blocks }: Issue, ix: us
     side_piece(t, false, last, if ix == 0 { 0. } else { 6. }, piece)
 }
 
+/// The tabs over the main column: Tasks, Outcome (with its open misses), and in a narrow page
+/// the side column's sections.
+fn tabs_row(t: &Theme, g: &Value, tabs: &[Tab], on: Tab, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let misses = open_misses(g).len();
+    let mut row = div().id("goal.tabs.nav").node(Role::TabList, "Goal").flex().items_end().gap(px(4.)).mb(px(12.)).border_b_1().border_color(t.divider);
+    for &tab in tabs {
+        let mut el = kit::tab(t, SharedString::from(format!("goal-tab-{}", tab.label().to_lowercase())), tab.label(), tab == on);
+        if tab == Tab::Outcome && misses > 0 {
+            el = el.gap(px(6.)).child(div().text_size(px(12.)).font_weight(FontWeight::MEDIUM).text_color(t.warn_text).child(fmt::plural(misses as i64, "miss", "misses")));
+        }
+        row = row.child(el.on_click(cx.listener(move |m, _, _, cx| {
+            m.goal_page.tab = tab;
+            cx.notify();
+        })));
+    }
+    row
+}
+
+/// The Outcome tab: whether the goal's done-when is met, what it says, and the open misses on it,
+/// each opening its issue.
+fn outcome_card(t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Stateful<Div> {
+    let rows = miss_rows(g);
+    let (status, tone) = outcome_status(g, rows.len());
+    let fg = match tone {
+        "warn" => t.warn_text,
+        "up" => t.up_fg,
+        _ => t.muted,
+    };
+    let head = |text: &'static str| div().text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(t.muted).child(text.to_uppercase());
+    let mut card = kit::card(t).px(px(18.)).py(px(16.)).gap(px(16.)).child(
+        div().id("goal.outcome.status").flex().items_center().gap(px(8.)).text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(fg).child(kit::dot(fg, 8.)).child(status),
+    );
+    if let Some(when) = fmt::opt_s(g, "outcome").filter(|x| !x.trim().is_empty()) {
+        card = card.child(div().id("goal.outcome.done-when").flex().flex_col().gap(px(4.)).child(head("Done when")).child(div().max_w(px(880.)).text_size(px(13.)).line_height(relative(1.5)).child(sel(t, "goal-outcome-text", when.to_string()))));
+    }
+    if !rows.is_empty() {
+        let hover = t.panel_2;
+        let mut list = div().id("goal.outcome.misses").flex().flex_col().gap(px(2.)).child(div().pb(px(4.)).child(head("Misses")));
+        for (r, title, from) in rows {
+            let target = r.clone();
+            list = list.child(
+                focus::stop(t, div().id(SharedString::from(format!("goal-miss-{r}"))))
+                    .node(Role::Link, format!("{r} {title}"))
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .mx(px(-8.))
+                    .px(px(8.))
+                    .py(px(6.))
+                    .rounded(px(6.))
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover))
+                    .child(div().flex_none().font_family(t.mono_font.clone()).text_size(px(12.)).text_color(t.muted).child(r))
+                    .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(title))
+                    .when_some(from, |d, from| d.child(div().flex_none().max_w(px(320.)).truncate().text_size(px(12.)).text_color(t.muted).child(from)))
+                    .child(div().flex_none().text_color(t.faint).child("›"))
+                    .on_click(cx.listener(move |m, _, _, cx| m.open_issue(target.clone(), cx))),
+            );
+        }
+        card = card.child(list);
+    }
+    div().id("goal.outcome").node(Role::TabPanel, "Outcome").child(card)
+}
+
 /// "N more" under the first few open issues: lists them all.
 fn backlog_more(t: &Theme, more: usize, cx: &mut Context<MainWindow>) -> Div {
     let link = kit::link(t, "goal-backlog-more", format!("{more} more")).text_size(px(12.)).on_click(cx.listener(|m, _, _, cx| {
@@ -1920,8 +2149,16 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
         Page::Goal(r) => r.clone(),
         _ => String::new(),
     };
+    // The terminals popover closed (a click away, Escape, Return, another page): send what it picked.
+    if m.goal_page.terms.is_some() && m.menu_open(TERMS_MENU).is_none() {
+        close_terms(m, cx);
+    }
     if m.goal_page.for_goal != want {
         m.goal_page.reset_for(&want);
+    }
+    // The popover's count, then one per run fact.
+    while m.goal_page.focus.len() < 6 {
+        m.goal_page.focus.push(cx.focus_handle());
     }
     let loaded = m.data.goal.as_ref().is_some_and(|g| fmt::ref_of(g, "G") == want);
     // Until the goal's own answer lands, its `/goals` row fills the header and progress.
@@ -1932,10 +2169,10 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
     // Loaded, the header is the waves list's first item, so the whole page scrolls as one and the
     // list still draws only what's in view. Until then it stands over the loading line.
     let body = if loaded {
-        lists::sync(m, &g, cx);
-        lists::body(m, window, cx)
+        lists::sync(m, &g, window, cx);
+        lists::body(m, cx)
     } else {
-        div().flex().flex_col().pt(px(20.)).px(px(36.)).child(top(m, &t, &g, false, cx)).child(div().pt(px(16.)).child(loading(m, &t)))
+        div().flex().flex_col().pt(px(20.)).px(px(36.)).child(top(m, &t, &g, false, window, cx)).child(div().pt(px(16.)).child(loading(m, &t)))
     };
     div()
         .id("goal-page")
@@ -1945,18 +2182,17 @@ pub fn render(m: &mut MainWindow, window: &Window, cx: &mut Context<MainWindow>)
         .flex_col()
         .line_height(relative(1.5))
         .child(body)
-        .when(loaded, |d| d.children(start_menu(m, &t, &g, cx)).children(attached::menu(m, &t, &g, cx)).children(wait_menu(m, &t, &g, cx)).children(more_menu(m, &t, &g, cx)).children(misses_menu(m, &t, &g, cx)).children(stop_review_menu(m, &t, &g, cx)).children(at_menu(m, &t, &g, cx)).children(sched_menu(m, &t, &g, cx)))
+        .when(loaded, |d| d.children(start_menu(m, &t, &g, cx)).children(attached::menu(m, &t, &g, cx)).children(wait_menu(m, &t, &g, cx)).children(more_menu(m, &t, &g, cx)).children(terms_menu(m, &t, &g, cx)).children(stop_review_menu(m, &t, &g, cx)).children(at_menu(m, &t, &g, cx)).children(sched_menu(m, &t, &g, cx)))
         .into_any_element()
 }
 
-/// The top of the page: the breadcrumb, the header, its bands and the plan review.
-fn top(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, cx: &mut Context<MainWindow>) -> Div {
+/// The top of the page: the header, its bands and the plan review.
+fn top(m: &MainWindow, t: &Theme, g: &Value, loaded: bool, window: &Window, cx: &mut Context<MainWindow>) -> Div {
     div()
         .flex()
         .flex_col()
         .gap(px(16.))
-        .child(crumbs(t, g, cx))
-        .child(header(m, t, g, loaded, cx))
+        .child(header(m, t, g, loaded, window, cx))
         .children(gate(m, t, g, cx))
         .children(review::section(m, t, g, cx))
 }
@@ -2181,7 +2417,7 @@ mod tests {
         let closed = json!({"status": "needs", "needs_reason": "lost", "lost": true, "closed_by_hand": true, "session_id": "s1"});
         let idle_closed = json!({"status": "working", "session_id": null});
         let g = json!({"max_terminals": 2, "tasks": [closed.clone(), closed, idle_closed, {"status": "working", "session_id": "s2"}]});
-        assert_eq!(how_runs(&g)[0].1, "2 at most · 1 in use · 3 closed");
+        assert_eq!(terminals_in_use(&g), 1);
     }
 
     #[test]
@@ -2199,25 +2435,23 @@ mod tests {
         assert_eq!((lead.as_str(), tail.as_str()), ("0 of 0", " done"));
     }
 
-    /// Each part of the count line after "n of m done" leads to the chip listing those tasks, and
-    /// the wave running to its card.
+    /// The counts after "2 of 11" name what's under way or settled, each leading to the chip that
+    /// lists those tasks; queued and planned tasks go unsaid.
     #[test]
-    fn the_count_line_parts_lead_to_their_chips_and_the_wave_running() {
+    fn the_counts_lead_to_their_chips() {
         use waves::Show;
-        let g = json!({
-            "tasks": [{"status": "done"}, {"status": "working"}, {"status": "needs"}, {"status": "queued"}, {"status": "review"}],
-            "waves": [{"wave": 1, "state": "done"}, {"wave": 2, "state": "running"}, {"wave": 3, "state": "waiting"}],
-        });
+        let g = json!({"tasks": [{"status": "done"}, {"status": "working"}, {"status": "working"}, {"status": "needs"}, {"status": "queued"}, {"status": "planned"}]});
         let parts = strip(&g);
-        let tos: Vec<To> = parts.iter().map(|p| p.1).collect();
-        assert_eq!(parts.last().unwrap().0, "wave 2 of 3 running");
-        assert_eq!(tos.last(), Some(&To::Wave(2)));
-        assert!(tos.contains(&To::Show(Show::Working)) && tos.contains(&To::Show(Show::Queued)));
+        let said: Vec<&str> = parts.iter().map(|p| p.1.as_str()).collect();
+        assert_eq!(said, ["2 working", "1 needs you"]);
+        assert_eq!(parts.iter().map(|p| p.2).collect::<Vec<_>>(), [Show::Working, Show::Queued]);
+        assert_eq!(progress(&g).1, "1 of 6");
         assert_eq!(chip_of(St::Needs), Show::Queued, "needs you is under Queued / blocked");
         assert_eq!(chip_of(St::Pending), Show::Review);
         assert_eq!(chip_of(St::Waiting), Show::Working);
-        let one = json!({"tasks": [{"status": "working", "wave": 1}], "waves": [{"wave": 1, "state": "running"}]});
-        assert!(strip(&one).iter().all(|p| !matches!(p.1, To::Wave(_))), "one wave says nothing about waves");
+        let planned = json!({"tasks": [{"status": "planned"}, {"status": "planned"}]});
+        assert!(strip(&planned).is_empty());
+        assert_eq!(progress(&planned).1, "0 of 2", "a planned goal says only 0 of n");
     }
 
     #[test]
@@ -2238,26 +2472,34 @@ mod tests {
     }
 
     #[test]
-    fn how_it_runs_shows_the_rules_and_the_stops_ahead() {
+    fn the_run_line_says_how_the_goal_runs_with_a_tip_for_each_fact() {
         let g = json!({
             "max_terminals": 3, "run_in_order": true, "auto_close": false,
             "tasks": [{"status": "working", "session_id": "s1"}, {"status": "needs", "session_id": "s2"}, {"status": "queued"}],
             "waves": [{"wave": 1, "stop_after": true, "state": "done"}, {"wave": 2, "stop_after": true, "state": "running"}, {"wave": 3}],
         });
-        assert_eq!(
-            how_runs(&g),
-            vec![
-                ("Terminals", "3 at most · 2 in use".to_string()),
-                ("Order", "In order, by wave".to_string()),
-                ("When done", "Terminals stay open".to_string()),
-                ("Review stop", "After wave 2".to_string()),
-            ]
-        );
-        let rows = how_runs(&json!({"run_in_order": 0, "tasks": []}));
-        assert_eq!(rows[0].1, "2 at most · 0 in use", "no max: the board's default");
-        assert_eq!(rows[1].1, "Side by side");
-        assert_eq!(rows[2].1, "Terminals close");
-        assert_eq!(rows.len(), 3);
+        assert_eq!(terminals_label(max_terminals(&g)), "Up to 3 terminals", "the limit, whatever is running");
+        let facts = run_facts(&g, true);
+        let said: Vec<&str> = facts.iter().map(|f| f.0.as_str()).collect();
+        assert_eq!(said, ["In order, by wave", "Review stop after wave 2", "Terminals stay open when done", "Jira on"]);
+        assert!(facts.iter().all(|f| !f.1.is_empty()), "every fact has a tip");
+        assert_eq!(facts[1].1, "The goal pauses after wave 2 and waits for you before wave 3 starts.");
+
+        let bare = json!({"run_in_order": 0, "tasks": []});
+        assert_eq!(terminals_label(max_terminals(&bare)), "Up to 2 terminals", "no max: the board's default");
+        let said: Vec<String> = run_facts(&bare, false).into_iter().map(|f| f.0).collect();
+        assert_eq!(said, ["Side by side", "Terminals close when done"], "Jira unsaid while the board has it off");
+        let off = run_facts(&json!({"jira_off": true, "waves": [{"wave": 1, "stop_after": true}, {"wave": 3, "stop_after": true}]}), true);
+        assert_eq!(off[1].0, "Review stops after waves 1, 3");
+        assert_eq!(off.last().unwrap().0, "Jira off");
+    }
+
+    #[test]
+    fn the_terminal_count_reads_against_the_tasks_running() {
+        assert_eq!(terminals_label(1), "Up to 1 terminal");
+        assert_eq!(terminals_note(1, 3), "3 tasks are running. They finish; no new task starts until they are all done.");
+        assert_eq!(terminals_note(2, 3), "3 tasks are running. They finish; no new task starts until fewer than 2 are running.");
+        assert!(terminals_note(4, 1).starts_with("How many of this goal’s tasks run"));
     }
 
     #[test]
@@ -2317,9 +2559,28 @@ mod tests {
     #[test]
     fn says_the_outcome_is_not_met_while_a_miss_is_open() {
         let g = json!({"tasks": [{"status": "done"}, {"status": "done"}], "misses": 2});
-        assert_eq!(outcome_not_met(&g).as_deref(), Some("Outcome not met · 2 misses"));
+        assert_eq!(outcome_status(&g, 0), ("Not met", "warn"));
         assert_eq!(goal_state(&g), ("Outcome not met".to_string(), "warn"));
-        assert_eq!(outcome_not_met(&json!({"tasks": [{"status": "done"}]})), None);
+        assert_eq!(outcome_status(&json!({"tasks": [{"status": "done"}]}), 0), ("Met", "up"));
+        assert_eq!(outcome_status(&json!({"tasks": [{"status": "done"}, {"status": "working"}]}), 0), ("Not checked yet", "muted"));
+        assert_eq!(outcome_status(&json!({"tasks": [{"status": "done", "failed": true}]}), 0), ("Not checked yet", "muted"), "a failed task doesn't meet it");
+        assert_eq!(outcome_status(&json!({"tasks": []}), 1), ("Not met", "warn"));
+    }
+
+    #[test]
+    fn the_outcome_tab_lists_each_open_miss_with_where_it_came_from() {
+        let g = json!({
+            "tasks": [{"ref": "T2", "status": "working"}],
+            "backlog": [
+                {"ref": "B1", "title": "Tablet header clips", "state": "open", "misses_goal": true, "from": "Found by T12 · 3:05 PM"},
+                {"ref": "B2", "title": "Not a miss", "state": "open"},
+                {"ref": "B4", "title": "Slow sync", "state": "task", "task_ref": "T2", "misses_goal": true},
+            ],
+        });
+        assert_eq!(miss_rows(&g), vec![
+            ("B1".to_string(), "Tablet header clips".to_string(), Some("Found by T12 · 3:05 PM".to_string())),
+            ("B4".to_string(), "Slow sync".to_string(), None),
+        ]);
     }
 
     #[test]
@@ -2338,6 +2599,60 @@ mod tests {
     }
 
     /// Start posts the run; the header's Pause pauses; the banner's Resume unpauses.
+    /// The terminals popover changes nothing until it closes; then it sends the count picked, and
+    /// the toast's Undo sends the old one back. Closed on the count it opened on, it sends nothing.
+    #[gpui_kit::test]
+    fn the_terminals_popover_sends_its_count_on_close_with_an_undo(cx: &mut gpui_kit::TestAppContext) {
+        let (w, rec) = parity::window(cx);
+        w.update(cx, |m, _, cx| open(m, "G1", false, cx)).unwrap();
+        parity::settle(cx);
+        let draw = |cx: &mut gpui_kit::TestAppContext| {
+            let _ = cx.update_window(w.into(), |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            parity::settle(cx);
+        };
+        draw(cx);
+        let was = w.update(cx, |m, _, _| max_terminals(m.data.goal.as_ref().unwrap())).unwrap();
+        w.update(cx, |m, window, cx| open_terms(m, point(px(10.), px(10.)), window, cx)).unwrap();
+        w.update(cx, |m, _, cx| {
+            step_terms(m, 1, None, cx);
+            step_terms(m, 1, None, cx);
+            step_terms(m, 0, Some(99), cx);
+            assert_eq!(m.goal_page.terms.as_ref().map(|x| x.now), Some(TERMS_MAX.max(was)), "the count stops at the top of its range");
+            step_terms(m, -1, None, cx);
+        })
+        .unwrap();
+        draw(cx);
+        assert_eq!(rec.last("goals/G1"), None, "nothing sent while it's open");
+        let now = TERMS_MAX.max(was) - 1;
+        assert_eq!(w.update(cx, |m, _, _| shown_terminals(m, m.data.goal.as_ref().unwrap())).unwrap(), now, "the run line shows the count picked");
+
+        w.update(cx, |m, _, cx| {
+            m.menu = None;
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
+        assert_eq!(rec.last("goals/G1"), Some(json!({"max_terminals": now})));
+        let toast = w.update(cx, |m, _, _| m.toasts.iter().rev().find(|t| t.undo.is_some()).map(|t| (t.text.to_string(), t.undo_body.clone()))).unwrap();
+        assert_eq!(toast, Some((format!("{} at once · was {was}", fmt::plural(now, "terminal", "terminals")), json!({"max_terminals": was}))));
+        w.update(cx, |m, _, cx| assert!(m.undo_toast(None, cx))).unwrap();
+        parity::settle(cx);
+        assert_eq!(rec.last("goals/G1"), Some(json!({"max_terminals": was})), "Undo puts the old count back");
+
+        rec.clear();
+        w.update(cx, |m, window, cx| open_terms(m, point(px(10.), px(10.)), window, cx)).unwrap();
+        w.update(cx, |m, _, cx| {
+            m.menu = None;
+            cx.notify();
+        })
+        .unwrap();
+        draw(cx);
+        assert_eq!(rec.last("goals/G1"), None, "an unchanged count sends nothing");
+    }
+
     #[gpui_kit::test]
     fn the_header_signals_post_to_the_goal(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = parity::window(cx);

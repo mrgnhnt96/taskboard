@@ -1,62 +1,6 @@
-//! The goal page's Devices and Bits sections. Read-only like the rest of the app: a device can be
-//! focused (its window raised) and a bit's create link opened; adding and changing devices and bits
-//! go through `tb device` and `tb bit`.
+//! The goal page's Bits section. Read-only like the rest of the app: a bit's create link opens;
+//! adding and changing bits go through `tb bit`.
 use super::*;
-
-/// One device in the aside.
-#[derive(Debug, PartialEq)]
-pub struct DeviceRow {
-    pub name: String,
-    /// The name with its kind and target: "dev-a (Android emulator, emulator-5554)".
-    pub label: String,
-    pub tags: String,
-    /// The task that has it (T4), or None when it's free.
-    pub held_by: Option<String>,
-    /// "Free", "Off", or the holder's title.
-    pub state: String,
-    pub ours: bool,
-    pub can_focus: bool,
-    /// In this goal's own pool: its purpose and whether it's reserved here ("for measure, reserved");
-    /// reserved for another goal: "reserved for G4".
-    pub pool: String,
-    /// "booted" or "shut down", as simctl and adb say; empty when the board can't tell.
-    pub booted: String,
-}
-
-pub fn device_rows(g: &Value) -> Vec<DeviceRow> {
-    let ours: Vec<String> = arr(g, "tasks").iter().map(|t| fmt::ref_of(t, "T")).collect();
-    arr(&g["devices"], "devices")
-        .iter()
-        .map(|d| {
-            let held_by = fmt::opt_s(&d["held_by"], "ref").map(str::to_string);
-            let state = match &held_by {
-                Some(_) => s(&d["held_by"], "title").to_string(),
-                None if b(d, "off") => "Off".into(),
-                None => "Free".into(),
-            };
-            let mut pool: Vec<String> = vec![];
-            if b(d, "in_pool") {
-                pool.extend(fmt::opt_s(d, "purpose").map(|p| format!("for {p}")));
-                if b(d, "reserved") {
-                    pool.push("reserved".into());
-                }
-            } else if let Some(g) = fmt::opt_s(d, "reserved_for") {
-                pool.push(format!("reserved for {g}"));
-            }
-            DeviceRow {
-                pool: pool.join(", "),
-                name: s(d, "name").to_string(),
-                label: fmt::opt_s(d, "label").unwrap_or(s(d, "name")).to_string(),
-                tags: arr(d, "tags").iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "),
-                ours: held_by.as_ref().is_some_and(|r| ours.contains(r)),
-                held_by,
-                state,
-                can_focus: b(d, "can_focus"),
-                booted: s(d, "booted").to_string(),
-            }
-        })
-        .collect()
-}
 
 /// One bit in the aside: its name, and what it needs (made, a create link, or local).
 #[derive(Debug, PartialEq)]
@@ -106,70 +50,6 @@ pub fn bits_summary(g: &Value) -> Option<String> {
     (n > 0).then(|| format!("{} of {n} created", i(&g["bits"], "made")))
 }
 
-fn focus_device(m: &mut MainWindow, name: &str, cx: &mut Context<MainWindow>) {
-    let n = name.to_string();
-    run(m, format!("device-focus:{name}"), None, true, format!("devices/{name}/focus"), json!({}), cx, move |_, _, _| format!("Raising {n}"));
-}
-
-pub fn devices_aside(m: &MainWindow, t: &Theme, g: &Value, cx: &mut Context<MainWindow>) -> Option<Div> {
-    if !g["devices"].is_object() {
-        return None;
-    }
-    let rows = device_rows(g);
-    let n = rows.len();
-    let open = m.goal_page.devices_open;
-    let head = side_head(t, "Devices", (n > 0).then(|| n.to_string())).child(div().flex_1()).child(fold_toggle(t, "goal-devices-toggle", open, cx, |m| &mut m.goal_page.devices_open));
-    if !open {
-        return Some(side_box(t).child(head));
-    }
-    let mut list = div().flex().flex_col().gap(px(8.)).text_size(px(13.));
-    if let Some(n) = fmt::opt_s(&g["devices"], "needs_text") {
-        let from = fmt::opt_s(&g["devices"], "needs_from_project").map(|p| format!(" ({p}'s default)")).unwrap_or_default();
-        list = list.child(div().text_size(px(12.)).text_color(t.muted).child(format!("Each task: {n}{from}")));
-    }
-    if let Some(why) = fmt::opt_s(&g["devices"], "empty_why") {
-        list = list.child(div().text_size(px(12.)).text_color(t.muted).child(why.to_string()));
-    }
-    for (ix, d) in rows.into_iter().enumerate() {
-        let holder: AnyElement = match d.held_by.clone() {
-            Some(r) => {
-                let target = r.clone();
-                kit::link(t, SharedString::from(format!("dev-holder-{ix}")), r)
-                    .font_family(t.mono_font.clone())
-                    .text_size(px(11.))
-                    .tooltip(kit::tip(d.state.clone()))
-                    .on_click(cx.listener(move |m, _, _, cx| m.open_task(target.clone(), cx)))
-                    .into_any_element()
-            }
-            None => div().flex_none().text_size(px(12.)).text_color(if d.state == "Off" { t.faint } else { t.up_fg }).child(d.state.clone()).into_any_element(),
-        };
-        let name = d.name.clone();
-        let busy = m.goal_page.busy.contains(&format!("device-focus:{name}"));
-        let sub = [d.tags.clone(), d.pool.clone(), d.booted.clone()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
-        list = list.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .child(div().truncate().child(d.label.clone()))
-                        .when(!sub.is_empty(), |x| x.child(div().text_size(px(12.)).text_color(t.muted).truncate().child(sub))),
-                )
-                .child(holder)
-                .when(d.can_focus, |x| {
-                    let b = kit::btn_small(t, SharedString::from(format!("dev-focus-{ix}")), if busy { "Focusing…" } else { "Focus" });
-                    x.child(if busy { kit::disabled(b) } else { b.on_click(cx.listener(move |m, _, _, cx| focus_device(m, &name, cx))) })
-                }),
-        );
-    }
-    Some(side_box(t).child(head.pb(px(8.))).child(list))
-}
-
 pub fn bits_aside(t: &Theme, g: &Value) -> Option<Div> {
     let rows = bit_rows(g);
     if rows.is_empty() {
@@ -207,26 +87,14 @@ mod tests {
     use super::*;
 
     #[::core::prelude::v1::test]
-    fn rows_say_who_has_each_device_and_what_each_bit_needs() {
+    fn rows_say_what_each_bit_needs() {
         let g = json!({
             "tasks": [{"ref": "T4"}],
-            "devices": {"needs_text": "ios", "devices": [
-                {"name": "sim-a", "label": "sim-a (iOS simulator, iOS 17.5)", "tags": ["ios"], "held_by": {"ref": "T4", "title": "Sim test"}, "can_focus": true, "booted": "shut down"},
-                {"name": "pixel-7", "tags": ["android", "phone"], "held_by": null, "off": true, "can_focus": false, "in_pool": true, "purpose": "measure", "reserved": true},
-                {"name": "pixel-9", "tags": [], "held_by": null, "reserved_for": "G4"},
-                {"name": "pixel-8", "tags": [], "held_by": {"ref": "T9", "title": "Other"}}]},
             "bits": {"tool": "Flagsmith", "backend": 2, "made": 1, "list": [
                 {"name": "beta-banner", "kind": "local", "made": false, "tasks": ["T4"], "goals": []},
                 {"name": "newCheckout", "kind": "backend", "made": false, "note": "Gate the new checkout","create_url": "https://f.example/new?key=newCheckout", "tasks": ["T4"], "goals": ["G1"]},
                 {"name": "oldCheckout", "kind": "backend", "made": true, "create_url": null, "tasks": [], "goals": []}]},
         });
-        let d = device_rows(&g);
-        assert_eq!(d[0], DeviceRow { name: "sim-a".into(), label: "sim-a (iOS simulator, iOS 17.5)".into(), tags: "ios".into(), held_by: Some("T4".into()), state: "Sim test".into(), ours: true, can_focus: true, pool: String::new(), booted: "shut down".into() });
-        assert_eq!(d[1].booted, "", "a device the board can't read says nothing");
-        assert_eq!((d[1].state.as_str(), d[1].tags.as_str(), d[1].pool.as_str()), ("Off", "android, phone", "for measure, reserved"));
-        assert_eq!(d[2].pool, "reserved for G4");
-        assert!(!d[3].ours);
-        assert_eq!(d[3].label, "pixel-8", "no kind or target: just the name");
         let b = bit_rows(&g);
         assert_eq!((b[0].state.as_str(), b[0].create.clone()), ("Local, not in Flagsmith", None));
         assert_eq!(b[1].note.as_deref(), Some("Gate the new checkout"));
