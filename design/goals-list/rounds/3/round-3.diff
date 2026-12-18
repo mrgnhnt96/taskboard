@@ -1,0 +1,195 @@
+--- rounds/2/screen.html	2026-12-18 11:54:27
++++ screen.html	2026-12-18 12:01:39
+@@ -280,19 +280,28 @@
+ }
+ .tip[hidden] { display: none; }
+ .tip.card { pointer-events: auto; display: block; width: 300px; padding: 12px; background: var(--card); color: var(--text); border: 1px solid var(--border-2); box-shadow: 0 8px 24px var(--shadow); line-height: 1.125rem; }
+-.tip.card > span:not(.bar) { display: block; }
++.tip.card > span { display: block; }
+ .tip.card .nm { font-size: 0.8125rem; font-weight: 700; }
+ .tip .now { margin-top: 4px; color: var(--text-2); }
+ .tip .now b { font-weight: 700; color: var(--text); }
+ .tip .now.off b { color: var(--warn-fg); }
+ .tip .now.bad b { color: var(--down); }
+-.tip.card .bar { display: flex; width: auto; gap: 2px; height: 4px; margin-top: 12px; border-radius: 2px; overflow: hidden; }
++.tip.card > .bar { display: flex; width: auto; gap: 2px; height: 4px; margin-top: 12px; border-radius: 2px; overflow: hidden; }
+ .tip .bar i { min-width: 3px; background: var(--border-2); }
+ .tip .bar .d { background: var(--up); margin: 0; }
+ .tip .bar .r { background: var(--results); }
+ .tip .bar .w { background: var(--accent); }
+ .tip .cts { margin-top: 4px; font-variant-numeric: tabular-nums; }
+-.tip .ft { margin-top: 8px; color: var(--muted); }
++.tip.card > .ft { display: flex; align-items: flex-end; gap: 12px; margin-top: 12px; }
++/* Pills wrap in their own column, so the time keeps the bottom right corner. */
++.tip .pills { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
++.tip .pill {
++  min-width: 0; max-width: 100%; min-height: 24px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--panel-2);
++  color: var(--text-2); font-size: 0.75rem; line-height: 1.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
++}
++.tip .pill:hover { color: var(--text); border-color: var(--muted); }
++.tip .pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
++.tip .when { flex: none; line-height: max(24px, 1.125rem + 6px); color: var(--muted); font-variant-numeric: tabular-nums; }
+ .tip .k { opacity: .7; white-space: nowrap; }
+ 
+ /* ---- Page ---- */
+@@ -399,7 +408,7 @@
+     { ref: 'G344', now: 'The install test failed twice on the booth iPad', proj: ['purah'], name: 'Booth iPads install new app releases on their own through MDM', done: 8, total: 9, stop: 'fail', ago: '22m ago' },
+     { ref: 'G349', now: 'Which logo goes on the dark backdrop?', proj: ['purah'], name: 'Put The Alleyway logo everywhere we brand', done: 0, total: 11, stop: 'ask', ago: '4m ago' },
+     { ref: 'G345', now: 'You paused it', proj: ['sip'], name: "Clear sip's open backlog", done: 3, total: 7, stop: 'held', ago: '1h ago' },
+-    { ref: 'G338', now: 'Weekly search report', proj: ['addison', 'purah'], name: 'Get thealleyway.info measured, indexed and listed', done: 19, total: 20, review: 1, ago: '3m ago' },
++    { ref: 'G338', now: 'Weekly search report', proj: ['addison', 'purah', 'outreach', 'homelab', 'kaepora', 'zonai'], name: 'Get thealleyway.info measured, indexed and listed', done: 19, total: 20, review: 1, ago: '3m ago' },
+     { ref: 'G225', now: 'Unsubscribe link in the reply footer', proj: ['outreach', 'homelab'], name: 'Gmail unsubscribe button for cold email', done: 2, total: 3, ago: '48m ago', stuck: true },
+     { ref: 'G222', now: 'Sign the Windows build', proj: ['kaepora'], name: 'The desktop app', done: 99, total: 100, working: 1, ago: '2m ago' },
+     { ref: 'G20', proj: ['da_hunts'], name: 'iPhone and iPad app', done: 0, total: 2, waits: 'Starts after G15' },
+@@ -475,14 +484,14 @@
+     // Skip a count when the line above already names that one task.
+     const said = (lead === 'In review' && g.review === 1) ? 'r' : (lead === 'Working on' && g.working === 1) ? 'w' : '';
+     const cts = [`${g.done} of ${g.total}`, g.review && said !== 'r' ? `${g.review} in review` : '', g.working && said !== 'w' ? `${g.working} working` : ''].filter(Boolean).join(' · ');
+-    const foot = [g.proj.join(', '), g.ago ? `updated ${g.ago}` : ''].filter(Boolean).join(' · ');
+-    const detail = `<span class="now ${tone}"><b>${lead}</b>${g.now ? ' · ' + esc(g.now) : ''}${g.more ? ` · ${g.more} more` : ''}</span><span class="bar" aria-hidden="true">${bar}</span><span class="cts">${cts}</span><span class="ft">${esc(foot)}</span>`;
++    const foot = `<span class="pills">${g.proj.map((p) => `<button class="pill" data-open-proj="${p}" tabindex="-1" aria-label="Open project ${p}" data-member="pill" data-uh="${scr}.active-goals.card.project">${p}</button>`).join('')}</span>${age ? `<span class="when" aria-label="Updated ${g.ago}">${age}</span>` : ''}`;
++    const detail = `<span class="now ${tone}"><b>${lead}</b>${g.now ? ' · ' + esc(g.now) : ''}${g.more ? ` · ${g.more} more` : ''}</span><span class="bar" aria-hidden="true">${bar}</span><span class="cts">${cts}</span><span class="ft">${foot}</span>`;
+     const label = [`${g.ref} ${g.name}`, projTxt, `${g.done} of ${g.total}`, stuck ? 'looks stuck' : what, g.now, g.ago].filter(Boolean).join(', ');
+     const nav = g.ref === 'G66' && scr !== 'goal' ? ' data-nav="goal"' : '';
+     const cur = g.ref === openRef ? ' aria-current="page"' : '';
+     const stop0 = openRef && shownRefs.includes(openRef) ? g.ref === openRef : i === 0;
+     return `<li class="member"><button class="goal${stopped ? ' stopped' : ''}" data-goal="${g.ref}" data-proj="${g.proj.join(' ')}"${nav}${cur} tabindex="${stop0 ? 0 : -1}"
+-      aria-haspopup="menu" data-member="goal" data-uh="${scr}.active-goals.list.row" aria-label="${esc(label)}" data-tip="${esc(g.name)}" data-detail="${esc(detail)}">
++      aria-haspopup="menu" aria-keyshortcuts="ArrowRight" data-member="goal" data-uh="${scr}.active-goals.list.row" aria-label="${esc(label)}" data-tip="${esc(g.name)}" data-detail="${esc(detail)}">
+       <span class="ref">${g.ref}</span><span class="name">${esc(g.name)}</span>${end}
+     </button></li>`;
+   }
+@@ -622,6 +631,8 @@
+     const text = target.dataset.tip; if (!text) return;
+     const t = tipEl(win);
+     t.classList.toggle('card', !!target.dataset.detail);
++    t.setAttribute('role', target.dataset.detail ? 'group' : 'tooltip');
++    if (target.dataset.detail) t.setAttribute('aria-label', text); else t.removeAttribute('aria-label');
+     t.innerHTML = `<span class="nm">${esc(text)}</span>${target.dataset.detail || ''}${target.dataset.key ? `<span class="k">${esc(target.dataset.key)}</span>` : ''}`;
+     t.hidden = false;
+     const s = scaleOf(win), wr = win.getBoundingClientRect(), r = target.getBoundingClientRect();
+@@ -632,30 +643,64 @@
+     let top = inFoot ? y - t.offsetHeight - 6 : y + h + 4;
+     if (target.classList.contains('goal')) { left = target.closest('.panel').offsetWidth + 8; top = y; }
+     top = Math.max(8, Math.min(top, win.offsetHeight - t.offsetHeight - 8));
++    t.querySelectorAll('.pill').forEach((p) => { if (p.scrollWidth > p.clientWidth) p.title = p.textContent; });
+     t.style.left = left + 'px'; t.style.top = top + 'px';
+     tipFor = target;
+   }
+-  function hideTip() { clearTimeout(tipTimer); clearTimeout(hideTimer); hideTimer = 0; root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
++  function hideTip() { dropHold(); clearTimeout(tipTimer); clearTimeout(hideTimer); hideTimer = 0; root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
++  // Safe triangle, as in macOS submenus: from the pointer's last point to the card's two left corners.
++  let last = null, held = null, holdTimer = 0;
++  function dropHold() { clearTimeout(holdTimer); held = null; }
++  function holdFor(t) {
++    clearTimeout(holdTimer); held = t;
++    holdTimer = setTimeout(() => { held = null; hideTip(); showTip(t); }, 150);
++  }
++  function aiming(e) {
++    const card = tipFor && tipFor.closest('.win').querySelector('.tip.card:not([hidden])');
++    if (!card || !last || e.clientX <= last.x) return false;
++    const b = card.getBoundingClientRect(), k = (b.left - last.x) / (e.clientX - last.x);
++    const y = last.y + (e.clientY - last.y) * k; // where this path meets the card's left edge
++    return b.left > last.x && y >= b.top - 8 && y <= b.bottom + 8;
++  }
++  root.addEventListener('pointermove', (e) => {
++    if (held && last && (e.clientX !== last.x || e.clientY !== last.y)) {
++      if (aiming(e)) holdFor(held); else { const t = held; dropHold(); hideTip(); showTip(t); }
++    }
++    last = { x: e.clientX, y: e.clientY };
++  });
+   root.addEventListener('pointerover', (e) => {
+     const t = e.target.closest('[data-tip]');
++    if (held && t !== held) dropHold();
+     if ((t && t === tipFor) || e.target.closest('.tip.card')) { clearTimeout(hideTimer); hideTimer = 0; return; }
+     // A goal's card stays while the pointer crosses to it; only another goal's row replaces it at once.
+     if (tipFor && tipFor.dataset.detail && !(t && t.dataset.detail)) {
+       if (!hideTimer) hideTimer = setTimeout(hideTip, 300);
+       return;
+     }
++    // Heading for the open card: the rows on the way don't replace it unless the pointer rests on one.
++    if (tipFor && tipFor.dataset.detail && t && t.dataset.detail && aiming(e)) { holdFor(t); return; }
+     // Once a card is open, the next row's card follows at once.
+     const next = tipFor && tipFor.dataset.detail && t && t.dataset.detail;
+     hideTip();
+     if (t) tipTimer = setTimeout(() => showTip(t), next ? 0 : t.dataset.detail ? 300 : 500);
+   });
+   root.addEventListener('pointerleave', (e) => { if (e.target.matches && e.target.matches('.win')) hideTip(); }, true);
++  let quiet = false; // focus came back from the card: don't open it again
++  function leaveCard(row) { quiet = true; hideTip(); if (row) row.focus(); quiet = false; }
+   root.addEventListener('focusin', (e) => {
++    if (e.target.closest('.tip.card')) { clearTimeout(hideTimer); hideTimer = 0; return; }
+     hideTip();
++    if (quiet) return;
+     const t = e.target.closest('[data-tip]') || (e.target.matches('input') && e.target.closest('[data-tip]'));
+     if (t && e.target.matches(':focus-visible')) { if (t.dataset.detail) tipTimer = setTimeout(() => showTip(t), 300); else showTip(t); }
+   });
+-  root.addEventListener('pointerdown', hideTip, true);
++  root.addEventListener('pointerdown', (e) => { if (!e.target.closest('.tip.card')) hideTip(); }, true);
++  root.addEventListener('click', (e) => {
++    const p = e.target.closest('.pill'); if (!p) return;
++    const name = p.dataset.openProj;
++    leaveCard(root.activeElement === p ? tipFor : null);
++    canvas.toast(`Opens the ${name} project`);
++  });
+ 
+   // ---------- Popovers ----------
+   function closePops(returnFocus) {
+@@ -704,6 +749,15 @@
+         : `<button role="menuitem" data-act="only" data-proj="${p}"><span class="lab">Show only ${p}</span></button>`;
+       slot.before(li);
+     });
++    const line = document.createElement('li');
++    line.setAttribute('role', 'none'); line.className = 'only sep';
++    slot.before(line);
++    row.dataset.proj.split(' ').forEach((p) => {
++      const li = document.createElement('li');
++      li.setAttribute('role', 'none'); li.className = 'only';
++      li.innerHTML = `<button role="menuitem" data-act="project" data-proj="${p}"><span class="lab">Open project ${p}</span></button>`;
++      slot.before(li);
++    });
+     menu.hidden = false;
+     const left = Math.min((x - wr.left) / s, win.offsetWidth - menu.offsetWidth - 8);
+     const top = Math.min((y - wr.top) / s, win.offsetHeight - menu.offsetHeight - 8);
+@@ -823,6 +877,7 @@
+       if (a === 'open') row.click();
+       else if (a === 'next') canvas.toast(`Opens ${ref}'s next task in the task panel`);
+       else if (a === 'only') setProject(act.dataset.proj);
++      else if (a === 'project') canvas.toast(`Opens the ${act.dataset.proj} project`);
+       else canvas.toast(`Copied ${ref}`);
+       return;
+     }
+@@ -884,10 +939,32 @@
+     }
+     if (e.key === 'Escape') {
+       if (root.querySelector('.pop:not([hidden])')) { closePops(true); e.stopPropagation(); return; }
+-      if (tipFor) { hideTip(); return; }
++      if (tipFor) { if (e.target.closest('.tip.card')) { e.preventDefault(); e.stopPropagation(); leaveCard(tipFor); } else hideTip(); return; }
+     }
+     const pfb = e.target.closest('.pf');
+     if (pfb && e.key === 'ArrowDown') { e.preventDefault(); openProjMenu(pfb); return; }
++    // Right arrow steps from a row into its card's pills; Left, Esc and Tab step back out.
++    const row = e.target.closest('.goal');
++    if (row && e.key === 'ArrowRight') {
++      e.preventDefault(); clearTimeout(tipTimer);
++      if (tipFor !== row) { hideTip(); showTip(row); }
++      const first = row.closest('.win').querySelector('.tip .pill'); if (first) first.focus({ preventScroll: true });
++      return;
++    }
++    const pill = e.target.closest('.pill');
++    if (pill) {
++      const all = [...pill.parentElement.children], i = all.indexOf(pill);
++      if (e.key === 'Tab' || (e.key === 'ArrowLeft' && i === 0)) { if (e.key !== 'Tab') e.preventDefault(); leaveCard(tipFor); return; }
++      if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); all[e.key === 'Home' ? 0 : all.length - 1].focus(); return; }
++      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
++        e.preventDefault();
++        const rows = [...tipFor.closest('.goal-list').querySelectorAll('.goal')];
++        const to = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(tipFor) + (e.key === 'ArrowDown' ? 1 : -1)))];
++        rows.forEach((it) => (it.tabIndex = it === to ? 0 : -1));
++        hideTip(); to.focus(); return;
++      }
++      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); all[Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1))].focus(); return; }
++    }
+     const gl = e.target.closest('.goal-list');
+     if (gl && rove(gl, '.goal', e, ['ArrowUp', 'ArrowDown'])) return;
+     const pi = e.target.closest('.page-icons');

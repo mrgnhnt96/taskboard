@@ -1,0 +1,637 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 22,
+  "controls": 17,
+  "tabStops": 0,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project quill\"",
+   "by": "itself",
+   "px": 63
+  }
+ ],
+ "focusOrder": [],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/3/shots/inspect-r3-probe-many.json",
+ "elements": [
+  {
+   "el": "span.nm \"Quill backlog sweep: device helpers and flaky waits\"",
+   "uh": "needs-you",
+   "text": "Quill backlog sweep: device helpers and flaky wait",
+   "font": "13/700",
+   "box": [
+    701,
+    545,
+    249,
+    34
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.now \"In review · One helper for rotating a device\"",
+   "uh": "needs-you",
+   "text": "In review · One helper for rotating a device",
+   "font": "12/400",
+   "box": [
+    752,
+    586,
+    179,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "b \"In review\"",
+   "uh": "needs-you",
+   "text": "In review",
+   "font": "12/700",
+   "box": [
+    701,
+    585,
+    51,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.cts \"10 of 15\"",
+   "uh": "needs-you",
+   "text": "10 of 15",
+   "font": "12/400",
+   "box": [
+    701,
+    624,
+    44,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "quill",
+   "font": "12/400",
+   "box": [
+    710,
+    657,
+    22,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill-tests\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "quill-tests",
+   "font": "12/400",
+   "box": [
+    754,
+    657,
+    52,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "roon",
+   "font": "12/400",
+   "box": [
+    828,
+    657,
+    24,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-0",
+   "font": "12/400",
+   "box": [
+    874,
+    657,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-1",
+   "font": "12/400",
+   "box": [
+    710,
+    685,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-2",
+   "font": "12/400",
+   "box": [
+    780,
+    685,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-3",
+   "font": "12/400",
+   "box": [
+    851,
+    685,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-4",
+   "font": "12/400",
+   "box": [
+    710,
+    713,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "a-very-long-project-name-that-will-not-fit-in-one-",
+   "font": "12/400",
+   "box": [
+    710,
+    741,
+    283,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 63
+   }
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-6",
+   "font": "12/400",
+   "box": [
+    710,
+    769,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-7",
+   "font": "12/400",
+   "box": [
+    780,
+    769,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-8",
+   "font": "12/400",
+   "box": [
+    851,
+    769,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-9",
+   "font": "12/400",
+   "box": [
+    710,
+    797,
+    48,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-10",
+   "font": "12/400",
+   "box": [
+    780,
+    797,
+    55,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-11",
+   "font": "12/400",
+   "box": [
+    858,
+    797,
+    55,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-12",
+   "font": "12/400",
+   "box": [
+    710,
+    825,
+    55,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "project-13",
+   "font": "12/400",
+   "box": [
+    787,
+    825,
+    55,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span.when \"Updated 14m ago\"",
+   "uh": "needs-you",
+   "text": "14m",
+   "font": "12/400",
+   "box": [
+    951,
+    825,
+    24,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    40,
+    24
+   ],
+   "box": [
+    701,
+    652,
+    40,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill-tests\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    70,
+    24
+   ],
+   "box": [
+    745,
+    652,
+    70,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    42,
+    24
+   ],
+   "box": [
+    819,
+    652,
+    42,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    865,
+    652,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    701,
+    680,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    771,
+    680,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    842,
+    680,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    701,
+    708,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    238,
+    24
+   ],
+   "box": [
+    701,
+    736,
+    238,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    701,
+    764,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    771,
+    764,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    842,
+    764,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    66,
+    24
+   ],
+   "box": [
+    701,
+    792,
+    66,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    73,
+    24
+   ],
+   "box": [
+    771,
+    792,
+    73,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    73,
+    24
+   ],
+   "box": [
+    849,
+    792,
+    73,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    73,
+    24
+   ],
+   "box": [
+    701,
+    820,
+    73,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    73,
+    24
+   ],
+   "box": [
+    778,
+    820,
+    73,
+    24
+   ]
+  }
+ ]
+}
