@@ -1510,6 +1510,8 @@ pub fn note_prompt(app: &App, sid: &str, owners: bool) -> Result<Option<String>>
 /// A clock time as a prompt says it: "6am", "6 a.m.", "5:30 PM", "17:30", "noon".
 static CLOCK_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\b(?:\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\b\.?|\d{1,2}:\d{2}\b|noon\b|midnight\b)").unwrap());
+/// A clock time that ends the prompt with one stray key after it ("at 6 amx"): the time, without the slip.
+static SLIPPED_CLOCK_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)(\b\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m)[a-z]\s*[.!]?\s*$").unwrap());
 static TOMORROW_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\b(?:tomorrow|tmrw|tmr)\b").unwrap());
 /// A reply that only moves a start's time ("make it 6am", "do it at 6am instead", "push it to 7am").
 static RESCHEDULE_RE: Lazy<Regex> = Lazy::new(|| {
@@ -1525,6 +1527,7 @@ static POLITE_ASK_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^\s*(?:please\
 /// The time prompt `text` says to start at, as `tb start --at` takes it ("Start G154 tomorrow at 6 a.m"
 /// → "tomorrow 6am"): a clock time, with "tomorrow" when it says that.
 pub fn time_said(text: &str) -> Option<String> {
+    let text = &*SLIPPED_CLOCK_RE.replace(text, "$1");
     let clock = CLOCK_RE.find(text)?;
     let day = if TOMORROW_RE.is_match(text) { "tomorrow " } else { "" };
     Some(crate::scheduled::spoken(&format!("{day}{}", clock.as_str())))

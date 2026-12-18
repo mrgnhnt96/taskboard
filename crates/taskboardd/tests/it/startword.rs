@@ -1990,6 +1990,21 @@ fn a_start_at_a_time_or_a_move_of_one_is_told_to_schedule_it() {
     assert!(card.to_string().contains("T06:00"), "{card}");
 }
 
+/// The owner made a goal "that we will run tomorrow", then typed "schedule it for tomorrow morning at
+/// 6 amx": the stray letter after "am" hid the time, and the prompt was told it's not a start word.
+#[test]
+fn schedule_it_with_a_slip_after_the_time_is_told_to_schedule_the_goal_made() {
+    let b = board();
+    b.typed("Create a goal that we will run tomorrow to see if we can make reels from the photos");
+    let g = b.goal_new();
+    let schedule = format!("tb start G{g} --at \"tomorrow 6am\"");
+    for prompt in ["schedule it for tomorrow morning at 6 amx", "schedule it for tomorrow morning at 6 am"] {
+        let said = b.told(prompt);
+        assert!(said.contains(&schedule), "{prompt}: {said}");
+        assert!(!said.contains("not a start word"), "{prompt}: {said}");
+    }
+}
+
 #[test]
 fn a_named_start_at_a_time_is_told_to_schedule_it_in_a_fresh_conversation() {
     let b = board();
@@ -2024,6 +2039,8 @@ fn the_time_said_is_as_start_at_reads_it() {
     assert_eq!(startword::time_said("make it 6 A.M.").as_deref(), Some("6am"));
     assert_eq!(startword::time_said("start it at 17:30").as_deref(), Some("17:30"));
     assert_eq!(startword::time_said("start it tomorrow").as_deref(), None);
+    assert_eq!(startword::time_said("schedule it for tomorrow morning at 6 amx").as_deref(), Some("tomorrow 6am"));
+    assert_eq!(startword::time_said("run the 6 amp fuse test tomorrow").as_deref(), None);
 }
 
 /// "Start it" after the agent's `tb start` was refused: the one task it just tried to start.
