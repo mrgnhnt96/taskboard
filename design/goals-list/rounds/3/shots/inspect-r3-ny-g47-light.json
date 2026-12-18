@@ -1,0 +1,192 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "scale": 0.99,
+ "counts": {
+  "text": 8,
+  "controls": 3,
+  "tabStops": 0,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/3/shots/inspect-r3-ny-g47-light.json",
+ "elements": [
+  {
+   "el": "span.nm \"Quill framework repo on GitHub\"",
+   "uh": "needs-you",
+   "text": "Quill framework repo on GitHub",
+   "font": "13/700",
+   "box": [
+    508,
+    528,
+    196,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.now.off \"Asks you · Should the repo be public or private?\"",
+   "uh": "needs-you",
+   "text": "Asks you · Should the repo be public or private?",
+   "font": "12/400",
+   "box": [
+    560,
+    551,
+    209,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Asks you\"",
+   "uh": "needs-you",
+   "text": "Asks you",
+   "font": "12/700",
+   "box": [
+    508,
+    550,
+    52,
+    15
+   ],
+   "fg": "#9a3409",
+   "bg": "#ffffff",
+   "ratio": 7.32,
+   "need": 4.5
+  },
+  {
+   "el": "span.cts \"15 of 16\"",
+   "uh": "needs-you",
+   "text": "15 of 16",
+   "font": "12/400",
+   "box": [
+    508,
+    589,
+    44,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "quill",
+   "font": "12/400",
+   "box": [
+    517,
+    622,
+    22,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "roon",
+   "font": "12/400",
+   "box": [
+    561,
+    622,
+    24,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project helm-charts\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "helm-charts",
+   "font": "12/400",
+   "box": [
+    607,
+    622,
+    64,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 4.5
+  },
+  {
+   "el": "span.when \"Updated 23h ago\"",
+   "uh": "needs-you",
+   "text": "23h",
+   "font": "12/400",
+   "box": [
+    762,
+    622,
+    20,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    40,
+    24
+   ],
+   "box": [
+    508,
+    617,
+    40,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    42,
+    24
+   ],
+   "box": [
+    552,
+    617,
+    42,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project helm-charts\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    82,
+    24
+   ],
+   "box": [
+    598,
+    617,
+    82,
+    24
+   ]
+  }
+ ]
+}

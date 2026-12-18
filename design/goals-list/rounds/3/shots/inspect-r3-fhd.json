@@ -1,0 +1,192 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "scale": 0.81,
+ "counts": {
+  "text": 8,
+  "controls": 3,
+  "tabStops": 0,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/3/shots/inspect-r3-fhd.json",
+ "elements": [
+  {
+   "el": "span.nm \"Quill backlog sweep: device helpers and flaky waits\"",
+   "uh": "needs-you",
+   "text": "Quill backlog sweep: device helpers and flaky wait",
+   "font": "13/700",
+   "box": [
+    376,
+    467,
+    204,
+    28
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.now \"In review · One helper for rotating a device\"",
+   "uh": "needs-you",
+   "text": "In review · One helper for rotating a device",
+   "font": "12/400",
+   "box": [
+    418,
+    501,
+    147,
+    11
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "b \"In review\"",
+   "uh": "needs-you",
+   "text": "In review",
+   "font": "12/700",
+   "box": [
+    376,
+    500,
+    42,
+    12
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.cts \"10 of 15\"",
+   "uh": "needs-you",
+   "text": "10 of 15",
+   "font": "12/400",
+   "box": [
+    376,
+    532,
+    36,
+    11
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "quill",
+   "font": "12/400",
+   "box": [
+    383,
+    559,
+    18,
+    11
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill-tests\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "quill-tests",
+   "font": "12/400",
+   "box": [
+    419,
+    559,
+    43,
+    11
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "text": "roon",
+   "font": "12/400",
+   "box": [
+    480,
+    559,
+    20,
+    11
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span.when \"Updated 14m ago\"",
+   "uh": "needs-you",
+   "text": "14m",
+   "font": "12/400",
+   "box": [
+    581,
+    559,
+    19,
+    11
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project quill\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    40,
+    24
+   ],
+   "box": [
+    376,
+    555,
+    33,
+    20
+   ]
+  },
+  {
+   "el": "button.pill \"Open project quill-tests\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    70,
+    24
+   ],
+   "box": [
+    412,
+    555,
+    58,
+    20
+   ]
+  },
+  {
+   "el": "button.pill \"Open project roon\"",
+   "uh": "needs-you.active-goals.card.project",
+   "control": true,
+   "size": [
+    42,
+    24
+   ],
+   "box": [
+    473,
+    555,
+    35,
+    20
+   ]
+  }
+ ]
+}
