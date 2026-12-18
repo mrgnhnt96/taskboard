@@ -1,0 +1,157 @@
+--- rounds/1/screen.html	2026-12-18 11:12:10
++++ screen.html	2026-12-18 11:54:07
+@@ -120,7 +120,9 @@
+   font-size: 0.6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+ }
+ .goal-list li.grp.wait { color: var(--warn-fg); }
+-.goal-list li.grp.moving:not(:first-child) { margin-top: 12px; }
++.goal-list li.grp.moving:not(:first-child) { margin-top: 9px; }
++/* Hairline between the two groups; it scrolls away when the heading sticks. */
++.goal-list li.grp.moving:not(:first-child)::before { content: ""; position: absolute; left: 8px; right: 8px; top: -1px; height: 1px; background: var(--border-2); }
+ .goal-list li.grp .n { letter-spacing: 0; font-variant-numeric: tabular-nums; }
+ /* Enlarged text: names take two lines rather than losing most of their words. */
+ .goals { container: goals / inline-size; }
+@@ -277,8 +279,20 @@
+   display: flex; gap: 12px; align-items: baseline;
+ }
+ .tip[hidden] { display: none; }
+-.tip.card { display: block; max-width: 300px; padding: 8px 10px; background: var(--card); color: var(--text); border: 1px solid var(--border-2); box-shadow: 0 8px 24px var(--shadow); }
+-.tip .d { display: block; margin-top: 4px; color: var(--muted); }
++.tip.card { pointer-events: auto; display: block; width: 300px; padding: 12px; background: var(--card); color: var(--text); border: 1px solid var(--border-2); box-shadow: 0 8px 24px var(--shadow); line-height: 1.125rem; }
++.tip.card > span:not(.bar) { display: block; }
++.tip.card .nm { font-size: 0.8125rem; font-weight: 700; }
++.tip .now { margin-top: 4px; color: var(--text-2); }
++.tip .now b { font-weight: 700; color: var(--text); }
++.tip .now.off b { color: var(--warn-fg); }
++.tip .now.bad b { color: var(--down); }
++.tip.card .bar { display: flex; width: auto; gap: 2px; height: 4px; margin-top: 12px; border-radius: 2px; overflow: hidden; }
++.tip .bar i { min-width: 3px; background: var(--border-2); }
++.tip .bar .d { background: var(--up); margin: 0; }
++.tip .bar .r { background: var(--results); }
++.tip .bar .w { background: var(--accent); }
++.tip .cts { margin-top: 4px; font-variant-numeric: tabular-nums; }
++.tip .ft { margin-top: 8px; color: var(--muted); }
+ .tip .k { opacity: .7; white-space: nowrap; }
+ 
+ /* ---- Page ---- */
+@@ -367,29 +381,29 @@
+   // ---------- Data ----------
+   // Today's board, from the owner's screenshot (G68's name was cut off there, so it is made up).
+   const LIVE = [
+-    { ref: 'G68', proj: ['quill', 'quill-tests'], name: 'Quill tests run on two iPads at once', done: 1, total: 4, working: 2, stop: 'ask', ago: '3m ago' },
+-    { ref: 'G67', proj: ['quill', 'roon'], name: 'Quill usage analytics: who runs Quill and how often', done: 3, total: 6, stop: 'ask', ago: '51m ago' },
+-    { ref: 'G65', proj: ['roon'], name: 'ARC heat: phone and CarPlay run hot', done: 5, total: 10, stop: 'ask', ago: '23h ago' },
+-    { ref: 'G63', proj: ['roon'], name: 'ARC plays to AirPlay and Google Cast', done: 6, total: 21, working: 5, stop: 'ask', ago: '7m ago' },
+-    { ref: 'G53', proj: ['roon'], name: "ARC tablet: Vova's iPad Pro feedback", done: 14, total: 15, stop: 'ask', ago: '23h ago' },
+-    { ref: 'G47', proj: ['quill', 'roon', 'helm-charts'], name: 'Quill framework repo on GitHub', done: 15, total: 16, stop: 'ask', ago: '23h ago' },
+-    { ref: 'G66', proj: ['quill', 'quill-tests', 'roon'], name: 'Quill backlog sweep: device helpers and flaky waits', done: 10, total: 15, review: 1, ago: '14m ago' },
+-    { ref: 'G64', proj: ['roon'], name: "ARC tablet: Ivan's open feedback", done: 1, total: 5, ago: '3d ago', stuck: true },
+-    { ref: 'G60', proj: ['roon'], name: 'QA handoff: grouped [QA] tickets, notes and builds', done: 10, total: 14, ago: '3d ago' },
+-    { ref: 'G58', proj: ['quill', 'roon', 'roonskills'], name: 'Agents drive Roon and ARC with Quill', done: 7, total: 8, review: 1, ago: '48m ago' },
+-    { ref: 'G43', proj: ['quill', 'quill-tests'], name: 'Quill tests in one repo, framework in another', done: 18, total: 19, ago: '1d ago', stuck: true },
+-    { ref: 'G40', proj: ['roon'], name: 'iPad ARC out-of-memory crashes', done: 16, total: 20, review: 1, ago: '11m ago' },
++    { ref: 'G68', now: 'Which two iPads should the first run use?', proj: ['quill', 'quill-tests'], name: 'Quill tests run on two iPads at once', done: 1, total: 4, working: 2, stop: 'ask', ago: '3m ago' },
++    { ref: 'G67', now: 'Count a run per person or per machine?', proj: ['quill', 'roon'], name: 'Quill usage analytics: who runs Quill and how often', done: 3, total: 6, stop: 'ask', ago: '51m ago' },
++    { ref: 'G65', now: 'Can you try the CarPlay build on your phone?', proj: ['roon'], name: 'ARC heat: phone and CarPlay run hot', done: 5, total: 10, stop: 'ask', ago: '23h ago' },
++    { ref: 'G63', now: 'Should Cast keep playing when the phone locks?', more: 2, proj: ['roon'], name: 'ARC plays to AirPlay and Google Cast', done: 6, total: 21, working: 5, stop: 'ask', ago: '7m ago' },
++    { ref: 'G53', now: 'Did the last build fix the sidebar for Vova?', proj: ['roon'], name: "ARC tablet: Vova's iPad Pro feedback", done: 14, total: 15, stop: 'ask', ago: '23h ago' },
++    { ref: 'G47', now: 'Should the repo be public or private?', proj: ['quill', 'roon', 'helm-charts'], name: 'Quill framework repo on GitHub', done: 15, total: 16, stop: 'ask', ago: '23h ago' },
++    { ref: 'G66', now: 'One helper for rotating a device', proj: ['quill', 'quill-tests', 'roon'], name: 'Quill backlog sweep: device helpers and flaky waits', done: 10, total: 15, review: 1, ago: '14m ago' },
++    { ref: 'G64', now: 'Larger album art in split view', proj: ['roon'], name: "ARC tablet: Ivan's open feedback", done: 1, total: 5, ago: '3d ago', stuck: true },
++    { ref: 'G60', now: 'Notes for the grouped tickets', proj: ['roon'], name: 'QA handoff: grouped [QA] tickets, notes and builds', done: 10, total: 14, ago: '3d ago' },
++    { ref: 'G58', now: 'Let an agent pick the device', proj: ['quill', 'roon', 'roonskills'], name: 'Agents drive Roon and ARC with Quill', done: 7, total: 8, review: 1, ago: '48m ago' },
++    { ref: 'G43', now: 'Remove the old test folder', proj: ['quill', 'quill-tests'], name: 'Quill tests in one repo, framework in another', done: 18, total: 19, ago: '1d ago', stuck: true },
++    { ref: 'G40', now: 'Free artwork when the app goes to the background', proj: ['roon'], name: 'iPad ARC out-of-memory crashes', done: 16, total: 20, review: 1, ago: '11m ago' },
+   ];
+   // Every other thing a row can say: failed, held, starts after another goal.
+   const MIXED = [
+-    { ref: 'G344', proj: ['purah'], name: 'Booth iPads install new app releases on their own through MDM', done: 8, total: 9, stop: 'fail', ago: '22m ago' },
+-    { ref: 'G349', proj: ['purah'], name: 'Put The Alleyway logo everywhere we brand', done: 0, total: 11, stop: 'ask', ago: '4m ago' },
+-    { ref: 'G345', proj: ['sip'], name: "Clear sip's open backlog", done: 3, total: 7, stop: 'held', ago: '1h ago' },
+-    { ref: 'G338', proj: ['addison', 'purah'], name: 'Get thealleyway.info measured, indexed and listed', done: 19, total: 20, review: 1, ago: '3m ago' },
+-    { ref: 'G225', proj: ['outreach', 'homelab'], name: 'Gmail unsubscribe button for cold email', done: 2, total: 3, ago: '48m ago', stuck: true },
+-    { ref: 'G222', proj: ['kaepora'], name: 'The desktop app', done: 99, total: 100, working: 1, ago: '2m ago' },
++    { ref: 'G344', now: 'The install test failed twice on the booth iPad', proj: ['purah'], name: 'Booth iPads install new app releases on their own through MDM', done: 8, total: 9, stop: 'fail', ago: '22m ago' },
++    { ref: 'G349', now: 'Which logo goes on the dark backdrop?', proj: ['purah'], name: 'Put The Alleyway logo everywhere we brand', done: 0, total: 11, stop: 'ask', ago: '4m ago' },
++    { ref: 'G345', now: 'You paused it', proj: ['sip'], name: "Clear sip's open backlog", done: 3, total: 7, stop: 'held', ago: '1h ago' },
++    { ref: 'G338', now: 'Weekly search report', proj: ['addison', 'purah'], name: 'Get thealleyway.info measured, indexed and listed', done: 19, total: 20, review: 1, ago: '3m ago' },
++    { ref: 'G225', now: 'Unsubscribe link in the reply footer', proj: ['outreach', 'homelab'], name: 'Gmail unsubscribe button for cold email', done: 2, total: 3, ago: '48m ago', stuck: true },
++    { ref: 'G222', now: 'Sign the Windows build', proj: ['kaepora'], name: 'The desktop app', done: 99, total: 100, working: 1, ago: '2m ago' },
+     { ref: 'G20', proj: ['da_hunts'], name: 'iPhone and iPad app', done: 0, total: 2, waits: 'Starts after G15' },
+-    { ref: 'G17', proj: ['da_hunts', 'zonai'], name: 'Reminders and daily summary', done: 9, total: 11, review: 1, ago: '12m ago' },
++    { ref: 'G17', now: 'Daily summary at 8 AM', proj: ['da_hunts', 'zonai'], name: 'Reminders and daily summary', done: 9, total: 11, review: 1, ago: '12m ago' },
+   ];
+   const goalsFor = (state) => state === 'clear' ? [] : state === 'mixed' ? MIXED : LIVE;
+   const STOP = { ask: ['?', 'Needs your answer', 'Asks you'], held: ['‖', 'Held', 'Held'], fail: ['×', 'Failed', 'Failed'] };
+@@ -452,10 +466,18 @@
+     // Under a project filter, a row that is there for another reason names its project.
+     const end = (other ? `<span class="end from">${other}</span>` : '') + own;
+     const projTxt = g.proj.join(' + ');
+-const doing = [g.working ? `${g.working} working` : '', g.review ? `${g.review} in review` : ''];
++    // The hover card: where the goal stands, how much is left, then project and age.
+     const age = (g.ago || '').replace(' ago', '');
+-    const detail = [projTxt, stuck || g.waits || ['fail', 'held'].includes(g.stop) ? `${g.done} of ${g.total}` : '', ...doing, stuck ? `no update for ${age}` : age ? `updated ${g.ago}` : ''].filter(Boolean).join(' · ');
+-    const label = [`${g.ref} ${g.name}`, projTxt, `${g.done} of ${g.total}`, stuck ? 'looks stuck' : what, g.ago].filter(Boolean).join(', ');
++    const [lead, tone] = g.stop === 'ask' ? ['Asks you', 'off'] : g.stop === 'fail' ? ['Failed', 'bad'] : g.stop === 'held' ? ['Held', '']
++      : stuck ? ['Stuck on', 'off'] : g.waits ? [g.waits, ''] : g.working ? ['Working on', ''] : g.review ? ['In review', ''] : ['Next', ''];
++    const left = g.total - g.done - (g.review || 0) - (g.working || 0);
++    const bar = [['d', g.done], ['r', g.review], ['w', g.working], ['o', left]].filter(([, c]) => c).map(([c, n]) => `<i class="${c}" style="flex:${n}"></i>`).join('');
++    // Skip a count when the line above already names that one task.
++    const said = (lead === 'In review' && g.review === 1) ? 'r' : (lead === 'Working on' && g.working === 1) ? 'w' : '';
++    const cts = [`${g.done} of ${g.total}`, g.review && said !== 'r' ? `${g.review} in review` : '', g.working && said !== 'w' ? `${g.working} working` : ''].filter(Boolean).join(' · ');
++    const foot = [g.proj.join(', '), g.ago ? `updated ${g.ago}` : ''].filter(Boolean).join(' · ');
++    const detail = `<span class="now ${tone}"><b>${lead}</b>${g.now ? ' · ' + esc(g.now) : ''}${g.more ? ` · ${g.more} more` : ''}</span><span class="bar" aria-hidden="true">${bar}</span><span class="cts">${cts}</span><span class="ft">${esc(foot)}</span>`;
++    const label = [`${g.ref} ${g.name}`, projTxt, `${g.done} of ${g.total}`, stuck ? 'looks stuck' : what, g.now, g.ago].filter(Boolean).join(', ');
+     const nav = g.ref === 'G66' && scr !== 'goal' ? ' data-nav="goal"' : '';
+     const cur = g.ref === openRef ? ' aria-current="page"' : '';
+     const stop0 = openRef && shownRefs.includes(openRef) ? g.ref === openRef : i === 0;
+@@ -589,7 +611,7 @@
+ 
+   // ---------- Tooltip (one per window, placed by script) ----------
+   function scaleOf(win) { const r = win.getBoundingClientRect(); return r.width / win.offsetWidth || 1; }
+-  let tipTimer = 0, tipFor = null;
++  let tipTimer = 0, hideTimer = 0, tipFor = null;
+   function tipEl(win) {
+     let t = win.querySelector('.tip');
+     if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; t.setAttribute('role', 'tooltip'); win.appendChild(t); }
+@@ -600,7 +622,7 @@
+     const text = target.dataset.tip; if (!text) return;
+     const t = tipEl(win);
+     t.classList.toggle('card', !!target.dataset.detail);
+-    t.innerHTML = `<span>${esc(text)}</span>${target.dataset.detail ? `<span class="d">${esc(target.dataset.detail)}</span>` : ''}${target.dataset.key ? `<span class="k">${esc(target.dataset.key)}</span>` : ''}`;
++    t.innerHTML = `<span class="nm">${esc(text)}</span>${target.dataset.detail || ''}${target.dataset.key ? `<span class="k">${esc(target.dataset.key)}</span>` : ''}`;
+     t.hidden = false;
+     const s = scaleOf(win), wr = win.getBoundingClientRect(), r = target.getBoundingClientRect();
+     const x = (r.left - wr.left) / s, y = (r.top - wr.top) / s, w = r.width / s, h = r.height / s;
+@@ -613,18 +635,25 @@
+     t.style.left = left + 'px'; t.style.top = top + 'px';
+     tipFor = target;
+   }
+-  function hideTip() { clearTimeout(tipTimer); root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
++  function hideTip() { clearTimeout(tipTimer); clearTimeout(hideTimer); hideTimer = 0; root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
+   root.addEventListener('pointerover', (e) => {
+     const t = e.target.closest('[data-tip]');
+-    if (t === tipFor) return;
+-    hideTip();
+-    if (t) tipTimer = setTimeout(() => showTip(t), 500);
++    if ((t && t === tipFor) || e.target.closest('.tip.card')) { clearTimeout(hideTimer); hideTimer = 0; return; }
++    // A goal's card stays while the pointer crosses to it; only another goal's row replaces it at once.
++    if (tipFor && tipFor.dataset.detail && !(t && t.dataset.detail)) {
++      if (!hideTimer) hideTimer = setTimeout(hideTip, 300);
++      return;
++    }
++    // Once a card is open, the next row's card follows at once.
++    const next = tipFor && tipFor.dataset.detail && t && t.dataset.detail;
++    hideTip();
++    if (t) tipTimer = setTimeout(() => showTip(t), next ? 0 : t.dataset.detail ? 300 : 500);
+   });
+-  root.addEventListener('pointerleave', hideTip, true);
++  root.addEventListener('pointerleave', (e) => { if (e.target.matches && e.target.matches('.win')) hideTip(); }, true);
+   root.addEventListener('focusin', (e) => {
+     hideTip();
+     const t = e.target.closest('[data-tip]') || (e.target.matches('input') && e.target.closest('[data-tip]'));
+-    if (t && e.target.matches(':focus-visible')) { if (t.dataset.detail) tipTimer = setTimeout(() => showTip(t), 500); else showTip(t); }
++    if (t && e.target.matches(':focus-visible')) { if (t.dataset.detail) tipTimer = setTimeout(() => showTip(t), 300); else showTip(t); }
+   });
+   root.addEventListener('pointerdown', hideTip, true);
+ 
