@@ -6,6 +6,9 @@
 //! in Unreleased and its name is free, so the next cut can take the same name. It keeps the list of
 //! tasks it held (`held`), so the app can say what was in it and where each went since.
 //!
+//! The task that cuts a release finishes after the cut, so it isn't done yet when the cut takes the done
+//! work. The release keeps it (`cut_task_id`), and it goes in that release once it's done (`join_own_cut`).
+//!
 //! Those are the project's own line of releases, official ones with no line. A project can also have
 //! release lines (`release_lines.rs`), whose releases the board makes from tags on a channel (nightly beta,
 //! early access, official); a task is in one of those per channel of each line it reached, besides its
@@ -33,9 +36,37 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("releases", "failed_by", "TEXT"),
     ("releases", "failed_reason", "TEXT"),
     ("releases", "held", "TEXT"),
+    ("releases", "cut_task_id", "INT"),
 ];
 
 pub const INDEXES: &str = "CREATE INDEX IF NOT EXISTS tasks_release ON tasks(release_id);";
+
+/// Once per board: releases cut before `cut_task_id` get it from the T<n> their `cut_by` starts with, when
+/// that task was still open at the cut, and each such task with no PR moves to the last release it cut from
+/// Unreleased or the later release that swept it up.
+pub const BACKFILL_CUTTERS: &str = r#"
+BEGIN;
+UPDATE releases SET cut_task_id = (
+    SELECT t.id FROM tasks t WHERE t.id = CAST(substr(releases.cut_by, 2) AS INTEGER) AND t.project = releases.project
+      AND (t.finished_at IS NULL OR t.finished_at >= releases.cut_at))
+  WHERE cut_task_id IS NULL AND line_id IS NULL AND cut_by GLOB 'T[0-9]*'
+    AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'release_cutters_filled');
+CREATE TEMP TABLE own_cuts AS
+  SELECT t.id AS task_id, MAX(r.id) AS release_id FROM releases r JOIN tasks t ON t.id = r.cut_task_id
+  WHERE r.failed_at IS NULL AND t.project = r.project AND t.status = 'done' AND COALESCE(t.failed, 0) = 0
+    AND t.pr_num IS NULL AND COALESCE(t.pr_url, '') = ''
+    AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'release_cutters_filled')
+  GROUP BY t.id;
+DELETE FROM own_cuts WHERE release_id >= (SELECT t.release_id FROM tasks t WHERE t.id = own_cuts.task_id);
+INSERT INTO events(task_id, at, who, kind, text)
+  SELECT o.task_id, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), 'Task board', 'release', 'In release ' || r.name || ' (R' || r.id || '), which it cut'
+  FROM own_cuts o JOIN releases r ON r.id = o.release_id;
+UPDATE tasks SET release_id = (SELECT o.release_id FROM own_cuts o WHERE o.task_id = tasks.id)
+  WHERE id IN (SELECT task_id FROM own_cuts);
+DROP TABLE own_cuts;
+INSERT OR IGNORE INTO settings(key, value) VALUES('release_cutters_filled', '1');
+COMMIT;
+"#;
 
 /// `[releases]` in config.toml.
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -499,7 +530,7 @@ fn cut(app: &App, body: &Value) -> Result<Value> {
         return Ok(json!({"project": project, "name": name, "unreleased": tasks.len(), "script": script(app, &project)?, "dir": dir, "replaces": replaces}));
     }
     let who = board::caller(app, body, board::OWNER);
-    let id = put_in_release(app, &project, &name, notes, &tasks, &who)?;
+    let id = put_in_release(app, &project, &name, notes, &tasks, &who, cutting_task(app, body)?)?;
     // `script_secs`: how long `tb release cut` ran the release script, so its tag's run is one from since then.
     let since = body["script_secs"].as_f64().map(|s| now_ts() - s);
     crate::release_run::track(app, id, script_dir(app, body, &project)?.as_deref(), since)?;
@@ -514,10 +545,29 @@ fn script_dir(app: &App, body: &Value, project: &str) -> Result<Option<String>> 
     Ok(if here { cwd.map(str::to_string) } else { path })
 }
 
+/// The open task of the terminal a cut came from.
+pub(crate) fn cutting_task(app: &App, body: &Value) -> Result<Option<i64>> {
+    Ok(board::task_for_session(app, body["by_session"].as_str())?.map(|t| t.id()))
+}
+
+/// Puts a task that just finished in the last release it cut, unless that release failed. One with a PR
+/// stays in Unreleased: its work may have merged after the cut.
+pub(crate) fn join_own_cut(app: &App, t: &Row, who: &str) -> Result<()> {
+    if t.i("release_id").is_some() || t.i("pr_num").is_some() || !t.st("pr_url").is_empty() {
+        return Ok(());
+    }
+    let own = "SELECT * FROM releases WHERE cut_task_id = ? AND project = ? AND failed_at IS NULL ORDER BY id DESC LIMIT 1";
+    let Some(rel) = app.db.q1(own, p![t.id(), t.st("project")])? else { return Ok(()) };
+    board::update_task(app, t.id(), fields!["release_id" => rel.id()])?;
+    board::log_event(app, t.id(), who, "release", &format!("In release {} ({}), which it cut", rel.st("name"), rf("release", rel.id())))?;
+    Ok(())
+}
+
 /// Makes the release and puts the tasks in it, each with a "release" log line. The caller has checked the name.
-pub(crate) fn put_in_release(app: &App, project: &str, name: &str, notes: Option<String>, tasks: &[Row], who: &str) -> Result<i64> {
+/// `cut_task` is the open task that cut it, which joins it once it's done.
+pub(crate) fn put_in_release(app: &App, project: &str, name: &str, notes: Option<String>, tasks: &[Row], who: &str, cut_task: Option<i64>) -> Result<i64> {
     let now = now_iso();
-    let id = app.db.insert("releases", fields!["project" => project, "name" => name, "notes" => notes, "cut_at" => now, "cut_by" => who, "updated_at" => now])?;
+    let id = app.db.insert("releases", fields!["project" => project, "name" => name, "notes" => notes, "cut_at" => now, "cut_by" => who, "cut_task_id" => cut_task, "updated_at" => now])?;
     let r = rf("release", id);
     for t in tasks {
         board::update_task(app, t.id(), fields!["release_id" => id])?;

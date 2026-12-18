@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS pending_cuts(
   dir TEXT, no_script INT DEFAULT 0, made_at TEXT, made_by TEXT, running_at TEXT);
 "#;
 
+pub const ADDED: &[(&str, &str, &str)] = &[("pending_cuts", "made_task_id", "INT")];
+
 const AFTER_MAX: usize = 20;
 /// How long the release script may run.
 const SCRIPT_SECS: f64 = 1800.0;
@@ -220,7 +222,8 @@ pub fn make(app: &App, project: &str, name: &str, notes: Option<String>, body: &
     app.db.insert(
         "pending_cuts",
         fields!["project" => project, "name" => name, "notes" => notes, "after" => jdumps(&json!(after)), "dir" => dir,
-                "no_script" => body["no_script"] == true, "made_at" => now, "made_by" => who],
+                "no_script" => body["no_script"] == true, "made_at" => now, "made_by" => who,
+                "made_task_id" => crate::releases::cutting_task(app, body)?],
     )?;
     if after.is_empty() {
         app.info(format!("pending cut: {project}: {name} cuts now, in the background"));
@@ -415,7 +418,7 @@ pub fn fire(app: &App, r: &Row) -> Result<Option<String>> {
         app.db.x("DELETE FROM pending_cuts WHERE id = ?", p![r.id()])?;
         let tasks = crate::releases::unreleased_rows(app, &project)?;
         let who = r.s("made_by").unwrap_or(board::OWNER).to_string();
-        let id = crate::releases::put_in_release(app, &project, &r.st("name"), r.s("notes").map(str::to_string), &tasks, &who)?;
+        let id = crate::releases::put_in_release(app, &project, &r.st("name"), r.s("notes").map(str::to_string), &tasks, &who, r.i("made_task_id"))?;
         let dir = r.s("dir").map(str::to_string).or_else(|| crate::projects::project_path(app, Some(&project)).ok().flatten());
         crate::release_run::track(app, id, dir.as_deref(), since)?;
         let rel = rf("release", id);
