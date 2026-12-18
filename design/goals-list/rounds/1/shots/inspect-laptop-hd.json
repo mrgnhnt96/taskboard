@@ -1,0 +1,1563 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "counts": {
+  "text": 61,
+  "controls": 31,
+  "tabStops": 15,
+  "issues": 11,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span.name \"Quill usage analytics: who runs Quill and how often\"",
+   "by": "itself",
+   "px": 71
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"ARC plays to AirPlay and Google Cast\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"ARC tablet: Vova's iPad Pro feedback\"",
+   "by": "itself",
+   "px": 8
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Quill backlog sweep: device helpers and flaky waits\"",
+   "by": "itself",
+   "px": 88
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"QA handoff: grouped [QA] tickets, notes and builds\"",
+   "by": "itself",
+   "px": 85
+  },
+  {
+   "kind": "cut",
+   "el": "span.name \"Quill tests in one repo, framework in another\"",
+   "by": "itself",
+   "px": 63
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Quill usage analytics: who runs Quill and how often\"",
+   "with": "span.end \"3/6\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Quill backlog sweep: device helpers and flaky waits\"",
+   "with": "span.end \"10/15\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"QA handoff: grouped [QA] tickets, notes and builds\"",
+   "with": "span.end \"10/14\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.name \"Quill tests in one repo, framework in another\"",
+   "with": "span.end.off \"Stuck 1d\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input \"Search tasks, goals and refs\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  }
+ ],
+ "focusOrder": [
+  "1 input \"Search tasks, goals and refs\" @278,210",
+  "2 button.ny \"Needs you, 8 tasks\" @175,249",
+  "3 button.pf \"Project filter: all projects\" @175,298",
+  "4 button.goal \"G66 Quill backlog sweep: device helpers and flaky waits, qui\" @175,586",
+  "5 button.pg \"Projects\" @175,896",
+  "6 button.fold \"Page names\" @454,896",
+  "7 button.fb.health \"Midna running\" @175,937",
+  "8 button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\" @324,937",
+  "9 button.fb.usage \"Usage, today 0% left\" @381,937",
+  "10 button.fb.gear \"Settings\" @450,937",
+  "11 div.divider[role=separator] \"Panel width\" @478,201",
+  "12 button.back \"Back\" @511,209",
+  "13 button.row \"T731 Wait for the screen to settle before a tap Done 1h ago\" @512,310",
+  "14 button.row \"T738 One helper for rotating a device In review 14m ago\" @512,351",
+  "15 button.row \"T741 Retry a lost USB connection Not started\" @512,392"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/1/shots/inspect-laptop-hd.json",
+ "elements": [
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "goal.title-bar.search",
+   "text": "Search",
+   "font": "13/400",
+   "box": [
+    278,
+    210,
+    165,
+    26
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.kbd \"⌘K\"",
+   "uh": "goal.title-bar",
+   "text": "⌘K",
+   "font": "11/400",
+   "box": [
+    451,
+    216,
+    18,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.lab \"Needs you\"",
+   "uh": "goal.needs-you.row",
+   "text": "Needs you",
+   "font": "14/400",
+   "box": [
+    207,
+    258,
+    67,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5
+  },
+  {
+   "el": "span.cnt \"8\"",
+   "uh": "goal.needs-you.row",
+   "text": "8",
+   "font": "12/700",
+   "box": [
+    456,
+    259,
+    7,
+    15
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span.lab \"All projects\"",
+   "uh": "goal.active-goals.project-filter",
+   "text": "All projects",
+   "font": "12/400",
+   "box": [
+    203,
+    305,
+    60,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Waiting on you\"",
+   "uh": "goal.active-goals",
+   "text": "Waiting on you",
+   "font": "11/700",
+   "box": [
+    183,
+    337,
+    100,
+    13
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G68\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G68",
+   "font": "12/400",
+   "box": [
+    183,
+    363,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Quill tests run on two iPads at once\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Quill tests run on two iPads at once",
+   "font": "13/400",
+   "box": [
+    220,
+    362,
+    206,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5
+  },
+  {
+   "el": "span.end \"1/4\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "1/4",
+   "font": "12/400",
+   "box": [
+    453,
+    363,
+    17,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G67\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G67",
+   "font": "12/400",
+   "box": [
+    183,
+    395,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Quill usage analytics: who runs Quill and how often\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Quill usage analytics: who runs Quill and how ofte",
+   "font": "13/400",
+   "box": [
+    220,
+    394,
+    296,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 71
+   }
+  },
+  {
+   "el": "span.end \"3/6\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "3/6",
+   "font": "12/400",
+   "box": [
+    453,
+    395,
+    17,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G65\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G65",
+   "font": "12/400",
+   "box": [
+    183,
+    427,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"ARC heat: phone and CarPlay run hot\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "ARC heat: phone and CarPlay run hot",
+   "font": "13/400",
+   "box": [
+    220,
+    426,
+    219,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5
+  },
+  {
+   "el": "span.end \"5/10\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "5/10",
+   "font": "12/400",
+   "box": [
+    446,
+    427,
+    24,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G63\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G63",
+   "font": "12/400",
+   "box": [
+    183,
+    459,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"ARC plays to AirPlay and Google Cast\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "ARC plays to AirPlay and Google Cast",
+   "font": "13/400",
+   "box": [
+    220,
+    458,
+    222,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "span.end \"6/21\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "6/21",
+   "font": "12/400",
+   "box": [
+    446,
+    459,
+    24,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G53\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G53",
+   "font": "12/400",
+   "box": [
+    183,
+    491,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"ARC tablet: Vova's iPad Pro feedback\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "ARC tablet: Vova's iPad Pro feedback",
+   "font": "13/400",
+   "box": [
+    220,
+    490,
+    219,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#eceff3",
+   "ratio": 14.02,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 8
+   }
+  },
+  {
+   "el": "span.end \"14/15\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "14/15",
+   "font": "12/400",
+   "box": [
+    439,
+    491,
+    31,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G47\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G47",
+   "font": "12/400",
+   "box": [
+    183,
+    523,
+    22,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#e1e5e9",
+   "ratio": 7.54,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Quill framework repo on GitHub\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Quill framework repo on GitHub",
+   "font": "13/400",
+   "box": [
+    220,
+    522,
+    184,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#e1e5e9",
+   "ratio": 12.75,
+   "need": 4.5
+  },
+  {
+   "el": "span.end \"15/16\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "15/16",
+   "font": "12/400",
+   "box": [
+    439,
+    523,
+    31,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#e1e5e9",
+   "ratio": 7.54,
+   "need": 4.5
+  },
+  {
+   "el": "span \"In progress\"",
+   "uh": "goal.active-goals",
+   "text": "In progress",
+   "font": "11/700",
+   "box": [
+    183,
+    569,
+    81,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G66\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G66",
+   "font": "12/400",
+   "box": [
+    183,
+    595,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Quill backlog sweep: device helpers and flaky waits\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Quill backlog sweep: device helpers and flaky wait",
+   "font": "13/400",
+   "box": [
+    220,
+    594,
+    299,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 88
+   }
+  },
+  {
+   "el": "span.end \"10/15\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "10/15",
+   "font": "12/400",
+   "box": [
+    439,
+    595,
+    31,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G64\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G64",
+   "font": "12/400",
+   "box": [
+    183,
+    627,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"ARC tablet: Ivan's open feedback\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "ARC tablet: Ivan's open feedback",
+   "font": "13/400",
+   "box": [
+    220,
+    626,
+    195,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.end.off \"Stuck 3d\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Stuck 3d",
+   "font": "12/400",
+   "box": [
+    422,
+    627,
+    48,
+    14
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G60\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G60",
+   "font": "12/400",
+   "box": [
+    183,
+    659,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"QA handoff: grouped [QA] tickets, notes and builds\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "QA handoff: grouped [QA] tickets, notes and builds",
+   "font": "13/400",
+   "box": [
+    220,
+    658,
+    296,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 85
+   }
+  },
+  {
+   "el": "span.end \"10/14\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "10/14",
+   "font": "12/400",
+   "box": [
+    439,
+    659,
+    31,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G58\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G58",
+   "font": "12/400",
+   "box": [
+    183,
+    691,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Agents drive Roon and ARC with Quill\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Agents drive Roon and ARC with Quill",
+   "font": "13/400",
+   "box": [
+    220,
+    690,
+    220,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.end \"7/8\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "7/8",
+   "font": "12/400",
+   "box": [
+    453,
+    691,
+    17,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G43\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G43",
+   "font": "12/400",
+   "box": [
+    183,
+    723,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"Quill tests in one repo, framework in another\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Quill tests in one repo, framework in another",
+   "font": "13/400",
+   "box": [
+    220,
+    722,
+    257,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 63
+   }
+  },
+  {
+   "el": "span.end.off \"Stuck 1d\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "Stuck 1d",
+   "font": "12/400",
+   "box": [
+    422,
+    723,
+    48,
+    14
+   ],
+   "fg": "#9a3409",
+   "bg": "#eceff3",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G40\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "G40",
+   "font": "12/400",
+   "box": [
+    183,
+    755,
+    22,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.name \"iPad ARC out-of-memory crashes\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "iPad ARC out-of-memory crashes",
+   "font": "13/400",
+   "box": [
+    220,
+    754,
+    197,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.end \"16/20\"",
+   "uh": "goal.active-goals.list.row",
+   "text": "16/20",
+   "font": "12/400",
+   "box": [
+    439,
+    755,
+    31,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.badge \"5\"",
+   "uh": "goal.pages.icons.row",
+   "text": "5",
+   "font": "11/700",
+   "box": [
+    394,
+    895,
+    6,
+    13
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span.txt \"Midna running\"",
+   "uh": "goal.status.health",
+   "text": "Midna running",
+   "font": "11/400",
+   "box": [
+    191,
+    944,
+    71,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#eceff3",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.htxt \"8a–2:30p\"",
+   "uh": "goal.status.hours",
+   "text": "8a–2:30p",
+   "font": "11/400",
+   "box": [
+    328,
+    944,
+    45,
+    12
+   ],
+   "fg": "#17693a",
+   "bg": "#eceff3",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.utxt \"0% left\"",
+   "uh": "goal.status.usage",
+   "text": "0% left",
+   "font": "11/700",
+   "box": [
+    405,
+    944,
+    37,
+    13
+   ],
+   "fg": "#b42318",
+   "bg": "#eceff3",
+   "ratio": 5.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.ref \"G66\"",
+   "uh": "goal.page",
+   "text": "G66",
+   "font": "12/600",
+   "box": [
+    547,
+    216,
+    22,
+    14
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#f6f7f9",
+   "ratio": 6.63,
+   "need": 4.5
+  },
+  {
+   "el": "h1.ttl \"Quill backlog sweep: device helpers and flaky waits\"",
+   "uh": "goal.page",
+   "text": "Quill backlog sweep: device helpers and flaky wait",
+   "font": "14/700",
+   "box": [
+    511,
+    250,
+    343,
+    17
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"10 of 15 · 1 in review\"",
+   "uh": "goal.page",
+   "text": "10 of 15 · 1 in review",
+   "font": "12/400",
+   "box": [
+    723,
+    278,
+    111,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T731\"",
+   "uh": "goal.page.list.row",
+   "text": "T731",
+   "font": "12/400",
+   "box": [
+    524,
+    322,
+    29,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.msg \"Wait for the screen to settle before a tap\"",
+   "uh": "goal.page.list.row",
+   "text": "Wait for the screen to settle before a tap",
+   "font": "13/400",
+   "box": [
+    561,
+    321,
+    233,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.st.done \"Done\"",
+   "uh": "goal.page.list.row",
+   "text": "Done",
+   "font": "12/400",
+   "box": [
+    1140,
+    322,
+    28,
+    14
+   ],
+   "fg": "#17693a",
+   "bg": "#ffffff",
+   "ratio": 6.73,
+   "need": 4.5
+  },
+  {
+   "el": "span.ago \"1h ago\"",
+   "uh": "goal.page.list.row",
+   "text": "1h ago",
+   "font": "11/400",
+   "box": [
+    1176,
+    323,
+    34,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T738\"",
+   "uh": "goal.page.list.row-2",
+   "text": "T738",
+   "font": "12/400",
+   "box": [
+    524,
+    363,
+    29,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.msg \"One helper for rotating a device\"",
+   "uh": "goal.page.list.row-2",
+   "text": "One helper for rotating a device",
+   "font": "13/400",
+   "box": [
+    561,
+    362,
+    183,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.st.rev \"In review\"",
+   "uh": "goal.page.list.row-2",
+   "text": "In review",
+   "font": "12/400",
+   "box": [
+    1111,
+    363,
+    48,
+    14
+   ],
+   "fg": "#0e7490",
+   "bg": "#ffffff",
+   "ratio": 5.36,
+   "need": 4.5
+  },
+  {
+   "el": "span.ago \"14m ago\"",
+   "uh": "goal.page.list.row-2",
+   "text": "14m ago",
+   "font": "11/400",
+   "box": [
+    1167,
+    364,
+    43,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.tref \"T741\"",
+   "uh": "goal.page.list.row-3",
+   "text": "T741",
+   "font": "12/400",
+   "box": [
+    524,
+    404,
+    29,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.msg \"Retry a lost USB connection\"",
+   "uh": "goal.page.list.row-3",
+   "text": "Retry a lost USB connection",
+   "font": "13/400",
+   "box": [
+    561,
+    403,
+    164,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.st.todo \"Not started\"",
+   "uh": "goal.page.list.row-3",
+   "text": "Not started",
+   "font": "12/400",
+   "box": [
+    1142,
+    404,
+    60,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "input \"Search tasks, goals and refs\"",
+   "uh": "goal.title-bar.search",
+   "control": true,
+   "size": [
+    165,
+    26
+   ],
+   "box": [
+    278,
+    210,
+    165,
+    26
+   ]
+  },
+  {
+   "el": "button.ny \"Needs you, 8 tasks\"",
+   "uh": "goal.needs-you.row",
+   "control": true,
+   "size": [
+    303,
+    36
+   ],
+   "box": [
+    175,
+    249,
+    303,
+    36
+   ]
+  },
+  {
+   "el": "button.pf \"Project filter: all projects\"",
+   "uh": "goal.active-goals.project-filter",
+   "control": true,
+   "size": [
+    114,
+    28
+   ],
+   "box": [
+    175,
+    298,
+    114,
+    28
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G68 Quill tests run on two iPads at once, quill + quill-test\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    354,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G67 Quill usage analytics: who runs Quill and how often, qui\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    386,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G65 ARC heat: phone and CarPlay run hot, roon, 5 of 10, Asks\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    418,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G63 ARC plays to AirPlay and Google Cast, roon, 6 of 21, Ask\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    450,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G53 ARC tablet: Vova's iPad Pro feedback, roon, 14 of 15, As\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    482,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal.stopped \"G47 Quill framework repo on GitHub, quill + roon + helm-char\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    514,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G66 Quill backlog sweep: device helpers and flaky waits, qui\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    586,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G64 ARC tablet: Ivan's open feedback, roon, 1 of 5, Stuck 3d\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    618,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G60 QA handoff: grouped [QA] tickets, notes and builds, roon\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    650,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G58 Agents drive Roon and ARC with Quill, quill + roon + roo\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    682,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G43 Quill tests in one repo, framework in another, quill + q\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    714,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.goal \"G40 iPad ARC out-of-memory crashes, roon, 16 of 20, 1 in rev\"",
+   "uh": "goal.active-goals.list.row",
+   "control": true,
+   "size": [
+    303,
+    32
+   ],
+   "box": [
+    175,
+    746,
+    303,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Projects\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    175,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Goals\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    224,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Backlog\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    272,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Ideas\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    321,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Days, 5 unseen recaps\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    369,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.pg \"Releases\"",
+   "uh": "goal.pages.icons.row",
+   "control": true,
+   "size": [
+    32,
+    32
+   ],
+   "box": [
+    418,
+    896,
+    32,
+    32
+   ]
+  },
+  {
+   "el": "button.fold \"Page names\"",
+   "uh": "goal.pages.page-names",
+   "control": true,
+   "size": [
+    24,
+    32
+   ],
+   "box": [
+    454,
+    896,
+    24,
+    32
+   ]
+  },
+  {
+   "el": "button.fb.health \"Midna running\"",
+   "uh": "goal.status.health",
+   "control": true,
+   "size": [
+    145,
+    28
+   ],
+   "box": [
+    175,
+    937,
+    145,
+    28
+   ]
+  },
+  {
+   "el": "button.fb.hours \"Work hours 8 AM to 2:30 PM, in hours\"",
+   "uh": "goal.status.hours",
+   "control": true,
+   "size": [
+    53,
+    28
+   ],
+   "box": [
+    324,
+    937,
+    53,
+    28
+   ]
+  },
+  {
+   "el": "button.fb.usage \"Usage, today 0% left\"",
+   "uh": "goal.status.usage",
+   "control": true,
+   "size": [
+    65,
+    28
+   ],
+   "box": [
+    381,
+    937,
+    65,
+    28
+   ]
+  },
+  {
+   "el": "button.fb.gear \"Settings\"",
+   "uh": "goal.status.settings",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    450,
+    937,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "div.divider[role=separator] \"Panel width\"",
+   "uh": "goal.panel.divider",
+   "control": true,
+   "size": [
+    24,
+    768
+   ],
+   "box": [
+    478,
+    201,
+    24,
+    768
+   ]
+  },
+  {
+   "el": "button.back \"Back\"",
+   "uh": "goal.page.back",
+   "control": true,
+   "size": [
+    28,
+    28
+   ],
+   "box": [
+    511,
+    209,
+    28,
+    28
+   ]
+  },
+  {
+   "el": "button.row \"T731 Wait for the screen to settle before a tap Done 1h ago\"",
+   "uh": "goal.page.list.row",
+   "control": true,
+   "size": [
+    710,
+    40
+   ],
+   "box": [
+    512,
+    310,
+    710,
+    40
+   ]
+  },
+  {
+   "el": "button.row \"T738 One helper for rotating a device In review 14m ago\"",
+   "uh": "goal.page.list.row-2",
+   "control": true,
+   "size": [
+    710,
+    40
+   ],
+   "box": [
+    512,
+    351,
+    710,
+    40
+   ]
+  },
+  {
+   "el": "button.row \"T741 Retry a lost USB connection Not started\"",
+   "uh": "goal.page.list.row-3",
+   "control": true,
+   "size": [
+    710,
+    40
+   ],
+   "box": [
+    512,
+    392,
+    710,
+    40
+   ]
+  }
+ ]
+}

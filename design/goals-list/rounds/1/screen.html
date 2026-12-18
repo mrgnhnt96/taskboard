@@ -1,0 +1,884 @@
+<template id="uh-screen">
+<style>
+/* ---- Taskboard theme (design/left-panel/theme.css, from crates/taskboard-app/src/theme.rs) ---- */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);          /* page */
+  --side: light-dark(#eceff3, #171c22);        /* sidebar background */
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --warn: light-dark(#c2410c, #f59e5b);        /* needs you: dot and bar */
+  --warn-fg: light-dark(#9a3409, #f7b98a);     /* needs you: text */
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --up: light-dark(#1a7d45, #4cc38a);          /* done, running, healthy */
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --results: light-dark(#0e7490, #4fc3d9);     /* in review */
+  --down: light-dark(#b42318, #f47067);        /* failed, usage hot */
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --goal: light-dark(#5b3fc4, #a996f5);        /* goal refs */
+  --goal-soft: light-dark(#f1edfd, #2a2347);
+  --backlog-dot: light-dark(#b8c0cc, #56606d);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  --shadow: light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .55));
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---- Window ---- */
+/* Proposed theme addition: a field edge that meets 3:1 on --side in both schemes. */
+:root, .win { --field-edge: light-dark(#7a8593, #6f7a88); }
+[data-screen] { height: 100%; overflow: hidden; }
+.win {
+  position: relative; height: 100%; display: grid;
+  --side-w: max(280px, 17.5rem);
+  grid-template-columns: min(var(--side-w), 40%) minmax(0, 1fr);
+  font-size: 0.8125rem; line-height: 1.4;
+}
+@container screen (width >= 1280px) { .win { --side-w: max(320px, 17.5rem); } }
+@container screen (width >= 1680px) { .win { --side-w: max(360px, 17.5rem); } }
+.win.sized { --side-w: var(--side-drag); }
+/* Divider: drag the panel's edge (240 to 420 px, remembered); double-click resets */
+.divider {
+  /* 24 px hit area: 8 px over the panel's own gutter, 16 px over the page's margin */
+  position: absolute; top: 0; bottom: 0; inset-inline-end: -16px; width: 24px; z-index: 3; cursor: col-resize;
+}
+.divider:hover, .divider.drag { background: linear-gradient(to right, transparent 7px, var(--accent) 7px, var(--accent) 9px, transparent 9px); }
+.divider:focus-visible { outline: none; background: linear-gradient(to right, transparent 6px, var(--focus-ring) 6px, var(--focus-ring) 10px, transparent 10px); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: start; }
+:is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 6px; }
+svg { display: block; flex: none; }
+.mono { font-family: var(--mono); }
+.ref { font-family: var(--mono); color: var(--goal); font-size: 0.75rem; font-weight: 600; }
+
+/* ---- Panel ---- */
+.panel {
+  background: var(--side); border-inline-end: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0; position: relative;
+}
+/* Top strip: the window's transparent 44 px title bar. The traffic lights sit at (16, 16), as
+   main.rs places them; the strip drags the window, and the search field takes the rest of it. */
+.strip { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px; }
+.lights { display: flex; gap: 8px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.search {
+  flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--field-edge);
+  color: var(--muted); cursor: text;
+}
+.search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
+.search input { flex: 1; align-self: stretch; min-width: 0; border: 0; background: none; font: inherit; font-size: 0.8125rem; color: var(--text); outline: none; padding: 0; }
+.search input::placeholder { color: var(--muted); }
+.kbd { font-size: 0.6875rem; color: var(--muted); font-family: var(--font); white-space: nowrap; }
+
+/* Needs you: the one page that stays a full row; the home page and Morgan's queue */
+.ny-wrap { flex: none; padding: 4px 8px 8px; }
+.ny {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 8px; border-radius: 6px;
+  color: var(--text); font-size: 0.875rem;
+}
+.ny:hover { background: var(--hover); }
+.ny[aria-current="page"] { background: var(--card); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--border-2); font-weight: 700; }
+.ny svg { color: var(--muted); }
+.ny[aria-current="page"] svg { color: var(--accent); }
+.ny .lab { flex: 1; min-width: 0; }
+.ny .cnt {
+  min-width: 22px; min-height: 20px; line-height: 1.25rem; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center;
+  background: var(--warn); color: light-dark(#fff, #1a1208); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.ny .none { font-size: 0.75rem; color: var(--muted); }
+
+/* Active goals: all spare height */
+.goals { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.goals-head {
+  flex: none; display: flex; align-items: baseline; gap: 8px; padding: 8px 16px 4px;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.goals-head .n { font-weight: 600; letter-spacing: 0; }
+.goals-head .stopped { color: var(--warn-fg); text-transform: none; letter-spacing: 0; font-weight: 700; }
+.goal-list {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; margin: 0; list-style: none; scroll-padding-top: 28px;
+  scrollbar-width: thin; overscroll-behavior: contain;
+}
+.goal-list li { margin: 0; }
+.goal-list li.grp {
+  position: sticky; top: 0; z-index: 1; background: var(--side);
+  display: flex; align-items: baseline; gap: 8px; min-height: 28px; padding: 10px 8px 0;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.goal-list li.grp.wait { color: var(--warn-fg); }
+.goal-list li.grp.moving:not(:first-child) { margin-top: 12px; }
+.goal-list li.grp .n { letter-spacing: 0; font-variant-numeric: tabular-nums; }
+/* Enlarged text: names take two lines rather than losing most of their words. */
+.goals { container: goals / inline-size; }
+@container goals (width < 14rem) { .goal .name { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+/* One line a row: ref, name, and one quiet figure at the end. */
+.goal {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 32px; padding: 7px 8px; border-radius: 6px;
+  line-height: 1.125rem; color: var(--muted);
+}
+.goal:hover { background: var(--hover); color: var(--text-2); }
+.goal[aria-current="page"] { background: var(--card); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--border-2); }
+.goal .ref { flex: none; min-width: 4ch; color: inherit; font-weight: 400; }
+.goal .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal.stopped .name, .goal[aria-current="page"] .name { color: var(--text); }
+.goal .end { flex: none; font-size: 0.75rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal .end.off { color: var(--warn-fg); }
+.goal .end.bad { color: var(--down); }
+.none-in { padding: 4px 8px 8px; font-size: 0.75rem; color: var(--muted); }
+.goals-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 8px 0; }
+.pf {
+  display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 28px; padding: 0 8px; border-radius: 6px;
+  font-size: 0.75rem; color: var(--muted);
+}
+.pf .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pf .chev svg { transform: rotate(180deg); }
+.pf:hover, .pf[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.pf.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 0 0 1px var(--border-2); }
+.pf.on > svg { color: var(--accent); }
+.pf-clear { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.pf-clear:hover { background: var(--hover); color: var(--text); }
+.pmenu { min-width: 220px; max-height: 360px; overflow-y: auto; }
+.pmenu .ck { width: 14px; flex: none; color: var(--accent); }
+.pmenu button:hover .ck, .pmenu button:focus-visible .ck { color: inherit; }
+.goals-empty { display: flex; gap: 8px; align-items: center; margin: 8px; min-height: 28px; padding: 0 8px; border-radius: 6px; color: var(--muted); font-size: 0.75rem; }
+.goals-empty:hover { background: var(--hover); color: var(--text); }
+
+/* Pages: one strip of icons with counts, or the labelled list */
+.pages { flex: none; border-top: 1px solid var(--border); padding: 4px 8px; display: flex; align-items: flex-start; gap: 0; }
+.pages ul { list-style: none; margin: 0; padding: 0; }
+.page-icons { display: flex; flex: 1; justify-content: space-between; min-width: 0; }
+.pg {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 6px; color: var(--muted); position: relative;
+}
+.pg:hover { background: var(--hover); color: var(--text); }
+.pg[aria-current="page"] { background: var(--card); color: var(--accent); box-shadow: 0 0 0 1px var(--border-2); }
+.pg svg { width: max(16px, 1.25em); height: max(16px, 1.25em); }
+.pg .badge {
+  position: absolute; top: -2px; inset-inline-end: -4px; min-width: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--warn); color: light-dark(#fff, #1a1208); box-shadow: 0 0 0 2px var(--side);
+  font-size: 0.6875rem; line-height: 1rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
+}
+.page-list { flex: 1; min-width: 0; display: none; }
+.pl {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text-2);
+}
+.pl:hover { background: var(--hover); color: var(--text); }
+.pl[aria-current="page"] { background: var(--card); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--border-2); color: var(--text); font-weight: 700; }
+.pl[aria-current="page"] svg { color: var(--accent); }
+.pl svg { color: var(--muted); }
+.pl .lab { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl .side { font-size: 0.75rem; color: var(--warn-fg); font-weight: 700; white-space: nowrap; }
+.pl .c { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: end; }
+.pl .c.loud { color: var(--warn-fg); font-weight: 700; }
+.fold {
+  flex: none; width: 24px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); margin-inline-start: 4px;
+}
+.fold:hover { background: var(--hover); color: var(--text); }
+.pages.open .page-icons { display: none; }
+.pages.open .page-list { display: block; }
+.pages.open .fold { height: 28px; }
+.pages.open .fold svg { transform: rotate(180deg); }
+
+/* Footer: one status line */
+.foot {
+  flex: none; min-height: 36px; border-top: 1px solid var(--border); padding: 4px 8px;
+  display: flex; align-items: center; gap: 4px; font-size: 0.6875rem; color: var(--muted);
+}
+.fb { min-height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 6px; white-space: nowrap; }
+.fb:hover { background: var(--hover); color: var(--text); }
+.fb[aria-expanded="true"] { background: var(--seg); color: var(--text); }
+.health { flex: 1 1 auto; min-width: 0; }
+.health .txt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.health .more { flex: none; padding: 0 4px; border-radius: 8px; background: var(--down-soft); line-height: 1rem; }
+.health.bad { color: var(--down); font-weight: 700; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; }
+.sdot.warn { background: var(--warn); } .sdot.down { background: var(--down); }
+.hours { color: var(--up-fg); min-width: 28px; justify-content: center; }
+.hours.out { color: var(--warn-fg); }
+.hours .clock { display: none; }
+.foot.fold1 .hours .htxt { display: none; }
+.foot.fold1 .hours .clock { display: block; }
+.usage .meter { width: 16px; height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+.usage .meter i { display: block; height: 100%; }
+.usage.hot { color: var(--down); font-weight: 700; }
+.usage.hot .meter i { background: var(--down); }
+.gear { width: 28px; padding: 0; justify-content: center; flex: none; color: var(--muted); }
+
+/* Popovers over the footer */
+.pop {
+  position: absolute; left: 8px; right: 8px; bottom: 44px; z-index: 20;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow); padding: 8px; font-size: 0.75rem; color: var(--text-2);
+}
+.pop[hidden] { display: none; }
+.pop h3 { margin: 0 0 4px; padding: 0 4px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.pop .sep { height: 1px; background: var(--border); margin: 8px 0; }
+.prob { padding: 6px 4px; }
+.prob + .prob { border-top: 1px solid var(--border); }
+.prob .t { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 700; font-size: 0.8125rem; }
+.prob .d { color: var(--muted); margin: 2px 0 6px 14px; }
+.prob .acts { display: flex; gap: 8px; margin-inline-start: 14px; }
+.btn {
+  height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border-2); background: var(--card);
+  font-size: 0.75rem; color: var(--text); display: inline-flex; align-items: center;
+}
+.btn:hover { background: var(--hover); }
+.stream { display: flex; align-items: center; gap: 8px; padding: 4px; }
+.stream .nm { flex: 1; color: var(--text); }
+.stream .st { color: var(--muted); }
+.urow { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 8px; padding: 4px; }
+.urow .k { color: var(--muted); }
+.urow .m { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+.urow .m i { display: block; height: 100%; background: var(--up); }
+.urow.warm .v { color: var(--warn-fg); font-weight: 700; } .urow.warm .m i { background: var(--warn); }
+.urow.hot .v { color: var(--down); font-weight: 700; } .urow.hot .m i { background: var(--down); }
+.urow .v { font-variant-numeric: tabular-nums; color: var(--text); }
+.pop .asof { color: var(--muted); padding: 4px 4px 0; font-size: 0.6875rem; }
+.pop .linkrow { display: flex; width: 100%; align-items: center; justify-content: space-between; height: 28px; padding: 0 4px; border-radius: 6px; color: var(--text); }
+.pop .linkrow:hover { background: var(--hover); }
+
+/* Context menu on a goal row (right-click, Shift+F10 or the Menu key) */
+.ctx {
+  position: absolute; z-index: 30; min-width: 200px; padding: 4px; background: var(--card);
+  border: 1px solid var(--border-2); border-radius: 8px; box-shadow: 0 8px 24px var(--shadow);
+  font-size: 0.8125rem; list-style: none; margin: 0;
+}
+.ctx[hidden] { display: none; }
+.ctx button { display: flex; width: 100%; align-items: center; gap: 16px; min-height: 28px; padding: 4px 8px; border-radius: 4px; color: var(--text); }
+.ctx button:hover, .ctx button:focus-visible { background: var(--accent); color: light-dark(#fff, #0f1216); outline: none; }
+.ctx button:hover .k, .ctx button:focus-visible .k { color: inherit; }
+.ctx button:disabled, .ctx button:disabled:hover { color: var(--muted); cursor: default; background: none; }
+.ctx.pmenu button { gap: 8px; }
+.ctx.pmenu .lab { flex: 1; }
+.ctx .lab { flex: 1; }
+.ctx .k { color: var(--muted); font-size: 0.75rem; }
+.ctx .sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* Tooltip */
+.tip {
+  position: absolute; z-index: 40; pointer-events: none; max-width: 320px;
+  background: var(--text); color: var(--bg); font-size: 0.75rem; line-height: 1.35;
+  padding: 4px 8px; border-radius: 6px; box-shadow: 0 4px 12px var(--shadow);
+  display: flex; gap: 12px; align-items: baseline;
+}
+.tip[hidden] { display: none; }
+.tip.card { display: block; max-width: 300px; padding: 8px 10px; background: var(--card); color: var(--text); border: 1px solid var(--border-2); box-shadow: 0 8px 24px var(--shadow); }
+.tip .d { display: block; margin-top: 4px; color: var(--muted); }
+.tip .k { opacity: .7; white-space: nowrap; }
+
+/* ---- Page ---- */
+.page { min-width: 0; min-height: 0; overflow-y: auto; background: var(--bg); }
+.page-in { max-width: 760px; padding: 0 24px 24px; }
+.page-top { height: 44px; display: flex; align-items: center; gap: 8px; }
+.page h1 { margin: 0; font-size: 0.875rem; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+.page h1 .n { color: var(--warn-fg); }
+.back { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.back:hover { background: var(--hover); color: var(--text); }
+.rows { list-style: none; margin: 8px 0 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.rows li + li { border-top: 1px solid var(--border); }
+.row { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 40px; padding: 10px 12px; }
+.row:hover { background: var(--hover); }
+.row .tref { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.row .msg { flex: 1; min-width: 0; color: var(--text); }
+.row .verb { color: var(--warn-fg); font-weight: 700; }
+.row .verb.fail { color: var(--down); }
+.row .ago { font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+.row .st { font-size: 0.75rem; white-space: nowrap; }
+.st.done { color: var(--up-fg); } .st.rev { color: var(--results); } .st.ask { color: var(--warn-fg); font-weight: 700; } .st.todo { color: var(--muted); }
+.goal-hero { padding: 4px 0 8px; }
+.goal-hero .ttl { font-size: 0.875rem; font-weight: 700; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.goal-hero .prog { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
+.goal-hero .bar { flex: none; width: 200px; max-width: none; height: 6px; margin: 0; }
+.bar { display: flex; gap: 1px; border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; }
+.bar .d { background: var(--up); } .bar .w { background: var(--accent); } .bar .r { background: var(--results); }
+.bar .y { background: var(--warn); } .bar .o { background: var(--border-2); }
+.empty-page { margin-top: 16px; color: var(--muted); }
+
+@container screen (width < 1000px) {
+  .page-in { padding: 0 16px 16px; }
+}
+</style>
+
+<section data-screen="needs-you" data-title="Needs you" data-uh="needs-you">
+  <div class="tb win">
+    <nav class="panel" data-section="Panel" data-uh="needs-you.panel" data-panel aria-label="Sidebar"></nav>
+    <main class="page" data-section="Page" data-uh="needs-you.page">
+      <div class="page-in">
+        <div class="page-top"><h1>Needs you <span class="n" data-show-state="default mixed problem">8</span></h1></div>
+        <ul class="rows" data-show-state="default mixed problem">
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row"><span class="tref">G63 · T812</span><span class="msg"><span class="verb">asks:</span> Should Cast keep playing when the phone locks?</span><span class="ago">7m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="needs-you.page.list.row-2"><span class="tref">G67 · T790</span><span class="msg"><span class="verb">asks:</span> Count a run per person or per machine?</span><span class="ago">51m ago</span></button></li>
+        </ul>
+        <p class="empty-page" data-show-state="clear">Nothing needs you.</p>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section data-screen="goal" data-title="Goal" data-uh="goal">
+  <div class="tb win">
+    <nav class="panel" data-section="Panel" data-uh="goal.panel" data-panel aria-label="Sidebar"></nav>
+    <main class="page" data-section="Page" data-uh="goal.page">
+      <div class="page-in">
+        <div class="page-top">
+          <button class="back" data-nav-back data-member="button" data-uh="goal.page.back" aria-label="Back" data-tip="Back" data-key="⌘[">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+          </button>
+          <span class="ref">G66</span>
+        </div>
+        <div class="goal-hero">
+          <h1 class="ttl">Quill backlog sweep: device helpers and flaky waits</h1>
+          <div class="prog">
+            <span class="bar" aria-hidden="true"><i class="d" style="flex:10"></i><i class="r" style="flex:1"></i><i class="o" style="flex:4"></i></span>
+            <span>10 of 15 · 1 in review</span>
+          </div>
+        </div>
+        <ul class="rows">
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row"><span class="tref">T731</span><span class="msg">Wait for the screen to settle before a tap</span><span class="st done">Done</span><span class="ago">1h ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-2"><span class="tref">T738</span><span class="msg">One helper for rotating a device</span><span class="st rev">In review</span><span class="ago">14m ago</span></button></li>
+          <li><button class="row" data-member="row" data-uh="goal.page.list.row-3"><span class="tref">T741</span><span class="msg">Retry a lost USB connection</span><span class="st todo">Not started</span><span class="ago"></span></button></li>
+        </ul>
+      </div>
+    </main>
+  </div>
+</section>
+</template>
+
+<script>
+window.ultrahandSetup = function (canvas) {
+  const root = canvas.root;
+
+  // ---------- Data ----------
+  // Today's board, from the owner's screenshot (G68's name was cut off there, so it is made up).
+  const LIVE = [
+    { ref: 'G68', proj: ['quill', 'quill-tests'], name: 'Quill tests run on two iPads at once', done: 1, total: 4, working: 2, stop: 'ask', ago: '3m ago' },
+    { ref: 'G67', proj: ['quill', 'roon'], name: 'Quill usage analytics: who runs Quill and how often', done: 3, total: 6, stop: 'ask', ago: '51m ago' },
+    { ref: 'G65', proj: ['roon'], name: 'ARC heat: phone and CarPlay run hot', done: 5, total: 10, stop: 'ask', ago: '23h ago' },
+    { ref: 'G63', proj: ['roon'], name: 'ARC plays to AirPlay and Google Cast', done: 6, total: 21, working: 5, stop: 'ask', ago: '7m ago' },
+    { ref: 'G53', proj: ['roon'], name: "ARC tablet: Vova's iPad Pro feedback", done: 14, total: 15, stop: 'ask', ago: '23h ago' },
+    { ref: 'G47', proj: ['quill', 'roon', 'helm-charts'], name: 'Quill framework repo on GitHub', done: 15, total: 16, stop: 'ask', ago: '23h ago' },
+    { ref: 'G66', proj: ['quill', 'quill-tests', 'roon'], name: 'Quill backlog sweep: device helpers and flaky waits', done: 10, total: 15, review: 1, ago: '14m ago' },
+    { ref: 'G64', proj: ['roon'], name: "ARC tablet: Ivan's open feedback", done: 1, total: 5, ago: '3d ago', stuck: true },
+    { ref: 'G60', proj: ['roon'], name: 'QA handoff: grouped [QA] tickets, notes and builds', done: 10, total: 14, ago: '3d ago' },
+    { ref: 'G58', proj: ['quill', 'roon', 'roonskills'], name: 'Agents drive Roon and ARC with Quill', done: 7, total: 8, review: 1, ago: '48m ago' },
+    { ref: 'G43', proj: ['quill', 'quill-tests'], name: 'Quill tests in one repo, framework in another', done: 18, total: 19, ago: '1d ago', stuck: true },
+    { ref: 'G40', proj: ['roon'], name: 'iPad ARC out-of-memory crashes', done: 16, total: 20, review: 1, ago: '11m ago' },
+  ];
+  // Every other thing a row can say: failed, held, starts after another goal.
+  const MIXED = [
+    { ref: 'G344', proj: ['purah'], name: 'Booth iPads install new app releases on their own through MDM', done: 8, total: 9, stop: 'fail', ago: '22m ago' },
+    { ref: 'G349', proj: ['purah'], name: 'Put The Alleyway logo everywhere we brand', done: 0, total: 11, stop: 'ask', ago: '4m ago' },
+    { ref: 'G345', proj: ['sip'], name: "Clear sip's open backlog", done: 3, total: 7, stop: 'held', ago: '1h ago' },
+    { ref: 'G338', proj: ['addison', 'purah'], name: 'Get thealleyway.info measured, indexed and listed', done: 19, total: 20, review: 1, ago: '3m ago' },
+    { ref: 'G225', proj: ['outreach', 'homelab'], name: 'Gmail unsubscribe button for cold email', done: 2, total: 3, ago: '48m ago', stuck: true },
+    { ref: 'G222', proj: ['kaepora'], name: 'The desktop app', done: 99, total: 100, working: 1, ago: '2m ago' },
+    { ref: 'G20', proj: ['da_hunts'], name: 'iPhone and iPad app', done: 0, total: 2, waits: 'Starts after G15' },
+    { ref: 'G17', proj: ['da_hunts', 'zonai'], name: 'Reminders and daily summary', done: 9, total: 11, review: 1, ago: '12m ago' },
+  ];
+  const goalsFor = (state) => state === 'clear' ? [] : state === 'mixed' ? MIXED : LIVE;
+  const STOP = { ask: ['?', 'Needs your answer', 'Asks you'], held: ['‖', 'Held', 'Held'], fail: ['×', 'Failed', 'Failed'] };
+
+  const ICONS = {
+    needs: '<path d="M8 2.2a3.6 3.6 0 0 0-3.6 3.6v2.4L3 10.6h10l-1.4-2.4V5.8A3.6 3.6 0 0 0 8 2.2Z"/><path d="M6.5 12.6a1.6 1.6 0 0 0 3 0"/>',
+    projects: '<path d="M2 4.5c0-.6.4-1 1-1h3l1.4 1.5H13c.6 0 1 .4 1 1v6c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1Z"/>',
+    goals: '<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2.6"/>',
+    backlog: '<path d="M2.5 9.5 4 4h8l1.5 5.5v2.5c0 .6-.4 1-1 1h-9c-.6 0-1-.4-1-1Z"/><path d="M2.5 9.5h3.2l.8 1.4h3l.8-1.4h3.2"/>',
+    ideas: '<path d="M6 11.5h4M6.5 13.6h3"/><path d="M8 2.2a4 4 0 0 0-2.3 7.3c.3.3.5.7.5 1.1v.9h3.6v-.9c0-.4.2-.8.5-1.1A4 4 0 0 0 8 2.2Z"/>',
+    days: '<rect x="2.5" y="3.2" width="11" height="10.3" rx="1.2"/><path d="M2.5 6.5h11M5.5 2v2.4M10.5 2v2.4"/>',
+    releases: '<path d="M8.6 2.5H13.5v4.9L7.6 13.3a1 1 0 0 1-1.4 0L2.7 9.8a1 1 0 0 1 0-1.4Z"/><circle cx="11" cy="5" r=".9"/>',
+  };
+  const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const GEAR = '<circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/><circle cx="8" cy="8" r="4.3"/>';
+  const CLOCK = '<circle cx="8" cy="8" r="5.6"/><path d="M8 4.8V8l2.2 1.4"/>';
+  const CHEV = '<path d="M4 10l4-4 4 4"/>';
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  function pagesFor(state) {
+    const goals = goalsFor(state);
+    const stopped = goals.filter((g) => g.stop).length;
+    return [
+      { id: 'projects', label: 'Projects', count: '17', key: '⌘2' },
+      { id: 'goals', label: 'Goals', count: String(goals.length || ''), side: '', key: '⌘3' },
+      { id: 'backlog', label: 'Backlog', count: '315', key: '⌘4' },
+      { id: 'ideas', label: 'Ideas', count: '', key: '⌘5' },
+      { id: 'days', label: 'Days', count: '5', loud: true, side: '', unseen: '5 unseen recaps', key: '⌘6' },
+      // Releases shows only when a project ships releases, as today (releases::projects_on).
+      { id: 'releases', label: 'Releases', count: '', key: '⌘7' },
+    ];
+  }
+
+  // ---------- Panel ----------
+  let pagesOpen = false;
+  // Project filter for the goal list: '' shows every project. Remembered between launches.
+  let projFilter = '';
+  try { projFilter = localStorage.getItem('tb-left-panel-project') || ''; } catch (e) {}
+  const FILTER = '<path d="M3 4h10M5 8h6M7 12h2"/>';
+  const CHECK = '<path d="m3.5 8.5 3 3 6-7"/>';
+  const XMARK = '<path d="m4.5 4.5 7 7m0-7-7 7"/>';
+  function projectsOf(goals) {
+    const c = new Map();
+    goals.forEach((g) => g.proj.forEach((p) => c.set(p, (c.get(p) || 0) + 1)));
+    return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+  try { pagesOpen = localStorage.getItem('tb-left-panel-pages-open') === '1'; } catch (e) {}
+
+  function goalRow(g, scr, i, openRef, filtered, shownRefs) {
+    const stopped = !!g.stop;
+    const what = g.stop ? STOP[g.stop][2] : g.waits ? g.waits : [g.working ? `${g.working} working` : '', g.review ? `${g.review} in review` : ''].filter(Boolean).join(' · ') || 'Running';
+    // The end of a row is the count, unless something is wrong: then it says what.
+    const stuck = g.stuck ? `Stuck ${g.ago.replace(' ago', '')}` : '';
+    const other = filtered && !g.proj.includes(filtered) ? g.proj[0] : '';
+    const own = g.stop === 'fail' ? '<span class="end bad">Failed</span>'
+      : g.stop === 'held' ? '<span class="end">Held</span>'
+      : stuck ? `<span class="end off">${stuck}</span>`
+      : g.waits ? `<span class="end">${g.waits.replace('Starts after', 'After')}</span>`
+      : other ? '' : `<span class="end">${g.done}/${g.total}</span>`;
+    // Under a project filter, a row that is there for another reason names its project.
+    const end = (other ? `<span class="end from">${other}</span>` : '') + own;
+    const projTxt = g.proj.join(' + ');
+const doing = [g.working ? `${g.working} working` : '', g.review ? `${g.review} in review` : ''];
+    const age = (g.ago || '').replace(' ago', '');
+    const detail = [projTxt, stuck || g.waits || ['fail', 'held'].includes(g.stop) ? `${g.done} of ${g.total}` : '', ...doing, stuck ? `no update for ${age}` : age ? `updated ${g.ago}` : ''].filter(Boolean).join(' · ');
+    const label = [`${g.ref} ${g.name}`, projTxt, `${g.done} of ${g.total}`, stuck ? 'looks stuck' : what, g.ago].filter(Boolean).join(', ');
+    const nav = g.ref === 'G66' && scr !== 'goal' ? ' data-nav="goal"' : '';
+    const cur = g.ref === openRef ? ' aria-current="page"' : '';
+    const stop0 = openRef && shownRefs.includes(openRef) ? g.ref === openRef : i === 0;
+    return `<li class="member"><button class="goal${stopped ? ' stopped' : ''}" data-goal="${g.ref}" data-proj="${g.proj.join(' ')}"${nav}${cur} tabindex="${stop0 ? 0 : -1}"
+      aria-haspopup="menu" data-member="goal" data-uh="${scr}.active-goals.list.row" aria-label="${esc(label)}" data-tip="${esc(g.name)}" data-detail="${esc(detail)}">
+      <span class="ref">${g.ref}</span><span class="name">${esc(g.name)}</span>${end}
+    </button></li>`;
+  }
+
+  function renderPanel(el, scr, state) {
+    const openRef = scr === 'goal' ? 'G66' : '';
+    const all = goalsFor(state);
+    const projects = projectsOf(all);
+    const filt = projFilter && projects.some(([p]) => p === projFilter) ? projFilter : '';
+    // A filter narrows only the goals in progress: goals waiting on Morgan, and the open goal, always show.
+    const goals = filt ? all.filter((g) => g.stop || g.ref === openRef || g.proj.includes(filt)) : all;
+    const stopped = goals.filter((g) => g.stop).length;
+    const pages = pagesFor(state);
+    const curPage = scr === 'needs-you' ? 'needs' : '';
+    const problem = state === 'problem';
+
+    const icons = pages.map((p, i) => {
+      const loud = p.loud && p.count;
+      const name = `${p.label}${loud ? ', ' + (p.unseen || p.count) : ''}`;
+      return `<li><button class="pg" data-page="${p.id}" ${p.id === curPage ? 'aria-current="page"' : ''}
+        tabindex="${i === 0 ? 0 : -1}" aria-label="${name}" data-tip="${p.label}${loud ? ' · ' + (p.unseen || p.count) : ''}" data-key="${p.key}"
+        data-member="nav" data-uh="${scr}.pages.icons.row">${svg(ICONS[p.id])}${loud ? `<span class="badge" aria-hidden="true">${p.count}</span>` : ''}</button></li>`;
+    }).join('');
+    const list = pages.map((p, i) => `<li><button class="pl" data-page="${p.id}" ${p.id === curPage ? 'aria-current="page"' : ''}
+        tabindex="${i === 0 ? 0 : -1}" data-tip="${p.label}" data-key="${p.key}" data-member="nav" data-uh="${scr}.pages.names.row">
+        ${svg(ICONS[p.id])}<span class="lab">${p.label}</span>${p.side ? `<span class="side">${p.side}</span>` : ''}<span class="c${p.loud && p.count ? ' loud' : ''}">${p.count}</span></button></li>`).join('');
+
+    // Goals in two groups: stopped on Morgan first (worst first, as active_goals sorts today), then the rest.
+    const waiting = goals.filter((g) => g.stop), moving = goals.filter((g) => !g.stop);
+    let n = 0;
+    const filterBar = projects.length > 1 || filt ? `
+        <div class="goals-bar">
+          <button class="pf${filt ? ' on' : ''}" aria-haspopup="menu" aria-expanded="false" data-member="menu" data-uh="${scr}.active-goals.project-filter"
+            aria-label="Project filter: ${filt || 'all projects'}" data-tip="Show one project's goals">
+            ${svg(FILTER, 14)}<span class="lab">${filt || 'All projects'}</span><span class="chev">${svg(CHEV, 12)}</span>
+          </button>
+          ${filt ? `<button class="pf-clear" aria-label="Show all projects" data-tip="Show all projects" data-member="button" data-uh="${scr}.active-goals.clear-filter">${svg(XMARK, 14)}</button>` : ''}
+        </div>
+        <ul class="ctx pmenu" role="menu" hidden aria-label="Projects">
+          <li role="none"><button role="menuitemradio" aria-checked="${!filt}" data-proj=""><span class="ck">${filt ? '' : svg(CHECK, 14)}</span><span class="lab">All projects</span><span class="k">${all.length}</span></button></li>
+          <li role="none" class="sep"></li>
+          ${projects.map(([p, c]) => `<li role="none"><button role="menuitemradio" aria-checked="${p === filt}" data-proj="${p}"><span class="ck">${p === filt ? svg(CHECK, 14) : ''}</span><span class="lab">${p}</span><span class="k">${c}</span></button></li>`).join('')}
+        </ul>` : '';
+    const group = (cls, title, list) => list.length ? `<li class="grp ${cls}" role="presentation"><span>${title}</span></li>`
+      + list.map((g) => goalRow(g, scr, n++, openRef, filt, goals.map((x) => x.ref))).join('') : '';
+    const needs = state === 'clear' ? 0 : 8;
+    const onNeeds = scr === 'needs-you';
+
+    el.innerHTML = `
+      <div class="strip" data-section="Title bar" data-uh="${scr}.title-bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <label class="search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <input type="search" placeholder="Search" aria-label="Search tasks, goals and refs" aria-keyshortcuts="Meta+K" data-member="field" data-uh="${scr}.title-bar.search">
+          <span class="kbd" aria-hidden="true">⌘K</span>
+        </label>
+      </div>
+      <div class="ny-wrap" data-section="Needs you" data-uh="${scr}.needs-you">
+        <button class="ny" ${onNeeds ? 'aria-current="page"' : 'data-nav="needs-you" data-nav-replace'} data-tip="Needs you${needs ? ' · ' + needs + ' tasks' : ''}" data-key="⌘1"
+          aria-label="Needs you${needs ? ', ' + needs + ' tasks' : ', nothing'}" data-member="nav" data-uh="${scr}.needs-you.row">
+          ${svg(ICONS.needs)}<span class="lab">Needs you</span>${needs ? `<span class="cnt">${needs}</span>` : ''}
+        </button>
+      </div>
+      <section class="goals" data-section="Active goals" data-uh="${scr}.active-goals" aria-label="Active goals">
+        ${filterBar}
+        ${goals.length ? `<ul class="goal-list" role="list">${group('wait', 'Waiting on you', waiting)}${filt && !moving.some((g) => g.proj.includes(filt)) ? `<li class="grp moving" role="presentation"><span>In progress</span></li><li class="none-in">Nothing in progress in ${filt}</li>` + moving.map((g) => goalRow(g, scr, n++, openRef, filt, goals.map((x) => x.ref))).join('') : group('moving', 'In progress', moving)}</ul>`
+        : `<button class="goals-empty" data-page="goals" data-tip="Goals" data-key="⌘3" data-member="nav" data-uh="${scr}.active-goals.empty">No active goals · 3 up next<span aria-hidden="true">›</span></button>`}
+      </section>
+      <div class="pages${pagesOpen ? ' open' : ''}" data-section="Pages" data-uh="${scr}.pages">
+        <ul class="page-icons" role="toolbar" aria-label="Pages" aria-orientation="horizontal">${icons}</ul>
+        <ul class="page-list" aria-label="Pages">${list}</ul>
+        <button class="fold" aria-expanded="${pagesOpen}" aria-label="Page names" data-tip="${pagesOpen ? 'Hide page names' : 'Show page names'}" data-member="toggle" data-uh="${scr}.pages.page-names">${svg(CHEV)}</button>
+      </div>
+      <footer class="foot" data-section="Status" data-uh="${scr}.status">
+        <button class="fb health${problem ? ' bad' : ''}" aria-expanded="false" aria-haspopup="dialog" data-pop="health"
+          data-member="button" data-uh="${scr}.status.health" data-tip="${problem ? '3 problems' : 'Health and streams'}">
+          <span class="sdot${problem ? ' down' : ''}"></span>
+          <span class="txt">${problem ? 'The board is slow' : 'Midna running'}</span>${problem ? '<span class="more" aria-label="and 2 more">+2</span>' : ''}
+        </button>
+        <button class="fb hours" data-member="button" data-uh="${scr}.status.hours" aria-label="Work hours 8 AM to 2:30 PM, in hours" data-tip="Work hours · 8a–2:30p">
+          <span class="htxt">8a–2:30p</span><span class="clock">${svg(CLOCK, 14)}</span>
+        </button>
+        <button class="fb usage hot" aria-expanded="false" aria-haspopup="dialog" data-pop="usage" data-member="button" data-uh="${scr}.status.usage"
+          aria-label="Usage, today 0% left" data-tip="Usage · Today 0% left">
+          <span class="meter"><i style="width:100%"></i></span><span class="utxt">0% left</span>
+        </button>
+        <button class="fb gear" aria-label="Settings" aria-keyshortcuts="Meta+," data-tip="Settings" data-key="⌘," data-member="button" data-uh="${scr}.status.settings">${svg(GEAR)}</button>
+      </footer>
+      <div class="pop" data-popover="health" hidden role="dialog" aria-label="${problem ? 'Problems' : 'Health'}">
+        ${problem ? `
+        <h3>3 problems</h3>
+        <div class="prob"><div class="t"><span class="sdot down"></span>The board is slow</div><div class="d">Pages take 4 s to load · since 11:24 AM</div>
+          <div class="acts"><button class="btn">Try again</button><button class="btn">Copy details…</button></div></div>
+        <div class="prob"><div class="t"><span class="sdot warn"></span>GitHub events are 6m behind</div><div class="d">Last event 11:25 AM</div>
+          <div class="acts"><button class="btn">Try again</button><button class="btn">Copy details…</button></div></div>
+        <div class="prob"><div class="t"><span class="sdot warn"></span>Jira sync failed</div><div class="d">401 from the Jira API · 11:02 AM</div>
+          <div class="acts"><button class="btn">Copy details…</button></div></div>
+        <div class="sep"></div>` : `
+        <div class="prob"><div class="t"><span class="sdot"></span>Midna running</div></div>
+        <div class="sep"></div>`}
+        <h3>Streams</h3>
+        <div class="stream"><span class="sdot"></span><span class="nm">Midna terminals</span><span class="st">live</span></div>
+        <div class="stream"><span class="sdot${problem ? ' warn' : ''}"></span><span class="nm">GitHub</span><span class="st">${problem ? '6m behind' : 'live'}</span></div>
+        <div class="stream"><span class="sdot${problem ? ' warn' : ''}"></span><span class="nm">Jira</span><span class="st">${problem ? 'failed 11:02 AM' : '11:30 AM'}</span></div>
+        <div class="stream"><span class="sdot"></span><span class="nm">Claude usage</span><span class="st">11:31 AM</span></div>
+      </div>
+      <div class="pop" data-popover="usage" hidden role="dialog" aria-label="Usage">
+        <h3>Usage</h3>
+        <div class="urow"><span class="k">5h</span><span class="m"><i style="width:23%"></i></span><span class="v">23%</span></div>
+        <div class="urow warm"><span class="k">7d</span><span class="m"><i style="width:87%"></i></span><span class="v">87%</span></div>
+        <div class="urow hot"><span class="k">Today</span><span class="m"><i style="width:100%"></i></span><span class="v">0% left</span></div>
+        <div class="asof">As of 11:31 AM</div>
+        <div class="sep"></div>
+        <button class="linkrow" data-member="button" data-uh="${scr}.status.usage-settings">Usage settings<span class="kbd">⌘,</span></button>
+      </div>
+      <div class="divider" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"
+        aria-valuemin="240" aria-valuemax="420" aria-valuenow="${Math.round(el.offsetWidth || 280)}" data-tip="Drag to resize · double-click to reset" data-member="divider" data-uh="${scr}.panel.divider"></div>
+      <ul class="ctx" role="menu" hidden aria-label="Goal">
+        <li role="none"><button role="menuitem" data-act="open"><span class="lab">Open goal</span><span class="k">↩</span></button></li>
+        <li role="none"><button role="menuitem" data-act="next"><span class="lab">Open its next task</span></button></li>
+        <li role="none" class="only-slot" hidden></li>
+        <li role="none" class="sep"></li>
+        <li role="none"><button role="menuitem" data-act="copy"><span class="lab">Copy ref</span><span class="k">⌘C</span></button></li>
+      </ul>`;
+  }
+
+  // ---------- Tooltip (one per window, placed by script) ----------
+  function scaleOf(win) { const r = win.getBoundingClientRect(); return r.width / win.offsetWidth || 1; }
+  let tipTimer = 0, tipFor = null;
+  function tipEl(win) {
+    let t = win.querySelector('.tip');
+    if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; t.setAttribute('role', 'tooltip'); win.appendChild(t); }
+    return t;
+  }
+  function showTip(target) {
+    const win = target.closest('.win'); if (!win) return;
+    const text = target.dataset.tip; if (!text) return;
+    const t = tipEl(win);
+    t.classList.toggle('card', !!target.dataset.detail);
+    t.innerHTML = `<span>${esc(text)}</span>${target.dataset.detail ? `<span class="d">${esc(target.dataset.detail)}</span>` : ''}${target.dataset.key ? `<span class="k">${esc(target.dataset.key)}</span>` : ''}`;
+    t.hidden = false;
+    const s = scaleOf(win), wr = win.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const x = (r.left - wr.left) / s, y = (r.top - wr.top) / s, w = r.width / s, h = r.height / s;
+    const inFoot = !!target.closest('.foot, .pages');
+    let left = target.classList.contains('goal') ? x + 8 : x + w / 2 - t.offsetWidth / 2;
+    left = Math.max(8, Math.min(left, win.offsetWidth - t.offsetWidth - 8));
+    let top = inFoot ? y - t.offsetHeight - 6 : y + h + 4;
+    if (target.classList.contains('goal')) { left = target.closest('.panel').offsetWidth + 8; top = y; }
+    top = Math.max(8, Math.min(top, win.offsetHeight - t.offsetHeight - 8));
+    t.style.left = left + 'px'; t.style.top = top + 'px';
+    tipFor = target;
+  }
+  function hideTip() { clearTimeout(tipTimer); root.querySelectorAll('.tip').forEach((t) => (t.hidden = true)); tipFor = null; }
+  root.addEventListener('pointerover', (e) => {
+    const t = e.target.closest('[data-tip]');
+    if (t === tipFor) return;
+    hideTip();
+    if (t) tipTimer = setTimeout(() => showTip(t), 500);
+  });
+  root.addEventListener('pointerleave', hideTip, true);
+  root.addEventListener('focusin', (e) => {
+    hideTip();
+    const t = e.target.closest('[data-tip]') || (e.target.matches('input') && e.target.closest('[data-tip]'));
+    if (t && e.target.matches(':focus-visible')) { if (t.dataset.detail) tipTimer = setTimeout(() => showTip(t), 500); else showTip(t); }
+  });
+  root.addEventListener('pointerdown', hideTip, true);
+
+  // ---------- Popovers ----------
+  function closePops(returnFocus) {
+    root.querySelectorAll('.pop:not([hidden])').forEach((p) => {
+      p.hidden = true;
+      const btn = p.closest('.panel').querySelector(`[data-pop="${p.dataset.popover}"]`);
+      btn.setAttribute('aria-expanded', 'false');
+      if (returnFocus) btn.focus();
+    });
+  }
+  function togglePop(btn) {
+    const panel = btn.closest('.panel');
+    const pop = panel.querySelector(`[data-popover="${btn.dataset.pop}"]`);
+    const open = pop.hidden;
+    closePops(false);
+    if (open) {
+      pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      const first = pop.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    }
+    canvas.refresh();
+  }
+  root.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.pop, [data-pop]')) closePops(false);
+    if (!e.target.closest('.ctx, .pf')) closeCtx(false);
+  });
+
+  // ---------- Context menu on goal rows ----------
+  let ctxFor = null;
+  function closeCtx(returnFocus) {
+    root.querySelectorAll('.ctx:not([hidden])').forEach((m) => (m.hidden = true));
+    root.querySelectorAll('.pf[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (returnFocus && ctxFor) ctxFor.focus();
+    ctxFor = null;
+  }
+  function openCtx(row, x, y) {
+    hideTip(); closePops(false); closeCtx(false);
+    const win = row.closest('.win'), menu = row.closest('.panel').querySelector('.ctx:not(.pmenu)');
+    const s = scaleOf(win), wr = win.getBoundingClientRect();
+    menu.querySelectorAll('.only').forEach((li) => li.remove());
+    const slot = menu.querySelector('.only-slot');
+    row.dataset.proj.split(' ').forEach((p) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'none'); li.className = 'only';
+      li.innerHTML = p === projFilter
+        ? '<button role="menuitem" data-act="only" data-proj=""><span class="lab">Show all projects</span></button>'
+        : `<button role="menuitem" data-act="only" data-proj="${p}"><span class="lab">Show only ${p}</span></button>`;
+      slot.before(li);
+    });
+    menu.hidden = false;
+    const left = Math.min((x - wr.left) / s, win.offsetWidth - menu.offsetWidth - 8);
+    const top = Math.min((y - wr.top) / s, win.offsetHeight - menu.offsetHeight - 8);
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    ctxFor = row;
+    menu.querySelector('button').focus({ preventScroll: true });
+    canvas.refresh();
+  }
+  // Project filter menu, under its button
+  function openProjMenu(btn) {
+    hideTip(); closePops(false); closeCtx(false);
+    const win = btn.closest('.win'), menu = btn.closest('.panel').querySelector('.pmenu');
+    const s = scaleOf(win), wr = win.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.left = (br.left - wr.left) / s + 'px';
+    menu.style.top = Math.min((br.bottom - wr.top) / s + 4, win.offsetHeight - menu.offsetHeight - 8) + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    ctxFor = btn;
+    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('button')).focus({ preventScroll: true });
+    canvas.refresh();
+  }
+  function setProject(p) {
+    projFilter = p;
+    try { p ? localStorage.setItem('tb-left-panel-project', p) : localStorage.removeItem('tb-left-panel-project'); } catch (e) {}
+    renderAll();
+    const btn = root.querySelector(`[data-screen="${canvas.screen}"] .pf`);
+    if (btn) { btn.focus(); hideTip(); }
+    canvas.toast(p ? `Showing ${p}'s goals` : 'Showing every project');
+  }
+  root.addEventListener('contextmenu', (e) => {
+    const row = e.target.closest('.goal');
+    if (!row) return;
+    e.preventDefault(); openCtx(row, e.clientX, e.clientY);
+  });
+
+  // ---------- Divider: panel width, shared by every screen and remembered ----------
+  let sideW = 0;
+  try { sideW = +localStorage.getItem('tb-left-panel-width') || 0; } catch (e) {}
+  function applyWidth() {
+    root.querySelectorAll('.win').forEach((w) => {
+      w.classList.toggle('sized', !!sideW);
+      if (sideW) w.style.setProperty('--side-drag', sideW + 'px'); else w.style.removeProperty('--side-drag');
+    });
+    root.querySelectorAll('.divider').forEach((d) => d.setAttribute('aria-valuenow', Math.round(d.parentElement.offsetWidth)));
+    requestAnimationFrame(fitFooters);
+  }
+  function setWidth(px) {
+    sideW = px ? Math.max(240, Math.min(420, Math.round(px))) : 0;
+    try { sideW ? localStorage.setItem('tb-left-panel-width', sideW) : localStorage.removeItem('tb-left-panel-width'); } catch (e) {}
+    applyWidth();
+  }
+  root.addEventListener('pointerdown', (e) => {
+    const d = e.target.closest('.divider'); if (!d) return;
+    e.preventDefault(); hideTip();
+    const win = d.closest('.win'), s = scaleOf(win), x0 = e.clientX, w0 = d.parentElement.offsetWidth;
+    d.classList.add('drag'); d.setPointerCapture(e.pointerId);
+    const move = (ev) => setWidth(w0 + (ev.clientX - x0) / s);
+    const up = () => { d.classList.remove('drag'); d.removeEventListener('pointermove', move); d.removeEventListener('pointerup', up); };
+    d.addEventListener('pointermove', move); d.addEventListener('pointerup', up);
+  });
+  root.addEventListener('dblclick', (e) => { if (e.target.closest('.divider')) setWidth(0); });
+  root.addEventListener('keydown', (e) => {
+    const d = e.target.closest('.divider'); if (!d) return;
+    const w = d.parentElement.offsetWidth;
+    if (e.key === 'ArrowLeft') setWidth(w - 8); else if (e.key === 'ArrowRight') setWidth(w + 8);
+    else if (e.key === 'Home') setWidth(240); else if (e.key === 'End') setWidth(420);
+    else if (e.key === 'Enter') setWidth(0); else return;
+    e.preventDefault();
+  });
+
+  // ---------- Footer overflow: hours fold to a clock icon first ----------
+  function fitFooters() {
+    root.querySelectorAll('.foot').forEach((f) => {
+      const txt = f.querySelector('.health .txt');
+      const cut = () => txt.scrollWidth > txt.clientWidth + 1;
+      f.classList.remove('fold1');
+      if (txt.clientWidth === 0) return; // screen not shown
+      if (cut()) f.classList.add('fold1'); // then the health text ellipsizes; usage keeps its words
+    });
+  }
+
+  // ---------- Render ----------
+  function renderAll() {
+    root.querySelectorAll('[data-panel]').forEach((el) => {
+      renderPanel(el, el.closest('[data-screen]').dataset.screen, canvas.state);
+    });
+    applyWidth();
+    canvas.refresh();
+  }
+  canvas.onState(renderAll);
+  canvas.onResize(() => applyWidth());
+  // Focus follows a navigation started from the panel: the same goal or Needs you row in the
+  // new screen's panel takes focus, so keyboard users don't drop back to the window.
+  let lastPanelFocus = null;
+  const notePanelFocus = (e) => { lastPanelFocus = e.target.closest('.panel .goal, .panel .ny'); };
+  root.addEventListener('focusin', notePanelFocus);
+  root.addEventListener('keydown', notePanelFocus, true);
+  canvas.onNavigate(() => {
+    hideTip(); closePops(false); closeCtx(false);
+    const navFrom = lastPanelFocus && !lastPanelFocus.getClientRects().length ? lastPanelFocus : null;
+    requestAnimationFrame(() => {
+      fitFooters();
+      if (!navFrom) return;
+      const scr = root.querySelector(`[data-screen="${canvas.screen}"]`);
+      const sel = navFrom.dataset.goal ? `.goal[data-goal="${navFrom.dataset.goal}"]` : '.ny';
+      const t = scr && scr.querySelector(`.panel ${sel}`);
+      if (t) { t.closest('.goal-list')?.querySelectorAll('.goal').forEach((r) => (r.tabIndex = r === t ? 0 : -1)); t.focus(); }
+    });
+  });
+
+  // ---------- Clicks ----------
+  root.addEventListener('click', (e) => {
+    const act = e.target.closest('.ctx [data-act]');
+    if (act) {
+      const row = ctxFor, ref = row.dataset.goal, a = act.dataset.act;
+      closeCtx(true);
+      if (a === 'open') row.click();
+      else if (a === 'next') canvas.toast(`Opens ${ref}'s next task in the task panel`);
+      else if (a === 'only') setProject(act.dataset.proj);
+      else canvas.toast(`Copied ${ref}`);
+      return;
+    }
+    const pop = e.target.closest('[data-pop]');
+    if (pop) { togglePop(pop); return; }
+    const pick = e.target.closest('.pmenu [data-proj]');
+    if (pick) { closeCtx(false); setProject(pick.dataset.proj); return; }
+    const pf = e.target.closest('.pf');
+    if (pf) { if (pf.getAttribute('aria-expanded') === 'true') closeCtx(true); else openProjMenu(pf); return; }
+    if (e.target.closest('.pf-clear')) { setProject(''); return; }
+    const fold = e.target.closest('.fold');
+    if (fold) {
+      pagesOpen = !pagesOpen;
+      try { localStorage.setItem('tb-left-panel-pages-open', pagesOpen ? '1' : '0'); } catch (err) {}
+      const scr = fold.closest('[data-screen]').dataset.screen;
+      renderAll();
+      const again = root.querySelector(`[data-screen="${scr}"] .fold`);
+      again && again.focus();
+      return;
+    }
+    const g = e.target.closest('.goal');
+    if (g && !g.hasAttribute('data-nav') && g.getAttribute('aria-current') !== 'page') { canvas.toast(`Opens ${g.dataset.goal}'s page`); return; }
+    const p = e.target.closest('.pg, .pl, .goals-empty');
+    if (p && !p.hasAttribute('data-nav') && p.getAttribute('aria-current') !== 'page') { canvas.toast(`Opens ${p.dataset.tip.split(' · ')[0]}`); return; }
+    if (e.target.closest('.gear, .linkrow')) { closePops(false); canvas.toast('Opens Settings'); return; }
+    if (e.target.closest('.hours')) { canvas.toast('Opens Settings › Hours'); return; }
+  });
+
+  // ---------- Keyboard ----------
+  function rove(list, sel, e, keys) {
+    const items = [...list.querySelectorAll(sel)].filter((it) => !it.disabled);
+    const i = items.indexOf(e.target.closest(sel)); if (i < 0) return false;
+    let n = -1;
+    if (e.key === keys[0]) n = Math.max(0, i - 1);
+    else if (e.key === keys[1]) n = Math.min(items.length - 1, i + 1);
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = items.length - 1;
+    if (n < 0) return false;
+    items.forEach((it, j) => (it.tabIndex = j === n ? 0 : -1));
+    items[n].focus(); e.preventDefault(); return true;
+  }
+  root.addEventListener('keydown', (e) => {
+    const menu = e.target.closest('.ctx');
+    if (menu) {
+      if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); closeCtx(true); return; }
+      if (rove(menu, 'button', e, ['ArrowUp', 'ArrowDown'])) return;
+      if (e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey) {
+        const items = [...menu.querySelectorAll('button:not(:disabled)')];
+        const at = items.indexOf(e.target.closest('button'));
+        const hit = [...items.slice(at + 1), ...items.slice(0, at + 1)]
+          .find((it) => it.querySelector('.lab').textContent.toLowerCase().startsWith(e.key.toLowerCase()));
+        if (hit) { e.preventDefault(); hit.focus(); }
+        return;
+      }
+    }
+    if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      const row = e.target.closest('.goal');
+      if (row) { e.preventDefault(); const r = row.getBoundingClientRect(); openCtx(row, r.left + 24, r.bottom - 4); return; }
+    }
+    if (e.key === 'Escape') {
+      if (root.querySelector('.pop:not([hidden])')) { closePops(true); e.stopPropagation(); return; }
+      if (tipFor) { hideTip(); return; }
+    }
+    const pfb = e.target.closest('.pf');
+    if (pfb && e.key === 'ArrowDown') { e.preventDefault(); openProjMenu(pfb); return; }
+    const gl = e.target.closest('.goal-list');
+    if (gl && rove(gl, '.goal', e, ['ArrowUp', 'ArrowDown'])) return;
+    const pi = e.target.closest('.page-icons');
+    if (pi && rove(pi, '.pg', e, ['ArrowLeft', 'ArrowRight'])) return;
+    const pl = e.target.closest('.page-list');
+    if (pl && rove(pl, '.pl', e, ['ArrowUp', 'ArrowDown'])) return;
+    const pop = e.target.closest('.pop');
+    if (pop && rove(pop, 'button', e, ['ArrowUp', 'ArrowDown'])) return;
+  });
+  // App shortcuts: ⌘K search, ⌘1 Needs you, ⌘, Settings, ⌘[ back.
+  document.addEventListener('keydown', (e) => {
+    if (!e.metaKey && !e.ctrlKey) return;
+    const path = e.composedPath();
+    const inScreen = path.includes(root.host) || e.target === document.body;
+    if (!inScreen) return;
+    const scr = root.querySelector(`[data-screen="${canvas.screen}"]`);
+    if (e.key === 'k') { e.preventDefault(); scr.querySelector('.search input').focus(); }
+    else if (e.key === '1' && canvas.screen !== 'needs-you') { e.preventDefault(); canvas.navigate('needs-you', { replace: true }); }
+    else if (e.key === ',') { e.preventDefault(); canvas.toast('Opens Settings'); }
+    else if (e.key === '[' && canvas.screen === 'goal') { e.preventDefault(); canvas.back(); }
+  });
+};
+</script>
