@@ -265,6 +265,8 @@ pub struct MainWindow {
     pub search: ui::search::State,
     /// The left panel's width, its page names and project filter, as last left.
     pub sidebar: ui::sidebar::State,
+    /// The hover card of the panel's goal rows.
+    pub goal_card: ui::goal_card::Live,
     /// The goal list answered at least once (before that the state's goals stand in).
     goals_loaded: bool,
     /// Bumped by every refresh so a slow, older answer never overwrites a newer one.
@@ -380,6 +382,7 @@ impl MainWindow {
             idea: Default::default(),
             search: Default::default(),
             sidebar: ui::sidebar::State::load(),
+            goal_card: Default::default(),
             goals_loaded: false,
             generation: 0,
             answered: 0,
@@ -638,6 +641,7 @@ impl MainWindow {
                 ui::backlog::enter(self);
             }
             self.menu = None;
+            self.goal_card.hide();
             self.refresh(cx);
         }
     }
@@ -1013,9 +1017,9 @@ impl MainWindow {
         }
     }
 
-    /// Esc closes only the top layer: an open menu, then a dialog, then a popover in the panel,
-    /// then the panel, then the Backlog's checked issues, then (on the board with nothing
-    /// focused) the board's filters.
+    /// Esc closes only the top layer: an open menu, then a goal's hover card, then a dialog, then
+    /// a popover in the panel, then the panel, then the Backlog's checked issues, then (on the
+    /// board with nothing focused) the board's filters.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // An open picker closes first, giving focus back and keeping the Backlog's checks.
         if self.issue_panel.picker.as_ref().is_some_and(|p| self.menu_open(&p.key).is_some()) {
@@ -1024,6 +1028,9 @@ impl MainWindow {
         if self.menu.is_some() {
             self.menu = None;
             cx.notify();
+            return;
+        }
+        if ui::goal_card::escape(self, cx) {
             return;
         }
         if self.modal.is_some() {
@@ -2059,8 +2066,12 @@ impl MainWindow {
         }
     }
 
-    /// Tab and Shift-Tab: the next or previous control, kept inside an open dialog.
+    /// Tab and Shift-Tab: the next or previous control, kept inside an open dialog. From a goal
+    /// card's projects they go back to the goal's row.
     pub fn on_focus_key(&mut self, a: &dyn Action, window: &mut Window, cx: &mut Context<Self>) {
+        if ui::goal_card::leave(self, window, cx) {
+            return;
+        }
         let trap = self.modal.is_some().then(|| self.modal_focus.clone());
         ui::focus::step(a.as_any().is::<FocusPrev>(), trap.as_ref(), window, cx);
         cx.notify();

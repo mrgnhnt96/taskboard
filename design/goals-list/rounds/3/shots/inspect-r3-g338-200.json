@@ -1,0 +1,345 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "counts": {
+  "text": 11,
+  "controls": 6,
+  "tabStops": 0,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project addison\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project purah\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project outreach\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project homelab\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project kaepora\"",
+   "by": "itself",
+   "px": 4
+  },
+  {
+   "kind": "cut",
+   "el": "button.pill \"Open project zonai\"",
+   "by": "itself",
+   "px": 4
+  }
+ ],
+ "focusOrder": [],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/3/shots/inspect-r3-g338-200.json",
+ "elements": [
+  {
+   "el": "span.nm \"Get thealleyway.info measured, indexed and listed\"",
+   "uh": "goal",
+   "text": "Get thealleyway.info measured, indexed and listed",
+   "font": "26/700",
+   "box": [
+    1051,
+    511,
+    249,
+    103
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.now \"In review · Weekly search report\"",
+   "uh": "goal",
+   "text": "In review · Weekly search report",
+   "font": "24/400",
+   "box": [
+    1051,
+    625,
+    199,
+    64
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 3
+  },
+  {
+   "el": "b \"In review\"",
+   "uh": "goal",
+   "text": "In review",
+   "font": "24/700",
+   "box": [
+    1051,
+    625,
+    103,
+    28
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.cts \"19 of 20\"",
+   "uh": "goal",
+   "text": "19 of 20",
+   "font": "24/400",
+   "box": [
+    1051,
+    717,
+    88,
+    28
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "button.pill \"Open project addison\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "addison",
+   "font": "24/400",
+   "box": [
+    1060,
+    760,
+    86,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "button.pill \"Open project purah\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "purah",
+   "font": "24/400",
+   "box": [
+    1168,
+    760,
+    62,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "button.pill \"Open project outreach\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "outreach",
+   "font": "24/400",
+   "box": [
+    1060,
+    788,
+    94,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "button.pill \"Open project homelab\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "homelab",
+   "font": "24/400",
+   "box": [
+    1176,
+    788,
+    93,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "button.pill \"Open project kaepora\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "kaepora",
+   "font": "24/400",
+   "box": [
+    1060,
+    816,
+    87,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "button.pill \"Open project zonai\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "zonai",
+   "font": "24/400",
+   "box": [
+    1169,
+    816,
+    57,
+    28
+   ],
+   "fg": "#3d4652",
+   "bg": "#f0f2f5",
+   "ratio": 8.53,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 4
+   }
+  },
+  {
+   "el": "span.when \"Updated 3m ago\"",
+   "uh": "goal",
+   "text": "3m",
+   "font": "24/400",
+   "box": [
+    1291,
+    815,
+    34,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "button.pill \"Open project addison\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    104,
+    24
+   ],
+   "box": [
+    1051,
+    761,
+    104,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project purah\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    80,
+    24
+   ],
+   "box": [
+    1159,
+    761,
+    80,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project outreach\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    112,
+    24
+   ],
+   "box": [
+    1051,
+    789,
+    112,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project homelab\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    111,
+    24
+   ],
+   "box": [
+    1167,
+    789,
+    111,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project kaepora\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    105,
+    24
+   ],
+   "box": [
+    1051,
+    817,
+    105,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project zonai\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    75,
+    24
+   ],
+   "box": [
+    1160,
+    817,
+    75,
+    24
+   ]
+  }
+ ]
+}

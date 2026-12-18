@@ -1,0 +1,284 @@
+{
+ "viewport": [
+  1700,
+  1250
+ ],
+ "counts": {
+  "text": 11,
+  "controls": 6,
+  "tabStops": 0,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/goals-list/rounds/3/shots/inspect-r3-g338-dark.json",
+ "elements": [
+  {
+   "el": "span.nm \"Get thealleyway.info measured, indexed and listed\"",
+   "uh": "goal",
+   "text": "Get thealleyway.info measured, indexed and listed",
+   "font": "13/700",
+   "box": [
+    471,
+    435,
+    272,
+    34
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.now \"In review · Weekly search report\"",
+   "uh": "goal",
+   "text": "In review · Weekly search report",
+   "font": "12/400",
+   "box": [
+    522,
+    476,
+    123,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "b \"In review\"",
+   "uh": "goal",
+   "text": "In review",
+   "font": "12/700",
+   "box": [
+    471,
+    475,
+    51,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.cts \"19 of 20\"",
+   "uh": "goal",
+   "text": "19 of 20",
+   "font": "12/400",
+   "box": [
+    471,
+    514,
+    44,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project addison\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "addison",
+   "font": "12/400",
+   "box": [
+    480,
+    547,
+    43,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project purah\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "purah",
+   "font": "12/400",
+   "box": [
+    545,
+    547,
+    31,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project outreach\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "outreach",
+   "font": "12/400",
+   "box": [
+    598,
+    547,
+    47,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project homelab\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "homelab",
+   "font": "12/400",
+   "box": [
+    480,
+    575,
+    46,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project kaepora\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "kaepora",
+   "font": "12/400",
+   "box": [
+    548,
+    575,
+    44,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project zonai\"",
+   "uh": "goal.active-goals.card.project",
+   "text": "zonai",
+   "font": "12/400",
+   "box": [
+    614,
+    575,
+    28,
+    14
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span.when \"Updated 3m ago\"",
+   "uh": "goal",
+   "text": "3m",
+   "font": "12/400",
+   "box": [
+    728,
+    575,
+    17,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.pill \"Open project addison\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    61,
+    24
+   ],
+   "box": [
+    471,
+    542,
+    61,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project purah\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    49,
+    24
+   ],
+   "box": [
+    536,
+    542,
+    49,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project outreach\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    65,
+    24
+   ],
+   "box": [
+    589,
+    542,
+    65,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project homelab\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    64,
+    24
+   ],
+   "box": [
+    471,
+    570,
+    64,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project kaepora\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    62,
+    24
+   ],
+   "box": [
+    539,
+    570,
+    62,
+    24
+   ]
+  },
+  {
+   "el": "button.pill \"Open project zonai\"",
+   "uh": "goal.active-goals.card.project",
+   "control": true,
+   "size": [
+    46,
+    24
+   ],
+   "box": [
+    605,
+    570,
+    46,
+    24
+   ]
+  }
+ ]
+}

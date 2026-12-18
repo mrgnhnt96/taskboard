@@ -9,6 +9,7 @@ use crate::app::{MainWindow, Page};
 use crate::fmt::{self, arr, i, s};
 use crate::theme::{Theme, ThemeMode};
 use crate::ui::a11y::Node;
+use crate::ui::goal_card::{self, Standing, Tone};
 use crate::ui::goals_page::{GoalGroup, goal_group, goal_projects};
 use crate::ui::side_icon::{SideIcon, icon};
 use crate::ui::stop::{self, Kind};
@@ -28,6 +29,8 @@ const PROJECT_KEY: &str = "tb-left-panel-project";
 /// The menus the panel opens, as [`MainWindow::menu`] keys.
 pub const PROJECT_MENU: &str = "active-goals.project-filter";
 const GOAL_MENU: &str = "active-goals.list.row:";
+/// The height of a group's heading, which stays at the list's top while its goals scroll.
+pub const HEAD_H: f32 = 28.;
 
 /// What the panel remembers: the width it was dragged to, whether the pages show their names,
 /// and the project its goals are narrowed to.
@@ -156,25 +159,18 @@ pub fn narrowed<'a>(goals: &[&'a Value], project: Option<&str>, open: Option<&st
     goals.iter().copied().filter(|g| stop::of(g).is_some() || open == Some(fmt::ref_of(g, "G").as_str()) || projects(g).contains(&p)).collect()
 }
 
-/// A goal row's words and numbers.
+/// A goal row's words.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RowView {
     pub r: String,
     pub name: String,
-    /// The projects as line 2 leads with them: "addison + purah"; under a filter, only the
-    /// others ("+ purah"), or nothing.
-    pub proj: String,
-    /// What the goal is doing: "? Asks you", "1 in review", "Starts after G15", "running".
-    pub what: String,
+    /// The end of the row: how far along it is ("10/15") or, when something is wrong, what
+    /// ("Failed", "Stuck 3d", "After G15"). Under a filter, another project's row says whose it is.
+    pub end: Vec<(String, Tone)>,
+    /// It waits on you, so its name stands out.
     pub stopped: bool,
-    pub frac: String,
-    pub ago: Option<String>,
-    pub stuck: bool,
-    /// Its accessible name: "G341 Taskboard app fixes, taskboard, 2 of 7, Asks you, 8m ago".
+    /// Its accessible name: "G341 Taskboard app fixes, taskboard, 2 of 7, Asks you, Which logo?, 8m ago".
     pub label: String,
-    /// The bar's parts in the goal page bar's order: done, working, waiting on you, in review
-    /// and the rest.
-    pub bar: [i64; 5],
 }
 
 /// A stop's short word in a row: a question is "Asks you".
@@ -182,45 +178,37 @@ fn stop_word(k: Kind) -> &'static str {
     if k == Kind::Answer { "Asks you" } else { k.word() }
 }
 
-pub fn row_view(g: &Value, filter: Option<&str>) -> RowView {
+/// `state` is the board's state, for the question or task the accessible name reads out.
+pub fn row_view(g: &Value, filter: Option<&str>, state: &Value) -> RowView {
     let r = fmt::ref_of(g, "G");
     let ps = projects(g);
-    let all = ps.join(" + ");
-    let proj = match filter {
-        Some(f) if ps.contains(&f) => {
-            let others: Vec<&str> = ps.iter().copied().filter(|p| *p != f).collect();
-            if others.is_empty() { String::new() } else { format!("+ {}", others.join(" + ")) }
-        }
-        _ => all.clone(),
-    };
-    let st = stop::of(g);
-    let review = arr(g, "prs_open").len() as i64;
-    let after = crate::ui::goals_page::after_ref(g).or_else(|| arr(g, "after").first().and_then(Value::as_str).filter(|_| fmt::opt_s(g, "after_blocker").is_some()).map(str::to_string));
-    let (what, word) = match (&st, &after) {
-        (Some(st), _) => (format!("{} {}", st.kind.glyph(), stop_word(st.kind)), stop_word(st.kind).to_string()),
-        (None, Some(a)) => (format!("Starts after {a}"), format!("Starts after {a}")),
-        (None, None) if review > 0 => (format!("{review} in review"), format!("{review} in review")),
-        _ => ("running".to_string(), "running".to_string()),
-    };
-    let (done, total) = (i(g, "done"), i(g, "total"));
-    let needs = if st.is_some() { i(g, "needs").max(1) } else { i(g, "needs") };
-    let open = (total - done - review - needs).max(0);
-    let working = (i(g, "active") - i(g, "needs")).clamp(0, open);
-    let rest = open - working;
+    let stop = stop::of(g).map(|st| st.kind);
+    let v = Standing::of(g, state);
     let ago = fmt::opt_s(g, "last_update").map(fmt::ago).filter(|a| !a.is_empty());
-    let stuck = stale(g);
-    let mut label = format!("{r} {}", s(g, "name"));
-    if !all.is_empty() {
-        label.push_str(&format!(", {all}"));
-    }
-    label.push_str(&format!(", {done} of {total}, {word}"));
-    if let Some(a) = &ago {
-        label.push_str(&format!(", {a}"));
-    }
-    if stuck {
-        label.push_str(", looks stuck");
-    }
-    RowView { r, name: s(g, "name").to_string(), proj, what, stopped: st.is_some(), frac: format!("{done}/{total}"), ago, stuck, label, bar: [done, working, needs, review, rest] }
+    let wrong = match (stop, &v.after) {
+        (Some(Kind::Failed), _) => Some(("Failed".to_string(), Tone::Bad)),
+        (Some(Kind::Held), _) => Some(("Held".to_string(), Tone::Quiet)),
+        _ if v.stuck => Some((format!("Stuck {}", crate::ui::home::short_ago(s(g, "last_update"))), Tone::Warn)),
+        (None, Some(a)) => Some((format!("After {a}"), Tone::Quiet)),
+        _ => None,
+    };
+    let other = filter.filter(|f| !ps.contains(f)).and_then(|_| ps.first()).map(|p| (p.to_string(), Tone::Quiet));
+    let count = (other.is_none() && wrong.is_none()).then(|| (format!("{}/{}", v.done, v.total), Tone::Quiet));
+    let what = match (stop, &v.after) {
+        (Some(k), _) => stop_word(k).to_string(),
+        _ if v.stuck => "looks stuck".to_string(),
+        (None, Some(a)) => format!("Starts after {a}"),
+        _ => {
+            let parts: Vec<String> = [(v.working, "working"), (v.review, "in review")].iter().filter(|(n, _)| *n > 0).map(|(n, w)| format!("{n} {w}")).collect();
+            if parts.is_empty() { "Running".to_string() } else { parts.join(" · ") }
+        }
+    };
+    let mut label = vec![format!("{r} {}", s(g, "name"))];
+    label.extend(Some(ps.join(" + ")).filter(|p| !p.is_empty()));
+    label.extend([format!("{} of {}", v.done, v.total), what]);
+    label.extend(v.text);
+    label.extend(ago);
+    RowView { r, name: s(g, "name").to_string(), end: [other, wrong, count].into_iter().flatten().collect(), stopped: stop.is_some(), label: label.join(", ") }
 }
 
 /// The panel's background: a step darker than the page in light, a step lighter in dark.
@@ -317,9 +305,10 @@ pub fn render(m: &mut MainWindow, t: &Theme, window: &mut Window, cx: &mut Conte
         .border_color(t.border)
         .child(title_bar(t, cx))
         .child(needs_you(m, t, cx))
-        .child(goal_section(m, t, &goals, up_next, cx))
+        .child(goal_section(m, t, &goals, up_next, window, cx))
         .child(pages_strip(m, t, links, cx))
         .child(crate::ui::health::footer(m, t, w, cx))
+        .child(goal_card::watch(m, cx))
         .into_any_element()
 }
 
@@ -417,8 +406,9 @@ fn needs_you(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Div {
     )
 }
 
-/// The goals in progress: the project filter, then those waiting on you, then the rest.
-fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize, cx: &mut Context<MainWindow>) -> Div {
+/// The goals in progress: the project filter, then those waiting on you, then the rest, and the
+/// open hover card of one of them.
+fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize, window: &mut Window, cx: &mut Context<MainWindow>) -> Div {
     let open = match &m.page {
         Page::Goal(r) => Some(r.clone()),
         _ => None,
@@ -431,6 +421,7 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
         col = col.child(filter_bar(m, t, &projects, filter.as_deref(), goals.len(), cx));
     }
     if goals.is_empty() {
+        goal_card::sync(m, vec![], window, cx);
         let hover = (t.hover_overlay, t.text);
         let words = if up_next > 0 { format!("No active goals · {up_next} up next") } else { "No active goals".to_string() };
         return col.child(
@@ -455,6 +446,13 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
         );
     }
     let (waiting, moving): (Vec<&Value>, Vec<&Value>) = shown.iter().partition(|g| stop::of(g).is_some());
+    // Where each goal sits among the list's children: after its group's heading, and the second
+    // group after the line too.
+    let moving_head = if waiting.is_empty() { 0 } else { waiting.len() + 2 };
+    let place = |from: usize, gs: &[&Value]| -> Vec<(String, usize)> { gs.iter().enumerate().map(|(n, g)| (fmt::ref_of(g, "G"), from + n)).collect() };
+    let order = [place(1, &waiting), place(moving_head + 1, &moving)].concat();
+    goal_card::sync(m, order, window, cx);
+    let scroll = m.goal_card.scroll.clone();
     let mut list = div()
         .id("sidebar-goals")
         .node(Role::List, "Active goals")
@@ -464,29 +462,73 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
         .flex_1()
         .min_h_0()
         .overflow_y_scroll()
+        .track_scroll(&scroll)
         .px(px(8.))
         .pb(px(8.));
     if !waiting.is_empty() {
-        list = list.child(group_head(t, "WAITING ON YOU"));
+        list = list.child(group_head(t, Group::Waiting));
         for g in &waiting {
             list = list.child(goal_row(m, t, g, filter.as_deref(), open.as_deref(), cx));
         }
     }
-    if moving.is_empty() {
-        if let Some(p) = &filter {
-            list = list.child(group_head(t, "IN PROGRESS")).child(div().px(px(8.)).pt(px(4.)).pb(px(8.)).text_size(px(12.)).text_color(t.muted).child(format!("Nothing in progress in {p}")));
+    let in_progress = !moving.is_empty() || filter.is_some();
+    if in_progress {
+        if !waiting.is_empty() {
+            list = list.child(div().debug_selector(|| "active-goals.line".into()).flex_none().h(px(1.)).mt(px(8.)).mx(px(8.)).bg(t.border_2));
         }
-    } else {
-        list = list.child(group_head(t, "IN PROGRESS"));
-        for g in &moving {
-            list = list.child(goal_row(m, t, g, filter.as_deref(), open.as_deref(), cx));
-        }
+        list = list.child(group_head(t, Group::Moving));
     }
-    col.child(list)
+    for g in &moving {
+        list = list.child(goal_row(m, t, g, filter.as_deref(), open.as_deref(), cx));
+    }
+    if let Some(p) = filter.as_ref().filter(|_| moving.is_empty()) {
+        list = list.child(div().px(px(8.)).pt(px(4.)).pb(px(8.)).text_size(px(12.)).text_color(t.muted).child(format!("Nothing in progress in {p}")));
+    }
+    let heads = match (waiting.is_empty(), in_progress) {
+        (true, _) => (Group::Moving, None),
+        (false, true) => (Group::Waiting, Some(moving_head)),
+        (false, false) => (Group::Waiting, None),
+    };
+    let col = col.child(div().relative().flex().flex_col().flex_1().min_h_0().child(list).children(sticky_head(t, &scroll, heads)));
+    let card = m.goal_card.shown().and_then(|r| shown.iter().find(|g| fmt::ref_of(g, "G") == r)).copied();
+    let w = width_in(m, window);
+    col.children(card.and_then(|g| goal_card::render(m, t, g, &self::projects(g), &format!("{GOAL_MENU}{}", fmt::ref_of(g, "G")), w, cx)))
 }
 
-fn group_head(t: &Theme, title: &'static str) -> Div {
-    div().flex().flex_none().items_end().min_h(px(28.)).px(px(8.)).pt(px(10.)).pb(px(2.)).text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(t.muted).child(title)
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Group {
+    Waiting,
+    Moving,
+}
+
+fn group_head(t: &Theme, group: Group) -> Div {
+    let (title, color) = match group {
+        Group::Waiting => ("WAITING ON YOU", t.warn_fg),
+        Group::Moving => ("IN PROGRESS", t.muted),
+    };
+    div().flex().flex_none().items_end().h(px(HEAD_H)).px(px(8.)).pb(px(2.)).text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(color).child(title)
+}
+
+/// Which heading stays at the list's top once it has scrolled by `scrolled`, and how far the next
+/// one has pushed it up. `second` is the second heading's place in the list.
+fn stuck_head(scrolled: f32, first: Group, second: Option<f32>) -> Option<(Group, f32)> {
+    if scrolled <= 0. {
+        return None;
+    }
+    Some(match second.map(|y| y - scrolled) {
+        Some(y) if y <= 0. => (Group::Moving, 0.),
+        Some(y) if y < HEAD_H => (first, y - HEAD_H),
+        _ => (first, 0.),
+    })
+}
+
+/// The heading of the group the list's top is inside, over the goals that scroll under it.
+fn sticky_head(t: &Theme, scroll: &ScrollHandle, (first, second): (Group, Option<usize>)) -> Option<Div> {
+    let top = scroll.bounds().top();
+    let second = second.and_then(|ix| scroll.bounds_for_item(ix)).map(|b| f32::from(b.top() - top));
+    let (group, push) = stuck_head(-f32::from(scroll.offset().y), first, second)?;
+    let head = div().absolute().top(px(push)).left_0().right_0().px(px(8.)).bg(bg(t)).block_mouse_except_scroll().child(group_head(t, group));
+    Some(div().absolute().top_0().left_0().right_0().h(px(HEAD_H)).overflow_hidden().child(head))
 }
 
 /// The project filter's button, and the clear button while a project is set.
@@ -591,75 +633,44 @@ fn project_menu(t: &Theme, projects: &[(String, usize)], filter: Option<&str>, a
     kit::menu_under(PROJECT_MENU, kit::Align::Left, at, menu)
 }
 
-/// One goal: its ref, name and last update, then its projects, what it's doing, how far along
-/// it is and a bar.
+/// One goal on one line: its ref, its name and how far along it is. The rest is in its hover card.
 fn goal_row(m: &mut MainWindow, t: &Theme, g: &Value, filter: Option<&str>, open: Option<&str>, cx: &mut Context<MainWindow>) -> AnyElement {
-    let v = row_view(g, filter);
+    let v = row_view(g, filter, &m.state_rc());
     let cur = open == Some(v.r.as_str());
-    let group = SharedString::from(format!("side-goal-{}", v.r));
     let (hover, text_2) = (t.hover_overlay, t.text_2);
     let key = format!("{GOAL_MENU}{}", v.r);
     let menu_at = m.menu_open(&key);
-    let (go, menu_key, kb_key) = (v.r.clone(), key.clone(), key.clone());
-    let ago = v.ago.clone().map(|a| {
+    let handle = m.goal_card.handle(&v.r, cx);
+    let (go, menu_key, kb_key, kb_ref, pills) = (v.r.clone(), key.clone(), key.clone(), v.r.clone(), projects(g).len());
+    let ends = v.end.iter().map(|(words, tone)| {
         div()
             .flex_none()
-            .text_size(px(11.))
+            .text_size(px(12.))
             .whitespace_nowrap()
-            .text_color(if v.stuck { t.warn_fg } else { t.muted })
-            .when(v.stuck, |d| d.font_weight(FontWeight::BOLD))
-            .when(!v.stuck, |d| d.group_hover(group.clone(), move |s| s.text_color(text_2)))
-            .child(if v.stuck { format!("{a} · stuck") } else { a })
+            .when(*tone == Tone::Warn, |d| d.text_color(t.warn_fg))
+            .when(*tone == Tone::Bad, |d| d.text_color(t.down))
+            .child(words.clone())
     });
-    let line1 = div()
-        .flex()
-        .items_center()
-        .gap(px(6.))
-        .min_w_0()
-        .child(div().flex_none().text_size(px(12.)).font_family(t.mono_font.clone()).font_weight(FontWeight::SEMIBOLD).text_color(t.goal).child(v.r.clone()))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_size(px(13.))
-                .text_color(t.text)
-                .when(cur, |d| d.font_weight(FontWeight::BOLD))
-                .child(kit::clipped(SharedString::from(format!("side-goal-name-{}", v.r)), v.name.clone())),
-        )
-        .children(ago);
-    let line2 = div()
-        .flex()
-        .items_center()
-        .gap(px(4.))
-        .min_w_0()
-        .text_size(px(12.))
-        .text_color(t.muted)
-        .when(!v.proj.is_empty(), |d| {
-            d.child(div().min_w_0().truncate().text_color(t.text_2).child(v.proj.clone()))
-                .child(div().flex_none().group_hover(group.clone(), move |s| s.text_color(text_2)).child("·"))
-        })
-        .child(div().flex_none().whitespace_nowrap().when(v.stopped, |d| d.text_color(t.warn_fg).font_weight(FontWeight::SEMIBOLD)).child(v.what.clone()))
-        .child(div().flex_1())
-        .child(div().flex_none().pl(px(4.)).text_size(px(11.)).group_hover(group.clone(), move |s| s.text_color(text_2)).child(v.frac.clone()))
-        .child(bar(t, v.bar));
     let row = focus::stop(t, div().id(SharedString::from(format!("side-goal-{}", v.r))))
+        .track_focus(&handle)
         .debug_selector(|| "active-goals.list.row".into())
         .node(Role::Link, v.label.clone())
         .aria_selected(cur)
-        .group(group.clone())
+        .aria_keyshortcuts("ArrowRight")
         .relative()
         .flex()
-        .flex_col()
-        .justify_center()
-        .gap(px(2.))
-        .min_h(px(48.))
+        .items_baseline()
+        .gap(px(8.))
+        .min_h(px(32.))
         .px(px(8.))
-        .py(px(6.))
+        .py(px(7.))
         .rounded(px(6.))
+        .text_size(px(13.))
+        .line_height(px(18.))
+        .text_color(t.muted)
         .cursor_pointer()
         .when(cur, |d| d.bg(t.card).shadow(current(t)))
-        .when(!cur, |d| d.hover(move |s| s.bg(hover)))
+        .when(!cur, |d| d.hover(move |s| s.bg(hover).text_color(text_2)))
         .on_click(cx.listener(move |m, _, _, cx| crate::ui::goal::open(m, &go, false, cx)))
         .on_mouse_down(
             MouseButton::Right,
@@ -669,36 +680,28 @@ fn goal_row(m: &mut MainWindow, t: &Theme, g: &Value, filter: Option<&str>, open
                 cx.notify();
             }),
         )
-        .on_key_down(cx.listener(move |m, e: &KeyDownEvent, _, cx| {
+        .on_key_down(cx.listener(move |m, e: &KeyDownEvent, window, cx| {
             let k = &e.keystroke;
             if (k.key == "f10" && k.modifiers.shift) || k.key == "menu" {
                 let at = kit::anchor_bounds(&kb_key).map_or(point(px(0.), px(0.)), |b| point(b.left() + px(8.), b.bottom()));
                 m.menu = Some((kb_key.clone(), at));
                 cx.stop_propagation();
                 cx.notify();
+            } else if goal_card::row_key(m, &kb_ref, pills, e, window, cx) {
+                cx.stop_propagation();
             }
         }))
         .child(kit::anchor(key.clone()))
-        .child(line1)
-        .child(line2);
-    let mut out = div().child(row);
+        .child(goal_card::spot(m, Some(v.r.clone())))
+        // Four characters wide at least, so the names line up.
+        .child(div().flex_none().min_w(px(29.)).text_size(px(12.)).font_family(t.mono_font.clone()).child(v.r.clone()))
+        .child(div().flex_1().min_w_0().truncate().when(cur || v.stopped, |d| d.text_color(t.text)).child(v.name.clone()))
+        .children(ends);
+    let mut out = div().flex_none().child(row);
     if let Some(at) = menu_at {
         out = out.child(goal_menu(m, t, g, filter, at, cx));
     }
     out.into_any_element()
-}
-
-/// A row's 48 × 4 bar in the goal page bar's colors: done, working, waiting on you, in review,
-/// the rest.
-fn bar(t: &Theme, parts: [i64; 5]) -> Div {
-    let colors = [t.up, t.accent, t.warn, t.results, t.border_2];
-    let mut b = div().flex().flex_none().gap(px(1.)).w(px(48.)).h(px(4.)).rounded(px(2.)).overflow_hidden();
-    for (n, c) in parts.into_iter().zip(colors) {
-        if n > 0 {
-            b = b.child(div().h_full().flex_grow(n as f32).flex_basis(px(0.)).bg(c));
-        }
-    }
-    b
 }
 
 /// A goal's menu (right-click, Shift-F10 or the Menu key).
@@ -740,7 +743,18 @@ fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Poi
         menu = menu.child(item(["goal-menu-only-0", "goal-menu-only-1", "goal-menu-only-2", "goal-menu-only-3"][n.min(3)], label, "").on_click(cx.listener(move |m, _, _, cx| choose_project(m, pick.clone(), cx))));
     }
     let _ = m;
-    menu = menu.child(div().h(px(1.)).my(px(4.)).bg(t.border)).child(item("goal-menu-copy", "Copy ref".into(), "⌘C").on_click(cx.listener(move |m, _, _, cx| {
+    let line = || div().h(px(1.)).my(px(4.)).bg(t.border);
+    if !projects(g).is_empty() {
+        menu = menu.child(line());
+    }
+    for (n, p) in projects(g).into_iter().enumerate() {
+        let to = p.to_string();
+        menu = menu.child(item(["goal-menu-project-0", "goal-menu-project-1", "goal-menu-project-2", "goal-menu-project-3"][n.min(3)], format!("Open project {p}"), "").on_click(cx.listener(move |m, _, _, cx| {
+            m.menu = None;
+            crate::ui::projects::open_for(m, &to, cx)
+        })));
+    }
+    menu = menu.child(line()).child(item("goal-menu-copy", "Copy ref".into(), "⌘C").on_click(cx.listener(move |m, _, _, cx| {
         m.menu = None;
         crate::app::copy_text(m, &copy_r, cx)
     })));
@@ -959,6 +973,10 @@ mod tests {
         (crate::fmt::now() - chrono::Duration::minutes(mins)).to_rfc3339()
     }
 
+    fn end(g: &Value, filter: Option<&str>) -> Vec<(String, Tone)> {
+        row_view(g, filter, &Value::Null).end
+    }
+
     #[::core::prelude::v1::test]
     fn every_goal_in_progress_is_listed_running_or_not() {
         let goals = vec![
@@ -985,9 +1003,9 @@ mod tests {
         let list = active_goals(&goals);
         assert_eq!(list.iter().map(|g| i(g, "id")).collect::<Vec<_>>(), vec![3, 2, 1]);
         assert_eq!(list.iter().filter(|g| stop::of(g).is_some()).count(), 2);
-        assert_eq!(row_view(&goals[1], None).what, "‖ Held");
-        assert_eq!(row_view(&goals[2], None).what, "× Failed");
-        assert_eq!(row_view(&goals[3], None).what, "Starts after G1");
+        assert_eq!(end(&goals[1], None), [("Held".to_string(), Tone::Quiet)]);
+        assert_eq!(end(&goals[2], None), [("Failed".to_string(), Tone::Bad)]);
+        assert_eq!(end(&goals[3], None), [("After G1".to_string(), Tone::Quiet)]);
         assert!(!stale(&json!({"active": 0, "needs": 0, "last_update": ago(600), "stop": {"kind": "held", "wave": 1}})));
     }
 
@@ -1064,27 +1082,39 @@ mod tests {
     }
 
     #[::core::prelude::v1::test]
-    fn a_row_leads_with_its_projects_and_drops_the_filtered_one() {
+    fn a_row_ends_with_its_count_and_its_name_for_screen_readers_says_the_rest() {
         let g = json!({"id": 338, "name": "Get it measured", "projects": ["addison", "purah"], "done": 19, "total": 20, "active": 1, "prs_open": [4], "last_update": ago(3)});
-        let v = row_view(&g, None);
-        assert_eq!(v.proj, "addison + purah");
-        assert_eq!(v.what, "1 in review");
-        assert_eq!(v.frac, "19/20");
-        assert_eq!(v.bar, [19, 0, 0, 1, 0]);
+        let v = row_view(&g, None, &Value::Null);
+        assert_eq!(v.end, [("19/20".to_string(), Tone::Quiet)]);
+        assert!(!v.stopped);
         assert_eq!(v.label, "G338 Get it measured, addison + purah, 19 of 20, 1 in review, 3m ago");
-        assert_eq!(row_view(&g, Some("purah")).proj, "+ addison");
-        assert_eq!(row_view(&json!({"id": 1, "project": "sip"}), Some("sip")).proj, "");
         let asks = json!({"id": 341, "name": "App fixes", "project": "taskboard", "done": 2, "total": 7, "needs": 1, "stop": {"kind": "answer", "wave": 1, "tasks": ["T5"]}});
-        let v = row_view(&asks, None);
-        assert_eq!(v.what, "? Asks you");
-        assert!(v.stopped);
-        assert_eq!(v.bar, [2, 0, 1, 0, 4]);
-        let running = json!({"id": 377, "name": "N", "project": "purah", "done": 8, "total": 9, "active": 1});
-        assert_eq!(row_view(&running, None).bar, [8, 1, 0, 0, 0], "a working task shows blue, as on the goal page");
-        assert_eq!(v.label, "G341 App fixes, taskboard, 2 of 7, Asks you");
-        let stuck = row_view(&json!({"id": 9, "name": "N", "project": "p", "done": 0, "total": 1, "active": 1, "last_update": ago(48)}), None);
-        assert!(stuck.stuck);
-        assert!(stuck.label.ends_with(", 48m ago, looks stuck"));
+        let state = json!({"columns": {"needs": [{"goal": {"ref": "G341"}, "status": "needs", "needs_reason": "question", "question": "Which logo?"}]}});
+        let v = row_view(&asks, None, &state);
+        assert!(v.stopped, "its name stands out");
+        assert_eq!(v.end, [("2/7".to_string(), Tone::Quiet)]);
+        assert_eq!(v.label, "G341 App fixes, taskboard, 2 of 7, Asks you, Which logo?");
+        let stuck = row_view(&json!({"id": 9, "name": "N", "project": "p", "done": 0, "total": 1, "active": 1, "last_update": ago(48)}), None, &Value::Null);
+        assert_eq!(stuck.end, [("Stuck 48m".to_string(), Tone::Warn)]);
+        assert_eq!(stuck.label, "G9 N, p, 0 of 1, looks stuck, 48m ago");
+    }
+
+    #[::core::prelude::v1::test]
+    fn under_a_filter_a_row_from_another_project_names_it_instead_of_the_count() {
+        let asks = json!({"id": 1, "projects": ["sip", "purah"], "done": 2, "total": 7, "needs": 1});
+        assert_eq!(end(&asks, Some("purah")), [("2/7".to_string(), Tone::Quiet)]);
+        assert_eq!(end(&asks, Some("zonai")), [("sip".to_string(), Tone::Quiet)]);
+        let failed = json!({"id": 2, "project": "sip", "done": 1, "total": 4, "stop": {"kind": "failed", "wave": 1, "tasks": ["T4"]}});
+        assert_eq!(end(&failed, Some("zonai")), [("sip".to_string(), Tone::Quiet), ("Failed".to_string(), Tone::Bad)]);
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_heading_at_the_top_is_the_group_the_list_is_inside() {
+        assert_eq!(stuck_head(0., Group::Waiting, Some(100.)), None, "nothing scrolled");
+        assert_eq!(stuck_head(40., Group::Waiting, Some(100.)), Some((Group::Waiting, 0.)));
+        assert_eq!(stuck_head(90., Group::Waiting, Some(100.)), Some((Group::Waiting, 10. - HEAD_H)), "the next heading pushes it up");
+        assert_eq!(stuck_head(100., Group::Waiting, Some(100.)), Some((Group::Moving, 0.)));
+        assert_eq!(stuck_head(40., Group::Moving, None), Some((Group::Moving, 0.)));
     }
 
     #[::core::prelude::v1::test]
