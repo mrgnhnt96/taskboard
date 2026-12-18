@@ -152,6 +152,49 @@ fn a_terminal_on_another_task_keeps_its_tab() {
     assert_eq!(b.tabs(), vec![]);
 }
 
+/// Puts a second task in the line of terminal `s1`, after the one it's on.
+fn line_up(b: &Board, title: &str) {
+    b.report("tb.new_task", "s1", json!({"est": "1h", "title": title, "detail": "Do it.", "here": true, "line": "next"})).unwrap();
+    assert_eq!(b.tabs(), vec![], "a task that waits in the line leaves the tab alone");
+}
+
+#[test]
+fn moving_on_to_the_next_task_in_the_line_takes_the_old_label_down() {
+    for (event, body) in [
+        ("tb.done", json!({"summary": "Login works", "no_pr": "Test"})),
+        ("tb.fail", json!({"reason": "The API is gone"})),
+    ] {
+        let b = new_board(true);
+        b.task_on("s1", "Login");
+        line_up(&b, "Signup");
+        b.report(event, "s1", body).unwrap();
+        assert_eq!(b.tabs(), tab("s1", "clear"), "{event}");
+    }
+}
+
+#[test]
+fn parking_a_task_and_moving_on_takes_waiting_down() {
+    let b = new_board(true);
+    let other = b.task_on("s2", "Schema");
+    b.task_on("s1", "Login");
+    line_up(&b, "Signup");
+    b.report("tb.wait_for", "s1", json!({"tasks": [format!("T{other}")], "why": "needs the schema"})).unwrap();
+    assert_eq!(b.tabs(), tab("s1", "clear"));
+}
+
+#[test]
+fn taking_a_task_clears_a_label_already_sent_and_keeps_other_terminals_queued_ones() {
+    let b = new_board(true);
+    let id = b.task_on("s1", "Login");
+    b.set(id, fields!["status" => "done", "no_pr" => "nothing to change"]);
+    midna::send_tabs(&b.app);
+    assert_eq!(calls(&b, "session.set_status").len(), 1);
+    let next = b.post("/tasks", json!({"title": "Signup", "detail": "Do it.", "project": "webapp", "pickup": "new"}))["id"].as_i64().unwrap();
+    midna::set_tab(&b.app, "s2", "in_review", None);
+    b.report("tb.take", "s1", json!({"task": format!("T{next}")})).unwrap();
+    assert_eq!(b.tabs(), [tab("s2", "in_review"), tab("s1", "clear")].concat());
+}
+
 #[test]
 fn an_alert_sets_the_tab_of_the_terminal_that_raised_it() {
     let b = new_board(true);

@@ -1076,10 +1076,26 @@ fn still_on(app: &App, t: &Row, sid: &str) -> Result<bool> {
     Ok(other == 0)
 }
 
+/// The terminal that took the task on as it went from `before` to `after`. Its tab may still show the
+/// task it was on before, and no prompt comes to clear that when it moves on mid-turn.
+fn taken_on<'a>(before: &Row, after: &'a Row) -> Option<&'a str> {
+    let sid = after.s("session_id").filter(|s| !s.is_empty() && after.s("status") == Some("working"))?;
+    let was_on_it = matches!(before.s("status"), Some("working" | "needs")) && before.s("session_id") == Some(sid);
+    (!was_on_it).then_some(sid)
+}
+
 /// Sets a task's terminal tab when its state moved from `before` to `after` changes what it shows.
 pub fn task_changed(app: &App, before: &Row, after: &Row) -> Result<()> {
+    if !app.cfg.runner {
+        return Ok(());
+    }
     let now = task_tab(after);
-    if now == task_tab(before) || !app.cfg.runner {
+    if let Some(sid) = taken_on(before, after) {
+        app.shared.lock().midna_tabs.retain(|(q, ..)| q != sid);
+        set_tab(app, sid, TAB_CLEAR, None);
+        return Ok(());
+    }
+    if now == task_tab(before) {
         return Ok(());
     }
     let Some(sid) = tab_terminal(app, after)? else { return Ok(()) };
