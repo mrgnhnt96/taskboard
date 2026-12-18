@@ -2513,6 +2513,9 @@ pub fn finish_task(app: &App, t: &Row, who: &str, summary: &str, failed: bool, a
                 "latest" => if failed { format!("Stopped: {text}") } else { text.clone() }],
     )?;
     board::log_event_full(app, t.id(), who, "status", &if failed { format!("Failed: {text}") } else { format!("Marked done: {text}") }, None, at)?;
+    if !failed {
+        crate::releases::join_own_cut(app, t, who)?;
+    }
     let mut ctx = board::task_context(&board::get_task(app, t.id())?);
     if ctx.remove("outside").is_some() {
         board::save_context(app, t.id(), &ctx, false)?;

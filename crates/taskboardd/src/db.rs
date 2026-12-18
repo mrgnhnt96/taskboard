@@ -600,7 +600,9 @@ impl Db {
         conn.execute_batch(crate::release_lines::INDEXES)?;
         conn.execute_batch(crate::release_stages::SCHEMA)?;
         add_columns(&conn, crate::release_stages::ADDED)?;
+        conn.execute_batch(crate::releases::BACKFILL_CUTTERS)?;
         conn.execute_batch(crate::pending_cut::SCHEMA)?;
+        add_columns(&conn, crate::pending_cut::ADDED)?;
         conn.execute_batch(crate::relevance::SCHEMA)?;
         conn.execute_batch(crate::relevance::BACKFILL)?;
         conn.execute_batch(crate::reviewers::SCHEMA)?;

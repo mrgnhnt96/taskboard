@@ -230,7 +230,7 @@ fn cut_for(app: &App, project: &str, repo: &str, tag: &str, sha: &str) -> Result
             app.info(format!("release tags: {project}: tag {tag} holds no unreleased work, so no release"));
             return Ok(None);
         }
-        let id = crate::releases::put_in_release(app, project, &name, None, &tasks, board::BOARD)?;
+        let id = crate::releases::put_in_release(app, project, &name, None, &tasks, board::BOARD, None)?;
         crate::release_run::track(app, id, Some(repo), None)?;
         let r = rf("release", id);
         app.info(format!("release tags: {project}: cut {r} for tag {tag} with {} tasks", tasks.len()));

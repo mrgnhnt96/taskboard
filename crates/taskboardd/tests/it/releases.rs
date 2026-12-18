@@ -770,3 +770,105 @@ fn a_cut_now_whose_script_fails_drops_with_its_output_and_leaves_the_owner_be() 
     assert!(why.contains("exited 3") && why.contains("no deploy key"), "{why}");
     assert!(alert_texts(&app).is_empty(), "whoever cut it follows it with tb release status: {:?}", alert_texts(&app));
 }
+
+/// Puts task `id` on terminal `sid`, working.
+fn on_terminal(app: &App, id: i64, sid: &str) {
+    board::update_task(app, id, vec![("status", json!("working")), ("session_id", json!(sid))]).unwrap();
+}
+
+fn finish(app: &App, id: i64, failed: bool) {
+    let t = board::get_task(app, id).unwrap();
+    taskboardd::reports::finish_task(app, &t, "agent", "Done", failed, None).unwrap();
+}
+
+fn release_of(app: &App, id: i64) -> Option<i64> {
+    board::get_task(app, id).unwrap()["release_id"].as_i64()
+}
+
+#[test]
+fn the_task_that_cuts_a_release_goes_in_it_once_its_done() {
+    let (_d, app) = new_board();
+    releases_on(&app, "webapp");
+    let shipped = task(&app, "webapp", "Login form", None);
+    done(&app, shipped, None);
+    let (cutter, other) = (task(&app, "webapp", "Deploy", None), task(&app, "webapp", "Logout", None));
+    on_terminal(&app, cutter, "s1");
+    on_terminal(&app, other, "s2");
+    call(&app, "POST", "/releases", json!({"name": "v1", "project": "webapp", "by_session": "s1"}));
+    assert_eq!(release_of(&app, cutter), None, "still working");
+    finish(&app, cutter, false);
+    finish(&app, other, false);
+    assert_eq!(release_of(&app, cutter), Some(1));
+    assert_eq!(refs(&get(&app, "/releases/unreleased", "webapp")), vec![format!("T{other}")]);
+    let log = call(&app, "GET", &format!("/tasks/{cutter}/log"), json!({}));
+    assert!(log.to_string().contains("In release v1 (R1), which it cut"), "{log}");
+}
+
+#[test]
+fn a_cutting_task_stays_out_of_its_release_when_it_failed_or_has_a_pr() {
+    let (_d, app) = new_board();
+    releases_on(&app, "webapp");
+    let cut = |name: &str| {
+        let shipped = task(&app, "webapp", "Shipped", None);
+        done(&app, shipped, None);
+        let cutter = task(&app, "webapp", "Deploy", None);
+        on_terminal(&app, cutter, name);
+        let r = call(&app, "POST", "/releases", json!({"name": name, "project": "webapp", "by_session": name}));
+        (cutter, r["ref"].as_str().unwrap().to_string())
+    };
+    let (failed, _) = cut("v1");
+    finish(&app, failed, true);
+    assert_eq!(release_of(&app, failed), None, "the task failed");
+
+    let (with_pr, _) = cut("v2");
+    board::update_task(&app, with_pr, vec![("pr_num", json!(7)), ("pr_url", json!("https://github.com/o/webapp/pull/7"))]).unwrap();
+    finish(&app, with_pr, false);
+    assert_eq!(release_of(&app, with_pr), None, "its PR may have merged after the cut");
+
+    let (broke, r) = cut("v3");
+    call(&app, "POST", &format!("/releases/{r}/fail"), json!({}));
+    finish(&app, broke, false);
+    assert_eq!(release_of(&app, broke), None, "the release failed");
+}
+
+#[test]
+fn the_task_that_sets_up_a_background_cut_goes_in_its_release() {
+    let (_d, app) = new_board();
+    releases_on(&app, "webapp");
+    let shipped = task(&app, "webapp", "Login form", None);
+    done(&app, shipped, None);
+    let cutter = task(&app, "webapp", "Deploy", None);
+    on_terminal(&app, cutter, "s1");
+    call(&app, "POST", "/releases", json!({"name": "v1", "project": "webapp", "now": true, "no_script": true, "by_session": "s1"}));
+    let ready = taskboardd::pending_cut::check(&app).unwrap();
+    taskboardd::pending_cut::fire(&app, &ready[0]).unwrap().unwrap();
+    finish(&app, cutter, false);
+    assert_eq!(release_of(&app, cutter), Some(1));
+}
+
+#[test]
+fn older_releases_get_the_task_that_cut_them_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tasks.db");
+    let open = || taskboardd::db::Db::open(&path).unwrap();
+    let release_of = |db: &taskboardd::db::Db, id: i64| db.val("SELECT release_id FROM tasks WHERE id = ?", vec![json!(id)]).unwrap().as_i64();
+    let db = open();
+    let late = "2026-10-15T10:00:00Z";
+    // Releases 1 to 4 were each cut by the task of that number; release 5 by no task, and it swept them up.
+    for (id, finished, pr, release) in [(1, late, Value::Null, json!(5)), (2, late, Value::Null, Value::Null), (3, late, json!(7), json!(5)), (4, "2026-10-15T08:00:00Z", Value::Null, json!(5))] {
+        db.insert("tasks", taskboardd::fields!["id" => id, "title" => "Deploy", "project" => "webapp", "status" => "done", "finished_at" => finished, "pr_num" => pr, "release_id" => release]).unwrap();
+        db.insert("releases", taskboardd::fields!["id" => id, "project" => "webapp", "name" => format!("v{id}"), "cut_at" => "2026-10-15T09:00:00Z", "cut_by" => format!("T{id} Deploy the follow-ups to li…")]).unwrap();
+    }
+    db.insert("releases", taskboardd::fields!["id" => 5, "project" => "webapp", "name" => "v5", "cut_at" => "2026-10-15T11:00:00Z", "cut_by" => "Release webapp"]).unwrap();
+    db.x("DELETE FROM settings WHERE key = 'release_cutters_filled'", vec![]).unwrap();
+    drop(db);
+
+    let db = open();
+    let got: Vec<Option<i64>> = (1..=4).map(|t| release_of(&db, t)).collect();
+    assert_eq!(got, vec![Some(1), Some(2), Some(5), Some(5)], "one with a PR, or done before the cut, stays");
+
+    // Moved by hand since, it stays where it was put.
+    db.x("UPDATE tasks SET release_id = NULL WHERE id = 1", vec![]).unwrap();
+    drop(db);
+    assert_eq!(release_of(&open(), 1), None);
+}
