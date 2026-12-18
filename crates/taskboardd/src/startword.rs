@@ -1805,6 +1805,35 @@ pub fn owners_word(app: &App, sid: &str, id: i64) -> Result<Option<String>> {
     Ok(word_in_own(&prompts, id, own).map(|i| prompts[i].text.clone()))
 }
 
+/// The words that ask for a closed task to go on ("resume T8", "restart it", "reopen the task").
+static RESUME_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)\b(?:resume|restart|re-?open)\b").unwrap());
+
+/// [`word_in_own`] for a task that lost its terminal (`tb resume T8`): the resume words count as start
+/// words do, and a bare "resume it" that names nothing else means the one lost task talked over.
+/// `lost` says whether a task lost its terminal.
+pub fn resume_word_in(prompts: &[Prompt], id: i64, own: bool, lost: impl Fn(i64) -> bool) -> Option<usize> {
+    let start = |s: &str| RESUME_RE.replace_all(s, "start").into_owned();
+    let read_as: Vec<Prompt> = prompts.iter().map(|p| Prompt { text: start(&p.text), reply: p.reply.as_deref().map(start), ..p.clone() }).collect();
+    if let Some(i) = word_in_own(&read_as, id, own) {
+        return Some(i);
+    }
+    let (said, p) = (prompts.first()?, read_as.first()?);
+    let bare = !p.boards() && !p.clipped && RESUME_RE.is_match(&owners_text(&said.text)) && BARE_ASK_RE.is_match(owners_text(&p.text).trim());
+    let mut talked = p.talked.iter().filter(|&&t| lost(t));
+    (bare && asks(&p.text) == [Ask::Unnamed] && talked.next() == Some(&id) && talked.next().is_none()).then_some(0)
+}
+
+/// The prompt in terminal `sid` that asks for lost task `id` to go on ([`resume_word_in`]).
+pub fn owners_resume_word(app: &App, sid: &str, id: i64) -> Result<Option<String>> {
+    if sid.is_empty() {
+        return Ok(None);
+    }
+    let prompts = prompts_of(app, sid, item_of(app, id)?)?;
+    let own = crate::board::task_for_session(app, Some(sid))?.is_some_and(|t| t.id() == id);
+    let lost = |t: i64| crate::board::find_task(app, Some(t)).ok().flatten().is_some_and(|t| t.b("lost"));
+    Ok(resume_word_in(&prompts, id, own, lost).map(|i| prompts[i].text.clone()))
+}
+
 /// The prompts of terminal `sid` since its Claude conversation began, newest first ([`prompts_of`]).
 pub(crate) fn prompts(app: &App, sid: &str) -> Result<Vec<Prompt>> {
     prompts_of(app, sid, None)

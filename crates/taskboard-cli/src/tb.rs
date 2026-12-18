@@ -215,6 +215,15 @@ enum Cmd {
         #[arg(long, num_args = 0..=1, default_missing_value = "on", value_name = "off", conflicts_with = "at")]
         past_limit: Option<String>,
     },
+    /// Resume a task that lost its terminal in a new one, from its handoff (the app's Resume in a new
+    /// terminal), only when the human told you to in this conversation (the board checks their prompts)
+    Resume {
+        /// T<n>
+        task: String,
+        /// Reopen its old Claude conversation as it was, instead of starting from the handoff
+        #[arg(long)]
+        reopen: bool,
+    },
     /// Stop tasks in their tracks, only when the human told you to in this conversation, naming them (the
     /// board checks their prompts): closes each one's terminal, killing a busy command, and it waits in the
     /// queue until someone starts it again. A goal (G<n>) stops every task of it on a terminal and is paused.
@@ -5918,7 +5927,11 @@ fn needs_cmd(c: &Ctx, cmd: crate::needs::NeedsCmd) -> Result<i32, String> {
         out(&needs::marked_done_line(&done));
         return Ok(0);
     }
-    let item = needs::find(&items, needs::handle_of(&cmd).unwrap_or(""))?;
+    let item = needs::find(&items, needs::handle_of(&cmd).unwrap_or("")).map_err(|e| match &cmd {
+        // A closed task of a goal is listed under its goal, not on its own.
+        NeedsCmd::Restart { item } => task_ref(item).map(|r| format!("{e} To resume a task that lost its terminal: tb resume {r}.")).unwrap_or(e),
+        _ => e,
+    })?;
     let (path, body) = match &cmd {
         NeedsCmd::Show { .. } => {
             needs::show_lines(item).iter().for_each(|l| out(l));
@@ -8109,6 +8122,16 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
             }
             out_limit_hint(&v);
             print_wait_line(&v);
+            Ok(0)
+        }
+        Cmd::Resume { task, reopen } => {
+            let r = task_ref(&task)?;
+            if c.session.is_empty() {
+                return Err(format!("tb resume only works in a Midna terminal, on a human's word there. A human can press Resume in a new terminal on {r} on the board."));
+            }
+            let mode = if reopen { "reopen" } else { "fresh" };
+            let v = c.call_progress("POST", &format!("/tasks/{r}/resume"), Some(json!({"mode": mode, "via_session": c.session})))?;
+            out(&start_said(&r, false, &v));
             Ok(0)
         }
         Cmd::Stop { what, cancel } => {
@@ -11989,6 +12012,9 @@ mod tests {
         assert!(Cli::try_parse_from(["tb", "feed"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "stop", "--reason", "CI is out of minutes", "--who", "Sam"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "pr-builds", "resume"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "resume", "T4"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "resume", "T4", "--reopen"]).is_ok());
+        assert!(Cli::try_parse_from(["tb", "resume"]).is_err());
         assert!(Cli::try_parse_from(["tb", "stop", "T4", "T5"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "stop", "G4"]).is_ok());
         assert!(Cli::try_parse_from(["tb", "stop", "T4", "--cancel"]).is_ok());

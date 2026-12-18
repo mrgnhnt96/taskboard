@@ -1887,7 +1887,10 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         }
         "Started in the UI".to_string()
     } else {
-        if !crate::startword::granted(app, &via, id, false)? && crate::startword::owners_word(app, &via, id)?.is_none() {
+        let word = crate::startword::granted(app, &via, id, false)?
+            || crate::startword::owners_word(app, &via, id)?.is_some()
+            || (t.b("lost") && crate::startword::owners_resume_word(app, &via, id)?.is_some());
+        if !word {
             if let Some(grant) = crate::start_grants::honored(app, &via, &t)? {
                 let started = format!("{grant} via {}", board::session_name(app, Some(&via), None));
                 return with_wait_line(app, &via, &[id], go(app, id, &mode, body["session_id"].as_str(), &started, &via)?);
@@ -2724,11 +2727,52 @@ fn checkpoint_request(app: &App, id: i64) -> Result<Value> {
     task_detail(app, id)
 }
 
+/// `tb resume T8` from terminal `via`: the app's Resume in a new terminal (or Reopen the old conversation)
+/// on the owner's word there. Only a task that lost its terminal, or whose conversation couldn't be
+/// compacted, resumes. Returns who resumed it, for its log.
+fn resume_by(app: &App, id: i64, mode: &str, via: &str) -> Result<String> {
+    let t = board::get_task(app, id)?;
+    let r = rf("task", id);
+    if !matches!(mode, "fresh" | "reopen") {
+        return err(400, "tb resume only resumes a task or reopens its old conversation.");
+    }
+    if t.s("status") == Some("done") {
+        return err(409, format!("{r} is done."));
+    }
+    if !t.b("lost") && t.s("needs_reason") != Some("compact_failed") {
+        return err(
+            409,
+            match board::live_session(app, &t)? {
+                Some(_) => format!("{r} is already on {}.", t.s("session_name").unwrap_or("a terminal")),
+                None => format!("{r} hasn't lost its terminal, so there's nothing to resume. tb start {r} starts it."),
+            },
+        );
+    }
+    let name = board::session_name(app, Some(via), None);
+    if crate::startword::granted(app, via, id, false)? || crate::startword::owners_resume_word(app, via, id)?.is_some() {
+        return Ok(format!("Resumed by {} via {name}", app.cfg.owner));
+    }
+    if let Some(grant) = crate::start_grants::honored(app, via, &t)? {
+        return Ok(format!("{grant} via {name}"));
+    }
+    if crate::agent_starts::allowed(app, via, t.s("project"))? {
+        return Ok(format!("Resumed by {name}"));
+    }
+    log_miss(app, &r, via)?;
+    let asked = alerts::ask_start(app, "task", id, via, json!({"mode": "new"}))?;
+    err(
+        403,
+        format!("Only a human can resume {r}: nobody asked for it in this terminal's conversation. {}", owner_asked(app, asked, "resume", "Start")),
+    )
+}
+
 fn resume(app: &App, id: i64, body: &Value) -> Result<Value> {
     let mode = { let m = body_str(body, "mode"); if m.is_empty() { "fresh".to_string() } else { m } };
     if !matches!(mode.as_str(), "fresh" | "reopen" | "finish" | "ask") {
         return err(400, "Resume mode must be fresh, reopen, finish or ask.");
     }
+    let via = body_str(body, "via_session");
+    let by = if via.is_empty() { None } else { Some(resume_by(app, id, &mode, &via)?) };
     if gate(app, id, "task.starting", "Stopped from starting")? {
         return task_detail(app, id);
     }
@@ -2745,6 +2789,9 @@ fn resume(app: &App, id: i64, body: &Value) -> Result<Value> {
         }
         // Read before `lost` is cleared: what the board found goes in the new terminal's prompt.
         crate::startwatch::start_over(app, &t)?;
+        if let Some(by) = &by {
+            board::log_event(app, id, OWNER, "status", by)?;
+        }
         let finish = (mode == "finish").then(|| crate::lost_done::finish_prompt(&t, &board::tb_cmd(app)));
         let ask = (mode == "ask").then(|| ask_again_prompt(&t, &board::tb_cmd(app), &app.cfg.owner));
         let cwd = crate::slots::last_worktree(app, &t)?;
@@ -2780,6 +2827,7 @@ fn resume(app: &App, id: i64, body: &Value) -> Result<Value> {
         }
         Ok(())
     })?;
+    alerts::drop_start_ask(app, &rf("task", id))?;
     task_detail(app, id)
 }
 
