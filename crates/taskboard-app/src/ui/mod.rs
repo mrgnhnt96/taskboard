@@ -6,6 +6,7 @@ pub mod backlog_closed;
 pub mod board;
 pub mod days;
 pub mod goal;
+pub mod goal_card;
 pub mod goals;
 pub mod goals_page;
 pub mod grid;
