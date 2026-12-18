@@ -2105,3 +2105,83 @@ fn start_it_means_the_task_just_refused() {
     b.typed("start it");
     assert_eq!(b.tb_start(late).unwrap_err().0, 403);
 }
+
+/// Task `id` with its terminal closed, as a close by hand leaves it.
+fn lose(b: &Board, id: i64) {
+    b.app.db.x("UPDATE tasks SET status = 'needs', needs_reason = 'lost', lost = 1, session_id = NULL WHERE id = ?", p![id]).unwrap();
+}
+
+/// What `tb resume T<id>` sends from terminal s1.
+fn tb_resume(b: &Board, id: i64, mode: &str) -> Result<Value, (u16, String)> {
+    api::dispatch(&b.app, "POST", &format!("/tasks/T{id}/resume"), &Query::new(), &json!({"mode": mode, "via_session": "s1"})).map_err(|e| (e.status, e.message))
+}
+
+#[test]
+fn an_agent_resumes_a_lost_task_on_the_owners_word() {
+    for say in ["resume T{}", "restart T{}", "T{} lost its terminal, resume T{}", "can you reopen T{} please", "resume T{} in a new terminal"] {
+        let b = board();
+        let id = b.new_task();
+        lose(&b, id);
+        b.said(&say.replace("{}", &id.to_string()));
+        let v = tb_resume(&b, id, "fresh").unwrap_or_else(|e| panic!("{say}: {e:?}"));
+        assert_eq!(v["starting"], true, "{say}");
+        assert!(!board::get_task(&b.app, id).unwrap().b("lost"), "{say}");
+        let by = format!("Resumed by {} via Term", b.app.cfg.owner);
+        assert!(b.log(id).contains(&by), "{say}: {:?}", b.log(id));
+    }
+}
+
+#[test]
+fn a_bare_resume_means_the_one_lost_task_talked_over() {
+    let b = board();
+    let (id, other) = (b.new_task(), b.new_task());
+    b.report("hook.session_start", json!({"source": "clear"}));
+    lose(&b, id);
+    b.said(&format!("what happened to T{id} and T{other}?"));
+    b.said("resume the task");
+    assert_eq!(tb_resume(&b, id, "fresh").unwrap()["starting"], true);
+
+    let b = board();
+    let (id, other) = (b.new_task(), b.new_task());
+    b.report("hook.session_start", json!({"source": "clear"}));
+    lose(&b, id);
+    lose(&b, other);
+    b.said(&format!("what happened to T{id} and T{other}?"));
+    b.said("resume it");
+    assert_eq!(tb_resume(&b, id, "fresh").unwrap_err().0, 403, "it could be either");
+}
+
+#[test]
+fn a_resume_without_the_word_is_refused() {
+    let b = board();
+    let id = b.new_task();
+    lose(&b, id);
+    for no in ["why did T{} close?", "don't resume T{}", "should I restart T{}?", "resume T99"] {
+        b.said(&no.replace("{}", &id.to_string()));
+        let (code, why) = tb_resume(&b, id, "fresh").unwrap_err();
+        assert_eq!(code, 403, "{no}");
+        assert!(why.contains("Only a human can resume"), "{why}");
+        assert!(board::get_task(&b.app, id).unwrap().b("lost"), "{no}");
+    }
+}
+
+#[test]
+fn only_a_lost_task_resumes() {
+    let b = board();
+    let id = b.new_task();
+    b.said(&format!("resume T{id}"));
+    let (code, why) = tb_resume(&b, id, "fresh").unwrap_err();
+    assert_eq!(code, 409);
+    assert!(why.contains(&format!("tb start T{id}")), "{why}");
+}
+
+#[test]
+fn tb_start_takes_a_resume_word_for_a_lost_task() {
+    let b = board();
+    let id = b.new_task();
+    b.said(&format!("restart T{id}"));
+    assert_eq!(b.tb_start(id).unwrap_err().0, 403, "it isn't lost");
+    lose(&b, id);
+    b.tb_start(id).unwrap();
+    assert!(!board::get_task(&b.app, id).unwrap().b("lost"));
+}
