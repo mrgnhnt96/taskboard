@@ -47,6 +47,7 @@ struct ItemPage: View {
         if matter == nil { matter = frame.desk.matter(mac, key) }
         guard matter == nil else { return }
         guard let store = frame.macs[mac] else { return isGone = true }
+        if let item = frame.desk.heldItem(key, on: store) { return matter = frame.desk.matter(store, item) }
         do throws(MacError) {
             if let item = try await frame.desk.find(key, on: store) { matter = frame.desk.matter(store, item) } else { isGone = true }
             trouble = nil
@@ -108,6 +109,7 @@ struct NeedsPage<Content: View, End: View, Dock: View>: View {
             if isDocked { Docked { dock } }
         }
         .background(Palette.surface)
+        .background { SwipeBack() }
         .animation(.recolour, value: tone)
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
@@ -144,7 +146,7 @@ private struct MatterPage: View {
     var body: some View {
         // With the keyboard up there's no room for the dock: Send is beside the words.
         let isInline = isLow && typing != nil
-        let isDocked = matter.outcome != nil || matter.mac.isGone || matter.deed.failure != nil || !Self.decides.isDisjoint(with: matter.item.can)
+        let isDocked = matter.outcome != nil || matter.item.plan != nil || matter.mac.isGone || matter.deed.failure != nil || !Self.decides.isDisjoint(with: matter.item.can)
         NeedsPage(title: matter.item.headline, tone: matter.tone, isDocked: isDocked && !isInline) {
             field
             details.padding(.horizontal, Space.gutter).padding(.vertical, Space.group)
@@ -155,7 +157,7 @@ private struct MatterPage: View {
         }
         .animation(.move.still(reduceMotion), value: matter.outcome)
         .animation(.move.still(reduceMotion), value: matter.deed.failure)
-        .sheet(item: $sheet) { sheet in sheet.view { frame.paths[.needs] = nil } }
+        .opens($sheet) { sheet in sheet.view { frame.paths[.needs] = nil } }
         .onAppear {
             isOnTitle = true
             if task == nil, let ref = matter.item.ref, matter.item.goalRef != ref { task = matter.mac.task(ref) }
@@ -172,15 +174,10 @@ private struct MatterPage: View {
         } label: {
             HStack(spacing: Space.related) {
                 Glyph(.clock, 20)
-                Text("Later").type(.metaStrong)
+                Text("Later")
             }
-            .foregroundStyle(Palette.text)
-            .padding(.horizontal, Space.item)
-            .frame(minHeight: Size.hit)
-            .background(Palette.raised.opacity(0.72), in: .capsule)
-            .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.onBar)
         .disabled(matter.isOff)
         .fixedSize()
     }
@@ -280,23 +277,41 @@ private struct MatterPage: View {
     // MARK: - What to do about it
 
     @ViewBuilder private var dock: some View {
-        if matter.outcome != nil {
-            let next = frame.desk.next(after: matter)
-            Button(next.map { "Next: \($0.item.headline)" } ?? "Back to Needs me") {
-                var path = NavigationPath()
-                if let next { path.append(next.place) }
-                frame.paths[.needs] = path
+        if matter.canTakeBack {
+            trouble
+            ButtonRow {
+                Button("Change answer") {
+                    Task { await matter.change { if matter.questions.isEmpty { typing = 0 } } }
+                }
+                .buttonStyle(.quiet)
+                Button("Send now") { Task { await matter.sendHeld() } }.buttonStyle(.main)
             }
-            .buttonStyle(.quiet)
-            .lineLimit(2)
+            .disabled(matter.isOff)
+            next.buttonStyle(.words)
+        } else if matter.outcome != nil {
+            next.buttonStyle(.quiet)
         } else {
-            if matter.mac.isGone, let words = Lost.item(on: matter.mac.reading) {
-                Notice(words, tone: .failed) { Button("Try again") { matter.mac.tryNow() } }.buttonStyle(.words)
-            } else {
-                DeedNotice(deed: matter.deed, isOff: matter.isOff)
-            }
+            trouble
             actions.disabled(matter.isOff)
         }
+    }
+
+    @ViewBuilder private var trouble: some View {
+        if matter.mac.isGone, let words = Lost.item(on: matter.mac.reading) {
+            Notice(words, tone: .failed) { Button("Try again") { matter.mac.tryNow() } }.buttonStyle(.words)
+        } else {
+            DeedNotice(deed: matter.deed, isOff: matter.isOff)
+        }
+    }
+
+    private var next: some View {
+        let next = frame.desk.next(after: matter)
+        return Button(next.map { "Next: \($0.item.headline)" } ?? "Back to Needs me") {
+            var path = NavigationPath()
+            if let next { path.append(next.place) }
+            frame.paths[.needs] = path
+        }
+        .lineLimit(2)
     }
 
     @ViewBuilder private var actions: some View {
@@ -337,7 +352,10 @@ private struct MatterPage: View {
             act("Restart", .resume) { await matter.restart() }
         case .plan where can.contains(.run):
             act("Run", .run) { await matter.run() }
-        default: EmptyView()
+        default:
+            if let plan = matter.item.plan {
+                Button("Open the plan") { frame.open(PlanPlace(mac: matter.mac.id, what: .plan(plan)), in: .goals) }.buttonStyle(.main)
+            }
         }
     }
 
@@ -491,36 +509,48 @@ private struct QuestionParts: View {
     }
 
     private func words(of place: Int) -> Binding<String> {
-        Binding { matter.draft.words[place] ?? "" } set: { matter.draft.words[place] = $0 }
+        Binding { matter.draft.words[place] ?? "" } set: { matter.write($0, for: place) }
     }
 }
 
-/// Opens what the design's task attached.
+/// Opens what the design's task attached: a page in the browser, a file here.
 private struct DesignLinks: View {
     let matter: Matter
     @State private var attached: Listing<Attachment>?
+    @State private var file = AttachedFile()
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let designs = (attached?.rows ?? []).compactMap { one in one.url.flatMap(URL.init(string:)).map { (one, $0) } }
+        let designs = (attached?.rows ?? []).filter { $0.link != nil || $0.file != nil }
         VStack(alignment: .leading, spacing: Space.related) {
-            ForEach(designs, id: \.0.id) { design, url in
-                Link(destination: url) {
-                    HStack(spacing: Space.item) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Open the full design").type(.strong).foregroundStyle(Palette.link)
-                            Text(design.title).type(.meta).foregroundStyle(Palette.faint)
-                        }
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Glyph(.open, 20).foregroundStyle(Palette.link)
+            ForEach(designs) { design in
+                if let link = design.link {
+                    Button { openURL(link) } label: { row(design, .open) }.buttonStyle(.plain).accessibilityHint("Opens in the browser")
+                } else if let target = design.file {
+                    Button { file.open(design, at: target, on: matter.mac) } label: { row(design, .go) }.buttonStyle(.plain)
+                    if let trouble = file.trouble, trouble.of == design.id {
+                        TroubleNotice(trouble.what) { file.open(design, at: target, on: matter.mac) }
                     }
-                    .frame(minHeight: Size.button)
-                    .contentShape(.rect)
                 }
             }
             if designs.isEmpty { Prose(matter.item.text) }
         }
+        .shows(file)
         .onAppear { if attached == nil, let ref = matter.item.ref { attached = matter.mac.attachments(of: ref) } }
+    }
+
+    private func row(_ design: Attachment, _ icon: Icon) -> some View {
+        HStack(spacing: Space.item) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Open the full design").type(.strong).foregroundStyle(Palette.link)
+                Text(file.opening == design.id ? "Opening…" : design.title).type(.meta).foregroundStyle(Palette.faint)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Glyph(icon, 20).foregroundStyle(Palette.link)
+        }
+        .frame(minHeight: Size.button)
+        .contentShape(.rect)
     }
 }
 

@@ -126,16 +126,23 @@ struct DeedNotice: View {
 /// Answers now, or when the Mac's work hours start.
 struct SendButtons: View {
     let matter: Matter
+    @Environment(Frame.self) private var frame
 
     var body: some View {
         ButtonRow {
             if let morning = matter.morning {
-                Button("Send \(morning)") { Task { await matter.send(.morning) } }.buttonStyle(.quiet)
+                Button("Send \(morning)") { Task { await schedule() } }.buttonStyle(.quiet)
                     .accessibilityLabel("Send \(morning), when work hours start")
             }
             Button("Send now") { Task { await matter.send() } }.buttonStyle(.main)
         }
         .disabled(matter.isOff)
+    }
+
+    private func schedule() async {
+        await matter.send(.morning)
+        guard matter.canTakeBack, let outcome = matter.outcome else { return }
+        frame.offer(Undo(text: outcome.words) { Task { await matter.change() } })
     }
 }
 

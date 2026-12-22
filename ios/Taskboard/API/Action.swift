@@ -22,7 +22,7 @@ struct Action<Value: Decodable & Sendable>: Sendable, Identifiable {
 
 /// What a request's body is made of. A nil field is left out.
 enum JSON: Encodable, Equatable, Sendable {
-    case text(String), number(Int), flag(Bool), list([JSON]), object([String: JSON])
+    case text(String), number(Int), flag(Bool), list([JSON]), object([String: JSON]), null
 
     func encode(to encoder: any Encoder) throws {
         var box = encoder.singleValueContainer()
@@ -32,6 +32,7 @@ enum JSON: Encodable, Equatable, Sendable {
         case let .flag(value): try box.encode(value)
         case let .list(value): try box.encode(value)
         case let .object(value): try box.encode(value)
+        case .null: try box.encodeNil()
         }
     }
 }
@@ -84,13 +85,25 @@ extension Action where Value == Held {
     static func answer(_ task: String, for key: String, _ words: String, when: AnswerWhen = .now) -> Self {
         .init(Target.path("tasks", Target.number(task), "answer"), ["for": .text(key), "text": .text(words), "when": .text(when.rawValue)])
     }
+
+    /// The numbers of the options picked for each question, and the owner's own words beside them. `other` and `morning` are
+    /// for a Mac that takes them. It answers once the terminal took them.
+    static func pick(_ task: String, for key: String, _ picks: [[Int]], other: [String?]? = nil, when: AnswerWhen = .now) -> Self {
+        .init(
+            Target.path("tasks", Target.number(task), "pick"),
+            fields([
+                ("for", .text(key)), ("answers", .list(picks.map { .list($0.map(JSON.number)) })),
+                ("other", other.map { .list($0.map { $0.map(JSON.text) ?? .null }) }), ("when", when == .now ? nil : .text(when.rawValue)),
+            ]),
+            timeout: 75
+        )
+    }
 }
 
 extension Action where Value == Done {
-    /// The numbers of the options picked, for each question. The Mac answers once the terminal took them.
-    static func pick(_ task: String, for key: String, _ picks: [[Int]]) -> Self {
-        let answers = JSON.list(picks.map { .list($0.map(JSON.number)) })
-        return .init(Target.path("tasks", Target.number(task), "pick"), ["for": .text(key), "answers": answers], timeout: 75)
+    /// Drops the answer that waits for work hours, and the question waits on the owner again.
+    static func takeBack(_ task: String, for key: String) -> Self {
+        .init(Target.path("tasks", Target.number(task), "take-back"), ["for": .text(key)])
     }
 
     static func approveDesign(_ task: String, for key: String) -> Self {

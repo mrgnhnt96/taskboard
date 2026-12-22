@@ -17,7 +17,7 @@ struct NeedsItem: Row {
             var options: [Option]
         }
 
-        /// It's a picker in the terminal, answered by choice alone.
+        /// It's a picker in the terminal. An older Mac takes only its own options.
         var picker: Bool
         var questions: [Question]
     }
@@ -29,6 +29,16 @@ struct NeedsItem: Row {
         var back: Bool?
     }
 
+    /// The owner's answer, while it waits for work hours to start.
+    struct Held: Codable, Equatable, Sendable {
+        var said: String
+        /// A minute on the Mac's clock.
+        var until: String
+        /// What was picked for each question of a picker, and the words written beside it.
+        var answers: [[Int]]?
+        var other: [String?]?
+    }
+
     /// Names this exact question. It changes when what's asked does.
     var key: String
     var kind: Kind
@@ -38,6 +48,8 @@ struct NeedsItem: Row {
     var ref: String?
     var goal: GoalLink?
     var wave: Int?
+    /// The goal plan it's about.
+    var plan: Int?
     var title: String
     var text: String
     var background: String?
@@ -56,6 +68,7 @@ struct NeedsItem: Row {
     var faceId: [Can]
     var putOffId: String?
     var later: Later?
+    var held: Held?
     var cut: [String]
     var id: String { key }
 }

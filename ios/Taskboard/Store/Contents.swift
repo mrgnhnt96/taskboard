@@ -8,7 +8,18 @@ extension MacStore {
         Listing(.needs(later: later, project: project), in: self) {
             switch $0 {
             case let .needs(item): .row(item, belongs: (item.later != nil) == later && Self.fits(item.project, project))
-            case let .needsGone(key, _): .gone(key)
+            case let .needsGone(key, _, _): .gone(key)
+            default: nil
+            }
+        }
+    }
+
+    /// What was answered for when work hours start, next to go first. Its Mac's `features` has `held`.
+    func held() -> Listing<NeedsItem> {
+        Listing(.held, in: self) {
+            switch $0 {
+            case .held: .unclear
+            case let .needs(item): .gone(item.key)
             default: nil
             }
         }

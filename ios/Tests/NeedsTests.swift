@@ -105,19 +105,161 @@ struct NeedsTests {
         #expect(matter.draft.picks[1] == [1], "A second tap takes it back")
     }
 
-    @Test func aPickerTakesOnlyItsOwnOptions() async throws {
+    @Test func anOlderMacsPickerTakesOnlyItsOwnOptions() async throws {
         try await open()
         let matter = try matter(Self.picker)
-        #expect(!matter.takesWords)
+        var item = matter.item
+        item.can.removeAll { [.pickWords, .pickLater].contains($0) }
+        try setup.mac.say("needs", "item", item)
+        try await eventually { !matter.takesWords }
         matter.choose(1, of: 0)
+        #expect(matter.morning == nil)
         await matter.send()
-        #expect(matter.outcome == .sent && sent("/tasks/13/pick").count == 1)
+        #expect(matter.outcome == .sent)
+        let body = try #require(sent("/tasks/13/pick").first as? [String: Any])
+        #expect(body["answers"] as? [[Int]] == [[1]] && body["other"] == nil && body["when"] == nil, "Nothing it doesn't know")
+    }
+
+    @Test func aPickerTakesWordsToo() async throws {
+        try await open()
+        let matter = try matter(Self.picker)
+        #expect(matter.takesWords)
+        matter.write("Both, for now", for: 0)
+        #expect(matter.isReady && matter.answer == "Both, for now")
+        matter.choose(1, of: 0)
+        #expect(matter.draft.words[0] == nil && matter.draft.picks[0] == [1], "One or the other")
+        matter.choose(1, of: 0)
+        #expect(matter.draft.words[0] == "Both, for now", "What was typed isn't thrown away")
+        matter.choose(0, of: 0)
+        matter.write("Neither ", for: 0)
+        #expect(matter.draft.picks[0] == nil)
+        await matter.send()
+        let body = try #require(sent("/tasks/13/pick").first as? [String: Any])
+        #expect(matter.outcome == .sent && body["other"] as? [String] == ["Neither"] && body["answers"] as? [[Int]] == [[]])
     }
 
     // MARK: - Held until work hours
 
-    @Test func anAnswerHeldForTheMorningIsShownUntilItGoesOut() async throws {
+    private static let heldWords = "k_Nf6hWq9Ez2Tb", heldPicker = "k_u3JxLs7Va5Gm"
+    private static let tomorrow = String(Date.now.addingTimeInterval(86_400).ISO8601Format().prefix(11)) + "08:00"
+
+    /// The Mac holds these. The fixtures' went out on a day long gone.
+    private func holds(_ change: (inout [NeedsItem]) -> Void = { _ in }) throws {
+        let old = try #require(Fixtures.reads.first { $0.route == "/phone/needs/held" })
+        var page = try JSONDecoder.phone.decode(Paged<NeedsItem>.self, from: old.answer)
+        for place in page.items.indices { page.items[place].held?.until = Self.tomorrow }
+        change(&page.items)
+        page.total = page.items.count
+        let list = try JSONEncoder.phone.encode(page)
+        setup.mac.set {
+            $0.answers[Target.base + "/phone/needs/held"] = list
+            $0.heldUntil = Self.tomorrow
+        }
+    }
+
+    private func heldMatter(_ key: String) throws -> Matter { desk.matter(setup.store, try #require(desk.heldItem(key, on: setup.store))) }
+    private var heldKeys: Set<String> { Set(desk.held(on: setup.macs.all).map(\.item.key)) }
+
+    @Test func whatItsMacHoldsIsShownWhereverItWasAnswered() async throws {
+        try holds()
         try await open()
+        try await eventually { heldKeys == [Self.heldWords, Self.heldPicker] }
+        #expect(try heldMatter(Self.heldWords).said == "The shop, not a person.")
+        #expect(try await desk.find(Self.heldPicker, on: setup.store)?.ref == "T16")
+        let matter = try heldMatter(Self.heldPicker)
+        #expect(matter.outcome?.isHeld == true && matter.canTakeBack)
+        // It was taken back on the Mac.
+        try holds { $0.removeAll { $0.key == Self.heldPicker } }
+        var item = matter.item
+        item.held = nil
+        try setup.mac.say("needs", "item", item)
+        setup.mac.say("held", "{}")
+        try await eventually { heldKeys == [Self.heldWords] && matter.outcome == nil }
+    }
+
+    @Test func aHeldAnswerThatWasSentFromTheMacWent() async throws {
+        try holds()
+        try await open()
+        try await eventually { heldKeys.count == 2 }
+        let matter = try heldMatter(Self.heldWords)
+        try holds { $0.removeAll { $0.key == Self.heldWords } }
+        setup.mac.say("held", "{}")
+        try await eventually { matter.outcome == .sent && heldKeys == [Self.heldPicker] }
+    }
+
+    @Test func aHeldAnswerIsChanged() async throws {
+        try holds()
+        try await open()
+        try await eventually { heldKeys.count == 2 }
+        let words = try heldMatter(Self.heldWords), picker = try heldMatter(Self.heldPicker)
+        setup.mac.set { $0.refuses["/tasks/api/tasks/15/take-back"] = "failed" }
+        await words.change { Issue.record("It's still held") }
+        #expect(words.outcome?.isHeld == true && words.deed.failure?.act == .takeBack)
+        setup.mac.set { $0.refuses = [:] }
+        await confirmation { told in await words.change { told() } }
+        #expect(words.outcome == nil && words.answer == "The shop, not a person." && !heldKeys.contains(Self.heldWords))
+        await picker.change()
+        #expect(picker.draft.words[0] == "Five years, as the law asks." && picker.isReady)
+    }
+
+    @Test func aHeldAnswerGoesOutNow() async throws {
+        try holds()
+        try await open()
+        try await eventually { heldKeys.count == 2 }
+        let words = try heldMatter(Self.heldWords), picker = try heldMatter(Self.heldPicker)
+        await words.sendHeld()
+        await picker.sendHeld()
+        #expect(words.outcome == .sent && picker.outcome == .sent && heldKeys.isEmpty)
+        let answer = try #require(sent("/tasks/15/answer").first as? [String: Any]), pick = try #require(sent("/tasks/16/pick").first as? [String: Any])
+        #expect(answer["text"] as? String == "The shop, not a person." && answer["when"] as? String == "now")
+        #expect(pick["other"] as? [String] == ["Five years, as the law asks."] && pick["when"] == nil)
+    }
+
+    @Test func oneThatWentOutMeanwhileIsNotAFailure() async throws {
+        try holds()
+        try await open()
+        try await eventually { heldKeys.count == 2 }
+        let matter = try heldMatter(Self.heldWords)
+        setup.mac.set { $0.refuses["/tasks/api/tasks/15/take-back"] = "conflict" }
+        await matter.change { Issue.record("It went") }
+        #expect(matter.outcome == .sent && matter.deed.failure == nil && !heldKeys.contains(Self.heldWords))
+    }
+
+    @Test func anAnswerScheduledHereComesBackAsItWas() async throws {
+        try holds()
+        try await open()
+        let matter = try matter(Self.picker)
+        matter.choose(1, of: 0)
+        let draft = matter.draft
+        await matter.send(.morning)
+        #expect(matter.outcome?.isHeld == true && matter.draft == .init() && heldKeys.contains(Self.picker))
+        #expect((sent("/tasks/13/pick").first as? [String: Any])?["when"] as? String == "morning")
+        await matter.change()
+        #expect(matter.outcome == nil && matter.draft == draft && !heldKeys.contains(Self.picker))
+    }
+
+    @Test func aHeldAnswersPartsAreFoundInItsWords() {
+        func ask(_ header: String?, _ multi: Bool, _ labels: String...) -> NeedsItem.Ask.Question {
+            .init(question: "Which?", header: header, multi: multi, options: labels.map { .init(label: $0) })
+        }
+        let one = ask(nil, false, "Cart", "Cart, small"), many = ask("Where", true, "Cart", "Account")
+        func read(_ said: String, _ questions: NeedsItem.Ask.Question...) -> Matter.Draft { .init(said, nil, questions) }
+        #expect(read("Cart", one) == .init(picks: [0: [0]]))
+        #expect(read("Cart, small. On phones", one) == .init(picks: [0: [1]], words: [0: "On phones"]))
+        #expect(read("Cartoon", one) == .init(words: [0: "Cartoon"]) && read("Anything") == .init(words: [0: "Anything"]))
+        #expect(read("Which?: Cart\nWhere: Cart, Account. Both", one, many) == .init(picks: [0: [0], 1: [0, 1]], words: [1: "Both"]))
+        #expect(read("Neither", one, many) == .init(words: [0: "Neither"]))
+    }
+
+    /// It doesn't list what it holds.
+    private func openOlder() async throws {
+        setup.mac.say(at: "/phone/mac") { $0["features"] = [String]() }
+        try await open()
+        try await eventually { setup.store.mac?.features == [] }
+    }
+
+    @Test func anAnswerHeldForTheMorningIsShownUntilItGoesOut() async throws {
+        try await openOlder()
         let matter = try matter(Self.question)
         let held = try held(matter.item, until: .now.addingTimeInterval(86_400))
         desk.hold(held)
@@ -125,13 +267,14 @@ struct NeedsTests {
         #expect(desk.held(on: []).isEmpty, "Only of the Macs that are shown")
         let again = NeedsDesk(settings: settings)
         #expect(again.held(on: setup.macs.all).map(\.id) == [held.id], "It's still there when the app opens again")
-        #expect(again.matter(setup.store, matter.item).outcome == .scheduled(held.time))
+        let same = again.matter(setup.store, matter.item)
+        #expect(same.outcome == .scheduled(held.time) && !same.canTakeBack, "An older Mac doesn't let go of it")
         desk.release(held.id)
         #expect(desk.held(on: setup.macs.all).isEmpty)
     }
 
     @Test func anAnswerThatWentOutIsNotShownAsHeld() async throws {
-        try await open()
+        try await openOlder()
         let item = try matter(Self.question).item
         desk.hold(try held(item, until: .now.addingTimeInterval(-120)))
         #expect(desk.held(on: setup.macs.all).isEmpty && settings.data(forKey: "held-answers")?.count ?? 0 > 2)
@@ -313,7 +456,30 @@ struct NeedsTests {
         #expect(ordinary == ordinary.sorted())
     }
 
+    /// The phone was away while its Mac put it off.
+    @Test func anItemIsAsItsMacListsItNow() async throws {
+        try await open()
+        let matter = try matter(Self.question)
+        var item = matter.item
+        item.later = try #require(desk.putOff.first).item.later
+        let list = try JSONEncoder.phone.encode(Paged(items: [item], total: 1, next: nil))
+        setup.mac.set { $0.answers[Target.base + "/phone/needs?later=1"] = list }
+        await desk.refresh()
+        #expect(matter.isPutOff && !isListed(matter) && desk.putOff.contains { $0 === matter })
+    }
+
     // MARK: - What goes wrong
+
+    @Test func aListThatCantBeReadIsSaid() async throws {
+        setup.mac.set { $0.answers[Target.base + "/phone/needs"] = Data(#"{"items":"none"}"#.utf8) }
+        try await setup.connect()
+        desk.follow(setup.macs.all)
+        try await eventually { !desk.items.unreadable.isEmpty }
+        #expect(!desk.items.isLoading, "It doesn't look as if it's still coming")
+        setup.mac.set { $0.answers = [:] }
+        await desk.refresh()
+        #expect(desk.items.unreadable.isEmpty && !desk.rows.isEmpty)
+    }
 
     @Test func aRefusalKeepsTheAnswerAndTriesTheSameAgain() async throws {
         try await open()
@@ -363,6 +529,14 @@ struct NeedsTests {
         #expect(matter.draft.words[0] == "Half an ans", "What was typed isn't thrown away")
         #expect(desk.rows[place] === matter)
         try await eventually { !isListed(matter) }
+    }
+
+    @Test func itSaysWhenItWasHandledNotWhenItWasHeard() async throws {
+        try await open()
+        let matter = try matter(Self.question), at = Date(timeIntervalSince1970: 1_790_000_000)
+        setup.mac.say("needs_gone", #"{"key":"\#(Self.question)","how":"Answered on the Mac.","at":"\#(at.ISO8601Format())"}"#)
+        try await eventually { matter.outcome != nil }
+        #expect(matter.outcome == .elsewhere("Answered on the Mac.", on: "Studio", at: at))
     }
 
     @Test func anAnswerThatCameTooLateIsNotAFailure() async throws {
