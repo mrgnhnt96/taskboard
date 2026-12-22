@@ -51,10 +51,11 @@ each Mac that's shown. `Frame` is in the environment: `sheet` opens one, `paths`
 Undo above the tabs, and `Lost.item(on:)` says why a thing's buttons are off. Take colours, type and spacing from `Theme`, and
 pass `Animation.still(reduceMotion)` for anything that moves.
 
-A page that covers the tabs is a `WorkPage`: the head with its state, the way back, and the buttons at the bottom. Open one with
+A plan's or an idea's page is a `WorkPage`: the head with its state, the way back, and the buttons at the bottom. Open one with
 `frame.open(_:in:)`: a `PlanPlace` is a goal's plan, and an `IdeaPlace` an idea. `PlanReading` and `IdeaReading` decide what a
 page says and which buttons it has, from what the Mac answered alone. `frame.write(.task)` opens the form for something new with
-the draft that was left in it. Drafts are files in Application Support, and are never sent by themselves.
+the draft that was left in it. Drafts are files in Application Support, and are never sent by themselves. The pages of
+releases and Macs are a `DetailPage`, which keeps the system's bar.
 
 A notification can start the app without opening it, and while the phone is still locked. The keys and the list of Macs can't be
 read then: `macs.isLocked` says so, and `Frame.unlock()` reads them later. So a notification is taken back from what it carries
