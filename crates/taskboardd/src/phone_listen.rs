@@ -7,23 +7,30 @@
 //!
 //! `apply` brings the listener in line with the setting and the network; the "phones" thread (`watch`)
 //! runs it again when the network changes, the Mac wakes or Bonjour drops out, and every so often anyway.
+//!
+//! What a request may ask, and the checks it has to pass, are `phone_guard`'s.
 
 use std::io::{ErrorKind, Read, Write};
+use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::net::UnixStream;
+use std::pin::Pin;
 use std::sync::{mpsc, Arc, Weak};
-use std::time::Duration;
+use std::task::{Context, Poll};
+use std::time::{Duration, Instant};
 
 use axum::body::Body;
-use axum::http::{Method, Request, Response};
+use axum::http::{header, HeaderValue, Method, Request, Response};
 use futures_util::StreamExt;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use parking_lot::Mutex;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::task::{JoinHandle, JoinSet};
 
 use crate::app::App;
 use crate::phone_id::Identity;
+use crate::phone_guard::{self, Asked, To};
 use crate::phone_sign::{self, Code};
 
 /// The port tried first on a network.
@@ -38,6 +45,8 @@ const STRANGER: Duration = Duration::from_secs(45);
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// How long a phone may take to send a request's headers, and then its body.
 const SLOWEST: Duration = Duration::from_secs(30);
+/// How long a phone may take none of what it's being sent. An open event stream sends every 20 seconds.
+const STUCK: Duration = Duration::from_secs(30);
 pub const PAIR: &str = "/tasks/api/phone/pair";
 
 // ------------------------------------------------------------------ what it needs of the Mac
@@ -263,7 +272,7 @@ fn up(app: &App, l: &mut Listener) -> (Status, bool) {
         return down("This Mac isn't on a local network.".into());
     }
     let https = signed || app.cfg.phones.local_https;
-    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !signed, guests: l.guests.clone() });
+    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !signed, forwarded: false, guests: l.guests.clone() });
     let failed = open_all(app, l, &*machine, &visit, &wanted, signed);
     let Some(port) = l.doors.first().map(|d| d.port) else {
         l.ads.clear();
@@ -442,6 +451,8 @@ struct Visit {
     https: bool,
     /// Only this Mac's own simulators.
     local: bool,
+    /// `tailscale serve` is what connects here, so the address a request came from is in its header.
+    forwarded: bool,
     guests: Arc<Guests>,
 }
 
@@ -460,6 +471,7 @@ struct Guest {
 /// One connection's place among them.
 struct Place {
     guests: Arc<Guests>,
+    from: IpAddr,
     n: u64,
     leave: Arc<tokio::sync::Notify>,
 }
@@ -483,7 +495,7 @@ impl Place {
         *last += 1;
         let leave = Arc::new(tokio::sync::Notify::new());
         all.push(Guest { n: *last, from, known: false, leave: leave.clone() });
-        Some(Place { guests: visit.guests.clone(), n: *last, leave })
+        Some(Place { guests: visit.guests.clone(), from, n: *last, leave })
     }
 
     /// A request of its was accepted: it may stay, while there's room.
@@ -536,6 +548,7 @@ async fn serve(_here: mpsc::Sender<()>, visit: Arc<Visit>, socket: tokio::net::T
 
 async fn connection(visit: Arc<Visit>, place: Place, stream: tokio::net::TcpStream) {
     let _ = stream.set_nodelay(true);
+    let stream = Moving { stream, stuck: None };
     let talk = async {
         if !visit.https {
             return requests(&visit, &place, stream).await;
@@ -555,7 +568,7 @@ async fn requests(visit: &Visit, place: &Place, stream: impl tokio::io::AsyncRea
     let answer = hyper::service::service_fn(|req: Request<hyper::body::Incoming>| async move {
         let app = visit.app.upgrade();
         let res = match &app {
-            Some(app) => answer(app.clone(), req.map(Body::new)).await,
+            Some(app) => answer(app.clone(), visit, place.from, req.map(Body::new)).await,
             None => Err(Code::Failed),
         };
         let mut res = match res {
@@ -566,10 +579,11 @@ async fn requests(visit: &Visit, place: &Place, stream: impl tokio::io::AsyncRea
             // The connection ends with a refusal.
             Err(code) => {
                 let mut res = code.answer(&app.map_or("This Mac".into(), |app| app.phone_access.name()));
-                res.headers_mut().insert(axum::http::header::CONNECTION, axum::http::HeaderValue::from_static("close"));
+                res.headers_mut().insert(header::CONNECTION, HeaderValue::from_static("close"));
                 res
             }
         };
+        res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         phone_sign::name_mac(&mut res, &visit.id.mac);
         Ok::<_, std::convert::Infallible>(res)
     });
@@ -577,22 +591,128 @@ async fn requests(visit: &Visit, place: &Place, stream: impl tokio::io::AsyncRea
     let _ = http.timer(TokioTimer::new()).header_read_timeout(SLOWEST).serve_connection(TokioIo::new(stream), answer).await;
 }
 
-/// Answers one request from a phone. The board's other routes aren't here: anything not named is refused.
-async fn answer(app: Arc<App>, req: Request<Body>) -> Result<Response<Body>, Code> {
-    let (head, body) = req.into_parts();
-    match (head.uri.path(), &head.method) {
-        (PAIR, &Method::POST) => {}
-        (PAIR, _) => return Err(Code::WrongMethod),
-        _ => return Err(Code::NotListed),
+/// A connection that fails once it has had something to send for `STUCK` and the other side took none of
+/// it: a phone that went out of reach doesn't keep its place, or its event stream, until TCP gives up.
+struct Moving<S> {
+    stream: S,
+    stuck: Option<Pin<Box<tokio::time::Sleep>>>,
+}
+
+impl<S> Moving<S> {
+    fn watch<T>(&mut self, cx: &mut Context<'_>, sent: Poll<std::io::Result<T>>) -> Poll<std::io::Result<T>> {
+        if sent.is_ready() {
+            self.stuck = None;
+            return sent;
+        }
+        let wait = self.stuck.get_or_insert_with(|| Box::pin(tokio::time::sleep(STUCK)));
+        wait.as_mut().poll(cx).map(|_| Err(ErrorKind::TimedOut.into()))
     }
-    let body = tokio::time::timeout(SLOWEST, read_body(body)).await.map_err(|_| Code::BadRequest("The request took too long to arrive.".into()))??;
+}
+
+impl<S: AsyncRead + Unpin> AsyncRead for Moving<S> {
+    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.stream).poll_read(cx, buf)
+    }
+}
+
+impl<S: AsyncWrite + Unpin> AsyncWrite for Moving<S> {
+    fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<std::io::Result<usize>> {
+        let sent = Pin::new(&mut self.stream).poll_write(cx, buf);
+        self.watch(cx, sent)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.stream).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.stream).poll_shutdown(cx)
+    }
+}
+
+/// Answers one request from a phone. `Err` is a refusal; what the board itself says no to is an answer.
+async fn answer(app: Arc<App>, visit: &Visit, from: IpAddr, req: Request<Body>) -> Result<Response<Body>, Code> {
+    let (head, body) = req.into_parts();
+    let (method, path) = (head.method.as_str(), head.uri.path());
+    let route = match (path, &head.method) {
+        (PAIR, &Method::POST) => None,
+        (PAIR, _) => return Err(Code::WrongMethod),
+        _ => Some(phone_guard::find(method, path)?),
+    };
+    let from = phone_guard::source(visit.forwarded, from, &head.headers);
+    let limit = &app.phone_access.limit;
+    if let Some(secs) = limit.stopped(from, Instant::now()) {
+        return Err(Code::SlowDown(secs));
+    }
+    let pairing = route.is_none();
+    let res = match route {
+        None => pair(app.clone(), head, body).await,
+        Some(route) => carry_out(app.clone(), visit.id.mac.clone(), route, head, body).await,
+    };
+    if let Err(code) = &res {
+        if (pairing || phone_guard::bad_attempt(code)) && limit.refused(from, Instant::now()) {
+            app.info(format!("phones: too many bad requests from {from}, the last {}; refusing it for a minute", code.json("this Mac")["code"]));
+        }
+    }
+    res
+}
+
+async fn pair(app: Arc<App>, head: axum::http::request::Parts, body: Body) -> Result<Response<Body>, Code> {
+    let body = whole(body).await?;
     let app_too = app.clone();
-    let wait = tokio::task::spawn_blocking(move || {
-        let target = head.uri.path_and_query().map_or("", |t| t.as_str());
-        crate::phone_pair::ask(&app_too, &head.headers, head.method.as_str(), target, &body)
-    });
+    let wait = tokio::task::spawn_blocking(move || crate::phone_pair::ask(&app_too, &head.headers, head.method.as_str(), target(&head), &body));
     let wait = wait.await.map_err(|_| Code::Failed)??;
     Ok(crate::phone_pair::stream(app, wait))
+}
+
+/// Checks a request for one of the listed routes and does what it asks.
+async fn carry_out(app: Arc<App>, mac: String, route: phone_guard::Match, head: axum::http::request::Parts, body: Body) -> Result<Response<Body>, Code> {
+    let body = whole(body).await?;
+    let last_event = head.headers.get("last-event-id").and_then(|v| v.to_str().ok()).map(String::from);
+    let (app_too, name) = (app.clone(), app.phone_access.name());
+    let events = route.route.to == To::Events;
+    let done = tokio::task::spawn_blocking(move || {
+        let asked = Asked { method: head.method.as_str(), target: target(&head), headers: &head.headers, body: &body };
+        let checked = phone_guard::check(&app_too, &mac, phone_sign::MIN_API..=phone_sign::API, phone_guard::now_ms(), &route, asked)?;
+        let phone = checked.phone.clone();
+        let res = if events { None } else { Some(phone_guard::answer(&app_too, &route, checked).unwrap_or_else(|no| no.answer(&name))) };
+        Ok::<_, Code>((phone, res))
+    });
+    let done = done.await.map_err(|e| {
+        app.info(format!("phones: a request crashed: {e}"));
+        Code::Failed
+    })?;
+    match done? {
+        (_, Some(res)) => Ok(res),
+        (phone, None) => stream(app, phone, last_event).await,
+    }
+}
+
+/// `GET /phone/events` for a phone that was just checked.
+async fn stream(app: Arc<App>, phone: String, last_event: Option<String>) -> Result<Response<Body>, Code> {
+    let res = crate::phone_events::respond(app.clone(), phone.clone(), last_event).await.map_err(|_| Code::Failed)?;
+    // Removed between its check and here: `remove` closed the streams that were open, so this one too.
+    let there = tokio::task::spawn_blocking(move || {
+        let there = crate::phones::find(&app, &phone).is_ok_and(|p| p.is_some());
+        if !there {
+            app.phones.remove(&phone);
+        }
+        there
+    });
+    match there.await {
+        Ok(true) => Ok(res),
+        Ok(false) => Err(Code::Unpaired),
+        Err(_) => Err(Code::Failed),
+    }
+}
+
+/// Path and query exactly as sent.
+fn target(head: &axum::http::request::Parts) -> &str {
+    head.uri.path_and_query().map_or("", |t| t.as_str())
+}
+
+async fn whole(body: Body) -> Result<Vec<u8>, Code> {
+    tokio::time::timeout(SLOWEST, read_body(body)).await.map_err(|_| Code::BadRequest("The request took too long to arrive.".into()))?
 }
 
 async fn read_body(body: Body) -> Result<Vec<u8>, Code> {
@@ -625,7 +745,7 @@ mod tests {
     fn visit(local: bool, dir: &std::path::Path) -> (Arc<App>, Arc<Visit>) {
         let app = App::for_tests(crate::config::Config::for_tests(dir));
         let id = Arc::new(crate::phone_id::load(&app).unwrap());
-        let visit = Visit { app: Arc::downgrade(&app), id, https: true, local, guests: Default::default() };
+        let visit = Visit { app: Arc::downgrade(&app), id, https: true, local, forwarded: false, guests: Default::default() };
         (app, Arc::new(visit))
     }
 
@@ -669,5 +789,25 @@ mod tests {
 
         let known: Vec<Place> = (0..MOST + 1).map(|_| take("192.168.1.5")).inspect(|p| p.welcome()).collect();
         assert_eq!(known.iter().filter(|p| p.known()).count(), MOST - 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_phone_that_takes_nothing_is_let_go() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (near, mut far) = tokio::io::duplex(8);
+        let mut near = Moving { stream: near, stuck: None };
+        // Slow is fine, as long as some of it is taken.
+        let slow = tokio::spawn(async move {
+            for _ in 0..4 {
+                tokio::time::sleep(STUCK - Duration::from_secs(1)).await;
+                far.read_exact(&mut [0u8; 8]).await.unwrap();
+            }
+            far
+        });
+        near.write_all(&[0; 40]).await.unwrap();
+        let _far = slow.await.unwrap();
+        let start = tokio::time::Instant::now();
+        assert_eq!(near.write_all(&[0; 8]).await.unwrap_err().kind(), ErrorKind::TimedOut);
+        assert_eq!(start.elapsed(), STUCK);
     }
 }

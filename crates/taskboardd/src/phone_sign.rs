@@ -135,12 +135,17 @@ impl Head {
     /// Reads the headers: the API version first (an app too old or new is told so even when the rest
     /// changed), then each one once and well formed.
     pub fn read(headers: &HeaderMap) -> Result<Head, Code> {
+        Head::read_for(headers, MIN_API..=API)
+    }
+
+    /// `read`, for a Mac that speaks the versions `apis`.
+    pub fn read_for(headers: &HeaderMap, apis: std::ops::RangeInclusive<i64>) -> Result<Head, Code> {
         let digits = |s: &str| (!s.is_empty() && s.len() <= 16 && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<i64>().ok()).flatten();
         let api = once(headers, "x-phone-api").and_then(digits).ok_or(Code::Unsigned)?;
-        if api < MIN_API {
+        if api < *apis.start() {
             return Err(Code::OldApp);
         }
-        if api > API {
+        if api > *apis.end() {
             return Err(Code::OldMac);
         }
         let read = || {
@@ -164,7 +169,7 @@ impl Head {
     }
 }
 
-/// Why a phone's request is refused.
+/// Why a phone's request is refused, or what the board said no to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Code {
     BadRequest(String),
@@ -181,6 +186,14 @@ pub enum Code {
     TooBig,
     OldApp,
     OldMac,
+    NeedsFaceId,
+    /// Too many bad attempts: how many seconds to wait.
+    SlowDown(u64),
+    NotAllowed,
+    NotFound(String),
+    Conflict(String),
+    /// With its status, 501 or 503.
+    Unavailable(u16, String),
     Failed,
 }
 
@@ -189,8 +202,11 @@ impl Code {
         match self {
             Code::BadRequest(_) => StatusCode::BAD_REQUEST,
             Code::Unsigned | Code::Unpaired | Code::BadSignature | Code::Clock(_) | Code::Replayed => StatusCode::UNAUTHORIZED,
-            Code::SoftwareKey | Code::BadCode => StatusCode::FORBIDDEN,
-            Code::NotListed => StatusCode::NOT_FOUND,
+            Code::SoftwareKey | Code::BadCode | Code::NeedsFaceId | Code::NotAllowed => StatusCode::FORBIDDEN,
+            Code::NotListed | Code::NotFound(_) => StatusCode::NOT_FOUND,
+            Code::Conflict(_) => StatusCode::CONFLICT,
+            Code::SlowDown(_) => StatusCode::TOO_MANY_REQUESTS,
+            Code::Unavailable(status, _) => StatusCode::from_u16(*status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE),
             Code::WrongMethod => StatusCode::METHOD_NOT_ALLOWED,
             Code::TooBig => StatusCode::PAYLOAD_TOO_LARGE,
             Code::OldApp | Code::OldMac => StatusCode::UPGRADE_REQUIRED,
@@ -214,6 +230,12 @@ impl Code {
             Code::TooBig => ("too_big", "That's too long to send.".into()),
             Code::OldApp => ("old_app", format!("Update Taskboard on this iPhone to use {mac}.")),
             Code::OldMac => ("old_mac", format!("Update Taskboard on {mac}.")),
+            Code::NeedsFaceId => ("needs_face_id", "This needs Face ID.".into()),
+            Code::SlowDown(_) => ("slow_down", "Too many failed requests. Try again in a minute.".into()),
+            Code::NotAllowed => ("not_allowed", "An iPhone can't do that.".into()),
+            Code::NotFound(why) => ("not_found", why.clone()),
+            Code::Conflict(why) => ("conflict", why.clone()),
+            Code::Unavailable(_, why) => ("unavailable", why.clone()),
             Code::Failed => ("failed", format!("Something went wrong on {mac}.")),
         };
         let mut v = json!({"error": error, "code": code});
@@ -229,7 +251,11 @@ impl Code {
     }
 
     pub fn answer(&self, mac: &str) -> Response {
-        (self.status(), axum::Json(self.json(mac))).into_response()
+        let mut res = (self.status(), axum::Json(self.json(mac))).into_response();
+        if let Code::SlowDown(secs) = self {
+            res.headers_mut().insert(axum::http::header::RETRY_AFTER, HeaderValue::from(*secs));
+        }
+        res
     }
 }
 
@@ -241,15 +267,15 @@ pub fn name_mac(res: &mut Response, mac: &str) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn fixture(name: &str) -> Value {
+    pub(crate) fn fixture(name: &str) -> Value {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/phone-api").join(name);
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
     }
 
-    fn headers(v: &Value) -> HeaderMap {
+    pub(crate) fn headers(v: &Value) -> HeaderMap {
         let pair = |(k, v): (&String, &Value)| (HeaderName::from_bytes(k.as_bytes()).unwrap(), HeaderValue::from_str(v.as_str().unwrap()).unwrap());
         v.as_object().unwrap().iter().map(pair).collect()
     }
@@ -323,6 +349,9 @@ mod tests {
             Code::WrongMethod,
             Code::TooBig,
             Code::OldMac,
+            Code::NeedsFaceId,
+            Code::SlowDown(60),
+            Code::NotAllowed,
             Code::Failed,
         ] {
             let mine = code.json("Studio");

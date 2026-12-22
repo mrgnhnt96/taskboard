@@ -103,7 +103,7 @@ fn streamed_every(
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/x-ndjson"), (header::CACHE_CONTROL, "no-store")], Body::from_stream(body)).into_response()
 }
 
-fn serve_file(app: &App, id: &str) -> Response {
+pub(crate) fn serve_file(app: &App, id: &str) -> Response {
     match api::attachment_file(app, id) {
         Ok(p) => match std::fs::read(&p) {
             Ok(bytes) => {
@@ -334,6 +334,20 @@ mod tests {
         let (s, v) = call(r, post("/tasks/api/goals/G1/waves/1", &[("x-task-board-from", "app")], json!({"stop_after": true}))).await;
         assert_eq!(s, StatusCode::FORBIDDEN);
         assert!(v["error"].as_str().unwrap().contains("app's token"), "{v}");
+    }
+
+    #[tokio::test]
+    async fn nobody_says_they_are_a_phone_here() {
+        let (r, app, id, _d) = board_with_task();
+        let g = api::dispatch(&app, "POST", "/goals", &HashMap::new(), &json!({"name": "Login", "project": "webapp"})).unwrap()["id"].clone();
+        let signed = [("x-phone-api", "1"), ("x-phone-id", "ph_9sKd2LmXa0Qe"), ("x-phone-time", "1790000000000"), ("x-phone-nonce", "O2CjLPltqABPU3OVQbMKGg")];
+        for path in [format!("/tasks/api/tasks/T{id}/start"), format!("/tasks/api/goals/G{g}/run")] {
+            for (headers, query) in [(vec![("x-task-board-from", "phone")], ""), (signed.to_vec(), ""), (vec![], "?_from=phone"), (vec![], "?_from=Alex's%20iPhone")] {
+                let (s, v) = call(r.clone(), post(&format!("{path}{query}"), &headers, json!({"mode": "queue"}))).await;
+                assert_eq!(s, StatusCode::FORBIDDEN, "{path}{query} {headers:?}: {v}");
+            }
+        }
+        assert!(!log(&app, id).iter().any(|l| l.starts_with("Started")), "{:?}", log(&app, id));
     }
 
     #[tokio::test]
