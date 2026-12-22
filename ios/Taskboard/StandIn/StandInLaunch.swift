@@ -51,7 +51,9 @@ enum StandInLaunch {
                 }
             }
         }
-        return Frame(macs, settings: settings, drafts: .temporary)
+        let frame = Frame(macs, settings: settings, drafts: .temporary)
+        frame.makeListener = { StandInListener() }
+        return frame
     }
 
     private static var waiting: [String: Any] {
@@ -78,5 +80,31 @@ enum StandInLaunch {
         )
         return frame
     }
+}
+
+/// Hears the same words each time, a few at once.
+@MainActor final class StandInListener: Listener {
+    private static let words = "Show how much of the gift card is left at checkout".split(separator: " ").map(String.init)
+    private var speaking: Task<Void, Never>?
+    private var tell: (@MainActor (Heard) -> Void)?
+
+    func start(_ tell: @escaping @MainActor (Heard) -> Void) async throws(ListenError) {
+        self.tell = tell
+        again()
+    }
+
+    func again() {
+        speaking?.cancel()
+        speaking = Task { [tell] in
+            for count in 1...Self.words.count {
+                try? await Task.sleep(for: .milliseconds(250))
+                if Task.isCancelled { return }
+                tell?(.words(Self.words.prefix(count).joined(separator: " ")))
+                tell?(.level(.random(in: 0.2...0.9)))
+            }
+        }
+    }
+
+    func stop() { speaking?.cancel() }
 }
 #endif

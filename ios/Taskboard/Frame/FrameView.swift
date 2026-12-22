@@ -80,7 +80,11 @@ struct FrameView: View {
 
     /// What a notification was tapped for.
     @ViewBuilder private func opened(_ place: Place) -> some View {
-        if case let .needs(key) = place.spot { ItemPage(mac: place.mac, key: key, alert: place).id(place) } else { PlaceScreen(place: place) }
+        switch place.spot {
+        case let .needs(key): ItemPage(mac: place.mac, key: key, alert: place).id(place)
+        case let .goalPlan(id): PlanPage(place: PlanPlace(mac: place.mac, what: .plan(id)))
+        default: PlaceScreen(place: place)
+        }
     }
 
     @ViewBuilder private func page(_ tab: TabPlace) -> some View {

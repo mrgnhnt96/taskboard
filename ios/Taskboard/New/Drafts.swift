@@ -37,10 +37,22 @@ struct Draft: Codable, Equatable, Sendable {
     }
 }
 
+/// A question in an idea's report.
+struct AskPlace: Hashable {
+    var idea: IdeaPlace
+    var round: Int
+    var question: String
+
+    fileprivate var key: String { "\(Self.prefix(idea))\(round) \(question)" }
+    fileprivate static func prefix(_ idea: IdeaPlace) -> String { "\(idea.mac) \(idea.ref) " }
+}
+
 /// One draft of each kind, kept on this iPhone until it's sent or deleted.
 @MainActor @Observable
 final class Drafts {
     private var all: [NewThing: Draft] = [:]
+    /// What's been answered and not sent, by the question.
+    private var answers: [String: String] = [:]
     @ObservationIgnored private let files: Files
 
     init(_ files: Files) {
@@ -48,6 +60,7 @@ final class Drafts {
         for thing in NewThing.allCases {
             all[thing] = files.read(Self.name(thing)).flatMap { try? JSONDecoder().decode(Draft.self, from: $0) }
         }
+        answers = files.read(Self.answersFile).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
     }
 
     subscript(thing: NewThing) -> Draft {
@@ -59,6 +72,24 @@ final class Drafts {
         }
     }
 
+    subscript(question: AskPlace) -> String {
+        get { answers[question.key] ?? "" }
+        set {
+            guard newValue != self[question] else { return }
+            answers[question.key] = newValue.isEmpty ? nil : newValue
+            if let data = try? JSONEncoder().encode(answers) { files.write(data, as: Self.answersFile) }
+        }
+    }
+
+    /// An answer to one of the idea's questions was left unsent.
+    func hasAnswer(to idea: IdeaPlace) -> Bool { answers.contains { $0.key.hasPrefix(AskPlace.prefix(idea)) && !$0.value.trimmed.isEmpty } }
+
+    /// Forgets the answers to an idea that needs none any more.
+    func dropAnswers(to idea: IdeaPlace) {
+        for key in answers.keys where key.hasPrefix(AskPlace.prefix(idea)) { answers[key] = nil }
+        if let data = try? JSONEncoder().encode(answers) { files.write(data, as: Self.answersFile) }
+    }
+
     /// Where something was last written for, when this kind has no place yet.
     var place: (mac: String, project: String)? {
         NewThing.allCases.lazy.compactMap { [all] in
@@ -67,6 +98,7 @@ final class Drafts {
         }.first
     }
 
+    private static let answersFile = "answers.json"
     private static func name(_ thing: NewThing) -> String { "\(thing.rawValue).json" }
 }
 
