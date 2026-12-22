@@ -32,6 +32,10 @@ struct PlaceScreen: View {
     @State private var ready = Together<GoalRow>({ $0.goals(.ready) }) { $0.updatedAt > $1.updatedAt }
 
     var body: some View {
+        if case let .release(ref) = place.spot { ReleasePage(route: ReleaseRoute(mac: place.mac, ref: ref)) } else { words }
+    }
+
+    @ViewBuilder private var words: some View {
         let mac = frame.macs[place.mac]
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {

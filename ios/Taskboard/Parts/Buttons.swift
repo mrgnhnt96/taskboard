@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A button. One `main` in each section of a screen; the rest are `quiet`.
 struct Pill: ButtonStyle {
-    enum Look { case main, quiet, small }
+    enum Look { case main, quiet, small, raised, danger }
 
     let look: Look
     @Environment(\.isEnabled) private var isEnabled
@@ -12,7 +12,7 @@ struct Pill: ButtonStyle {
         configuration.label
             .type(isSmall ? .metaStrong : .strong)
             .multilineTextAlignment(.center)
-            .foregroundStyle(!isEnabled ? Palette.faint : look == .main ? Palette.onPrimary : Palette.text)
+            .foregroundStyle(!isEnabled ? Palette.faint : look == .main ? Palette.onPrimary : look == .danger ? Tone.failed.colour : Palette.text)
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.related)
             .frame(maxWidth: isSmall ? nil : .infinity, minHeight: isSmall ? Size.hit : Size.button)
@@ -27,7 +27,7 @@ struct Pill: ButtonStyle {
         if !isEnabled {
             shape.strokeBorder(Palette.outline)
         } else {
-            shape.fill(look != .main ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
+            shape.fill(look == .raised ? Palette.raised : look != .main ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
         }
     }
 }
@@ -89,6 +89,10 @@ extension ButtonStyle where Self == Pill {
     static var main: Pill { Pill(look: .main) }
     static var quiet: Pill { Pill(look: .quiet) }
     static var small: Pill { Pill(look: .small) }
+    /// On a header's or a page's own colour.
+    static var raised: Pill { Pill(look: .raised) }
+    /// What can't be taken back.
+    static var danger: Pill { Pill(look: .danger) }
 }
 
 extension ButtonStyle where Self == LinkWords { static var words: LinkWords { LinkWords() } }

@@ -52,6 +52,8 @@ struct Choice: View {
     var about: String?
     /// Nil when it does something instead of being one of a set.
     var isChosen: Bool?
+    /// It opens a page.
+    var leads = false
     let choose: () -> Void
 
     var body: some View {
@@ -65,6 +67,7 @@ struct Choice: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isChosen == true { Glyph(.tick).foregroundStyle(Palette.link) }
+                if leads { Glyph(.go, 16).foregroundStyle(Palette.faint) }
             }
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.related)

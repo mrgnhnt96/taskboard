@@ -90,7 +90,8 @@ struct Lost: Equatable, Identifiable {
 extension Lost.Reading {
     var isAway: Bool { why == .away }
 
-    fileprivate var why: Unreachable? {
+    /// Why it can't be reached, also while it's tried again.
+    var why: Unreachable? {
         switch state {
         case let .link(.unreachable(why)): why
         case .link(.looking): reason

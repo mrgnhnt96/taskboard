@@ -38,6 +38,10 @@ struct Releases: Codable, Equatable, Sendable {
         var failedAt: Date?
         var failedReason: String?
         var tasks: Int
+        /// Whether its build came out. Nil when the board can't see one.
+        var shipped: Bool?
+        /// The board is still finding its build.
+        var runLooking: Bool?
         var line: String?
         var channel: String?
         var version: String?
@@ -45,13 +49,16 @@ struct Releases: Codable, Equatable, Sendable {
         var pageUrl: String?
     }
 
-    /// The release that's set to be cut once its work is done.
+    /// The release that's being cut, or will be once its work is done.
     struct Pending: Codable, Equatable, Sendable {
         struct After: Codable, Equatable, Sendable {
             var ref: String
             var state: String
             var why: String?
             var title: String?
+            /// How far a goal is.
+            var done: Int?
+            var total: Int?
         }
 
         var project: String
@@ -60,11 +67,16 @@ struct Releases: Codable, Equatable, Sendable {
         var after: [After]
         var now: Bool?
         var running: Bool?
+        var runningAt: Date?
+        /// The last lines its script said, out of `logLines`.
+        var log: [String]?
+        var logLines: Int?
     }
 
     struct Dropped: Codable, Equatable, Sendable {
         var name: String
         var why: String?
+        var at: Date?
         var next: String?
     }
 

@@ -34,6 +34,7 @@ enum Icon: String, CaseIterable {
     case more = "M5.5 12h.1M12 12h.1M18.5 12h.1"
     case tick = "M5 12.5l4.5 4.5L19 7.5"
     case no = "M6 6l12 12M18 6L6 18"
+    case gauge = "M4 18a9 9 0 1 1 16 0M12 14l4-5"
     case open = "M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9"
     case again = "M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"
 

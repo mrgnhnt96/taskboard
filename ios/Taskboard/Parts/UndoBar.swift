@@ -5,6 +5,7 @@ import SwiftUI
 struct Undo: Identifiable {
     let id = UUID()
     let text: String
+    var verb = "Undo"
     let undo: @MainActor () -> Void
 }
 
@@ -20,7 +21,7 @@ struct UndoBar: View {
                     undo.undo()
                     close()
                 } label: {
-                    Text("Undo").underline().type(.metaStrong).bold().padding(.horizontal, Space.item).frame(minHeight: Size.hit).contentShape(.rect)
+                    Text(undo.verb).underline().type(.metaStrong).bold().padding(.horizontal, Space.item).frame(minHeight: Size.hit).contentShape(.rect)
                 }
                 Button(action: close) { Glyph(.no, 20).frame(width: Size.hit, height: Size.hit).contentShape(.rect) }
                     .accessibilityLabel("Dismiss")
