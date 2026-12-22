@@ -1,0 +1,29 @@
+#if DEBUG && targetEnvironment(simulator)
+import Foundation
+
+/// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
+/// Mac), `down` (the last Mac doesn't answer), `offline` (none do), `away` (another network), `denied` (no local
+/// network permission).
+enum StandInLaunch {
+    @MainActor static func frame() -> Frame? {
+        let words = ProcessInfo.processInfo.arguments
+        guard let place = words.firstIndex(of: "--stand-in") else { return nil }
+        let asked = Set(words[(place + 1)...])
+        var all = [StandInMac(), StandInMac(id: "mac_Jt4kVb2NxE8s", name: "Laptop")]
+        if asked.contains("one") { all.removeLast() }
+        let isCut = !asked.isDisjoint(with: ["offline", "away", "denied"])
+        for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
+        let around = StandInSurroundings(
+            onLocalNetwork: !asked.contains("away"), look: asked.contains("denied") ? Dictionary(uniqueKeysWithValues: all.map { ($0.id, .denied) }) : [:]
+        )
+        let macs = Macs(world: .standIn(all, surroundings: around))
+        for mac in all {
+            var record = mac.record
+            if isCut || asked.contains("down") { record.heard = .now.addingTimeInterval(-29 * 60) }
+            if asked.contains("away") { record.addresses.away = nil }
+            _ = try? macs.add(record, keys: StandInKeys.pair)
+        }
+        return Frame(macs, settings: UserDefaults(suiteName: "stand-in-\(UUID().uuidString)")!)
+    }
+}
+#endif

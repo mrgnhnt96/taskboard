@@ -2,38 +2,30 @@ import SwiftUI
 
 @main
 struct TaskboardApp: App {
-    @State private var macs = Macs()
+    @State private var frame: Frame
     @Environment(\.scenePhase) private var phase
 
-    var body: some Scene {
-        WindowGroup {
-            ContentView(macs: macs)
-        }
-        .onChange(of: phase, initial: true) { _, phase in
-            switch phase {
-            case .active: macs.foreground()
-            case .background: macs.background()
-            // The Face ID prompt and the app switcher: too short to let the streams go.
-            default: break
-            }
-        }
+    init() {
+        #if DEBUG && targetEnvironment(simulator)
+        _frame = State(initialValue: StandInLaunch.frame() ?? Frame(Macs()))
+        #else
+        _frame = State(initialValue: Frame(Macs()))
+        #endif
     }
-}
 
-/// The screens go here once they're designed. Until then it lists the Macs and whether they're connected.
-struct ContentView: View {
-    let macs: Macs
-
-    var body: some View {
-        List(macs.all) { mac in
-            LabeledContent(mac.name) {
-                Image(systemName: mac.isConnected ? "checkmark.circle" : "circle.dotted")
-                    .accessibilityLabel(mac.isConnected ? "Connected" : "Not connected")
+    var body: some Scene {
+        WindowGroup { FrameView(frame: frame) }
+            .onChange(of: phase, initial: true) { _, phase in
+                switch phase {
+                case .active: frame.macs.foreground()
+                case .background: frame.macs.background()
+                // The Face ID prompt and the app switcher: too short to let the streams go.
+                default: break
+                }
             }
-        }
     }
 }
 
 #if DEBUG && targetEnvironment(simulator)
-#Preview { ContentView(macs: .standIn()) }
+#Preview { FrameView(frame: Frame(.standIn())) }
 #endif

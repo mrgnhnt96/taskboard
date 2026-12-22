@@ -315,6 +315,7 @@ struct StandInKeys: KeyStore {
 final class StandInSurroundings: Surroundings {
     private struct State {
         var onLocalNetwork: Bool
+        var isNear = true
         var look: [String: Look]
         var listeners: [UUID: AsyncStream<Bool>.Continuation] = [:]
         var lookers: [UUID: (mac: String, more: AsyncStream<Look>.Continuation)] = [:]
@@ -326,9 +327,10 @@ final class StandInSurroundings: Surroundings {
     init(onLocalNetwork: Bool = true, look: [String: Look] = [:]) { state = Mutex(State(onLocalNetwork: onLocalNetwork, look: look)) }
 
     /// Moves to another network, which the app is told of.
-    func move(onLocalNetwork: Bool) {
+    func move(onLocalNetwork: Bool, isNear: Bool = true) {
         state.withLock { state in
             state.onLocalNetwork = onLocalNetwork
+            state.isNear = isNear
             state.listeners.values.forEach { $0.yield(onLocalNetwork) }
         }
     }
@@ -339,6 +341,8 @@ final class StandInSurroundings: Surroundings {
             if let look { state.lookers.values.filter { $0.mac == mac }.forEach { $0.more.yield(look) } }
         }
     }
+
+    func isNear(_: URL) -> Bool { state.withLock { $0.isNear } }
 
     func changes() -> AsyncStream<Bool> {
         let (stream, more) = AsyncStream.makeStream(of: Bool.self), id = UUID()
