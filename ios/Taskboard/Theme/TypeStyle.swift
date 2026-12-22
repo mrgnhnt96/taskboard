@@ -24,6 +24,9 @@ enum TypeStyle: CaseIterable {
     var font: Font { .custom(look.face, size: look.size, relativeTo: look.like) }
     var line: CGFloat { look.line }
 
+    /// Code among other words, in their size.
+    static let code = Font.custom("JetBrainsMono-Regular", size: 15, relativeTo: .body)
+
     private static let regularFace = "AtkinsonHyperlegibleNext-Regular"
     private static let mediumFace = "AtkinsonHyperlegibleNext-Medium"
     private static let boldFace = "AtkinsonHyperlegibleNext-Bold"

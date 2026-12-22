@@ -113,12 +113,26 @@ struct BacklogPage: View {
     }
 
     private var header: some View {
-        HStack(spacing: Space.related) {
+        let title = HStack(spacing: 0) {
             BackButton()
             Text("Backlog").type(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        let buttons = HStack(spacing: Space.related) {
             SearchButton(from: .issue)
             MacsButton()
+        }
+        // A Mac's name isn't cut while there's a line for it.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.related) {
+                title
+                buttons
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                buttons
+            }
+            .padding(.bottom, Space.related)
         }
         .frame(minHeight: Size.button)
         .padding(.horizontal, Space.gutter)

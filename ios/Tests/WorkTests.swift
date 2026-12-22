@@ -139,6 +139,26 @@ struct WorkTests {
         let failing = TaskRest.PR(url: nil, title: nil, label: nil, failing: ["build", "lint"])
         #expect(TaskPage.checks(.init(num: 1, checks: "fail"), failing).map(\.word) == ["Check failed: build", "Check failed: lint"])
         #expect(TaskPage.checks(.init(num: 1, checks: "fail"), nil).map(\.word) == ["Checks failed"])
+        func rest(_ label: String) -> TaskRest.PR { .init(url: nil, title: nil, label: label, failing: []) }
+        #expect(TaskPage.checks(.init(num: 1, checks: "pass", review: "approved"), rest("Merged")) == [.init(word: "Merged", icon: .tick, tone: .done)])
+        // The Mac watches for checks that haven't been posted yet.
+        for none in [nil, "none"] {
+            #expect(TaskPage.checks(.init(num: 1, checks: none), rest("Watching checks")) == [.init(word: "Checks running", icon: .work, tone: .working)])
+        }
+        #expect(TaskPage.checks(.init(num: 1, checks: "none", review: "pending"), rest("Watching checks")).map(\.word) == ["Checks running", "Waiting for review"])
+        #expect(TaskPage.checks(.init(num: 1), rest("Awaiting review")) == [.init(word: "Waiting for review", icon: .hour, tone: .idle)])
+    }
+
+    @Test func whatAnAgentWrote() {
+        func plain(_ words: String) -> String { String(AttributedString.said(words).characters) }
+        #expect(plain("Ran `cargo test`: **all** pass, *twice*") == "Ran cargo test: all pass, twice")
+        #expect(plain("## Done\n\n* one\n- two\n  - three") == "Done\n\n• one\n• two\n  • three")
+        // Names and sums aren't Markdown.
+        #expect(plain("task_row_two is 2 * 3 * 4 - 1") == "task_row_two is 2 * 3 * 4 - 1")
+        let code = AttributedString.said("Ran `it`").runs.first { $0.font == TypeStyle.code }
+        #expect(code != nil)
+        let links = AttributedString.said("[a](https://example.com) [b](src/main.rs)").runs.compactMap(\.link)
+        #expect(links.map(\.absoluteString) == ["https://example.com"])
     }
 
     // MARK: - Waves

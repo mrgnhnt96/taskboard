@@ -32,7 +32,7 @@ struct ItemRow<Under: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).type(.strong).foregroundStyle(Palette.text).lineLimit(isLargest ? nil : 3)
                 if !hidesAbout { about.type(.meta).foregroundStyle(Palette.faint) }
-                under.padding(.top, Space.related)
+                under
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if leads { Glyph(.go, 16).foregroundStyle(Palette.faint).frame(maxHeight: .infinity) }

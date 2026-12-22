@@ -102,13 +102,14 @@ struct GoalLine: View {
         let look = standing.look(goal, clock), isDone = standing.state == .done, isLive = standing.group == .stuck || standing.group == .running
         let meta = [isDone ? goal.finishedAt.map { Lost.time($0, now: clock.now, calendar: clock.calendar) } : nil, showsProject ? goal.project : nil, mac].compactMap(\.self).joined(separator: " · ")
         ItemRow(look.icon, look.tone, title: goal.name, about: .about(isDone ? nil : look.word, look.tone, isDone ? nil : standing.line(goal)), leads: true, hidesAbout: isDone) {
-            VStack(alignment: .leading, spacing: Space.related) {
+            VStack(alignment: .leading, spacing: 0) {
                 if !meta.isEmpty { Text(meta).type(.meta).foregroundStyle(Palette.faint) }
                 if isLive, goal.total > 0 {
                     HStack(spacing: Space.item) {
                         GoalThread(goal, tone: look.tone)
                         Text("\(goal.done) of \(goal.total)").type(.meta).foregroundStyle(Palette.faint).fixedSize()
                     }
+                    .padding(.top, Space.related)
                 }
             }
         }

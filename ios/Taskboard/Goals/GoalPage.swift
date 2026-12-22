@@ -169,7 +169,7 @@ struct WorkMissing: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            BackButton().frame(maxWidth: .infinity, minHeight: Size.button, alignment: .leading).padding(.horizontal, Space.related)
+            BackButton().frame(maxWidth: .infinity, minHeight: Size.button, alignment: .leading).padding(.horizontal, Space.gutter)
         }
         .background(Palette.surface)
     }
@@ -180,29 +180,40 @@ private struct PartPicker: View {
     @Binding var part: GoalPage.Part
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(GoalPage.Part.allCases, id: \.self) { one in
-                let isCurrent = one == part
-                Button {
-                    Haptic.choose.play()
-                    part = one
-                } label: {
-                    Text(one.rawValue).type(isCurrent ? .metaStrong : .meta).lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(isCurrent ? Palette.text : Palette.prose)
-                        .frame(maxWidth: .infinity, minHeight: Size.hit)
-                        .background(isCurrent ? Palette.raised : .clear, in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        ViewThatFits(in: .horizontal) {
+            line(GoalPage.Part.allCases)
+            VStack(alignment: .leading, spacing: Space.inside) {
+                line(GoalPage.Part.allCases.dropLast())
+                line(GoalPage.Part.allCases.suffix(1))
             }
+            VStack(alignment: .leading, spacing: Space.inside) { words(GoalPage.Part.allCases) }
         }
-        .padding(Space.inside)
-        .background(Palette.sunken, in: .capsule)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .padding(.horizontal, Space.gutter).padding(.top, Space.gutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The words line up with the rest of the page, not the pill behind them.
+        .padding(.leading, Space.gutter - Space.item).padding(.trailing, Space.gutter).padding(.top, Space.item)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("goal.sections")
+    }
+
+    private func line(_ parts: some RandomAccessCollection<GoalPage.Part>) -> some View { HStack(spacing: Space.inside) { words(parts) } }
+
+    private func words(_ parts: some RandomAccessCollection<GoalPage.Part>) -> some View {
+        ForEach(parts, id: \.self) { one in
+            let isCurrent = one == part
+            Button {
+                Haptic.choose.play()
+                part = one
+            } label: {
+                Text(one.rawValue).type(isCurrent ? .bold : .strong).lineLimit(1)
+                    .foregroundStyle(isCurrent ? Palette.text : Palette.faint)
+                    .padding(.horizontal, Space.item)
+                    .frame(minHeight: Size.hit)
+                    .background(isCurrent ? Palette.sunken : .clear, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
     }
 }
 

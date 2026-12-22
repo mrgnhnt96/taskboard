@@ -68,10 +68,10 @@ struct WorkLink<Label: View>: View {
 struct BackButton: View {
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View { IconButton(icon: .back, label: "Back") { dismiss() } }
+    var body: some View { IconButton(icon: .back, label: "Back") { dismiss() }.padding(.leading, -Space.related) }
 }
 
-/// An icon that's a button on its own.
+/// An icon that's a button on its own, with nothing drawn behind it.
 struct IconButton: View {
     let icon: Icon
     let label: String
@@ -80,8 +80,7 @@ struct IconButton: View {
     var body: some View {
         Button(action: press) {
             Glyph(icon).foregroundStyle(Palette.text).frame(width: Size.hit, height: Size.hit)
-                .background(Palette.raised.opacity(0.72), in: .circle)
-                .contentShape(.circle)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

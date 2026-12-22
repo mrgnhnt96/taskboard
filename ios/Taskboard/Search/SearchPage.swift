@@ -9,6 +9,7 @@ struct SearchButton: View {
             Haptic.press.play()
             frame.open(.search(from))
         }
+        .padding(.trailing, -Space.related)
         .accessibilityIdentifier("frame.search")
     }
 }
@@ -59,7 +60,7 @@ private struct SearchResults: View {
     }
 
     private var bar: some View {
-        HStack(spacing: Space.related) {
+        HStack(spacing: 0) {
             BackButton()
             HStack(spacing: Space.related) {
                 Glyph(.search, 20).foregroundStyle(Palette.faint)
