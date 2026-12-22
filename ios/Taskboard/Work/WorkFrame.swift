@@ -54,6 +54,7 @@ struct WorkFrame<Field: View, Content: View>: View {
             }
         }
         .background(Palette.surface)
+        .background { SwipeBack() }
         .animation(.recolour, value: tone)
         .animation(.move.still(reduceMotion), value: doing.trouble)
         .animation(.move.still(reduceMotion), value: buttons.map(\.id))
@@ -185,7 +186,7 @@ struct WorkField<Under: View>: View {
             .foregroundStyle(look.tone.onTint)
             .accessibilityElement(children: .combine)
             Text(title).type(.title).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-            if let sentence, !sentence.isEmpty { Text(sentence).type(.body).foregroundStyle(Palette.prose) }
+            if let sentence, !sentence.isEmpty { Text(.said(sentence)).type(.body).foregroundStyle(Palette.prose) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(meta).type(.meta).foregroundStyle(Palette.faint)
                 under

@@ -55,7 +55,7 @@ private struct IdeaContents: View {
             isWriting = false
             if let next { AccessibilityNotification.Announcement(next.text).post() }
         }
-        .sheet(isPresented: $isMoreOpen) { IdeaMore(model: model) }
+        .opens($isMoreOpen) { IdeaMore(model: model) }
     }
 
     private func act(_ act: IdeaAct) { Task { await model.act(act) } }

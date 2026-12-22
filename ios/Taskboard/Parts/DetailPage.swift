@@ -47,7 +47,7 @@ struct DetailPage<Head: View, Content: View, Foot: View>: View {
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 40 } action: { isScrolled = $1 }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if isPinned { bar.background { tone.tint.ignoresSafeArea() } }
+            if isPinned { bar.background { tone.tint.ignoresSafeArea() } } else { StatusStrip(colour: tone.tint) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isPinned { actions.background { Palette.surface.ignoresSafeArea() } }

@@ -40,7 +40,7 @@ struct MacPage: View {
                         .padding(.horizontal, -Space.related)
                 }
             }
-            .sheet(isPresented: $isLeaving) { LeaveSheet(mac: mac) }
+            .opens($isLeaving) { LeaveSheet(mac: mac) }
         }
     }
 }
@@ -77,7 +77,7 @@ private struct Connection: View {
                 FactRow(.away, "Other networks", [mac.isAwayNow ? "Connected through Tailscale" : "Ready, through Tailscale"])
             }
         }
-        .sheet(isPresented: $isOnReach) { ReachSheet(mac: mac) }
+        .opens($isOnReach) { ReachSheet(mac: mac) }
     }
 }
 
@@ -105,7 +105,7 @@ private struct WorkHoursRow: View {
                     Button("Work tonight") { isChoosing = true }.buttonStyle(.raised).disabled(store.isGone || isSending)
                 }
             }
-            .sheet(isPresented: $isChoosing) {
+            .opens($isChoosing) {
                 SheetFrame("Work until") {
                     ForEach(choices, id: \.self) { until in
                         Choice(icon: .clock, title: until == "23:59" ? "Midnight" : WorkHours.clock(until)) {

@@ -54,6 +54,7 @@ private struct SearchResults: View {
         .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .top, spacing: 0) { bar }
         .background(Palette.surface)
+        .background { SwipeBack() }
         .task(id: frame.shown.map(\.id)) { searching.follow(frame.shown) }
         .onChange(of: searching.text) { open = [] }
         .onAppear { if searching.text.isEmpty { isTyping = true } }

@@ -58,7 +58,7 @@ struct WorkPage<Under: View, Content: View, Actions: View>: View {
         .refreshable { await refresh() }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if isPinned { bar.background { tone.tint.ignoresSafeArea() } }
+            if isPinned { bar.background { tone.tint.ignoresSafeArea() } } else { StatusStrip(colour: tone.tint) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isLargest, !(isLow && whileTyping != nil) { foot }
@@ -114,7 +114,7 @@ struct WorkPage<Under: View, Content: View, Actions: View>: View {
                     Text(head.title).type(.title).foregroundStyle(Palette.text).lineLimit(isLargest ? nil : 6)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isOnTitle)
-                    if let detail = head.detail { Text(detail).type(.body).foregroundStyle(Palette.prose) }
+                    if let detail = head.detail { Text(.said(detail)).type(.body).foregroundStyle(Palette.prose) }
                     Text(head.about).type(.meta).foregroundStyle(Palette.faint)
                 }
             } else {
@@ -238,6 +238,15 @@ struct SkeletonLines: View {
     }
 }
 
+/// Keeps what scrolls from showing behind the clock, on a page whose bar scrolls away.
+struct StatusStrip: View {
+    let colour: Color
+
+    var body: some View {
+        Color.clear.frame(height: 0).frame(maxWidth: .infinity).background { colour.ignoresSafeArea() }
+    }
+}
+
 /// Without a navigation bar, iOS turns off going back with a swipe. This turns it on again, from the edge and from
 /// anywhere on the page.
 struct SwipeBack: UIViewControllerRepresentable {
@@ -251,7 +260,11 @@ struct SwipeBack: UIViewControllerRepresentable {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             guard swipes.isEmpty, let pages = navigationController else { return }
-            swipes = [pages.interactivePopGestureRecognizer, pages.interactiveContentPopGestureRecognizer].compactMap { $0.map { ($0, $0.delegate) } }
+            swipes = [pages.interactivePopGestureRecognizer, pages.interactiveContentPopGestureRecognizer].compactMap(\.self).map { swipe in
+                // What stood here before, such as the page while it was being read, may not have gone yet.
+                let before = (swipe.delegate as? Page)?.swipes.first { $0.swipe === swipe }
+                return (swipe, before.map(\.system) ?? swipe.delegate)
+            }
             for (swipe, _) in swipes { swipe.delegate = self }
         }
 

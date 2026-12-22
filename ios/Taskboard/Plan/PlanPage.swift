@@ -57,7 +57,7 @@ private struct PlanContents: View {
         }
         .animation(.move.still(reduceMotion), value: reading.stage)
         .onChange(of: model.plan?.value) { withAnimation(.move.still(reduceMotion)) { model.planChanged() } }
-        .sheet(isPresented: $isMoreOpen) { PlanMore(model: model, acts: reading.more) }
+        .opens($isMoreOpen) { PlanMore(model: model, acts: reading.more) }
     }
 
     // MARK: - The head
