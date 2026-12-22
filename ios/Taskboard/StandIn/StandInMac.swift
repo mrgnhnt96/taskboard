@@ -107,7 +107,8 @@ final class StandInMac: Wire {
 
     private func greeting(_ last: String?, _ state: borrowing State) -> String {
         if let opening = state.settings.opening { return mine(opening) }
-        let hello = "event: hello\ndata: {\"mac\":\(mine(String(decoding: answer("/phone/mac"), as: UTF8.self)))}\n\n"
+        let mac = state.settings.answers[Target.base + "/phone/mac"] ?? answer("/phone/mac")
+        let hello = "event: hello\ndata: {\"mac\":\(mine(String(decoding: mac, as: UTF8.self)))}\n\n"
         guard let last else { return hello }
         guard let place = state.said.firstIndex(where: { $0.id == last }) else { return hello + "event: reset\ndata: {}\n\n" }
         return hello + state.said[(place + 1)...].map(\.text).joined()

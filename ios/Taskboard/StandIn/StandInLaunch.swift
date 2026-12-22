@@ -17,6 +17,11 @@ enum StandInLaunch {
         for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
         if asked.contains("waiting") { all[0].say(at: "/releases") { $0["pending"] = waiting } }
         if asked.contains("building") { all[0].say(at: "/releases") { $0["pending"] = building } }
+        if asked.contains("out") {
+            all[0].say(at: "/releases") { fields in
+                fields["releases"] = (fields["releases"] as! [[String: Any]]).map { $0.merging(["failed_at": NSNull(), "shipped": true]) { $1 } }
+            }
+        }
         if asked.contains("closed") {
             all[0].say(at: "/phone/mac") { $0["hours"] = ["on": true, "open": false, "span": "8am–8pm every day", "next_open": String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00"] }
         }

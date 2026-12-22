@@ -34,10 +34,12 @@ struct Pill: ButtonStyle {
 
 /// Words that do something, in a notice or under a text.
 struct LinkWords: ButtonStyle {
+    var colour = Palette.link
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .type(.metaStrong)
-            .foregroundStyle(Palette.link)
+            .foregroundStyle(colour)
             .padding(.horizontal, Space.related)
             .frame(minHeight: Size.hit)
             .contentShape(.rect)

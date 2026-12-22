@@ -52,7 +52,7 @@ struct TabDock: View {
     }
 
     @ViewBuilder private var undo: some View {
-        if frame.tab == .needs, let undo = frame.undos.last {
+        if let undo = frame.undos.last {
             UndoBar(undo: undo) { withAnimation(.move.still(reduceMotion)) { frame.drop(undo) } }
                 .id(undo.id)
                 .transition(.rise(reduceMotion))

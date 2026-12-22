@@ -85,6 +85,7 @@ struct MacPageTests {
         let setup = try Setup()
         try await setup.connect()
         let alerts = AlertsOf(setup.store)
+        #expect(!alerts.isKnown, "It isn't said to be off before it's read")
         try await eventually { alerts[.finished] == true }
         setup.mac.say(at: "/phone/me") { me in
             var alerts = me["alerts"] as! [String: Any]

@@ -19,6 +19,8 @@ final class AlertsOf {
     /// Nil until the Mac was ever asked.
     subscript(_ kind: AlertKind) -> Bool? { asked[kind] ?? me.value?.alerts[kind] }
 
+    var isKnown: Bool { me.value != nil }
+
     /// Why none arrive, whatever is chosen.
     var trouble: String? {
         switch me.value?.push.state {

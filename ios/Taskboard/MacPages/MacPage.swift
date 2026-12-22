@@ -33,11 +33,10 @@ struct MacPage: View {
                         }
                     }
                 }
-                PageSection("Alerts") { AlertChoices(mac: mac) }
+                AlertChoices(mac: mac)
                 PageSection {
                     Button("Disconnect \(mac.name)") { isLeaving = true }
-                        .buttonStyle(.words)
-                        .tint(Tone.failed.colour)
+                        .buttonStyle(LinkWords(colour: Tone.failed.colour))
                         .padding(.horizontal, -Space.related)
                 }
             }
@@ -150,17 +149,22 @@ private struct AlertChoices: View {
     }
 
     var body: some View {
+        // Never read, they aren't known to be on or off.
+        if choices.isKnown { PageSection("Alerts") { all } } else if !mac.isGone { PageSection("Alerts") { SkeletonRows(count: 3).padding(.horizontal, -Space.gutter) } }
+    }
+
+    private var all: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch notifications?.permission {
             case .refused:
-                Notice("Notifications are off for Taskboard.", tone: .failed) {
+                Notice("Notifications are off for Taskboard.", tone: .failed, icon: .phone) {
                     Button("Open Settings") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
                 }
                 .buttonStyle(.words)
             case .unasked:
-                Notice("Notifications aren’t on yet.", tone: .idle) { Button("Turn on") { Task { await notifications?.turnOn() } } }.buttonStyle(.words)
+                Notice("Notifications aren’t on yet.", tone: .idle, icon: .phone) { Button("Turn on") { Task { await notifications?.turnOn() } } }.buttonStyle(.words)
             default:
-                if let why = choices.trouble { Notice(why, tone: .idle) }
+                if let why = choices.trouble { Notice(why, tone: .idle, icon: .phone) }
             }
             if let failed = choices.failed {
                 Notice(failed.why, tone: .failed, icon: .stop) { Button("Try again") { Task { await choices.set(failed.kind, failed.isOn) } } }
@@ -178,7 +182,7 @@ private struct AlertChoices: View {
                 }
                 .tint(Palette.primary)
                 .frame(minHeight: Size.button)
-                .disabled(mac.isGone || choices[kind] == nil)
+                .disabled(mac.isGone)
             }
         }
     }

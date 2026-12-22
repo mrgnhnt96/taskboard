@@ -60,14 +60,16 @@ struct DetailPage<Head: View, Content: View, Foot: View>: View {
         if let refresh { page.refreshable { await refresh() } } else { page }
     }
 
-    @ViewBuilder private var actions: some View {
-        if Foot.self != EmptyView.self {
-            VStack(spacing: Space.item) { foot }
-                .frame(maxWidth: Size.bar)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Space.gutter)
-                .padding(.vertical, Space.item)
-                .overlay(alignment: .top) { Palette.divider.frame(height: 1) }
+    private var actions: some View {
+        Group(subviews: foot) { parts in
+            if !parts.isEmpty {
+                VStack(spacing: Space.item) { parts }
+                    .frame(maxWidth: Size.bar)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Space.gutter)
+                    .padding(.vertical, Space.item)
+                    .overlay(alignment: .top) { Palette.divider.frame(height: 1) }
+            }
         }
     }
 }
