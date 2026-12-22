@@ -44,22 +44,30 @@ final class MacStore: Identifiable {
     // MARK: - Foreground and background
 
     func foreground() {
-        guard !record.removed else { return }
-        if link == nil {
-            // Keys that can't be read now, as while the phone is locked, are tried again next time.
-            guard let found = try? world.keys.load(for: id) as KeyPair?? else { return }
-            guard let keys = found else { return removed() }
-            let client = MacClient(mac: id, phone: record.phone.id, keys: keys, wire: world.wire(record.cert))
-            let link = MacLink(client: client, cert: record.cert, addresses: record.addresses, surroundings: world.surroundings, pace: pace)
-            link.onEvent = { [weak self] in self?.take($0) }
-            link.onAddresses = { [weak self] addresses in
-                self?.record.addresses = addresses
-                self?.changed()
-            }
-            link.onLost = { [weak self] in self?.heard() }
-            self.link = link
+        // Keys that can't be read now, as while the phone is locked, are tried again next time.
+        try? connection().start()
+    }
+
+    /// Made when it's first needed. An answer from a notification uses it without opening the stream.
+    private func connection() throws(MacError) -> MacLink {
+        guard !record.removed else { throw .pairAgain }
+        if let link { return link }
+        let found: KeyPair?
+        do { found = try world.keys.load(for: id) } catch { throw .locked }
+        guard let keys = found else {
+            removed()
+            throw .pairAgain
         }
-        link?.start()
+        let client = MacClient(mac: id, phone: record.phone.id, keys: keys, wire: world.wire(record.cert))
+        let link = MacLink(client: client, cert: record.cert, addresses: record.addresses, surroundings: world.surroundings, pace: pace)
+        link.onEvent = { [weak self] in self?.take($0) }
+        link.onAddresses = { [weak self] addresses in
+            self?.record.addresses = addresses
+            self?.changed()
+        }
+        link.onLost = { [weak self] in self?.heard() }
+        self.link = link
+        return link
     }
 
     func background() {
@@ -83,8 +91,7 @@ final class MacStore: Identifiable {
     // MARK: - Asking
 
     func send(_ call: Call, face: FaceCheck? = nil) async throws(MacError) -> Answer {
-        guard let link else { throw .pairAgain }
-        return try await link.send(call, face: face)
+        try await connection().send(call, face: face)
     }
 
     func read<Value>(_ read: Read<Value>) async throws(MacError) -> Value { try read.value(try await send(read.call).body) }
@@ -93,6 +100,9 @@ final class MacStore: Identifiable {
     func perform<Value>(_ action: Action<Value>, face: FaceCheck? = nil) async throws(MacError) -> Value {
         try action.value(try await send(action.call, face: face).body)
     }
+
+    /// Asks the Mac how it is, for when there's no stream to say so.
+    func look() async { if let mac = try? await read(.mac) { learn(mac) } }
 
     // MARK: - Events
 

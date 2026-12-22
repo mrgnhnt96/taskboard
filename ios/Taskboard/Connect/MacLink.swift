@@ -372,6 +372,8 @@ final class MacLink {
     private func address() async throws(MacError) -> URL {
         while true {
             if let route { return route.url }
+            // Without the stream, nothing says which network the phone is on.
+            if network == nil { for await local in surroundings.changes() { onLocalNetwork = local; break } }
             let search = search()
             let found = await search.value
             if Task.isCancelled { throw .cancelled }

@@ -81,7 +81,14 @@ final class Frame {
         self.macs = macs
         self.settings = settings
         offersTailscale = !settings.bool(forKey: Self.tailscaleKey)
-        if macs.all.isEmpty { connect() }
+        if macs.all.isEmpty, !macs.isLocked { connect() }
+    }
+
+    /// Reads the Macs, if the app was started while the phone was locked.
+    func unlock() {
+        guard macs.isLocked else { return }
+        macs.unlock()
+        if macs.all.isEmpty, !macs.isLocked { connect() }
     }
 
     // MARK: - Macs
@@ -137,6 +144,18 @@ final class Frame {
             // What can be undone is about the list that was just left.
             undos = []
         }
+    }
+
+    /// Opens what a notification is about, over whatever was open.
+    func open(_ place: Place) {
+        unlock()
+        guard macs[place.mac] != nil else { return }
+        if connecting != nil { endConnecting() }
+        sheet = nil
+        isMenuOpen = false
+        if chosen != nil { chosen = place.mac }
+        if tab != place.tab { go(to: place.tab) }
+        paths[place.tab] = NavigationPath([place])
     }
 
     var isAtRoot: Bool { paths[tab]?.isEmpty ?? true }

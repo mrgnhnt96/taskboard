@@ -2,23 +2,18 @@ import SwiftUI
 
 @main
 struct TaskboardApp: App {
-    @State private var frame: Frame
+    @UIApplicationDelegateAdaptor private var app: AppDelegate
     @Environment(\.scenePhase) private var phase
 
-    init() {
-        #if DEBUG && targetEnvironment(simulator)
-        _frame = State(initialValue: StandInLaunch.frame() ?? Frame(Macs()))
-        #else
-        _frame = State(initialValue: Frame(Macs()))
-        #endif
-    }
-
     var body: some Scene {
-        WindowGroup { FrameView(frame: frame) }
+        WindowGroup { FrameView(frame: app.frame).environment(app.notifications) }
             .onChange(of: phase, initial: true) { _, phase in
                 switch phase {
-                case .active: frame.macs.foreground()
-                case .background: frame.macs.background()
+                case .active:
+                    app.frame.unlock()
+                    app.frame.macs.foreground()
+                    Task { await app.notifications.check() }
+                case .background: app.frame.macs.background()
                 // The Face ID prompt and the app switcher: too short to let the streams go.
                 default: break
                 }

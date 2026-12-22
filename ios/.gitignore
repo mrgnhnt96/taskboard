@@ -1,4 +1,5 @@
 *.xcodeproj
 Taskboard/Info.plist
+Taskboard/Taskboard.entitlements
 DerivedData
 build

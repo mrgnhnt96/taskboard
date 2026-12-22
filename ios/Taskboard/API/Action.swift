@@ -297,8 +297,17 @@ extension Action where Value == Done {
 
 // MARK: - The Mac and this phone
 
-enum AlertKind: String, Sendable, CaseIterable { case question, approve, broken, idle, finished }
-enum PushEnvironment: String, Sendable { case sandbox, production }
+enum AlertKind: String, Codable, Sendable, CaseIterable { case question, approve, broken, idle, finished }
+/// Which of Apple's push services a token is for. It goes with `aps-environment` in project.yml.
+enum PushEnvironment: String, Sendable {
+    case sandbox, production
+
+    #if DEBUG
+    static let current = sandbox
+    #else
+    static let current = production
+    #endif
+}
 
 extension Action where Value == HoursSet {
     /// `until` is `HH:MM` on the Mac's clock. Nil goes back to its usual hours.

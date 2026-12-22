@@ -36,7 +36,7 @@ struct FrameView: View {
         .environment(frame)
         .tint(Palette.link)
         // The last Mac was removed.
-        .onChange(of: frame.macs.all.isEmpty) { _, isEmpty in if isEmpty, frame.connecting == nil { frame.connect() } }
+        .onChange(of: frame.macs.all.isEmpty) { _, isEmpty in if isEmpty, !frame.macs.isLocked, frame.connecting == nil { frame.connect() } }
         #if DEBUG
         .onOpenURL { frame.open($0) }
         #endif
@@ -51,6 +51,7 @@ struct FrameView: View {
                             .safeAreaPadding(.trailing, isLow ? TabDock.rail(edges) : 0)
                             .safeAreaPadding(.bottom, isLow ? 0 : max(0, dock - edges.bottom))
                             .toolbarVisibility(.hidden, for: .navigationBar)
+                            .navigationDestination(for: Place.self) { PlaceScreen(place: $0) }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }

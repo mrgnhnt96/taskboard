@@ -34,6 +34,8 @@ final class StandInMac: Wire {
         /// The six digits it shows while pairing, when they aren't the right ones.
         var check: String?
         var codeLasts: TimeInterval = 120
+        /// Its owner says yes to any phone, a second later.
+        var saysYes = false
     }
 
     struct Asked: Equatable, Sendable {
@@ -163,6 +165,12 @@ final class StandInMac: Wire {
         if !head.body.isEmpty {
             more.yield(head.body)
             state.withLock { $0.pairing = more }
+            if state.withLock({ $0.settings.saysYes }) {
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    decide()
+                }
+            }
             return OpenAnswer(head: Answer(status: 200, headers: head.headers, body: Data()), bytes: bytes)
         }
         let old = state.withLock { state in

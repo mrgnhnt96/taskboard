@@ -33,6 +33,7 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/Parts` | What screens are made of: rows, buttons, notices, sheets, the goal thread, Undo |
 | `Taskboard/Frame` | The tabs, New, which Macs are shown, and lost connections |
 | `Taskboard/Connecting` | Scanning a Mac's code and waiting for its yes |
+| `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
 
 A screen asks a `MacStore` for what it shows, such as `store.goals(.running)`, and holds on to it while it's visible. That
@@ -44,6 +45,12 @@ each Mac that's shown. `Frame` is in the environment: `sheet` opens one, `paths`
 Undo above the tabs, and `Lost.item(on:)` says why a thing's buttons are off. Take colours, type and spacing from `Theme`, and
 pass `Animation.still(reduceMotion)` for anything that moves.
 
+A notification can start the app without opening it, and while the phone is still locked. The keys and the list of Macs can't be
+read then: `macs.isLocked` says so, and `Frame.unlock()` reads them later. So a notification is taken back from what it carries
+itself, and an answer opens a connection of its own instead of waiting for the event stream. A tap puts a `Place` in its tab's
+path, and `PlaceScreen` shows the notification's own words. A page for a goal or a question takes over in the tab's
+`navigationDestination(for: Place.self)`.
+
 ## Rules that differ by build
 
 | | Simulator, debug | iPhone, debug | Release |
@@ -52,6 +59,7 @@ pass `Animation.still(reduceMotion)` for anything that moves.
 | `http://localhost` | Yes | Yes | No |
 | Pasting or opening a pairing link | Yes | Yes | No |
 | Stand-in Mac and fixtures | Yes | No | No |
+| Push notifications | Sandbox | Sandbox | Production |
 
 A Mac without a team signature is the only one that takes software keys, so a simulator can't be paired with a released Mac app.
 
@@ -65,8 +73,8 @@ xcrun simctl openurl <simulator> '<pairing link>'
 
 ## The stand-in Mac
 
-Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `down`, `offline`, `away` or `denied` for a
-single Mac, one that's lost, all lost, another network, or no local network permission:
+Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `down`, `offline`, `away` or `denied` for
+a single Mac, the first one being connected, one that's lost, all lost, another network, or no local network permission:
 
 ```sh
 xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in down
