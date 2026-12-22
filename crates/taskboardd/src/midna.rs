@@ -402,6 +402,9 @@ fn run_agent(app: &App, j: &Row, a: &Row) -> MResult<String> {
     if !Path::new(&cwd).is_dir() {
         return Err(MidnaError::Refused(format!("the folder {cwd} doesn't exist")));
     }
+    if let Some(why) = crate::run_dir::refuses(&app.cfg, &cwd) {
+        return Err(MidnaError::Refused(why));
+    }
     let mut a = a.clone();
     if !has(a.s("settings")) {
         if let Some(s) = crate::builds::settings_arg(app, &cwd) {

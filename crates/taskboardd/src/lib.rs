@@ -157,6 +157,7 @@ pub mod reports;
 pub mod research;
 pub mod retro;
 pub mod reviewers;
+pub mod run_dir;
 pub mod runner;
 pub mod runmark;
 pub mod scheduled;

@@ -946,6 +946,8 @@ pub struct Config {
     /// board keeps for the whole Mac alone: the default-branch sync of Midna's projects, Midna's link
     /// patterns and menus, keep-awake, the status bar and the slots kept from Midna's cleanup.
     pub scratch: bool,
+    /// The only folder a throwaway board may run work in, its own Midna's home included (`run_dir`).
+    pub run_dir: Option<PathBuf>,
     /// `App::debug` lines go to the log too (off: they're the routine noise).
     pub debug_log: bool,
     pub intervals: Intervals,
@@ -1141,6 +1143,7 @@ impl Config {
             ),
             runner,
             scratch,
+            run_dir: env("TASKBOARD_RUN_DIR").map(|d| expand_home(&d)),
             debug_log,
             intervals: f.intervals,
             work_hours: f.work_hours,

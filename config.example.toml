@@ -22,6 +22,8 @@ claude_projects = "~/.claude/projects"
 
 # The runner starts terminals, sends messages and moves Jira tickets. It's on for the default data
 # directory and off for any other (so a test board never opens terminals). env TASKBOARD_RUNNER=1|0
+# env TASKBOARD_RUN_DIR (scripts/dev-app.sh --name <name> --runner) limits a throwaway board to one folder:
+# its runner stays off unless its own Midna is in there, and it works nowhere else.
 # runner = true
 
 # A throwaway board run beside the real one (a verification run on its own data folder and port):

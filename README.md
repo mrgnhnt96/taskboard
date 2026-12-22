@@ -20,7 +20,7 @@ It's built like Midna: a daemon that owns the work, a CLI for agents, and a GPUI
 | `crates/taskboardd` | The daemon: SQLite, the JSON API on `http://127.0.0.1:8792/tasks/api`, the runner that starts terminals, and the Midna sync. The app runs it as a LaunchAgent, so it keeps working while the window is closed. |
 | `crates/taskboard-cli` | `tb`: the agent CLI (`tb` inside Claude sessions), the Claude Code hooks (`tb hook <Event>`) and the status line (`tb statusline`). |
 | `crates/taskboard-app` | `Taskboard.app`: the native window (GPUI via `gpui-kit`): board, goals, backlog, sessions, task and issue panels, forms, work hours. |
-| `packaging/`, `scripts/` | `build-app.sh` assembles and signs `Taskboard.app`; `install-app.sh` installs it to /Applications; `dev-app.sh` installs a separate "Taskboard Dev". |
+| `packaging/`, `scripts/` | `build-app.sh` assembles and signs `Taskboard.app`; `install-app.sh` installs it to /Applications; `dev-app.sh` installs a separate "Taskboard Dev", or throwaway ones side by side (`--name`). |
 | `docs/API.md` | The JSON API the app (and `tb`) rely on. |
 | `docs/PHONE-API.md` | The contract between the daemon and the iPhone app, with the fixtures both are tested against (`docs/phone-api/`). |
 | `docs/HOOKS.md` | Your own commands, run at each step of the board's flow (`hooks.json`): they can stop or skip a step. |
@@ -132,10 +132,20 @@ TASKBOARD_BACKEND=fake cargo run -p taskboard-app            # the app on an in-
 taskboardd seed --data /tmp/tb-dev && taskboardd serve --data /tmp/tb-dev --port 18792
 TASKBOARD_URL=http://127.0.0.1:18792 cargo run -p taskboard-app   # the app against that daemon
 scripts/dev-app.sh --seed                                    # install "Taskboard Dev" (own bundle id, daemon, port 18792, data)
+scripts/dev-app.sh --name a --runner                         # a throwaway "Taskboard Dev a" that can run work (--uninstall removes it all)
 ```
 
 A board on any data folder but the default runs without its runner (it never opens or closes terminals,
 moves tickets or sends notifications) unless you pass `--runner`.
+
+`scripts/dev-app.sh --name <name>` installs as many throwaway boards as you like, each with its own bundle
+id, daemon, config, data, API port and phone port (phones on `http://localhost:<port>` only, so
+`tailscale serve` stays as it is). With `--runner` one also gets its own Midna daemon and an empty git
+project with no remote, both in a folder in `/private/tmp` that `TASKBOARD_RUN_DIR` names. A daemon with
+that set keeps its runner off unless its Midna is in the folder, and makes worktrees and opens terminals
+only in there, so it never reaches your own terminals or repos. Claude Code asks once whether to trust the
+new project, and an instance's Midna has no window: answer it in a terminal of your own before the first
+task (the script prints the command).
 
 Screenshots and driving the app go through [Slate](https://github.com/mrgnhnt96/slate): the app's window
 opens below the desktop and never takes focus, so nothing shows on screen and the app you're using keeps
