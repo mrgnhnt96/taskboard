@@ -47,6 +47,9 @@ pub fn start_task(
         },
         None => task_cwd(app, t)?,
     };
+    if let Some(why) = cwd.as_deref().and_then(|c| crate::run_dir::refuses(&app.cfg, c)) {
+        return err(409, why);
+    }
     let title = short(&t.st("title"), 40);
     // Lent before the handoff is built, so it names them.
     crate::devices::lend(app, t)?;

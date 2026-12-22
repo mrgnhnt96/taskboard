@@ -100,6 +100,9 @@ fn load(data: Option<PathBuf>, port: Option<u16>, runner: bool) -> Config {
     if runner {
         cfg.runner = true;
     }
+    if let Some(why) = taskboardd::run_dir::guard(&mut cfg, &taskboardd::run_dir::MidnaEnv::current()) {
+        eprintln!("taskboardd: {why}");
+    }
     cfg
 }
 

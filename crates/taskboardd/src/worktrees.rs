@@ -100,6 +100,10 @@ pub(crate) fn repo_of(app: &App, t: &Row) -> Result<Option<String>> {
 /// claim never takes another project's slot, whatever folder the task was saved with or last ran in
 /// (#1359). The saved folder stands in only when the project has none and it's no other project's.
 pub fn pool_repo(app: &App, t: &Row) -> Result<Option<String>> {
+    Ok(any_pool_repo(app, t)?.filter(|r| crate::run_dir::refuses(&app.cfg, r).is_none()))
+}
+
+fn any_pool_repo(app: &App, t: &Row) -> Result<Option<String>> {
     let saved = repo_of(app, t)?.filter(|r| Path::new(r).is_dir());
     if let Some(own) = projects::project_path(app, t.s("project"))?.filter(|p| Path::new(p).is_dir()) {
         // The same folder as saved keeps the saved spelling: the pool's rows are keyed by it.
