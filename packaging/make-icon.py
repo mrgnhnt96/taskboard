@@ -7,6 +7,8 @@ purple with a yellow "DEV" band across the bottom, so it can't be mistaken for t
 
 Usage: packaging/make-icon.py packaging/assets/Taskboard.icns
        packaging/make-icon.py --dev packaging/assets/TaskboardDev.icns   (Taskboard Dev: purple, "DEV" band)
+       packaging/make-icon.py --ios ios/Taskboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+         (the iPhone app: the same board to the edges, one opaque PNG; iOS rounds the corners)
 Writes a 1024px PNG with the stdlib only, then uses sips + iconutil for the .icns sizes.
 The design is on a 100-unit grid (the body is 9..91, the macOS 824px icon body).
 """
@@ -66,8 +68,8 @@ def dev_ink(x, y):  # coverage of the "DEV" letters at pixel (x, y)
     return cov((d - STROKE / 2) * U)
 
 
-def pixel(x, y, dev):
-    body = box(x, y, 9, 9, 82, 82, 18.5)
+def pixel(x, y, dev, body=None):
+    body = box(x, y, 9, 9, 82, 82, 18.5) if body is None else body
     if body <= 0:
         return (0, 0, 0, 0)
     c = BODY_DEV if dev else BODY
@@ -88,7 +90,12 @@ def pixel(x, y, dev):
     return (*c, round(255 * body))
 
 
-def write_png(path, w, h, rows):
+def ios_pixel(x, y):  # the squircle's square, stretched over the whole icon
+    x, y = (9 * U + v * 0.82 for v in (x, y))
+    return pixel(x, y, False, body=1)[:3]
+
+
+def write_png(path, w, h, rows, alpha=True):
     def chunk(t, d):
         c = struct.pack(">I", len(d)) + t + d
         return c + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
@@ -96,7 +103,7 @@ def write_png(path, w, h, rows):
     raw = b"".join(b"\x00" + bytes(v for p in row for v in p) for row in rows)
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n")
-        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)))
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if alpha else 2, 0, 0, 0)))
         f.write(chunk(b"IDAT", zlib.compress(raw, 9)))
         f.write(chunk(b"IEND", b""))
 
@@ -108,6 +115,10 @@ def main():
         print(__doc__)
         sys.exit(2)
     out = args[0]
+    if "--ios" in sys.argv:
+        write_png(out, N, N, [[ios_pixel(x + 0.5, y + 0.5) for x in range(N)] for y in range(N)], alpha=False)
+        print(f"wrote {out}")
+        return
     with tempfile.TemporaryDirectory() as tmp:
         master = os.path.join(tmp, "icon.png")
         rows = [[pixel(x + 0.5, y + 0.5, dev) for x in range(N)] for y in range(N)]

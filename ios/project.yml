@@ -76,6 +76,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mrgnhnt.taskboard.ios
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": phone-api
       configs:
