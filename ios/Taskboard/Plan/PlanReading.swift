@@ -88,7 +88,8 @@ struct PlanReading: Equatable {
                 ? Appearance(word: when(mac?.hours.nextOpen).map { "Runs \($0)" } ?? "Waits for work hours", icon: .clock, tone: .idle)
                 : Appearance(word: "Running", icon: .goals, tone: .working)
             if isWaiting, canRun { buttons = [Button(label: "Run it anyway", act: .run(.init(now: true, pastLimit: true)), needsFace: true)] }
-        } else if goal.planCheck?.state == "failed", goal.planCheck?.problems.isEmpty == false {
+        } else if goal.planCheck?.problems.isEmpty == false {
+            // The check is "done" when it found problems, and "failed" when it couldn't be made.
             stage = .blocked
             look = Appearance(word: "Can’t run yet", icon: .stop, tone: .failed)
         } else {

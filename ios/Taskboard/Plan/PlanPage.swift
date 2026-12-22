@@ -135,6 +135,8 @@ private struct PlanContents: View {
         } else {
             ForEach(waves) { PlanWave(wave: $0, model: model) }
         }
+        let loose = model.tasks(outside: waves)
+        if !loose.isEmpty { PlanTasks(title: "Tasks", tasks: loose, mac: model.mac) }
         if let tasks = model.tasks, tasks.hasMore {
             SkeletonLines(widths: [0.8]).task(id: tasks.rows.count) { await tasks.more() }
         }
@@ -144,7 +146,7 @@ private struct PlanContents: View {
 
     @ViewBuilder private func actions(_ reading: PlanReading) -> some View {
         let isOff = model.mac.isGone
-        if let ref = model.goal?.value?.ref, [.running, .past].contains(reading.stage) {
+        if let ref = model.goal?.value?.ref, [.running, .past, .blocked].contains(reading.stage) {
             Button("Open the goal") { frame.open(WorkPlace(model.mac, .goal(ref))) }.buttonStyle(.quiet)
                 .frame(maxWidth: Size.bar)
                 .frame(maxWidth: .infinity, alignment: isLow ? .trailing : .center)
@@ -186,17 +188,28 @@ private struct PlanContents: View {
 private struct PlanWave: View {
     let wave: GoalRest.Wave
     let model: PlanModel
+
+    var body: some View {
+        PlanTasks(title: "\(wave.wave). \(wave.name ?? "")".trimmed, tasks: model.tasks(in: wave.wave), mac: model.mac, stopsAfter: wave.stopAfter)
+    }
+}
+
+private struct PlanTasks: View {
+    let title: String
+    let tasks: [TaskRow]
+    let mac: MacStore
+    var stopsAfter = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isWhole = false
 
     var body: some View {
-        let tasks = model.tasks(in: wave.wave), isLong = tasks.count > 5
-        WorkSection("\(wave.wave). \(wave.name ?? "")".trimmed) {
+        let isLong = tasks.count > 5
+        WorkSection(title) {
             ForEach(isLong && !isWhole ? Array(tasks.prefix(3)) : tasks) { task in
                 OpeningRow(title: task.title) {
                     TaskPip(tone: task.pip)
                 } more: {
-                    TaskWords(ref: task.ref, mac: model.mac).padding(.leading, 20 + Space.item)
+                    TaskWords(ref: task.ref, mac: mac).padding(.leading, 20 + Space.item)
                 }
                 .accessibilityValue(task.pip == .plain ? "" : task.pip == .done ? "Done" : task.pip == .failed ? "Failed" : task.pip == .needs ? "Needs you" : "Running")
             }
@@ -205,7 +218,7 @@ private struct PlanWave: View {
                     .buttonStyle(.words)
                     .padding(.leading, -Space.related)
             }
-            if wave.stopAfter {
+            if stopsAfter {
                 HStack(alignment: .top, spacing: Space.item) {
                     LineGlyph(.flag, .strong).frame(width: 20)
                     Text("Stops here for your review").type(.strong)
