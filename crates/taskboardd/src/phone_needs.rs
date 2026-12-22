@@ -291,8 +291,8 @@ impl Needs<'_> {
     fn task(&mut self, item: &Value, t: &Row, own: bool) -> Result<()> {
         let goal = board::find_goal(self.app, t.i("goal_id"))?;
         let mut asks = ask::card(t);
-        // Options from `tb question` carry neither.
-        for q in asks["questions"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+        // Options from `tb question` carry neither. `asks["questions"]` would turn a null ask into an object.
+        for q in asks.get_mut("questions").and_then(Value::as_array_mut).into_iter().flatten().filter_map(Value::as_object_mut) {
             q.entry("header").or_insert(json!(""));
             q.entry("multi").or_insert(json!(false));
         }
