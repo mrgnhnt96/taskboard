@@ -270,6 +270,20 @@ fn an_answer_is_given_once_and_only_to_its_question() {
 }
 
 #[test]
+fn a_question_with_no_choices_has_no_ask() {
+    let b = new_board();
+    b.sessions(&["s1", "s2"]);
+    let (plain, choices) = (b.task("Add a page", json!({})), b.task("Add the balance", json!({})));
+    b.asks(plain, "s1", json!({"text": "Which page?"}));
+    b.asks(choices, "s2", json!({"text": "Which colour?", "options": ["Blue"]}));
+    let item = b.item(&format!("T{plain}"));
+    assert_eq!((&item["kind"], &item["text"]), (&json!("question"), &json!("Which page?")));
+    assert_eq!(item.get("ask"), Some(&Value::Null), "{item}");
+    let question = json!({"question": "Which colour?", "header": "", "multi": false, "options": [{"label": "Blue", "description": ""}]});
+    assert_eq!(b.item(&format!("T{choices}"))["ask"], json!({"picker": false, "questions": [question]}));
+}
+
+#[test]
 fn an_answer_for_the_morning_says_when_it_goes() {
     let b = new_board();
     b.sessions(&["s1"]);
