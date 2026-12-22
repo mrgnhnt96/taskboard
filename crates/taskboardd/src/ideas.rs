@@ -62,7 +62,7 @@ pub fn get(app: &App, r: &str) -> Result<Row> {
 
 /// How many of an idea's questions are still open, as SQL on `ideas`: the questions its newest
 /// report asks that have no answer yet.
-const QUESTIONS: &str = "(SELECT COUNT(*) FROM idea_rounds r, json_each(r.report, '$.blocks') b \
+pub(crate) const QUESTIONS: &str = "(SELECT COUNT(*) FROM idea_rounds r, json_each(r.report, '$.blocks') b \
      WHERE r.id = (SELECT MAX(id) FROM idea_rounds WHERE idea_id = ideas.id AND report IS NOT NULL) \
        AND json_extract(b.value, '$.type') = 'question' \
        AND NOT EXISTS (SELECT 1 FROM idea_notes n WHERE n.round_id = r.id AND n.question = json_extract(b.value, '$.id')))";

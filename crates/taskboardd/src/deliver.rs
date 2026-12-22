@@ -82,6 +82,11 @@ pub fn due_for(app: &App, task_id: i64) -> Result<bool> {
     Ok(open_jobs(app, Some(task_id))?.iter().any(|j| j.s("purpose") != Some("offer") && !held(&board::job_target(j))))
 }
 
+/// Whether an answer the owner gave task `task_id` is held until a set time and hasn't gone in yet.
+pub fn answer_held(app: &App, task_id: i64) -> Result<bool> {
+    Ok(open_jobs(app, Some(task_id))?.iter().any(|j| j.s("purpose") == Some("answer") && board::job_target(j).s("not_before").is_some()))
+}
+
 /// Adds `line` to the next message task `task_id` gets, when one is ready and not sent yet.
 pub fn append_to_next(app: &App, task_id: i64, line: &str) -> Result<bool> {
     let next = open_jobs(app, Some(task_id))?

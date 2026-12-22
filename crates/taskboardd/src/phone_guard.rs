@@ -22,7 +22,7 @@ use crate::api::{self, Query};
 use crate::app::App;
 use crate::phone_sign::{Code, Head, KeyType, PublicKey, Signed, Signer, WINDOW_MS};
 use crate::util::{iso, now_iso, now_ts, ApiError, RowExt};
-use crate::{board, p};
+use crate::{board, p, phone_acts, phone_reads};
 
 /// A used nonce is kept a day past its time's window, so a Mac whose clock is set back takes none again.
 const NONCES_KEPT_MS: i64 = WINDOW_MS + 24 * 3600 * 1000;
@@ -51,8 +51,8 @@ pub enum To {
     Events,
     Mac,
     Leave,
-    /// Nobody yet: guarded and then not there.
-    Later,
+    /// `phone_reads`, or `phone_acts` for an action: the phone's own.
+    Phone,
 }
 
 #[derive(Debug)]
@@ -77,33 +77,33 @@ const fn act(path: &'static str, fields: &'static str, face: Face, to: To) -> Ro
     Route { method: "POST", path, fields, face, item: false, to }
 }
 
-/// An action on something that needs the owner. Until `for` is checked these stay shut, so an answer
-/// never lands on another question than the one the owner saw.
+/// An action on something that needs the owner, which `for` names, so an answer never lands on another
+/// question than the one the owner saw.
 const fn item(path: &'static str, fields: &'static str, face: Face) -> Route {
-    Route { method: "POST", path, fields, face, item: true, to: To::Later }
+    Route { method: "POST", path, fields, face, item: true, to: To::Board }
 }
 
 /// Everything a phone may ask, besides pairing. docs/phone-api/routes.json has the same list.
 pub static ROUTES: &[Route] = &[
     get("/phone/mac", "", To::Mac),
-    get("/phone/me", "", To::Later),
-    get("/phone/projects", "limit cursor", To::Later),
-    get("/phone/needs", "project later limit cursor", To::Later),
-    get("/phone/goals", "state! project limit cursor", To::Later),
-    get("/phone/goals/:id", "", To::Later),
-    get("/phone/goal-plans", "limit cursor", To::Later),
-    get("/phone/goal-plans/:id", "", To::Later),
-    get("/phone/tasks", "goal state project limit cursor", To::Later),
-    get("/phone/tasks/:id", "", To::Later),
-    get("/phone/history", "of! limit cursor", To::Later),
-    get("/phone/attachments", "of! limit cursor", To::Later),
-    get("/phone/text", "of! field! from", To::Later),
-    get("/phone/ideas", "project state limit cursor", To::Later),
-    get("/phone/ideas/:ref", "", To::Later),
-    get("/phone/backlog", "project kind limit cursor", To::Later),
-    get("/phone/backlog/:id", "", To::Later),
-    get("/phone/releases/:ref", "project", To::Later),
-    get("/phone/releases/:ref/work", "project limit cursor", To::Later),
+    get("/phone/me", "", To::Phone),
+    get("/phone/projects", "limit cursor", To::Phone),
+    get("/phone/needs", "project later limit cursor", To::Phone),
+    get("/phone/goals", "state! project limit cursor", To::Phone),
+    get("/phone/goals/:id", "", To::Phone),
+    get("/phone/goal-plans", "limit cursor", To::Phone),
+    get("/phone/goal-plans/:id", "", To::Phone),
+    get("/phone/tasks", "goal state project limit cursor", To::Phone),
+    get("/phone/tasks/:id", "", To::Phone),
+    get("/phone/history", "of! limit cursor", To::Phone),
+    get("/phone/attachments", "of! limit cursor", To::Phone),
+    get("/phone/text", "of! field! from", To::Phone),
+    get("/phone/ideas", "project state limit cursor", To::Phone),
+    get("/phone/ideas/:ref", "", To::Phone),
+    get("/phone/backlog", "project kind limit cursor", To::Phone),
+    get("/phone/backlog/:id", "", To::Phone),
+    get("/phone/releases/:ref", "project", To::Phone),
+    get("/phone/releases/:ref/work", "project limit cursor", To::Phone),
     get("/phone/events", "", To::Events),
     get("/handled", "project limit before", To::Board),
     get("/releases", "project! limit before", To::Board),
@@ -127,9 +127,9 @@ pub static ROUTES: &[Route] = &[
     act("/tasks/:id/start", "mode! at past_limit:bool", Face::Depends, To::Board),
     act("/tasks/:id/resume", "mode!", Face::Yes, To::Board),
     act("/tasks/:id/requeue", "", Face::Yes, To::Board),
-    act("/phone/goal-plans", "words! project! run:bool!", Face::Depends, To::Later),
-    act("/phone/goal-plans/:id/retry", "words run:bool!", Face::Depends, To::Later),
-    act("/phone/goal-plans/:id/drop", "", Face::No, To::Later),
+    act("/phone/goal-plans", "words! project! run:bool!", Face::Depends, To::Phone),
+    act("/phone/goal-plans/:id/retry", "words run:bool!", Face::Depends, To::Phone),
+    act("/phone/goal-plans/:id/drop", "", Face::No, To::Phone),
     act("/ideas", "title! detail project!", Face::No, To::Board),
     act("/ideas/:ref/answer", "round:any! question:any! answer!", Face::No, To::Board),
     act("/ideas/:ref/dig", "focus web:bool", Face::No, To::Board),
@@ -142,8 +142,8 @@ pub static ROUTES: &[Route] = &[
     act("/releases", "name! project! notes now:bool after:list", Face::Yes, To::Board),
     act("/releases/pending/cancel", "project!", Face::No, To::Board),
     act("/hours", "today_until!", Face::No, To::Board),
-    act("/phone/push", "token! environment!", Face::No, To::Later),
-    act("/phone/alerts", "question:bool approve:bool broken:bool idle:bool finished:bool", Face::No, To::Later),
+    act("/phone/push", "token! environment!", Face::No, To::Phone),
+    act("/phone/alerts", "question:bool approve:bool broken:bool idle:bool finished:bool", Face::No, To::Phone),
     act("/phone/leave", "", Face::No, To::Leave),
 ];
 
@@ -186,12 +186,12 @@ fn fits(of: &str, part: &str) -> bool {
 #[derive(Debug)]
 pub struct Match {
     pub route: &'static Route,
-    parts: Vec<String>,
+    pub(crate) parts: Vec<String>,
 }
 
 impl Match {
     /// The path as the main API has it, below `/tasks/api`.
-    fn path(&self) -> String {
+    pub(crate) fn path(&self) -> String {
         format!("/{}", self.parts[if self.route.to == To::File { 0 } else { 2 }..].join("/"))
     }
 }
@@ -243,6 +243,8 @@ pub struct Checked {
     pub phone: String,
     pub name: String,
     pub fields: Map<String, Value>,
+    /// The answer to the same request, sent before.
+    pub again: Option<Value>,
 }
 
 /// The Mac's clock as phones send theirs.
@@ -250,7 +252,7 @@ pub fn now_ms() -> i64 {
     (now_ts() * 1000.0) as i64
 }
 
-/// The contract's checks 4 to 11 and 14, for the Mac `mac` that speaks `apis`, at `now` (`now_ms`).
+/// The contract's checks 4 to 14, for the Mac `mac` that speaks `apis`, at `now` (`now_ms`).
 pub fn check(app: &App, mac: &str, apis: RangeInclusive<i64>, now: i64, m: &Match, asked: Asked) -> Result<Checked, Code> {
     let head = Head::read_for(asked.headers, apis)?;
     let row = crate::phones::find(app, &head.phone).map_err(|e| broke(app, e))?.ok_or(Code::Unpaired)?;
@@ -273,17 +275,21 @@ pub fn check(app: &App, mac: &str, apis: RangeInclusive<i64>, now: i64, m: &Matc
     first_time(app, &head, now).map_err(|e| broke(app, e))?.then_some(()).ok_or(Code::Replayed)?;
 
     let fields = fields(m.route, asked.target.split_once('?').map(|(_, q)| q), asked.body).map_err(Code::BadRequest)?;
+    let again = phone_acts::before(app, m, &head.phone, &fields)?;
+    if again.is_some() {
+        return Ok(Checked { phone: head.phone, name: row.st("name"), fields, again });
+    }
     let needed = needs_face(app, m, &fields).map_err(|e| broke(app, e))?;
     match head.face {
         Some(sig) if face.signed(&signed.lines(Signer::Face, &head), &sig) => {}
         None if !needed => {}
         _ => return Err(Code::NeedsFaceId),
     }
-    Ok(Checked { phone: head.phone, name: row.st("name"), fields })
+    Ok(Checked { phone: head.phone, name: row.st("name"), fields, again })
 }
 
 /// Something failed on the Mac: its log says what, the phone hears only that it did.
-fn broke(app: &App, e: ApiError) -> Code {
+pub(crate) fn broke(app: &App, e: ApiError) -> Code {
     app.info(format!("phones: a request failed: {}", e.message));
     Code::Failed
 }
@@ -304,7 +310,7 @@ fn first_time(app: &App, head: &Head, now: i64) -> crate::util::Result<bool> {
 
 /// The query (of a `GET`) or body (of a `POST`) when it holds only what the route lists, each of its
 /// type; else what's wrong with it.
-fn fields(route: &Route, query: Option<&str>, body: &[u8]) -> Result<Map<String, Value>, String> {
+pub fn fields(route: &Route, query: Option<&str>, body: &[u8]) -> Result<Map<String, Value>, String> {
     let reads = route.method == "GET";
     if if reads { !body.is_empty() } else { query.is_some() } {
         return Err(if reads { "This takes no body." } else { "This takes no query." }.into());
@@ -527,17 +533,18 @@ fn from_phone<T>(name: &str, f: impl FnOnce() -> T) -> T {
 
 // ------------------------------------------------------------------ carrying it out
 
-/// What the phone hears when the board won't do it.
-fn said_no(app: &App, e: ApiError) -> Code {
+/// What the phone hears when the board won't do it. A command to run on the Mac is left out.
+pub(crate) fn said_no(app: &App, e: ApiError) -> Code {
+    let why = || Some(crate::phone_text::no_commands(&e.message)).filter(|w| !w.trim().is_empty()).unwrap_or_else(|| "That can't be done now.".into());
     match e.status {
         403 => {
             app.info(format!("phones: the board refused a request: {}", e.message));
             Code::NotAllowed
         }
-        404 => Code::NotFound(e.message),
-        409 => Code::Conflict(e.message),
-        501 | 503 => Code::Unavailable(e.status, e.message),
-        400..=499 => Code::BadRequest(e.message),
+        404 => Code::NotFound(why()),
+        409 => Code::Conflict(why()),
+        501 | 503 => Code::Unavailable(e.status, why()),
+        400..=499 => Code::BadRequest(why()),
         _ => broke(app, e),
     }
 }
@@ -546,17 +553,19 @@ fn said_no(app: &App, e: ApiError) -> Code {
 pub fn answer(app: &Arc<App>, m: &Match, asked: Checked) -> Result<Response<Body>, Code> {
     let ok = |v: Value| Ok((StatusCode::OK, axum::Json(v)).into_response());
     let (route, path) = (m.route, m.path());
-    if route.method == "POST" && route.to != To::Later {
-        app.info(format!("phones: from {}: POST {path}", asked.name));
+    if let Some(first) = asked.again {
+        return ok(first);
     }
     match route.to {
-        To::Later | To::Events => Err(Code::NotListed),
+        To::Events => Err(Code::NotListed),
         To::Mac => ok(crate::phone_rows::mac(app).map_err(|e| broke(app, e))?),
         To::File => file(app, m.parts.last().map_or("", |id| id)),
         To::Leave => {
+            app.info(format!("phones: from {}: POST {path}", asked.name));
             crate::phones::remove(app, &asked.phone).map_err(|e| broke(app, e))?;
             ok(json!({"ok": true}))
         }
+        To::Phone if route.method == "GET" => ok(phone_reads::read(app, m, &asked.phone, &asked.fields).map_err(|e| said_no(app, e))?),
         To::Board if route.method == "GET" => {
             let mut query: Query = asked.fields.into_iter().filter_map(|(k, v)| Some((k, v.as_str()?.to_string()))).collect();
             if route.listed().any(|(name, ..)| name == "limit") {
@@ -564,12 +573,16 @@ pub fn answer(app: &Arc<App>, m: &Match, asked: Checked) -> Result<Response<Body
             }
             ok(api::dispatch(app, "GET", &path, &query, &json!({})).map_err(|e| said_no(app, e))?)
         }
-        To::Board => {
-            let mut body = asked.fields;
-            body.remove("request_id");
-            let done = from_phone(&asked.name, || api::dispatch(app, "POST", &path, &Query::new(), &Value::Object(body)));
-            done.map_err(|e| said_no(app, e))?;
-            ok(json!({"ok": true}))
+        To::Phone | To::Board => {
+            let Some(once) = phone_acts::Once::take(app, m, &asked.phone, &asked.fields).map_err(|e| broke(app, e))? else {
+                // The same request got here first. Failing frees its id, so then this one can be sent again.
+                let first = phone_acts::repeat(app, m, &asked.phone, &asked.fields)?;
+                return ok(first.ok_or_else(|| Code::Conflict("That didn't work. Try again.".into()))?);
+            };
+            app.info(format!("phones: from {}: POST {path}", asked.name));
+            let answer = from_phone(&asked.name, || phone_acts::act(app, m, &asked.phone, &asked.fields))?;
+            once.done(&answer).map_err(|e| broke(app, e))?;
+            ok(answer)
         }
     }
 }
@@ -683,6 +696,10 @@ mod tests {
             let got = find(asked.method, asked.target.split('?').next().unwrap())
                 .and_then(|m| check(&app, f["mac"].as_str().unwrap(), apis, f["now"].as_i64().unwrap(), &m, asked));
             match c["code"].as_str() {
+                // Its signature holds, and nothing on this board waits for its answer.
+                None if c["body"].as_str().unwrap_or("").contains("\"for\"") => {
+                    assert!(matches!(got, Err(Code::AlreadyHandled(_))), "{}", s("name"));
+                }
                 None => assert_eq!(got.unwrap().name, "Alex's iPhone", "{}", s("name")),
                 Some(code) => {
                     let code_got = got.expect_err(s("name"));

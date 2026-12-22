@@ -24,7 +24,7 @@ use crate::apns::{self, Client, Key, Push, Sent, Stand};
 use crate::app::App;
 use crate::phone_push_text::{withdrawal, About, Alert, Kind};
 use crate::util::*;
-use crate::{ask, board, design, fields, home, hours, human, p, phones, waves};
+use crate::{ask, board, design, fields, home, hours, human, p, phone_needs, phones};
 
 /// `said` is the hash of the words last sent under the key: empty until Apple took it, `SEEN` when it
 /// waited before the phone asked for notifications. `gone_at` is since when it's to be taken back.
@@ -42,7 +42,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[("phones", "push_kinds", "TEXT"), ("p
 
 const SEEN: &str = "seen";
 /// How a broken main's alert key starts, before the break's number.
-const BREAK: &str = "master:M";
+pub const BREAK: &str = "master:M";
 /// What the idle alert said, until something runs: `{key, ready, up}`.
 const IDLE: &str = "phone_idle";
 
@@ -316,16 +316,8 @@ impl Look<'_> {
     /// Tasks an agent gave up on, until they're tried again or their goal goes on without them. One the
     /// owner stopped isn't news to them.
     fn failed_tasks(&mut self) -> Result<()> {
-        let rows = self.app.db.q(
-            "SELECT t.*, g.name AS goal_name, g.accepted AS accepted FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id \
-             LEFT JOIN goal_waves w ON w.goal_id = t.goal_id AND w.wave = t.wave \
-             WHERE t.status = 'done' AND t.failed = 1 AND w.released_at IS NULL \
-             AND COALESCE(g.archived, 0) = 0 AND COALESCE(g.paused, 0) = 0 AND COALESCE(g.deprioritized, 0) = 0 \
-             AND COALESCE((SELECT e.who FROM events e WHERE e.task_id = t.id AND e.kind = 'status' AND e.text LIKE 'Failed:%' ORDER BY e.id DESC LIMIT 1), '') <> ?",
-            p![board::OWNER],
-        )?;
-        for t in rows {
-            if board::accepted_failed(&t).contains(&t.id()) || home::task_put_away(self.app, &t) {
+        for t in phone_needs::failed_tasks(self.app)? {
+            if home::task_put_away(self.app, &t) {
                 continue;
             }
             let name = self.name.clone();
@@ -344,41 +336,33 @@ impl Look<'_> {
 
     /// Goals at a review stop, with a stage after it that waits.
     fn stages(&mut self) -> Result<()> {
-        let app = self.app;
-        let goals = app.db.q(
-            "SELECT * FROM goals g WHERE COALESCE(archived, 0) = 0 AND COALESCE(paused, 0) = 0 AND COALESCE(deprioritized, 0) = 0 \
-             AND EXISTS (SELECT 1 FROM goal_waves w WHERE w.goal_id = g.id AND w.stop_after = 1 AND w.released_at IS NULL)",
-            p![],
-        )?;
-        for g in goals {
-            let tasks = board::goal_tasks(app, g.id())?;
-            if !waves::uses_waves(&tasks) {
-                continue;
-            }
-            let list = waves::waves(app, &g, &tasks)?;
-            let Some(wave) = waves::stop(&list).filter(|s| s["kind"] == "review").and_then(|s| s["wave"].as_i64()) else { continue };
-            let next = list.iter().filter_map(|w| w["wave"].as_i64()).find(|n| *n > wave);
-            let Some(next) = next.filter(|_| !home::stage_put_off(app, g.id(), wave)) else { continue };
-            let at = tasks.iter().filter(|t| t.i("wave") == Some(wave)).filter_map(|t| t.s("finished_at")).max().unwrap_or("").to_string();
+        for s in phone_needs::stops(self.app)?.into_iter().filter(|s| s.kind == "review") {
+            let (g, wave) = (&s.goal, s.wave);
+            let Some(next) = s.next.filter(|_| !home::stage_put_off(self.app, g.id(), wave)) else { continue };
             let (name, goal_name, r) = (self.name.clone(), g.st("name"), rf("goal", g.id()));
-            let about = About { mac: &name, key: stage_key(&self.mac, g.id(), wave, &at), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
+            let about = About { mac: &name, key: stage_key(&self.mac, g.id(), wave, &s.at), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
             self.add(about.stage(wave, next));
         }
         Ok(())
     }
 
-    /// Goals Claude planned from an idea that nobody has run yet.
+    /// Goals Claude planned that nobody has run yet, and the ones it couldn't plan.
     fn plans(&mut self) -> Result<()> {
-        let goals = self.app.db.q(
-            "SELECT g.*, (SELECT COUNT(*) FROM tasks t WHERE t.goal_id = g.id) AS n FROM goals g JOIN ideas i ON i.goal_id = g.id \
-             WHERE i.state = 'planned' AND COALESCE(g.archived, 0) = 0 AND COALESCE(g.paused, 0) = 0 AND COALESCE(g.deprioritized, 0) = 0 \
-             AND g.ran_at IS NULL AND COALESCE(g.start_at, '') = '' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.goal_id = g.id AND t.status <> 'planned') GROUP BY g.id",
-            p![],
-        )?;
-        for g in goals.iter().filter(|g| g.i0("n") > 0) {
-            let (name, goal_name, r) = (self.name.clone(), g.st("name"), rf("goal", g.id()));
-            let about = About { mac: &name, key: plan_key(&self.mac, g), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
-            self.add(about.plan_ready(None, g.i0("n")));
+        for g in phone_needs::ready_plans(self.app)? {
+            if home::put_off_until(self.app, &format!("{}{}", home::PLAN_ID, g.id())).is_some() {
+                continue;
+            }
+            let (name, goal_name, project, r) = (self.name.clone(), g.st("name"), g.st("project"), rf("goal", g.id()));
+            let about = About { mac: &name, key: plan_key(&self.mac, &g), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
+            self.add(match (g.i("plan"), g.s("run_dropped")) {
+                (Some(plan), Some(why)) => About { project: Some(&project), ..about }.plan_dropped(plan, why),
+                (plan, _) => about.plan_ready(plan, g.i0("n")),
+            });
+        }
+        for f in self.app.db.q("SELECT * FROM goal_plans WHERE state = 'failed'", p![])? {
+            let (name, project, id) = (self.name.clone(), f.st("project"), f.id());
+            let key = ask_key(&self.mac, &["goal-plan", &id.to_string(), &f.st("updated_at")]);
+            self.add(About { mac: &name, key, project: Some(&project), ..Default::default() }.plan_failed(id, &f.st("words")));
         }
         Ok(())
     }

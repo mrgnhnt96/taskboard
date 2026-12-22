@@ -19,10 +19,14 @@ pub struct Identity {
     pub away_url: Option<String>,
 }
 
+pub(crate) fn hours(app: &App) -> Value {
+    let h = crate::hours::state(app);
+    json!({"on": h["on"], "open": h["open"], "span": h["span"], "today_until": h["today_until"], "next_open": h["next_open"]})
+}
+
 /// The `mac` object.
 pub fn mac(app: &App) -> Result<Value> {
     let who = app.phones.identity.lock().clone();
-    let h = crate::hours::state(app);
     let running = app.db.q1(
         "SELECT COUNT(*) AS tasks, COUNT(DISTINCT goal_id) AS goals FROM tasks \
          WHERE status = 'working' OR (status = 'queued' AND start_job IS NOT NULL)",
@@ -34,8 +38,8 @@ pub fn mac(app: &App) -> Result<Value> {
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
         "api": API, "min_api": MIN_API, "features": [], "tz": time_zone(),
-        "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::home::waiting_count(app)?,
-        "hours": {"on": h["on"], "open": h["open"], "span": h["span"], "today_until": h["today_until"], "next_open": h["next_open"]},
+        "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
+        "hours": hours(app),
         "usage": usage,
     }))
 }
@@ -52,17 +56,26 @@ fn goal_of(app: &App, id: Option<i64>) -> Result<Value> {
     Ok(find_goal(app, id)?.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})).unwrap_or(Value::Null))
 }
 
+/// Whether `g` is ready to run, running (paused or not) or finished.
+pub fn goal_state(app: &App, g: &Row) -> Result<&'static str> {
+    Ok(state_of(g, &board::goal_dict(app, g)?))
+}
+
+fn state_of(g: &Row, d: &Value) -> &'static str {
+    let touched = ["active", "queued", "done", "failed"].iter().any(|k| d[k].as_i64().unwrap_or(0) > 0);
+    match () {
+        _ if !d["finished_at"].is_null() => "finished",
+        _ if !touched && !has(g.s("ran_at")) => "ready",
+        _ => "running",
+    }
+}
+
 /// A `goal_row`.
 pub fn goal_row(app: &App, g: &Row) -> Result<Value> {
     let d = board::goal_dict(app, g)?;
     let n = |k: &str| d[k].as_i64().unwrap_or(0);
     let peek = d["peek"].as_array().cloned().unwrap_or_default();
-    let untouched = n("active") + n("queued") + n("done") + n("failed") == 0;
-    let state = match () {
-        _ if !d["finished_at"].is_null() => "finished",
-        _ if untouched && !has(g.s("ran_at")) => "ready",
-        _ => "running",
-    };
+    let state = state_of(g, &d);
     let still = n("active") + n("starting") == 0;
     let stuck = match () {
         _ if state != "running" => Value::Null,
@@ -130,6 +143,7 @@ pub enum Thing {
     Goal(i64),
     Idea(i64),
     Issue(i64),
+    GoalPlan(i64),
     Releases(String),
     Handled(String),
 }
@@ -154,6 +168,10 @@ pub fn event(app: &App, thing: &Thing) -> Result<Option<(&'static str, Value)>> 
         Thing::Issue(id) => match row("SELECT * FROM issues WHERE id = ? AND state = 'open'", *id)? {
             Some(b) => ("issue", json!({"issue": issue_row(app, &b)?})),
             None => ("issue_gone", json!({"ref": rf("issue", *id)})),
+        },
+        Thing::GoalPlan(id) => match row("SELECT * FROM goal_plans WHERE id = ? AND state != 'dropped'", *id)? {
+            Some(g) => ("goal_plan", json!({"plan": crate::phone_reads::plan(&g)})),
+            None => ("goal_plan_gone", json!({"id": id})),
         },
         Thing::Releases(p) => ("releases", json!({"project": p})),
         Thing::Handled(p) => ("handled", json!({"project": p})),
@@ -236,6 +254,7 @@ impl Seen {
                 }
                 "ideas" => _ = out.insert(Thing::Idea(*id)),
                 "issues" => _ = out.insert(Thing::Issue(*id)),
+                "goal_plans" => _ = out.insert(Thing::GoalPlan(*id)),
                 other => self.part(app, other, *id, &mut out)?,
             }
         }

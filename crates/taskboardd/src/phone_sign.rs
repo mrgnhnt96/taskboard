@@ -192,6 +192,11 @@ pub enum Code {
     NotAllowed,
     NotFound(String),
     Conflict(String),
+    /// Who dealt with it, as a sentence.
+    AlreadyHandled(String),
+    /// The open backlog items like the new task: `ref` and `title`.
+    BacklogMatch(Vec<Value>),
+    RequestIdReused,
     /// With its status, 501 or 503.
     Unavailable(u16, String),
     Failed,
@@ -204,7 +209,7 @@ impl Code {
             Code::Unsigned | Code::Unpaired | Code::BadSignature | Code::Clock(_) | Code::Replayed => StatusCode::UNAUTHORIZED,
             Code::SoftwareKey | Code::BadCode | Code::NeedsFaceId | Code::NotAllowed => StatusCode::FORBIDDEN,
             Code::NotListed | Code::NotFound(_) => StatusCode::NOT_FOUND,
-            Code::Conflict(_) => StatusCode::CONFLICT,
+            Code::Conflict(_) | Code::AlreadyHandled(_) | Code::BacklogMatch(_) | Code::RequestIdReused => StatusCode::CONFLICT,
             Code::SlowDown(_) => StatusCode::TOO_MANY_REQUESTS,
             Code::Unavailable(status, _) => StatusCode::from_u16(*status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE),
             Code::WrongMethod => StatusCode::METHOD_NOT_ALLOWED,
@@ -235,12 +240,16 @@ impl Code {
             Code::NotAllowed => ("not_allowed", "An iPhone can't do that.".into()),
             Code::NotFound(why) => ("not_found", why.clone()),
             Code::Conflict(why) => ("conflict", why.clone()),
+            Code::AlreadyHandled(how) => ("already_handled", how.clone()),
+            Code::BacklogMatch(_) => ("backlog_match", "The backlog already has something like this.".into()),
+            Code::RequestIdReused => ("request_id_reused", "Something else was already sent as this request.".into()),
             Code::Unavailable(_, why) => ("unavailable", why.clone()),
             Code::Failed => ("failed", format!("Something went wrong on {mac}.")),
         };
         let mut v = json!({"error": error, "code": code});
         match self {
             Code::Clock(now) => v["now"] = json!(now),
+            Code::BacklogMatch(like) => v["matches"] = json!(like),
             Code::OldApp | Code::OldMac => {
                 v["api"] = json!(API);
                 v["min_api"] = json!(MIN_API);

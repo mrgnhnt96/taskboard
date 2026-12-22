@@ -86,7 +86,7 @@ impl Phone {
     }
 }
 
-fn keys(v: &Value) -> Vec<&String> {
+fn keys(v: &Value) -> std::collections::BTreeSet<&String> {
     v.as_object().unwrap().keys().collect()
 }
 
@@ -132,6 +132,24 @@ async fn a_write_reaches_the_phone_in_the_shape_of_the_contract() {
     assert_eq!(phone.until("releases", |_| true).await, json!({"project": "webapp"}));
     taskboardd::handled::record(&b.app, t, "recheck", "Answered itself", json!({})).unwrap();
     assert_eq!(phone.until("handled", |_| true).await, json!({"project": "webapp"}));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_waits_for_the_owner_comes_and_goes() {
+    let b = new_board();
+    let t = b.task("Send the card", None);
+    let mut phone = b.open("a", None).await;
+    phone.until("mac", |_| true).await;
+    board::update_task(&b.app, t, fields!["status" => "done", "failed" => 1, "finished_at" => "2026-12-22T10:00:00Z"]).unwrap();
+    let item = phone.until("needs", |_| true).await["item"].clone();
+    assert_eq!((&item["kind"], &item["ref"]), (&json!("failed"), &json!(format!("T{t}"))));
+    board::update_task(&b.app, t, fields!["status" => "queued", "failed" => 0]).unwrap();
+    assert_eq!(phone.until("needs_gone", |_| true).await, json!({"key": item["key"], "how": "It doesn't need you now."}));
+
+    let p = b.add("INSERT INTO goal_plans(project, words, state, created_at, updated_at) VALUES('webapp', 'Email people', 'planning', '2026-12-22T10:00:00Z', '2026-12-22T10:00:00Z')", p![]);
+    assert_eq!(keys(&phone.until("goal_plan", |_| true).await["plan"]), keys(&example("goal_plan")["plan"]));
+    b.app.db.x("UPDATE goal_plans SET state = 'dropped' WHERE id = ?", p![p]).unwrap();
+    assert_eq!(phone.until("goal_plan_gone", |_| true).await, json!({"id": p}));
 }
 
 #[tokio::test(flavor = "multi_thread")]
