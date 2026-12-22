@@ -1,0 +1,4 @@
+*.xcodeproj
+Taskboard/Info.plist
+DerivedData
+build

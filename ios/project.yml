@@ -1,0 +1,82 @@
+name: Taskboard
+options:
+  bundleIdPrefix: com.mrgnhnt
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    DEVELOPMENT_TEAM: U2G2XV3688
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Taskboard:
+    type: application
+    platform: iOS
+    sources:
+      - Taskboard
+      # The contract's fixtures drive the stand-in Mac. Debug builds for a simulator only: see EXCLUDED_SOURCE_FILE_NAMES.
+      - path: ../docs/phone-api
+        type: folder
+        buildPhase: resources
+    info:
+      path: Taskboard/Info.plist
+      properties:
+        CFBundleDisplayName: Taskboard
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Taskboard asks for Face ID before it starts work or cuts a release on your Mac.
+        NSLocalNetworkUsageDescription: Taskboard connects straight to your Mac over the network you're both on.
+        NSBonjourServices: [_taskboard._tcp]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            10.0.0.0/8: &ownAddress { NSExceptionAllowsInsecureHTTPLoads: true }
+            172.16.0.0/12: *ownAddress
+            192.168.0.0/16: *ownAddress
+            169.254.0.0/16: *ownAddress
+            fc00::/7: *ownAddress
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrgnhnt.taskboard.ios
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": phone-api
+      configs:
+        Debug:
+          CODE_SIGN_IDENTITY: Apple Development
+          "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": Taskboard iOS Development
+        Release:
+          CODE_SIGN_IDENTITY: Apple Distribution
+          "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": Taskboard iOS App Store
+          EXCLUDED_SOURCE_FILE_NAMES: phone-api
+  TaskboardTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Taskboard
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrgnhnt.taskboard.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Manual
+schemes:
+  Taskboard:
+    build:
+      targets:
+        Taskboard: all
+        TaskboardTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [TaskboardTests]
+    archive:
+      config: Release
