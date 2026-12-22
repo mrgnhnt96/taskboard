@@ -1,6 +1,6 @@
 # Build Phones in the Mac app's settings
 
-Waiting for Morgan's approval. Design: https://claude.ai/artifact/XDkE55T8Zu3tyFH6c754M8.
+Approved by Morgan on Dec 22, 2026. Design: https://claude.ai/artifact/XDkE55T8Zu3tyFH6c754M8.
 The source is `screen.html` and `theme.css` beside this file. For looks and words, the source wins.
 App code today: `crates/taskboard-app/src/settings.rs`. Phones is a new section in the sidebar, after Accounts. Phone names,
 addresses, codes and times are samples.
