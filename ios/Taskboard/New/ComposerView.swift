@@ -11,27 +11,31 @@ struct ComposerView: View {
     @FocusState private var focus: Composer.Field?
     @AccessibilityFocusState private var isOnTitle: Bool
 
-    /// Typing where the screen is short of height: only the words and what sends them fit.
-    private var isTight: Bool { focus != nil && (isLow || isLargest) }
+    /// Typing where the screen is short of height: only the words and what sends them fit. The largest text scrolls instead.
+    private var isTight: Bool { focus != nil && isLow && !isLargest }
 
     var body: some View {
         @Bindable var composer = composer
         VStack(spacing: 0) {
             bar
-            VStack(alignment: .leading, spacing: 0) {
-                fields
-                trouble
-                if composer.isListening {
-                    VoiceBars(levels: composer.levels).padding(.horizontal, Space.gutter)
-                } else if composer.thing == .goal {
-                    Rectangle().fill(focus == nil ? Palette.outline : Palette.link).frame(height: focus == nil ? 1 : 2).padding(.horizontal, Space.gutter)
+            if isLargest {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        words
+                        options
+                        dock
+                    }
+                }
+                .scrollDismissesKeyboard(.interactively)
+            } else {
+                words.frame(maxHeight: .infinity, alignment: .top).background { Palette.raised.ignoresSafeArea(edges: isTight ? [.horizontal, .bottom] : .horizontal).onTapGesture { focus = nil } }
+                if !isTight {
+                    options
+                    dock
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .top)
-            if !isTight { options }
-            if !(isLow && focus != nil) { dock }
         }
-        .background(Palette.raised.ignoresSafeArea())
+        .background(Palette.surface.ignoresSafeArea())
         .animation(.move.still(reduceMotion), value: composer.isListening)
         .sheet(item: $composer.sheet) { sheet in
             switch sheet {
@@ -55,32 +59,74 @@ struct ComposerView: View {
     // MARK: - The bar
 
     private var bar: some View {
-        ZStack {
-            Button { composer.sheet = .kinds } label: {
-                HStack(spacing: Space.inside) {
-                    Text(composer.thing.title).type(.strong).lineLimit(1)
-                    Glyph(.down, 16)
+        Group {
+            if isLargest {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        cancel
+                        kind
+                        Spacer(minLength: 0)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        cancel
+                        kind
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .foregroundStyle(Palette.text)
-                .padding(.horizontal, Space.item)
-                .frame(minHeight: Size.hit)
-                .contentShape(.rect)
+            } else {
+                ZStack {
+                    kind
+                    HStack {
+                        cancel
+                        Spacer()
+                        if isTight { mainButton(isSmall: true) }
+                    }
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("New \(composer.thing.title.lowercased())")
-            .accessibilityHint("Changes what this is")
-            .accessibilityFocused($isOnTitle)
-            HStack {
-                Button("Cancel") { composer.leave() }.buttonStyle(.words)
-                Spacer()
-                if isLow, focus != nil { mainButton(isSmall: true) }
-            }
-            .padding(.horizontal, Space.related)
         }
+        .padding(.horizontal, Space.related)
         .frame(minHeight: Size.button)
+        .background { Palette.raised.ignoresSafeArea(edges: [.top, .horizontal]) }
+    }
+
+    private var cancel: some View {
+        Button { composer.leave() } label: {
+            Text("Cancel").type(.body).lineLimit(1).foregroundStyle(Palette.text).padding(.horizontal, Space.related).frame(minHeight: Size.hit).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var kind: some View {
+        Button { composer.sheet = .kinds } label: {
+            HStack(spacing: Space.inside) {
+                Text(composer.thing.title).type(.strong).lineLimit(1)
+                Glyph(.down, 16)
+            }
+            .foregroundStyle(Palette.text)
+            .padding(.horizontal, Space.related)
+            .frame(minHeight: Size.hit)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("New \(composer.thing.title.lowercased())")
+        .accessibilityHint("Changes what this is")
+        .accessibilityFocused($isOnTitle)
     }
 
     // MARK: - The words
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            fields
+            trouble
+            if composer.isListening {
+                VoiceBars(levels: composer.levels)
+            } else if composer.thing == .goal {
+                Rectangle().fill(focus == nil ? Palette.outline : Palette.link).frame(height: focus == nil ? 1 : 2).ignoresSafeArea(edges: .horizontal)
+            }
+        }
+        .background { if isLargest { Palette.raised.ignoresSafeArea(edges: .horizontal) } }
+    }
 
     @ViewBuilder private var fields: some View {
         if composer.thing == .goal {
@@ -94,6 +140,7 @@ struct ComposerView: View {
             }
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.item)
+            .frame(maxHeight: isLargest ? nil : .infinity, alignment: .top)
         }
     }
 
@@ -155,7 +202,8 @@ struct ComposerView: View {
                 .buttonStyle(.words)
                 .accessibilityElement(children: .contain)
             }
-            HStack(spacing: Space.related) {
+            let layout = isLargest ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.related)) : AnyLayout(HStackLayout(spacing: Space.related))
+            layout {
                 if !composer.isListening, !isSpeaking {
                     Button(action: listen) { Glyph(.mic) }
                         .buttonStyle(RoundButton())
@@ -236,11 +284,12 @@ private struct WordsField: View {
     let field: Composer.Field
     let label: String
     let type: TypeStyle
-    /// One line, as a title is.
+    /// A title: it wraps, but holds no line breaks.
     var isLine = false
     /// A line under it. A goal's is drawn for the whole page.
     var isLined = true
     @FocusState.Binding var focus: Composer.Field?
+    @Environment(\.isLargest) private var isLargest
     @State private var selection: TextSelection?
 
     init(
@@ -259,9 +308,10 @@ private struct WordsField: View {
     var body: some View {
         let isHearing = composer.isListening && composer.field == field, isFocused = focus == field
         VStack(alignment: .leading, spacing: Space.inside) {
-            Text(label).type(.label).foregroundStyle(Palette.faint).accessibilityHidden(true)
+            Text(label).type(.metaStrong).foregroundStyle(Palette.text).accessibilityHidden(true).onTapGesture { focus = field }
             editor
                 .type(type)
+                .fontWeight(type == .title ? .medium : nil)
                 .foregroundStyle(Palette.text)
                 .focused($focus, equals: field)
                 .accessibilityLabel(label)
@@ -277,17 +327,41 @@ private struct WordsField: View {
     }
 
     @ViewBuilder private var editor: some View {
-        let text = Binding { composer.text(field) } set: { composer.type($0, in: field) }
         if isLine {
-            TextField("", text: text, selection: $selection).submitLabel(.next).onSubmit { focus = .detail }
+            TextField("", text: Binding { composer.text(field) } set: { typeLine($0) }, selection: $selection, axis: .vertical)
+                .submitLabel(.next)
+                .onSubmit { focus = .detail }
+        } else if isLined || isLargest {
+            // As tall as its words and never under two lines, or a goal's three. Past the room there is, it scrolls.
+            ZStack(alignment: .topLeading) {
+                Text(verbatim: isLined ? " \n " : " \n \n ")
+                Text(verbatim: composer.text(field) + " ")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hidden()
+            .accessibilityHidden(true)
+            .overlay { page }
         } else {
-            TextEditor(text: text, selection: $selection)
-                .scrollContentBackground(.hidden)
-                // The text view's own margins.
-                .padding(.horizontal, -5)
-                .padding(.vertical, -Space.related)
-                .frame(minHeight: Size.hit)
+            page.frame(minHeight: Size.hit)
         }
+    }
+
+    private var page: some View {
+        TextEditor(text: Binding { composer.text(field) } set: { composer.type($0, in: field) }, selection: $selection)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            // The text view's own margins.
+            .padding(.horizontal, -5)
+            .padding(.vertical, -Space.related)
+    }
+
+    /// A title wraps but stays one line: Return goes on to the details, and pasted lines are joined.
+    private func typeLine(_ new: String) {
+        let old = composer.text(field)
+        guard new.contains(where: \.isNewline) else { return composer.type(new, in: field) }
+        let isReturn = new.count == old.count + 1 && new.filter { !$0.isNewline } == old
+        composer.type(isReturn ? old : new.split(whereSeparator: \.isNewline).joined(separator: " "), in: field)
+        if isReturn { focus = .detail }
     }
 
     /// The selection as counts of characters. One from before the text changed says nothing.
@@ -311,13 +385,13 @@ private struct VoiceBars: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(alignment: .bottom, spacing: 3) {
             ForEach(levels.indices, id: \.self) { place in
                 Capsule().fill(Tone.working.colour).frame(maxWidth: .infinity)
                     .frame(height: reduceMotion ? 12 : 4 + levels[place] * 44)
             }
         }
-        .frame(height: 56)
+        .frame(height: 56, alignment: .bottom)
         .animation(.linear(duration: 0.08), value: levels)
         .accessibilityElement()
         .accessibilityLabel("Listening")
@@ -328,12 +402,16 @@ private struct OptionRow<Value: View>: View {
     let icon: Icon
     let label: String
     @ViewBuilder let value: Value
+    @Environment(\.isLargest) private var isLargest
 
     var body: some View {
+        let layout = isLargest ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.item))
         HStack(spacing: Space.item) {
             Glyph(icon).foregroundStyle(Palette.faint)
-            Text(label).type(.body).foregroundStyle(Palette.text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Space.related) { value }
+            layout {
+                Text(label).type(.body).foregroundStyle(Palette.text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Space.related) { value }
+            }
         }
         .padding(.horizontal, Space.gutter)
         .frame(minHeight: Size.button)
@@ -378,8 +456,8 @@ private struct IssueKinds: View {
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, Space.gutter)
                         .frame(minHeight: Size.hit)
-                        .background(isChosen ? Palette.raised : Palette.sunken, in: .capsule)
-                        .overlay { if isChosen { Capsule().strokeBorder(Palette.primary, lineWidth: 2) } }
+                        .background(Palette.raised, in: .capsule)
+                        .overlay { Capsule().strokeBorder(isChosen ? Palette.primary : Palette.outline, lineWidth: isChosen ? 2 : 1) }
                         .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
@@ -389,7 +467,7 @@ private struct IssueKinds: View {
             .padding(.horizontal, Space.gutter)
         }
         .scrollIndicators(.hidden)
-        .padding(.bottom, Space.related)
+        .padding(.vertical, Space.related)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Kind")
     }

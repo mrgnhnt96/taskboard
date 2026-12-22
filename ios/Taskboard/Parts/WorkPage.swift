@@ -8,6 +8,8 @@ struct WorkHead: Equatable {
     var title: String
     /// What the bar calls it once the title has scrolled away. Without it, its title.
     var bar: String?
+    /// The owner's own words about it.
+    var detail: String?
     var about: String
 }
 
@@ -112,6 +114,7 @@ struct WorkPage<Under: View, Content: View, Actions: View>: View {
                     Text(head.title).type(.title).foregroundStyle(Palette.text).lineLimit(isLargest ? nil : 6)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isOnTitle)
+                    if let detail = head.detail { Text(detail).type(.body).foregroundStyle(Palette.prose) }
                     Text(head.about).type(.meta).foregroundStyle(Palette.faint)
                 }
             } else {

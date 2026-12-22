@@ -65,7 +65,7 @@ struct IdeasTab: View {
 
     @ViewBuilder private func group(_ title: String, _ rows: [Ideas.Placed], more: [Ideas]) -> some View {
         if !rows.isEmpty {
-            GroupHeading(title: title, count: rows.count)
+            GroupHeading(title: title)
             ForEach(rows) { one in
                 let isPlanReady = one.item.state == .planned
                 let look = one.item.look(isPlanReady: isPlanReady, hasDraft: frame.drafts.hasAnswer(to: place(one)))

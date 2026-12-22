@@ -202,7 +202,7 @@ private struct PlanWave: View {
             }
             if wave.stopAfter {
                 HStack(alignment: .top, spacing: Space.item) {
-                    LineGlyph(.flag, .strong)
+                    LineGlyph(.flag, .strong).frame(width: 20)
                     Text("Stops here for your review").type(.strong)
                 }
                 .foregroundStyle(Tone.goal.colour)

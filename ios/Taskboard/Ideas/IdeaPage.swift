@@ -64,7 +64,11 @@ private struct IdeaContents: View {
         if model.isGone { return WorkHead(icon: .ideas, state: "No longer there", tone: .plain, title: "This idea was deleted", bar: "", about: model.mac.name) }
         guard let reading, let idea = model.page.value else { return nil }
         let about = [idea.ref, idea.project, frame.name(of: model.mac)].compactMap(\.self).joined(separator: " · ")
-        return WorkHead(icon: reading.look.icon, state: reading.look.word ?? "", tone: reading.look.tone, title: idea.title, about: about)
+        let detail = idea.detail?.trimmed ?? ""
+        return WorkHead(
+            icon: reading.look.icon, state: reading.look.word ?? "", tone: reading.look.tone,
+            title: idea.title, detail: detail.isEmpty ? nil : detail, about: about
+        )
     }
 
     // MARK: - What it says
@@ -73,7 +77,6 @@ private struct IdeaContents: View {
         if reading.stage == .stopped, let error = idea.error {
             WorkSection("Why it stopped") { Text(error).type(.body).foregroundStyle(Palette.prose) }
         }
-        if let detail = idea.detail?.trimmed, !detail.isEmpty { Text(detail).type(.body).foregroundStyle(Palette.prose) }
         if let round = idea.report, let report = round.report {
             if round.stale, reading.hasMore, reading.stage != .stopped {
                 Notice("The code has changed since this report.", tone: .idle, icon: .clock) {
@@ -83,8 +86,12 @@ private struct IdeaContents: View {
                 .accessibilityElement(children: .contain)
             }
             let blocks = report.blocks ?? [], parts = ReportParts(report)
-            if let gist = parts.gist { Text(gist).type(.title).fontWeight(.medium).foregroundStyle(Palette.text) }
-            if !parts.facts.isEmpty { Facts(facts: parts.facts) }
+            if parts.gist != nil || !parts.facts.isEmpty {
+                VStack(alignment: .leading, spacing: Space.item) {
+                    if let gist = parts.gist { Text(gist).type(.title).fontWeight(.medium).foregroundStyle(Palette.text) }
+                    if !parts.facts.isEmpty { Facts(facts: parts.facts) }
+                }
+            }
             questions(reading)
             ForEach(Array(blocks.enumerated()), id: \.offset) { if case let .compare(lean, options) = $1 { Ways(lean: lean, options: options) } }
             ForEach(Array(blocks.enumerated()), id: \.offset) { if case let .flow(steps) = $1 { Flow(steps: steps) } }
@@ -104,6 +111,7 @@ private struct IdeaContents: View {
                             Text(one.answer).type(.strong).foregroundStyle(Palette.text)
                         }
                     }
+                    .padding(.vertical, Space.related)
                     .accessibilityElement(children: .combine)
                 }
                 if let question = reading.question { open(question).id(question.id).transition(.rise(reduceMotion)) }
@@ -116,15 +124,23 @@ private struct IdeaContents: View {
         VStack(alignment: .leading, spacing: Space.item) {
             Text(question.text).type(.bold).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
             if question.choices.isEmpty {
-                VStack(alignment: .leading, spacing: Space.inside) {
-                    Text("Your answer").type(.label).foregroundStyle(Palette.faint).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.related) {
+                    Text("Your answer").type(.metaStrong).foregroundStyle(Palette.text).accessibilityHidden(true)
                     TextField("", text: $model.answer, axis: .vertical)
                         .type(.body)
                         .foregroundStyle(Palette.text)
                         .focused($isWriting)
-                        .frame(minHeight: Size.hit)
+                        .padding(.horizontal, Space.gutter)
+                        .padding(.vertical, Space.item)
+                        .frame(minHeight: Size.button)
+                        .background(Palette.raised, in: .rect(cornerRadius: Radius.control))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.control)
+                                .strokeBorder(isWriting ? Palette.link : Palette.outline, lineWidth: isWriting ? 2 : 1)
+                        }
+                        .contentShape(.rect)
+                        .onTapGesture { isWriting = true }
                         .accessibilityLabel("Your answer")
-                    Rectangle().fill(isWriting ? Palette.link : Palette.outline).frame(height: isWriting ? 2 : 1)
                 }
             } else {
                 VStack(spacing: Space.related) {
@@ -208,7 +224,6 @@ private struct IdeaMore: View {
 struct ReportParts: Equatable {
     struct Fact: Equatable {
         var icon: Icon?
-        var tone = Tone.plain
         var words: String
     }
 
@@ -223,9 +238,9 @@ struct ReportParts: Equatable {
             if case let .scorecard(one, two, three) = block { (fit, size, risk) = (one, two, three) }
         }
         switch fit {
-        case "fits": facts.append(Fact(icon: .tick, tone: .done, words: "Fits"))
-        case "partly": facts.append(Fact(icon: .question, tone: .needs, words: "Partly fits"))
-        case "doesnt_fit": facts.append(Fact(icon: .no, tone: .failed, words: "Doesn’t fit"))
+        case "fits": facts.append(Fact(icon: .tick, words: "Fits"))
+        case "partly": facts.append(Fact(icon: .question, words: "Partly fits"))
+        case "doesnt_fit": facts.append(Fact(icon: .no, words: "Doesn’t fit"))
         default: break
         }
         if let size = ["s": "Small", "m": "Medium", "l": "Large"][size ?? ""] { facts.append(Fact(words: "\(size) size")) }
@@ -247,7 +262,7 @@ private struct Facts: View {
     private var rows: some View {
         ForEach(facts, id: \.words) { fact in
             HStack(spacing: Space.related) {
-                if let icon = fact.icon { Glyph(icon, 20).foregroundStyle(fact.tone.colour) }
+                if let icon = fact.icon { Glyph(icon, 20).foregroundStyle(Palette.text) }
                 Text(fact.words).type(.metaStrong).foregroundStyle(Palette.text)
             }
         }
