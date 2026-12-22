@@ -153,6 +153,23 @@ async fn what_waits_for_the_owner_comes_and_goes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_plan_check_is_told_when_it_starts_and_when_it_ends() {
+    let b = new_board();
+    let g = b.goal("Dark mode");
+    let mut phone = b.open("a", None).await;
+    phone.until("mac", |_| true).await;
+    b.app.db.x("UPDATE goals SET tldr = 'Follows the phone' WHERE id = ?", p![g]).unwrap();
+    let before = phone.until("goal", |_| true).await;
+    let soon = Duration::from_secs(10);
+    let r = b.add("INSERT INTO plan_reviews(goal_id, started_at) VALUES(?, '2026-12-22T10:00:00Z')", p![g]);
+    let started = tokio::time::timeout(soon, phone.until("goal", |_| true)).await.expect("it's told that the check started");
+    assert_eq!(started, before, "its row is as it was");
+    b.app.db.x("UPDATE plan_reviews SET finished_at = '2026-12-22T10:01:00Z', findings = '[]' WHERE id = ?", p![r]).unwrap();
+    let ended = tokio::time::timeout(soon, phone.until("goal", |_| true)).await.expect("it's told that the check ended");
+    assert_eq!(ended, before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn deleted_archived_and_moved_things_are_told() {
     let b = new_board();
     let (from, to) = (b.goal("From"), b.goal("To"));

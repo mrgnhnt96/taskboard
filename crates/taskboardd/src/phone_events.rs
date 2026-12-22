@@ -309,7 +309,7 @@ fn step(app: &App, m: &mut Memory, timeout: Duration) -> crate::util::Result<()>
                 };
                 // These say only that something changed, so each one counts.
                 let bare = matches!(thing, Thing::Releases(_) | Thing::Handled(_));
-                let now = hash(&data);
+                let now = hash(&json!([data, crate::phone_rows::plan_check(app, &thing)?]));
                 if bare || m.sent.insert(thing, now) != Some(now) {
                     app.phones.publish(event, &data);
                 }

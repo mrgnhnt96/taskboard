@@ -178,6 +178,14 @@ pub fn event(app: &App, thing: &Thing) -> Result<Option<(&'static str, Value)>> 
     }))
 }
 
+/// What the page of `thing` shows of its plan check, which its row doesn't have: a check that starts or
+/// ends leaves the row as it was, and the page still has to be read again.
+pub fn plan_check(app: &App, thing: &Thing) -> Result<Value> {
+    let Thing::Goal(id) = thing else { return Ok(Value::Null) };
+    let last = app.db.q1("SELECT id, finished_at FROM plan_reviews WHERE goal_id = ? ORDER BY id DESC LIMIT 1", p![id])?;
+    Ok(last.map_or(Value::Null, |r| json!([r.id(), r.v("finished_at")])))
+}
+
 /// Tables whose rows are part of something else: how to find what a row belongs to, as `k`.
 /// The first ones lose rows, so what theirs belonged to is remembered.
 const PARTS: &[(&str, &str, fn(&Row) -> Option<Thing>)] = &[
@@ -189,6 +197,7 @@ const PARTS: &[(&str, &str, fn(&Row) -> Option<Thing>)] = &[
     ("line_runs", "SELECT x.rowid AS n, l.project AS k FROM line_runs x JOIN release_lines l ON l.id = x.line_id", release_part),
     ("line_tags", "SELECT x.rowid AS n, l.project AS k FROM line_tags x JOIN release_lines l ON l.id = x.line_id", release_part),
     ("release_tasks", "SELECT x.rowid AS n, l.project AS k FROM release_tasks x JOIN release_lines l ON l.id = x.line_id", release_part),
+    ("plan_reviews", "SELECT x.rowid AS n, x.goal_id AS k FROM plan_reviews x", goal_part),
     ("idea_notes", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_notes x", idea_part),
     ("idea_rounds", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_rounds x", idea_part),
     ("jobs", "SELECT x.rowid AS n, t.id AS k FROM jobs x JOIN tasks t ON t.id = x.task_id AND t.status = 'queued'", task_part),

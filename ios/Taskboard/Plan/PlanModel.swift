@@ -79,6 +79,8 @@ final class PlanModel {
     }
 
     func tasks(in wave: Int) -> [TaskRow] { tasks?.rows.filter { $0.wave == wave } ?? [] }
+    /// Tasks nobody put in a wave. A small plan has no waves, and all its tasks are these.
+    func tasks(outside waves: [GoalRest.Wave]) -> [TaskRow] { tasks?.rows.filter { task in !waves.contains { $0.wave == task.wave } } ?? [] }
 
     // MARK: - Doing
 

@@ -50,8 +50,10 @@ struct PlanTests {
         let checking = try goal(["plan_check": ["state": "running", "problems": [String]()]])
         #expect(try read(checking).stage == .checking && read(checking).buttons.count == 1)
         #expect(try read(checking, plan: plan(["run": true])).buttons.isEmpty, "It runs by itself")
-        let failed = try read(goal(["plan_check": ["state": "failed", "problems": ["No checkout"]], "can": [String]()]))
-        #expect(failed.stage == .blocked && failed.buttons.isEmpty)
+        let found = try read(goal(["plan_check": ["state": "done", "problems": ["Two tasks change the same file at once"]]]))
+        #expect(found.stage == .blocked && found.buttons.isEmpty)
+        #expect(try read(goal(["plan_check": ["state": "done", "problems": [String]()]])).stage == .ready)
+        #expect(try read(goal(["plan_check": ["state": "failed", "problems": [String]()]])).stage == .ready, "It couldn't be checked")
     }
 
     @Test func outsideWorkHours() throws {
@@ -108,6 +110,19 @@ struct PlanTests {
         #expect(model.steps.isEmpty && model.goal != nil)
         try await eventually { model.reading.stage == .ready && model.tasks(in: 2).count == 2 }
         #expect(model.tasks(in: 1).map(\.ref) == ["T40"])
+    }
+
+    @Test func aPlanWithoutWavesHasItsTasks() async throws {
+        let all = try await setup()
+        let waves = try await model(.goal("G9"), all)
+        try await eventually { waves.tasks(in: 2).count == 2 }
+        let loose = waves.tasks(outside: try #require(waves.goal?.value).waves)
+        #expect(loose.isEmpty)
+        let row = (Fixtures.read("/phone/tasks")["items"] as! [[String: Any]])[1]
+        all.mac.says("/phone/goals/9", Fixtures.read("/phone/goals/3", ["ref": "G9", "state": "ready", "waves": [Any]()]))
+        all.mac.says("/phone/tasks?goal=G9", Fixtures.list(["T40", "T41"].map { row.merging(["ref": $0, "wave": NSNull(), "goal": ["ref": "G9", "name": "Dark theme"]]) { $1 } }))
+        let small = try await model(.goal("G9"), all)
+        try await eventually { small.goal?.value?.waves.isEmpty == true && small.tasks(outside: []).map(\.ref) == ["T40", "T41"] }
     }
 
     @Test func running() async throws {
