@@ -27,19 +27,6 @@ struct ThemeTests {
         #expect(GoalThread.segments(of: goal).isEmpty)
     }
 
-    /// The first thing that's wrong decides, and paused comes before running.
-    @Test func howAGoalLooks() throws {
-        var goal = try #require(try goals.first)
-        (goal.state, goal.paused, goal.needs, goal.failed) = (.running, true, 1, 1)
-        #expect(goal.look.word == "Failed")
-        goal.failed = 0
-        #expect(goal.look.word == "Needs you")
-        goal.needs = 0
-        #expect(goal.look.word == "Paused")
-        goal.paused = false
-        #expect(goal.look.word == "Running")
-    }
-
     @Test func whenWorkHoursOpen() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "America/Denver"))

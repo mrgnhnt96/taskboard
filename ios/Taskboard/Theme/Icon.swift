@@ -14,6 +14,18 @@ enum Icon: String, CaseIterable {
     case backlog = "M5 6h14M5 12h14M5 18h8"
     case wait = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.8-3.4 3.5-5 7-5s6.2 1.6 7 5"
     case shield = "M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"
+    case work = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5.5 3.5-5.5 3.5z"
+    case pause = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 9v6M14 9v6"
+    case ring = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"
+    case hour = "M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"
+    case pr = "M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 8v12M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16V9a3 3 0 0 0-3-3h-3"
+    case doc = "M6 3h8l4 4v14H6zM9 11h6M9 15h6"
+    case warn = "M12 4l9 16H3zM12 10v4.5M12 17v.1"
+    // What a backlog item is.
+    case bug = "M8 9h8v6a4 4 0 0 1-8 0zM9.5 9a2.5 2.5 0 0 1 5 0M4 8l4 2M20 8l-4 2M3.5 13.5H8M16 13.5h4.5M5 19l3.5-2M19 19l-3.5-2"
+    case gap = "M4 6h6v12H4M20 6h-6v12h6"
+    case follow = "M5 5v7a3 3 0 0 0 3 3h11M15 11l4 4-4 4"
+    case clean = "M14 4l-3 8M8 12h7l2 8H5zM10 16v4M13.5 16v4"
     // The tabs.
     case needs = "M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5"
     case goals = "M3 17h4M10 17h4M10 13h4M17 17h4"

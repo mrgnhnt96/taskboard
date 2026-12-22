@@ -1,62 +1,9 @@
 import SwiftUI
 
-/// The rows of a tab from every shown Mac, or why there are none.
-private struct Rows<Item: Row, One: View>: View {
-    let together: Together<Item>
-    let empty: String
-    var emptyText: String?
-    @ViewBuilder let row: (Together<Item>.Placed) -> One
-
-    var body: some View {
-        let rows = together.rows
-        if !rows.isEmpty {
-            ForEach(rows) { row($0) }
-            if together.hasMore { SkeletonRows(count: 2).onAppear { Task { await together.more() } }.id(rows.count) }
-        } else if together.isLoading {
-            SkeletonRows()
-        } else {
-            // A Mac that was never read may have anything.
-            QuietBlock(title: together.isUnknown ? "Nothing read yet" : empty, text: together.isUnknown ? nil : emptyText)
-        }
-    }
-}
-
-struct GoalsTab: View {
-    @Environment(Frame.self) private var frame
-    @State private var running = Together<GoalRow>({ $0.goals(.running) }) { $0.updatedAt > $1.updatedAt }
-
-    var body: some View {
-        TabPage(.goals, refresh: running.refresh) {
-            Rows(together: running, empty: "No goals are running") { one in
-                let state = one.item.look
-                ItemRow(state.icon, state.tone, title: one.item.name, about: .about(state.word, state.tone, one.item.project, frame.name(of: one.mac))) {
-                    if one.item.total > 0 { GoalThread(one.item, tone: state.tone) }
-                }
-                .accessibilityValue("\(one.item.done) of \(one.item.total) tasks done")
-            }
-        }
-        .following(running)
-    }
-}
-
-// MARK: - How things look
-
 struct Appearance: Equatable {
     var word: String?
     var icon: Icon
     var tone: Tone
-}
-
-extension GoalRow {
-    /// The first of these that's so.
-    var look: Appearance {
-        if failed > 0 { return Appearance(word: "Failed", icon: .stop, tone: .failed) }
-        if needs > 0 { return Appearance(word: "Needs you", icon: .question, tone: .needs) }
-        if state == .finished { return Appearance(word: "Done", icon: .tick, tone: .done) }
-        if paused { return Appearance(word: "Paused", icon: .goals, tone: .idle) }
-        if state == .running { return Appearance(word: "Running", icon: .goals, tone: .working) }
-        return Appearance(word: "Ready", icon: .goals, tone: .idle)
-    }
 }
 
 extension NeedsItem.Kind {

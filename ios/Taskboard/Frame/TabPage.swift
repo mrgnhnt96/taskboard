@@ -56,6 +56,11 @@ struct TabPage<Content: View>: View {
         .onChange(of: frame.tab) { if frame.tab == tab { isOnTitle = true } }
     }
 
+    /// Where goals, tasks and the backlog are, so is finding one.
+    @ViewBuilder private var search: some View {
+        if tab == .goals { SearchButton(from: .goal) }
+    }
+
     private var header: some View {
         let title = Text(tab.title).type(.headline).foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
@@ -64,13 +69,20 @@ struct TabPage<Content: View>: View {
             if isLargest {
                 VStack(alignment: .leading, spacing: Space.related) {
                     title
-                    MacsButton()
+                    HStack(spacing: Space.related) {
+                        search
+                        MacsButton()
+                    }
                 }
                 .padding(.bottom, Space.related)
             } else {
                 HStack(spacing: Space.item) {
-                    title.frame(maxWidth: .infinity, alignment: .leading)
-                    MacsButton()
+                    title.fixedSize(horizontal: true, vertical: false).frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: Space.related) {
+                        search
+                        MacsButton()
+                    }
+                    .layoutPriority(1)
                 }
             }
         }
@@ -81,7 +93,7 @@ struct TabPage<Content: View>: View {
 }
 
 /// Which Macs the tabs are about. With one Mac there's nothing to say but that it's there.
-private struct MacsButton: View {
+struct MacsButton: View {
     @Environment(Frame.self) private var frame
     @Environment(\.isLargest) private var isLargest
 

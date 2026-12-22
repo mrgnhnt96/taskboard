@@ -910,5 +910,27 @@
       "hits": [{"kind": "goal", "id": 3, "ref": "G3", "title": "Gift cards", "state": "open", "project": "webapp", "goal": null, "score": 1}]
     }
   },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=task&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {"kind": "task", "id": 12, "ref": "T12", "human": false, "title": "Gift card balance", "state": "running", "project": "webapp", "goal": {"id": 3, "ref": "G3", "name": "Gift cards"}, "score": 1}
+      ]
+    }
+  },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=issue&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {"kind": "issue", "id": 7, "ref": "B7", "title": "Gift card code can be used twice", "state": "open", "issue_kind": "bug", "project": "webapp", "goal": null, "score": 1}
+      ]
+    }
+  },
   {"route": "/tasks/files/:id", "target": "/tasks/files/12", "status": 200, "content_type": "image/png", "answer": null}
 ]
