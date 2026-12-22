@@ -32,6 +32,7 @@ final class NeedsDesk {
     let items = Together<NeedsItem>({ $0.needs() }, comesFirst: NeedsDesk.comesFirst)
     /// Each Mac's soonest back is first.
     let later = Together<NeedsItem>({ $0.needs(later: true) }) { ($0.later?.until ?? "9") < ($1.later?.until ?? "9") }
+    let closed = ClosedList()
     let handled = HandledList()
     /// Shown a moment longer in their old place, to say how they ended.
     private var leaving: [(matter: Matter, place: Int)] = []
@@ -87,6 +88,15 @@ final class NeedsDesk {
 
     var putOff: [Matter] { later.rows.map { matter($0.mac, $0.item) }.filter { $0.isPutOff && $0.outcome == nil } }
 
+    /// Closes one again that was opened from the closed ones.
+    func closeAgain(_ item: ClosedTodo, on mac: MacStore) async {
+        func open() -> NeedsItem? { items.rows.first { $0.mac === mac && $0.item.kind == .todo && $0.item.ref == item.ref }?.item }
+        // The Mac may not have listed it yet.
+        if open() == nil { await items.refresh() }
+        guard let open = open() else { return }
+        await matter(mac, open).close(item.how)
+    }
+
     func ended(_ matter: Matter) {
         if matter.outcome?.isElsewhere == false { didAct() }
         guard let place = order.firstIndex(of: matter.id) else { return }
@@ -106,12 +116,14 @@ final class NeedsDesk {
     func follow(_ macs: [MacStore]) {
         items.follow(macs)
         later.follow(macs)
+        closed.follow(macs)
         handled.follow(macs)
     }
 
     func refresh() async {
         await items.refresh()
         await later.refresh()
+        await closed.refresh()
         await handled.refresh()
     }
 

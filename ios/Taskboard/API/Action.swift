@@ -104,6 +104,14 @@ extension Action where Value == Done {
         ownerAnswer(task, key, "not_needed", note: note, until: nil)
     }
 
+    /// The Mac has an agent look for another way.
+    static func cantDo(_ task: String, for key: String, note: String? = nil) -> Self {
+        ownerAnswer(task, key, "cant_do", note: note, until: nil)
+    }
+
+    /// Undoes either of them, or Done: it waits on the owner again under a new key.
+    static func reopen(_ task: String) -> Self { .init(Target.path("tasks", Target.number(task), "owner-reopen")) }
+
     /// `until` is a day, `YYYY-MM-DD`.
     static func stillWaiting(_ task: String, for key: String, note: String? = nil, until: String? = nil) -> Self {
         ownerAnswer(task, key, "waiting", note: note, until: until)
@@ -122,8 +130,8 @@ extension Action where Value == Done {
     }
 }
 
-enum PutOff: Sendable {
-    case minutes(Int), tomorrow, after(goal: String)
+enum PutOff: Equatable, Sendable {
+    case minutes(Int), tomorrow, back, after(goal: String)
 }
 
 extension Action where Value == Done {
@@ -132,6 +140,7 @@ extension Action where Value == Done {
         let body: [String: JSON] = switch until {
         case let .minutes(count): ["mins": .number(count)]
         case .tomorrow: ["until": .text("tomorrow")]
+        case .back: ["until": .text("back")]
         case let .after(goal): ["after_goal": .text(goal)]
         }
         return .init(Target.path("alerts", id, "snooze"), body)

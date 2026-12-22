@@ -14,6 +14,17 @@ extension MacStore {
         }
     }
 
+    /// What was closed today. Its Mac's `features` has `closed`.
+    func closed() -> Listing<ClosedTodo> {
+        Listing(.closed, in: self) {
+            switch $0 {
+            case let .needs(item): item.kind == .todo ? item.ref.map { .gone($0) } : nil
+            case .needsGone: .unclear
+            default: nil
+            }
+        }
+    }
+
     func goals(_ state: GoalRow.State, project: String? = nil) -> Listing<GoalRow> {
         Listing(.goals(state, project: project), in: self, comesFirst: { $0.updatedAt > $1.updatedAt }) {
             switch $0 {

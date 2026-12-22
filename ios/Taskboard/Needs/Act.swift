@@ -2,7 +2,7 @@ import Foundation
 
 /// Something the owner can do about what waits on them, and what's said when it didn't happen.
 enum Act: Equatable, Sendable {
-    case send, schedule, approve, sendBack, markDone, notNeeded, waitOn, carryOn, tryAgain, skip, restart, run, putOff, bringBack, pullBack
+    case send, schedule, approve, sendBack, markDone, notNeeded, cantDo, waitOn, carryOn, tryAgain, skip, restart, run, putOff, bringBack, reopen, pullBack
 
     var undone: String {
         switch self {
@@ -11,7 +11,7 @@ enum Act: Equatable, Sendable {
         case .approve: "Not approved"
         case .sendBack: "Not sent back"
         case .markDone: "Not marked done"
-        case .notNeeded, .waitOn: "Not saved"
+        case .notNeeded, .cantDo, .waitOn: "Not saved"
         case .carryOn: "Not continued"
         case .tryAgain: "Not started again"
         case .skip: "Not skipped"
@@ -19,6 +19,7 @@ enum Act: Equatable, Sendable {
         case .run: "Not run"
         case .putOff: "Not put off"
         case .bringBack: "Not brought back"
+        case .reopen: "Not reopened"
         case .pullBack: "Not pulled back"
         }
     }
@@ -31,7 +32,7 @@ enum Act: Equatable, Sendable {
         case .approve: "Approve again"
         case .sendBack: "Send back again"
         case .markDone: "Mark done again"
-        case .notNeeded, .waitOn: "Save again"
+        case .notNeeded, .cantDo, .waitOn: "Save again"
         case .carryOn: "Continue again"
         case .tryAgain: "Start again"
         case .skip: "Skip again"
@@ -39,6 +40,7 @@ enum Act: Equatable, Sendable {
         case .run: "Run again"
         case .putOff: "Put off again"
         case .bringBack: "Bring back again"
+        case .reopen: "Reopen again"
         case .pullBack: "Pull back again"
         }
     }

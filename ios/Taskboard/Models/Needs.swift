@@ -25,6 +25,8 @@ struct NeedsItem: Row {
     struct Later: Codable, Equatable, Sendable {
         var until: String?
         var afterGoal: String?
+        /// Until the owner is back.
+        var back: Bool?
     }
 
     /// Names this exact question. It changes when what's asked does.
@@ -39,6 +41,15 @@ struct NeedsItem: Row {
     var title: String
     var text: String
     var background: String?
+    /// How many tasks can't go on until it's settled. This and the next four are missing from an older Mac's.
+    var holds: Int?
+    /// What a design changes.
+    var changes: String?
+    /// A to-do's, when it's written as a list. `background` is what came before them.
+    var steps: [String]?
+    /// The tasks a review stop comes after, and those that start when it goes on.
+    var finished: [String]?
+    var next: [String]?
     var ask: Ask?
     var can: [Can]
     /// Those of `can` that ask for Face ID.
@@ -47,6 +58,19 @@ struct NeedsItem: Row {
     var later: Later?
     var cut: [String]
     var id: String { key }
+}
+
+/// A to-do the owner closed today without doing it.
+struct ClosedTodo: Row {
+    enum How: String, OpenWord { case notNeeded = "not_needed", cantDo = "cant_do", unknown }
+
+    var ref: String
+    var title: String
+    var project: String
+    var goal: GoalLink?
+    var how: How
+    var at: Date
+    var id: String { ref }
 }
 
 /// Something the Mac settled on the owner's behalf.

@@ -15,6 +15,7 @@ enum StandInLaunch {
         var all = [StandInMac(), StandInMac(id: "mac_Jt4kVb2NxE8s", name: "Laptop")]
         if asked.contains("one") { all.removeLast() }
         if asked.contains("work") { all[0].fill() }
+        for mac in all { mac.set { $0.answers[Target.base + "/phone/needs/closed"] = closedToday } }
         let isCut = !asked.isDisjoint(with: ["offline", "away", "denied"])
         for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
         if asked.contains("waiting") { all[0].say(at: "/releases") { $0["pending"] = waiting } }
@@ -67,6 +68,15 @@ enum StandInLaunch {
             "project": "webapp", "name": "v2.4.1", "after": [], "running": true, "running_at": Date.now.addingTimeInterval(-4 * 60).ISO8601Format(),
             "log": (1...12).map { "[\($0)/12] Compiling the web app’s pages" }, "log_lines": 12,
         ]
+    }
+
+    /// The fixtures' were closed on a day long gone.
+    private static var closedToday: Data? {
+        guard let old = Fixtures.reads.first(where: { $0.route == "/phone/needs/closed" }),
+              var page = try? JSONDecoder.phone.decode(Paged<ClosedTodo>.self, from: old.answer)
+        else { return nil }
+        for place in page.items.indices { page.items[place].at = .now.addingTimeInterval(-60 * Double(place + 1)) }
+        return try? JSONEncoder.phone.encode(page)
     }
 
     private static var settings: UserDefaults { UserDefaults(suiteName: "stand-in-\(UUID().uuidString)")! }

@@ -193,6 +193,7 @@ private struct MatterPage: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($isOnTitle)
                 VStack(alignment: .leading, spacing: Space.inside) {
+                    HoldsLine(item: matter.item)
                     Text.about(nil, .plain, matter.item.ref, matter.item.project, frame.name(of: matter.mac)).type(.meta)
                     if let goal = matter.item.goal, goal.name != matter.item.title {
                         HStack(alignment: .firstTextBaseline, spacing: Space.inside) {
@@ -228,14 +229,21 @@ private struct MatterPage: View {
             }
         case .design:
             Columns { DesignLinks(matter: matter) } second: {
-                if let result = task?.value?.result ?? item.background { Section("What it changes") { Prose(result) } }
+                if let changes = item.changes ?? task?.value?.result ?? item.background { Section("What it changes") { Prose(changes) } }
             }
         case .todo:
             Columns {
-                if let steps = task?.value?.detail ?? (item.text == item.title ? nil : item.text), !steps.isBlank { Section("Steps") { Prose(steps) } }
+                if let steps = item.steps, !steps.isEmpty {
+                    Section("Steps") { ForEach(steps.indices, id: \.self) { StepRow(number: $0 + 1, text: steps[$0]) } }
+                } else if let steps = task?.value?.detail ?? (item.text == item.title ? nil : item.text), !steps.isBlank { Section("Steps") { Prose(steps) } }
             } second: { background("Why it’s yours") }
         case .stage:
-            StageTasks(matter: matter)
+            Columns {
+                LongText(matter: matter, field: "text", text: item.text)
+                tasks("Finished", item.finished, icon: .tick)
+            } second: {
+                tasks("Next", item.next)
+            }
         case .failed:
             VStack(alignment: .leading, spacing: Space.group) {
                 Section("What failed") { LongText(matter: matter, field: "text", text: item.text) }
@@ -263,6 +271,10 @@ private struct MatterPage: View {
 
     @ViewBuilder private func background(_ title: String) -> some View {
         if let text = matter.item.background, !text.isBlank { Section(title) { LongText(matter: matter, field: "background", text: text) } }
+    }
+
+    @ViewBuilder private func tasks(_ title: String, _ titles: [String]?, icon: Icon? = nil) -> some View {
+        if let titles, !titles.isEmpty { Section(title) { ForEach(titles.indices, id: \.self) { BulletRow(titles[$0], icon: icon) } } }
     }
 
     // MARK: - What to do about it
@@ -303,7 +315,7 @@ private struct MatterPage: View {
             }
         case .todo where can.contains(.done):
             HStack(spacing: Space.related) {
-                if can.contains(.notNeeded) || can.contains(.waiting) {
+                if !can.isDisjoint(with: [.notNeeded, .cantDo, .waiting]) {
                     Button { sheet = .other(matter) } label: { Glyph(.more) }
                         .buttonStyle(.quiet)
                         .frame(width: 68)
@@ -512,36 +524,6 @@ private struct DesignLinks: View {
     }
 }
 
-/// What the stage before a review stop did, and what the next one will do.
-private struct StageTasks: View {
-    let matter: Matter
-    @State private var tasks: Listing<TaskRow>?
-
-    var body: some View {
-        let wave = matter.item.wave ?? 1, all = tasks?.rows ?? []
-        Columns {
-            LongText(matter: matter, field: "text", text: matter.item.text)
-            list("Finished", all.filter { $0.wave == wave })
-        } second: {
-            list("Next", all.filter { $0.wave == wave + 1 })
-        }
-        .onAppear { if tasks == nil, let ref = matter.item.ref { tasks = matter.mac.tasks(goal: ref) } }
-        // Until both stages are in.
-        .task(id: all.count) { if let tasks, tasks.hasMore, (all.last?.wave ?? 0) <= wave + 1 { await tasks.more() } }
-    }
-
-    @ViewBuilder private func list(_ title: String, _ tasks: [TaskRow]) -> some View {
-        if !tasks.isEmpty {
-            Section(title) {
-                ForEach(tasks) { task in
-                    let isDone = task.status == .done
-                    BulletRow(task.title, icon: task.failed ? .stop : isDone ? .tick : nil, tone: task.failed ? .failed : .done)
-                }
-            }
-        }
-    }
-}
-
 /// The stages of a plan that's ready to run.
 private struct PlanStages: View {
     let matter: Matter
@@ -569,18 +551,16 @@ private struct PlanStages: View {
 private struct BulletRow: View {
     let text: String
     let icon: Icon?
-    let tone: Tone
 
-    init(_ text: String, icon: Icon? = nil, tone: Tone = .plain) {
+    init(_ text: String, icon: Icon? = nil) {
         self.text = text
         self.icon = icon
-        self.tone = tone
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.item) {
             if let icon {
-                LineGlyph(icon, .body).foregroundStyle(tone.colour)
+                LineGlyph(icon, .body).foregroundStyle(Tone.done.colour)
             } else {
                 Text(verbatim: " ").type(.body).hidden().frame(width: Size.icon)
                     .overlay { Circle().strokeBorder(Palette.outline, lineWidth: 2).frame(width: 10, height: 10) }
@@ -589,6 +569,21 @@ private struct BulletRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(icon == .stop ? "Failed" : icon == .tick ? "Done" : "")
+        .accessibilityValue(icon == .tick ? "Done" : "")
+    }
+}
+
+/// One step of a to-do.
+private struct StepRow: View {
+    let number: Int
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.item) {
+            Text(number, format: .number).type(.strong).foregroundStyle(Palette.faint).frame(minWidth: Size.icon, alignment: .leading)
+            Prose(text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

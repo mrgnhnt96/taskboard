@@ -12,12 +12,12 @@ import SwiftUI
         }
     }
 
-    /// `didPutOff` is told once the Mac has put it off.
-    @ViewBuilder func view(didPutOff: @escaping @MainActor () -> Void = {}) -> some View {
+    /// `didLeave` is told once it's off the list, with a way to undo that.
+    @ViewBuilder func view(didLeave: @escaping @MainActor () -> Void = {}) -> some View {
         switch self {
-        case let .later(matter): LaterSheet(matter: matter, didPutOff: didPutOff)
+        case let .later(matter): LaterSheet(matter: matter, didPutOff: didLeave)
         case let .sendBack(matter): SendBackSheet(matter: matter)
-        case let .other(matter): OtherAnswerSheet(matter: matter)
+        case let .other(matter): OtherAnswerSheet(matter: matter, didClose: didLeave)
         }
     }
 }
@@ -49,6 +49,7 @@ struct LaterSheet: View {
                     }
                     let morning = matter.mac.mac?.hours.tomorrow()
                     row("Tomorrow", morning) { putOff(.tomorrow, "tomorrow" + (morning.map { " at \($0)" } ?? "")) }
+                    row("Until I’m back", nil) { putOff(.back, "when you are") }
                     if !others.isEmpty {
                         Button { isOnGoals = true } label: { line("After a goal finishes") { Glyph(.go, 16) } }.buttonStyle(.wholeRow)
                     }
@@ -123,9 +124,11 @@ struct SendBackSheet: View {
     }
 }
 
-/// A to-do that isn't done: it waits on someone, or needn't be.
+/// A to-do that isn't done: it waits on someone, needn't be, or can't be.
 struct OtherAnswerSheet: View {
     @Bindable var matter: Matter
+    var didClose: @MainActor () -> Void = {}
+    @Environment(Frame.self) private var frame
     @Environment(\.dismiss) private var dismiss
     @State private var isWaiting = false
     @State private var day = 0
@@ -162,12 +165,21 @@ struct OtherAnswerSheet: View {
             SheetFrame("Another answer") {
                 if matter.item.can.contains(.waiting) { Choice(icon: .wait, title: "Waiting on someone") { isWaiting = true } }
                 if matter.item.can.contains(.notNeeded) {
-                    Choice(icon: .no, title: "Not needed") {
-                        dismiss()
-                        Task { await matter.notNeeded() }
-                    }
-                    .disabled(matter.isOff)
+                    Choice(icon: .no, title: "Not needed") { close(.notNeeded, "Marked not needed.") }.disabled(matter.isOff)
                 }
+                if matter.item.can.contains(.cantDo) {
+                    Choice(icon: .stop, title: "I can’t do this") { close(.cantDo, "An agent will look for another way.") }.disabled(matter.isOff)
+                }
+            }
+        }
+    }
+
+    private func close(_ how: ClosedTodo.How, _ words: String) {
+        dismiss()
+        Task {
+            await matter.close(how) { [desk = frame.desk, mac = matter.mac] item in
+                frame.offer(Undo(text: words) { Task { await desk.closed.undo(item, on: mac) } })
+                didClose()
             }
         }
     }

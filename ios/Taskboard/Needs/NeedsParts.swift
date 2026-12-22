@@ -62,6 +62,15 @@ struct StateLine: View {
     }
 }
 
+/// What can't go on until it's settled. It's there only when something can't.
+struct HoldsLine: View {
+    let item: NeedsItem
+
+    var body: some View {
+        if let count = item.holds, count > 0 { Text("Holds \(count) \(count == 1 ? "task" : "tasks")").type(.meta).foregroundStyle(Palette.text) }
+    }
+}
+
 /// The tint behind what a page is about, out to the edges and up behind what's above.
 struct Tinted: ViewModifier {
     let tone: Tone
@@ -168,6 +177,7 @@ enum Back {
 
     static func line(_ later: NeedsItem.Later, goal: String?) -> String {
         if let ref = later.afterGoal { return "Back when \(goal ?? ref) finishes" }
+        if later.back == true { return "Back when you are" }
         return later.date.map { "Back \(day($0))" } ?? "Back later"
     }
 }
@@ -178,6 +188,7 @@ extension NeedsItem.Later {
     /// Puts it off to the same time again.
     var again: PutOff {
         if let afterGoal { return .after(goal: afterGoal) }
+        if back == true { return .back }
         guard let date else { return .tomorrow }
         return .minutes(max(1, Int((date.timeIntervalSinceNow / 60).rounded(.up))))
     }
