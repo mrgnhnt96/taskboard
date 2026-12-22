@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use parking_lot::{Condvar, Mutex, ReentrantMutex, ReentrantMutexGuard};
 use rusqlite::types::ValueRef;
@@ -513,6 +513,8 @@ pub struct Db {
     /// The recent writes by number (the first part of `mark`) with the rows each changed; None for
     /// one that changed too many to list.
     log: Mutex<VecDeque<(i64, Option<Vec<(String, i64)>>)>>,
+    /// Signalled when a write joins `log`.
+    logged: Condvar,
     /// Every read run, for `reads`.
     reads: AtomicU64,
 }
@@ -641,6 +643,7 @@ impl Db {
             readers: path.map(Readers::new),
             writes: AtomicI64::new(0),
             log: Mutex::new(VecDeque::new()),
+            logged: Condvar::new(),
             reads: AtomicU64::new(0),
         })
     }
@@ -696,7 +699,17 @@ impl Db {
                 log.pop_front();
             }
             self.writes.store(n, Ordering::Release);
+            self.logged.notify_all();
         }
+    }
+
+    /// Waits up to `timeout` for a write after the one `writes` counted as `since`; false when there was none.
+    pub fn wait_write(&self, since: i64, timeout: Duration) -> bool {
+        let mut log = self.log.lock();
+        if self.writes.load(Ordering::Acquire) <= since {
+            self.logged.wait_for(&mut log, timeout);
+        }
+        self.writes.load(Ordering::Acquire) > since
     }
 
     /// The rows this board's writes changed after the one `mark` counted as `since`, as (table, rowid).
