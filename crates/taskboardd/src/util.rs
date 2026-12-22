@@ -132,6 +132,14 @@ pub fn twelve_hour(hhmm: &str) -> String {
     format!("{hh}{mm}{}", if h < 12 { "am" } else { "pm" })
 }
 
+/// "15:00" as "3:00 PM", the way the apps write a time.
+pub fn full_clock(hhmm: &str) -> String {
+    match chrono::NaiveTime::parse_from_str(hhmm, "%H:%M") {
+        Ok(t) => t.format("%-I:%M %p").to_string(),
+        Err(_) => hhmm.to_string(),
+    }
+}
+
 pub fn local_clock(s: Option<&str>) -> String {
     let hhmm = local_hhmm(s);
     if hhmm.is_empty() {

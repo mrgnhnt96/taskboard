@@ -26,7 +26,7 @@ enum StandInLaunch {
             }
         }
         if asked.contains("closed") {
-            all[0].say(at: "/phone/mac") { $0["hours"] = ["on": true, "open": false, "span": "8am–8pm every day", "next_open": String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00"] }
+            all[0].say(at: "/phone/mac") { $0["hours"] = ["on": true, "open": false, "span": "8:00 AM to 8:00 PM, every day", "next_open": String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00"] }
         }
         let around = StandInSurroundings(
             onLocalNetwork: !asked.contains("away"), look: asked.contains("denied") ? Dictionary(uniqueKeysWithValues: all.map { ($0.id, .denied) }) : [:]

@@ -17,7 +17,7 @@ struct ConnectScreen: View {
     private var offersAlerts: Bool { !flow.isAnother && (isAsking || notifications?.permission == .unasked) }
 
     var body: some View {
-        let step = flow.step, says = Says(step, isAnother: flow.isAnother)
+        let step = flow.step, says = Says(step, isAnother: flow.isAnother, again: flow.lapsed)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -181,10 +181,14 @@ struct Says: Equatable {
     var title: String
     var text: String
 
-    init(_ step: ConnectFlow.Step, isAnother: Bool) {
+    init(_ step: ConnectFlow.Step, isAnother: Bool, again name: String? = nil) {
         switch step {
         case .start:
             (tone, segments) = (.working, [.waiting, .waiting, .waiting, .waiting])
+            if let name {
+                (title, text) = ("Connect \(name) again", "It no longer knows this iPhone. Scanning its code connects the two again.")
+                return
+            }
             title = isAnother ? "Connect another Mac" : "Connect your Mac"
             text = isAnother ? "Its goals and questions join the ones already here."
                 : "Your agents keep working there. This iPhone shows what they need and sends your answers."

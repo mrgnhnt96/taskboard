@@ -68,7 +68,7 @@ struct FrameTests {
 
     @Test func aMacThatForgotThisPhone() {
         let macs = lost(mac("Studio", .unpaired), mac("mini", .oldMac("Update Taskboard on mini.")), mac("Air", .oldApp("Update this app.")))
-        #expect(macs.map(\.way) == [.connectAgain, .tryAgain(["mini"]), .none])
+        #expect(macs.map(\.way) == [.connectAgain("Studio"), .tryAgain(["mini"]), .none])
         #expect(macs.map(\.words) == ["Studio no longer knows this iPhone.", "Update Taskboard on mini.", "Update this app."])
     }
 

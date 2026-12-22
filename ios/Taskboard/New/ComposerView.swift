@@ -426,7 +426,7 @@ private struct SwitchRow: View {
     var body: some View {
         HStack(spacing: Space.item) {
             Glyph(icon).foregroundStyle(Palette.faint)
-            Toggle(label, isOn: $isOn).type(.body).foregroundStyle(Palette.text).tint(Palette.primary)
+            Toggle(label, isOn: $isOn).type(.body).foregroundStyle(Palette.text).toggleStyle(.board)
         }
         .padding(.horizontal, Space.gutter)
         .frame(minHeight: Size.button)

@@ -31,15 +31,16 @@ struct IdeasTab: View {
                     QuietBlock(title: "No ideas yet")
                     Button("Write one down") { frame.write(.idea) }.buttonStyle(.quiet).padding(.horizontal, Space.gutter)
                 }
+                BacklogLine()
             } else {
                 group("Ready to decide", groups.toDecide, more: [reported])
                 group("With Claude", groups.withClaude, more: [researching])
                 group("Not looked into", groups.new, more: [new])
                 VStack(spacing: 0) {}.frame(height: Space.group)
+                BacklogLine()
                 putBy("Planned", .goals, .planned, groups.planned, count: planned.total - (planned.rows.count - groups.planned.count), planned)
                 putBy("Shelved", .clock, .shelved, shelved.rows, count: shelved.total, shelved)
             }
-            BacklogLine()
         }
         .following(reported)
         .following(researching)

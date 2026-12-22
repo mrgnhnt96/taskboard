@@ -27,6 +27,8 @@ final class ConnectFlow {
     let macs: Macs
     /// There are Macs already, so this can be left at any step.
     let isAnother: Bool
+    /// The Mac that was connected before and no longer knows this iPhone.
+    let lapsed: String?
     /// Why the code in front of the camera is no good.
     private(set) var scanProblem: String?
 
@@ -36,8 +38,9 @@ final class ConnectFlow {
     private var saved: Bool?
     @ObservationIgnored private var run: Task<Void, Never>?
 
-    init(_ macs: Macs) {
+    init(_ macs: Macs, again name: String? = nil) {
         self.macs = macs
+        lapsed = name
         isAnother = !macs.all.isEmpty
     }
 

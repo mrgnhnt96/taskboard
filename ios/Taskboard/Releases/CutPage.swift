@@ -28,7 +28,7 @@ struct CutPage: View {
         }
 
         var body: some View {
-            DetailPage("Cut a release") {
+            DetailPage("Cut a release", cancels: true) {
                 PageHead(title: "Cut a release", about: .joined(route.project, frame.name(of: mac)))
             } content: {
                 if let form {

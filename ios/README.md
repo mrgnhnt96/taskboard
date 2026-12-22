@@ -73,7 +73,7 @@ A plan's or an idea's page is a `WorkPage`: the head with its state, the way bac
 `frame.open(_:in:)`: a `PlanPlace` is a goal's plan, and an `IdeaPlace` an idea. `PlanReading` and `IdeaReading` decide what a
 page says and which buttons it has, from what the Mac answered alone. `frame.write(.task)` opens the form for something new with
 the draft that was left in it. Drafts are files in Application Support, and are never sent by themselves. The pages of
-releases and Macs are a `DetailPage`, which keeps the system's bar.
+releases and Macs are a `DetailPage`, which has the same bar, or Cancel in place of the arrow.
 
 A goal's, a task's or a backlog item's page is a `WorkFrame`. Open one with `frame.open(WorkPlace(mac, .goal("G3")))`.
 `GoalStanding` and `TaskStanding` decide the state it's in from what the Mac answered alone. Its buttons

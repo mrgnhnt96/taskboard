@@ -122,10 +122,11 @@ final class Frame {
 
     // MARK: - Connecting
 
-    func connect() {
+    /// `again` is the Mac that no longer knows this iPhone, when it's for that one.
+    func connect(again name: String? = nil) {
         sheet = nil
         isMenuOpen = false
-        connecting = ConnectFlow(macs)
+        connecting = ConnectFlow(macs, again: name)
     }
 
     /// Done, or not after all. Without a Mac there's nothing else to show.

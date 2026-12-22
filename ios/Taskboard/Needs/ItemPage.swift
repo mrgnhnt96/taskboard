@@ -562,8 +562,7 @@ private struct BulletRow: View {
             if let icon {
                 LineGlyph(icon, .body).foregroundStyle(Tone.done.colour)
             } else {
-                Text(verbatim: " ").type(.body).hidden().frame(width: Size.icon)
-                    .overlay { Circle().strokeBorder(Palette.outline, lineWidth: 2).frame(width: 10, height: 10) }
+                Text(verbatim: " ").type(.body).hidden().frame(width: Size.icon).overlay { TaskPip(tone: .plain) }
             }
             Prose(text)
         }

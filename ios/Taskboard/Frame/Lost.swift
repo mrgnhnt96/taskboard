@@ -7,7 +7,8 @@ struct Lost: Equatable, Identifiable {
         case settings
         /// Offered once. After that it's Try again.
         case tailscale
-        case connectAgain
+        /// The Mac's name.
+        case connectAgain(String)
         /// Only an update helps.
         case none
     }
@@ -61,7 +62,7 @@ struct Lost: Equatable, Identifiable {
 
     private static func other(_ mac: Reading) -> Lost? {
         switch mac.state {
-        case .pairAgain, .link(.unpaired): Lost(words: "\(mac.name) no longer knows this iPhone.", tone: .failed, way: .connectAgain)
+        case .pairAgain, .link(.unpaired): Lost(words: "\(mac.name) no longer knows this iPhone.", tone: .failed, way: .connectAgain(mac.name))
         case let .link(.oldApp(text)): Lost(words: text, tone: .failed, way: .none)
         case let .link(.oldMac(text)): Lost(words: text, tone: .failed, way: .tryAgain([mac.id]))
         default: nil

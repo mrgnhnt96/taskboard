@@ -139,8 +139,8 @@ struct LostBanner: View {
             case .tailscale:
                 Button("Set up Tailscale") { frame.sheet = .reach }
                 Button("Not now") { frame.tailscaleWasOffered() }
-            case .connectAgain:
-                Button("Connect again") { frame.connect() }
+            case let .connectAgain(name):
+                Button("Connect again") { frame.connect(again: name) }
             case .none: EmptyView()
             }
         }
