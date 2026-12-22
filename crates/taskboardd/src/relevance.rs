@@ -354,9 +354,33 @@ fn named_refs(text: &str) -> Vec<NamedRef> {
     out
 }
 
+/// The query's last word, which the board search also matches by its start: it may still be being typed. A
+/// common word counts only when it's all there is, and a ref never does: it finds its own thing.
+fn last_word(text: &str) -> Option<String> {
+    let mut all = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty());
+    let last = all.next_back()?.to_lowercase();
+    let alone = all.next().is_none();
+    let whole = last.chars().all(|c| c.is_ascii_digit()) || !named_refs(&last).is_empty();
+    (last.chars().count() >= 2 && !whole && (alone || !STOP.contains(&last.as_str()))).then_some(last)
+}
+
+/// An FTS5 query for the words that may start with `start`. The index holds each word cut to its stem, which
+/// can be shorter than what's typed so far ("notifica" for "notif"), so shorter ones match too: the text has
+/// to be checked for `start` itself.
+fn start_query(start: &str) -> String {
+    let letters: Vec<char> = start.chars().collect();
+    let stems = (3..letters.len()).map(|n| format!("\"{}\"", letters[..n].iter().collect::<String>()));
+    std::iter::once(format!("\"{start}\"*")).chain(stems).collect::<Vec<_>>().join(" OR ")
+}
+
+/// Whether a word of `text` starts with `start`. Both are in lower case.
+fn has_start(text: &str, start: &str) -> bool {
+    text.match_indices(start).any(|(i, _)| !text[..i].ends_with(|c: char| c.is_alphanumeric()))
+}
+
 /// Whether the query has anything to look for: words, or a ref.
 pub fn searchable(text: &str) -> bool {
-    fts_query(text).is_some() || !named_refs(text).is_empty()
+    fts_query(text).is_some() || last_word(text).is_some() || !named_refs(text).is_empty()
 }
 
 fn same_card(a: &Value, b: &Value) -> bool {
@@ -401,36 +425,65 @@ pub fn search(app: &App, f: &Find, ref_project: Option<&str>) -> Result<Vec<Valu
     Ok(out)
 }
 
+/// What the index has for the FTS5 query `q`, best first, as (kind, id) with how well it matched (0 to 1).
+/// With `start`, only what has a word that starts with it.
+fn indexed_hits(app: &App, f: &Find, q: &str, start: Option<&str>) -> Result<Vec<((String, i64), f64)>> {
+    let human = f.kind == Some("human");
+    let kind = if human { Some("task") } else { f.kind };
+    let mut rows = app.db.q(
+        "SELECT kind, rid, bm25(search) AS rank, CASE WHEN ? THEN text END AS text FROM search
+         WHERE search MATCH ? AND kind IN ('task', 'issue', 'note', 'idea') AND (? IS NULL OR kind = ?) AND (? IS NULL OR project IS ?)
+           AND (? = 0 OR rid IN (SELECT id FROM tasks WHERE kind = ?)) AND (? IS NULL OR instr(lower(text), ?) > 0)
+         ORDER BY rank LIMIT 500",
+        p![start.is_some(), q, kind, kind, f.project, f.project, human, crate::human::KIND, start, start],
+    )?;
+    if let Some(start) = start {
+        rows.retain(|r| has_start(&r.st("text").to_lowercase(), start));
+    }
+    // bm25 is negative, more so for a better match.
+    let best = rows.iter().filter_map(|r| r.f("rank")).fold(0.0_f64, |a, b| a.max(-b));
+    let weight = |r: &Row| if best > 0.0 { (-r.f("rank").unwrap_or(0.0)).max(0.0) / best } else { 0.0 };
+    Ok(rows.iter().map(|r| ((r.st("kind"), r.i0("rid")), weight(r))).collect())
+}
+
 /// The tasks, backlog issues, goals, goal notes and ideas that match the words, best first, as cards with
-/// their state.
+/// their state. The last word also matches by its start.
 pub fn find(app: &App, f: &Find) -> Result<Vec<Value>> {
-    let Some(q) = fts_query(f.text) else { return Ok(vec![]) };
+    let (whole, last) = (fts_query(f.text), last_word(f.text));
     let mut found: Vec<(f64, String, i64)> = vec![];
     if f.kind != Some("goal") {
-        let human = f.kind == Some("human");
-        let indexed_kind = if human { Some("task") } else { f.kind };
-        let rows = app.db.q(
-            "SELECT kind, rid, bm25(search) AS rank FROM search
-             WHERE search MATCH ? AND kind IN ('task', 'issue', 'note', 'idea') AND (? IS NULL OR kind = ?) AND (? IS NULL OR project IS ?)
-               AND (? = 0 OR rid IN (SELECT id FROM tasks WHERE kind = ?))
-             ORDER BY rank LIMIT 500",
-            p![q, indexed_kind, indexed_kind, f.project, f.project, human, crate::human::KIND],
-        )?;
-        // bm25 is negative, more so for a better match.
-        let best = rows.iter().filter_map(|r| r.f("rank")).fold(0.0_f64, |a, b| a.max(-b));
-        for r in &rows {
-            let w = if best > 0.0 { (-r.f("rank").unwrap_or(0.0)).max(0.0) / best } else { 0.0 };
-            found.push((w, r.st("kind"), r.i0("rid")));
+        let mut hits = match &whole {
+            Some(q) => indexed_hits(app, f, q, None)?,
+            None => vec![],
+        };
+        if let Some(start) = &last {
+            let mut places: HashMap<(String, i64), usize> = hits.iter().enumerate().map(|(i, (at, _))| (at.clone(), i)).collect();
+            for (at, w) in indexed_hits(app, f, &start_query(start), Some(start))? {
+                match places.get(&at) {
+                    // Half: a last word that's whole already counted.
+                    Some(i) => hits[*i].1 += w / 2.0,
+                    None => {
+                        places.insert(at.clone(), hits.len());
+                        hits.push((at, w));
+                    }
+                }
+            }
         }
+        let best = hits.iter().fold(1.0_f64, |a, (_, w)| a.max(*w));
+        found.extend(hits.into_iter().map(|((kind, id), w)| (w / best, kind, id)));
     }
     if f.kind.is_none() || f.kind == Some("goal") {
         // Goals aren't in the index: a goal scores the share of the words its name, outcome and summary hold.
-        let ws = words(f.text);
+        let mut ws = words(f.text);
+        ws.retain(|w| last.as_ref() != Some(w));
+        let of = ws.len() + last.is_some() as usize;
         for g in app.db.q("SELECT id, name, outcome, tldr FROM goals WHERE ? IS NULL OR project IS ?", p![f.project, f.project])? {
             let hay = format!("{}\n{}\n{}", g.st("name"), g.st("outcome"), g.st("tldr")).to_lowercase();
-            let n = ws.iter().filter(|w| hay.contains(w.as_str())).count();
+            // A short start would be found inside most words.
+            let ends = last.as_ref().is_some_and(|l| if l.chars().count() < 3 { has_start(&hay, l) } else { hay.contains(l.as_str()) });
+            let n = ws.iter().filter(|w| hay.contains(w.as_str())).count() + ends as usize;
             if n > 0 {
-                found.push((n as f64 / ws.len() as f64, "goal".into(), g.id()));
+                found.push((n as f64 / of as f64, "goal".into(), g.id()));
             }
         }
     }
@@ -678,6 +731,13 @@ mod tests {
         assert_eq!(fts_query("Fix the lessons.rs FTS5 index for T12").as_deref(), Some("\"fix\" OR \"lessons\" OR \"fts5\" OR \"index\" OR \"t12\""));
         assert_eq!(fts_query("the and 42 a"), None);
         assert_eq!(fts_query("\"quoted\" OR NEAR(x)").as_deref(), Some("\"quoted\" OR \"near\""));
+    }
+
+    #[test]
+    fn the_word_being_typed_is_found_by_its_start() {
+        assert_eq!(last_word("push notifica"), Some("notifica".into()));
+        assert!(searchable("notifica") && searchable("gi"));
+        assert_eq!((last_word("the"), last_word("find the"), last_word("dark H12")), (Some("the".into()), None, None));
     }
 
     #[test]
