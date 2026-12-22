@@ -60,6 +60,7 @@ final class Frame {
     }
 
     let macs: Macs
+    let desk: NeedsDesk
     private(set) var tab = TabPlace.needs
     /// What's open in each tab, on top of its list.
     var paths: [TabPlace: NavigationPath] = [:]
@@ -80,7 +81,10 @@ final class Frame {
     init(_ macs: Macs, settings: UserDefaults = .standard) {
         self.macs = macs
         self.settings = settings
+        desk = NeedsDesk(settings: settings)
         offersTailscale = !settings.bool(forKey: Self.tailscaleKey)
+        // What was put off before it is settled by now.
+        desk.didAct = { [weak self] in self?.undos = [] }
         if macs.all.isEmpty, !macs.isLocked { connect() }
     }
 

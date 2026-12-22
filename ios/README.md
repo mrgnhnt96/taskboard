@@ -3,8 +3,8 @@
 A SwiftUI app that shows the boards of one or more Macs and works them from the phone. It speaks the contract in
 [docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else.
 
-The tabs, connecting a Mac and what's said of a lost connection follow the design in [design/phone](../design/phone). Each tab
-has a plain list for now, and New opens an empty sheet.
+The tabs, connecting a Mac, what's said of a lost connection and Needs me follow the design in
+[design/phone](../design/phone). Every other tab has a plain list for now, and New opens an empty sheet.
 
 ## Build and test
 
@@ -32,6 +32,7 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/Theme` | The design's colours, type, spacing, icons, motion and haptics |
 | `Taskboard/Parts` | What screens are made of: rows, buttons, notices, sheets, the goal thread, Undo |
 | `Taskboard/Frame` | The tabs, New, which Macs are shown, and lost connections |
+| `Taskboard/Needs` | What waits on the owner: the list, each item's page, and what was handled for them |
 | `Taskboard/Connecting` | Scanning a Mac's code and waiting for its yes |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
@@ -74,7 +75,8 @@ xcrun simctl openurl <simulator> '<pairing link>'
 ## The stand-in Mac
 
 Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `down`, `offline`, `away` or `denied` for
-a single Mac, the first one being connected, one that's lost, all lost, another network, or no local network permission:
+a single Mac, the first one being connected, one that's lost, all lost, another network, or no local network permission. `lost`
+loses the Macs after eight seconds, and `sideways` turns the phone:
 
 ```sh
 xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in down
