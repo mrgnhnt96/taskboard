@@ -3,7 +3,7 @@ import Observation
 
 /// What the owner asked a Mac to do, in the words for when it didn't happen.
 enum WorkAct: Equatable {
-    case run, start, setTime, dropTime, pause, resume, stop, stopAll, tryAgain, restart, carryOn, anyway, promote, drop, reopen
+    case run, start, setTime, dropTime, pause, resume, stop, stopAll, tryAgain, restart, carryOn, anyway, promote, drop, reopen, open
 
     /// What didn't happen, how to ask again, and what it's called when somebody else was first.
     var words: (failed: String, again: String, already: String) {
@@ -22,6 +22,7 @@ enum WorkAct: Equatable {
         case .anyway: ("Not started early", "Run now again", "started")
         case .drop: ("Not dropped", "Drop again", "dropped")
         case .reopen: ("Not reopened", "Reopen again", "reopened")
+        case .open: ("Not opened", "Open again", "opened")
         }
     }
 }

@@ -28,6 +28,8 @@ struct Files: Sendable {
     static let records = Files(folder: .applicationSupportDirectory.appending(path: "Macs"))
     /// What was last shown. iOS may clear it when space runs short.
     static let copies = Files(folder: .cachesDirectory.appending(path: "Macs"))
+    /// An attached file, while it's shown.
+    static let opened = Files(folder: .temporaryDirectory.appending(path: "Opened"))
 
     /// Whether a file is there, even while it can't be read.
     func has(_ name: String) -> Bool { FileManager.default.fileExists(atPath: folder.appending(path: name).path) }

@@ -143,12 +143,20 @@ private struct LostItem: View {
 
 /// What the owner asked for didn't happen.
 struct TroubleNotice: View {
-    let doing: Doing
+    let trouble: Doing.Trouble?
+    let retry: () -> Void
+
+    init(_ trouble: Doing.Trouble?, retry: @escaping () -> Void) {
+        self.trouble = trouble
+        self.retry = retry
+    }
+
+    init(doing: Doing) { self.init(doing.trouble) { doing.again() } }
 
     var body: some View {
-        if let trouble = doing.trouble {
+        if let trouble {
             Notice(trouble.words, tone: trouble.again == nil ? .idle : .failed, icon: trouble.again == nil ? .mac : .stop) {
-                if let again = trouble.again { Button(again) { doing.again() } }
+                if let again = trouble.again { Button(again, action: retry) }
             }
             .buttonStyle(.words)
             .transition(.opacity)
@@ -264,9 +272,11 @@ struct Sunken: ViewModifier {
     }
 }
 
-/// Attachments, a page at a time. Each opens where it's kept.
+/// Attachments, a page at a time. A web page opens in the browser, and a file kept on the Mac over this page.
 struct AttachmentRows: View {
+    let mac: MacStore
     let list: Listing<Attachment>
+    let file: AttachedFile
     let clock: MacClock
     @Environment(\.openURL) private var openURL
 
@@ -279,14 +289,22 @@ struct AttachmentRows: View {
                 LineGlyph(one.kind == "design" ? .design : .doc, .strong).foregroundStyle(Palette.faint)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(one.title).type(.strong).foregroundStyle(Palette.text)
-                    Text("\(Self.name(one.kind)) · \(Lost.time(one.at, now: clock.now, calendar: clock.calendar))").type(.meta).foregroundStyle(Palette.faint)
+                    Text("\(Self.name(one.kind)) · \(file.opening == one.id ? "Opening…" : Lost.time(one.at, now: clock.now, calendar: clock.calendar))").type(.meta).foregroundStyle(Palette.faint)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if one.link != nil { Glyph(.open, 20).foregroundStyle(Palette.faint) }
+                if one.link != nil || one.file != nil { Glyph(one.link != nil ? .open : .go, 20).foregroundStyle(Palette.faint) }
             }
             .padding(.horizontal, Space.gutter).padding(.vertical, Space.item)
-            if let link = one.link { Button { openURL(link) } label: { row }.buttonStyle(.wholeRow).accessibilityHint("Opens in the browser") } else { row }
+            if let link = one.link {
+                Button { openURL(link) } label: { row }.buttonStyle(.wholeRow).accessibilityHint("Opens in the browser")
+            } else if let target = one.file {
+                Button { file.open(one, at: target, on: mac) } label: { row }.buttonStyle(.wholeRow)
+                if let trouble = file.trouble, trouble.of == one.id {
+                    TroubleNotice(trouble.what) { file.open(one, at: target, on: mac) }
+                        .padding(.horizontal, Space.gutter).padding(.bottom, Space.item)
+                }
+            } else { row }
         }
         if list.hasMore { SkeletonRows(count: 1).task(id: list.rows.count) { await list.more() } }
     }

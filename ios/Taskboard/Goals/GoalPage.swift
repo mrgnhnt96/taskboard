@@ -11,6 +11,7 @@ struct GoalPage: View {
     @State private var tasks: Listing<TaskRow>
     @State private var needs: Listing<NeedsItem>
     @State private var attachments: Listing<Attachment>
+    @State private var file = AttachedFile()
     @State private var doing = Doing()
     @State private var part = Part.tasks
     @State private var sheet: Sheet?
@@ -56,10 +57,11 @@ struct GoalPage: View {
                     mac: mac, goal: goal, tasks: tasks, clock: clock, open: $open, showsDone: $showsDone, pickWave: { ask(.waves) }
                 )
             case .about: AboutGoal(mac: mac, goal: goal, isDone: standing.state == .done)
-            case .attachments: AttachmentRows(list: attachments, clock: clock)
+            case .attachments: AttachmentRows(mac: mac, list: attachments, file: file, clock: clock)
             }
         }
         .onChange(of: look.word) { doing.moved() }
+        .shows(file)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .time:

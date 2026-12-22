@@ -27,6 +27,9 @@ final class StandInMac: Wire {
         var refuses: [String: String] = [:]
         /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
         var answers: [String: Data] = [:]
+        /// What it has at `/tasks/files`, by target, and how long one takes to come.
+        var files: [String: Answer] = [:]
+        var fileTakes = Duration.zero
         /// Does what's asked and then drops the connection.
         var losesAnswers = false
         /// The text a new stream starts with. Nil: `hello`, then what was missed.
@@ -205,11 +208,12 @@ final class StandInMac: Wire {
             method: request.httpMethod ?? "GET", target: target, address: address, headers: headers, body: request.httpBody,
             face: headers["X-Phone-Face-Signature"] != nil
         )
-        let answer = handle(asked, settings)
+        let answer = handle(asked, settings), isFile = settings.files[target] != nil
+        if isFile, (try? await Task.sleep(for: settings.fileTakes)) == nil { throw .cancelled }
         if settings.losesAnswers { throw .lost }
         return Answer(
             status: answer.status, headers: answer.headers.merging(["X-Taskboard-Mac": id]) { _, mac in mac },
-            body: Data(mine(String(decoding: answer.body, as: UTF8.self)).utf8)
+            body: isFile ? answer.body : Data(mine(String(decoding: answer.body, as: UTF8.self)).utf8)
         )
     }
 
@@ -249,6 +253,7 @@ final class StandInMac: Wire {
         }
         if let code = settings.refuses[path] { return refusal(code) }
         if route.path == "/phone/events" { return Answer(status: 200, headers: ["Content-Type": "text/event-stream"], body: Data()) }
+        if let file = settings.files[path] { return file }
         guard let exchange else { return refusal("not_found") }
         return Answer(status: exchange.status, headers: ["Content-Type": "application/json"], body: exchange.answer)
     }
@@ -415,7 +420,8 @@ extension World {
         let folder = URL.temporaryDirectory.appending(path: "stand-in-\(UUID().uuidString)")
         return World(
             keys: StandInKeys(), surroundings: surroundings, wire: { cert in macs.first { $0.cert == cert } ?? macs[0] },
-            records: Files(folder: folder.appending(path: "records")), copies: Files(folder: folder.appending(path: "copies")), pace: pace
+            records: Files(folder: folder.appending(path: "records")), copies: Files(folder: folder.appending(path: "copies")),
+            opened: Files(folder: folder.appending(path: "opened")), pace: pace
         )
     }
 }

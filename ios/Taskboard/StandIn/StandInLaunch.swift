@@ -4,8 +4,8 @@ import UIKit
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `work` (more plans and ideas than the fixtures have), `down` (the last Mac
 /// doesn't answer), `offline` (none do), `away` (another network), `denied` (no local network permission), `lost` (they stop
-/// answering after 8 seconds), `sideways` (the phone is turned), `waiting`, `building` or `out` (a release), `closed` (the first
-/// Mac's work hours are over).
+/// answering after 8 seconds), `page` or `big` (the attached file is a saved page, or too big to send),
+/// `sideways` (the phone is turned), `waiting`, `building` or `out` (a release), `closed` (the first Mac's work hours are over).
 enum StandInLaunch {
     @MainActor static func frame() -> Frame? {
         let words = ProcessInfo.processInfo.arguments
@@ -15,7 +15,15 @@ enum StandInLaunch {
         var all = [StandInMac(), StandInMac(id: "mac_Jt4kVb2NxE8s", name: "Laptop")]
         if asked.contains("one") { all.removeLast() }
         if asked.contains("work") { all[0].fill() }
-        for mac in all { mac.set { $0.answers[Target.base + "/phone/needs/closed"] = closedToday } }
+        let attached = asked.contains("page") ? page : picture
+        for mac in all {
+            mac.set {
+                $0.answers[Target.base + "/phone/needs/closed"] = closedToday
+                $0.files["/tasks/files/12"] = attached
+                $0.fileTakes = .seconds(1)
+                if asked.contains("big") { $0.refuses["/tasks/files/12"] = "too_big" }
+            }
+        }
         let isCut = !asked.isDisjoint(with: ["offline", "away", "denied"])
         for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
         if asked.contains("waiting") { all[0].say(at: "/releases") { $0["pending"] = waiting } }
@@ -57,6 +65,21 @@ enum StandInLaunch {
         let frame = Frame(macs, settings: settings, drafts: .temporary)
         frame.makeListener = { StandInListener() }
         return frame
+    }
+
+    @MainActor private static var picture: Answer {
+        let size = CGSize(width: 600, height: 900)
+        let png = UIGraphicsImageRenderer(size: size).pngData { drawing in
+            UIColor.systemTeal.setFill()
+            drawing.fill(CGRect(origin: .zero, size: size))
+            ("Checkout" as NSString).draw(at: CGPoint(x: 40, y: 60), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 64), .foregroundColor: UIColor.white])
+        }
+        return Answer(status: 200, headers: ["Content-Type": "image/png"], body: png)
+    }
+
+    private static var page: Answer {
+        let html = "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'></head><body><h1>Checkout</h1><p>Paid with a gift card.</p></body></html>"
+        return Answer(status: 200, headers: ["Content-Type": "text/plain; charset=utf-8"], body: Data(html.utf8))
     }
 
     private static var waiting: [String: Any] {
