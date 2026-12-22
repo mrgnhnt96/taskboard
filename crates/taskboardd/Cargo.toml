@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 futures-util = { version = "0.3", default-features = false }
 rusqlite = { version = "0.37", features = ["bundled", "serde_json", "hooks"] }
 serde.workspace = true
@@ -36,6 +36,15 @@ libc = "0.2"
 flate2 = "1"
 crc32fast = "1"
 aho-corasick = "1"
+# phone_*.rs: phones' signed requests, and their HTTPS listener with the certificate the daemon makes.
+base64 = "0.22"
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
 
 # apporigin.rs: the app socket's peer is checked against the app's code signature.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -44,8 +53,5 @@ core-foundation = "0.10"
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }
 tower = { version = "0.5", features = ["util"] }
-# phone_contract.rs: the phone API's signed fixtures.
-base64 = "0.22"
-p256 = "0.13"
-sha2 = "0.10"

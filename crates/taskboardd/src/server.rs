@@ -404,6 +404,36 @@ mod tests {
         assert!(v["error"].as_str().unwrap().contains("Only a human can start"), "{v}");
     }
 
+    /// Phones are let in by the owner's click in the app alone: not over TCP, not by saying so, not with
+    /// the token on a signed board.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn phone_access_is_changed_only_from_the_app() {
+        let routes = ["phones", "phones/pair", "phones/pair/p_1/confirm", "phones/pair/p_1/decline", "phones/ph_1/remove"];
+        let (r, app, _id, _d) = board_with_task();
+        let app_says = [("x-task-board-from", "app"), (apptoken::HEADER, &*app.app_token)];
+        for path in routes {
+            for headers in [&[][..], &app_says[..1]] {
+                let (s, v) = call(r.clone(), post(&format!("/tasks/api/{path}"), headers, json!({"on": true}))).await;
+                assert_eq!(s, StatusCode::FORBIDDEN, "{path}: {v}");
+            }
+            let (s, _) = call(r.clone(), post(&format!("/tasks/api/{path}?_from=app"), &[], json!({"on": true}))).await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "{path}");
+        }
+        assert!(!crate::phones::on(&app).unwrap());
+        // An unsigned board takes the app's token.
+        let (s, v) = call(r, post("/tasks/api/phones", &app_says, json!({"on": false}))).await;
+        assert_eq!((s, &v["state"]), (StatusCode::OK, &json!("off")), "{v}");
+
+        let (r, app, _id, _d) = board_with_task();
+        app.app_origin.set(crate::apporigin::Trust { requirement: Some("identifier \"x\"".into()), runtime: true, token: false }).unwrap();
+        for path in routes {
+            let headers = [("x-task-board-from", "app"), (apptoken::HEADER, &*app.app_token)];
+            let (s, v) = call(r.clone(), post(&format!("/tasks/api/{path}"), &headers, json!({"on": true}))).await;
+            assert_eq!(s, StatusCode::FORBIDDEN, "{path}: {v}");
+        }
+        assert!(!crate::phones::on(&app).unwrap());
+    }
+
     /// An unsigned (dev) board on its socket still goes by the token.
     #[tokio::test(flavor = "multi_thread")]
     async fn an_unsigned_board_takes_the_token_on_its_socket() {

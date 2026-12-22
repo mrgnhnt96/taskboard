@@ -717,6 +717,8 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
             out["started"] = rf_opt("task", t.map(|t| t.id()));
             Ok(out)
         }
+        ("GET", ["phones"]) => crate::phones::state(app),
+        ("POST", ["phones", rest @ ..]) => crate::phones::post(app, rest, body, from_app(query)),
         ("GET", ["hours"]) => Ok(hours::state(app)),
         ("POST", ["hours"]) => set_hours(app, body),
         ("GET", ["keep-awake"]) => keep_awake::call(app, None),

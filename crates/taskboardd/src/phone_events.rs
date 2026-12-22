@@ -22,7 +22,9 @@ const KEPT: usize = 2000;
 const BEHIND: usize = 256;
 /// How long changes are still recorded after the last phone leaves, so it can catch up.
 const LINGER: Duration = Duration::from_secs(600);
-const KEEPALIVE: Duration = Duration::from_secs(20);
+pub(crate) const KEEPALIVE: Duration = Duration::from_secs(20);
+/// The comment sent when there was nothing else to say for that long.
+pub(crate) const STILL_HERE: &[u8] = b": keepalive\n\n";
 /// Changes to one thing within this come as one event.
 const TOGETHER: Duration = Duration::from_millis(250);
 /// The least time between two `mac` events when only the usage moved.
@@ -86,7 +88,7 @@ pub struct Bus {
     opened: Condvar,
 }
 
-fn frame(id: Option<&str>, event: &str, data: &Value) -> Bytes {
+pub(crate) fn frame(id: Option<&str>, event: &str, data: &Value) -> Bytes {
     let id = id.map(|i| format!("id: {i}\n")).unwrap_or_default();
     Bytes::from(format!("{id}event: {event}\ndata: {data}\n\n"))
 }
@@ -114,7 +116,7 @@ impl Stream {
                 Ok(()) = self.removed.changed() => {}
                 next = tokio::time::timeout(quiet, self.rx.recv()) => return match next {
                     Ok(b) => b,
-                    Err(_) => Some(Bytes::from_static(b": keepalive\n\n")),
+                    Err(_) => Some(Bytes::from_static(STILL_HERE)),
                 },
             }
         }

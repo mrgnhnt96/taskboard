@@ -102,6 +102,13 @@ pub mod ops;
 pub mod order_cycle;
 pub mod phone_events;
 pub mod phone_rows;
+pub mod phone_bonjour;
+pub mod phone_id;
+pub mod phone_listen;
+pub mod phone_net;
+pub mod phone_pair;
+pub mod phone_sign;
+pub mod phones;
 pub mod picker;
 pub mod plan_review;
 pub mod plan_review_again;
@@ -222,6 +229,7 @@ fn spawn(app: &Arc<App>, name: &str, f: impl FnOnce(Arc<App>) + Send + 'static) 
 /// runner on, Midna jobs and the runner.
 pub fn start_threads(app: &Arc<App>) {
     spawn(app, "clock", clock::watch);
+    spawn(app, "phones", phone_listen::watch);
     spawn(app, "md", mdcopy::writer_loop);
     spawn(app, "deferred", |a| {
         while !a.stopping() {

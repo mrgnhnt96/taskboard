@@ -66,6 +66,11 @@ pub struct Signature {
 }
 
 impl Trust {
+    /// The daemon runs with a team's signature: a release, not `cargo run` or a throwaway.
+    pub fn team_signed(&self) -> bool {
+        self.runtime
+    }
+
     /// No signature to go by: the token, when `token` allows it.
     pub fn unsigned(token: bool) -> Trust {
         Trust { requirement: None, runtime: false, token }

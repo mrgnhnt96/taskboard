@@ -166,6 +166,8 @@ pub struct App {
     pub phones: crate::phone_events::Bus,
     /// Who this launch takes for the app (`apporigin`); set by `serve`, else the unsigned default.
     pub app_origin: once_cell::sync::OnceCell<crate::apporigin::Trust>,
+    /// Phone access: pairings under way, the listener and the phones' open streams.
+    pub phone_access: crate::phones::Phones,
 }
 
 impl App {
@@ -175,14 +177,21 @@ impl App {
         std::fs::create_dir_all(cfg.spool_dir()).ok();
         let db = Db::open(&cfg.db_path())?;
         let log_file = Some(crate::logfile::Log::open(cfg.log_path(), crate::logfile::CAP));
-        Ok(Arc::new(App::build(cfg, db, log_file, log_stderr, false)))
+        Ok(App::shared_out(App::build(cfg, db, log_file, log_stderr, false)))
     }
 
     /// A board for tests: in-memory database, deferred work runs inline.
     pub fn for_tests(cfg: Config) -> Arc<App> {
         std::fs::create_dir_all(cfg.md_dir()).ok();
         std::fs::create_dir_all(cfg.spool_dir()).ok();
-        Arc::new(App::build(cfg, Db::memory().unwrap(), None, false, true))
+        App::shared_out(App::build(cfg, Db::memory().unwrap(), None, false, true))
+    }
+
+    /// The board behind its `Arc`, which the phones' listener needs a way back to.
+    fn shared_out(app: App) -> Arc<App> {
+        let app = Arc::new(app);
+        app.phone_access.serve(&app);
+        app
     }
 
     fn build(cfg: Config, db: Db, log_file: Option<crate::logfile::Log>, log_stderr: bool, inline: bool) -> App {
@@ -213,6 +222,7 @@ impl App {
             inline_deferred: inline,
             app_token: crate::apptoken::fresh(),
             app_origin: once_cell::sync::OnceCell::new(),
+            phone_access: crate::phones::Phones::new(),
         }
     }
 
@@ -254,6 +264,7 @@ impl App {
         self.slow_signal.set();
         self.report_signal.set();
         self.phones.close();
+        self.phone_access.poke();
     }
 
     pub fn wake_runner(&self) {

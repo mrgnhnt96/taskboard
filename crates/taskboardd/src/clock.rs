@@ -284,6 +284,7 @@ pub fn watch(app: Arc<App>) {
             save(&app);
             app.debug(format!("clock: the Mac slept for {} minutes", (slept / 60.0).round() as i64));
             app.wake_runner();
+            app.phone_access.poke();
         }
         check_away(&app);
         check_seen(&app, &mut last_look);

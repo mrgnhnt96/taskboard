@@ -307,7 +307,8 @@ on that Mac could read, so there it's no protection.
 | `POST /phones/:id/remove` | `{}` | As `GET /phones` |
 
 `state`, `why` and `url` are the local network's; `away` has Tailscale's. `why` is a sentence when it's down, such as
-the macOS firewall blocking it, or Tailscale being signed out.
+the macOS firewall blocking it, or Tailscale being signed out. It can also be set while it's healthy: phones connect, but
+Bonjour was refused, so they may not find the Mac again after its address changes.
 
 Removing a phone, on the Mac or with `POST /phone/leave`, ends its access at once on both ways in: its stream gets
 `removed` and closes, its push token and keys are deleted, and its next request is 401 `unpaired`. Runs, starts and cuts

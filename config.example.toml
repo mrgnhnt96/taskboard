@@ -422,6 +422,13 @@ guard = true                         # false: agents may commit on and push to i
 [app_origin]
 token = true                         # false: an unsigned daemon takes no request as the app's
 
+# The port iPhones connect to while phone access is on (the switch is in Taskboard's settings; it's off by
+# default). See docs/PHONE-API.md. TASKBOARD_PHONE_PORT and TASKBOARD_PHONE_HTTPS=1 set these for one launch.
+[phones]
+# port = 8443                        # unset: the port it had last, else 8443, else a free one
+local_https = false                  # a daemon with no team signature listens on localhost only, for simulators on
+                                     # this Mac, over http; true: over https with the pinned certificate
+
 # `tb submit "<summary>" --pr-body FILE`: the board checks the description and the branch, then opens the PR
 # (GitHub or Bitbucket, by the remote) into the real base: a stacked task's parent branch, else the default branch.
 # `tb pr body-check FILE` runs the description check alone.

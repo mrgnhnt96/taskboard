@@ -144,6 +144,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSHumanReadableCopyright</key><string>© Morgan Hunt</string>
   <key>NSAppleEventsUsageDescription</key><string>The task board asks Midna to open, focus and close Claude terminals.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Your iPhone reaches the task board on this Mac over your local network.</string>
+  <key>NSBonjourServices</key><array><string>_taskboard._tcp</string></array>
   <key>TaskboardDaemonLabel</key><string>$LABEL</string>
   <key>MidnaLinkPreview</key>
   <array><string>Contents/Resources/plugin/task-board/bin/tb</string>$PREVIEW_ARGS</array>
