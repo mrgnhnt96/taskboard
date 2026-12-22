@@ -288,7 +288,7 @@ pub fn waits_with_goal(app: &App, t: &Row, goal_id: i64) -> Result<Option<String
 }
 
 /// The task's approval state: `{state: waiting|approved|changes, round, since, body, note, by, at}`, or null.
-fn approval(t: &Row) -> Value {
+pub fn approval(t: &Row) -> Value {
     t.s("design_approval").and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null)
 }
 

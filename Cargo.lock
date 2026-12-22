@@ -7267,6 +7267,7 @@ dependencies = [
  "toml 0.8.23",
  "tower",
  "ureq",
+ "webpki-roots 1.0.9",
 ]
 
 [[package]]

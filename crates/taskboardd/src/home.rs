@@ -203,7 +203,7 @@ fn no_holds() -> Value {
 
 /// An agent is waiting on the owner's word, or parked itself and didn't come back on time. A lost
 /// terminal or a to-do isn't that.
-fn agent_waiting(t: &Row) -> bool {
+pub(crate) fn agent_waiting(t: &Row) -> bool {
     t.s("status") == Some("needs") && !t.b("lost") && matches!(t.s("needs_reason"), Some("question") | Some("attention") | Some(crate::design::REASON) | Some(crate::wait_until::OVERDUE))
 }
 
@@ -307,7 +307,7 @@ pub fn alert_rests(app: &App, a: &Value) -> bool {
 
 /// The Needs you list and what's put off. An alert snoozed takes its task with it until it ends.
 /// Nothing from a resting goal is on either.
-fn needs(app: &App) -> Result<(Vec<Value>, Vec<Value>)> {
+pub(crate) fn needs(app: &App) -> Result<(Vec<Value>, Vec<Value>)> {
     let mut goals = Goals::default();
     let (mut out, mut later) = (vec![], vec![]);
     let resting = resting_goals(app)?;
@@ -365,7 +365,7 @@ pub(crate) fn number(r: &str) -> Option<i64> {
 }
 
 /// A terminal closed by hand on work that doesn't look finished: quiet, and restarted with its goal.
-fn quietly_stopped(card: &Value) -> bool {
+pub(crate) fn quietly_stopped(card: &Value) -> bool {
     card["closed_by_hand"] == true && card["looks_finished"].is_null()
 }
 
@@ -459,6 +459,16 @@ fn put_away_list(app: &App) -> Row {
 /// in a snooze.
 fn is_put_away(away: &Row, t: &Row) -> bool {
     away.get(&rf("task", t.id())).is_some_and(|p| p["asking"].as_str() == Some(asking(t).as_str()) || dispatch::snoozed(p))
+}
+
+/// Whether a task with no alert up is dismissed or put off.
+pub(crate) fn task_put_away(app: &App, t: &Row) -> bool {
+    is_put_away(&put_away_list(app), t)
+}
+
+/// Whether goal `goal`'s stop after `wave` is put off.
+pub(crate) fn stage_put_off(app: &App, goal: i64, wave: i64) -> bool {
+    put_away_list(app).get(&stage_id(goal, wave)).is_some_and(dispatch::snoozed)
 }
 
 /// What a task that needs you is asking: a new question or a new reason brings a dismissed one back.
