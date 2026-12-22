@@ -37,6 +37,13 @@ enum Icon: String, CaseIterable {
     case gauge = "M4 18a9 9 0 1 1 16 0M12 14l4-5"
     case open = "M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9"
     case again = "M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"
+    // Writing and reading what's new.
+    case mic = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
+    case folder = "M3 6h6.5l2 2.5H21V19H3z"
+    case search = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21"
+    case bin = "M5 7h14M10 4h4M7 7l1 13h8l1-13"
+    case add = "M5 5h14v14H5zM12 8.5v7M8.5 12h7"
+    case minus = "M6 12h12"
 
     fileprivate var stroke: CGFloat { self == .more ? 3 : 2 }
     @MainActor fileprivate var path: Path { Self.paths[self] ?? Path() }

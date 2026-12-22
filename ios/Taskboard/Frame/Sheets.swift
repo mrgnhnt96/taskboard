@@ -81,12 +81,3 @@ struct ReachSheet: View {
         return mac.isGone || mac.isAwayNow ? "On \(mac.name), next time you’re there" : "On \(mac.name)"
     }
 }
-
-/// Where a new task, goal, idea or backlog item will be written.
-struct NewSheet: View {
-    let thing: NewThing
-
-    var body: some View {
-        SheetFrame("New \(thing.title.lowercased())") { QuietBlock(title: "This form isn’t here yet") }
-    }
-}

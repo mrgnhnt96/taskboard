@@ -44,6 +44,8 @@ targets:
         NSCameraUsageDescription: Taskboard scans the code your Mac shows to connect to it.
         NSFaceIDUsageDescription: Taskboard asks for Face ID before it starts work or cuts a release on your Mac.
         NSLocalNetworkUsageDescription: Taskboard connects straight to your Mac over the network you're both on.
+        NSMicrophoneUsageDescription: Taskboard listens while you dictate a goal, a task, an idea or a backlog item.
+        NSSpeechRecognitionUsageDescription: Taskboard turns what you dictate into words.
         NSBonjourServices: [_taskboard._tcp]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Something the owner just did that can still be taken back. It stays until it's used or dismissed: there's no time to
+/// Something the owner just did, and the one thing to do about it: take it back, or open it. It stays until it's used or dismissed: there's no time to
 /// race.
 struct Undo: Identifiable {
     let id = UUID()
     let text: String
     var verb = "Undo"
-    let undo: @MainActor () -> Void
+    /// Nil: it's only said.
+    var undo: (@MainActor () -> Void)?
 }
 
 struct UndoBar: View {
@@ -17,11 +18,13 @@ struct UndoBar: View {
         HStack(spacing: Space.item) {
             Text(undo.text).type(.meta).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Space.related)
             HStack(spacing: 0) {
-                Button {
-                    undo.undo()
-                    close()
-                } label: {
-                    Text(undo.verb).underline().type(.metaStrong).bold().padding(.horizontal, Space.item).frame(minHeight: Size.hit).contentShape(.rect)
+                if let act = undo.undo {
+                    Button {
+                        act()
+                        close()
+                    } label: {
+                        Text(undo.verb).underline().type(.metaStrong).bold().padding(.horizontal, Space.item).frame(minHeight: Size.hit).contentShape(.rect)
+                    }
                 }
                 Button(action: close) { Glyph(.no, 20).frame(width: Size.hit, height: Size.hit).contentShape(.rect) }
                     .accessibilityLabel("Dismiss")

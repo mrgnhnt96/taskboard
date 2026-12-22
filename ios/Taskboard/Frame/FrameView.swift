@@ -30,9 +30,9 @@ struct FrameView: View {
             switch sheet {
             case .macs: MacsSheet()
             case .reach: ReachSheet()
-            case let .new(thing): NewSheet(thing: thing)
             }
         }
+        .fullScreenCover(item: $frame.composing) { ComposerView(composer: $0) }
         .environment(frame)
         .tint(Palette.link)
         // The last Mac was removed.
@@ -60,6 +60,8 @@ struct FrameView: View {
                                 case let .one(id): MacPage(id: id)
                                 }
                             }
+                            .navigationDestination(for: PlanPlace.self) { PlanPage(place: $0) }
+                            .navigationDestination(for: IdeaPlace.self) { IdeaPage(place: $0) }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }

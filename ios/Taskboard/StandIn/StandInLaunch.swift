@@ -51,7 +51,7 @@ enum StandInLaunch {
                 }
             }
         }
-        return Frame(macs, settings: settings)
+        return Frame(macs, settings: settings, drafts: .temporary)
     }
 
     private static var waiting: [String: Any] {
@@ -68,7 +68,7 @@ enum StandInLaunch {
     private static var settings: UserDefaults { UserDefaults(suiteName: "stand-in-\(UUID().uuidString)")! }
 
     @MainActor private static func new() -> Frame {
-        let mac = StandInMac(), code = "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE", frame = Frame(Macs(world: .standIn([mac])), settings: settings)
+        let mac = StandInMac(), code = "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE", frame = Frame(Macs(world: .standIn([mac])), settings: settings, drafts: .temporary)
         mac.set {
             $0.code = code
             $0.saysYes = true
