@@ -3,9 +3,9 @@
 //! it's turned on there.
 //!
 //! The parts: who this Mac is (`phone_id`), what a phone signs (`phone_sign`), pairing (`phone_pair`),
-//! the listener phones connect to (`phone_listen`, `phone_net`, `phone_bonjour`), what it lets through
-//! (`phone_guard`), their open event streams (`phone_events`, on `app.phones`), and notifications
-//! (`phone_push`, `phone_push_text`, `apns`).
+//! the listener phones connect to (`phone_listen`, `phone_net`, `phone_bonjour`), the way in over
+//! Tailscale (`phone_away`), what they let through (`phone_guard`), their open event streams
+//! (`phone_events`, on `app.phones`), and notifications (`phone_push`, `phone_push_text`, `apns`).
 
 use std::sync::{Arc, Weak};
 
@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::app::App;
 use crate::p;
 use crate::phone_id::Identity;
-use crate::phone_listen::{Listener, Machine, Poke, Status};
+use crate::phone_listen::{Guests, Listener, Machine, Poke, Status};
 use crate::phone_pair::Pairings;
 use crate::phone_sign::fresh_id;
 use crate::util::{err, now_iso, ApiError, Result, Row, RowExt};
@@ -72,6 +72,9 @@ pub struct Phones {
     pub(crate) status: Mutex<Status>,
     pub(crate) machine: Mutex<Arc<dyn Machine>>,
     pub(crate) wake: Poke,
+    pub(crate) away: crate::phone_away::Away,
+    /// The connections open now, whichever way they came in.
+    pub(crate) guests: Arc<Guests>,
     /// Bad attempts by address.
     pub(crate) limit: crate::phone_guard::Limit,
     name: Mutex<String>,
@@ -87,6 +90,8 @@ impl Phones {
             status: Default::default(),
             machine: Mutex::new(Arc::new(crate::phone_net::ThisMac)),
             wake: Poke::new(),
+            away: Default::default(),
+            guests: Default::default(),
             limit: Default::default(),
             name: Default::default(),
         }
@@ -108,6 +113,7 @@ impl Phones {
     /// Something the listener depends on may have changed (the Mac woke): look again now.
     pub fn poke(&self) {
         self.wake.poke();
+        self.away.wake.poke();
     }
 
     /// The Mac's name as phones show it.
@@ -215,7 +221,7 @@ pub fn state(app: &App) -> Result<Value> {
     let s = app.phone_access.status.lock().clone();
     Ok(json!({
         "on": on(app)?, "state": s.state.as_str(), "why": s.why, "url": s.url,
-        "away": {"on": false, "state": "off", "why": null, "url": null},
+        "away": crate::phone_away::state(app)?,
         "phones": phones, "pending": app.phone_access.pairings.pending(),
     }))
 }
@@ -240,7 +246,7 @@ pub fn post(app: &App, path: &[&str], body: &Value, from_app: bool) -> Result<Va
     state(app)
 }
 
-/// `POST /phones`: turns phone access on or off.
+/// `POST /phones`: turns phone access, and the way in over Tailscale, on or off.
 fn set(app: &App, body: &Value) -> Result<()> {
     let flag = |k: &str| match body.get(k) {
         None | Some(Value::Null) => Ok(None),
@@ -252,12 +258,20 @@ fn set(app: &App, body: &Value) -> Result<()> {
         if !want.unwrap_or(on(app)?) {
             return err(409, "Turn phone access on first.");
         }
-        return err(409, "Tailscale isn't available in this version of Taskboard.");
+        if !app.trust().team_signed() {
+            return err(409, "Tailscale only works with a released version of Taskboard.");
+        }
     }
+    let away = if want == Some(false) { Some(false) } else { away };
     if let Some(want) = want {
         app.db.set_setting(ON, want.then_some("1"))?;
         crate::phone_listen::apply(app);
-        app.phone_access.poke();
+        app.phone_access.wake.poke();
+    }
+    if let Some(away) = away {
+        crate::phone_away::set(app, away)?;
+        crate::phone_away::apply(app, crate::phone_away::CLICK);
+        app.phone_access.away.wake.poke();
     }
     Ok(())
 }

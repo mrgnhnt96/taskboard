@@ -1,10 +1,11 @@
 //! Phone access end to end: a Mac made up for the test (`Machine`), and a phone that signs and pins
-//! the certificate as the app does.
+//! the certificate as the app does. Reaching it over Tailscale is in `phones/away.rs`.
 
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::os::fd::RawFd;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -26,6 +27,8 @@ use taskboardd::phone_sign::{Code, Head, KeyType, PublicKey, Signed, Signer};
 use taskboardd::util::{advance_clock, now_ts, reset_clock};
 use taskboardd::{fields, midna, p, phone_events, phones, reports};
 
+mod away;
+
 // ------------------------------------------------------------------ a Mac
 
 /// Listens on localhost whatever address it's asked for, and remembers what it was asked.
@@ -38,6 +41,7 @@ struct FakeMac {
     no_bonjour: AtomicBool,
     taken: Mutex<Vec<u16>>,
     ads: Mutex<Vec<Advert>>,
+    tailscale: Mutex<Option<PathBuf>>,
 }
 
 struct FakeAd;
@@ -80,6 +84,9 @@ impl Machine for FakeMac {
         self.ads.lock().unwrap().push(ad.clone());
         Ok(Box::new(FakeAd))
     }
+    fn tailscale(&self) -> Option<PathBuf> {
+        self.tailscale.lock().unwrap().clone()
+    }
 }
 
 struct Board {
@@ -96,7 +103,10 @@ fn board_with(team_signed: bool, change: impl FnOnce(&mut Config)) -> Board {
     let dir = tempfile::tempdir().unwrap();
     let mut cfg = Config::for_tests(dir.path());
     change(&mut cfg);
-    let app = App::for_tests(cfg);
+    start(App::for_tests(cfg), team_signed, dir)
+}
+
+fn start(app: Arc<App>, team_signed: bool, dir: tempfile::TempDir) -> Board {
     app.app_origin.set(Trust { requirement: None, runtime: team_signed, token: !team_signed }).unwrap();
     let mac = Arc::new(FakeMac::default());
     *mac.networks.lock().unwrap() = vec![on("en0", 4, "192.168.1.20")];
@@ -928,11 +938,10 @@ fn an_unsigned_board_stays_on_localhost() {
 }
 
 #[test]
-fn tailscale_isnt_offered_yet() {
+fn a_setting_is_true_or_false() {
     let b = board_with(true, |_| {});
-    assert_eq!(b.try_click(&[], json!({"away": true})).unwrap_err().0, 409);
-    assert_eq!(b.try_click(&[], json!({"on": true, "away": true})).unwrap_err().0, 409);
+    for body in [json!({"on": "yes"}), json!({"away": 1})] {
+        assert_eq!(b.try_click(&[], body).unwrap_err().0, 400);
+    }
     assert_eq!(b.state()["on"], false);
-    assert_eq!(b.try_click(&[], json!({"on": "yes"})).unwrap_err().0, 400);
-    assert_eq!(b.click(&[], json!({"away": false}))["away"], json!({"on": false, "state": "off", "why": null, "url": null}));
 }

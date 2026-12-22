@@ -101,6 +101,7 @@ pub mod needs_talk;
 pub mod no_pr_words;
 pub mod ops;
 pub mod order_cycle;
+pub mod phone_away;
 pub mod phone_events;
 pub mod phone_rows;
 pub mod phone_bonjour;
@@ -234,6 +235,7 @@ fn spawn(app: &Arc<App>, name: &str, f: impl FnOnce(Arc<App>) + Send + 'static) 
 pub fn start_threads(app: &Arc<App>) {
     spawn(app, "clock", clock::watch);
     spawn(app, "phones", phone_listen::watch);
+    spawn(app, "phones-away", phone_away::watch);
     spawn(app, "md", mdcopy::writer_loop);
     spawn(app, "deferred", |a| {
         while !a.stopping() {
