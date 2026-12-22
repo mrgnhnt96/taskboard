@@ -89,6 +89,9 @@ the 5-hour usage runs out (Midna's own usage reading works too). See `plugin/REA
   and `git push` over HTTPS is set up for both hosts. Agents work their PRs with `tb pr …`, which reads
   the board's copy of the PR; anything else goes through `tb api bitbucket|slack <path>`, which the daemon makes
   within the account's rate limits and keeps the reads of for the same read again.
+- **Phones**: Settings ▸ Phones turns on phone access and pairs an iPhone with a QR code; the Mac shows the phone's name,
+  its number and its kind of key before you confirm. Access away from home goes through Tailscale and is a switch of its
+  own. The routes are in [docs/PHONE-API.md](docs/PHONE-API.md).
 - **Jira** (optional): REST API with your token. Tickets for tasks and backlog issues, epics for goals, and
   status moves as work starts, reaches review and merges.
 - **Days** (⌘6): any day's timeline (each project's tasks, commits, PRs, questions and how many terminals ran),

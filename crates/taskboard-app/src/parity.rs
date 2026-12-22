@@ -16,6 +16,7 @@ use crate::backend::{Backend, CallResult, Fake};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 thread_local! {
@@ -73,11 +74,13 @@ pub struct Recording {
     pub gets: Mutex<Vec<String>>,
     /// GET paths that fail with this error until cleared.
     fail: Mutex<Vec<(String, crate::backend::CallError)>>,
+    /// Answers given in place of the sample board's, by path, for GET and POST.
+    answers: Mutex<HashMap<String, CallResult>>,
 }
 
 impl Recording {
     pub fn new() -> Arc<Recording> {
-        Arc::new(Recording { inner: Fake::new(), posts: Mutex::new(Vec::new()), gets: Mutex::new(Vec::new()), fail: Mutex::new(Vec::new()) })
+        Arc::new(Recording { inner: Fake::new(), posts: Mutex::new(Vec::new()), gets: Mutex::new(Vec::new()), fail: Mutex::new(Vec::new()), answers: Mutex::default() })
     }
 
     pub fn posts(&self) -> Vec<(String, Value)> {
@@ -109,6 +112,16 @@ impl Recording {
         self.fail.lock().unwrap().push((path.to_string(), e));
     }
 
+    /// Answer `path` with this instead of asking the sample board.
+    pub fn answer(&self, path: &str, v: Value) {
+        self.answers.lock().unwrap().insert(path.to_string(), Ok(v));
+    }
+
+    /// Refuse `path` with the board's `status` and sentence (0: unreachable), GET and POST.
+    pub fn refuse(&self, path: &str, status: u16, msg: &str) {
+        self.answers.lock().unwrap().insert(path.to_string(), Err(crate::backend::CallError { status, message: msg.to_string(), slow: false }));
+    }
+
     pub fn heal(&self) {
         self.fail.lock().unwrap().clear();
     }
@@ -128,10 +141,16 @@ impl Backend for Recording {
         if let Some((_, e)) = self.fail.lock().unwrap().iter().find(|(p, _)| p == path) {
             return Err(e.clone());
         }
+        if let Some(r) = self.answers.lock().unwrap().get(path) {
+            return r.clone();
+        }
         self.inner.get(path, query)
     }
     fn post(&self, path: &str, body: Value) -> CallResult {
         self.posts.lock().unwrap().push((path.to_string(), body.clone()));
+        if let Some(r) = self.answers.lock().unwrap().get(path) {
+            return r.clone();
+        }
         self.inner.post(path, body)
     }
 }

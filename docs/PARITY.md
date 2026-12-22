@@ -47,7 +47,8 @@ What the app does change, each one the owner asked for by name:
 - the backlog's triage and close buttons, move to a goal, and finishing a goal from its issue;
 - New idea, and shelving, dropping or reopening an idea;
 - Undo on the toast after an answer or a backlog change;
-- Settings: work hours, the worktree pool and the Jira account.
+- Settings: work hours, the worktree pool, the Jira account, and phones (phone access, access away from home, pairing
+  and removing one).
 
 Details editing has left the task panel; anything not listed goes through `tb`.
 
