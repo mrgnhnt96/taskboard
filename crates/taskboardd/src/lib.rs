@@ -100,6 +100,8 @@ pub mod needs_talk;
 pub mod no_pr_words;
 pub mod ops;
 pub mod order_cycle;
+pub mod phone_events;
+pub mod phone_rows;
 pub mod picker;
 pub mod plan_review;
 pub mod plan_review_again;
@@ -247,6 +249,7 @@ pub fn start_threads(app: &Arc<App>) {
             }
         }
     });
+    spawn(app, "phone-events", phone_events::run);
     spawn(app, "history", days::cleanup_loop);
     spawn(app, "build-sweep", build_sweep::sweep_loop);
     spawn(app, "backlog-ai", |a| {

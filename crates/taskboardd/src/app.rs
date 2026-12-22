@@ -162,6 +162,8 @@ pub struct App {
     pub inline_deferred: bool,
     /// This launch's app token (`apptoken`): what makes a request the app's own.
     pub app_token: String,
+    /// The phones' open event streams (`phone_events`).
+    pub phones: crate::phone_events::Bus,
     /// Who this launch takes for the app (`apporigin`); set by `serve`, else the unsigned default.
     pub app_origin: once_cell::sync::OnceCell<crate::apporigin::Trust>,
 }
@@ -194,6 +196,7 @@ impl App {
             log_stderr,
             runner_signal: Signal::new(),
             jobs_signal: Signal::new(),
+            phones: crate::phone_events::Bus::default(),
             md_pending: Mutex::new(HashSet::new()),
             md_signal: Signal::new(),
             deferred: Mutex::new(VecDeque::new()),
@@ -250,6 +253,7 @@ impl App {
         self.ai_signal.set();
         self.slow_signal.set();
         self.report_signal.set();
+        self.phones.close();
     }
 
     pub fn wake_runner(&self) {
