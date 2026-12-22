@@ -1,0 +1,355 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 15,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.pill \"All Macs\" @766,145",
+  "2 button.tab \"Needs me, 7 items\" @543,854",
+  "3 button.tab \"Goals\" @614,854",
+  "4 button.tab \"Ideas\" @686,854",
+  "5 button.tab \"Releases\" @757,854",
+  "6 button.new \"New\" @840,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-d-goals.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "28/700",
+   "box": [
+    539,
+    148,
+    75,
+    37
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    806,
+    157,
+    58,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171b21",
+   "ratio": 14.24,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Roon remote\"",
+   "uh": "goals.list",
+   "text": "Roon remote",
+   "font": "17/500",
+   "box": [
+    575,
+    207,
+    98,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"roon-bridge · Mac Studio\"",
+   "uh": "goals.list",
+   "text": "roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    232,
+    164,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"One header on every page\"",
+   "uh": "goals.list",
+   "text": "One header on every page",
+   "font": "17/500",
+   "box": [
+    575,
+    298,
+    202,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "uh": "goals.list",
+   "text": "studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    323,
+    155,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Releases you can trace\"",
+   "uh": "goals.list",
+   "text": "Releases you can trace",
+   "font": "17/500",
+   "box": [
+    575,
+    388,
+    176,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "uh": "goals.list",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    413,
+    151,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Hands-off releases\"",
+   "uh": "goals.list",
+   "text": "Hands-off releases",
+   "font": "17/500",
+   "box": [
+    575,
+    479,
+    145,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"mac-release · Mac mini\"",
+   "uh": "goals.list",
+   "text": "mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    575,
+    504,
+    153,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    554,
+    885,
+    50,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "b \"7\"",
+   "uh": "frame.tabs",
+   "text": "7",
+   "font": "11/700",
+   "box": [
+    589,
+    858,
+    6,
+    14
+   ],
+   "fg": "#0f1216",
+   "bg": "#f59e5b",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/700",
+   "box": [
+    635,
+    885,
+    29,
+    14
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    707,
+    885,
+    28,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases\"",
+   "uh": "frame.tabs",
+   "text": "Releases",
+   "font": "11/500",
+   "box": [
+    770,
+    885,
+    44,
+    14
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    766,
+    145,
+    134,
+    44
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 7 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    543,
+    854,
+    71,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    614,
+    854,
+    71,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    686,
+    854,
+    71,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Releases\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    757,
+    854,
+    71,
+    52
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    840,
+    850,
+    60,
+    60
+   ]
+  }
+ ]
+}

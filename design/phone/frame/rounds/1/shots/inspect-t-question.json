@@ -1,0 +1,524 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 15,
+  "controls": 9,
+  "tabStops": 8,
+  "issues": 13,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "p.prose \"The bridge passes album art and playback state from the Roon\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 343
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"On the Mac, beside the server\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 472
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Nothing new to set up. Stops when the Mac sleeps.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 598
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"On the Raspberry Pi\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 722
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Always on. Adds an update step to each release.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 847
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Inside the phone app\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 971
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"No bridge to run. Drains the battery while music plays.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1097
+  },
+  {
+   "kind": "cut",
+   "el": "label.fieldlabel \"Your own words\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1175
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Send at 8:00 AM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1360
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Send now\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1431
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"On the Mac, beside the server Nothing new to set up. Stops w\"",
+   "ratio": 1.17,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"On the Raspberry Pi Always on. Adds an update step to each r\"",
+   "ratio": 1.17,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"Inside the phone app No bridge to run. Drains the battery wh\"",
+   "ratio": 1.17,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @540,200",
+  "2 button.barbtn.pill \"Later\" @770,200",
+  "3 button.option[role=radio] \"On the Mac, beside the server Nothing new to set up. Stops w\" @548,1213",
+  "4 button.option[role=radio] \"On the Raspberry Pi Always on. Adds an update step to each r\" @548,1463",
+  "5 button.option[role=radio] \"Inside the phone app No bridge to run. Drains the battery wh\" @548,1712",
+  "6 textarea#reply-q1.input \"Your own words\" @548,2028",
+  "7 button.btn \"Send at 8:00 AM, when work hours start\" @548,2150",
+  "8 button.btn.main \"Send now\" @548,2221"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-t-question.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "question",
+   "text": "Later",
+   "font": "30/500",
+   "box": [
+    810,
+    202,
+    69,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 3
+  },
+  {
+   "el": "span[role=status] \"Question 2h\"",
+   "uh": "question.head",
+   "text": "Question 2h",
+   "font": "30/500",
+   "box": [
+    576,
+    257,
+    164,
+    39
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 3
+  },
+  {
+   "el": "h1.title \"Where should the Roon bridge run?\"",
+   "uh": "question.head",
+   "text": "Where should the Roon bridge run?",
+   "font": "44/700",
+   "box": [
+    548,
+    305,
+    281,
+    167
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"T3120 · roon-bridge · Mac Studio · Roon remote · Holds 2 tas\"",
+   "uh": "question.head",
+   "text": "T3120 · roon-bridge · Mac Studio · Roon remote · H",
+   "font": "30/400",
+   "box": [
+    548,
+    480,
+    341,
+    123
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Background\"",
+   "uh": "question.background",
+   "text": "Background",
+   "font": "34/700",
+   "box": [
+    548,
+    659,
+    188,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"The bridge passes album art and playback state from the Roon\"",
+   "uh": "question.background",
+   "text": "The bridge passes album art and playback state fro",
+   "font": "34/400",
+   "box": [
+    548,
+    714,
+    339,
+    472
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 343
+   }
+  },
+  {
+   "el": "span.strong \"On the Mac, beside the server\"",
+   "uh": "question.answer",
+   "text": "On the Mac, beside the server",
+   "font": "34/500",
+   "box": [
+    600,
+    1225,
+    267,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 472
+   }
+  },
+  {
+   "el": "span.meta \"Nothing new to set up. Stops when the Mac sleeps.\"",
+   "uh": "question.answer",
+   "text": "Nothing new to set up. Stops when the Mac sleeps.",
+   "font": "30/400",
+   "box": [
+    600,
+    1318,
+    250,
+    123
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 598
+   }
+  },
+  {
+   "el": "span.strong \"On the Raspberry Pi\"",
+   "uh": "question.answer",
+   "text": "On the Raspberry Pi",
+   "font": "34/500",
+   "box": [
+    600,
+    1475,
+    268,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 722
+   }
+  },
+  {
+   "el": "span.meta \"Always on. Adds an update step to each release.\"",
+   "uh": "question.answer",
+   "text": "Always on. Adds an update step to each release.",
+   "font": "30/400",
+   "box": [
+    600,
+    1567,
+    262,
+    123
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 847
+   }
+  },
+  {
+   "el": "span.strong \"Inside the phone app\"",
+   "uh": "question.answer",
+   "text": "Inside the phone app",
+   "font": "34/500",
+   "box": [
+    600,
+    1724,
+    261,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 971
+   }
+  },
+  {
+   "el": "span.meta \"No bridge to run. Drains the battery while music plays.\"",
+   "uh": "question.answer",
+   "text": "No bridge to run. Drains the battery while music p",
+   "font": "30/400",
+   "box": [
+    600,
+    1817,
+    238,
+    123
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1097
+   }
+  },
+  {
+   "el": "label.fieldlabel \"Your own words\"",
+   "uh": "question.answer",
+   "text": "Your own words",
+   "font": "30/500",
+   "box": [
+    548,
+    1979,
+    211,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1175
+   }
+  },
+  {
+   "el": "span \"Send at 8:00 AM\"",
+   "uh": "question.actions",
+   "text": "Send at 8:00 AM",
+   "font": "34/500",
+   "box": [
+    589,
+    2159,
+    261,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1360
+   }
+  },
+  {
+   "el": "span \"Send now\"",
+   "uh": "question.actions",
+   "text": "Send now",
+   "font": "34/500",
+   "box": [
+    645,
+    2230,
+    149,
+    44
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1431
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "question",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    540,
+    200,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "question",
+   "control": true,
+   "size": [
+    121,
+    44
+   ],
+   "box": [
+    770,
+    200,
+    121,
+    44
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"On the Mac, beside the server Nothing new to set up. Stops w\"",
+   "uh": "question.answer",
+   "control": true,
+   "size": [
+    343,
+    242
+   ],
+   "box": [
+    548,
+    1213,
+    343,
+    242
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"On the Raspberry Pi Always on. Adds an update step to each r\"",
+   "uh": "question.answer",
+   "control": true,
+   "size": [
+    343,
+    242
+   ],
+   "box": [
+    548,
+    1463,
+    343,
+    242
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Inside the phone app No bridge to run. Drains the battery wh\"",
+   "uh": "question.answer",
+   "control": true,
+   "size": [
+    343,
+    242
+   ],
+   "box": [
+    548,
+    1712,
+    343,
+    242
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Your own words\"",
+   "uh": "question.answer",
+   "control": true,
+   "size": [
+    343,
+    42
+   ],
+   "box": [
+    548,
+    1978,
+    343,
+    42
+   ]
+  },
+  {
+   "el": "textarea#reply-q1.input \"Your own words\"",
+   "uh": "question.answer",
+   "control": true,
+   "size": [
+    343,
+    74
+   ],
+   "box": [
+    548,
+    2028,
+    343,
+    74
+   ]
+  },
+  {
+   "el": "button.btn \"Send at 8:00 AM, when work hours start\"",
+   "uh": "question.actions",
+   "control": true,
+   "size": [
+    343,
+    64
+   ],
+   "box": [
+    548,
+    2150,
+    343,
+    64
+   ]
+  },
+  {
+   "el": "button.btn.main \"Send now\"",
+   "uh": "question.actions",
+   "control": true,
+   "size": [
+    343,
+    64
+   ],
+   "box": [
+    548,
+    2221,
+    343,
+    64
+   ]
+  }
+ ]
+}

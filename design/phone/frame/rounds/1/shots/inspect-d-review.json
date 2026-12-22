@@ -1,0 +1,291 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 13,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @531,147",
+  "2 button.barbtn.pill \"Later\" @813,147",
+  "3 button.linkbtn \"Open the pictures\" @539,517",
+  "4 button.btn.main \"Continue\" @539,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-d-review.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "review",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    853,
+    159,
+    35,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1e1f2e",
+   "ratio": 13.3,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Review stop 25m\"",
+   "uh": "review.head",
+   "text": "Review stop 25m",
+   "font": "15/500",
+   "box": [
+    567,
+    203,
+    116,
+    20
+   ],
+   "fg": "#a996f5",
+   "bg": "#2a2347",
+   "ratio": 5.85,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"One header on every page\"",
+   "uh": "review.head",
+   "text": "One header on every page",
+   "font": "22/700",
+   "box": [
+    539,
+    231,
+    270,
+    29
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#2a2347",
+   "ratio": 12.07,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"G212 · studio-site · Mac Studio · Holds 4 tasks\"",
+   "uh": "review.head",
+   "text": "G212 · studio-site · Mac Studio · Holds 4 tasks",
+   "font": "15/400",
+   "box": [
+    539,
+    268,
+    302,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#2a2347",
+   "ratio": 6.32,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Finished\"",
+   "uh": "review.finished",
+   "text": "Finished",
+   "font": "17/700",
+   "box": [
+    539,
+    343,
+    67,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Shared header with a menu that folds on phones\"",
+   "uh": "review.finished",
+   "text": "Shared header with a menu that folds on phones",
+   "font": "17/400",
+   "box": [
+    575,
+    381,
+    304,
+    46
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Home, About and Contact use it\"",
+   "uh": "review.finished",
+   "text": "Home, About and Contact use it",
+   "font": "17/400",
+   "box": [
+    575,
+    445,
+    238,
+    22
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Pictures of all three pages, before and after\"",
+   "uh": "review.finished",
+   "text": "Pictures of all three pages, before and after",
+   "font": "17/400",
+   "box": [
+    575,
+    485,
+    324,
+    22
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Open the pictures\"",
+   "uh": "review.finished",
+   "text": "Open the pictures",
+   "font": "17/500",
+   "box": [
+    539,
+    527,
+    137,
+    22
+   ],
+   "fg": "#7c9cff",
+   "bg": "#0f1216",
+   "ratio": 7.2,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Next\"",
+   "uh": "review.next",
+   "text": "Next",
+   "font": "17/700",
+   "box": [
+    539,
+    585,
+    37,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Move the 14 blog pages to it\"",
+   "uh": "review.next",
+   "text": "Move the 14 blog pages to it",
+   "font": "17/400",
+   "box": [
+    575,
+    624,
+    212,
+    22
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Remove the old headers\"",
+   "uh": "review.next",
+   "text": "Remove the old headers",
+   "font": "17/400",
+   "box": [
+    575,
+    664,
+    181,
+    22
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Continue\"",
+   "uh": "review.actions",
+   "text": "Continue",
+   "font": "17/500",
+   "box": [
+    685,
+    864,
+    69,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "review",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    531,
+    147,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "review",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    813,
+    147,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Open the pictures\"",
+   "uh": "review.finished",
+   "control": true,
+   "size": [
+    165,
+    44
+   ],
+   "box": [
+    539,
+    517,
+    165,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.main \"Continue\"",
+   "uh": "review.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    539,
+    850,
+    361,
+    52
+   ]
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 7,
+  "controls": 1,
+  "tabStops": 1,
+  "issues": 5,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span.strong \"Same network as the Mac\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 54
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Usually your home or office Wi-Fi.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 147
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Taskboard open on the Mac\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 260
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 354
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Scan the code\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 455
+  }
+ ],
+ "focusOrder": [
+  "1 button.btn.main \"Scan the code\" @548,1245"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-t-connect.json",
+ "elements": [
+  {
+   "el": "h1.headline[role=status] \"Connect your Mac\"",
+   "uh": "connect",
+   "text": "Connect your Mac",
+   "font": "56/700",
+   "box": [
+    548,
+    365,
+    237,
+    140
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Your agents keep working there. This iPhone shows what they \"",
+   "uh": "connect",
+   "text": "Your agents keep working there. This iPhone shows ",
+   "font": "34/400",
+   "box": [
+    548,
+    511,
+    310,
+    234
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Same network as the Mac\"",
+   "uh": "connect.need",
+   "text": "Same network as the Mac",
+   "font": "34/500",
+   "box": [
+    584,
+    805,
+    263,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 54
+   }
+  },
+  {
+   "el": "span.meta \"Usually your home or office Wi-Fi.\"",
+   "uh": "connect.need",
+   "text": "Usually your home or office Wi-Fi.",
+   "font": "30/400",
+   "box": [
+    584,
+    904,
+    277,
+    87
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 147
+   }
+  },
+  {
+   "el": "span.strong \"Taskboard open on the Mac\"",
+   "uh": "connect.need",
+   "text": "Taskboard open on the Mac",
+   "font": "34/500",
+   "box": [
+    584,
+    1012,
+    292,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 260
+   }
+  },
+  {
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "uh": "connect.need",
+   "text": "Settings, then Phones, shows the code.",
+   "font": "30/400",
+   "box": [
+    584,
+    1110,
+    294,
+    87
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 354
+   }
+  },
+  {
+   "el": "span \"Scan the code\"",
+   "uh": "connect.actions",
+   "text": "Scan the code",
+   "font": "34/500",
+   "box": [
+    611,
+    1254,
+    218,
+    44
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 455
+   }
+  },
+  {
+   "el": "button.btn.main \"Scan the code\"",
+   "uh": "connect.actions",
+   "control": true,
+   "size": [
+    343,
+    64
+   ],
+   "box": [
+    548,
+    1245,
+    343,
+    64
+   ]
+  }
+ ]
+}

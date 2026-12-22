@@ -1,0 +1,335 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 13,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "p.why \"tag_for(\"v1.9.4\") → none expected a tag for every release\"",
+   "by": "button.btn \"Go on without it\""
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Waiting on it\"",
+   "by": "button.btn.main \"Try again\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.prose \"Show the tag on the release page\"",
+   "by": "div.actions \"Go on without it Try again\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Link pull requests to releases\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 19
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Write the release notes from tags\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 58
+  },
+  {
+   "kind": "overlap",
+   "el": "p.why \"tag_for(\"v1.9.4\") → none expected a tag for every release\"",
+   "with": "span \"Go on without it\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.barbtn.pill \"Later\" @777,289",
+  "3 button.btn \"Go on without it\" @576,648",
+  "4 button.btn.main \"Try again\" @576,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-broke-320.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "broke",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    817,
+    301,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fef9f8",
+   "ratio": 15.47,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Failed 3h\"",
+   "uh": "broke.head",
+   "text": "Failed 3h",
+   "font": "15/500",
+   "box": [
+    604,
+    345,
+    63,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#fde8e7",
+   "ratio": 5.6,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Link each release to its real tag\"",
+   "uh": "broke.head",
+   "text": "Link each release to its real tag",
+   "font": "22/700",
+   "box": [
+    576,
+    373,
+    241,
+    57
+   ],
+   "fg": "#1c2129",
+   "bg": "#fde8e7",
+   "ratio": 13.76,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"T3098 · taskboard · Mac Studio · Releases you can trace · Ho\"",
+   "uh": "broke.head",
+   "text": "T3098 · taskboard · Mac Studio · Releases you can ",
+   "font": "15/400",
+   "box": [
+    576,
+    437,
+    279,
+    41
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fde8e7",
+   "ratio": 4.62,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"What failed\"",
+   "uh": "broke.reason",
+   "text": "What failed",
+   "font": "17/700",
+   "box": [
+    576,
+    533,
+    91,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Two of nine checks failed. Releases before v2.0 have no tag \"",
+   "uh": "broke.reason",
+   "text": "Two of nine checks failed. Releases before v2.0 ha",
+   "font": "17/400",
+   "box": [
+    576,
+    572,
+    264,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "p.why \"tag_for(\"v1.9.4\") → none expected a tag for every release\"",
+   "uh": "broke.reason",
+   "text": "tag_for(\"v1.9.4\") → none expected a tag for every ",
+   "font": "13/400",
+   "box": [
+    592,
+    640,
+    250,
+    35
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5,
+   "covered": "button.btn \"Go on without it\""
+  },
+  {
+   "el": "h2 \"Waiting on it\"",
+   "uh": "broke.after",
+   "text": "Waiting on it",
+   "font": "17/700",
+   "box": [
+    576,
+    712,
+    102,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button.btn.main \"Try again\""
+  },
+  {
+   "el": "span.prose \"Show the tag on the release page\"",
+   "uh": "broke.after",
+   "text": "Show the tag on the release page",
+   "font": "17/400",
+   "box": [
+    612,
+    751,
+    251,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "div.actions \"Go on without it Try again\""
+  },
+  {
+   "el": "span.prose \"Link pull requests to releases\"",
+   "uh": "broke.after",
+   "text": "Link pull requests to releases",
+   "font": "17/400",
+   "box": [
+    612,
+    791,
+    219,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 19
+   }
+  },
+  {
+   "el": "span.prose \"Write the release notes from tags\"",
+   "uh": "broke.after",
+   "text": "Write the release notes from tags",
+   "font": "17/400",
+   "box": [
+    612,
+    830,
+    250,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 58
+   }
+  },
+  {
+   "el": "span \"Go on without it\"",
+   "uh": "broke.actions",
+   "text": "Go on without it",
+   "font": "17/500",
+   "box": [
+    673,
+    662,
+    123,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Try again\"",
+   "uh": "broke.actions",
+   "text": "Try again",
+   "font": "17/500",
+   "box": [
+    699,
+    722,
+    70,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "broke",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "broke",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    777,
+    289,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.btn \"Go on without it\"",
+   "uh": "broke.actions",
+   "control": true,
+   "size": [
+    288,
+    52
+   ],
+   "box": [
+    576,
+    648,
+    288,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Try again\"",
+   "uh": "broke.actions",
+   "control": true,
+   "size": [
+    288,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    288,
+    52
+   ]
+  }
+ ]
+}

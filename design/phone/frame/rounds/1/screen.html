@@ -1,0 +1,645 @@
+<template id="uh-screen">
+<style>
+:host { color-scheme: light dark; }
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, a, textarea, input { font: inherit; color: inherit; letter-spacing: 0; }
+button { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+svg { display: block; flex: none; }
+:focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--focus-offset); }
+
+/* The tone: one state colour per screen or row, and its tint. */
+[data-tone="needs"] { --tone: var(--color-needs); --tint: var(--color-needs-container); --on-tint: var(--color-on-needs-container); }
+[data-tone="working"] { --tone: var(--color-working); --tint: var(--color-working-container); --on-tint: var(--color-on-working-container); }
+[data-tone="done"] { --tone: var(--color-done); --tint: var(--color-done-container); --on-tint: var(--color-on-done-container); }
+[data-tone="failed"] { --tone: var(--color-failed); --tint: var(--color-failed-container); --on-tint: var(--color-on-failed-container); }
+[data-tone="goal"] { --tone: var(--color-goal); --tint: var(--color-goal-container); --on-tint: var(--color-on-goal-container); }
+[data-tone="idle"] { --tone: var(--color-outline); --tint: var(--color-idle-container); --on-tint: var(--color-on-idle-container); }
+[data-tone="plain"] { --tone: var(--color-outline); --tint: var(--color-surface); --on-tint: var(--color-on-surface-variant); }
+
+[data-screen] {
+  --in-l: max(var(--space-gutter), var(--uh-safe-left)); --in-r: max(var(--space-gutter), var(--uh-safe-right));
+  background: var(--color-surface); color: var(--color-on-surface);
+  font: var(--type-body-font-weight) var(--type-body-font-size)/var(--type-body-line-height) var(--type-body-font-family);
+  scroll-padding: calc(var(--uh-safe-top) + 56px) 0 140px; overflow-x: hidden; overscroll-behavior: contain;
+}
+.page { min-height: 100%; display: flex; flex-direction: column; }
+.grow { flex: 1; }
+.headline { font-size: var(--type-headline-font-size); font-weight: var(--type-headline-font-weight); line-height: var(--type-headline-line-height); }
+.title { font-size: var(--type-title-font-size); font-weight: var(--type-title-font-weight); line-height: var(--type-title-line-height); text-wrap: pretty; overflow-wrap: anywhere; }
+.strong { font-weight: var(--type-body-strong-font-weight); line-height: var(--type-body-strong-line-height); overflow-wrap: anywhere; }
+.meta { font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); color: var(--color-on-surface-variant); overflow-wrap: anywhere; }
+.prose { color: var(--color-on-surface-body); overflow-wrap: anywhere; }
+
+/* Top: bar, then the tinted field that ends in the goal's thread. */
+.bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--uh-safe-top) + 52px); padding: var(--uh-safe-top) var(--in-r) 0 var(--in-l); background: var(--tint); transition: background var(--motion-recolour) var(--motion-ease); }
+.bar .mid { flex: 1; min-width: 0; text-align: center; font-weight: var(--type-body-strong-font-weight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity var(--motion-fade); }
+.scrolled .bar .mid { opacity: 1; }
+.bar .headline { flex: 1; min-width: min-content; }
+.bar.main { flex-wrap: wrap; padding-bottom: var(--space-inside); }
+[data-height-class="compact"] .bar { padding-top: max(var(--uh-safe-top), var(--space-related)); }
+[data-height-class="compact"] .bar, [data-text-scale="2"] .bar { position: static; }
+.barbtn { display: inline-flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); min-width: var(--size-hit); color: var(--color-on-surface); font-size: var(--type-body-font-size); white-space: nowrap; }
+.barbtn.pill { padding: 0 var(--space-item); border-radius: var(--button-radius); background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent); justify-content: center; gap: var(--space-related); font-size: var(--type-meta-font-size); font-weight: 500; }
+.barbtn[aria-disabled] { opacity: .45; }
+.barbtn.back { margin-inline-start: calc(-1 * var(--space-related)); }
+.field { background: var(--tint); padding: 0 var(--in-r) 0 var(--in-l); transition: background var(--motion-recolour) var(--motion-ease); }
+.field > .headline { padding-bottom: var(--space-item); }
+.kind { display: flex; align-items: center; gap: var(--space-related); color: var(--on-tint); font-size: var(--type-meta-font-size); font-weight: 500; transition: color var(--motion-recolour); }
+.ask { display: grid; gap: var(--space-related); padding: var(--space-related) 0 var(--space-gutter); }
+.asklink { display: block; width: 100%; padding: var(--space-inside) 0; }
+.asklink .title { display: inline; }
+.asklink .last { white-space: nowrap; }
+.asklink svg { display: inline-block; vertical-align: -3px; margin-inline-start: var(--space-inside); color: var(--on-tint); }
+
+.thread { display: flex; align-items: flex-end; gap: 2px; height: 14px; margin: 0 calc(-1 * var(--in-r)) 0 calc(-1 * var(--in-l)); }
+.thread i { flex: 1; min-width: 0; height: 4px; background: transparent; box-shadow: inset 0 0 0 1px var(--pip-waiting); transition: height var(--motion-move) var(--motion-spring), background var(--motion-recolour), flex-grow var(--motion-move) var(--motion-ease); }
+.thread .d { background: var(--pip-done); box-shadow: none; }
+.thread .r { background: var(--pip-running); box-shadow: none; height: 8px; position: relative; overflow: hidden; }
+.thread .r::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--color-surface-raised); opacity: .55; animation: run 1.6s linear infinite; }
+.thread .y { background: var(--tone); box-shadow: none; height: 14px; flex-grow: 2; }
+.thread.many { gap: 1px; }
+.thread.many .y { flex-grow: 4; }
+.thread.inline { margin: 0; height: 12px; }
+@keyframes run { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+
+/* Answers */
+.options { display: grid; gap: var(--space-related); }
+.option { display: grid; grid-template-columns: 24px 1fr; gap: 0 var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-item) var(--space-gutter); border-radius: var(--option-radius); background: var(--option-bg); box-shadow: inset 0 0 0 1px var(--color-divider); transition: box-shadow var(--motion-press), transform var(--motion-press); }
+.option:active { transform: scale(.985); }
+.option .meta { grid-column: 2; }
+.option .dot { width: 24px; height: 24px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 2px var(--color-outline); display: grid; place-items: center; color: transparent; transition: background var(--motion-fade); }
+.option[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--option-chosen); }
+.option[aria-checked="true"] .dot { background: var(--option-chosen); box-shadow: none; color: var(--color-on-primary); }
+.option[aria-disabled="true"] { background: transparent; }
+.fieldlabel { display: block; font-size: var(--type-meta-font-size); font-weight: 500; margin-bottom: var(--space-related); }
+.input { display: block; width: 100%; min-height: var(--size-button); padding: var(--space-item) var(--space-gutter); border: 1px solid var(--color-outline); border-radius: var(--radius-control); background: var(--color-surface-raised); resize: none; field-sizing: content; }
+.input:focus { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-related); }
+.btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-related); min-height: var(--size-button); padding: var(--space-related) var(--space-gutter); border-radius: var(--button-radius); background: var(--button-quiet-bg); color: var(--button-quiet-fg); font-weight: 500; text-align: center; transition: transform var(--motion-press), background var(--motion-fade); }
+.btn:active { transform: scale(.97); }
+.btn.main { flex-grow: 2; background: var(--button-primary-bg); color: var(--button-primary-fg); }
+.btn.main:active { background: var(--color-primary-pressed); }
+.btn.round { flex: 0 0 var(--size-button); padding: 0; }
+.btn.raised { background: var(--color-surface-raised); }
+.btn[aria-disabled="true"], .btn.main[aria-disabled="true"] { background: transparent; color: var(--color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--color-outline); transform: none; }
+.btn.small { flex: 0 0 auto; min-height: var(--size-hit); font-size: var(--type-meta-font-size); }
+.linkbtn { display: inline-flex; align-items: center; gap: var(--space-related); min-height: var(--size-hit); color: var(--color-link); font-weight: 500; }
+
+/* Body of an item */
+.body { padding: var(--space-group) var(--in-r) var(--space-group) var(--in-l); display: grid; gap: var(--space-group); align-content: start; }
+.body section { min-width: 0; }
+.body h2 { font-size: var(--type-body-font-size); font-weight: 700; line-height: 1.35; margin-bottom: var(--space-related); }
+.stack { display: grid; gap: var(--space-related); }
+.result { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); padding: var(--space-related) 0; }
+.result svg { color: var(--color-done); }
+.result.need svg { color: var(--color-on-surface-variant); }
+.result .pip { width: 20px; height: 6px; margin-top: 10px; box-shadow: inset 0 0 0 1.5px var(--pip-waiting); }
+.why { font-family: var(--type-ref-font-family); font-size: var(--type-ref-font-size); line-height: var(--type-ref-line-height); padding: var(--space-item) var(--space-gutter); border-radius: var(--radius-media); background: var(--color-surface-sunken); overflow-wrap: anywhere; }
+.steps { counter-reset: s; display: grid; gap: var(--space-item); }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); }
+.steps li::before { content: counter(s); font-weight: 700; color: var(--color-on-surface-variant); }
+.shot { display: block; width: 100%; border-radius: var(--radius-media); overflow: hidden; background: var(--color-surface-sunken); }
+.shot > svg { width: 100%; height: auto; }
+.shotcap { display: flex; justify-content: space-between; align-items: center; gap: var(--space-related); min-height: var(--size-hit); color: var(--color-link); font-weight: 500; }
+@container screen (width >= 700px) {
+  .body.cols { grid-template-columns: 1fr 1fr; gap: var(--space-group) var(--space-section); }
+  [data-screen="needs"] .ask:has(.options) { grid-template-columns: 1fr 1fr; column-gap: var(--space-section); align-items: start; }
+  [data-screen="needs"] .ask:has(.options) > .options { grid-column: 2; grid-row: 1 / span 4; }
+  [data-screen="needs"] .ask:has(.options) > :not(.options) { grid-column: 1; }
+  .actions .buttons { max-width: 520px; width: 100%; margin-inline-start: auto; }
+}
+
+/* Bottom dock: everything pinned */
+.dock { position: sticky; bottom: 0; z-index: 4; }
+.actions { display: grid; gap: var(--space-item); padding: var(--space-item) var(--in-r) max(var(--space-item), var(--uh-safe-bottom)) var(--in-l); background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-divider); }
+.notice { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); }
+.notice > svg { color: var(--tone); }
+.banner { padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); background: var(--color-surface-sunken); }
+.notice .linkbtn { font-size: var(--type-meta-font-size); padding-inline: var(--space-related); }
+[data-text-scale="2"] .notice { grid-template-columns: 24px 1fr; }
+[data-text-scale="2"] .notice .linkbtn { grid-column: 2; }
+.notice.offer { grid-template-columns: 24px 1fr; row-gap: 0; }
+.offer .links { grid-column: 2; display: flex; flex-wrap: wrap; column-gap: var(--space-gutter); margin-left: calc(-1 * var(--space-related)); }
+[data-text-scale="2"] .dock:has(.actions), [data-height-class="compact"][data-text-scale="2"] .dock:has(.actions) { position: static; }
+.kb { display: none; background: var(--color-surface-sunken); padding: var(--space-related) var(--space-inside) max(var(--space-related), var(--uh-safe-bottom)); }
+[data-kb] .kb { display: grid; gap: var(--space-related); }
+[data-height-class="compact"] .actions { padding-top: var(--space-related); }
+[data-kb] .actions { padding-bottom: var(--space-item); }
+.kb div { display: flex; gap: 6px; justify-content: center; }
+.kb span { flex: 0 1 9%; height: clamp(24px, 5cqh, 44px); border-radius: var(--radius-tag); background: var(--color-surface-raised); display: grid; place-items: center; font: 400 20px/1 var(--type-notice-font-family); }
+.kb .w { flex: 1 1 50%; font-size: 15px; } .kb .m { flex: 0 1 22%; font-size: 15px; background: var(--color-divider); }
+
+.tabdock { pointer-events: none; display: grid; gap: var(--space-item); padding: var(--space-related) var(--in-r) max(var(--space-item), calc(var(--uh-safe-bottom) - 8px)) var(--in-l); }
+.tabdock::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, var(--color-surface) 78%); }
+.tabdock > * { position: relative; pointer-events: auto; }
+.tabrow { display: flex; gap: var(--space-related); align-items: center; justify-content: space-between; max-width: 520px; width: 100%; margin-inline: auto; pointer-events: none; }
+.tabrow > * { pointer-events: auto; }
+.tabs { flex: 1; min-width: 0; display: flex; padding: 4px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 0 0 1px var(--color-divider), 0 8px 24px color-mix(in srgb, var(--color-media) 18%, transparent); }
+.tab { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; border-radius: var(--radius-pill); color: var(--color-on-surface-variant); font-size: min(var(--type-tab-font-size), 16px); font-weight: 500; line-height: 1.2; text-align: center; }
+.tab[aria-current] { background: var(--color-surface-sunken); color: var(--color-on-surface); font-weight: 700; }
+.tab b { position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--color-needs); color: var(--color-on-status); font-size: 11px; line-height: 18px; font-weight: 700; }
+.new { flex: none; width: 60px; height: 60px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-media) 24%, transparent); transition: transform var(--motion-press); }
+.new:active { transform: scale(.94); }
+[data-text-scale="2"][data-width-class="compact"] .tabrow { flex-wrap: wrap; justify-content: flex-end; }
+[data-text-scale="2"][data-width-class="compact"] .new { order: -1; }
+[data-text-scale="2"][data-width-class="compact"] .tabs { flex-basis: 100%; }
+.snack { display: flex; align-items: center; gap: var(--space-item); padding: 0 var(--space-inside) 0 var(--space-gutter); min-height: var(--size-button); max-width: 520px; width: 100%; margin-inline: auto; border-radius: var(--radius-control); background: var(--color-on-surface); color: var(--color-surface); font-size: var(--type-meta-font-size); animation: rise var(--motion-move) var(--motion-ease); }
+.snack span { flex: 1; padding: var(--space-related) 0; min-width: 0; overflow-wrap: anywhere; }
+.snack button { min-height: var(--size-hit); min-width: var(--size-hit); padding: 0 var(--space-item); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+
+/* Lists */
+.group { padding: var(--space-group) 0 0; }
+.group > h2 { display: flex; gap: var(--space-related); padding: 0 var(--in-r) var(--space-inside) var(--in-l); font-size: var(--type-body-font-size); font-weight: 700; line-height: 1.35; }
+.group > h2 span { font-weight: 400; color: var(--color-on-surface-variant); }
+.rowwrap { position: relative; display: grid; grid-template-rows: 1fr; overflow: hidden; transition: grid-template-rows var(--motion-move) var(--motion-ease), opacity var(--motion-fade); }
+.rowwrap.gone { grid-template-rows: 0fr; opacity: 0; }
+.rowwrap > .row { min-height: 0; overflow: hidden; }
+.row { position: relative; display: grid; grid-template-columns: 24px 1fr 16px; gap: 0 var(--space-item); align-items: start; width: 100%; padding: var(--space-item) var(--in-r) var(--space-item) var(--in-l); background: var(--color-surface); transition: transform var(--motion-move) var(--motion-ease); touch-action: pan-y; }
+.row > svg:first-child { color: var(--tone); margin-top: 0; }
+.row > .go { color: var(--color-on-surface-variant); align-self: center; }
+.row:active { background: var(--color-surface-sunken); }
+.row .strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-text-scale="2"] .row .strong { display: block; }
+.row .thread { margin-top: var(--space-related); }
+.under { position: absolute; inset: 0 0 0 auto; width: 96px; display: grid; place-items: center; align-content: center; gap: var(--space-inside); background: var(--color-goal); color: var(--color-on-status); font-size: var(--type-meta-font-size); font-weight: 500; }
+.rowwrap:not(.open) .under { visibility: hidden; }
+.rest { margin-top: var(--space-group); padding-bottom: var(--space-gutter); }
+.disc { display: grid; grid-template-columns: 24px 1fr auto 16px; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); }
+.disc > svg { color: var(--color-on-surface-variant); }
+.disc .go { transition: transform var(--motion-move) var(--motion-ease); }
+.disc[aria-expanded="true"] .go { transform: rotate(90deg); }
+.putrow { display: grid; grid-template-columns: 1fr auto; gap: var(--space-item); align-items: center; padding: var(--space-related) var(--in-r) var(--space-related) calc(var(--in-l) + 36px); }
+.quiet { padding: var(--space-section) var(--in-r) var(--space-group) var(--in-l); display: grid; gap: var(--space-related); }
+.sk { display: block; border-radius: var(--radius-tag); background: var(--color-surface-sunken); animation: breathe 1.4s ease-in-out infinite alternate; }
+.field .sk { background: var(--color-divider); }
+@keyframes breathe { to { opacity: .5; } }
+.answered { padding: var(--space-gutter) var(--in-r) var(--space-gutter) var(--in-l); display: grid; gap: var(--space-inside); }
+.answered + .answered { box-shadow: 0 -1px 0 var(--color-divider); }
+.answered .ans { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); padding: var(--space-related) 0; }
+.answered .ans svg { color: var(--tone); }
+
+/* Sheets, the New menu, Face ID */
+.layer { position: absolute; inset: 0; z-index: 20; display: grid; align-items: end; background: transparent; --in-l: max(var(--space-gutter), var(--uh-safe-left)); --in-r: max(var(--space-gutter), var(--uh-safe-right)); color: var(--color-on-surface); font: var(--type-body-font-weight) var(--type-body-font-size)/var(--type-body-line-height) var(--type-body-font-family); }
+.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-media) 45%, transparent); animation: fade var(--motion-fade); }
+.sheet { position: relative; justify-self: center; width: 100%; max-width: 560px; max-height: calc(100% - var(--uh-safe-top) - 12px); overflow: auto; overscroll-behavior: contain; border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; background: var(--sheet-bg); padding-bottom: max(var(--space-gutter), var(--uh-safe-bottom)); animation: up var(--motion-move) var(--motion-ease); }
+.sheet > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-item); padding: var(--space-item) var(--space-gutter) var(--space-related); background: var(--sheet-bg); }
+.sheet .pad { padding: var(--space-related) var(--space-gutter); display: grid; gap: var(--space-gutter); }
+.choice { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-related) var(--space-gutter); }
+.choice > svg { color: var(--color-on-surface-variant); }
+.choice .tick { color: var(--color-link); }
+.choice:active { background: var(--color-surface-sunken); }
+.choices.sub { padding-inline-start: 36px; }
+.newmenu { position: absolute; right: var(--in-r); bottom: max(var(--space-item), calc(var(--uh-safe-bottom) - 8px)); max-height: calc(100% - var(--uh-safe-top) - 24px); display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: end; gap: var(--space-item); }
+.newmenu ul { overflow: auto; min-width: 220px; border-radius: var(--radius-sheet); background: var(--sheet-bg); padding: var(--space-related) 0; transform-origin: 100% 100%; animation: grow var(--motion-move) var(--motion-spring); }
+.newmenu .new svg { animation: turn var(--motion-move) var(--motion-ease) both; }
+@container screen (width >= 552px) { .newmenu { right: calc(var(--in-r) + max(0px, (100% - var(--in-l) - var(--in-r) - 520px) / 2)); } }
+@keyframes grow { from { transform: scale(.4); opacity: 0; } }
+@keyframes turn { to { transform: rotate(45deg); } }
+@keyframes up { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+.faceid { position: absolute; top: 11px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: var(--space-item); padding: var(--space-item) var(--space-gutter); border-radius: var(--radius-sheet); background: var(--color-media); color: var(--color-on-media); font-weight: 500; white-space: nowrap; animation: island var(--motion-move) var(--motion-spring); }
+.sysalert { position: relative; align-self: center; justify-self: center; width: min(300px, calc(100% - 32px)); max-height: calc(100% - var(--uh-safe-top) - var(--uh-safe-bottom) - 24px); overflow: auto; border-radius: var(--radius-sheet); background: var(--sheet-bg); font-family: var(--type-notice-font-family); font-size: var(--type-notice-font-size); line-height: var(--type-notice-line-height); text-align: center; }
+.sysalert h2, .sysalert p { margin: 0; padding: var(--space-gutter) var(--space-gutter) 0; font: inherit; }
+.sysalert h2 { font-weight: 600; font-size: var(--type-body-font-size); }
+.sysalert p { padding: var(--space-related) var(--space-gutter) var(--space-gutter); }
+.sysalert div { display: flex; border-top: 1px solid var(--color-divider); }
+.sysalert button { flex: 1; text-align: center; justify-content: center; min-height: var(--size-hit); padding: var(--space-related); color: var(--color-link); font-size: var(--type-body-font-size); }
+.sysalert button + button { border-left: 1px solid var(--color-divider); font-weight: 600; }
+.faceid svg { color: var(--color-on-media); }
+.faceid.ok svg { animation: pop var(--motion-move) var(--motion-spring); }
+@keyframes island { from { transform: scale(.5, .6); opacity: 0; } }
+@keyframes pop { from { transform: scale(.5); } }
+
+/* Moving between screens and items */
+.push > .page { animation: push var(--motion-move) var(--motion-ease); }
+.pop > .page { animation: popback var(--motion-move) var(--motion-ease); }
+.swap .ask, .swap .options { animation: rise var(--motion-move) var(--motion-ease); }
+@keyframes push { from { transform: translateX(32%); opacity: 0; } }
+@keyframes popback { from { transform: translateX(-16%); opacity: .4; } }
+.reveal { animation: rise var(--motion-move) var(--motion-ease); }
+
+/* Connecting a Mac */
+.link { display: grid; grid-template-columns: 40px 1fr 56px; align-items: center; gap: var(--space-item); padding: var(--space-section) 0; color: var(--on-tint); }
+.link .thread { margin: 0; align-items: center; }
+.camera { position: relative; width: min(100%, 320px, 52cqh); aspect-ratio: 1; margin-inline: auto; border-radius: var(--radius-sheet); background: var(--color-media); color: var(--color-on-media); display: grid; place-items: center; overflow: hidden; }
+.camera .code { width: 46%; }
+.camera::after { content: ""; position: absolute; inset: 18%; border-radius: var(--radius-control); border: 3px solid var(--color-on-media); clip-path: polygon(0 0, 25% 0, 25% 25%, 75% 25%, 75% 0, 100% 0, 100% 25%, 75% 25%, 75% 75%, 100% 75%, 100% 100%, 75% 100%, 75% 75%, 25% 75%, 25% 100%, 0 100%, 0 75%, 25% 75%, 25% 25%, 0 25%); }
+
+/* The lock screen */
+[data-screen="lock"] { background: var(--color-media); color: var(--color-on-media); font-family: var(--type-notice-font-family); }
+.lock { min-height: 100%; display: flex; flex-direction: column; padding: calc(var(--uh-safe-top) + 24px) var(--in-r) max(var(--space-gutter), var(--uh-safe-bottom)) var(--in-l); gap: var(--space-section); }
+.lock .when { text-align: center; }
+.lock .clock { font-size: var(--type-clock-font-size); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.pile { display: grid; gap: var(--space-related); margin-top: auto; width: 100%; max-width: 480px; margin-inline: auto; }
+.note { display: grid; grid-template-columns: 36px 1fr; gap: 0 var(--space-item); width: 100%; padding: var(--space-item); border-radius: var(--radius-sheet); background: color-mix(in srgb, var(--color-on-media) 14%, var(--color-media)); font-size: var(--type-notice-font-size); line-height: var(--type-notice-line-height); color: var(--color-on-media); transition: opacity var(--motion-move), transform var(--motion-move) var(--motion-ease); }
+.note.gone { opacity: 0; transform: scale(.94); }
+.note .top { display: flex; justify-content: space-between; gap: var(--space-related); font-weight: 600; }
+.note .top span { font-weight: 400; flex: none; }
+.app { width: 36px; height: 36px; border-radius: var(--radius-tag); background: var(--color-on-media); display: flex; align-items: center; justify-content: center; gap: 2px; padding: 6px; }
+.app i { flex: 1; height: 4px; background: #1a7d45; } .app i:nth-child(2) { height: 16px; background: #c2410c; } .app i:nth-child(3) { background: #3563e9; }
+.note .acts { grid-column: 1 / -1; margin: var(--space-item) calc(-1 * var(--space-item)) calc(-1 * var(--space-item)); }
+.note .acts > button { display: block; width: 100%; min-height: var(--size-hit); padding: var(--space-related) var(--space-gutter); box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-on-media) 24%, transparent); font-size: var(--type-body-font-size); }
+.note .acts form { display: grid; grid-template-columns: 1fr auto; gap: var(--space-related); align-items: end; padding: var(--space-item); box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-on-media) 24%, transparent); }
+.note .acts label { grid-column: 1 / -1; }
+.note .acts input { min-width: 0; min-height: var(--size-hit); border-radius: var(--radius-pill); border: 1px solid var(--color-outline); background: transparent; padding: 0 var(--space-gutter); font-size: var(--type-body-font-size); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .thread .r::after { display: none; }
+}
+</style>
+<section data-screen="needs" data-title="Needs me" data-group="Needs me" data-uh="needs"></section>
+<section data-screen="answered" data-title="Handled for you" data-group="Needs me" data-uh="answered"></section>
+<section data-screen="question" data-title="Question" data-group="One item" data-uh="question"></section>
+<section data-screen="design" data-title="Design to approve" data-group="One item" data-uh="design"></section>
+<section data-screen="todo" data-title="Personal to-do" data-group="One item" data-uh="todo"></section>
+<section data-screen="review" data-title="Review stop" data-group="One item" data-uh="review"></section>
+<section data-screen="broke" data-title="Failed task" data-group="One item" data-uh="broke"></section>
+<section data-screen="closed" data-title="Terminal closed" data-group="One item" data-uh="closed"></section>
+<section data-screen="connect" data-title="Connect a Mac" data-group="Outside the tabs" data-uh="connect"></section>
+<section data-screen="lock" data-title="Lock screen alerts" data-group="Outside the tabs" data-uh="lock"></section>
+<section data-screen="goals" data-title="Goals" data-group="Other tabs" data-uh="goals"></section>
+<section data-screen="ideas" data-title="Ideas" data-group="Other tabs" data-uh="ideas"></section>
+<section data-screen="releases" data-title="Releases" data-group="Other tabs" data-uh="releases"></section>
+<div class="layer" id="layer" hidden></div>
+</template>
+<script>
+window.ultrahandSetup = function (canvas) {
+  var $ = canvas.$, $$ = canvas.$$;
+  var P = {
+    question: 'M4 5h16v11H11l-4 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.6v.1', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16v.1', closed: 'M3 5h18v14H3zM7 9l3 3-3 3M14 9.5l4 5M18 9.5l-4 5',
+    flag: 'M6 21V4h12l-3 4 3 4H6', design: 'M4 4h16v16H4zM4 9h16M10 9v11', todo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 12.2l2.4 2.4 4.6-5', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
+    mac: 'M5 5h14v10H5zM2.5 19h19', phone: 'M7 3h10v18H7zM11 18h2', wifi: 'M3 9.5c5-4.600 13-4.600 18 0M6.500 13c3-2.800 8-2.800 11 0M10 16.500c1.200-1 2.800-1 4 0M12 19.500v.01', away: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 3 3.500 15 0 18M12 3c-3.500 3-3.500 15 0 18', face: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9.5v1M15 9.5v1M12 9.5v3h-1M9.3 15.2c1.6 1.2 3.8 1.2 5.4 0', back: 'M15 5l-7 7 7 7', go: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6',
+    plus: 'M12 5v14M5 12h14', more: 'M5.5 12h.1M12 12h.1M18.5 12h.1', tick: 'M5 12.5l4.5 4.5L19 7.5', goals: 'M3 17h4M10 17h4M10 13h4M17 17h4', ideas: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z', releases: 'M4 4h8l8 8-8 8-8-8zM8 8v.1',
+    needs: 'M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5', task: 'M5 5h14v14H5zM9 12h6', backlog: 'M5 6h14M5 12h14M5 18h8', off: 'M4 4l16 16M8.5 15.5a5 5 0 0 1 5-1.3M5 12a10 10 0 0 1 5-2.7M14 9.2A10 10 0 0 1 19 12M12 19v.1', wait: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.8-3.4 3.500-5 7-5s6.200 1.600 7 5', no: 'M6 6l12 12M18 6L6 18', shield: 'M12 3l8 3v6c0 4.500-3.200 7.600-8 9-4.800-1.400-8-4.500-8-9V6z', open: 'M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9', again: 'M20 12a8 8 0 1 1-2.500-5.800M20 4v4h-4'
+  };
+  function ic(n, s) { s = s || 24; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (n === 'more' ? 3 : 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
+  function hap(name) { canvas.toast('Haptic: ' + name, 1100); }
+  function is() { return [].slice.call(arguments).indexOf(canvas.state) >= 0; }
+
+  var LONG = 'Decide whether the bridge that passes album art and playback state from the Roon server to the phone runs on the Mac, on the Raspberry Pi behind the television, or inside the phone app, given that only one of them stays awake overnight';
+  var ITEMS = {
+    q1: { screen: 'question', kind: 'Question', icon: 'question', tone: 'needs', group: 'Agents waiting', title: 'Where should the Roon bridge run?', ref: 'T3120', project: 'roon-bridge', mac: 'Mac Studio', age: '2h', goal: 'Roon remote', at: 5, of: 11, run: 1, holds: 2,
+      back: 'The bridge passes album art and playback state from the Roon server to the phone. It has to stay on while music plays. The Mac sleeps at night; the Raspberry Pi does not, but it needs its own update step.',
+      options: [['On the Mac, beside the server', 'Nothing new to set up. Stops when the Mac sleeps.'], ['On the Raspberry Pi', 'Always on. Adds an update step to each release.'], ['Inside the phone app', 'No bridge to run. Drains the battery while music plays.']] },
+    q2: { screen: 'question', kind: 'Question', icon: 'question', tone: 'needs', group: 'Agents waiting', title: 'Which columns do the two new Jira statuses go in?', ref: 'T3164', project: 'taskboard', mac: 'Mac mini', age: '40m', goal: 'Jira both ways', at: 3, of: 6, run: 0, holds: 1,
+      back: 'Jira now has “Ready for QA” and “Parked”. Cards in them have no column on the board, so they are hidden.',
+      options: [['QA in Review, Parked in Later', 'Matches how the other projects map them.'], ['Both in Waiting', 'One place to look, but QA cards look stuck.'], ['Leave them hidden', 'The board stays as it is.']] },
+    f1: { screen: 'broke', kind: 'Failed', icon: 'stop', tone: 'failed', group: 'Stopped', title: 'Link each release to its real tag', ref: 'T3098', project: 'taskboard', mac: 'Mac Studio', age: '3h', goal: 'Releases you can trace', at: 4, of: 7, run: 0, holds: 3 },
+    c1: { screen: 'closed', kind: 'Terminal closed', icon: 'closed', tone: 'failed', group: 'Stopped', title: 'Retry a failed notarisation once', ref: 'T3151', project: 'mac-release', mac: 'Mac mini', age: '1h', goal: 'Hands-off releases', at: 2, of: 5, run: 1, holds: 1 },
+    r1: { screen: 'review', kind: 'Review stop', icon: 'flag', tone: 'goal', group: 'Stopped', title: 'One header on every page', ref: 'G212', project: 'studio-site', mac: 'Mac Studio', age: '25m', goal: '', at: 6, of: 9, run: 0, holds: 4 },
+    d1: { screen: 'design', kind: 'Design ready', icon: 'design', tone: 'needs', group: 'Decide', title: 'Days cards in any size', ref: 'T3140', project: 'taskboard', mac: 'Mac Studio', age: '5h', goal: 'Widgets on Today', at: 2, of: 8, run: 0, holds: 5 },
+    t1: { screen: 'todo', kind: 'To-do', icon: 'todo', tone: 'needs', group: 'Your to-dos', title: 'Add the App Store key to the build machine', ref: 'H310', project: 'mac-release', mac: 'Mac mini', age: '1d', goal: 'Hands-off releases', at: 4, of: 5, run: 0, holds: 1 }
+  };
+  var ORDER = ['q1', 'q2', 'f1', 'c1', 'r1', 'd1', 't1'], GROUPS = ['Agents waiting', 'Stopped', 'Decide', 'Your to-dos'];
+  var LATER = [['Pick a colour for paused goals', 'Back tomorrow at 8:00 AM'], ['Name the TestFlight group for testers', 'Back when Hands-off releases finishes'], ['Ask Sam for the office VPN config', 'Waiting on Sam, back Dec 24']];
+  var HANDLED = [
+    { q: 'Retry the failed notarisation once?', a: 'Retry once', why: 'You chose this for the last two releases.', at: '8:52 PM', p: 'mac-release', m: 'Mac mini' },
+    { q: 'Keep the old widget file after the move?', a: 'Remove it', why: 'Nothing imports it, and git keeps the history.', at: '6:15 PM', p: 'taskboard', m: 'Mac Studio' },
+    { q: 'Which test phone should the login check use?', a: 'The iPhone 16 simulator', why: 'It is the one the project lists first.', at: '11:30 AM', p: 'studio-site', m: 'Mac Studio' }];
+  var gone, cur, pick, text, sent, later, pulled, mac, openLater, snack, fromLater;
+  function reset() { gone = {}; cur = { question: 'q1', design: 'd1', todo: 't1', review: 'r1', broke: 'f1', closed: 'c1' }; pick = {}; text = {}; sent = {}; later = LATER.slice(); pulled = {}; offered = false; mac = 'All Macs'; openLater = false; snack = null; }
+  reset();
+
+  /* Nothing can be sent: the Macs don't answer, the phone is on another network, or iOS keeps Taskboard off this one. */
+  function cut() { return is('offline', 'away', 'no-permission'); }
+  function many() { return !is('one-mac'); }
+  function unreachable(it) { return cut() || (is('mac-down') && it && it.mac === 'Mac mini'); }
+  function item(id) {
+    var it = Object.assign({ id: id }, ITEMS[id]);
+    if (is('long')) { if (id === 'q1') { it.title = LONG; } else { it.title += ', and check that every older project on the board still opens afterwards'; } it.of = 64; it.at = 41; it.goal = it.goal && it.goal + ' with every room, every zone and every speaker group'; it.holds = 23; }
+    if (is('one-mac')) it.mac = 'Mac Studio';
+    return it;
+  }
+  function list() { return ORDER.filter(function (id) { var it = item(id); return !gone[id] && (mac === 'All Macs' || !many() || it.mac === mac) && !(is('handled') && id === 'q1'); }); }
+
+  function thread(it, st, cls) {
+    var s = '', done = it.at - 1 - (it.run || 0), n;
+    for (n = 1; n <= it.of; n++) s += '<i class="' + (n === it.at ? (st || 'y') : n <= done ? 'd' : n < it.at ? 'r' : '') + '"></i>';
+    var what = st === 'd' ? 'done' : st === 'r' ? 'running' : 'waiting on you';
+    return '<div class="thread ' + (it.of > 24 ? 'many ' : '') + (cls || '') + '" role="img" aria-label="Task ' + it.at + ' of ' + it.of + ' is ' + what + '. ' + done + ' done." data-member="thread">' + s + '</div>';
+  }
+  function where(it) { return it.project + (many() ? ' · ' + it.mac : ''); }
+  function goalLine(it) { var h = it.holds ? 'Holds ' + it.holds + (it.holds === 1 ? ' task' : ' tasks') : ''; return [it.goal, h].filter(Boolean).join(' · '); }
+  function optionRows(it, plain) {
+    return '<div class="options" role="radiogroup" aria-label="Answers">' + it.options.map(function (o, i) {
+      return '<button class="option" role="radio" aria-checked="' + (pick[it.id] === i) + '" data-pick="' + i + '" data-id="' + it.id + '"' + (unreachable(it) ? ' aria-disabled="true"' : '') + ' data-member="answer"><span class="dot">' + ic('tick', 16) + '</span><span class="strong">' + o[0] + '</span>' + (plain ? '' : '<span class="meta">' + o[1] + '</span>') + '</button>';
+    }).join('') + '</div>';
+  }
+  function btn(label, act, o) { o = o || {}; return '<button class="btn ' + (o.cls || '') + '" data-act="' + act + '"' + (o.id ? ' data-id="' + o.id + '"' : '') + (o.off ? ' aria-disabled="true"' : '') + (o.aria ? ' aria-label="' + o.aria + '"' : '') + ' data-member="action">' + (o.icon ? ic(o.icon, 20) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>'; }
+  function notice(tone, icon, words, act, label, cls) { return '<div class="notice ' + (cls || '') + '" data-tone="' + tone + '" role="status">' + ic(icon) + '<span>' + words + '</span>' + (act ? '<button class="linkbtn" data-act="' + act + '">' + label + '</button>' : '') + '</div>'; }
+  var SEEN = ' Last updated 9:12 PM.', offered;
+  function lost(it) {
+    if (is('no-permission')) return 'Local Network is off for Taskboard, so it can’t find your Macs.' + (it ? '' : SEEN);
+    if (is('away')) return it ? 'You’re away from ' + it.mac + '’s network, so this can’t be sent.' : 'You’re away from your Macs’ network, so nothing can be sent.' + SEEN;
+    return (is('offline') ? 'Lost connection to both Macs.' : 'Can’t reach Mac mini.') + SEEN;
+  }
+  function lostNotice(it, cls) {
+    var set = is('no-permission'), offer = is('away') && !it && !offered, tone = is('away') || (is('mac-down') && !it) ? 'idle' : 'failed';
+    if (!offer) return notice(tone, 'off', lost(it), set ? 'openlink' : 'retry', set ? 'Open Settings' : 'Try again', cls);
+    return '<div class="notice offer ' + cls + '" data-tone="' + tone + '" role="status" data-uh="frame.offer">' + ic('off') + '<span>' + lost() + '</span><div class="links"><button class="linkbtn" data-act="reach">Set up Tailscale</button><button class="linkbtn" data-act="reach-no">Not now</button></div></div>';
+  }
+  function sendButtons(it, raised) { var off = unreachable(it); return '<div class="buttons">' + btn('Send at 8:00 AM', 'sendlater', { id: it.id, off: off, cls: raised ? 'raised' : '', aria: 'Send at 8:00 AM, when work hours start' }) + btn(is('failed') && sent[it.id] !== 'ok' ? 'Try again' : 'Send now', 'send', { id: it.id, off: off, cls: 'main' }) + '</div>'; }
+  var failWords = 'Not sent. Mac Studio didn’t answer in time.';
+
+  /* ---- Frame ---- */
+  function macButton() {
+    if (!many()) return '<button class="barbtn pill" data-act="macs" aria-label="Mac Studio" data-uh="frame.macs">' + ic('mac', 20) + '</button>';
+    return '<button class="barbtn pill" data-act="macs" aria-haspopup="dialog" data-uh="frame.macs">' + ic('mac', 20) + '<span>' + mac + '</span>' + ic('down', 16) + '</button>';
+  }
+  function tabs(on) {
+    var n = is('loading', 'empty') ? 0 : list().length;
+    var s = snack ? '<div class="snack" role="status"><span>' + snack.text + '</span>' + (snack.undo ? '<button data-act="undo">Undo</button>' : '') + '</div>' : '';
+    return '<div class="dock tabdock">' + s + '<div class="tabrow"><nav class="tabs" aria-label="Tabs" data-section="Tabs" data-uh="frame.tabs">' +
+      [['needs', 'Needs me', 'needs'], ['goals', 'Goals', 'goals'], ['ideas', 'Ideas', 'ideas'], ['releases', 'Releases', 'releases']].map(function (t) {
+        return '<button class="tab" data-tab="' + t[0] + '"' + (on === t[0] ? ' aria-current="page"' : '') + (t[0] === 'needs' && n ? ' aria-label="Needs me, ' + n + ' items"' : '') + '>' + ic(t[2]) + '<span>' + t[1] + '</span>' + (t[0] === 'needs' && n ? '<b aria-hidden="true">' + n + '</b>' : '') + '</button>';
+      }).join('') + '</nav><button class="new" data-act="new" aria-label="New" aria-haspopup="menu" data-uh="frame.new">' + ic('plus', 28) + '</button></div></div>';
+  }
+  function put(id, html, cls) { var el = $('[data-screen="' + id + '"]'), y = el.scrollTop; el.innerHTML = html; el.scrollTop = y; if (cls) { el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 400); } canvas.refresh(); }
+  function sk(w, h) { return '<span class="sk" style="width:' + w + ';height:' + h + 'px"></span>'; }
+  function skeleton(n) { var s = ''; while (n--) s += '<div class="row" aria-hidden="true">' + sk('24px', 24) + '<span class="stack">' + sk(n % 2 ? '84%' : '66%', 20) + sk('44%', 16) + '</span></div>'; return s; }
+  function banner() { return cut() || is('mac-down') ? lostNotice(null, 'banner') : ''; }
+
+  /* ---- Needs me ---- */
+  function row(id) {
+    var it = item(id);
+    return '<li class="rowwrap" data-row="' + id + '"><button class="under" data-act="later" data-id="' + id + '" tabindex="-1">' + ic('clock') + '<span>Later</span></button>' +
+      '<button class="row" data-open="' + id + '" data-tone="' + it.tone + '" data-member="item">' + ic(it.icon) + '<span><span class="strong">' + it.title + '</span><span class="meta">' + it.kind + ' ' + it.age + ' · ' + where(it) + '</span></span><span class="go">' + ic('go', 16) + '</span></button></li>';
+  }
+  function lead(id) {
+    var it = item(id), s = sent[id];
+    var h = '<div class="ask" data-section="Most urgent" data-uh="needs.lead"><div class="kind">' + ic(s ? 'tick' : it.icon, 20) + '<span>' + (s ? 'Sent' : it.kind + ' ' + it.age) + '</span></div>' +
+      '<div><button class="asklink" data-open="' + id + '"><span class="title">' + it.title.replace(/\S+$/, '<span class="last">$&' + ic('go', 20) + '</span>') + '</span></button><p class="meta">' + [where(it), goalLine(it)].filter(Boolean).join(' · ') + '</p></div>';
+    if (!s) {
+      if (it.options) { h += optionRows(it, true); if (is('failed')) h += notice('failed', 'stop', failWords); if (pick[id] != null) h += '<div class="reveal">' + sendButtons(it, true) + '</div>'; }
+      else h += '<div class="buttons">' + btn({ design: 'See the design', todo: 'See the steps', review: 'See what’s finished', broke: 'See what failed', closed: 'See where it stopped' }[it.screen], 'open', { id: id, cls: 'main' }) + '</div>';
+    }
+    return h + '</div>' + thread(it, s ? 'r' : 'y');
+  }
+  function needs(cls) {
+    var L = list(), top = L[0], load = is('loading'), empty = is('empty') || !L.length, tone = load || empty ? 'plain' : sent[top] ? 'working' : item(top).tone;
+    var h = '<div class="page" data-tone="' + tone + '"><header class="bar main"><h1 class="headline">Needs me</h1>' + macButton() + '</header>' + banner() + '<div class="field">';
+    if (load) h += '<div class="ask" aria-busy="true" aria-label="Loading">' + sk('30%', 20) + sk('90%', 28) + sk('60%', 28) + sk('100%', 52) + sk('100%', 52) + '</div>';
+    else if (!empty) h += lead(top);
+    h += '</div><div class="grow">';
+    if (load) h += '<div class="group">' + skeleton(4) + '</div>';
+    else {
+      if (empty) h += '<div class="quiet" data-section="Nothing waiting" data-uh="needs.empty"><p class="title">No agents are waiting on you</p><p class="prose">6 are working. Work hours start again at 8:00 AM.</p></div>';
+      else GROUPS.forEach(function (g) {
+        var ids = L.slice(1).filter(function (id) { return ITEMS[id].group === g; });
+        if (ids.length) h += '<section class="group" data-section="' + g + '" data-uh="needs.' + g.toLowerCase().replace(/[^a-z]+/g, '-') + '"><h2>' + g + '</h2><ul>' + ids.map(row).join('') + '</ul></section>';
+      });
+      if (!(is('empty') && !later.length)) {
+        h += '<section class="rest" data-section="Out of the way" data-uh="needs.rest">';
+        if (later.length) h += '<button class="disc" data-act="toggle-later" aria-expanded="' + openLater + '">' + ic('clock') + '<span>Put off</span><span class="meta">' + later.length + '</span><span class="go">' + ic('go', 16) + '</span></button>' +
+          (openLater ? '<ul class="reveal">' + later.map(function (l, i) { return '<li class="putrow"><span><span class="strong">' + l[0] + '</span><br><span class="meta">' + l[1] + '</span></span>' + btn('Bring back', 'bring', { id: i, cls: 'small', off: cut() }) + '</li>'; }).join('') + '</ul>' : '');
+        h += '<button class="disc" data-act="answered">' + ic('shield') + '<span>Handled for you</span><span class="meta">' + HANDLED.length + '</span><span class="go">' + ic('go', 16) + '</span></button></section>';
+      }
+    }
+    put('needs', h + '</div>' + tabs('needs') + '</div>', cls);
+  }
+
+  /* ---- One item ---- */
+  var KB = '<div class="kb" aria-hidden="true">' + ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(function (r) { return '<div>' + r.split('').map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>'; }).join('') + '<div><span class="m">123</span><span class="w">space</span><span class="m">return</span></div></div>';
+  function reply(id, label) { return '<div><label class="fieldlabel" for="reply-' + id + '">' + label + '</label><textarea class="input" id="reply-' + id + '" rows="1" data-text="' + id + '" autocapitalize="sentences"' + (unreachable(ITEMS[id]) ? ' readonly' : '') + ' data-member="reply">' + (text[id] || '') + '</textarea></div>'; }
+  function preview() {
+    var c = function (x, y, w, h, n) { var s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="var(--color-surface-raised)"/><rect x="' + (x + 8) + '" y="' + (y + 8) + '" width="' + Math.min(36, w - 16) + '" height="5" rx="2" fill="var(--color-outline)"/>', i; for (i = 0; i < n; i++) { var bh = [18, 30, 12, 38, 24, 32, 8][i % 7] * (h / 90); s += '<rect x="' + (x + 8 + i * ((w - 16) / n)) + '" y="' + (y + h - 8 - bh) + '" width="' + ((w - 16) / n - 3) + '" height="' + bh + '" rx="1.500" fill="var(--color-' + (i === n - 1 ? 'working' : 'done') + ')"/>'; } return s; };
+    return '<svg viewBox="0 0 361 216" role="img" aria-label="Days cards at three sizes on the Today page">' + c(12, 12, 160, 90, 7) + c(184, 12, 74, 90, 3) + c(270, 12, 79, 90, 3) + c(12, 114, 337, 90, 14) + '</svg>';
+  }
+  var BODY = {
+    question: function (it) { return '<div class="body cols"><section data-section="Background" data-uh="question.background"><h2>Background</h2><p class="prose">' + it.back + '</p></section><section class="stack" data-section="Answer" data-uh="question.answer">' + optionRows(it) + '<div style="height:var(--space-related)"></div>' + reply(it.id, 'Your own words') + '</section></div>'; },
+    design: function (it) { return '<div class="body cols"><section data-section="Design" data-uh="design.preview"><button class="shot" data-act="openlink" aria-label="Open the full design">' + preview() + '<span class="shotcap" style="padding:0 var(--space-gutter)"><span>Open the full design</span>' + ic('open', 20) + '</span></button></section><section data-section="About" data-uh="design.about"><h2>What it changes</h2><p class="prose">Days cards can be dragged to any width. Below four columns the chart drops its labels and keeps the bars.</p></section></div>'; },
+    todo: function (it) { return '<div class="body cols"><section data-section="Steps" data-uh="todo.steps"><h2>Steps</h2><ol class="steps prose"><li><span>In App Store Connect, open Users and Access, then Integrations.</span></li><li><span>Make a key named “Build machine” and download it. It downloads only once.</span></li><li><span>Copy the file to the Keys folder on Mac mini.</span></li></ol><button class="linkbtn" data-act="openlink" style="margin-top:var(--space-related)">Open App Store Connect' + ic('open', 20) + '</button></section><section data-section="Reason" data-uh="todo.reason"><h2>Why it’s yours</h2><p class="prose">Only the account owner can make this key.</p></section></div>'; },
+    review: function (it) { return '<div class="body cols"><section data-section="Finished" data-uh="review.finished"><h2>Finished</h2><ul>' + ['Shared header with a menu that folds on phones', 'Home, About and Contact use it', 'Pictures of all three pages, before and after'].map(function (t) { return '<li class="result">' + ic('tick') + '<span class="prose">' + t + '</span></li>'; }).join('') + '</ul><button class="linkbtn" data-act="openlink">Open the pictures' + ic('open', 20) + '</button></section><section data-section="Next" data-uh="review.next"><h2>Next</h2><ul>' + ['Move the 14 blog pages to it', 'Remove the old headers'].map(function (t) { return '<li class="result"><i class="pip"></i><span class="prose">' + t + '</span></li>'; }).join('') + '</ul></section></div>'; },
+    broke: function (it) { return '<div class="body cols"><section class="stack" data-section="What failed" data-uh="broke.reason"><h2>What failed</h2><p class="prose">Two of nine checks failed. Releases before v2.0 have no tag to link to.</p><p class="why">tag_for("v1.9.4") → none<br>expected a tag for every release</p></section><section data-section="After it" data-uh="broke.after"><h2>Waiting on it</h2><ul>' + ['Show the tag on the release page', 'Link pull requests to releases', 'Write the release notes from tags'].map(function (t) { return '<li class="result"><i class="pip"></i><span class="prose">' + t + '</span></li>'; }).join('') + '</ul></section></div>'; },
+    closed: function (it) { return '<div class="body cols"><section data-section="Last update" data-uh="closed.last"><h2>Last update, 8:38 PM</h2><p class="prose">The retry works. Still to do: the test for a second failure in a row.</p></section><section data-section="Saved work" data-uh="closed.saved"><h2>Saved</h2><p class="prose">3 commits on its branch. Restarting picks up from there.</p></section></div>'; }
+  };
+  var DONE = {
+    question: ['working', 'Sent', 'r'], sendlater: ['idle', 'Goes out at 8:00 AM', 'y'], design: ['done', 'Approved', 'd'], sendback: ['working', 'Sent back with your note', 'r'], todo: ['done', 'Done', 'd'], review: ['working', 'Running again', 'r'], again: ['working', 'Trying again', 'r'], skip: ['working', 'Carrying on without it', 'r'], closed: ['working', 'Restarted', 'r'], elsewhere: ['idle', '', 'r']
+  };
+  var ELSE = { question: ['Answered on Mac Studio at 9:38 PM', 'On the Raspberry Pi'], design: ['Approved on Mac Studio at 9:38 PM'], todo: ['Marked done on Mac Studio at 9:38 PM'], review: ['Continued on Mac Studio at 9:38 PM'], broke: ['An agent fixed it at 9:38 PM'], closed: ['Restarted on Mac Studio at 9:38 PM'] };
+  function acts(sc, it) {
+    var off = unreachable(it), id = it.id, retry = is('failed');
+    if (sc === 'question') return sendButtons(it);
+    if (sc === 'design') return '<div class="buttons">' + btn('Send back', 'sendback', { id: id, off: off }) + btn(retry ? 'Try again' : 'Approve', 'finish', { id: id, off: off, cls: 'main' }) + '</div>';
+    if (sc === 'todo') return '<div class="buttons">' + btn('', 'todomore', { id: id, off: off, cls: 'round', icon: 'more', aria: 'Other answers' }) + btn(retry ? 'Try again' : 'Done', 'finish', { id: id, off: off, cls: 'main' }) + '</div>';
+    if (sc === 'review') return '<div class="buttons">' + btn(retry ? 'Try again' : 'Continue', 'finish', { id: id, off: off, cls: 'main' }) + '</div>';
+    if (sc === 'broke') return '<div class="buttons">' + btn('Go on without it', 'skip', { id: id, off: off, icon: 'face' }) + btn('Try again', 'again', { id: id, off: off, cls: 'main', icon: 'face' }) + '</div>';
+    return '<div class="buttons">' + btn(retry ? 'Try again' : 'Restart', 'restart', { id: id, off: off, cls: 'main', icon: 'face' }) + '</div>';
+  }
+  function detail(sc, cls) {
+    var id = cur[sc], it = item(id), d = sent[id], e = is('handled') ? ELSE[sc] : null, load = is('loading');
+    if (d === 'ok') d = sc;
+    var st = e ? DONE.elsewhere : d ? DONE[d] : null, tone = st ? st[0] : it.tone;
+    var h = '<div class="page" data-tone="' + tone + '"><header class="bar"><button class="barbtn back" data-nav-back aria-label="Back to Needs me">' + ic('back') + '</button><span class="mid" aria-hidden="true">' + it.title + '</span>' +
+      (st || load ? '<span style="width:44px"></span>' : '<button class="barbtn pill" data-act="later" data-id="' + id + '"' + (unreachable(it) ? ' aria-disabled="true"' : '') + '>' + ic('clock', 20) + '<span>Later</span></button>') + '</header>';
+    if (load) { put(sc, h + '<div class="field"><div class="ask" aria-busy="true" aria-label="Loading">' + sk('30%', 20) + sk('90%', 28) + sk('60%', 20) + '</div></div><div class="body"><div class="stack">' + sk('100%', 20) + sk('92%', 20) + sk('70%', 20) + '</div></div></div>', cls); return; }
+    h += '<div class="field"><div class="ask" data-section="What it is" data-uh="' + sc + '.head"><div class="kind">' + ic(st ? 'tick' : it.icon, 20) + '<span role="status">' + (e ? e[0] : st ? st[1] : it.kind + ' ' + it.age) + '</span></div><h1 class="title">' + it.title + '</h1><p class="meta">' + [it.ref, where(it), goalLine(it)].filter(Boolean).join(' · ') + '</p></div>' + thread(it, st ? st[2] : 'y') + '</div>';
+    if (st && sc === 'question') { var a = e ? e[1] : [pick[id] != null ? it.options[pick[id]][0] : '', text[id] || ''].filter(Boolean).join('. '); h += '<div class="body"><section class="reveal" data-section="Your answer" data-uh="question.sent"><h2>' + (e ? 'The answer' : 'Your answer') + '</h2><p class="prose">' + a + '</p></section><section><h2>Background</h2><p class="prose">' + it.back + '</p></section></div>'; }
+    else h += BODY[sc](it);
+    h += '<div class="grow"></div><div class="dock"><div class="actions" data-section="Actions" data-uh="' + sc + '.actions">';
+    if (st) { var L = list().filter(function (x) { return x !== id && !sent[x]; }); h += L.length ? '<div class="buttons"><button class="btn" data-open="' + L[0] + '" data-next style="flex:1"><span>Next: ' + item(L[0]).title + '</span></button></div>' : '<div class="buttons">' + btn('Back to Needs me', 'home') + '</div>'; }
+    else { if (unreachable(it)) h += lostNotice(it, ''); else if (is('failed')) h += notice('failed', 'stop', sc === 'question' ? failWords : 'Nothing changed. Mac Studio didn’t answer in time.'); h += '<div class="err"></div>' + acts(sc, it); }
+    put(sc, h + '</div>' + (sc === 'question' ? KB : '') + '</div></div>', cls);
+  }
+
+  /* ---- Handled for you ---- */
+  function answered(cls) {
+    var h = '<div class="page" data-tone="plain"><header class="bar"><button class="barbtn back" data-nav-back aria-label="Back to Needs me">' + ic('back') + '</button><span class="mid" aria-hidden="true">Handled for you</span><span style="width:44px"></span></header><div class="field"><h1 class="headline">Handled for you</h1></div>' + banner() + '<div class="grow">';
+    if (is('loading')) h += skeleton(4);
+    else if (is('empty')) h += '<div class="quiet"><p class="title">Every question came to you today</p></div>';
+    else h += '<ul data-section="Answers" data-uh="answered.list">' + HANDLED.map(function (a, i) {
+      var p = pulled[i];
+      return '<li class="answered" data-tone="' + (p ? 'needs' : 'done') + '"><p class="strong">' + a.q + (is('long') ? ' The release has already waited two days, and the last three tries failed for different reasons.' : '') + '</p><p class="meta">' + a.at + ' · ' + a.p + (many() ? ' · ' + a.m : '') + '</p><div class="ans">' + ic(p ? 'again' : 'tick') + '<span><span class="strong">' + (p ? 'Asked again, now in Needs me' : a.a) + '</span>' + (p ? '' : '<br><span class="meta">' + a.why + '</span>') + '</span></div>' + (p ? '' : '<div>' + btn('Pull back', 'pull', { id: i, cls: 'small', off: cut() || (is('mac-down') && a.m === 'Mac mini'), aria: 'Pull back the answer to: ' + a.q }) + '</div>') + '</li>';
+    }).join('') + '</ul>';
+    put('answered', h + '</div><div style="height:calc(var(--uh-safe-bottom) + 16px)"></div></div>', cls);
+  }
+
+  /* ---- Other tabs ---- */
+  function other(id) {
+    var T = { goals: 'Goals', ideas: 'Ideas', releases: 'Releases' }[id];
+    var h = '<div class="page" data-tone="plain"><header class="bar main"><h1 class="headline">' + T + '</h1>' + macButton() + '</header>' + banner() + '<div class="grow" data-section="' + T + '" data-uh="' + id + '.list">';
+    var r = function (tone, icon, t, m, x) { return '<li class="row" data-tone="' + tone + '">' + ic(icon) + '<span><span class="strong">' + t + '</span><span class="meta">' + m + '</span>' + (x || '') + '</span></li>'; };
+    if (is('loading')) h += skeleton(5);
+    else if (is('empty')) h += '<div class="quiet"><p class="title">No ' + T.toLowerCase() + ' yet</p></div>';
+    else if (id === 'goals') h += '<ul>' + ['q1', 'r1', 'f1', 'c1'].map(function (k) { var g = item(k); return r(g.tone, g.icon, g.goal || g.title, where(g), thread(g, 'y', 'inline')); }).join('') + '</ul>';
+    else if (id === 'ideas') h += '<ul>' + r('idle', 'ideas', 'Show the week as a strip of days', 'taskboard') + r('goal', 'ideas', 'Offer a quiet hour before bed', 'roon-bridge · Report ready') + r('idle', 'backlog', 'Backlog', '14 open') + '</ul>';
+    else h += '<ul>' + r('idle', 'releases', 'taskboard', '9 changes since v2.4.1') + r('done', 'releases', 'mac-release', 'v0.8.0 out Dec 20') + '</ul>';
+    put(id, h + '</div>' + tabs(id) + '</div>');
+  }
+
+  /* ---- Connect the first Mac ---- */
+  var step = 'start', timer;
+  function qr() { var s = '', x, y, on; for (y = 0; y < 21; y++) for (x = 0; x < 21; x++) { var f = function (a, b) { var i = x - a, j = y - b; return i >= 0 && i < 7 && j >= 0 && j < 7 ? (i === 0 || i === 6 || j === 0 || j === 6 || (i > 1 && i < 5 && j > 1 && j < 5)) : null; }; on = f(0, 0); if (on === null) on = f(14, 0); if (on === null) on = f(0, 14); if (on === null) on = ((x * 7 + y * 13 + x * y) % 5) < 2; if (on) s += 'M' + x + ' ' + y + 'h1v1h-1z'; } return '<svg class="code" viewBox="-1.500 -1.500 24 24" aria-hidden="true"><path d="M-1.500-1.500h24v24h-24z" fill="#fff"/><path d="' + s + '" fill="#1c2129"/></svg>'; }
+  function firstStep() { return is('failed') ? 'bad' : is('no-permission') ? 'denied' : 'start'; }
+  /* iOS asks this once, the first time the app looks for the Mac. The second line is the app's own reason. */
+  function askNetwork() { openLayer('<div class="scrim"></div><div class="sysalert" role="alertdialog" aria-modal="true" aria-labelledby="sys-t" aria-describedby="sys-d" data-uh="connect.permission"><h2 id="sys-t">“Taskboard” would like to find and connect to devices on your local network.</h2><p id="sys-d">Taskboard connects to your Mac over the network you’re both on.</p><div><button data-act="net-no">Don’t Allow</button><button data-act="net-yes" data-first>Allow</button></div></div>'); }
+  function connect(cls) {
+    clearTimeout(timer);
+    var s = step;
+    var seg = { start: ['', '', '', ''], scan: ['r', '', '', ''], confirm: ['d', 'd', 'y', ''], done: ['d', 'd', 'd', 'd'], bad: ['d', 'y', '', ''], denied: ['d', 'y', '', ''] }[s];
+    var tone = { start: 'working', scan: 'working', confirm: 'needs', done: 'done', bad: 'failed', denied: 'failed' }[s];
+    var T = { start: ['Connect your Mac', 'Your agents keep working there. This iPhone shows what they need and sends your answers.'], scan: ['Point at the code', 'On the Mac, open Taskboard, then Settings, then Phones.'], confirm: ['Confirm on Mac Studio', 'It is asking whether to let “iPhone” in.'], done: ['Mac Studio is connected', '7 things there need you.'], bad: ['Can’t find Mac Studio', 'Put this iPhone on the same network as the Mac. Guest and office Wi-Fi can keep devices apart; if this one does, use another.'], denied: ['Local Network is off', 'Taskboard needs it to find the Mac. In Settings, turn on Local Network for Taskboard.'] }[s];
+    var h = '<div class="page" data-tone="' + tone + '"><header class="bar">' + (s === 'scan' || s === 'confirm' ? '<button class="barbtn" data-act="c-cancel">Cancel</button>' : '') + '<span class="mid"></span></header><div class="field"><div class="link" aria-hidden="true">' + ic('phone', 40) + '<div class="thread">' + seg.map(function (c) { return '<i class="' + c + '"></i>'; }).join('') + '</div>' + ic('mac', 56) + '</div><div class="stack" style="padding-bottom:var(--space-group)"><h1 class="headline" role="status">' + T[0] + '</h1><p class="prose">' + T[1] + '</p></div></div>';
+    if (s === 'start') h += '<div class="body"><section data-section="Before you start" data-uh="connect.need"><ul><li class="result need">' + ic('wifi') + '<span><span class="strong">Same network as the Mac</span><br><span class="meta">Usually your home or office Wi-Fi.</span></span></li><li class="result need">' + ic('mac') + '<span><span class="strong">Taskboard open on the Mac</span><br><span class="meta">Settings, then Phones, shows the code.</span></span></li></ul></section></div>';
+    if (s === 'scan') h += '<div class="body"><button class="camera" data-act="c-found" aria-label="Camera, pointed at the code on the Mac">' + qr() + '</button></div>';
+    if (s === 'done') h += '<div class="body"><section data-section="Alerts" data-uh="connect.alerts"><h2>Hear when an agent is stuck</h2><p class="prose">An alert comes when a question, a failure or a finished goal needs you. On the Mac’s network, short questions can be answered from the lock screen.</p></section></div>';
+    h += '<div class="grow"></div><div class="dock"><div class="actions" data-section="Actions" data-uh="connect.actions"><div class="buttons">' + { start: btn('Scan the code', 'c-scan', { cls: 'main' }), scan: btn('Paste a link instead', 'c-found'), confirm: btn('Scan again', 'c-scan'), done: btn('Not now', 'home') + btn('Turn on alerts', 'c-alerts', { cls: 'main' }), bad: btn('Scan again', 'c-scan') + btn('Try again', 'retry', { cls: 'main' }), denied: btn('Scan again', 'c-scan') + btn('Open Settings', 'openlink', { cls: 'main' }) }[s] + '</div></div></div></div>';
+    put('connect', h, cls);
+    if (s === 'confirm') timer = setTimeout(function () { if (step === 'confirm' && canvas.screen === 'connect') { step = 'done'; connect('swap'); hap('success'); } }, 3200);
+  }
+
+  /* ---- Lock screen ---- */
+  var lockGone = {}, replying = false, lockMiss = '';
+  function misses() { return is('failed') || cut() ? ITEMS.q1.options[1][0] : ''; }
+  function why() { return is('away') ? 'You’re away from its network.' : is('no-permission') ? 'Local Network is off for Taskboard.' : 'It didn’t answer.'; }
+  function lock() {
+    var app = '<span class="app" aria-hidden="true"><i></i><i></i><i></i></span>', q = ITEMS.q1;
+    var N = [['Terminal closed', 'Retry a failed notarisation once', '8:41 PM', 'closed'], ['Nothing is running', '3 tasks are ready on Mac Studio', '7:50 PM', 'goals'], ['Goal finished', 'Quieter start page. All 6 tasks are in v2.4.1.', '6:22 PM', 'goals'], ['Design ready', 'Days cards in any size', '4:40 PM', 'design']];
+    var h = '<div class="lock"><div class="when"><p>Tuesday, December 22</p><p class="clock">9:41</p></div><div class="pile" data-section="Alerts" data-uh="lock.alerts">';
+    if (!is('empty')) {
+      if (!lockGone.q && !is('handled')) {
+        var miss = lockMiss, title = is('long') ? LONG : q.title;
+        h += '<article class="note" data-uh="lock.alerts.' + (miss ? 'notsent' : 'question') + '">' + app + '<div><p class="top">' + (miss ? 'Answer not sent' : 'Question') + '<span>' + (miss ? 'now' : '9:39 PM') + '</span></p><p>' + title + '</p><p>' + (miss ? '“' + miss + '” didn’t reach Mac Studio. ' + why() : q.project) + '</p></div><div class="acts">' +
+          (miss ? '<button data-act="lock-again">Try again</button><button data-act="lock-open" data-id="question">Open the question</button>' :
+          replying ? '<form data-lockreply><label for="lockreply">Reply</label><input id="lockreply" autocomplete="off"><button class="btn main small">Send</button></form>' : q.options.map(function (o, i) { return '<button data-act="lock-pick" data-id="' + i + '">' + o[0] + '</button>'; }).join('') + '<button data-act="lock-reply">Reply…</button>') + '</div></article>';
+      }
+      h += N.map(function (n) { return '<button class="note" data-act="lock-open" data-id="' + n[3] + '">' + app + '<span><span class="top">' + n[0] + '<span>' + n[2] + '</span></span><span>' + n[1] + '</span></span></button>'; }).join('');
+    }
+    put('lock', h + '</div></div>');
+  }
+
+  /* ---- Sheets ---- */
+  var layer = $('#layer'), opener = null, sheetSpec = null;
+  function openLayer(html, from) { opener = from ? { act: from.getAttribute('data-act'), id: from.getAttribute('data-id') } : opener; layer.innerHTML = html; layer.hidden = false; var s = $('[data-screen="' + canvas.screen + '"]'); if (s) s.inert = true; var f = layer.querySelector('[data-first]') || layer.querySelector('button'); if (f) f.focus({ preventScroll: true }); canvas.refresh(); }
+  function closeLayer(keep) { if (layer.hidden) return; layer.hidden = true; layer.innerHTML = ''; $$('[data-screen]').forEach(function (s) { s.inert = false; }); if (!keep && opener) { var b = $('[data-screen="' + canvas.screen + '"] [data-act="' + opener.act + '"]' + (opener.id ? '[data-id="' + opener.id + '"]' : '')); if (b) b.focus({ preventScroll: true }); } canvas.refresh(); }
+  function sheet(title, inner, from, back) { openLayer('<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + title + '" data-section="' + title + '"><header><h2 class="title">' + title + '</h2>' + btn(back ? 'Back' : 'Close', back || 'close', { cls: 'small' }) + '</header>' + inner + '</div>', from); }
+  function choice(icon, label, act, id, right, extra) { return '<button class="choice" data-act="' + act + '" data-id="' + id + '"' + (extra || '') + '>' + ic(icon) + '<span>' + label + '</span>' + (right || '') + '</button>'; }
+  function reachSheet(from) {
+    offered = true;
+    var row = function (i, t, m) { return '<li class="result need">' + ic(i) + '<span><span class="strong">' + t + '</span><br><span class="meta">' + m + '</span></span></li>'; };
+    sheet('From other networks', '<div class="pad"><p class="prose">Tailscale is a private network app. With it on this iPhone and on a Mac, the two can connect from anywhere.</p><ul>' + row('phone', 'On this iPhone', 'Install Tailscale and sign in.') + row('mac', 'On each Mac, next time you’re there', 'Install it and sign in to the same account. You won’t need to scan the code again.') + '</ul><div class="buttons">' + btn('Get Tailscale', 'openlink', { cls: 'main' }) + '</div></div>', from);
+  }
+  function laterSheet(id, from) {
+    var it = item(id);
+    sheet('Put off until', '<div>' + [['1 hour', '10:41 PM'], ['3 hours', '12:41 AM'], ['Tomorrow', '8:00 AM'], ['Until I’m back', '']].map(function (o) { return choice('clock', o[0], 'put', id, '<span class="meta">' + o[1] + '</span>', ' data-when="' + (o[1] ? 'Back ' + (o[0] === 'Tomorrow' ? 'tomorrow ' : '') + 'at ' + o[1] : 'Back when you are') + '"'); }).join('') + choice('goals', 'After a goal finishes', 'putgoal', id, '<span class="meta">' + ic('go', 16) + '</span>') + '</div>', from);
+  }
+  function goalSheet(id) { sheet('After which goal', '<div>' + ['Hands-off releases', 'Jira both ways', 'Roon remote'].filter(function (g) { return g !== ITEMS[id].goal; }).map(function (g) { return choice('goals', g, 'put', id, '', ' data-when="Back when ' + g + ' finishes"'); }).join('') + '</div>', null, 'later-back'); layer.setAttribute('data-item', id); }
+  function macSheet(from) {
+    var gone = is('away') ? 'On another network' : 'Can’t reach it', down = cut() || is('mac-down'), M = [['Mac Studio', cut() ? gone : '4 agents working'], ['Mac mini', down ? gone : '2 agents working']];
+    var inner = many() ? '<div role="radiogroup" aria-label="Show work from">' + [['All Macs', '']].concat(M).map(function (m) { return choice(m[0] === 'All Macs' ? 'needs' : m[1] === gone ? 'off' : 'mac', '<span class="strong">' + m[0] + '</span>' + (m[1] ? '<br><span class="meta">' + m[1] + '</span>' : ''), 'mac', m[0], mac === m[0] ? '<span class="tick">' + ic('tick') + '</span>' : '', ' role="radio" aria-checked="' + (mac === m[0]) + '"'); }).join('') + '</div>' : '<div class="choice">' + ic('mac') + '<span><span class="strong">Mac Studio</span><br><span class="meta">4 agents working</span></span></div>';
+    sheet(many() ? 'Show work from' : 'Mac', inner + '<div style="height:1px;margin:var(--space-related) var(--space-gutter);background:var(--color-divider)"></div>' + choice('plus', 'Connect ' + (many() ? 'a' : 'another') + ' Mac', 'addmac', '') + choice('away', 'Connect from other networks', 'reach', ''), from);
+  }
+  function face(then) {
+    openLayer('<div class="faceid" role="status" tabindex="-1" data-first>' + ic('face', 28) + '<span>Face ID</span></div>'); hap('light tap');
+    setTimeout(function () { var f = $('.faceid'); if (!f) return; f.classList.add('ok'); f.innerHTML = ic('tick', 28) + '<span>Face ID</span>'; setTimeout(function () { closeLayer(true); then(); }, 420); }, 900);
+  }
+  function say(t, undo) { snack = { text: t, undo: undo }; clearTimeout(say.t); say.t = setTimeout(function () { snack = null; var s = $('.snack'); if (s) s.remove(); }, 8000); }
+
+  /* ---- Doing things ---- */
+  function render(cls) {
+    var s = canvas.screen;
+    if (s === 'needs') needs(cls); else if (s === 'answered') answered(cls); else if (s === 'connect') connect(cls); else if (s === 'lock') lock(); else if (cur[s]) detail(s, cls); else other(s);
+  }
+  function finish(id, how) {
+    var failing = is('failed') && !finish.tried; 
+    if (failing) { finish.tried = true; hap('error'); var n = $('[data-screen="' + canvas.screen + '"] .notice'); if (n) { n.classList.remove('reveal'); void n.offsetWidth; n.classList.add('reveal'); } return; }
+    sent[id] = how; hap('success');
+    var root = $('[data-screen="' + canvas.screen + '"] .page'), y = root.querySelector('.thread .y'), st = DONE[how === 'ok' ? 'question' : how];
+    root.setAttribute('data-tone', st[0]); if (y && st[2] !== 'y') y.className = st[2];
+    if (canvas.screen === 'needs') {
+      var o = root.querySelector('.options'), b = root.querySelector('.ask .buttons'), k = root.querySelector('.kind'); if (k) k.innerHTML = ic('tick', 20) + '<span role="status">' + st[1] + '</span>'; if (b) b.remove(); if (o) o.remove();
+      setTimeout(function () { gone[id] = true; if (canvas.screen === 'needs') needs('swap'); }, 1100);
+    } else setTimeout(function () { if (canvas.screen !== 'needs') render(); }, 340);
+  }
+  function leave(id, words, entry) {
+    gone[id] = true; if (entry) later.unshift(entry); hap('light tap');
+    say(words, function () { delete gone[id]; delete sent[id]; if (entry) later.splice(later.indexOf(entry), 1); });
+    if (canvas.screen === 'needs') { closeLayer(true); var r = $('[data-row="' + id + '"]'); if (r) { r.classList.add('gone'); setTimeout(function () { needs(); }, 260); } else needs('swap'); }
+    else { closeLayer(true); canvas.back(); }
+  }
+  function err(t) { var e = $('[data-screen="' + canvas.screen + '"] .err'); if (e) { e.innerHTML = notice('failed', 'stop', t); hap('error'); } }
+  var ACT = {
+    close: function () { closeLayer(); if (is('away') && $('[data-screen="' + canvas.screen + '"] .offer')) { render(); refocus(); } },
+    reach: function (b) { reachSheet(layer.hidden ? b : null); }, 'reach-no': function () { offered = true; render(); refocus(); }, retry: function () { canvas.toast(step === 'bad' && canvas.screen === 'connect' ? 'Still can’t find it' : 'Still can’t reach it'); },
+    macs: function (b) { macSheet(b); }, mac: function (b, id) { mac = id; hap('selection'); closeLayer(true); render('swap'); },
+    addmac: function () { closeLayer(true); step = firstStep(); canvas.navigate('connect'); },
+    'new': function (b) { openLayer('<div class="scrim" data-act="close"></div><div class="newmenu"><ul role="menu" aria-label="New">' + [['task', 'Task'], ['goals', 'Goal'], ['ideas', 'Idea'], ['backlog', 'Backlog item']].map(function (n, i) { return '<li role="none"><button class="choice" role="menuitem" data-act="newkind"' + (i ? '' : ' data-first') + '>' + ic(n[0]) + '<span>' + n[1] + '</span></button></li>'; }).join('') + '</ul><button class="new" data-act="close" aria-label="Close">' + ic('plus', 28) + '</button></div>', b); hap('light tap'); },
+    newkind: function () { closeLayer(); canvas.toast('Opens the form for it'); }, openlink: function () { canvas.toast('Opens outside the app'); },
+    open: function (b, id) { go(id); }, answered: function () { canvas.navigate('answered'); }, home: function () { canvas.navigate('needs', { replace: true }); },
+    'toggle-later': function () { openLater = !openLater; needs(); $('[data-act="toggle-later"]').focus({ preventScroll: true }); },
+    bring: function (b, i) { var l = later.splice(+i, 1)[0]; say('“' + l[0] + '” is back in your list', function () { later.splice(+i, 0, l); }); hap('light tap'); needs(); },
+    later: function (b, id) { laterSheet(id, b); }, 'later-back': function () { laterSheet(layer.getAttribute('data-item')); },
+    putgoal: function (b, id) { goalSheet(id); }, put: function (b, id) { var w = b.getAttribute('data-when'); leave(id, 'Put off. ' + w + '.', [ITEMS[id].title, w]); },
+    send: function (b, id) { if (pick[id] == null && !(text[id] || '').trim()) return err('Pick an answer or write your own.'); $('[data-screen="' + canvas.screen + '"]').removeAttribute('data-kb'); finish(id, 'ok'); },
+    sendlater: function (b, id) { if (pick[id] == null && !(text[id] || '').trim()) return err('Pick an answer or write your own.'); $('[data-screen="' + canvas.screen + '"]').removeAttribute('data-kb'); finish(id, 'sendlater'); },
+    finish: function (b, id) { finish(id, canvas.screen); }, again: function (b, id) { face(function () { finish(id, 'again'); }); }, skip: function (b, id) { face(function () { finish(id, 'skip'); }); }, restart: function (b, id) { face(function () { finish(id, 'closed'); }); },
+    sendback: function (b, id) { sheet('Send back', '<form class="pad" data-backform="' + id + '"><div><label class="fieldlabel" for="note">What should change</label><textarea class="input" id="note" rows="3" data-first autocapitalize="sentences"></textarea></div><div class="err2"></div><div class="buttons"><button class="btn main">Send back</button></div></form>', b); },
+    todomore: function (b, id) { sheet('Another answer', '<div>' + choice('wait', 'Waiting on someone', 'waiting', id, '<span class="meta">' + ic('go', 16) + '</span>') + choice('no', 'Not needed', 'notneeded', id) + choice('stop', 'I can’t do this', 'cant', id) + '</div>', b); },
+    waiting: function (b, id) { sheet('Waiting on someone', '<form class="pad" data-waitform="' + id + '"><div><label class="fieldlabel" for="who">Who</label><input class="input" id="who" data-first autocomplete="name" autocapitalize="words"></div><fieldset style="border:0;padding:0;margin:0"><legend class="fieldlabel">Ask me again</legend><div class="options" role="radiogroup">' + ['Tomorrow at 8:00 AM', 'Thursday, Dec 24', 'Next Tuesday, Dec 29'].map(function (t, i) { return '<button type="button" class="option" role="radio" aria-checked="' + (i === 0) + '" data-act="when"><span class="dot">' + ic('tick', 16) + '</span><span class="strong">' + t + '</span></button>'; }).join('') + '</div></fieldset><div class="buttons"><button class="btn main">Save</button></div></form>', null, 'todo-back'); layer.setAttribute('data-item', id); },
+    'todo-back': function () { ACT.todomore(null, layer.getAttribute('data-item')); },
+    when: function (b) { $$('[data-act="when"]').forEach(function (x) { x.setAttribute('aria-checked', x === b); }); hap('selection'); },
+    notneeded: function (b, id) { leave(id, 'Marked not needed.'); }, cant: function (b, id) { leave(id, 'An agent will look for another way.'); },
+    pull: function (b, i) { pulled[i] = true; hap('success'); answered(); },
+    undo: function () { var u = snack && snack.undo; snack = null; if (u) u(); hap('light tap'); needs('swap'); },
+    'c-scan': function () { step = 'scan'; connect('swap'); }, 'c-found': function () { hap('light tap'); askNetwork(); }, 'net-yes': function () { closeLayer(true); step = is('failed') ? 'bad' : 'confirm'; connect('swap'); }, 'net-no': function () { closeLayer(true); step = 'denied'; connect('swap'); }, 'c-cancel': function () { step = 'start'; connect(); }, 'c-alerts': function () { canvas.toast('iOS asks to allow notifications'); canvas.navigate('needs', { replace: true }); },
+    'lock-reply': function () { replying = true; lock(); $('#lockreply').focus({ preventScroll: true }); }, 'lock-pick': function (b, i) { lockSend(ITEMS.q1.options[i][0], +i); }, 'lock-again': function () { lockSend(lockMiss, pick.q1); },
+    'lock-open': function (b, id) { if (id === 'question') cur.question = 'q1'; canvas.navigate(id); }
+  };
+  function refocus() { var b = $('[data-screen="' + canvas.screen + '"] .banner .linkbtn'); if (b) b.focus({ preventScroll: true }); }
+  /* iOS takes an alert away once it is answered, so an answer that didn't arrive comes back as its own alert, with the answer kept. */
+  function lockSend(words, i) { face(function () { var n = $('.note'), ok = !misses(); n.classList.add('gone'); hap(ok ? 'success' : 'error'); if (i != null) pick.q1 = i; else text.q1 = words; setTimeout(function () { if (ok) lockGone.q = true; else lockMiss = words; replying = false; lock(); }, 260); }); }
+  function go(id, next) { var sc = ITEMS[id].screen; cur[sc] = id; if (next && canvas.screen === sc) { render('push'); $('[data-screen="' + sc + '"]').scrollTop = 0; } else canvas.navigate(sc, next ? { replace: true } : {}); }
+
+  canvas.root.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act],[data-open],[data-tab],[data-pick]'); if (!t || go.swiped) { go.swiped = false; return; }
+    if (t.getAttribute('aria-disabled') === 'true') { hap('error'); return; }
+    if (t.hasAttribute('data-pick')) {
+      var id = t.getAttribute('data-id'), had = pick[id] != null; pick[id] = +t.getAttribute('data-pick'); hap('selection');
+      if (canvas.screen === 'needs' && !had) { needs(); $('[data-screen="needs"] [data-pick="' + pick[id] + '"]').focus({ preventScroll: true }); }
+      else { $$('[data-screen="' + canvas.screen + '"] [data-pick]').forEach(function (x) { x.setAttribute('aria-checked', x === t); }); var er = $('[data-screen="' + canvas.screen + '"] .err'); if (er) er.innerHTML = ''; }
+      return;
+    }
+    if (t.hasAttribute('data-tab')) { if (t.getAttribute('data-tab') === canvas.screen) $('[data-screen="' + canvas.screen + '"]').scrollTo({ top: 0, behavior: 'smooth' }); else { hap('selection'); canvas.navigate(t.getAttribute('data-tab'), { replace: true }); } return; }
+    if (t.hasAttribute('data-open')) { go(t.getAttribute('data-open'), t.hasAttribute('data-next')); return; }
+    var f = ACT[t.getAttribute('data-act')]; if (f) f(t, t.getAttribute('data-id'));
+  });
+  canvas.root.addEventListener('submit', function (e) {
+    e.preventDefault(); var f = e.target;
+    if (f.hasAttribute('data-lockreply')) { var lr = $('#lockreply').value.trim(); if (lr) lockSend(lr); return; }
+    if (f.hasAttribute('data-backform')) { if (!$('#note').value.trim()) { $('.err2').innerHTML = notice('failed', 'stop', 'Say what should change, so the agent has something to work from.'); hap('error'); $('#note').focus(); return; } closeLayer(true); finish(f.getAttribute('data-backform'), 'sendback'); return; }
+    var who = $('#who').value.trim() || 'someone', d = $('[data-act="when"][aria-checked="true"]').textContent; leave(f.getAttribute('data-waitform'), 'Waiting on ' + who + '.', [ITEMS[f.getAttribute('data-waitform')].title, 'Waiting on ' + who + ', back ' + d.replace('Tomorrow', 'tomorrow')]);
+  });
+  canvas.root.addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-text'); if (k) { text[k] = e.target.value; var er = $('[data-screen="' + canvas.screen + '"] .err'); if (er && er.firstChild && text[k].trim()) er.innerHTML = ''; } });
+  canvas.root.addEventListener('focusin', function (e) { var s = $('[data-screen="question"]'); if (e.target.matches('[data-text]') && !e.target.readOnly) { s.setAttribute('data-kb', ''); e.target.scrollIntoView({ block: 'center' }); canvas.refresh(); } });
+  canvas.root.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('[data-text]')) setTimeout(function () { var s = $('[data-screen="question"]'); if (s.hasAttribute('data-kb') && !s.querySelector('[data-text]:focus')) { s.removeAttribute('data-kb'); canvas.refresh(); } }, 180); });
+  canvas.root.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !layer.hidden && !$('.faceid')) { e.stopPropagation(); ACT.close(); return; }
+    if (e.key === 'Tab' && !layer.hidden) { var f = [].slice.call(layer.querySelectorAll('button,textarea,input')), i = f.indexOf(canvas.root.activeElement); if (f.length && ((e.shiftKey && i <= 0) || (!e.shiftKey && i === f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+    var g = e.target.closest && e.target.closest('[role="radiogroup"]'), step2 = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (g && step2) { var rs = [].slice.call(g.querySelectorAll('[role="radio"]')), n = rs[(rs.indexOf(e.target) + step2 + rs.length) % rs.length]; e.preventDefault(); n.focus(); }
+  });
+  /* Swipe a row toward the left for Later; the item's own page has the same button. */
+  var drag = null;
+  canvas.root.addEventListener('pointerdown', function (e) { var r = e.target.closest('.rowwrap .row'); if (r && !cut()) drag = { r: r, w: r.parentNode, x: e.clientX, y: e.clientY, was: r.parentNode.classList.contains('open') ? -96 : 0 }; });
+  canvas.root.addEventListener('pointermove', function (e) { if (!drag) return; var dx = (e.clientX - drag.x) / (canvas.size.zoom || 1); if (!drag.on && Math.abs(dx) < 8) return; if (!drag.on && Math.abs(e.clientY - drag.y) > Math.abs(e.clientX - drag.x)) { drag = null; return; } drag.on = true; drag.w.classList.add('open'); drag.r.style.transition = 'none'; drag.dx = Math.max(-120, Math.min(0, drag.was + dx)); drag.r.style.transform = 'translateX(' + drag.dx + 'px)'; });
+  function drop() { if (!drag) return; var d = drag; drag = null; if (!d.on) return; go.swiped = true; setTimeout(function () { go.swiped = false; }, 50); d.r.style.transition = ''; var open = d.dx < -48; d.r.style.transform = open ? 'translateX(-96px)' : ''; if (open) hap('light tap'); d.w.classList.toggle('open', open); d.w.querySelector('.under').tabIndex = open ? 0 : -1; }
+  canvas.root.addEventListener('pointerup', drop); canvas.root.addEventListener('pointercancel', drop);
+
+  $$('[data-screen]').forEach(function (s) { s.addEventListener('scroll', function () { s.classList.toggle('scrolled', s.scrollTop > 40); }, { passive: true }); });
+  var depth = 0;
+  canvas.onNavigate(function (n) {
+    if (!layer.hidden) closeLayer(true);
+    if (n.from && cur[n.from] && sent[cur[n.from]]) gone[cur[n.from]] = true;
+    canvas.setStatusBar(n.screen === 'lock' ? 'light' : 'auto');
+    if (n.screen === 'lock') { lockGone = {}; replying = false; lockMiss = misses(); }
+    render(!n.from || n.from === n.screen ? '' : n.depth > depth ? 'push' : n.depth < depth ? 'pop' : ''); depth = n.depth;
+  });
+  var last;
+  canvas.onState(function (s) { if (last === s) return; last = s; reset(); finish.tried = false; if (misses()) pick.q1 = 1; step = firstStep(); closeLayer(true); lockGone = {}; lockMiss = misses(); $$('[data-screen]').forEach(function (x) { x.scrollTop = 0; }); render(); });
+};
+</script>
