@@ -861,13 +861,26 @@ pub static APPROVES: Lazy<Kind> = Lazy::new(|| {
     Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
 });
 
+/// What a bare approval speaks of: "the design", "designs", "these mockups", "they".
+const SHOWN: &str = r"(?:(?:(?:the|this|that|these|those|both|all|your|my|our)\s+)*(?:new\s+|latest\s+|final\s+|revised\s+)?(?:designs?|mockups?|canvas|concepts?|screens?|it|this|that|these|those|they|both|all))";
+/// An outright approval: "approved", "I approve these", "the designs are approved".
+static APPROVED: Lazy<String> = Lazy::new(|| {
+    format!(r"(?:(?:i\s+)?approved?(?:\s+(?:it|this|that|them|these|those|all|both))?|{SHOWN}(?:['’]s|['’]re|\s+is|\s+are)?\s+approved)")
+});
+
 /// A prompt that's only an approval ("approved", "design is approved", "lgtm", "looks good", "design looks good", "ship it",
 /// "👍"), with filler around it ("ok, approved!", "approved, thanks", "looks good. build it"), and a slip
 /// of the keys glued on before it ("a\approved", "\approved"): one mark, with at most one letter beside
 /// it, so "unapproved" isn't one.
 static BARE_APPROVAL_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)^(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:\w?[^\w\s?]\w?)?(?:approved?(?:\s+(?:it|this|that))?|(?:(?:the|this|that|your|my|our)\s+)?(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|mockups?|canvas|it|this|that)(?:['’]s|\s+is)?\s+approved|lgtm|(?:(?:(?:the|this|that|your|my|our)\s+)?(?:new\s+|latest\s+|final\s+|revised\s+)?(?:design|mockups?|canvas|it|this|that)(?:\s+looks|'s|\s+is)\s+|looks\s+)(?:good|great|perfect)(?:\s+to\s+me)?|ship\s+it|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|(?:(?:go\s+ahead\s+and|go|please|let's|now)\s+)?(?:build|start\s+building)\s+it(?:\s+now)?|start\s+the\s+build|👍|✅))*[\s.!]*$").unwrap()
+    let filler = r"(?:(?:ok(?:ay)?|yes|yep|yeah|yup|alright|great|nice|perfect|awesome|cool)[\s,.!]*)*(?:\w?[^\w\s?]\w?)?";
+    let good = format!(r"(?:{SHOWN}(?:\s+looks?|['’]s|['’]re|\s+is|\s+are)\s+|looks?\s+)(?:(?:all|really|very|pretty|so)\s+)?(?:good|great|perfect)(?:\s+to\s+me)?");
+    let approved = &*APPROVED;
+    let after = r"(?:thanks|thank\s+you|thx|ty|go\s+ahead|ship\s+it|lgtm|(?:(?:go\s+ahead\s+and|go|please|let's|now)\s+)?(?:build|start\s+building)\s+(?:it|them)(?:\s+now)?|start\s+the\s+build|👍|✅)";
+    Regex::new(&format!(r"(?i)^{filler}(?:{approved}|lgtm|{good}|ship\s+(?:it|them)|signed\s+off|good\s+to\s+go|👍|✅)(?:[\s,.!]+{after})*[\s.!]*$")).unwrap()
 });
+/// A clause that says outright the design is approved, wherever it comes in the prompt ("love these, approved").
+static APPROVED_RE: Lazy<Regex> = Lazy::new(|| Regex::new(&format!(r"(?i)^(?:and\s+)?{}$", *APPROVED)).unwrap());
 /// What may follow an approval as a note for the build ("put it in 1 PR"): anything that asks, holds,
 /// or wants a change first isn't one.
 static NOT_A_NOTE_RE: Lazy<Regex> = Lazy::new(|| {
@@ -875,9 +888,14 @@ static NOT_A_NOTE_RE: Lazy<Regex> = Lazy::new(|| {
 });
 
 /// Whether `text` is a bare approval ([`BARE_APPROVAL_RE`]), maybe followed by notes for the build
-/// ("design looks good. build it, put it in 1 PR").
+/// ("design looks good. build it, put it in 1 PR"), or says "approved" among other words that hold
+/// nothing back and name no task ("love these, approved").
 fn bare_approval(text: &str) -> bool {
     if BARE_APPROVAL_RE.is_match(text) {
+        return true;
+    }
+    let outright = text.split(['.', '!', ',', ';', '\n']).any(|c| APPROVED_RE.is_match(c.trim()));
+    if outright && !NOT_A_NOTE_RE.is_match(text) && !APPROVES.ids.is_match(text) {
         return true;
     }
     text.char_indices().filter(|(_, c)| matches!(c, '.' | '!' | ',' | ';' | '\n')).any(|(i, _)| {
@@ -1118,10 +1136,10 @@ mod tests {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), None, "{said}");
         }
         assert_eq!(approve_word_in(&[prompt("what's next?", None), prompt("approved", None)], 8, true), None, "only the latest prompt");
-        for said in ["design looks good. build it, put it in 1 PR", "the design looks great, build it", "design looks good", "this looks good. go build it", "approved. put it in one PR", "it's good, build it now", "looks good, start the build"] {
+        for said in ["design looks good. build it, put it in 1 PR", "the design looks great, build it", "design looks good", "this looks good. go build it", "approved. put it in one PR", "it's good, build it now", "looks good, start the build", "Designs look good, approved", "designs look good", "the designs look great", "these look really good", "they're approved", "both designs are approved", "love these, approved", "nice work on the empty state. I approve"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), Some(0), "{said}");
         }
-        for said in ["design looks good, but change the header first", "looks good. what about the footer?", "design looks good. don't build it yet", "looks good. wait for Sam", "approved, then fix the colors before building", "good, the header is fine but the footer needs work", "great", "perfect, thanks", "great. put it in one PR"] {
+        for said in ["design looks good, but change the header first", "looks good. what about the footer?", "design looks good. don't build it yet", "looks good. wait for Sam", "approved, then fix the colors before building", "good, the header is fine but the footer needs work", "great", "perfect, thanks", "great. put it in one PR", "designs look good, but not the header", "designs don't look good", "love these, approved?", "fix the header, approved", "T9 is nice, approved", "once Sam has approved, build it"] {
             assert_eq!(approve_word_in(&[prompt(said, None)], 8, true), None, "{said}");
         }
     }
