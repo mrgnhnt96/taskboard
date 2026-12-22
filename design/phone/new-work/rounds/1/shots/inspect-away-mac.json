@@ -1,0 +1,567 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 27,
+  "controls": 3,
+  "tabStops": 9,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span \"A question\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 18
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Something to approve or do\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 68
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Something broke\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 118
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Nothing is running\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 168
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A goal finished\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 218
+  },
+  {
+   "kind": "cut",
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 287
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Macs\" @538,136",
+  "2 button.linkbtn \"Set up\" @845,417",
+  "3 button.btn.raised \"Work tonight\" @546,582",
+  "4 button.opt[role=switch] \"A question\" @531,878",
+  "5 button.opt[role=switch] \"Something to approve or do\" @531,928",
+  "6 button.opt[role=switch] \"Something broke\" @531,978",
+  "7 button.opt[role=switch] \"Nothing is running\" @531,1028",
+  "8 button.opt[role=switch] \"A goal finished\" @531,1078",
+  "9 button.linkbtn.danger \"Disconnect Mac Studio\" @546,1151"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-away-mac.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"You’re away from its network\"",
+   "uh": "mac.head",
+   "text": "You’re away from its network",
+   "font": "15/500",
+   "box": [
+    573,
+    190,
+    187,
+    19
+   ],
+   "fg": "#3d4652",
+   "bg": "#e9ecf0",
+   "ratio": 8.07,
+   "need": 4.5
+  },
+  {
+   "el": "h1.headline \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "28/700",
+   "box": [
+    546,
+    216,
+    141,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"Last updated 9:12 PM\"",
+   "uh": "mac.head",
+   "text": "Last updated 9:12 PM",
+   "font": "15/400",
+   "box": [
+    546,
+    258,
+    137,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    546,
+    316,
+    87,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    581,
+    354,
+    105,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"You’re on another network\"",
+   "uh": "mac.connection",
+   "text": "You’re on another network",
+   "font": "15/400",
+   "box": [
+    581,
+    379,
+    165,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    581,
+    415,
+    113,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Not set up\"",
+   "uh": "mac.connection",
+   "text": "Not set up",
+   "font": "15/400",
+   "box": [
+    581,
+    440,
+    66,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "text": "Set up",
+   "font": "17/500",
+   "box": [
+    845,
+    426,
+    48,
+    21
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Work hours\"",
+   "uh": "mac.hours",
+   "text": "Work hours",
+   "font": "17/700",
+   "box": [
+    546,
+    491,
+    86,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Closed until 8:00 AM\"",
+   "uh": "mac.hours",
+   "text": "Closed until 8:00 AM",
+   "font": "17/500",
+   "box": [
+    581,
+    529,
+    157,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "mac.hours",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    581,
+    554,
+    198,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Work tonight\"",
+   "uh": "mac.hours",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    672,
+    596,
+    94,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Claude usage\"",
+   "uh": "mac.usage",
+   "text": "Claude usage",
+   "font": "17/700",
+   "box": [
+    546,
+    655,
+    104,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "mac.usage",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    546,
+    685,
+    54,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"62% used\"",
+   "uh": "mac.usage",
+   "text": "62% used",
+   "font": "17/500",
+   "box": [
+    818,
+    685,
+    75,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets at 11:20 PM\"",
+   "uh": "mac.usage",
+   "text": "Resets at 11:20 PM",
+   "font": "15/400",
+   "box": [
+    546,
+    727,
+    119,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "mac.usage",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    546,
+    763,
+    39,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"41% used\"",
+   "uh": "mac.usage",
+   "text": "41% used",
+   "font": "17/500",
+   "box": [
+    821,
+    763,
+    72,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets Friday at 9:00 AM\"",
+   "uh": "mac.usage",
+   "text": "Resets Friday at 9:00 AM",
+   "font": "15/400",
+   "box": [
+    546,
+    805,
+    161,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "mac.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    546,
+    848,
+    46,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A question\"",
+   "uh": "mac.alerts",
+   "text": "A question",
+   "font": "17/400",
+   "box": [
+    581,
+    891,
+    77,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 18
+   }
+  },
+  {
+   "el": "span \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "text": "Something to approve or do",
+   "font": "17/400",
+   "box": [
+    581,
+    941,
+    200,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 68
+   }
+  },
+  {
+   "el": "span \"Something broke\"",
+   "uh": "mac.alerts",
+   "text": "Something broke",
+   "font": "17/400",
+   "box": [
+    581,
+    991,
+    122,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 118
+   }
+  },
+  {
+   "el": "span \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "text": "Nothing is running",
+   "font": "17/400",
+   "box": [
+    581,
+    1041,
+    132,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 168
+   }
+  },
+  {
+   "el": "span \"A goal finished\"",
+   "uh": "mac.alerts",
+   "text": "A goal finished",
+   "font": "17/400",
+   "box": [
+    581,
+    1091,
+    107,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 218
+   }
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "uh": "mac.leave",
+   "text": "Disconnect Mac Studio",
+   "font": "17/500",
+   "box": [
+    546,
+    1161,
+    169,
+    21
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 287
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back to Macs\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    845,
+    417,
+    48,
+    42
+   ]
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    176,
+    44
+   ],
+   "box": [
+    546,
+    1151,
+    169,
+    42
+   ]
+  }
+ ]
+}

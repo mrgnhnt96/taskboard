@@ -1,0 +1,284 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 7,
+  "controls": 8,
+  "tabStops": 7,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"What should be true when it’s done?\"",
+   "size": [
+    361,
+    21
+   ],
+   "min": 44,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#goal-words.words.big \"What should be true when it’s done?\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @546,136",
+  "2 button.kindbtn \"New goal, change kind\" @685,136",
+  "3 textarea#goal-words.words.big \"What should be true when it’s done?\" @546,218",
+  "4 button.opt \"Project roon-bridge\" @531,693",
+  "5 button.opt[role=switch] \"Run it as soon as it’s planned\" @531,743",
+  "6 button.btn.round \"Dictate\" @546,812",
+  "7 button.btn.main \"Plan\" @604,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-newgoal.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    546,
+    146,
+    49,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goal\"",
+   "uh": "newgoal",
+   "text": "Goal",
+   "font": "17/500",
+   "box": [
+    693,
+    146,
+    34,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"What should be true when it’s done?\"",
+   "uh": "newgoal.words",
+   "text": "What should be true when it’s done?",
+   "font": "15/500",
+   "box": [
+    546,
+    190,
+    236,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Project\"",
+   "uh": "newgoal.options",
+   "text": "Project",
+   "font": "17/400",
+   "box": [
+    581,
+    706,
+    50,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"roon-bridge\"",
+   "uh": "newgoal.options",
+   "text": "roon-bridge",
+   "font": "17/500",
+   "box": [
+    787,
+    706,
+    87,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "text": "Run it as soon as it’s planned",
+   "font": "17/400",
+   "box": [
+    581,
+    756,
+    210,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Plan\"",
+   "uh": "newgoal.actions",
+   "text": "Plan",
+   "font": "17/500",
+   "box": [
+    732,
+    825,
+    33,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    546,
+    136,
+    49,
+    42
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New goal, change kind\"",
+   "uh": "newgoal",
+   "control": true,
+   "size": [
+    71,
+    44
+   ],
+   "box": [
+    685,
+    136,
+    69,
+    42
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"What should be true when it’s done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    361,
+    21
+   ],
+   "box": [
+    546,
+    190,
+    347,
+    20
+   ]
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What should be true when it’s done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    361,
+    86
+   ],
+   "box": [
+    546,
+    218,
+    347,
+    82
+   ]
+  },
+  {
+   "el": "button.opt \"Project roon-bridge\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    693,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    743,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    50,
+    50
+   ]
+  },
+  {
+   "el": "button.btn.main \"Plan\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    301,
+    52
+   ],
+   "box": [
+    604,
+    812,
+    289,
+    50
+   ]
+  }
+ ]
+}
