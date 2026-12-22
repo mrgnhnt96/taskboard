@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 pub const MOST: usize = 4096;
 /// The options' share of that: more than this and the question opens in the app.
 const OPTIONS_MOST: usize = 2000;
-/// A title's or subtitle's length, so the body always has room.
+/// A project's or a goal's name in it, so the rest always has room.
 const LINE_MOST: usize = 160;
 
 /// The five kinds a phone turns on and off.
@@ -46,11 +46,11 @@ pub struct Alert {
     pub key: String,
     pub re: Option<String>,
     pub goal: Option<String>,
-    title: String,
-    subtitle: Option<String>,
+    /// What kind it is, as the app names it.
+    title: &'static str,
     body: String,
-    /// The numbered options, after `body` and never cut.
-    options: String,
+    /// The project and the numbered options, after `body` and never cut.
+    tail: String,
     category: String,
     /// What `tb` has besides the usual.
     more: Vec<(&'static str, Value)>,
@@ -69,15 +69,15 @@ pub struct About<'a> {
 }
 
 impl About<'_> {
-    fn alert(self, kind: Kind, what: &'static str, title: String, subtitle: Option<&str>, body: String) -> Alert {
-        let line = |s: &str| clip(&plain(s), LINE_MOST);
+    /// `body` says what it's about. `project` goes on a line of its own under it.
+    fn alert(self, kind: Kind, what: &'static str, title: &'static str, body: String, project: Option<&str>) -> Alert {
+        let project = project.map(|p| clip(&plain(p), LINE_MOST)).filter(|p| !p.is_empty());
         Alert {
             kind,
             what,
-            title: line(&title),
-            subtitle: subtitle.map(line).filter(|s| !s.is_empty()),
+            title,
             body,
-            options: String::new(),
+            tail: project.map(|p| format!("\n{p}")).unwrap_or_default(),
             category: format!("tb.{}", kind.as_str()),
             more: vec![],
             key: self.key,
@@ -87,82 +87,87 @@ impl About<'_> {
     }
 
     /// An agent asks something. `ask` is the task's (`ask::card`), `text` its question in one line.
-    pub fn question(self, task: &str, text: &str, ask: &Value) -> Alert {
-        let title = format!("{} needs an answer", self.mac);
-        let asked = Asked::read(text, ask);
-        let mut a = self.alert(Kind::Question, "question", title, Some(task), asked.body);
+    pub fn question(self, text: &str, ask: &Value) -> Alert {
+        let (project, asked) = (self.project, Asked::read(text, ask));
+        let mut a = self.alert(Kind::Question, "question", "Question", asked.body, project);
         a.category = asked.category;
-        a.options = asked.labels.iter().enumerate().map(|(i, l)| format!("\n{}. {l}", i + 1)).collect();
+        a.tail.extend(asked.labels.iter().enumerate().map(|(i, l)| format!("\n{}. {l}", i + 1)));
         a.more = vec![("ask", json!({"picker": asked.picker, "options": asked.labels}))];
         a
     }
 
     pub fn design(self, task: &str) -> Alert {
-        let (title, goal) = (format!("A design to look at on {}", self.mac), self.goal_name);
-        self.alert(Kind::Approve, "design", title, goal, plain(task))
+        self.alert(Kind::Approve, "design", "Design ready", plain(task), None)
     }
 
     pub fn todo(self, task: &str) -> Alert {
-        self.alert(Kind::Approve, "todo", "Something only you can do".into(), None, plain(task))
+        self.alert(Kind::Approve, "todo", "To-do", plain(task), None)
     }
 
     pub fn stage(self, done: i64, next: i64) -> Alert {
-        let goal = self.goal_name;
-        self.alert(Kind::Approve, "stage", "Look over a finished stage".into(), goal, format!("Stage {done} is done. Stage {next} waits for you."))
+        let body = self.of_goal(&format!("Stage {done} is done. Stage {next} waits for you."));
+        self.alert(Kind::Approve, "stage", "Review stop", body, None)
     }
 
     /// A goal Claude planned. `plan` is the goal plan it came from, None for an idea.
     pub fn plan_ready(self, plan: Option<i64>, tasks: i64) -> Alert {
-        let (title, goal) = (format!("A plan is ready on {}", self.mac), self.goal_name);
-        self.alert(Kind::Approve, "plan", title, goal, format!("{tasks} task{}, ready to run.", if tasks == 1 { "" } else { "s" })).plan(plan)
+        let body = self.of_goal(&format!("{tasks} task{}, ready to run.", if tasks == 1 { "" } else { "s" }));
+        self.alert(Kind::Approve, "plan", "Plan ready", body, None).plan(plan)
     }
 
     /// Planning failed: `words` are what the owner asked for.
     pub fn plan_failed(self, plan: i64, words: &str) -> Alert {
-        let (title, project) = (format!("Planning failed on {}", self.mac), self.project);
-        self.alert(Kind::Broken, "plan", title, project, plain(words)).plan(Some(plan))
+        let project = self.project;
+        self.alert(Kind::Broken, "plan", "Planning failed", plain(words), project).plan(Some(plan))
     }
 
     /// A goal was planned but didn't run as asked.
     pub fn plan_dropped(self, plan: i64, why: &str) -> Alert {
-        let (title, project) = (format!("A goal didn't start on {}", self.mac), self.project);
-        let body = with_why(self.goal_name.unwrap_or("A goal"), why);
-        self.alert(Kind::Broken, "plan", title, project, body).plan(Some(plan))
+        let (project, body) = (self.project, with_why(self.goal_name.unwrap_or("A goal"), why));
+        self.alert(Kind::Broken, "plan", "Goal didn't start", body, project).plan(Some(plan))
     }
 
     pub fn task_failed(self, task: &str, why: &str) -> Alert {
-        let (title, goal) = (format!("A task failed on {}", self.mac), self.goal_name);
-        self.alert(Kind::Broken, "task", title, goal, with_why(task, why))
+        self.alert(Kind::Broken, "task", "Task failed", with_why(task, why), None)
     }
 
     pub fn terminal_closed(self, task: &str) -> Alert {
-        let (title, goal) = (format!("A terminal closed on {}", self.mac), self.goal_name);
-        self.alert(Kind::Broken, "terminal", title, goal, format!("{} stopped before it finished.", plain(task)))
+        self.alert(Kind::Broken, "terminal", "Terminal closed", plain(task), None)
     }
 
     pub fn release_failed(self, name: &str, why: &str) -> Alert {
-        let (title, project) = (format!("A release failed on {}", self.mac), self.project);
-        self.alert(Kind::Broken, "release", title, project, with_why(name, why))
+        let project = self.project;
+        self.alert(Kind::Broken, "release", "Release failed", with_why(name, why), project)
     }
 
     pub fn main_broken(self, what: &str) -> Alert {
         let project = self.project;
-        self.alert(Kind::Broken, "urgent", "Main is broken".into(), project, plain(what))
+        self.alert(Kind::Broken, "urgent", "Main is broken", plain(what), project)
     }
 
     pub fn urgent(self, what: &str) -> Alert {
-        let (title, project) = (format!("Something urgent on {}", self.mac), self.project);
-        self.alert(Kind::Broken, "urgent", title, project, plain(what))
+        let project = self.project;
+        self.alert(Kind::Broken, "urgent", "Urgent", plain(what), project)
     }
 
     pub fn idle(self, ready: i64) -> Alert {
-        let title = format!("Nothing is running on {}", self.mac);
-        self.alert(Kind::Idle, "idle", title, None, if ready == 1 { "1 goal is ready to start.".into() } else { format!("{ready} goals are ready to start.") })
+        let body = if ready == 1 { format!("1 goal is ready on {}", self.mac) } else { format!("{ready} goals are ready on {}", self.mac) };
+        self.alert(Kind::Idle, "idle", "Nothing is running", body, None)
     }
 
     pub fn finished(self, result: &str) -> Alert {
-        let title = format!("Finished: {}", self.goal_name.unwrap_or("a goal"));
-        self.alert(Kind::Finished, "goal", title, None, plain(result))
+        let body = self.of_goal(&plain(result));
+        self.alert(Kind::Finished, "goal", "Goal finished", body, None)
+    }
+
+    /// The goal's name, then what's said of it.
+    fn of_goal(&self, said: &str) -> String {
+        let name = clip(&plain(self.goal_name.unwrap_or("A goal")), LINE_MOST);
+        if said.is_empty() {
+            return name;
+        }
+        let stop = if name.ends_with(['.', '!', '?', '…']) { "" } else { "." };
+        format!("{name}{stop} {said}")
     }
 }
 
@@ -181,12 +186,12 @@ impl Alert {
         self
     }
 
-    /// What it says, apart from the Mac's name: an alert whose words changed is sent again.
+    /// What it says: an alert whose words changed is sent again.
     pub fn says(&self) -> String {
-        json!([self.subtitle, self.body, self.options, self.category]).to_string()
+        json!([self.title, self.body, self.tail, self.category]).to_string()
     }
 
-    /// The payload for Apple, `MOST` bytes at most: `body`'s text is cut until it fits, never the options.
+    /// The payload for Apple, `MOST` bytes at most: `body`'s text is cut until it fits, never the project or the options.
     pub fn payload(&self, mac: &str) -> Value {
         let mut body = self.body.clone();
         loop {
@@ -202,10 +207,7 @@ impl Alert {
     }
 
     fn with_body(&self, mac: &str, body: &str) -> Value {
-        let mut alert = json!({"title": self.title, "body": format!("{body}{}", self.options)});
-        if let Some(s) = &self.subtitle {
-            alert["subtitle"] = json!(s);
-        }
+        let alert = json!({"title": self.title, "body": format!("{body}{}", self.tail)});
         let thread = self.goal.as_ref().or(self.re.as_ref()).map(|r| format!("{mac}.{r}")).unwrap_or_else(|| mac.to_string());
         let mut aps = json!({"alert": alert, "category": self.category, "thread-id": thread});
         if self.kind != Kind::Finished {
@@ -342,11 +344,17 @@ mod tests {
                 continue;
             }
             let text = |v: &Value| v.as_str().map(str::to_string);
-            let sub = p["aps"]["alert"]["subtitle"].as_str();
-            let about = About { mac: "Studio", key: text(&tb["key"]).unwrap(), re: text(&tb["ref"]), goal: text(&tb["goal"]), goal_name: sub, project: sub };
-            let q = |a: About, picker, q: &str, options: &[&str]| a.question(sub.unwrap(), q, &ask(picker, q, options));
+            let goal_name = match name {
+                "approve: stage" => Some("Faster search"),
+                "approve: plan" => Some("Order emails"),
+                "broken: planned, but it didn't run" => Some("Add a dark theme"),
+                "finished: goal" => Some("Guest checkout"),
+                _ => None,
+            };
+            let about = About { mac: "Studio", key: text(&tb["key"]).unwrap(), re: text(&tb["ref"]), goal: text(&tb["goal"]), goal_name, project: Some("webapp") };
+            let q = |a: About, picker, q: &str, options: &[&str]| a.question(q, &ask(picker, q, options));
             let a = match name {
-                "question: no options" => about.question(sub.unwrap(), "What should the menu call it?", &Value::Null),
+                "question: no options" => about.question("What should the menu call it?", &Value::Null),
                 "question: one option" => q(about, false, "Remove the old gift page?", &["Yes, remove it"]),
                 "question: two options" => q(about, false, "Which page should it link from?", &["Cart", "Account"]),
                 "question: three options" => q(about, false, "What's the most a card can hold?", &["$100", "$500", "No limit"]),
@@ -362,10 +370,10 @@ mod tests {
                 "broken: terminal" => about.terminal_closed("Tidy the settings page"),
                 "broken: release" => about.release_failed("v2.4.0", "the upload step timed out."),
                 "broken: plan" => about.plan_failed(7, "Email people when their order ships, with a link to track it."),
-                "broken: planned, but it didn't run" => About { goal_name: Some("Add a dark theme"), ..about }.plan_dropped(6, "two tasks change the same file at once."),
+                "broken: planned, but it didn't run" => about.plan_dropped(6, "two tasks change the same file at once."),
                 "broken: urgent" => about.main_broken("3 tests fail in checkout."),
                 "idle: idle" => about.idle(2),
-                "finished: goal" => About { goal_name: Some("Guest checkout"), ..about }.finished("People can buy without an account."),
+                "finished: goal" => about.finished("People can buy without an account."),
                 other => panic!("the contract has a push this doesn't make: {other}"),
             };
             assert_eq!(&a.payload(MAC), p, "{name}");
@@ -386,20 +394,20 @@ mod tests {
 
     #[test]
     fn a_long_question_is_cut_but_its_options_arent() {
-        let about = || About { mac: "Studio", key: "k_1".into(), re: Some("T1".into()), ..Default::default() };
+        let about = || About { mac: "Studio", key: "k_1".into(), re: Some("T1".into()), project: Some("webapp"), ..Default::default() };
         for long in ["Which one? ".repeat(900), "„Ünï“ 🚀 \"q\" ".repeat(900)] {
-            let a = about().question("A task", &long, &ask(false, &long, &["Cart", "Account"]));
+            let a = about().question(&long, &ask(false, &long, &["Cart", "Account"]));
             let p = a.payload(MAC);
             let n = p.to_string().len();
             assert!(n <= MOST && n > MOST - 200, "{n}");
-            assert!(p["aps"]["alert"]["body"].as_str().unwrap().ends_with("…\n1. Cart\n2. Account"));
+            assert!(p["aps"]["alert"]["body"].as_str().unwrap().ends_with("…\nwebapp\n1. Cart\n2. Account"));
         }
     }
 
     #[test]
     fn what_buttons_cant_answer_opens_the_app() {
         let about = || About { mac: "Studio", key: "k_1".into(), ..Default::default() };
-        let of = |a: &Value| about().question("A task", "q", a).payload(MAC);
+        let of = |a: &Value| about().question("q", a).payload(MAC);
         let open = |p: &Value| p["aps"]["category"] == "tb.question.open" && p["tb"]["ask"]["options"] == json!([]);
         assert!(open(&of(&ask(false, "Which file?", &["Keep src/main.rs", "Drop it"]))), "an option with a path");
         assert!(open(&of(&ask(false, "Which?", &[&"long ".repeat(300)]))), "an option too long to show");

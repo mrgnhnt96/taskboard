@@ -242,7 +242,7 @@ fn a_question_goes_out_once_and_comes_back_when_its_answered() {
     let id = b.asks("Which page should it link from?");
     let got = b.one();
     assert_eq!(got.path, format!("/3/device/{TOKEN}"));
-    assert_eq!((got.title(), got.body()), ("Studio needs an answer", "Which page should it link from?"));
+    assert_eq!((got.title(), got.body()), ("Question", "Which page should it link from?\nwebapp"));
     assert_eq!(got.payload["tb"]["ref"], format!("T{id}"));
     for (k, v) in [("apns-topic", "com.mrgnhnt.taskboard.ios"), ("apns-push-type", "alert"), ("apns-priority", "10"), ("apns-collapse-id", got.key())] {
         assert_eq!(got.header(k), v, "{k}");
@@ -422,7 +422,7 @@ fn ready_work_with_nothing_running_is_told_once_and_nothing_starts() {
     assert_eq!(b.later(590).len(), 0);
     let got = b.later(15);
     assert_eq!(got.len(), 1);
-    assert_eq!((got[0].title(), got[0].body()), ("Nothing is running on Studio", "1 goal is ready to start."));
+    assert_eq!((got[0].title(), got[0].body()), ("Nothing is running", "1 goal is ready on Studio"));
     assert_eq!(b.later(3600).len(), 0, "once");
     b.pusher = Pusher::default();
     assert_eq!(b.later(3600).len(), 0, "after a restart too");
@@ -458,7 +458,7 @@ fn a_finished_goal_is_told_quietly_and_taken_back_if_it_isnt() {
     assert_eq!(b.look().len(), 0);
     board::on_goal_finished(&b.app, g, None).unwrap();
     let got = b.one();
-    assert_eq!((got.title(), got.body()), ("Finished: Guest checkout", "People can buy without an account."));
+    assert_eq!((got.title(), got.body()), ("Goal finished", "Guest checkout. People can buy without an account."));
     assert!(got.payload["aps"]["sound"].is_null());
     let more = b.task("One more", Some(g), "working");
     assert_eq!(b.one().withdrawn(), [got.key()]);
@@ -475,7 +475,7 @@ fn what_broke_and_what_needs_approval() {
     b.look();
     b.set(failed, fields!["status" => "done", "failed" => 1, "summary" => "The store refused `src/upload.rs`.", "finished_at" => "2026-12-22T10:00:00Z"]);
     let got = b.one();
-    assert_eq!((got.title(), got.body()), ("A task failed on Studio", "Move images: The store refused …."));
+    assert_eq!((got.title(), got.body()), ("Task failed", "Move images: The store refused …."));
     b.set(failed, fields!["status" => "working", "failed" => 0]);
     assert_eq!(b.one().withdrawn(), [got.key()]);
 
@@ -488,15 +488,15 @@ fn what_broke_and_what_needs_approval() {
     let todo = b.task("Make a payment account", Some(g), "working");
     b.set(todo, fields!["kind" => "human", "status" => "needs", "needs_reason" => "question"]);
     let got = b.one();
-    assert_eq!((got.title(), &got.payload["tb"]["ref"], &got.payload["tb"]["what"]), ("Something only you can do", &json!(format!("H{todo}")), &json!("todo")));
+    assert_eq!((got.title(), &got.payload["tb"]["ref"], &got.payload["tb"]["what"]), ("To-do", &json!(format!("H{todo}")), &json!("todo")));
 
     let lost = b.task("Tidy the settings page", Some(g), "working");
     b.set(lost, fields!["status" => "needs", "needs_reason" => "attention", "lost" => 1]);
-    assert_eq!(b.one().body(), "Tidy the settings page stopped before it finished.");
+    assert_eq!(b.one().body(), "Tidy the settings page");
 
     let r = b.add("INSERT INTO releases(project, name, failed_at, failed_reason) VALUES('webapp', 'v2.4.0', ?, 'the upload step timed out.')", p![now_iso()]);
     let got = b.one();
-    assert_eq!((got.title(), got.body(), &got.payload["tb"]["ref"]), ("A release failed on Studio", "v2.4.0: the upload step timed out.", &json!(format!("R{r}"))));
+    assert_eq!((got.title(), got.body(), &got.payload["tb"]["ref"]), ("Release failed", "v2.4.0: the upload step timed out.\nwebapp", &json!(format!("R{r}"))));
     b.app.db.x("UPDATE releases SET failed_at = NULL", p![]).unwrap();
     assert_eq!(b.look().len(), 0, "a release's stays until the owner clears it");
 }
@@ -511,7 +511,7 @@ fn a_stage_and_a_plan_wait_for_a_look() {
     }
     b.add("INSERT INTO goal_waves(goal_id, wave, stop_after) VALUES(?, 1, 1)", p![g]);
     let got = b.one();
-    assert_eq!((got.title(), got.body()), ("Look over a finished stage", "Stage 1 is done. Stage 2 waits for you."));
+    assert_eq!((got.title(), got.body()), ("Review stop", "Gift cards. Stage 1 is done. Stage 2 waits for you."));
     b.app.db.x("UPDATE goal_waves SET released_at = '2026-12-22T11:00:00Z' WHERE goal_id = ?", p![g]).unwrap();
     assert_eq!(b.one().withdrawn(), [got.key()]);
 
@@ -520,7 +520,7 @@ fn a_stage_and_a_plan_wait_for_a_look() {
     assert_eq!(b.look().len(), 0, "a goal the owner wrote isn't a plan to look over");
     b.add("INSERT INTO ideas(project, title, state, goal_id) VALUES('webapp', 'Dark theme', 'planned', ?)", p![g]);
     let got = b.one();
-    assert_eq!((got.title(), got.body(), &got.payload["tb"]["plan"]), ("A plan is ready on Studio", "1 task, ready to run.", &Value::Null));
+    assert_eq!((got.title(), got.body(), &got.payload["tb"]["plan"]), ("Plan ready", "Dark theme. 1 task, ready to run.", &Value::Null));
     b.app.db.x("UPDATE goals SET ran_at = '2026-12-22T11:00:00Z' WHERE id = ?", p![g]).unwrap();
     assert_eq!(b.one().withdrawn(), [got.key()]);
 }

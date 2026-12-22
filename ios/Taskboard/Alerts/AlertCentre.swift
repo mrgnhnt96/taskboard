@@ -22,20 +22,6 @@ protocol AlertCentre: AnyObject {
 final class PhoneAlerts: AlertCentre {
     private var centre: UNUserNotificationCenter { .current() }
 
-    /// What each category of the contract can be answered with.
-    static let categories: Set<UNNotificationCategory> = {
-        let options = Reply.options.enumerated().map {
-            UNNotificationAction(identifier: $1, title: "\($0 + 1)", options: .authenticationRequired)
-        }
-        let reply = UNTextInputNotificationAction(
-            identifier: Reply.action, title: "Reply", options: .authenticationRequired, textInputButtonTitle: "Send", textInputPlaceholder: ""
-        )
-        let actions: [String: [UNNotificationAction]] = [
-            "tb.question": [reply], "tb.question.open": [], "tb.approve": [], "tb.broken": [], "tb.idle": [], "tb.finished": [],
-        ].merging((1...3).flatMap { [("tb.question.\($0)", options.prefix($0) + [reply]), ("tb.pick.\($0)", Array(options.prefix($0)))] }) { $1 }
-        return Set(actions.map { UNNotificationCategory(identifier: $0, actions: $1, intentIdentifiers: []) })
-    }()
-
     func permission() async -> AlertPermission {
         switch await centre.notificationSettings().authorizationStatus {
         case .notDetermined: .unasked
