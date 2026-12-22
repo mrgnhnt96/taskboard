@@ -2477,9 +2477,9 @@ fn owner_did(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
 }
 
 /// The owner took back Done or Don't wait for me on a human task (Reopen, or the toast's Undo): only
-/// the app may, as only the app presses Done.
+/// the app or their phone may, as only those press Done.
 fn owner_undo(app: &App, id: i64, query: &Query, what: &str, undo: fn(&App, i64) -> Result<()>) -> Result<Value> {
-    if !from_app(query) {
+    if !from_owner(query) {
         return err(403, format!("Only {} can {what} a human task, from the app.", app.cfg.owner));
     }
     undo(app, id)?;

@@ -186,6 +186,11 @@ fn task_holds(app: &App, goals: &mut Goals, t: &Row) -> Result<Value> {
     if t.s("status") == Some("done") || human::released(t) {
         return Ok(no_holds());
     }
+    Ok(json!({"tasks": waiting_for(app, goals, t)?, "goal": t.i("goal_id").map(|g| rf("goal", g))}))
+}
+
+/// The tasks that wait for `t`, by name or by their goal's order.
+fn waiting_for(app: &App, goals: &mut Goals, t: &Row) -> Result<Vec<String>> {
     let mut tasks: Vec<String> = waitsfor::waiting_on(app, t)?.iter().map(human::task_ref).collect();
     if let Some(view) = t.i("goal_id").map(|g| goals.get(app, g)).transpose()?.flatten() {
         for r in held_in_goal(view, t) {
@@ -194,7 +199,12 @@ fn task_holds(app: &App, goals: &mut Goals, t: &Row) -> Result<Value> {
             }
         }
     }
-    Ok(json!({"tasks": tasks, "goal": t.i("goal_id").map(|g| rf("goal", g))}))
+    Ok(tasks)
+}
+
+/// How many tasks can't go on past `t`, which failed.
+pub(crate) fn failed_holds(app: &App, t: &Row) -> Result<usize> {
+    Ok(waiting_for(app, &mut Goals::default(), t)?.len())
 }
 
 fn no_holds() -> Value {
