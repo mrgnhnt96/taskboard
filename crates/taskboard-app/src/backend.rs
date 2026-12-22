@@ -326,14 +326,30 @@ impl Backend for Fake {
 
 
     fn get(&self, path: &str, query: &[(&str, String)]) -> CallResult {
+        if let Some(v) = canned_phones(path) {
+            return Ok(v);
+        }
         let q: Query = query.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
         api::dispatch(&self.board, "GET", path, &q, &json!({})).map_err(|e| CallError { status: e.status, message: e.message, slow: false })
     }
 
     fn post(&self, path: &str, body: Value) -> CallResult {
+        if let Some(v) = canned_phones(path) {
+            return Ok(v);
+        }
         let q: Query = [(api::FROM.to_string(), "app".to_string())].into_iter().collect();
         api::dispatch(&self.board, "POST", path, &q, &body).map_err(|e| CallError { status: e.status, message: e.message, slow: false })
     }
+}
+
+/// Dev: `TASKBOARD_FAKE_PHONES=<file>` answers the phone routes from a JSON object of path to answer,
+/// so Settings › Phones shows any state without this Mac listening for phones.
+fn canned_phones(path: &str) -> Option<Value> {
+    if !path.starts_with("phones") {
+        return None;
+    }
+    let file = std::env::var("TASKBOARD_FAKE_PHONES").ok()?;
+    serde_json::from_str::<Value>(&std::fs::read_to_string(file).ok()?).ok()?.get(path).cloned()
 }
 
 /// The sign-in goal's files: its own design and doc, and screenshots, a video and results on its

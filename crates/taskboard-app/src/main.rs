@@ -17,6 +17,7 @@
 //! - `TASKBOARD_FAKE_RECAPS=1` — with the fake backend, this week's and this month's recaps, unseen.
 //! - `TASKBOARD_FAKE_WAIT=1` — with the fake backend, a task parked until a set time and one that missed its time.
 //! - `TASKBOARD_FAKE_JIRA=1` — with the fake backend, Jira set up (acme.atlassian.net, QA on) and GitHub, Slack and Jira connected.
+//! - `TASKBOARD_FAKE_PHONES=<file>` — with the fake backend, Settings › Phones from a JSON object of path (`phones`, `phones/pair`) to answer.
 //! - `TASKBOARD_W` / `TASKBOARD_H` — window size.
 //! - `taskboard://task/T12` (also `goal/G3`, `issue/B7`, `session/<id>`) opens that page; the
 //!   daemon's notifications link there. `TASKBOARD_LINK=<url>` follows one at startup.

@@ -13,6 +13,7 @@ pub mod grid;
 pub mod health;
 pub mod home;
 pub mod hours;
+pub mod phones;
 pub mod idea;
 pub mod ideas;
 pub mod issue_panel;

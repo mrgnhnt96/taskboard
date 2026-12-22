@@ -64,6 +64,7 @@ pub fn open(backend: Arc<dyn Backend>, cx: &mut App) -> Option<WindowHandle<Sett
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Sec {
     Accounts,
+    Phones,
     History,
     Usage,
     Hours,
@@ -74,12 +75,13 @@ enum Sec {
     System,
 }
 
-const SECS: [Sec; 9] = [Sec::Accounts, Sec::History, Sec::Usage, Sec::Hours, Sec::Qa, Sec::Questions, Sec::Reviewers, Sec::Worktrees, Sec::System];
+const SECS: [Sec; 10] = [Sec::Accounts, Sec::Phones, Sec::History, Sec::Usage, Sec::Hours, Sec::Qa, Sec::Questions, Sec::Reviewers, Sec::Worktrees, Sec::System];
 
 impl Sec {
     fn label(self) -> &'static str {
         match self {
             Sec::Accounts => "Accounts",
+            Sec::Phones => "Phones",
             Sec::History => "History",
             Sec::Usage => "Usage",
             Sec::Hours => "Work hours",
@@ -94,6 +96,7 @@ impl Sec {
     fn about(self) -> &'static str {
         match self {
             Sec::Accounts => "Sign in once. The board and its agents use these to check PRs, comment, push and assign reviewers.",
+            Sec::Phones => "iPhones that can open this board.",
             Sec::History => "How far back the Days page goes, and when the board cleans up old work.",
             Sec::Usage => "A daily share of Claude's weekly limit. Once today's share is used, the board starts no new work until midnight; running agents carry on.",
             Sec::Hours => "When the board starts agents. Outside work hours it waits; running agents carry on.",
@@ -108,6 +111,8 @@ impl Sec {
     fn glyph(self) -> &'static str {
         match self {
             Sec::Accounts => "@",
+            // drawn, as no letter looks like one
+            Sec::Phones => "",
             Sec::History => "◷",
             Sec::Usage => "◔",
             Sec::Hours => "◴",
@@ -197,7 +202,7 @@ const POLL: Duration = Duration::from_secs(2);
 const IDLE_TICKS: u32 = 15;
 
 pub struct SettingsWindow {
-    backend: Arc<dyn Backend>,
+    pub(crate) backend: Arc<dyn Backend>,
     pub(crate) focus: FocusHandle,
     scroll: ScrollHandle,
     view: Sec,
@@ -252,6 +257,7 @@ pub struct SettingsWindow {
     pub(crate) work_hours: Option<Value>,
     pub(crate) hours: crate::ui::hours::State,
     pub(crate) hours_fresh: bool,
+    pub(crate) phones: crate::ui::phones::State,
     pub(crate) keep_awake: Option<Value>,
     qa: Option<Value>,
     qa_busy: bool,
@@ -320,6 +326,7 @@ impl SettingsWindow {
             work_hours: None,
             hours: Default::default(),
             hours_fresh: false,
+            phones: Default::default(),
             keep_awake: None,
             qa: None,
             qa_busy: false,
@@ -348,6 +355,7 @@ impl SettingsWindow {
         })
         .detach();
         s.load(false, cx);
+        crate::ui::phones::load(&s, cx);
         s.load_history(cx);
         s.load_daily(cx);
         s.load_qa(cx);
@@ -366,6 +374,11 @@ impl SettingsWindow {
                     }
                 }
                 let _ = this.update(cx, |s, cx| {
+                    // a phone can turn up at any time while Phones shows, or while a code is up
+                    if s.view == Sec::Phones || s.phones.live() {
+                        s.phones.expire(crate::fmt::now());
+                        crate::ui::phones::load(s, cx);
+                    }
                     // a window left open keeps its page current
                     if tick % IDLE_TICKS == 0 && s.view != Sec::Accounts {
                         s.reload_page(cx);
@@ -385,6 +398,7 @@ impl SettingsWindow {
     fn reload_page(&self, cx: &mut Context<Self>) {
         match self.view {
             Sec::Accounts => self.load(false, cx),
+            Sec::Phones => crate::ui::phones::load(self, cx),
             Sec::History => self.load_history(cx),
             Sec::Usage => self.load_daily(cx),
             Sec::Hours => self.load_hours(cx),
@@ -820,7 +834,16 @@ impl SettingsWindow {
         });
     }
 
-    fn copy(&mut self, text: String, cx: &mut Context<Self>) {
+    #[cfg(test)]
+    pub(crate) fn show_phones(&mut self) {
+        self.view = Sec::Phones;
+    }
+
+    pub(crate) fn was_copied(&self, text: &str) -> bool {
+        self.copied.as_ref().is_some_and(|(c, _)| c == text)
+    }
+
+    pub(crate) fn copy(&mut self, text: String, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
         self.copied = Some((text, Instant::now()));
         cx.notify();
@@ -878,6 +901,7 @@ impl Render for SettingsWindow {
             Sec::Accounts => self.accounts_page(&t, window, cx).into_any_element(),
             Sec::History => self.history_page(&t, cx).into_any_element(),
             Sec::Usage => self.usage_page(&t, cx).into_any_element(),
+            Sec::Phones => crate::ui::phones::page(self, &t, window, cx),
             Sec::Hours => crate::ui::hours::page(self, &t, window, cx),
             Sec::Qa => self.qa_page(&t, cx).into_any_element(),
             Sec::Questions => self.questions_page(&t, cx).into_any_element(),
@@ -889,6 +913,11 @@ impl Render for SettingsWindow {
             .id("settings-root")
             .track_focus(&self.focus)
             .key_context("TaskboardSettings")
+            .on_key_down(cx.listener(|s, e: &KeyDownEvent, _, cx| {
+                if e.keystroke.key == "escape" && s.view == Sec::Phones && crate::ui::phones::escape(s, cx) {
+                    cx.stop_propagation();
+                }
+            }))
             .size_full()
             .flex()
             .bg(t.bg)
@@ -905,8 +934,8 @@ impl Render for SettingsWindow {
                     .flex()
                     .flex_col()
                     .child(self.page_header(&t, cx))
-                    // Accounts with nothing loaded says it in place of its rows
-                    .when_some(self.error.clone().filter(|_| self.view != Sec::Accounts || self.loaded), |d, e| {
+                    // Phones, and Accounts with nothing loaded, say it in place of their rows
+                    .when_some(self.error.clone().filter(|_| self.view != Sec::Phones && (self.view != Sec::Accounts || self.loaded)), |d, e| {
                         d.child(div().mx(px(28.)).mb(px(10.)).px(px(12.)).py(px(8.)).rounded(px(8.)).bg(t.warn_soft).text_color(t.warn_fg).text_size(px(12.)).child(format!("The board didn't answer: {e}")))
                     })
                     .child(body),
@@ -922,6 +951,8 @@ impl SettingsWindow {
             // amber count: accounts whose sign-in stopped working or lacks scopes
             let n = match sec {
                 Sec::Accounts => self.accounts.iter().filter(|a| needs_owner(a)).count(),
+                // a phone waiting for its Confirm
+                Sec::Phones => self.phones.asking(),
                 // an update waiting for a restart
                 Sec::System => matches!(crate::updater::state(), crate::updater::State::Ready { .. }) as usize,
                 _ => 0,
@@ -939,7 +970,7 @@ impl SettingsWindow {
                     .cursor_pointer()
                     .when(on, |d| d.bg(t.panel_2).font_weight(FontWeight::SEMIBOLD))
                     .when(!on, |d| d.hover(move |s| s.bg(hover.opacity(0.6))))
-                    .child(div().w(px(15.)).flex().justify_center().font_weight(FontWeight::BOLD).text_color(if on { t.accent } else { t.muted }).child(sec.glyph()))
+                    .child(div().w(px(15.)).flex().justify_center().font_weight(FontWeight::BOLD).text_color(if on { t.accent } else { t.muted }).map(|d| if sec == Sec::Phones { d.child(kit::icon(kit::Icon::Phone, 15., if on { t.accent } else { t.muted })) } else { d.child(sec.glyph()) }))
                     .child(div().flex_1().min_w_0().truncate().child(sec.label()))
                     .when(n > 0, |d| {
                         d.child(
@@ -947,6 +978,12 @@ impl SettingsWindow {
                         )
                     })
                     .on_click(cx.listener(move |s, _, _, cx| {
+                        if s.view != sec {
+                            s.phones.unseen();
+                        }
+                        if sec == Sec::Phones {
+                            s.phones.seen();
+                        }
                         s.view = sec;
                         s.confirm = None;
                         s.reload_page(cx);
@@ -2290,7 +2327,7 @@ fn link_row(t: &Theme, id: &str, label: &str, url: &'static str, cx: &mut Contex
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::SettingsWindow;
     use crate::backend::Backend;
     use crate::parity::{Recording, settle};
@@ -2299,7 +2336,7 @@ mod tests {
     use serde_json::json;
     use std::sync::Arc;
 
-    fn window(cx: &mut gpui_kit::TestAppContext) -> (WindowHandle<SettingsWindow>, Arc<Recording>) {
+    pub(crate) fn window(cx: &mut gpui_kit::TestAppContext) -> (WindowHandle<SettingsWindow>, Arc<Recording>) {
         let rec = Recording::new();
         cx.update(|cx| cx.set_global(Theme::new(crate::theme::ThemeMode::Light, "Helvetica Neue".into(), "Menlo".into())));
         let be: Arc<dyn Backend> = rec.clone();
