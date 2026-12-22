@@ -1,0 +1,39 @@
+{
+  "title": "Settings · Phones",
+  "platform": "macOS",
+  "frame": "none",
+  "initialPreset": "settings",
+  "states": [
+    { "id": "phones", "label": "Two phones paired" },
+    { "id": "off", "label": "Off" },
+    { "id": "turning", "label": "Turning on" },
+    { "id": "empty", "label": "On, no phones yet" },
+    { "id": "code", "label": "Pairing code" },
+    { "id": "code-dev", "label": "Pairing code, unsigned build" },
+    { "id": "code-failed", "label": "No code made" },
+    { "id": "expired", "label": "Code expired" },
+    { "id": "asking", "label": "A phone is asking" },
+    { "id": "pair-failed", "label": "Pairing didn't work" },
+    { "id": "refused", "label": "Phone refused" },
+    { "id": "paired", "label": "Just paired" },
+    { "id": "removing", "label": "Removing a phone" },
+    { "id": "remove-failed", "label": "Remove didn't work" },
+    { "id": "off-phones", "label": "Off, phones paired" },
+    { "id": "missing", "label": "Tailscale missing" },
+    { "id": "signed-out", "label": "Tailscale signed out" },
+    { "id": "failed", "label": "Tailscale didn't answer" },
+    { "id": "loading", "label": "Loading" },
+    { "id": "down", "label": "Board not answering" }
+  ],
+  "limits": { "minWidth": 720, "minHeight": 460, "maxWidth": 1200, "maxHeight": 900 },
+  "presets": [
+    { "id": "settings", "label": "Settings opens at · 900 × 680", "width": 900, "height": 680, "group": "Window", "platform": "macos", "frame": "none" },
+    { "id": "wide", "label": "Enlarged · 1200 × 900", "width": 1200, "height": 900, "group": "Window", "platform": "macos", "frame": "none" }
+  ],
+  "extraChecks": [
+    { "id": "min-window", "label": "Min window · 720 × 460", "width": 720, "height": 460, "platform": "macos", "frame": "none" },
+    { "id": "short", "label": "Short window · 1000 × 460", "width": 1000, "height": 460, "platform": "macos", "frame": "none" }
+  ],
+  "scheme": "dark",
+  "initialScreen": "phones"
+}

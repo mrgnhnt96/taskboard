@@ -1,0 +1,45 @@
+/* Taskboard's own colours, from crates/taskboard-app/src/theme.rs (light, dark).
+   Type is the app's 11 / 11.5 / 12 / 13 / 14 / 20 px, written in rem. */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);
+  --tint: light-dark(#fbfbfc, #171c22);
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --divider: light-dark(#eceff3, #252b33);
+  --control-line: light-dark(#7f8896, #6f7a88);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-btn: light-dark(#3563e9, #466ae6);
+  --accent-hover: light-dark(#2c55d4, #3b5bd0);
+  --accent-down: light-dark(#2447b8, #2f4cb8);
+  --on-accent: #ffffff;
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --accent-line: light-dark(#d5e0fb, #2b3a63);
+  --warn: light-dark(#c2410c, #f59e5b);
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --warn-fg: light-dark(#9a3409, #f7b98a);
+  --up: light-dark(#1a7d45, #4cc38a);
+  --up-soft: light-dark(#e3f4ea, #16301f);
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --down: light-dark(#b42318, #f47067);
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --down-line: light-dark(#f1c7c3, #6a2a27);
+  --on-status: light-dark(#ffffff, #0f1216);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  /* A QR code is always dark on white, in both schemes, or cameras miss it. */
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}

@@ -1,0 +1,783 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "counts": {
+  "text": 34,
+  "controls": 13,
+  "tabStops": 12,
+  "issues": 2,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Off\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sec \"⚙ System\"",
+   "to": "button[role=radio] \"On\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.sec \"@ Accounts\" @280,172",
+  "2 button.sec.on \"▯ Phones 1\" @280,203",
+  "3 button.sec \"◷ History\" @280,234",
+  "4 button.sec \"◔ Usage\" @280,265",
+  "5 button.sec \"◴ Work hours\" @280,296",
+  "6 button.sec \"✓ QA\" @280,327",
+  "7 button.sec \"? Questions\" @280,358",
+  "8 button.sec \"☺ Reviewers\" @280,389",
+  "9 button.sec \"⑂ Worktrees\" @280,420",
+  "10 button.sec \"⚙ System\" @280,451",
+  "11 button[role=radio] \"On\" @1077,218",
+  "12 button.btn.sm \"Pair a phone\" @1037,379"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/phones-settings/rounds/1/shots/inspect-l-empty.json",
+ "elements": [
+  {
+   "el": "span.g \"@\"",
+   "uh": "settings.sidebar.accounts",
+   "text": "@",
+   "font": "13/400",
+   "box": [
+    291,
+    179,
+    10,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Accounts\"",
+   "uh": "settings.sidebar.accounts",
+   "text": "Accounts",
+   "font": "13/400",
+   "box": [
+    313,
+    179,
+    55,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"▯\"",
+   "uh": "settings.sidebar.phones",
+   "text": "▯",
+   "font": "13/400",
+   "box": [
+    293,
+    210,
+    8,
+    15
+   ],
+   "fg": "#3563e9",
+   "bg": "#f0f2f5",
+   "ratio": 4.55,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Phones\"",
+   "uh": "settings.sidebar.phones",
+   "text": "Phones",
+   "font": "13/600",
+   "box": [
+    313,
+    210,
+    46,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f0f2f5",
+   "ratio": 14.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◷\"",
+   "uh": "settings.sidebar.history",
+   "text": "◷",
+   "font": "13/400",
+   "box": [
+    293,
+    241,
+    8,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"History\"",
+   "uh": "settings.sidebar.history",
+   "text": "History",
+   "font": "13/400",
+   "box": [
+    313,
+    241,
+    41,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◔\"",
+   "uh": "settings.sidebar.usage",
+   "text": "◔",
+   "font": "13/400",
+   "box": [
+    293,
+    272,
+    8,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Usage\"",
+   "uh": "settings.sidebar.usage",
+   "text": "Usage",
+   "font": "13/400",
+   "box": [
+    313,
+    272,
+    37,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◴\"",
+   "uh": "settings.sidebar.work-hours",
+   "text": "◴",
+   "font": "13/400",
+   "box": [
+    293,
+    303,
+    8,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Work hours\"",
+   "uh": "settings.sidebar.work-hours",
+   "text": "Work hours",
+   "font": "13/400",
+   "box": [
+    313,
+    303,
+    66,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"✓\"",
+   "uh": "settings.sidebar.qa",
+   "text": "✓",
+   "font": "13/400",
+   "box": [
+    291,
+    334,
+    11,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"QA\"",
+   "uh": "settings.sidebar.qa",
+   "text": "QA",
+   "font": "13/400",
+   "box": [
+    313,
+    334,
+    18,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"?\"",
+   "uh": "settings.sidebar.questions",
+   "text": "?",
+   "font": "13/400",
+   "box": [
+    293,
+    365,
+    7,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Questions\"",
+   "uh": "settings.sidebar.questions",
+   "text": "Questions",
+   "font": "13/400",
+   "box": [
+    313,
+    365,
+    59,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"☺\"",
+   "uh": "settings.sidebar.reviewers",
+   "text": "☺",
+   "font": "13/400",
+   "box": [
+    292,
+    396,
+    10,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Reviewers\"",
+   "uh": "settings.sidebar.reviewers",
+   "text": "Reviewers",
+   "font": "13/400",
+   "box": [
+    313,
+    396,
+    60,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"⑂\"",
+   "uh": "settings.sidebar.worktrees",
+   "text": "⑂",
+   "font": "13/400",
+   "box": [
+    293,
+    427,
+    8,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Worktrees\"",
+   "uh": "settings.sidebar.worktrees",
+   "text": "Worktrees",
+   "font": "13/400",
+   "box": [
+    313,
+    427,
+    59,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"⚙\"",
+   "uh": "settings.sidebar.system",
+   "text": "⚙",
+   "font": "13/400",
+   "box": [
+    293,
+    458,
+    8,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"System\"",
+   "uh": "settings.sidebar.system",
+   "text": "System",
+   "font": "13/400",
+   "box": [
+    313,
+    458,
+    44,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span \"The board · Running Connecting… Not answering\"",
+   "uh": "settings.sidebar.board",
+   "text": "The board · Running Connecting… Not answering",
+   "font": "12/400",
+   "box": [
+    303,
+    770,
+    65,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Running\"",
+   "uh": "settings.sidebar.board",
+   "text": "Running",
+   "font": "12/400",
+   "box": [
+    368,
+    770,
+    44,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Phones\"",
+   "uh": "phones.header.title",
+   "text": "Phones",
+   "font": "20/700",
+   "box": [
+    526,
+    143,
+    72,
+    24
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.about \"iPhones that can open this board when you’re away from the M\"",
+   "uh": "phones.header.about",
+   "text": "iPhones that can open this board when you’re away ",
+   "font": "12.5/400",
+   "box": [
+    526,
+    169,
+    370,
+    15
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "div.lab \"Phone access\"",
+   "uh": "phones.access.switch",
+   "text": "Phone access",
+   "font": "13/600",
+   "box": [
+    543,
+    214,
+    87,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.sub \"A paired iPhone can read this board, answer questions and st\"",
+   "uh": "phones.access.switch",
+   "text": "A paired iPhone can read this board, answer questi",
+   "font": "11.5/400",
+   "box": [
+    543,
+    232,
+    425,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.access.switch.seg",
+   "text": "Off",
+   "font": "13/400",
+   "box": [
+    1043,
+    222,
+    17,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.access.switch.seg",
+   "text": "On",
+   "font": "13/700",
+   "box": [
+    1090,
+    222,
+    18,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.lab \"Tailscale\"",
+   "uh": "phones.access.tailscale",
+   "text": "Tailscale",
+   "font": "13/600",
+   "box": [
+    543,
+    266,
+    53,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.sub \"mac-studio.tail4c2e.ts.net\"",
+   "uh": "phones.access.tailscale",
+   "text": "mac-studio.tail4c2e.ts.net",
+   "font": "11.5/400",
+   "box": [
+    543,
+    285,
+    134,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "div.ctl.stat \"Connected\"",
+   "uh": "phones.access.tailscale",
+   "text": "Connected",
+   "font": "12/400",
+   "box": [
+    1066,
+    275,
+    59,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "h2#ph-h \"Paired phones\"",
+   "uh": "phones.paired.heading",
+   "text": "Paired phones",
+   "font": "13/600",
+   "box": [
+    530,
+    334,
+    89,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "div.txt.st \"No phones paired yet\"",
+   "uh": "phones.paired.none",
+   "text": "No phones paired yet",
+   "font": "12/400",
+   "box": [
+    543,
+    385,
+    115,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.sm \"Pair a phone\"",
+   "uh": "phones.paired.none.pair",
+   "text": "Pair a phone",
+   "font": "12/500",
+   "box": [
+    1046,
+    383,
+    70,
+    15
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.sec \"@ Accounts\"",
+   "uh": "settings.sidebar.accounts",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    172,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec.on \"▯ Phones 1\"",
+   "uh": "settings.sidebar.phones",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    203,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"◷ History\"",
+   "uh": "settings.sidebar.history",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    234,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"◔ Usage\"",
+   "uh": "settings.sidebar.usage",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    265,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"◴ Work hours\"",
+   "uh": "settings.sidebar.work-hours",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    296,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"✓ QA\"",
+   "uh": "settings.sidebar.qa",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    327,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"? Questions\"",
+   "uh": "settings.sidebar.questions",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    358,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"☺ Reviewers\"",
+   "uh": "settings.sidebar.reviewers",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    389,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"⑂ Worktrees\"",
+   "uh": "settings.sidebar.worktrees",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    420,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button.sec \"⚙ System\"",
+   "uh": "settings.sidebar.system",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    280,
+    451,
+    207,
+    30
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.access.switch.seg",
+   "control": true,
+   "size": [
+    43,
+    24
+   ],
+   "box": [
+    1030,
+    218,
+    43,
+    24
+   ]
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.access.switch.seg",
+   "control": true,
+   "size": [
+    44,
+    24
+   ],
+   "box": [
+    1077,
+    218,
+    44,
+    24
+   ]
+  },
+  {
+   "el": "button.btn.sm \"Pair a phone\"",
+   "uh": "phones.paired.none.pair",
+   "control": true,
+   "size": [
+    88,
+    26
+   ],
+   "box": [
+    1037,
+    379,
+    88,
+    26
+   ]
+  }
+ ]
+}

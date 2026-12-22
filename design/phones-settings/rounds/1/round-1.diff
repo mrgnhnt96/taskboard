@@ -1,0 +1,326 @@
+--- /private/tmp/claude-501/s/738719682095/scratchpad/reviewed-screen.html	2026-12-22 08:26:51
++++ screen.html	2026-12-22 08:28:00
+@@ -63,7 +63,7 @@
+ .sec:hover { background: var(--hover); }
+ .sec.on { background: var(--panel-2); font-weight: 600; }
+ .sec .g { width: max(15px, 1.15em); text-align: center; color: var(--muted); font-weight: 400; }
+-.sec.on .g { color: var(--accent); }
++.sec.on .g { color: var(--accent); } .sec .g svg { display: block; margin: auto; }
+ .sec .n { flex: 1; min-width: 0; }
+ .count { min-width: max(18px, 1.125rem); height: max(18px, 1.125rem); padding: 0 5px; box-sizing: border-box; border-radius: 99px; display: flex; align-items: center; justify-content: center; background: var(--warn); color: var(--on-status); font-size: 0.6875rem; font-weight: 700; }
+ .foot { flex: none; padding: 10px 18px 14px; display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--muted); }
+@@ -79,7 +79,7 @@
+ .body > * { flex: none; }
+ .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+ .row { min-height: 46px; box-sizing: border-box; padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+-.row + .row, .phone + .phone, .note { border-top: 1px solid var(--divider); }
++.row + .row, .phone + .phone, .row + .note, .pair .note { border-top: 1px solid var(--divider); }
+ .txt { flex: 1 1 0; min-width: 150px; }
+ .lab { font-weight: 600; }
+ .sub { font-size: 0.71875rem; line-height: 1.32; color: var(--muted); max-width: 34rem; overflow-wrap: anywhere; }
+@@ -97,7 +97,10 @@
+ .btn.pri.sm { min-height: 26px; }
+ .btn.danger { color: var(--down); border-color: var(--down-line); }
+ .btn.danger:hover { background: var(--down-soft); }
+-.btn:disabled, .seg.dis { opacity: .45; pointer-events: none; }
++.btn:disabled { opacity: .45; pointer-events: none; }
++.btn[aria-disabled=true] { opacity: .7; }
++.btn.kill { background: var(--down); border-color: var(--down); color: var(--on-status); font-weight: 600; }
++.btn.kill:hover { background: color-mix(in srgb, var(--down) 88%, var(--text)); }
+ .seg { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--seg); }
+ .seg button { min-height: 24px; padding: 0 12px; border: 1px solid transparent; border-radius: 4px; background: none; }
+ .seg button:hover { background: var(--hover); }
+@@ -127,9 +130,11 @@
+ .qr path { fill: var(--qr-ink); }
+ .how { flex: 1 1 11.5rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; color: var(--text-2); }
+ .how p { max-width: 34rem; }
++/* A simulator opens the link, so the link comes before the code. */
++.how.first { order: -1; }
+ .wait { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; }
+-.wait .dot { background: var(--accent); }
+-@media (prefers-reduced-motion: no-preference) { .wait .dot { animation: pulse 1.6s ease-in-out infinite; } }
++.dot.live { background: var(--accent); }
++@media (prefers-reduced-motion: no-preference) { .dot.live { animation: pulse 1.6s ease-in-out infinite; } }
+ @keyframes pulse { 50% { opacity: .3; } }
+ .link { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--card); }
+ .link code { flex: 1 1 150px; min-width: 0; font-family: var(--mono); font-size: 0.75rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; user-select: all; }
+@@ -137,6 +142,9 @@
+ .asker .tile { background: var(--card); align-self: flex-start; }
+ .asker .txt { min-width: 200px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
+ .asker .txt p { max-width: 34rem; }
++.asker .st { color: var(--text-2); }
++.pair .bad { margin: 0 -16px -14px; border-radius: 0 0 11px 11px; }
++.card.bad { border-color: var(--down-line); }
+ .blank { padding: 40px 16px; text-align: center; color: var(--muted); }
+ .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ </style>
+@@ -146,7 +154,7 @@
+     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+     <div class="secs">
+       <button class="sec" data-member data-uh="settings.sidebar.accounts"><span class="g" aria-hidden="true">@</span><span class="n">Accounts</span></button>
+-      <button class="sec on" data-member data-uh="settings.sidebar.phones" aria-current="page"><span class="g" aria-hidden="true">▯</span><span class="n">Phones</span><span class="count" data-show-state="asking" aria-label="1 phone is asking">1</span></button>
++      <button class="sec on" data-member data-uh="settings.sidebar.phones" aria-current="page"><span class="g" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span><span class="n">Phones</span><span class="count" data-show-state="asking pair-failed" aria-label="1 phone is asking">1</span></button>
+       <button class="sec" data-member data-uh="settings.sidebar.history"><span class="g" aria-hidden="true">◷</span><span class="n">History</span></button>
+       <button class="sec" data-member data-uh="settings.sidebar.usage"><span class="g" aria-hidden="true">◔</span><span class="n">Usage</span></button>
+       <button class="sec" data-member data-uh="settings.sidebar.work-hours"><span class="g" aria-hidden="true">◴</span><span class="n">Work hours</span></button>
+@@ -157,8 +165,8 @@
+       <button class="sec" data-member data-uh="settings.sidebar.system"><span class="g" aria-hidden="true">⚙</span><span class="n">System</span></button>
+     </div>
+     <div class="foot" data-member data-uh="settings.sidebar.board">
+-      <span class="dot up" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-dev off-phones missing signed-out failed"></span><span class="dot" data-show-state="loading"></span><span class="dot down" data-show-state="down"></span>
+-      <span>The board · <span data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-dev off-phones missing signed-out failed">Running</span><span data-show-state="loading">Connecting…</span><span data-show-state="down">Not answering</span></span>
++      <span class="dot up" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-failed pair-failed code-dev off-phones missing signed-out failed"></span><span class="dot" data-show-state="loading"></span><span class="dot down" data-show-state="down"></span>
++      <span>The board · <span data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-failed pair-failed code-dev off-phones missing signed-out failed">Running</span><span data-show-state="loading">Connecting…</span><span data-show-state="down">Not answering</span></span>
+     </div>
+   </nav>
+   <main class="page">
+@@ -172,18 +180,18 @@
+         <div class="row" data-member data-uh="phones.down.row"><div class="txt lab">The board isn’t answering</div><div class="ctl"><button class="btn sm" data-act="reload" data-uh="phones.down.again">Try again</button></div></div>
+       </section>
+ 
+-      <section class="card" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-dev off-phones missing signed-out failed" data-section data-uh="phones.access" aria-label="Phone access">
++      <section class="card" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-failed pair-failed code-dev off-phones missing signed-out failed" data-section data-uh="phones.access" aria-label="Phone access">
+         <div class="row" data-member data-uh="phones.access.switch">
+           <div class="txt"><div class="lab">Phone access</div>
+-            <div class="sub" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-dev missing signed-out failed">A paired iPhone can read this board, answer questions and start work on this Mac.</div>
++            <div class="sub" data-show-state="off turning empty code expired asking refused paired phones removing remove-failed code-failed pair-failed code-dev missing signed-out failed">A paired iPhone can read this board, answer questions and start work on this Mac.</div>
+             <div class="sub" data-show-state="off-phones">Your paired phones can’t connect until this is on.</div>
+           </div>
+           <div class="ctl"><div class="seg" role="radiogroup" aria-label="Phone access" data-uh="phones.access.switch.seg"><button role="radio" data-act="off">Off</button><button role="radio" data-act="on">On</button></div></div>
+         </div>
+         <div class="row" data-show-state="turning" data-member data-uh="phones.access.connecting">
+-          <div class="txt"><div class="lab">Tailscale</div></div><div class="ctl stat" role="status">Connecting…</div>
++          <div class="txt"><div class="lab">Tailscale</div></div><div class="ctl stat" role="status"><span class="dot live"></span>Connecting…</div>
+         </div>
+-        <div class="row" data-show-state="empty code expired asking refused paired phones removing remove-failed" data-member data-uh="phones.access.tailscale">
++        <div class="row" data-show-state="empty code expired asking refused paired phones removing remove-failed code-failed pair-failed" data-member data-uh="phones.access.tailscale">
+           <div class="txt"><div class="lab">Tailscale</div><div class="sub">mac-studio.tail4c2e.ts.net</div></div>
+           <div class="ctl stat"><span class="dot up"></span>Connected</div>
+         </div>
+@@ -200,12 +208,12 @@
+           <div class="ctl"><button class="btn sm" data-act="recheck">Check again</button><button class="btn sm pri" data-act="open" data-uh="phones.access.signed-out.open">Open Tailscale</button></div>
+         </div>
+         <div class="row warn" data-show-state="failed" data-member data-uh="phones.access.failed" role="status">
+-          <div class="txt"><div class="lab">Phones can’t reach this Mac</div><div class="sub">Tailscale didn’t answer within 20 seconds.</div></div>
+-          <div class="ctl"><button class="btn sm pri" data-act="recheck" data-uh="phones.access.failed.again">Try again</button></div>
++          <div class="txt"><div class="lab">Phones can’t reach this Mac</div><div class="sub">Tailscale didn’t answer. Check that it’s running, then try again.</div></div>
++          <div class="ctl"><button class="btn sm" data-act="open" data-uh="phones.access.failed.open">Open Tailscale</button><button class="btn sm pri" data-act="recheck" data-uh="phones.access.failed.again">Try again</button></div>
+         </div>
+       </section>
+ 
+-      <section class="group" id="paired" data-show-state="empty code expired asking refused paired phones removing remove-failed code-dev off-phones missing signed-out failed turning" data-section data-uh="phones.paired" aria-labelledby="ph-h">
++      <section class="group" id="paired" data-show-state="empty code expired asking refused paired phones removing remove-failed code-failed pair-failed code-dev off-phones missing signed-out failed turning" data-section data-uh="phones.paired" aria-labelledby="ph-h">
+         <div class="gh"><h2 id="ph-h" data-member data-uh="phones.paired.heading">Paired phones</h2>
+           <button class="btn sm" id="pair-more" data-act="pair" data-member data-uh="phones.paired.pair">Pair a phone</button></div>
+ 
+@@ -218,43 +226,45 @@
+           <div class="scan">
+             <svg class="qr" data-uh="phones.paired.code.qr" viewBox="-3 -3 41 41" shape-rendering="crispEdges" role="img" aria-label="Pairing code"><path d="M1 1h7v1h-7zM13 1h1v1h-1zM17 1h2v1h-2zM20 1h2v1h-2zM23 1h2v1h-2zM27 1h7v1h-7zM1 2h1v1h-1zM7 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM18 2h2v1h-2zM21 2h1v1h-1zM23 2h1v1h-1zM27 2h1v1h-1zM33 2h1v1h-1zM1 3h1v1h-1zM3 3h3v1h-3zM7 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM16 3h3v1h-3zM21 3h3v1h-3zM25 3h1v1h-1zM27 3h1v1h-1zM29 3h3v1h-3zM33 3h1v1h-1zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h1v1h-1zM9 4h4v1h-4zM15 4h2v1h-2zM19 4h2v1h-2zM23 4h2v1h-2zM27 4h1v1h-1zM29 4h3v1h-3zM33 4h1v1h-1zM1 5h1v1h-1zM3 5h3v1h-3zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM16 5h2v1h-2zM22 5h1v1h-1zM24 5h2v1h-2zM27 5h1v1h-1zM29 5h3v1h-3zM33 5h1v1h-1zM1 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM16 6h1v1h-1zM18 6h4v1h-4zM27 6h1v1h-1zM33 6h1v1h-1zM1 7h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM25 7h1v1h-1zM27 7h7v1h-7zM9 8h1v1h-1zM11 8h2v1h-2zM15 8h2v1h-2zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM3 9h5v1h-5zM12 9h1v1h-1zM14 9h2v1h-2zM17 9h2v1h-2zM24 9h2v1h-2zM27 9h5v1h-5zM1 10h2v1h-2zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h2v1h-2zM17 10h1v1h-1zM20 10h1v1h-1zM22 10h3v1h-3zM26 10h2v1h-2zM31 10h1v1h-1zM33 10h1v1h-1zM2 11h3v1h-3zM7 11h4v1h-4zM12 11h2v1h-2zM16 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM30 11h3v1h-3zM6 12h1v1h-1zM11 12h3v1h-3zM17 12h1v1h-1zM19 12h2v1h-2zM22 12h2v1h-2zM25 12h4v1h-4zM30 12h2v1h-2zM1 13h2v1h-2zM7 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM18 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM25 13h1v1h-1zM29 13h2v1h-2zM32 13h1v1h-1zM4 14h2v1h-2zM9 14h2v1h-2zM12 14h2v1h-2zM17 14h1v1h-1zM20 14h2v1h-2zM24 14h2v1h-2zM27 14h1v1h-1zM31 14h1v1h-1zM33 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM11 15h3v1h-3zM15 15h2v1h-2zM25 15h1v1h-1zM28 15h1v1h-1zM30 15h1v1h-1zM32 15h1v1h-1zM1 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM27 16h1v1h-1zM31 16h1v1h-1zM2 17h4v1h-4zM7 17h1v1h-1zM11 17h2v1h-2zM18 17h1v1h-1zM25 17h2v1h-2zM28 17h3v1h-3zM32 17h1v1h-1zM1 18h2v1h-2zM5 18h1v1h-1zM8 18h2v1h-2zM14 18h2v1h-2zM18 18h1v1h-1zM20 18h2v1h-2zM24 18h1v1h-1zM27 18h1v1h-1zM31 18h3v1h-3zM7 19h1v1h-1zM10 19h4v1h-4zM16 19h2v1h-2zM21 19h1v1h-1zM23 19h1v1h-1zM25 19h3v1h-3zM29 19h2v1h-2zM1 20h2v1h-2zM4 20h3v1h-3zM9 20h2v1h-2zM12 20h1v1h-1zM15 20h1v1h-1zM17 20h3v1h-3zM22 20h2v1h-2zM25 20h1v1h-1zM27 20h1v1h-1zM29 20h3v1h-3zM1 21h3v1h-3zM5 21h3v1h-3zM12 21h2v1h-2zM18 21h1v1h-1zM23 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM32 21h2v1h-2zM1 22h2v1h-2zM5 22h1v1h-1zM13 22h2v1h-2zM20 22h1v1h-1zM24 22h1v1h-1zM27 22h1v1h-1zM31 22h3v1h-3zM1 23h1v1h-1zM5 23h1v1h-1zM7 23h3v1h-3zM11 23h2v1h-2zM15 23h3v1h-3zM21 23h1v1h-1zM23 23h1v1h-1zM26 23h1v1h-1zM28 23h2v1h-2zM32 23h1v1h-1zM1 24h1v1h-1zM3 24h2v1h-2zM8 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM21 24h3v1h-3zM29 24h3v1h-3zM33 24h1v1h-1zM1 25h1v1h-1zM3 25h1v1h-1zM6 25h2v1h-2zM10 25h3v1h-3zM14 25h3v1h-3zM18 25h1v1h-1zM20 25h1v1h-1zM25 25h5v1h-5zM9 26h2v1h-2zM14 26h1v1h-1zM17 26h6v1h-6zM24 26h2v1h-2zM29 26h1v1h-1zM33 26h1v1h-1zM1 27h7v1h-7zM13 27h1v1h-1zM16 27h2v1h-2zM19 27h1v1h-1zM21 27h5v1h-5zM27 27h1v1h-1zM29 27h2v1h-2zM32 27h1v1h-1zM1 28h1v1h-1zM7 28h1v1h-1zM9 28h2v1h-2zM13 28h1v1h-1zM15 28h2v1h-2zM19 28h1v1h-1zM21 28h2v1h-2zM24 28h2v1h-2zM29 28h4v1h-4zM1 29h1v1h-1zM3 29h3v1h-3zM7 29h1v1h-1zM9 29h1v1h-1zM11 29h1v1h-1zM15 29h1v1h-1zM20 29h2v1h-2zM23 29h1v1h-1zM25 29h5v1h-5zM33 29h1v1h-1zM1 30h1v1h-1zM3 30h3v1h-3zM7 30h1v1h-1zM9 30h3v1h-3zM13 30h1v1h-1zM15 30h1v1h-1zM19 30h2v1h-2zM24 30h2v1h-2zM28 30h6v1h-6zM1 31h1v1h-1zM3 31h3v1h-3zM7 31h1v1h-1zM9 31h1v1h-1zM11 31h1v1h-1zM14 31h1v1h-1zM21 31h1v1h-1zM23 31h2v1h-2zM27 31h1v1h-1zM30 31h2v1h-2zM1 32h1v1h-1zM7 32h1v1h-1zM10 32h1v1h-1zM13 32h3v1h-3zM17 32h1v1h-1zM19 32h1v1h-1zM21 32h3v1h-3zM26 32h4v1h-4zM31 32h1v1h-1zM1 33h7v1h-7zM9 33h4v1h-4zM15 33h1v1h-1zM18 33h1v1h-1zM23 33h3v1h-3zM27 33h2v1h-2zM32 33h1v1h-1z"/></svg>
+             <div class="how" data-show-state="code">
+-              <p>The iPhone needs Tailscale on, in the same network as this Mac.</p>
++              <p>First turn on Tailscale on the iPhone, signed in to the same Tailscale account as this Mac.</p>
+               <p>Works once, until 3:15 PM.</p>
+-              <div class="wait" role="status"><span class="dot"></span>Waiting for a phone…</div>
++              <div class="wait" role="status"><span class="dot live"></span>Waiting for a phone…</div>
+             </div>
+-            <div class="how" data-show-state="code-dev">
++            <div class="how first" data-show-state="code-dev">
+               <div class="link"><code data-uh="phones.paired.code.link">taskboard-pair://localhost:7420/?code=K7QX-93MD-TR5W</code><button class="btn sm" data-act="copy" data-uh="phones.paired.code.copy">Copy link</button></div>
+               <p>Works once, until 3:15 PM.</p>
+-              <div class="wait" role="status"><span class="dot"></span>Waiting for a phone…</div>
++              <div class="wait" role="status"><span class="dot live"></span>Waiting for a phone…</div>
+             </div>
+           </div>
+         </div>
+ 
+         <div class="pair" data-show-state="expired" data-member data-uh="phones.paired.expired" role="status">
+           <div class="asker">
+-            <div class="txt"><div class="pt">The code stopped working at 3:15 PM</div></div>
++            <div class="txt"><div class="pt">The code stopped working at 3:15 PM</div><p>If the iPhone couldn’t connect, check that Tailscale is on there.</p></div>
+             <div class="ctl"><button class="btn" data-act="cancel-pair">Cancel</button><button class="btn pri" data-act="new-code" data-uh="phones.paired.expired.new">Show a new code</button></div>
+           </div>
+         </div>
+ 
+-        <div class="pair" data-show-state="asking" data-member data-uh="phones.paired.ask" role="alertdialog" aria-labelledby="ask-t" aria-describedby="ask-d">
++        <div class="pair" data-show-state="asking pair-failed" data-member data-uh="phones.paired.ask" role="group" aria-labelledby="ask-t" aria-describedby="ask-d">
+           <div class="asker"><span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+             <div class="txt"><div class="pt" id="ask-t">Pair <span data-asker>iPhone Air</span>?</div>
+-              <p data-key>Secure Enclave key</p>
+-              <p id="ask-d">Confirm only if this phone is in your hands. It will be able to start work on this Mac.</p></div>
++              <p id="ask-d">Confirm only if this phone is in your hands. It will be able to start work on this Mac.</p>
++              <p class="st">Asked 3:06 PM · <span data-key>Secure Enclave key</span></p></div>
+             <div class="ctl"><button class="btn" data-act="deny" data-uh="phones.paired.ask.deny">Don’t pair</button><button class="btn pri" data-act="yes" data-uh="phones.paired.ask.confirm">Confirm</button></div>
+           </div>
++          <div class="note bad" data-show-state="pair-failed" role="alert" data-member data-uh="phones.paired.ask.failed">iPhone Air wasn’t paired: the board didn’t answer.</div>
+         </div>
+ 
+         <div class="pair warn" data-show-state="refused" data-member data-uh="phones.paired.refused" role="alert">
+           <div class="asker"><span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+             <div class="txt"><div class="pt">iPhone Air can’t be paired</div>
+-              <p>Its key isn’t kept in the Secure Enclave, and this board accepts only keys that are.</p></div>
+-            <div class="ctl"><button class="btn" data-act="cancel-pair">Close</button><button class="btn pri" data-act="new-code">Show a new code</button></div>
++              <p>It can’t store its key securely, so this board won’t accept it. Try a different iPhone.</p></div>
++            <div class="ctl"><button class="btn" data-act="new-code" data-uh="phones.paired.refused.other">Pair a different phone</button><button class="btn pri" data-act="cancel-pair" data-uh="phones.paired.refused.close">Close</button></div>
+           </div>
+         </div>
+ 
+-        <div class="card" id="none" data-show-state="empty" data-member data-uh="phones.paired.none">
++        <div class="card bad" data-show-state="code-failed" data-member data-uh="phones.paired.code-failed" role="alert"><div class="note bad">The board didn’t answer, so there’s no pairing code.</div></div>
++        <div class="card" id="none" data-show-state="empty code-failed" data-member data-uh="phones.paired.none">
+           <div class="row prow"><div class="txt st">No phones paired yet</div><div class="ctl"><button class="btn sm pri" data-act="pair" data-uh="phones.paired.none.pair">Pair a phone</button></div></div>
+         </div>
+         <div class="card" id="list" data-uh="phones.paired.list" data-member>
+@@ -278,12 +288,12 @@
+             <div class="txt"><div class="name">iPhone 13 mini</div><div class="st">Last seen Dec 3, 9:14 AM</div></div>
+             <div class="ctl"><button class="btn sm danger" data-act="remove" data-uh="phones.paired.mini.remove" aria-label="Remove iPhone 13 mini">Remove</button></div>
+           </div>
+-          <div class="row prow ask" data-show-state="removing" data-member data-uh="phones.paired.remove-ask" role="group" aria-label="Remove iPhone 13 mini?">
++          <div class="row prow ask gone" data-member data-uh="phones.paired.remove-ask" role="group" aria-label="Remove iPhone 13 mini?">
+             <span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+             <div class="txt"><div class="name">Remove iPhone 13 mini?</div><div class="st">It loses this board at once. To use it again, pair it with a new code.</div></div>
+-            <div class="ctl"><button class="btn sm" data-act="cancel-remove" data-uh="phones.paired.remove-ask.cancel">Cancel</button><button class="btn sm danger" data-act="do-remove" data-uh="phones.paired.remove-ask.remove">Remove</button></div>
++            <div class="ctl"><button class="btn sm kill" data-act="do-remove" data-uh="phones.paired.remove-ask.remove">Remove phone</button><button class="btn sm" data-act="cancel-remove" data-uh="phones.paired.remove-ask.cancel">Cancel</button></div>
+           </div>
+-          <div class="note bad" data-show-state="remove-failed" role="alert" data-member data-uh="phones.paired.remove-failed">iPhone 13 mini wasn’t removed and still has this board: the board didn’t answer.</div>
++          <div class="note bad gone" id="bad" role="alert" data-member data-uh="phones.paired.remove-failed">iPhone 13 mini wasn’t removed and still has this board: the board didn’t answer.</div>
+         </div>
+         </div>
+       </section>
+@@ -299,9 +309,10 @@
+   const $ = (s) => root.querySelector(s);
+   const NAMES = { air: 'iPhone Air', pro: 'iPhone 17 Pro', mini: 'iPhone 13 mini' };
+   const NONE = ['off', 'turning', 'empty', 'missing', 'failed'];
+-  const PAIRING = ['code', 'code-dev', 'expired', 'asking', 'refused'];
++  const ASKING = ['asking', 'pair-failed'];
++  const PAIRING = ['code', 'code-dev', 'expired', 'asking', 'pair-failed', 'refused'];
+   const BROKEN = ['missing', 'signed-out', 'failed', 'off-phones', 'turning'];
+-  let phones = [], carry = false, dev = false, timer = 0, target = 'mini', opener = null;
++  let phones = [], carry = false, dev = false, timer = 0, target = 'mini', removing = false, removeFailed = false, askedAt = 0, settle = null;
+ 
+   // Clicks carry the list along; picking a state in the dock starts that state fresh.
+   function go(state, focus) {
+@@ -316,7 +327,7 @@
+   function aim(id) {
+     target = id;
+     const box = $(`[data-phone=${id}]`);
+-    const ask = $('.ask'), bad = $('.note.bad');
++    const ask = $('.ask'), bad = $('#bad');
+     box.append(ask, bad);
+     ask.querySelector('.name').textContent = `Remove ${NAMES[id]}?`;
+     ask.setAttribute('aria-label', `Remove ${NAMES[id]}?`);
+@@ -327,8 +338,10 @@
+   function render(state) {
+     for (const el of root.querySelectorAll('[data-phone]')) {
+       gone(el, !phones.includes(el.dataset.phone));
+-      gone(el.querySelector('.prow:not(.ask)'), state === 'removing' && el.dataset.phone === target);
++      gone(el.querySelector('.prow:not(.ask)'), removing && el.dataset.phone === target);
+     }
++    gone($('.ask'), !removing);
++    gone($('#bad'), !removeFailed);
+     gone($('#list'), !phones.length);
+     gone($('#none'), phones.length > 0);
+     gone($('#paired'), !phones.length && BROKEN.includes(state));
+@@ -337,7 +350,6 @@
+     more.disabled = BROKEN.includes(state);
+     const on = state !== 'off' && state !== 'off-phones';
+     const seg = $('.seg');
+-    seg.classList.toggle('dis', state === 'turning');
+     for (const b of seg.children) {
+       const sel = (b.dataset.act === 'on') === on;
+       b.setAttribute('aria-checked', sel);
+@@ -347,48 +359,79 @@
+     canvas.refresh();
+   }
+ 
++  let last = '';
+   canvas.onState((state) => {
+     clearTimeout(timer);
++    if (settle) settle();
++    if (state === 'asking' && last.startsWith('code')) focus('[data-act=deny]');
++    last = state;
+     if (!carry) {
+       dev = state === 'code-dev';
+       aim('mini');
+       phones = NONE.includes(state) ? [] : state === 'paired' ? ['air', 'pro', 'mini'] : ['pro', 'mini'];
++      removing = state === 'removing';
++      removeFailed = state === 'remove-failed';
+     }
+     carry = false;
+     render(state);
+     // A small window opens with the panel below the fold: bring all of it into view.
+     requestAnimationFrame(() => {
+-      const el = [...root.querySelectorAll('.pair, .ask')].find((e) => e.offsetParent);
+-      if (el) el.scrollIntoView({ block: 'nearest' }); else if (!state.startsWith('remove')) $('.body').scrollTop = 0;
++      const el = [...root.querySelectorAll('.pair, .ask, .card.bad')].find((e) => e.offsetParent);
++      if (el) el.scrollIntoView({ block: 'nearest' }); else if (!removeFailed) $('.body').scrollTop = 0;
+     });
+   });
+ 
++  const focus = (sel) => requestAnimationFrame(() => { const el = [...root.querySelectorAll(sel)].find((e) => e.offsetParent); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); } });
++  const ON = '.seg [aria-checked=true]', MORE = '[data-act=pair]:not(:disabled)';
++  // A button that waits on the board says so, keeps the focus and ignores more presses.
++  function busy(b, words, done, ms = 900) {
++    const was = b.textContent;
++    b.textContent = words; b.setAttribute('aria-disabled', 'true'); say(words);
++    settle = () => { b.textContent = was; b.removeAttribute('aria-disabled'); settle = null; };
++    timer = setTimeout(() => { settle(); done(); }, ms);
++  }
+   const act = {
+-    on() { if (!['off', 'off-phones'].includes(canvas.state)) return; go('turning'); timer = setTimeout(() => { go(home(), '.seg [aria-checked=true]'); say('Phone access is on'); }, 1100); },
+-    off() { go(phones.length ? 'off-phones' : 'off', '.seg [aria-checked=true]'); },
+-    recheck(b) { b.textContent = 'Checking…'; b.disabled = true; timer = setTimeout(() => { b.disabled = false; b.textContent = b.classList.contains('pri') ? 'Try again' : 'Check again'; go(home(), '.seg [aria-checked=true]'); say('Tailscale is connected'); }, 900); },
++    on() { if (!['off', 'off-phones'].includes(canvas.state)) return; go('turning', ON); timer = setTimeout(() => { go(home()); say('Phone access is on'); }, 1600); },
++    off() { go(phones.length ? 'off-phones' : 'off', ON); say('Phone access is off'); },
++    recheck(b) { busy(b, 'Checking…', () => { go(home(), ON); say('Tailscale is connected'); }); },
+     get() { canvas.toast('Opens tailscale.com/download in the browser'); },
+     open() { canvas.toast('Opens the Tailscale app'); },
+-    pair() { go(dev ? 'code-dev' : 'code', '[data-act=cancel-pair]'); },
+-    'new-code'() { go(dev ? 'code-dev' : 'code', '[data-act=cancel-pair]'); },
+-    'cancel-pair'() { go(home(), '[data-act=pair]'); },
+-    deny() { go(home(), '[data-act=pair]'); },
+-    yes() { if (!phones.includes('air')) phones.unshift('air'); go('paired', '[data-phone=air] [data-act=remove]'); say('iPhone Air is paired'); },
++    pair(b) { busy(b, 'Making a code…', () => go(dev ? 'code-dev' : 'code', '[data-act=cancel-pair]'), 500); },
++    'new-code'(b) { act.pair(b); },
++    'cancel-pair'() { go(home(), MORE); },
++    deny() { go(home(), MORE); say('iPhone Air wasn’t paired'); },
++    yes(b) { busy(b, 'Pairing…', () => { if (!phones.includes('air')) phones.unshift('air'); go('paired', MORE); say('iPhone Air is paired'); }); },
+     copy(b) { b.textContent = '✓ Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); },
+-    remove(b) { aim(b.closest('[data-phone]').dataset.phone); go('removing', '[data-act=cancel-remove]'); },
+-    'cancel-remove'() { go('phones', `[data-phone=${target}] [data-act=remove]`); },
+-    'do-remove'() { phones = phones.filter((p) => p !== target); say(`${NAMES[target]} is removed`); go(home(), '[data-act=pair]'); },
+-    reload() { go('loading'); phones = ['pro', 'mini']; timer = setTimeout(() => go('phones'), 900); },
++    // Removing belongs to the phone's row: access, Tailscale and any pairing panel stay as they were.
++    remove(b) { aim(b.closest('[data-phone]').dataset.phone); removing = true; removeFailed = false; askedAt = Date.now(); render(canvas.state); focus('[data-act=cancel-remove]'); },
++    'cancel-remove'() { removing = false; render(canvas.state); focus(`[data-phone=${target}] [data-act=remove]`); },
++    'do-remove'(b) {
++      if (Date.now() - askedAt < 500) return;
++      busy(b, 'Removing…', () => {
++        const next = phones[phones.indexOf(target) + 1] || phones[phones.indexOf(target) - 1];
++        phones = phones.filter((p) => p !== target); removing = false;
++        const st = canvas.state;
++        if (!phones.length && ['phones', 'paired', 'removing', 'remove-failed'].includes(st)) go('empty');
++        else if (!phones.length && st === 'off-phones') go('off');
++        else render(st);
++        focus(next ? `[data-phone=${next}] [data-act=remove]` : canvas.state === 'empty' ? MORE : ON);
++        say(`${NAMES[target]} is removed`);
++      });
++    },
++    reload(b) { busy(b, 'Trying…', () => { phones = ['pro', 'mini']; go('phones', ON); }); },
+   };
+   root.addEventListener('click', (e) => {
+     const b = e.target.closest('button');
+-    if (!b || b.disabled) return;
++    if (!b || b.disabled || b.getAttribute('aria-disabled')) return;
++    if (settle && ['remove', 'do-remove', 'cancel-remove', 'yes', 'deny'].includes(b.dataset.act)) return;
+     if (b.classList.contains('sec')) { if (!b.classList.contains('on')) canvas.toast('Only Phones is drawn here'); return; }
+     if (act[b.dataset.act]) act[b.dataset.act](b);
+   });
+   root.addEventListener('keydown', (e) => {
+     if (e.key === 'Escape') {
+-      if (canvas.state === 'removing') act['cancel-remove']();
++      if (settle) return;
++      if (removing) act['cancel-remove']();
++      else if (ASKING.includes(canvas.state)) act.deny();
+       else if (['code', 'code-dev', 'expired', 'refused'].includes(canvas.state)) act['cancel-pair']();
+     }
+     if (/^Arrow/.test(e.key) && e.target.closest('.seg')) { e.preventDefault(); act[e.target.dataset.act === 'on' ? 'off' : 'on'](); }
