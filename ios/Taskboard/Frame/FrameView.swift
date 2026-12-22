@@ -51,7 +51,7 @@ struct FrameView: View {
                             .safeAreaPadding(.trailing, isLow ? TabDock.rail(edges) : 0)
                             .safeAreaPadding(.bottom, isLow ? 0 : max(0, dock - edges.bottom))
                             .toolbarVisibility(.hidden, for: .navigationBar)
-                            .navigationDestination(for: Place.self) { PlaceScreen(place: $0) }
+                            .navigationDestination(for: Place.self) { opened($0) }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }
@@ -66,6 +66,11 @@ struct FrameView: View {
             }
         }
         .animation(.move.still(reduceMotion), value: frame.undos.map(\.id))
+    }
+
+    /// What a notification was tapped for.
+    @ViewBuilder private func opened(_ place: Place) -> some View {
+        if case let .needs(key) = place.spot { ItemPage(mac: place.mac, key: key, alert: place).id(place) } else { PlaceScreen(place: place) }
     }
 
     @ViewBuilder private func page(_ tab: TabPlace) -> some View {

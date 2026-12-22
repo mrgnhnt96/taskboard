@@ -25,7 +25,7 @@ struct Place: Hashable, Sendable {
     }
 }
 
-/// What a tapped notification opens: its own words, until each thing has a page.
+/// What a tapped notification opens: its own words, until each thing has a page. Needs items have theirs.
 struct PlaceScreen: View {
     let place: Place
     @Environment(Frame.self) private var frame
