@@ -1147,6 +1147,19 @@ Pipelines steps and tests with. `GET /ci-token` → `{set, source: "board"|"env"
 | `POST /attachments/:id` | any of `{title, url, kind}` | Edit. |
 | `POST /attachments/:id/remove` | `{}` | Remove. |
 
+### Phones
+What iPhones themselves send and get, and the rules for it, is in [PHONE-API.md](PHONE-API.md); these are the Mac's own
+settings. The posts count only as the app's own requests (below); anyone else gets 403, so no agent or `tb` command can
+pair a phone with a signed Taskboard.
+| Path | Body | Notes |
+|---|---|---|
+| `GET /phones` | | `{on, state: "healthy"\|"down"\|"off", why, url, away, phones: [{id, name, model, key_type, paired_at, last_seen}], pending}`. `why` says why it's down, or, while healthy, what may still go wrong (Bonjour refused). `pending` is the phone waiting for the owner's yes: `{pairing, name, model, key_type, check, expires_at}`. |
+| `POST /phones` | `{on?: bool, away?: bool}` | Phone access on or off; off at first. Off closes the port and every phone's connection, and keeps the paired phones. `away: true` (Tailscale) is 409: it isn't there yet. **Response read:** as `GET /phones`. |
+| `POST /phones/pair` | `{}` | A new pairing link, good for 5 minutes and one phone; the one before ends. 409 while phone access is off or down. **Response read:** `{link, expires_at}`. |
+| `POST /phones/pair/:pairing/confirm` | `{}` | Pairs the waiting phone. 409 once it expired. **Response read:** as `GET /phones`. |
+| `POST /phones/pair/:pairing/decline` | `{}` | Turns it down. **Response read:** as `GET /phones`. |
+| `POST /phones/:id/remove` | `{}` | Ends a phone's access at once: its keys and push token go and its open stream closes. 404 when it isn't paired. **Response read:** as `GET /phones`. |
+
 ### Work hours, alerts
 | Path | Body | Notes |
 |---|---|---|
