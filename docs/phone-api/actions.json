@@ -508,6 +508,14 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/backlog/:id/reopen",
+    "target": "/tasks/api/backlog/7/reopen",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000054"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
     "route": "/releases",
     "target": "/tasks/api/releases",
     "face": true,

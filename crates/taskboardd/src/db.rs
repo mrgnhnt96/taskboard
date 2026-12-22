@@ -297,6 +297,9 @@ const ADDED: &[(&str, &str, &str)] = &[
     // When the goal was last run (a Run or its chain queued its planned tasks, `chain::queue_planned`);
     // cleared when it finishes. `board::goal_running` reads it.
     ("goals", "ran_at", "TEXT"),
+    // When the task's terminal was closed on purpose, so a running goal doesn't start it again by itself
+    // (`waitsfor::stopped`). Cleared by a start, and by its goal's Run, Resume or Continue.
+    ("tasks", "stopped_at", "TEXT"),
     // The project's area (`.taskboard.toml`, `areas.rs`) the task or goal belongs to; null when none.
     // Backlog issues keep theirs in `issues.area`.
     ("tasks", "area", "TEXT"),

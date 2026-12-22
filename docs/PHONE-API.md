@@ -471,6 +471,7 @@ them; the owner starts one of those instead, or sends the task again with `not_b
 | `POST /backlog` | `{title, kind, project, detail?}` | no | `ref` |
 | `POST /backlog/:id/promote` | `{where: "board"}` | yes | `ref`, `status: "queued"\|"planned"`. `planned` when its goal isn't running: the task then needs a start of its own |
 | `POST /backlog/:id/drop` | `{reason?}` | no | none |
+| `POST /backlog/:id/reopen` | `{}` | no | none. Puts a dropped item back in the open ones. Only when `mac.features` has `reopen` |
 | `POST /releases` | `{name, project, notes?}` with `now: true` or `after: ["T4"\|"G3"]` (1 to 20) | yes | Exactly one of `now` and `after`, else 400. The board cuts it in the background |
 | `POST /releases/pending/cancel` | `{project}` | no | none |
 
@@ -654,6 +655,7 @@ A task in a list.
 {"ref": "T12", "title": str, "project": str, "goal": {"ref", "name"}|null, "wave": int|null,
  "kind": "agent"|"design"|"research"|"brainstorm"|"human",
  "status": "planned"|"queued"|"working"|"needs"|"done", "failed": bool, "lost": bool, "starting": bool,
+ "stopped": bool,                // the owner closed its terminal; it waits for `resume` or `start`
  "latest": str|null,             // up to 240 characters
  "waiting": str|null,            // why it isn't starting
  "start_at": local minute|null,
@@ -845,7 +847,7 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   and the Mac goes on speaking the old one until an app with the new one has been out for 90 days.
 - **Newer app, older Mac.** The app speaks the highest version both know. `mac.features` names what was added since
   version 1's first release; the app hides what isn't there:
-  `closed` (Closed today, and reopening a to-do).
+  `closed` (Closed today, and reopening a to-do) and `reopen` (`POST /backlog/:id/reopen`).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

@@ -220,6 +220,7 @@ pub fn release(app: &App, goal_id: i64, n: i64, who: &str) -> Result<bool> {
     }
     if g.b("paused") {
         board::update_goal(app, goal_id, crate::fields!["paused" => 0, "updated_at" => now_iso()])?;
+        crate::waitsfor::carry_on(app, goal_id)?;
     }
     Ok(false)
 }

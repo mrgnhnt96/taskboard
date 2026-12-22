@@ -111,7 +111,7 @@ fn start_job(
         }
         board::create_job(app, "agent", args, Some(t.id()), "start", None)?
     };
-    let mut f = fields!["start_job" => jid, "latest" => "Starting in Midna…"];
+    let mut f = fields!["start_job" => jid, "stopped_at" => null, "latest" => "Starting in Midna…"];
     if matches!(t.s("status"), Some("planned") | Some("needs")) {
         f.extend(fields!["status" => "queued", "needs_reason" => null, "question" => null]);
     }

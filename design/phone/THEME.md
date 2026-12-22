@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.1.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.2.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality

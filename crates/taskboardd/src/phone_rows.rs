@@ -37,7 +37,7 @@ pub fn mac(app: &App) -> Result<Value> {
     Ok(json!({
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
-        "api": API, "min_api": MIN_API, "features": ["closed"], "tz": time_zone(),
+        "api": API, "min_api": MIN_API, "features": ["closed", "reopen"], "tz": time_zone(),
         "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
         "hours": hours(app),
         "usage": usage,
@@ -109,7 +109,7 @@ pub fn task_row(app: &App, t: &Row) -> Result<Value> {
     Ok(json!({
         "ref": crate::human::task_ref(t), "title": t.v("title"), "project": t.v("project"),
         "goal": goal_of(app, t.i("goal_id"))?, "wave": t.v("wave"), "kind": t.s("kind").filter(|k| !k.is_empty()).unwrap_or("agent"),
-        "status": t.v("status"), "failed": t.b("failed"), "lost": t.b("lost"), "starting": queued && t.i("start_job").is_some(),
+        "status": t.v("status"), "failed": t.b("failed"), "lost": t.b("lost"), "stopped": crate::waitsfor::stopped(t), "starting": queued && t.i("start_job").is_some(),
         "latest": t.s("latest").map(|s| clip(s, 240)),
         "waiting": if queued { crate::waitsfor::waiting_line(app, t)? } else { Value::Null },
         "start_at": t.v("start_at"), "pr": pr, "updated_at": t.v("updated_at"),

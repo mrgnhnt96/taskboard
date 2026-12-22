@@ -3155,6 +3155,9 @@ fn patch_goal(app: &App, id: i64, body: &Value) -> Result<Value> {
         if !f.is_empty() {
             f.push(("updated_at", json!(now_iso())));
             board::update_goal(app, id, f)?;
+            if g.b("paused") && hk("paused") && !as_bool(body.get("paused"), false) {
+                crate::waitsfor::carry_on(app, id)?;
+            }
             if ctx_change {
                 app.db.x("UPDATE tasks SET ctx_version = COALESCE(ctx_version, 1) + 1 WHERE goal_id = ? AND status != 'done'", p![id])?;
             }
@@ -3646,7 +3649,7 @@ fn resume_parked(app: &App, id: i64, who: &str) -> Result<i64> {
 /// order and within the board's limits. `lost` also clears what its closed terminal left.
 fn back_in_queue(app: &App, t: &Row, lost: bool, who: &str, said: &str) -> Result<()> {
     let pickup = if matches!(t.s("pickup"), Some("manual") | Some("attach")) { "new".to_string() } else { t.st("pickup") };
-    let mut f = fields!["pickup" => pickup, "pickup_session" => null, "retry_at" => null];
+    let mut f = fields!["pickup" => pickup, "pickup_session" => null, "retry_at" => null, "stopped_at" => null];
     if lost {
         f.extend(fields!["status" => "queued", "lost" => 0, "needs_reason" => null, "question" => null, "session_id" => null,
                          "start_job" => null, "latest" => "Its terminal closed; it starts again from its handoff."]);
