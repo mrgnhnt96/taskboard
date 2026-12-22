@@ -11,7 +11,7 @@
       "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
-      "features": ["closed", "reopen"],
+      "features": ["closed", "reopen", "held"],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
@@ -54,6 +54,7 @@
           "ref": null,
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Main is broken",
           "text": "The build on main fails: 3 tests in checkout.",
           "background": null,
@@ -67,6 +68,7 @@
           "face_id": [],
           "put_off_id": "a_71",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -78,6 +80,7 @@
           "ref": "T12",
           "goal": {"ref": "G3", "name": "Gift cards"},
           "wave": null,
+          "plan": null,
           "title": "Add a gift card page",
           "text": "Which page should it link from?",
           "background": "The page is built. It needs one link so people find it.",
@@ -101,6 +104,7 @@
           "face_id": [],
           "put_off_id": "task:T12",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -112,6 +116,7 @@
           "ref": "T13",
           "goal": {"ref": "G3", "name": "Gift cards"},
           "wave": null,
+          "plan": null,
           "title": "Store card balances",
           "text": "Which currencies should cards support first?",
           "background": "The table needs a currency column either way.",
@@ -134,10 +139,11 @@
               }
             ]
           },
-          "can": ["pick", "put_off"],
+          "can": ["pick", "pick_words", "pick_later", "put_off"],
           "face_id": [],
           "put_off_id": "task:T13",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -149,6 +155,7 @@
           "ref": "T14",
           "goal": {"ref": "G3", "name": "Gift cards"},
           "wave": null,
+          "plan": null,
           "title": "Design the balance screen",
           "text": "The design is ready to look at.",
           "background": null,
@@ -162,6 +169,7 @@
           "face_id": [],
           "put_off_id": "task:T14",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -173,6 +181,7 @@
           "ref": "H4",
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Make a payment account",
           "text": "Sign up with the card provider and turn on test mode.",
           "background": "Only the account owner can sign up.",
@@ -186,6 +195,7 @@
           "face_id": [],
           "put_off_id": "task:H4",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -197,6 +207,7 @@
           "ref": "G5",
           "goal": {"ref": "G5", "name": "Faster search"},
           "wave": 1,
+          "plan": null,
           "title": "Faster search",
           "text": "Stage 1 is done. Look it over before stage 2 starts.",
           "background": null,
@@ -210,6 +221,7 @@
           "face_id": [],
           "put_off_id": "stage:G5:1",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -221,6 +233,7 @@
           "ref": "G6",
           "goal": {"ref": "G6", "name": "Move to the new store"},
           "wave": 2,
+          "plan": null,
           "title": "Move to the new store",
           "text": "Stage 2 is held. It starts when you continue.",
           "background": null,
@@ -234,6 +247,7 @@
           "face_id": ["continue"],
           "put_off_id": "stage:G6:2",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -245,6 +259,7 @@
           "ref": "T21",
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Move images to the new store",
           "text": "It failed: the store refused the upload.",
           "background": null,
@@ -258,6 +273,7 @@
           "face_id": ["try_again"],
           "put_off_id": "task:T21",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -269,6 +285,7 @@
           "ref": "T22",
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Tidy the settings page",
           "text": "Its terminal closed before it finished.",
           "background": null,
@@ -282,6 +299,7 @@
           "face_id": ["resume"],
           "put_off_id": "task:T22",
           "later": null,
+          "held": null,
           "cut": []
         },
         {
@@ -293,6 +311,7 @@
           "ref": "G8",
           "goal": {"ref": "G8", "name": "Order emails"},
           "wave": null,
+          "plan": null,
           "title": "Order emails",
           "text": "The plan is ready: 4 tasks.",
           "background": null,
@@ -306,6 +325,7 @@
           "face_id": ["run"],
           "put_off_id": "g_8",
           "later": null,
+          "held": null,
           "cut": []
         }
       ],
@@ -328,6 +348,7 @@
           "ref": "H6",
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Renew the domain",
           "text": "It runs out on Oct 30.",
           "background": null,
@@ -341,6 +362,7 @@
           "face_id": [],
           "put_off_id": "task:H6",
           "later": {"until": "2026-09-22T15:00:00Z", "after_goal": null, "back": false},
+          "held": null,
           "cut": []
         },
         {
@@ -352,6 +374,7 @@
           "ref": "H7",
           "goal": null,
           "wave": null,
+          "plan": null,
           "title": "Pick a new phone plan",
           "text": "The old one ends this year.",
           "background": null,
@@ -365,6 +388,80 @@
           "face_id": [],
           "put_off_id": "task:H7",
           "later": {"until": null, "after_goal": null, "back": true},
+          "held": null,
+          "cut": []
+        }
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/needs/held",
+    "target": "/tasks/api/phone/needs/held",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "key": "k_Nf6hWq9Ez2Tb",
+          "kind": "question",
+          "at": "2026-09-21T13:20:44Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T15",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": null,
+          "plan": null,
+          "title": "Email the card to its owner",
+          "text": "Who should the email come from?",
+          "background": null,
+          "holds": 0,
+          "changes": null,
+          "steps": [],
+          "finished": [],
+          "next": [],
+          "ask": null,
+          "can": ["answer", "answer_later", "take_back", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:T15",
+          "later": null,
+          "held": {"said": "The shop, not a person.", "until": "2026-09-22T09:00", "answers": null, "other": null},
+          "cut": []
+        },
+        {
+          "key": "k_u3JxLs7Va5Gm",
+          "kind": "question",
+          "at": "2026-09-21T13:31:09Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T16",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": null,
+          "plan": null,
+          "title": "Let cards expire",
+          "text": "How long is a card good for?",
+          "background": null,
+          "holds": 0,
+          "changes": null,
+          "steps": [],
+          "finished": [],
+          "next": [],
+          "ask": {
+            "picker": true,
+            "questions": [
+              {
+                "question": "How long is a card good for?",
+                "header": "Expiry",
+                "multi": false,
+                "options": [{"label": "One year", "description": "Simplest to explain"}, {"label": "Forever", "description": "Nothing to track"}]
+              }
+            ]
+          },
+          "can": ["pick", "pick_words", "pick_later", "take_back", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:T16",
+          "later": null,
+          "held": {"said": "Five years, as the law asks.", "until": "2026-09-22T09:00", "answers": [[]], "other": ["Five years, as the law asks."]},
           "cut": []
         }
       ],

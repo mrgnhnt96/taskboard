@@ -8,7 +8,9 @@ enum MacEvent: Equatable, Sendable {
     case reset
     /// This phone was removed on the Mac.
     case removed
-    case needs(NeedsItem), needsGone(key: String, how: String?)
+    case needs(NeedsItem), needsGone(key: String, how: String?, at: Date?)
+    /// The answers that wait for work hours changed.
+    case held
     case goal(GoalRow), goalGone(String)
     case goalPlan(GoalPlan), goalPlanGone(Int)
     case task(TaskRow), taskGone(String)
@@ -20,7 +22,7 @@ enum MacEvent: Equatable, Sendable {
     init?(_ raw: RawEvent) throws {
         struct OneMac: Decodable { var mac: Mac }
         struct Item: Decodable { var item: NeedsItem }
-        struct Key: Decodable { var key: String; var how: String? }
+        struct Key: Decodable { var key: String; var how: String?; var at: Date? }
         struct OneGoal: Decodable { var goal: GoalRow }
         struct Plan: Decodable { var plan: GoalPlan }
         struct Id: Decodable { var id: Int }
@@ -39,7 +41,8 @@ enum MacEvent: Equatable, Sendable {
         case "needs": self = .needs(try read(Item.self).item)
         case "needs_gone":
             let gone = try read(Key.self)
-            self = .needsGone(key: gone.key, how: gone.how)
+            self = .needsGone(key: gone.key, how: gone.how, at: gone.at)
+        case "held": self = .held
         case "goal": self = .goal(try read(OneGoal.self).goal)
         case "goal_gone": self = .goalGone(try read(Ref.self).ref)
         case "goal_plan": self = .goalPlan(try read(Plan.self).plan)

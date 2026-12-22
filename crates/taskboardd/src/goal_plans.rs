@@ -68,15 +68,14 @@ pub fn start(app: &App, body: &Value) -> Result<Row> {
 pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
     let g = get(app, id)?;
     let words = if body.get("words").is_some_and(|w| !w.is_null()) { clean_words(body)? } else { g.st("words") };
-    let row = launch(app, &g.st("project"), as_bool(body.get("run"), false), |a| {
+    launch(app, &g.st("project"), as_bool(body.get("run"), false), |a| {
         let now = p![words, now_iso(), id];
         if a.db.changed("UPDATE goal_plans SET state = 'planning', words = ?, error = NULL, run_dropped = NULL, updated_at = ? WHERE id = ? AND state = 'failed'", now)? == 0 {
             return err(409, "Only a goal that couldn't be planned can be tried again.");
         }
+        dispatch::clear_alert_key(a, &alert_key(id))?;
         Ok(id)
-    })?;
-    dispatch::clear_alert_key(app, &alert_key(id))?;
-    Ok(row)
+    })
 }
 
 /// Stops planning it, and takes it off the list. A goal that's planned already stays.
@@ -145,8 +144,16 @@ fn both(title: &str, detail: &str) -> String {
     format!("{}\n\n{}", title.trim(), detail.trim()).trim().chars().take(WORDS_MAX).collect()
 }
 
+const ALERT: &str = "goal-plan:";
+
 fn alert_key(id: i64) -> String {
-    format!("goal-plan:{id}")
+    format!("{ALERT}{id}")
+}
+
+/// The plan an alert with this key is about, whatever became of it.
+pub fn of_alert(app: &App, key: &str) -> Result<Option<Row>> {
+    let Some(id) = key.strip_prefix(ALERT).and_then(|id| id.parse::<i64>().ok()) else { return Ok(None) };
+    app.db.q1("SELECT * FROM goal_plans WHERE id = ?", p![id])
 }
 
 /// Keeps the row with `save`, which gives its id, and has Claude plan it.
@@ -209,6 +216,7 @@ fn finish(app: &App, id: i64, answer: std::result::Result<Value, String>) -> Res
             app.db.update("goal_plans", &json!(id), fields!["state" => "planned", "goal_id" => gid, "step" => step, "updated_at" => now_iso()])?;
             // In the same commit, so the goal is never seen planned with no review of it.
             plan_review::queue(app, gid, "it was planned from the owner's words", "goal_plan", None);
+            dispatch::clear_alert_key(app, &alert_key(id))?;
             Ok(Some(gid))
         })
     });

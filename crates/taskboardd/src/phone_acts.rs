@@ -175,6 +175,8 @@ fn action(m: &Match, f: &Fields) -> String {
     let said = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("");
     match m.route.path {
         "/tasks/:id/answer" if said("when") == "morning" => "answer_later",
+        "/tasks/:id/pick" if said("when") == "morning" => "pick_later",
+        "/tasks/:id/take-back" => "take_back",
         "/tasks/:id/did" => "done",
         "/tasks/:id/owner-answer" => said("answer"),
         path => path.rsplit('/').next().unwrap_or(""),
@@ -234,12 +236,12 @@ fn handled(app: &App, task: Option<i64>) -> Result<String> {
     Ok(format!("You {} this {place}{at}.", if answered { "answered" } else { "dealt with" }))
 }
 
-/// How the needs item `item` went, as a sentence.
-pub fn gone(app: &App, item: &Value) -> Result<String> {
+/// How the needs item `item` went, as a sentence, and when the owner dealt with it.
+pub fn gone(app: &App, item: &Value) -> Result<(String, Option<String>)> {
     let task = item["ref"].as_str().filter(|r| !r.starts_with('G')).and_then(home::number);
     Ok(match dealt_with(app, task, item["at"].as_str().unwrap_or(""))? {
-        Some((answered, place, _)) => format!("{} {place}.", if answered { "Answered" } else { "Dealt with" }),
-        None => "It doesn't need you now.".into(),
+        Some((answered, place, at)) => (format!("{} {place}.", if answered { "Answered" } else { "Dealt with" }), at.map(iso)),
+        None => ("It doesn't need you now.".into(), None),
     })
 }
 
@@ -279,7 +281,7 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
     let v = api::dispatch(app, "POST", &m.path(), &api::Query::new(), body)?;
     let refs = |rows: &Value| rows.as_array().into_iter().flatten().map(|t| t["ref"].clone()).collect::<Vec<_>>();
     Ok(match m.route.path {
-        "/tasks/:id/answer" => json!({"held_until": v["held_until"]}),
+        "/tasks/:id/answer" | "/tasks/:id/pick" => json!({"held_until": v["held_until"]}),
         "/handled/:id/pull-back" => json!({"said": v["said"].as_str().map(no_commands)}),
         "/goals/:id/run" | "/tasks/:id/start" => json!({"limit_hint": v["limit_hint"].as_str().and_then(|_| waits_for_limit(app))}),
         "/goals/:id/restart" => json!({"restarted_now": v["restarted_now"]}),

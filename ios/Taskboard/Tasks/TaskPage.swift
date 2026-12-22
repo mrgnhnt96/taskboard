@@ -61,7 +61,7 @@ struct TaskPage: View {
         .task(id: beside?.rows.count) { if let beside, beside.hasMore { await beside.more() } }
         .onChange(of: look.word) { doing.moved() }
         .shows(file)
-        .sheet(item: $sheet) { sheet in
+        .opens($sheet) { sheet in
             switch sheet {
             case .time:
                 StartTimeSheet(of: .task, clock: clock, hours: mac.mac?.hours, current: task.startAt) { time in

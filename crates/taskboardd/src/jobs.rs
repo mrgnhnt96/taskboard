@@ -409,7 +409,7 @@ pub fn expire(app: &App) -> Result<()> {
     let running_max = app.cfg.intervals.running_job_expiry;
     let pending_max = app.cfg.intervals.pending_job_expiry;
     for j in app.db.q(
-        "SELECT * FROM jobs WHERE state IN ('pending','running') AND kind NOT IN ('jira', 'deliver')",
+        "SELECT * FROM jobs WHERE state IN ('pending','running') AND kind NOT IN ('jira', 'deliver', 'pick')",
         p![],
     )? {
         let state = j.st("state");

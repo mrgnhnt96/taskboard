@@ -62,7 +62,7 @@ struct GoalPage: View {
         }
         .onChange(of: look.word) { doing.moved() }
         .shows(file)
-        .sheet(item: $sheet) { sheet in
+        .opens($sheet) { sheet in
             switch sheet {
             case .time:
                 StartTimeSheet(of: .goal, clock: clock, hours: mac.mac?.hours, current: goal.startAt) { time in
@@ -174,6 +174,7 @@ struct WorkMissing: View {
             BackButton().frame(maxWidth: .infinity, minHeight: Size.button, alignment: .leading).padding(.horizontal, Space.gutter)
         }
         .background(Palette.surface)
+        .background { SwipeBack() }
     }
 }
 

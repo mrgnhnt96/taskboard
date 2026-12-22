@@ -26,13 +26,13 @@ struct FrameView: View {
         }
         .background(Palette.surface)
         .animation(.move.still(reduceMotion), value: frame.connecting.map(ObjectIdentifier.init))
-        .sheet(item: $frame.sheet) { sheet in
+        .opens($frame.sheet) { sheet in
             switch sheet {
             case .macs: MacsSheet()
             case .reach: ReachSheet()
             }
         }
-        .fullScreenCover(item: $frame.composing) { ComposerView(composer: $0) }
+        .covers($frame.composing) { ComposerView(composer: $0) }
         .environment(frame)
         .tint(Palette.link)
         // The last Mac was removed.

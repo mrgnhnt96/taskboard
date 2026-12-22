@@ -109,6 +109,17 @@ struct FrameTests {
         #expect(goals.rows.allSatisfy { $0.mac.name == "Studio" } && goals.rows.count == rows.count / 2)
     }
 
+    @Test func whatWasDroppedTodayIsStillThereWhenTheAppOpensAgain() async throws {
+        let (_, _, macs) = try await two()
+        let settings = settings, frame = Frame(macs, settings: settings), list = macs.all[0].backlog(project: "webapp", kind: .bug)
+        try await eventually { list.isLoaded }
+        let issue = try #require(list.rows.first)
+        frame.dropped = [
+            DroppedIssue(mac: macs.all[0].id, issue: issue, at: .now), DroppedIssue(mac: macs.all[1].id, issue: issue, at: .now.addingTimeInterval(-172_800)),
+        ]
+        #expect(Frame(macs, settings: settings).dropped == [frame.dropped[0]], "For the rest of its day")
+    }
+
     @Test func tabs() async throws {
         let (frame, _, _) = try await two()
         frame.offer(Undo(text: "Sent") {})

@@ -10,7 +10,7 @@ use crate::app::App;
 use crate::board::OWNER;
 use crate::ops::{goal_detail, issue_detail, new_goal, new_task, opt_goal, task_detail};
 use crate::util::*;
-use crate::{accounts, blocks, board, days, deliver, dispatch as alerts, fields, handoff, hooks, hours, jira, keep_awake, midna, ops, p, prflow, projects, qa, reports, runner, shared, stamp, steps, triage, usage};
+use crate::{accounts, blocks, board, days, deliver, dispatch as alerts, fields, handoff, held, hooks, hours, jira, keep_awake, midna, ops, p, prflow, projects, qa, reports, runner, shared, stamp, steps, triage, usage};
 
 pub type Query = HashMap<String, String>;
 
@@ -388,6 +388,11 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["tasks", id, "start"]) => start(app, tid(id)?, query, body),
         ("POST", ["tasks", id, "answer"]) => answer(app, tid(id)?, body),
         ("POST", ["tasks", id, "pick"]) => pick(app, tid(id)?, body),
+        ("POST", ["tasks", id, "take-back"]) => {
+            let id = tid(id)?;
+            app.db.tx(|| held::take_back(app, id))?;
+            task_detail(app, id)
+        }
         ("POST", ["tasks", id, "step"]) => owner_step(app, tid(id)?, body),
         ("POST", ["tasks", id, "did"]) => owner_did(app, tid(id)?, query, body),
         ("POST", ["tasks", id, "owner-reopen"]) => owner_undo(app, tid(id)?, query, "reopen", crate::human::reopen),
@@ -2292,13 +2297,10 @@ fn launch(app: &App, id: i64, mode: &str, session_id: Option<&str>, started: &st
 
 fn answer(app: &App, id: i64, body: &Value) -> Result<Value> {
     let text = required(body, "text", 4000, "The answer")?;
-    let when = { let w = body_str(body, "when"); if w.is_empty() { "now".to_string() } else { w } };
-    if when != "now" && when != "morning" {
-        return err(400, "Send the answer now or in the morning.");
-    }
+    let morning = in_the_morning(body)?;
     let message = format!("[task-board:{}] {} answer: {text}", rf("task", id), capitalize(&app.cfg.owners()));
     let held = app.db.tx(|| {
-        let later = if when == "morning" { hours::until_open(app) } else { None };
+        let later = if morning { hours::until_open(app) } else { None };
         match &later {
             Some(later) => answer_later(app, id, &text, &message, later)?,
             None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"))?,
@@ -2310,17 +2312,18 @@ fn answer(app: &App, id: i64, body: &Value) -> Result<Value> {
     Ok(d)
 }
 
-/// Keeps `text` in task `t`'s handoff as the answer to its question.
-fn keep_answer(app: &App, t: &Row, text: &str, live: bool) -> Result<()> {
+/// Keeps `text` in task `t`'s handoff as the answer to its question, and says the line it wrote.
+fn keep_answer(app: &App, t: &Row, text: &str, live: bool) -> Result<String> {
     let mut ctx = board::task_context(t);
     let mut entry = format!("“{text}” ({})", local_clock(None));
     if let Some(q) = t.s("question").filter(|q| !q.is_empty()) {
         entry = format!("{} → {entry}", clip(q, 160));
     }
     let mut answers = str_list(ctx.get("answers"));
-    answers.push(entry);
+    answers.push(entry.clone());
     ctx.insert("answers".into(), json!(answers));
-    board::save_context(app, t.id(), &ctx, !live)
+    board::save_context(app, t.id(), &ctx, !live)?;
+    Ok(entry)
 }
 
 /// The task waits on its question, or its terminal was lost: an answer starts it again.
@@ -2337,6 +2340,7 @@ fn visiting(app: &App, t: &Row) -> Result<bool> {
 /// terminal, or it starts again from its handoff with the answer in it. `who` and `line` go in its log.
 /// The Needs you re-check (`recheck.rs`) answers this way too. Call it in a transaction.
 pub fn give_answer(app: &App, id: i64, text: &str, message: &str, who: &str, line: &str) -> Result<()> {
+    held::cancel(app, id, "another answer took its place")?;
     let t = board::get_task(app, id)?;
     let s = board::live_session(app, &t)?;
     keep_answer(app, &t, text, s.is_some())?;
@@ -2363,13 +2367,14 @@ pub fn give_answer(app: &App, id: i64, text: &str, message: &str, who: &str, lin
 
 /// The owner's answer sent at `later`, when work hours open.
 fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str) -> Result<()> {
+    held::cancel(app, id, "another answer took its place")?;
     let t = board::get_task(app, id)?;
     let s = board::live_session(app, &t)?;
-    keep_answer(app, &t, text, s.is_some())?;
+    let kept = keep_answer(app, &t, text, s.is_some())?;
     let at = hours::say_when(later);
     board::log_event(app, id, OWNER, "answer", &format!("Answered: {text} (sends {at})"))?;
     if s.is_some() || visiting(app, &t)? {
-        deliver::add(app, "answer", message, id, None, Some(later))?;
+        held::hold_words(app, id, message, text, &kept, later)?;
     } else if asked_or_lost(&t) {
         let pickup = if matches!(t.s("pickup"), Some("manual") | Some("attach")) { "new".to_string() } else { t.st("pickup") };
         board::update_task(
@@ -2382,54 +2387,46 @@ fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str) -> R
     Ok(())
 }
 
-/// The daemon's code-signing identifier, which Midna's `agents.trusted_clients` names to let it answer pickers.
-const TRUSTED_CLIENT_ID: &str = "com.mrgnhnt.taskboard.daemon";
-/// Midna presses the picker's keys and waits for it to close, which takes a few seconds.
-const PICK_TIMEOUT: f64 = 60.0;
-
-/// The owner's click on Claude's picker: Midna answers it in the task's terminal
-/// (`session.answer_question`), with `{"answers": [[option index, ...] per question]}`. The task stays
-/// waiting until the picker closes (`hook.ask_done`).
+/// The owner's answer to Claude's picker: `answers` has the option indexes chosen for each question, and
+/// `other` the words written instead (or as well, where several can be chosen). Midna presses them in the
+/// task's terminal, now or when work hours open. The task stays waiting until the picker closes
+/// (`hook.ask_done`).
 fn pick(app: &App, id: i64, body: &Value) -> Result<Value> {
     let t = board::get_task(app, id)?;
     if !crate::ask::is_picker(&t) {
         return err(409, format!("The picker closed: {} isn't waiting on it any more.", rf("task", id)));
     }
-    let (answers, text) = crate::ask::picks(&t, body.get("answers").unwrap_or(&Value::Null))?;
-    let Some(s) = board::live_session(app, &t)? else {
-        return err(409, format!("{}'s terminal is gone, so its picker is too.", rf("task", id)));
-    };
-    let params = json!({"id": s.v("id"), "answers": answers});
-    match midna::rpc(&app.cfg.midna_socket, "session.answer_question", &params, PICK_TIMEOUT) {
-        Ok(_) => {}
-        Err(midna::RpcError::Down(m)) => return err(503, m),
-        Err(midna::RpcError::Refused { code: midna::RPC_UNKNOWN_METHOD, .. }) => {
-            return err(501, "Update Midna: this version can't answer Claude's picker. Answer it in the terminal.");
-        }
-        Err(midna::RpcError::Refused { code: midna::RPC_HUMAN_ONLY, .. }) => {
-            return err(403, format!("Midna only lets a trusted app answer the picker. Add {TRUSTED_CLIENT_ID} to Midna's agents.trusted_clients setting, or answer it in the terminal."));
-        }
-        Err(midna::RpcError::Refused { code: midna::RPC_NOT_FOUND, .. }) => {
-            return err(409, format!("{}'s terminal is gone, so its picker is too.", rf("task", id)));
-        }
-        Err(midna::RpcError::Refused { code: midna::RPC_CONFLICT, message }) => return err(409, format!("Midna didn't answer the picker: {message}")),
-        Err(midna::RpcError::Refused { message, .. }) => return err(400, message),
+    let morning = in_the_morning(body)?;
+    let (answers, text) = crate::ask::picks(&t, &body["answers"], &body["other"])?;
+    let later = if morning { hours::until_open(app) } else { None };
+    match &later {
+        Some(_) if board::live_session(app, &t)?.is_none() => return err(409, format!("{}'s terminal is gone, so its picker is too.", rf("task", id))),
+        Some(_) => {}
+        None => held::press(app, &t, &answers)?,
     }
     app.db.tx(|| {
+        held::cancel(app, id, "another answer took its place")?;
         let t = board::get_task(app, id)?;
-        let mut ctx = board::task_context(&t);
-        let mut entry = format!("“{text}” ({})", local_clock(None));
-        if let Some(q) = t.s("question").filter(|q| !q.is_empty()) {
-            entry = format!("{} → {entry}", clip(q, 160));
+        let kept = keep_answer(app, &t, &text, true)?;
+        if let Some(later) = &later {
+            held::hold_picks(app, &t, body, &answers, &text, &kept, later)?;
+            return board::log_event(app, id, OWNER, "answer", &format!("Answered: {text} (sends {})", hours::say_when(later)));
         }
-        let mut list = str_list(ctx.get("answers"));
-        list.push(entry);
-        ctx.insert("answers".into(), json!(list));
-        board::save_context(app, id, &ctx, false)?;
         board::update_task(app, id, fields!["answered_at" => now_iso()])?;
         board::log_event(app, id, OWNER, "answer", &format!("Answered: {text}"))
     })?;
-    task_detail(app, id)
+    let mut d = task_detail(app, id)?;
+    d["held_until"] = json!(later);
+    Ok(d)
+}
+
+/// Whether an answer is to wait for work hours (`when: "morning"`) or goes now.
+fn in_the_morning(body: &Value) -> Result<bool> {
+    match body_str(body, "when").as_str() {
+        "" | "now" => Ok(false),
+        "morning" => Ok(true),
+        _ => err(400, "Send the answer now or in the morning."),
+    }
 }
 
 /// The owner did (or skips) a step: the app's Done on a task waiting for one, or `tb step done --task T<n>`

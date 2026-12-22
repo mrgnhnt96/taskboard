@@ -2,7 +2,7 @@ import Foundation
 
 /// Something the owner can do about what waits on them, and what's said when it didn't happen.
 enum Act: Equatable, Sendable {
-    case send, schedule, approve, sendBack, markDone, notNeeded, cantDo, waitOn, carryOn, tryAgain, skip, restart, run, putOff, bringBack, reopen, pullBack
+    case send, schedule, approve, sendBack, markDone, notNeeded, cantDo, waitOn, carryOn, tryAgain, skip, restart, run, putOff, bringBack, reopen, pullBack, takeBack
 
     var undone: String {
         switch self {
@@ -21,6 +21,7 @@ enum Act: Equatable, Sendable {
         case .bringBack: "Not brought back"
         case .reopen: "Not reopened"
         case .pullBack: "Not pulled back"
+        case .takeBack: "Not changed"
         }
     }
 
@@ -42,6 +43,7 @@ enum Act: Equatable, Sendable {
         case .bringBack: "Bring back again"
         case .reopen: "Reopen again"
         case .pullBack: "Pull back again"
+        case .takeBack: "Change again"
         }
     }
 }
@@ -54,6 +56,8 @@ struct Outcome: Equatable, Sendable {
     var segment: GoalThread.Segment
     /// The owner, or someone, dealt with it somewhere else.
     var isElsewhere = false
+    /// The answer is on the Mac, and waits for work hours.
+    var isHeld = false
 
     static let sent = Outcome(words: "Sent", tone: .working, segment: .running)
     static let approved = Outcome(words: "Approved", tone: .done, segment: .done)
@@ -66,7 +70,7 @@ struct Outcome: Equatable, Sendable {
     static let restarted = Outcome(words: "Restarted", tone: .working, segment: .running)
     static let putOff = Outcome(words: "Put off", tone: .idle, segment: .waiting)
 
-    static func scheduled(_ time: String) -> Outcome { Outcome(words: "Goes out \(time)", tone: .idle, segment: .waiting) }
+    static func scheduled(_ time: String) -> Outcome { Outcome(words: "Goes out \(time)", tone: .idle, segment: .waiting, isHeld: true) }
     static func waiting(on who: String) -> Outcome { Outcome(words: "Waiting on \(who)", tone: .idle, segment: .waiting) }
     /// The usage limit may hold it: the Mac says until when.
     static func running(_ hint: String?) -> Outcome { Outcome(words: hint ?? "Running", tone: .working, segment: .running) }

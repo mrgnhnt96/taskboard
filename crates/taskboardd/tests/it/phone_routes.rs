@@ -117,6 +117,13 @@ impl Board {
     fn key(&self, r: &str) -> Value {
         self.item(r)["key"].clone()
     }
+    /// Closes work hours for now. Says when they open.
+    fn outside_hours(&self) -> String {
+        let opens = chrono::Local::now() + chrono::Duration::hours(3);
+        let day = opens.format("%a").to_string().to_lowercase();
+        self.mac("/hours", json!({"on": true, "start": opens.format("%H:%M").to_string(), "end": "23:59", "days": day}));
+        opens.format("%Y-%m-%dT%H:%M").to_string()
+    }
     /// What Claude answers from now on: a plan, and what the check of it finds.
     fn plan_answer(&self, findings: Value) {
         let plan = json!({"name": "Shipping emails", "tldr": "People hear when their order ships.", "outcome": "Done when an email goes out.",
@@ -188,6 +195,7 @@ fn every_read_has_the_contracts_shape() {
         ("/phone/me", "/phone/me".into()),
         ("/phone/projects", "/phone/projects".into()),
         ("/phone/needs", "/phone/needs".into()),
+        ("/phone/needs/held", "/phone/needs/held".into()),
         ("/phone/needs/closed", "/phone/needs/closed".into()),
         ("/phone/goals", "/phone/goals?state=running".into()),
         ("/phone/goals/:id", format!("/phone/goals/{g}")),
@@ -219,6 +227,17 @@ fn every_read_has_the_contracts_shape() {
     assert!(alert.as_str().unwrap().contains("couldn't be planned"), "{alert}");
     assert_eq!(kinds, ["alert", "failed", "question"].map(String::from).into());
     assert_eq!(b.get("/phone/mac")["needs"], 3);
+}
+
+#[test]
+fn a_search_finds_a_word_that_is_still_being_typed() {
+    let b = new_board();
+    let t = b.task("Send notifications", json!({}));
+    b.task("Print the denotification", json!({}));
+    for q in ["notif", "notifica", "notifications", "send%20notifica"] {
+        let hits: Vec<_> = b.get(&format!("/search?q={q}"))["hits"].as_array().unwrap().iter().map(|h| h["ref"].clone()).collect();
+        assert_eq!(hits, [json!(format!("T{t}"))], "{q}");
+    }
 }
 
 #[test]
@@ -287,17 +306,44 @@ fn a_question_with_no_choices_has_no_ask() {
 }
 
 #[test]
+fn an_answer_that_waits_can_be_changed_and_taken_back() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Add a page", json!({}));
+    b.asks(t, "s1", json!({"text": "Which page?"}));
+    let (opens, key) = (b.outside_hours(), b.key(&format!("T{t}")));
+    let (answer, back) = (format!("/tasks/{t}/answer"), format!("/tasks/{t}/take-back"));
+    let kept = || board::task_context(&board::get_task(&b.app, t).unwrap()).get("answers").cloned();
+    assert_eq!(code(b.act(&back, json!({"for": key}))), (409, "conflict".into()), "nothing waits");
+
+    b.did(&answer, json!({"for": key, "text": "Cart", "when": "morning"}));
+    b.did(&answer, json!({"for": key, "text": "Account", "when": "morning"}));
+    let held = b.get("/phone/needs/held");
+    let shapes = fixture("reads.json");
+    same_shape("held", &held, &shapes.iter().filter(|e| e["route"] == "/phone/needs/held").map(|e| &e["answer"]).collect::<Vec<_>>());
+    assert_eq!((&held["total"], &held["items"][0]["key"]), (&json!(1), &key));
+    assert_eq!(held["items"][0]["held"], json!({"said": "Account", "until": opens, "answers": null, "other": null}));
+    assert_eq!(kept().unwrap().as_array().unwrap().len(), 1, "the first answer is forgotten");
+
+    b.did(&back, json!({"for": key}));
+    assert_eq!((b.get("/phone/needs/held")["total"].clone(), b.key(&format!("T{t}"))), (json!(0), key.clone()));
+    assert_eq!(kept().unwrap(), json!([]));
+    b.did(&answer, json!({"for": key, "text": "Cart", "when": "morning"}));
+    assert_eq!(b.did(&answer, json!({"for": key, "text": "Cart", "when": "now"}))["held_until"], Value::Null, "sent now instead");
+    assert_eq!(b.get("/phone/needs/held")["total"], 0);
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM jobs WHERE task_id = ? AND purpose = 'answer' AND state = 'pending'", p![t]).unwrap(), 1);
+}
+
+#[test]
 fn an_answer_for_the_morning_says_when_it_goes() {
     let b = new_board();
     b.sessions(&["s1"]);
     let t = b.task("Add a page", json!({}));
     b.asks(t, "s1", json!({"text": "Which page?"}));
-    let opens = chrono::Local::now() + chrono::Duration::hours(3);
-    let day = opens.format("%a").to_string().to_lowercase();
-    b.mac("/hours", json!({"on": true, "start": opens.format("%H:%M").to_string(), "end": "23:59", "days": day}));
+    let opens = b.outside_hours();
     let v = b.did(&format!("/tasks/{t}/answer"), json!({"for": b.key(&format!("T{t}")), "text": "Cart", "when": "morning"}));
     assert_eq!(b.get("/phone/needs")["items"], json!([]), "answered, so it's off the list");
-    assert_eq!(v["held_until"], opens.format("%Y-%m-%dT%H:%M").to_string());
+    assert_eq!(v["held_until"], opens);
 }
 
 #[test]
@@ -659,16 +705,21 @@ fn a_plan_that_fails_can_be_tried_again_or_dropped() {
     let id = b.did("/phone/goal-plans", json!({"words": "Email people.", "project": "webapp", "run": true}))["plan"]["id"].clone();
     let failed = b.get(&format!("/phone/goal-plans/{id}"));
     assert_eq!((&failed["state"], failed["error"].is_string(), &failed["goal"]), (&json!("failed"), true, &Value::Null));
+    let alerts = || b.get("/phone/needs")["items"].as_array().unwrap().iter().filter(|i| i["kind"] == "alert").map(|i| i["plan"].clone()).collect::<Vec<_>>();
+    assert_eq!(alerts(), [id.clone()], "it says which plan");
     b.plan_answer(json!([]));
     let again = b.did(&format!("/phone/goal-plans/{id}/retry"), json!({"words": "Email people when an order ships.", "run": false}))["plan"].clone();
     assert_eq!((&again["id"], &again["words"], &again["run"]), (&id, &json!("Email people when an order ships."), &json!(false)));
     assert_eq!(b.get(&format!("/phone/goal-plans/{id}"))["state"], "planned");
+    assert_eq!(alerts(), Vec::<Value>::new(), "it was planned, so there's nothing to look at");
 
     std::fs::remove_file(b.dir.path().join("answer.json")).unwrap();
     let id = b.did("/phone/goal-plans", json!({"words": "Print labels.", "project": "webapp", "run": false}))["plan"]["id"].clone();
     assert_eq!(b.get("/phone/goal-plans")["items"][0]["id"], id);
+    assert_eq!(alerts(), [id.clone()]);
     b.did(&format!("/phone/goal-plans/{id}/drop"), json!({}));
     assert_eq!(b.get("/phone/goal-plans")["items"], json!([]));
+    assert_eq!(alerts(), Vec::<Value>::new());
 }
 
 #[test]

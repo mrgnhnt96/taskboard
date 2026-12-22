@@ -36,6 +36,20 @@ struct Pill: ButtonStyle {
     }
 }
 
+/// Picks what a page is about, on the page's own colour.
+struct BarPill: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .type(.metaStrong)
+            .foregroundStyle(Palette.text)
+            .padding(.horizontal, Space.item)
+            .frame(minWidth: Size.hit, minHeight: Size.hit)
+            .background(Palette.raised.opacity(0.72), in: .capsule)
+            .contentShape(.capsule)
+            .modifier(Pressed(configuration.isPressed, scale: 0.97))
+    }
+}
+
 /// Words that do something, in a notice or under a text.
 struct LinkWords: ButtonStyle {
     var colour = Palette.link
@@ -101,5 +115,6 @@ extension ButtonStyle where Self == Pill {
     static var danger: Pill { Pill(look: .danger) }
 }
 
+extension ButtonStyle where Self == BarPill { static var onBar: BarPill { BarPill() } }
 extension ButtonStyle where Self == LinkWords { static var words: LinkWords { LinkWords() } }
 extension ButtonStyle where Self == WholeRow { static var wholeRow: WholeRow { WholeRow() } }

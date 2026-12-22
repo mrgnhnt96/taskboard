@@ -107,6 +107,8 @@ async fn a_write_reaches_the_phone_in_the_shape_of_the_contract() {
     let (first, hello) = phone.next().await.unwrap();
     assert_eq!(first, "hello");
     assert_eq!(keys(&hello["mac"]), keys(&example("hello")["mac"]));
+    // The history's first event, so what's counted from here on comes after the change below.
+    phone.until("mac", |_| true).await;
 
     b.set(t, "working", "Reading the theme");
     let task = phone.until("task", |_| true).await;
@@ -144,7 +146,7 @@ async fn what_waits_for_the_owner_comes_and_goes() {
     let item = phone.until("needs", |_| true).await["item"].clone();
     assert_eq!((&item["kind"], &item["ref"]), (&json!("failed"), &json!(format!("T{t}"))));
     board::update_task(&b.app, t, fields!["status" => "queued", "failed" => 0]).unwrap();
-    assert_eq!(phone.until("needs_gone", |_| true).await, json!({"key": item["key"], "how": "It doesn't need you now."}));
+    assert_eq!(phone.until("needs_gone", |_| true).await, json!({"key": item["key"], "how": "It doesn't need you now.", "at": null}));
 
     let p = b.add("INSERT INTO goal_plans(project, words, state, created_at, updated_at) VALUES('webapp', 'Email people', 'planning', '2026-12-22T10:00:00Z', '2026-12-22T10:00:00Z')", p![]);
     assert_eq!(keys(&phone.until("goal_plan", |_| true).await["plan"]), keys(&example("goal_plan")["plan"]));
@@ -167,6 +169,32 @@ async fn a_plan_check_is_told_when_it_starts_and_when_it_ends() {
     b.app.db.x("UPDATE plan_reviews SET finished_at = '2026-12-22T10:01:00Z', findings = '[]' WHERE id = ?", p![r]).unwrap();
     let ended = tokio::time::timeout(soon, phone.until("goal", |_| true)).await.expect("it's told that the check ended");
     assert_eq!(ended, before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wave_that_changes_on_its_own_tells_the_goals_page() {
+    let b = new_board();
+    let g = b.goal("Dark mode");
+    let mut phone = b.open("a", None).await;
+    phone.until("mac", |_| true).await;
+    let soon = Duration::from_secs(10);
+    let w = b.add("INSERT INTO goal_waves(goal_id, wave, name) VALUES(?, 2, 'Colours')", p![g]);
+    tokio::time::timeout(soon, phone.until("goal", |_| true)).await.expect("it's told of the wave");
+    b.app.db.x("UPDATE goal_waves SET name = 'Palette' WHERE rowid = ?", p![w]).unwrap();
+    tokio::time::timeout(soon, phone.until("goal", |_| true)).await.expect("it's told of the new name");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_held_for_work_hours_is_told() {
+    let b = new_board();
+    let t = b.task("Pick a page", None);
+    let mut phone = b.open("a", None).await;
+    phone.until("mac", |_| true).await;
+    taskboardd::held::hold_words(&b.app, t, "Morgan's answer: Cart", "Cart", "“Cart”", "2999-01-04T09:00").unwrap();
+    let soon = Duration::from_secs(10);
+    assert_eq!(tokio::time::timeout(soon, phone.until("held", |_| true)).await.expect("held"), json!({}));
+    b.app.db.tx(|| taskboardd::held::cancel(&b.app, t, "it was taken back")).unwrap();
+    assert_eq!(tokio::time::timeout(soon, phone.until("held", |_| true)).await.expect("gone"), json!({}));
 }
 
 #[tokio::test(flavor = "multi_thread")]

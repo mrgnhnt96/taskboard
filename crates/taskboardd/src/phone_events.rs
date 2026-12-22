@@ -257,6 +257,8 @@ struct Memory {
     sent: HashMap<Thing, u64>,
     /// The needs items by key, as last told.
     needs: HashMap<String, Value>,
+    /// The answers that wait for work hours, as last told.
+    held: String,
     mac: Value,
     mac_at: Option<Instant>,
     looked: Option<Instant>,
@@ -284,7 +286,7 @@ pub fn run(app: Arc<App>) {
 fn step(app: &App, m: &mut Memory, timeout: Duration) -> crate::util::Result<()> {
     let Some((run, at)) = app.phones.reached(timeout) else { return Ok(()) };
     if m.run != run {
-        *m = Memory { run, seen: Seen::read(app)?, needs: needs(app)?, ..Memory::default() };
+        *m = Memory { run, seen: Seen::read(app)?, needs: needs(app)?, held: crate::held::mark(app)?, ..Memory::default() };
         // The first event of a history, so a phone has an id to come back with.
         look_at_mac(app, m)?;
     }
@@ -309,7 +311,7 @@ fn step(app: &App, m: &mut Memory, timeout: Duration) -> crate::util::Result<()>
                 };
                 // These say only that something changed, so each one counts.
                 let bare = matches!(thing, Thing::Releases(_) | Thing::Handled(_));
-                let now = hash(&json!([data, crate::phone_rows::plan_check(app, &thing)?]));
+                let now = hash(&json!([data, crate::phone_rows::page_only(app, &thing)?]));
                 if bare || m.sent.insert(thing, now) != Some(now) {
                     app.phones.publish(event, &data);
                 }
@@ -335,7 +337,8 @@ fn look_at_needs(app: &App, m: &mut Memory) -> crate::util::Result<()> {
     let now = needs(app)?;
     for (key, item) in &m.needs {
         if !now.contains_key(key) {
-            app.phones.publish("needs_gone", &json!({"key": key, "how": crate::phone_acts::gone(app, item)?}));
+            let (how, at) = crate::phone_acts::gone(app, item)?;
+            app.phones.publish("needs_gone", &json!({"key": key, "how": how, "at": at}));
         }
     }
     for (key, item) in &now {
@@ -344,6 +347,11 @@ fn look_at_needs(app: &App, m: &mut Memory) -> crate::util::Result<()> {
         }
     }
     m.needs = now;
+    let held = crate::held::mark(app)?;
+    if held != m.held {
+        app.phones.publish("held", &json!({}));
+        m.held = held;
+    }
     Ok(())
 }
 

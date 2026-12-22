@@ -18,7 +18,7 @@ extension StandInMac {
         set { $0.answers[Target.base + target] = data }
     }
 
-    /// Gives it an idea in every state, a plan that waits to be run and one that failed.
+    /// Gives it an idea in every state, a plan that waits to be run and one that failed, which waits on the owner too.
     func fill() {
         func idea(_ ref: String, _ title: String, _ state: String, _ more: [String: Any] = [:]) -> [String: Any] {
             Fixtures.read("/phone/ideas/I4", ["ref": ref, "title": title, "state": state, "questions": 0].merging(more) { $1 })
@@ -92,6 +92,9 @@ extension StandInMac {
             "id": 7, "words": "Email people when their order ships, with a link to track it.", "state": "failed", "goal": NSNull(), "run_dropped": NSNull(), "run": true,
             "error": "Claude couldn’t read the project’s checkout.",
         ]) { $1 })
+        var needs = Fixtures.read("/phone/needs")["items"] as! [[String: Any]]
+        needs.insert(needs[0].merging(["key": "k_Tw1fJk7ZmB0e", "plan": 7, "title": "Planning failed", "text": "Email people when their order ships, with a link to track it.", "urgent": false]) { $1 }, at: 1)
+        says("/phone/needs", Fixtures.list(needs))
         says("/phone/goal-plans/8", plan.merging([
             "id": 8, "words": "Email people when their order ships, with a link to track it.", "state": "planning", "goal": NSNull(), "run_dropped": NSNull(),
             "step": "Reading the order code",

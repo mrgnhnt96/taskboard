@@ -127,6 +127,19 @@ struct StoreTests {
         #expect(!store.goals(.finished).isLoaded, "Never seen isn't the same as empty")
     }
 
+    /// The app may be closed at any moment, without a word.
+    @Test func whatIsGoneIsNotSaved() async throws {
+        let setup = try Setup()
+        try await setup.connect()
+        let needs = setup.store.needs()
+        try await eventually { needs.isLoaded }
+        let first = needs.rows[0]
+        setup.mac.say("needs_gone", "{\"key\":\"\(first.key)\",\"how\":\"answered\"}")
+        try await eventually { !needs.rows.contains(first) }
+        let saved = Macs(world: setup.world).all[0].needs()
+        #expect(saved.isLoaded && saved.rows == needs.rows)
+    }
+
     @Test func keepsOnlySoManyPages() {
         let files = Files(folder: .temporaryDirectory.appending(path: UUID().uuidString))
         let copy = SavedCopy(mac: "mac_a", files: files), other = SavedCopy(mac: "mac_b", files: files)

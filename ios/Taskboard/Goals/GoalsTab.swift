@@ -15,6 +15,7 @@ struct GoalsTab: View {
         let groups = grouped
         TabPage(.goals, refresh: refresh) {
             LimitBanner()
+            UnreadMacs([running, ready, finished].flatMap(\.unreadable), retry: refresh)
             ProjectFilter(project: $project, projects: projects, id: "goals.filter")
             ForEach(GoalStanding.Group.allCases, id: \.self) { group in
                 let rows = groups[group] ?? [], isFolded = group == .finished && !showsOlder
@@ -158,11 +159,11 @@ struct ProjectFilter: View {
                     Glyph(.down, 16)
                 }
             }
-            .buttonStyle(.small)
+            .buttonStyle(.onBar)
             .padding(.horizontal, Space.gutter).padding(.vertical, Space.related)
             .accessibilityHint("Chooses a project")
             .accessibilityIdentifier(id)
-            .sheet(isPresented: $isOpen) {
+            .opens($isOpen) {
                 SheetFrame("Show project") {
                     choice(nil)
                     ForEach(names, id: \.self) { choice($0) }

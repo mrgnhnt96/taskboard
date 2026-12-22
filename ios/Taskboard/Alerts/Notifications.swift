@@ -179,7 +179,7 @@ final class Notifications {
         }
 
         func take(_ event: MacEvent) {
-            guard case let .needsGone(key, _) = event else { return }
+            guard case let .needsGone(key, _, _) = event else { return }
             Task { [owner, store] in await owner?.takeBack([key], of: store.id) }
         }
 

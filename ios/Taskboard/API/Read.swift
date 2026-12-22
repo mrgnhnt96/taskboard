@@ -74,6 +74,11 @@ extension ListRead where Item == NeedsItem {
     }
 }
 
+extension ListRead where Item == NeedsItem {
+    /// Those the owner answered for when work hours start.
+    static var held: Self { .init(Target.path("phone", "needs", "held")) }
+}
+
 extension ListRead where Item == ClosedTodo { static var closed: Self { .init(Target.path("phone", "needs", "closed")) } }
 
 extension ListRead where Item == GoalRow {

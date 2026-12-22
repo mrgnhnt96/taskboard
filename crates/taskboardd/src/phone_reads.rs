@@ -23,6 +23,7 @@ pub fn read(app: &App, m: &Match, phone: &str, f: &Asked) -> Result<Value> {
         "/phone/me" => me(app, phone),
         "/phone/projects" => project_list(app, f),
         "/phone/needs" => needs(app, f),
+        "/phone/needs/held" => listed(phone_needs::held(app)?, f),
         "/phone/needs/closed" => closed(app, f),
         "/phone/goals" => goals(app, f),
         "/phone/goals/:id" => goal(app, &live_goal(app, last)?),
@@ -115,8 +116,13 @@ fn project_list(app: &App, f: &Asked) -> Result<Value> {
 
 fn needs(app: &App, f: &Asked) -> Result<Value> {
     let later = matches!(asked(f, "later"), Some("1" | "true"));
+    listed(phone_needs::list(app, later)?, f)
+}
+
+/// A page of needs items, of one project when it's asked for.
+fn listed(items: Vec<Value>, f: &Asked) -> Result<Value> {
     let project = asked(f, "project");
-    let rows = phone_needs::list(app, later)?.into_iter().filter(|i| project.is_none_or(|p| i["project"] == p));
+    let rows = items.into_iter().filter(|i| project.is_none_or(|p| i["project"] == p));
     paged(rows.map(|i| (i["key"].as_str().unwrap_or("").to_string(), i)).collect(), f, |i| Ok(i.clone()))
 }
 

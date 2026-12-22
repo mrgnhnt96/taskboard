@@ -15,6 +15,7 @@ struct HandledPage: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($isOnTitle)
             LazyVStack(alignment: .leading, spacing: 0) {
+                UnreadMacs(list.unreadable, retry: list.refresh)
                 if !rows.isEmpty {
                     ForEach(rows) { HandledRow(entry: $0) }
                     if list.hasMore { SkeletonRows(count: 2).onAppear { Task { await list.more() } }.id(rows.count) }

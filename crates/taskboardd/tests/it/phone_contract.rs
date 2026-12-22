@@ -299,13 +299,15 @@ fn every_route_has_examples_that_keep_its_rules() {
 #[test]
 fn an_action_is_taken_only_when_its_item_offers_it() {
     let reads = fixture!("reads.json");
-    let items: Vec<&Value> = list(&reads).iter().filter(|e| e["route"] == "/phone/needs").flat_map(|e| list(&e["answer"]["items"])).collect();
+    let items: Vec<&Value> = list(&reads).iter().filter(|e| ["/phone/needs", "/phone/needs/held"].contains(&text(e, "route"))).flat_map(|e| list(&e["answer"]["items"])).collect();
     let mut refused = 0;
     for e in list(&fixture!("actions.json")).iter().filter(|e| e["body"].get("for").is_some()) {
         let (path, body) = (text(e, "route"), &e["body"]);
         let item = items.iter().find(|i| i["key"] == body["for"]).unwrap_or_else(|| panic!("{path}: no item {}", body["for"]));
         let action = match path.rsplit('/').next().unwrap() {
             "answer" if body["when"] == "morning" => "answer_later",
+            "pick" if body["when"] == "morning" => "pick_later",
+            "take-back" => "take_back",
             "did" => "done",
             "owner-answer" => text(body, "answer"),
             last => last,

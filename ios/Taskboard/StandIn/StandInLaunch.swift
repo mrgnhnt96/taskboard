@@ -19,6 +19,8 @@ enum StandInLaunch {
         for mac in all {
             mac.set {
                 $0.answers[Target.base + "/phone/needs/closed"] = closedToday
+                $0.answers[Target.base + "/phone/needs/held"] = heldNow
+                $0.heldUntil = String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00"
                 $0.files["/tasks/files/12"] = attached
                 $0.fileTakes = .seconds(1)
                 if asked.contains("big") { $0.refuses["/tasks/files/12"] = "too_big" }
@@ -99,6 +101,15 @@ enum StandInLaunch {
               var page = try? JSONDecoder.phone.decode(Paged<ClosedTodo>.self, from: old.answer)
         else { return nil }
         for place in page.items.indices { page.items[place].at = .now.addingTimeInterval(-60 * Double(place + 1)) }
+        return try? JSONEncoder.phone.encode(page)
+    }
+
+    /// The fixtures' went out long ago.
+    private static var heldNow: Data? {
+        guard let old = Fixtures.reads.first(where: { $0.route == "/phone/needs/held" }),
+              var page = try? JSONDecoder.phone.decode(Paged<NeedsItem>.self, from: old.answer)
+        else { return nil }
+        for place in page.items.indices { page.items[place].held?.until = String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00" }
         return try? JSONEncoder.phone.encode(page)
     }
 

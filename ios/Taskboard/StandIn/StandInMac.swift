@@ -27,6 +27,8 @@ final class StandInMac: Wire {
         var refuses: [String: String] = [:]
         /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
         var answers: [String: Data] = [:]
+        /// When an answer for the morning goes out, in place of the fixtures' day.
+        var heldUntil: String?
         /// What it has at `/tasks/files`, by target, and how long one takes to come.
         var files: [String: Answer] = [:]
         var fileTakes = Duration.zero
@@ -325,6 +327,10 @@ final class StandInMac: Wire {
 
     private func action(_ route: Fixtures.Route, _ asked: Asked) -> Fixtures.Exchange? {
         let all = Fixtures.actions.filter { $0.route == route.path }, body = asked.body.map(Fixtures.withoutId)
+        if let until = state.withLock({ $0.settings.heldUntil }), let body = asked.body.flatMap({ try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }),
+           body["when"] as? String == "morning" {
+            return .init(route: route.path, target: asked.target, status: 200, answer: Fixtures.json(["ok": true, "held_until": until]))
+        }
         return all.first { $0.target == asked.target && $0.body == body } ?? all.first { $0.status == 200 && $0.face == asked.face }
     }
 

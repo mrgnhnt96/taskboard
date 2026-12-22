@@ -8,7 +8,7 @@ struct Pushed: Codable, Equatable, Sendable {
     }
 
     struct Ask: Codable, Equatable, Sendable {
-        /// It's a picker in the terminal, answered by choice alone.
+        /// It's a picker in the terminal. A notification offers its options alone.
         var picker: Bool
         var options: [String]
     }

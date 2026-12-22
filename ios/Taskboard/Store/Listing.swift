@@ -22,6 +22,14 @@ final class Listing<Item: Row>: Shown {
     private(set) var isLoadingMore = false
     private(set) var trouble: MacError?
     var hasMore: Bool { next != nil }
+    /// It was never read, and asking again by itself won't help.
+    var isUnreadable: Bool {
+        guard !isLoaded else { return false }
+        if case .refused(let refusal) = trouble { return refusal.wait == nil }
+        return trouble == .unreadable
+    }
+    /// Told what the Mac lists, each time it was read.
+    @ObservationIgnored var didRead: ([Item]) -> Void = { _ in }
 
     private var next: String?
     @ObservationIgnored private let list: ListRead<Item>
@@ -54,7 +62,10 @@ final class Listing<Item: Row>: Shown {
         }
         guard let change = change(event) else { return }
         if reads > 0 { meanwhile.append(change) }
+        let count = rows.count
         apply(change)
+        // What's gone must not be back when the app is closed before it saves.
+        if rows.count < count { save() }
         connected()
     }
 
@@ -100,6 +111,7 @@ final class Listing<Item: Row>: Shown {
         fill(page)
         caughtUp()
         save()
+        didRead(rows)
         return true
     }
 

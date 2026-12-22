@@ -343,7 +343,7 @@ press Retry without making two tasks. A retry sends the same id and body, signed
   and `error` says to check first. That frees the id too.
 - The same id with another path or body is 409 `request_id_reused`.
 
-Text over its limit is 400 `bad_request`, never cut: 4,000 characters for an answer, 2,000 for a `note` or a release's
+Text over its limit is 400 `bad_request`, never cut: 4,000 characters for an answer (each of `other`'s too), 2,000 for a `note` or a release's
 `notes`, 1,000 for a `focus`, 300 for a `title` (200 for an idea's) or a `reason`, 80 for a release's `name`, and 20,000
 for an idea's `detail`.
 
@@ -370,6 +370,7 @@ None of these needs Face ID.
 | `GET /phone/me` | none | `{phone: {id, name, key_type, paired_at}, alerts, push: {state: "on"\|"no_token"\|"refused"\|"off", why}}`. `off`: this Mac has no push key set up |
 | `GET /phone/projects` | paged | Items `{name, can_run, releases}`. `can_run`: it has a checkout on this Mac. `releases`: they're on for it |
 | `GET /phone/needs` | `project`, `later=1`; paged | [`needs_item`](#needs_item)s, most urgent first. `later=1` lists what's put off instead, soonest back first |
+| `GET /phone/needs/held` | `project`; paged | [`needs_item`](#needs_item)s the owner answered for when work hours open, next to go first. `held` has the answer. They aren't in `/phone/needs` until it's taken back. Read it again on the `held` event |
 | `GET /phone/needs/closed` | `project`; paged | Closed today: `{ref, title, project, goal: {ref, name}\|null, how: "not_needed"\|"cant_do", at}`, last closed first. The owner's to-dos they closed since midnight on the Mac without doing them. It changes only with `needs` and `needs_gone` |
 | `GET /phone/goals` | `state=running\|ready\|finished` (required), `project`; paged | [`goal_row`](#goal_row)s, last changed first |
 | `GET /phone/goals/:id` | none | [`goal`](#goal) |
@@ -424,8 +425,9 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 
 | Request | Body | Face | For | Answers |
 |---|---|---|---|---|
-| `POST /tasks/:id/answer` | `{text, when: "now"\|"morning"}` | no | yes | `held_until`: when the Mac sends it (local minute), or null if it went now. `morning` waits for work hours to open |
-| `POST /tasks/:id/pick` | `{answers: [[option index]]}` | no | yes | One list per question, indexes from 0. Can take 60 seconds; the app waits 75 |
+| `POST /tasks/:id/answer` | `{text, when: "now"\|"morning"}` | no | yes | `held_until`: when the Mac sends it (local minute), or null if it went now. `morning` waits for work hours to open. An answer that already waits is replaced |
+| `POST /tasks/:id/pick` | `{answers: [[option index]], other?: [str\|null], when?: "now"\|"morning"}` | no | yes | `held_until`, as above. `answers` has one list per question, indexes from 0, and `other` the owner's own words per question. A question that takes one choice takes one option or words, not both. Can take 60 seconds; the app waits 75 |
+| `POST /tasks/:id/take-back` | `{}` | no | yes | none. The answer that waits for work hours is dropped, and the question is in `/phone/needs` again |
 | `POST /tasks/:id/design/approve` | `{}` | no | yes | none |
 | `POST /tasks/:id/design/changes` | `{note}` | no | yes | none |
 | `POST /tasks/:id/did` | `{note?}` | no | yes | none |
@@ -519,7 +521,8 @@ data: {"task":{"ref":"T12",…}}
 | `reset` | `{}` | The gap can't be replayed |
 | `mac` | `{mac}` | Its counts, hours, usage, name or addresses changed. At most once a minute for usage alone |
 | `needs` | `{item}` | An item appeared, changed, was put off or came back |
-| `needs_gone` | `{key, how}` | It was handled. `how` is a sentence ("Answered on the Mac.") |
+| `needs_gone` | `{key, how, at}` | It was handled. `how` is a sentence ("Answered on the Mac."). `at` is when, or null when the Mac can't tell |
+| `held` | `{}` | The answers that wait for work hours changed |
 | `goal` / `goal_gone` | `{goal: goal_row}` / `{ref}` | Changed / archived or deleted |
 | `goal_plan` / `goal_plan_gone` | `{plan}` / `{id}` | Changed / dropped |
 | `task` / `task_gone` | `{task: task_row}` / `{ref}` | Changed / deleted |
@@ -564,6 +567,7 @@ One thing that waits for the owner.
  "kind": "question"|"design"|"todo"|"stage"|"failed"|"lost"|"plan"|"alert",
  "at": iso, "urgent": bool, "project": str|null,
  "ref": "T12"|"H4"|"G3"|null, "goal": {"ref", "name"}|null, "wave": int|null,
+ "plan": int|null,            // alert: the goal plan that couldn't be planned
  "title": str,                // the task's or goal's name
  "text": str,                 // the question, or what's needed
  "background": str|null,      // what the work is and why it asks, up to 1,000 characters
@@ -575,6 +579,7 @@ One thing that waits for the owner.
  "can": [str], "face_id": [str],
  "put_off_id": str|null,      // for /alerts/:id/snooze
  "later": {"until": iso|null, "after_goal": "G3"|null, "back": bool}|null,   // back: until the owner is back
+ "held": {"said": str, "until": local minute, "answers": [[int]]|null, "other": [str|null]|null}|null,   // in /phone/needs/held: the owner's answer, and for a picker what they chose and wrote
  "cut": [str]}
 ```
 
@@ -591,7 +596,8 @@ own, whose `ref` is the task: `try_again` there runs the task again, and `contin
 | `can` | Request |
 |---|---|
 | `answer`, `answer_later` | `/tasks/:id/answer` with `now`, `morning`. A choice in an ask with `picker: false` is sent as its label |
-| `pick` | `/tasks/:id/pick`: an ask with `picker: true`. It takes the listed options only, and only now |
+| `pick`, `pick_words`, `pick_later` | `/tasks/:id/pick`: an ask with `picker: true`. With `other`, and with `morning`, only when `can` has the second and third |
+| `take_back` | `/tasks/:id/take-back`: an answer that waits for work hours |
 | `approve`, `changes` | `/tasks/:id/design/…` |
 | `done`, `not_needed`, `cant_do`, `waiting` | `/tasks/:id/did`, `/tasks/:id/owner-answer` |
 | `continue` | `/goals/:id/waves/:n/continue` with `wave` |
@@ -858,7 +864,8 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   and the Mac goes on speaking the old one until an app with the new one has been out for 90 days.
 - **Newer app, older Mac.** The app speaks the highest version both know. `mac.features` names what was added since
   version 1's first release; the app hides what isn't there:
-  `closed` (Closed today, and reopening a to-do) and `reopen` (`POST /backlog/:id/reopen`).
+  `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`) and `held` (`GET /phone/needs/held`,
+  its event, and `POST /tasks/:id/take-back`).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

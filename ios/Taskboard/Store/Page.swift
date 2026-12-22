@@ -64,6 +64,13 @@ final class Page<Value: Decodable & Sendable>: Shown {
     @ObservationIgnored private let store: MacStore
     @ObservationIgnored private let reader: Rereader
 
+    /// It was never read, and asking again by itself won't help.
+    var isUnreadable: Bool {
+        guard value == nil else { return false }
+        if case .refused(let refusal) = trouble { return refusal.wait == nil }
+        return trouble == .unreadable
+    }
+
     init(_ read: Read<Value>, in store: MacStore, isNamed: @escaping (MacEvent) -> Bool) {
         self.read = read
         self.store = store

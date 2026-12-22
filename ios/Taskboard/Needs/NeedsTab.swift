@@ -17,6 +17,7 @@ struct NeedsTab: View {
         let desk = frame.desk, rows = desk.rows, ids = rows.map(\.id), held = desk.held(on: frame.shown)
         ScrollViewReader { scroll in
             TabPage(.needs, tone: rows.first?.tone ?? .plain, refresh: desk.refresh) {
+                UnreadMacs(desk.items.unreadable, retry: desk.refresh)
                 Group {
                     if let lead = rows.first {
                         LeadItem(matter: lead, focus: $focus, open: open) { acted = lead.id }
@@ -56,7 +57,7 @@ struct NeedsTab: View {
             case .handled: HandledPage()
             }
         }
-        .sheet(item: $sheet) { $0.view() }
+        .opens($sheet) { $0.view() }
         .task(id: held.first?.ends) { await desk.watchHeld() }
         .onChange(of: ids) { old, new in
             if let entry = reopened, let matter = rows.first(where: { $0.mac === entry.mac && $0.item.ref == entry.item.ref }) {
@@ -355,6 +356,7 @@ private struct QuietRows: View {
     let open: (NeedsPlace) -> Void
     let bringBack: (Matter) -> Void
     let reopen: (ClosedList.Entry) -> Void
+    @Environment(Frame.self) private var frame
     @State private var showsHeld = false
     @State private var showsPutOff = false
     @State private var showsClosed = false
@@ -363,13 +365,14 @@ private struct QuietRows: View {
     var body: some View {
         // One that couldn't be brought back says so, wherever it was asked.
         let isPutOffOpen = showsPutOff || putOff.contains { $0.deed.failure != nil }
+        let isHeldOpen = showsHeld || held.contains { matter($0)?.deed.failure != nil }
         let shut = closed.rows, isClosedOpen = showsClosed || shut.contains { $0.deed.failure != nil }
         VStack(alignment: .leading, spacing: 0) {
             if let first = held.first {
-                shelf(.question, held.allSatisfy { $0.time == first.time } ? "Going out \(first.time)" : "Going out later", held.count, isOpen: showsHeld) {
-                    showsHeld.toggle()
+                shelf(.question, held.allSatisfy { $0.time == first.time } ? "Going out \(first.time)" : "Going out later", held.count, isOpen: isHeldOpen) {
+                    showsHeld = !isHeldOpen
                 }
-                if showsHeld {
+                if isHeldOpen {
                     ForEach(held) { answer in
                         Button { open(.item(mac: answer.mac, key: answer.item.key)) } label: {
                             HStack(spacing: Space.item) {
@@ -379,6 +382,7 @@ private struct QuietRows: View {
                             .modifier(Indented())
                         }
                         .buttonStyle(.wholeRow)
+                        if let matter = matter(answer) { DeedNotice(deed: matter.deed, isOff: matter.isOff).modifier(Indented()) }
                     }
                 }
             }
@@ -400,10 +404,12 @@ private struct QuietRows: View {
                 Button { open(.handled) } label: { line(.shield, "Handled for you", handled.total) { Glyph(.go, 16) } }.buttonStyle(.wholeRow)
             }
         }
-        .animation(.move.still(reduceMotion), value: showsHeld)
+        .animation(.move.still(reduceMotion), value: isHeldOpen)
         .animation(.move.still(reduceMotion), value: isPutOffOpen)
         .animation(.move.still(reduceMotion), value: isClosedOpen)
     }
+
+    private func matter(_ answer: HeldAnswer) -> Matter? { frame.desk.matter(answer.mac, answer.item.key) }
 
     fileprivate static func words(_ title: String, _ about: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -492,6 +498,6 @@ private struct FollowingDesk: ViewModifier {
         content
             .onChange(of: frame.shown.map(ObjectIdentifier.init), initial: true) { desk.follow(frame.shown) }
             // A Mac says what it can do once it's connected.
-            .onChange(of: frame.shown.map(\.canReopen)) { desk.closed.follow(frame.shown) }
+            .onChange(of: frame.shown.map { [$0.canReopen, $0.listsHeld] }) { desk.follow(frame.shown) }
     }
 }

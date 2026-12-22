@@ -37,7 +37,7 @@ struct ComposerView: View {
         }
         .background(Palette.surface.ignoresSafeArea())
         .animation(.move.still(reduceMotion), value: composer.isListening)
-        .sheet(item: $composer.sheet) { sheet in
+        .opens($composer.sheet) { sheet in
             switch sheet {
             case .kinds: KindsSheet(composer: composer)
             case .projects: ProjectsSheet(composer: composer)
@@ -450,7 +450,7 @@ private struct IssueKinds: View {
                         choose(one.kind)
                     } label: {
                         HStack(spacing: Space.inside) {
-                            if isChosen { Glyph(.tick, 16) }
+                            if isChosen { Glyph(.tick, 16).foregroundStyle(Palette.primary) }
                             Text(one.name).type(.metaStrong)
                         }
                         .foregroundStyle(Palette.text)

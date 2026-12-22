@@ -2,7 +2,7 @@
   {
     "name": "first connection",
     "last_event_id": null,
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 7c1e-1041\nevent: needs\ndata: {\"item\":{\"key\":\"k_Vb81nXw2RkCq\",\"kind\":\"question\",\"at\":\"2026-09-21T14:02:11Z\",\"urgent\":false,\"project\":\"webapp\",\"ref\":\"T12\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":null,\"title\":\"Add a gift card page\",\"text\":\"Which page should it link from?\",\"background\":\"The page is built. It needs one link so people find it.\",\"holds\":2,\"changes\":null,\"steps\":[],\"finished\":[],\"next\":[],\"ask\":{\"picker\":false,\"questions\":[{\"question\":\"Which page should it link from?\",\"header\":\"Link\",\"multi\":false,\"options\":[{\"label\":\"Cart\",\"description\":\"Where people pay\"},{\"label\":\"Account\",\"description\":\"Where people keep their cards\"}]}]},\"can\":[\"answer\",\"answer_later\",\"put_off\"],\"face_id\":[],\"put_off_id\":\"task:T12\",\"later\":null,\"cut\":[]}}\n\n: keepalive\n\nid: 7c1e-1042\nevent: task\ndata: {\"task\":{\"ref\":\"T15\",\"title\":\"Take a card at checkout\",\"project\":\"webapp\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":1,\"kind\":\"agent\",\"status\":\"working\",\"failed\":false,\"lost\":false,\"stopped\":false,\"starting\":false,\"latest\":\"Checkout takes a card; writing the tests.\",\"waiting\":null,\"start_at\":null,\"pr\":null,\"updated_at\":\"2026-09-21T14:12:40Z\"}}\n\nid: 7c1e-1043\nevent: goal\ndata: {\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\",\"project\":\"webapp\",\"tldr\":\"People can buy a gift card and spend it at checkout.\",\"state\":\"running\",\"paused\":false,\"start_at\":null,\"total\":6,\"done\":2,\"active\":2,\"queued\":0,\"needs\":2,\"failed\":0,\"now\":[{\"ref\":\"T15\",\"title\":\"Take a card at checkout\",\"status\":\"working\"}],\"stuck\":null,\"finished_at\":null,\"updated_at\":\"2026-09-21T14:12:40Z\"}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 7c1e-1041\nevent: needs\ndata: {\"item\":{\"key\":\"k_Vb81nXw2RkCq\",\"kind\":\"question\",\"at\":\"2026-09-21T14:02:11Z\",\"urgent\":false,\"project\":\"webapp\",\"ref\":\"T12\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":null,\"plan\":null,\"title\":\"Add a gift card page\",\"text\":\"Which page should it link from?\",\"background\":\"The page is built. It needs one link so people find it.\",\"holds\":2,\"changes\":null,\"steps\":[],\"finished\":[],\"next\":[],\"ask\":{\"picker\":false,\"questions\":[{\"question\":\"Which page should it link from?\",\"header\":\"Link\",\"multi\":false,\"options\":[{\"label\":\"Cart\",\"description\":\"Where people pay\"},{\"label\":\"Account\",\"description\":\"Where people keep their cards\"}]}]},\"can\":[\"answer\",\"answer_later\",\"put_off\"],\"face_id\":[],\"put_off_id\":\"task:T12\",\"later\":null,\"held\":null,\"cut\":[]}}\n\n: keepalive\n\nid: 7c1e-1042\nevent: task\ndata: {\"task\":{\"ref\":\"T15\",\"title\":\"Take a card at checkout\",\"project\":\"webapp\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":1,\"kind\":\"agent\",\"status\":\"working\",\"failed\":false,\"lost\":false,\"stopped\":false,\"starting\":false,\"latest\":\"Checkout takes a card; writing the tests.\",\"waiting\":null,\"start_at\":null,\"pr\":null,\"updated_at\":\"2026-09-21T14:12:40Z\"}}\n\nid: 7c1e-1043\nevent: goal\ndata: {\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\",\"project\":\"webapp\",\"tldr\":\"People can buy a gift card and spend it at checkout.\",\"state\":\"running\",\"paused\":false,\"start_at\":null,\"total\":6,\"done\":2,\"active\":2,\"queued\":0,\"needs\":2,\"failed\":0,\"now\":[{\"ref\":\"T15\",\"title\":\"Take a card at checkout\",\"status\":\"working\"}],\"stuck\":null,\"finished_at\":null,\"updated_at\":\"2026-09-21T14:12:40Z\"}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -15,7 +15,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -37,6 +37,7 @@
             "ref": "T12",
             "goal": {"ref": "G3", "name": "Gift cards"},
             "wave": null,
+            "plan": null,
             "title": "Add a gift card page",
             "text": "Which page should it link from?",
             "background": "The page is built. It needs one link so people find it.",
@@ -60,6 +61,7 @@
             "face_id": [],
             "put_off_id": "task:T12",
             "later": null,
+            "held": null,
             "cut": []
           }
         }
@@ -119,7 +121,7 @@
   {
     "name": "replay after a drop",
     "last_event_id": "7c1e-1043",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 7c1e-1044\nevent: needs_gone\ndata: {\"key\":\"k_Vb81nXw2RkCq\",\"how\":\"Answered on the Mac.\"}\n\nid: 7c1e-1045\nevent: mac\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":9,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 7c1e-1044\nevent: needs_gone\ndata: {\"key\":\"k_Vb81nXw2RkCq\",\"how\":\"Answered on the Mac.\",\"at\":\"2026-09-21T14:09:00Z\"}\n\nid: 7c1e-1045\nevent: mac\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":9,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -132,7 +134,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -141,7 +143,7 @@
           }
         }
       },
-      {"id": "7c1e-1044", "event": "needs_gone", "data": {"key": "k_Vb81nXw2RkCq", "how": "Answered on the Mac."}},
+      {"id": "7c1e-1044", "event": "needs_gone", "data": {"key": "k_Vb81nXw2RkCq", "how": "Answered on the Mac.", "at": "2026-09-21T14:09:00Z"}},
       {
         "id": "7c1e-1045",
         "event": "mac",
@@ -154,7 +156,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 9,
@@ -169,7 +171,7 @@
   {
     "name": "nothing missed",
     "last_event_id": "7c1e-1045",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n: keepalive\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n: keepalive\n\n",
     "events": [
       {
         "event": "hello",
@@ -182,7 +184,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -197,7 +199,7 @@
   {
     "name": "reset after the daemon restarted",
     "last_event_id": "7c1e-1045",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: reset\ndata: {}\n\nid: 90ab-1\nevent: idea\ndata: {\"idea\":{\"ref\":\"I4\",\"title\":\"Let people split a card between friends\",\"project\":\"webapp\",\"state\":\"reported\",\"planning\":false,\"questions\":1,\"goal\":null,\"updated_at\":\"2026-09-21T12:00:00Z\"}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: reset\ndata: {}\n\nid: 90ab-1\nevent: idea\ndata: {\"idea\":{\"ref\":\"I4\",\"title\":\"Let people split a card between friends\",\"project\":\"webapp\",\"state\":\"reported\",\"planning\":false,\"questions\":1,\"goal\":null,\"updated_at\":\"2026-09-21T12:00:00Z\"}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -210,7 +212,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -242,7 +244,7 @@
   {
     "name": "every other kind",
     "last_event_id": "90ab-1",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-2\nevent: goal_plan\ndata: {\"plan\":{\"id\":7,\"words\":\"Email people when their order ships, with a link to track it.\",\"project\":\"webapp\",\"created_at\":\"2026-09-21T14:10:00Z\",\"state\":\"planning\",\"step\":\"Reading the order code\",\"error\":null,\"goal\":null,\"run\":true,\"run_dropped\":null,\"cut\":[]}}\n\nid: 90ab-3\nevent: goal_plan_gone\ndata: {\"id\":7}\n\nid: 90ab-4\nevent: issue\ndata: {\"issue\":{\"ref\":\"B7\",\"kind\":\"bug\",\"title\":\"The cart forgets a discount code\",\"project\":\"webapp\",\"goal\":null,\"created_at\":\"2026-09-20T18:20:00Z\"}}\n\nid: 90ab-5\nevent: issue_gone\ndata: {\"ref\":\"B7\"}\n\nid: 90ab-6\nevent: releases\ndata: {\"project\":\"webapp\"}\n\nid: 90ab-7\nevent: handled\ndata: {\"project\":\"webapp\"}\n\nid: 90ab-8\nevent: idea_gone\ndata: {\"ref\":\"I4\"}\n\nid: 90ab-9\nevent: task_gone\ndata: {\"ref\":\"T15\"}\n\nid: 90ab-10\nevent: goal_gone\ndata: {\"ref\":\"G3\"}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-2\nevent: goal_plan\ndata: {\"plan\":{\"id\":7,\"words\":\"Email people when their order ships, with a link to track it.\",\"project\":\"webapp\",\"created_at\":\"2026-09-21T14:10:00Z\",\"state\":\"planning\",\"step\":\"Reading the order code\",\"error\":null,\"goal\":null,\"run\":true,\"run_dropped\":null,\"cut\":[]}}\n\nid: 90ab-3\nevent: goal_plan_gone\ndata: {\"id\":7}\n\nid: 90ab-4\nevent: issue\ndata: {\"issue\":{\"ref\":\"B7\",\"kind\":\"bug\",\"title\":\"The cart forgets a discount code\",\"project\":\"webapp\",\"goal\":null,\"created_at\":\"2026-09-20T18:20:00Z\"}}\n\nid: 90ab-5\nevent: issue_gone\ndata: {\"ref\":\"B7\"}\n\nid: 90ab-6\nevent: releases\ndata: {\"project\":\"webapp\"}\n\nid: 90ab-7\nevent: handled\ndata: {\"project\":\"webapp\"}\n\nid: 90ab-8\nevent: idea_gone\ndata: {\"ref\":\"I4\"}\n\nid: 90ab-9\nevent: task_gone\ndata: {\"ref\":\"T15\"}\n\nid: 90ab-10\nevent: goal_gone\ndata: {\"ref\":\"G3\"}\n\n",
     "events": [
       {
         "event": "hello",
@@ -255,7 +257,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -310,7 +312,7 @@
   {
     "name": "a kind this app doesn't know",
     "last_event_id": "90ab-10",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-11\nevent: from_the_future\ndata: {\"x\":1}\n\nid: 90ab-12\nevent: task\ndata: {\"task\":{\"ref\":\"T16\",\"title\":\"Email the card\",\"project\":\"webapp\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":2,\"kind\":\"agent\",\"status\":\"planned\",\"failed\":false,\"lost\":false,\"stopped\":false,\"starting\":false,\"latest\":null,\"waiting\":\"Waits for stage 1 to finish.\",\"start_at\":null,\"pr\":null,\"updated_at\":\"2026-09-21T13:40:02Z\"}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-11\nevent: from_the_future\ndata: {\"x\":1}\n\nid: 90ab-12\nevent: task\ndata: {\"task\":{\"ref\":\"T16\",\"title\":\"Email the card\",\"project\":\"webapp\",\"goal\":{\"ref\":\"G3\",\"name\":\"Gift cards\"},\"wave\":2,\"kind\":\"agent\",\"status\":\"planned\",\"failed\":false,\"lost\":false,\"stopped\":false,\"starting\":false,\"latest\":null,\"waiting\":\"Waits for stage 1 to finish.\",\"start_at\":null,\"pr\":null,\"updated_at\":\"2026-09-21T13:40:02Z\"}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -323,7 +325,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -363,7 +365,7 @@
   {
     "name": "Tailscale is turned on: the phone learns the second address",
     "last_event_id": "90ab-12",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":null,\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-13\nevent: mac\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":9,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":null,\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-13\nevent: mac\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":9,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -376,7 +378,7 @@
             "away_url": null,
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -397,7 +399,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 9,
@@ -412,7 +414,7 @@
   {
     "name": "moved to the other address: the same id carries on",
     "last_event_id": "90ab-13",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-14\nevent: needs_gone\ndata: {\"key\":\"k_Qe5rTn8YpL3d\",\"how\":\"Answered on the Mac.\"}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nid: 90ab-14\nevent: needs_gone\ndata: {\"key\":\"k_Qe5rTn8YpL3d\",\"how\":\"Answered on the Mac.\",\"at\":\"2026-09-21T14:09:00Z\"}\n\nid: 90ab-15\nevent: held\ndata: {}\n\n",
     "events": [
       {
         "event": "hello",
@@ -425,7 +427,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,
@@ -434,14 +436,15 @@
           }
         }
       },
-      {"event": "needs_gone", "data": {"key": "k_Qe5rTn8YpL3d", "how": "Answered on the Mac."}, "id": "90ab-14"}
+      {"event": "needs_gone", "data": {"key": "k_Qe5rTn8YpL3d", "how": "Answered on the Mac.", "at": "2026-09-21T14:09:00Z"}, "id": "90ab-14"},
+      {"event": "held", "data": {}, "id": "90ab-15"}
     ],
     "ends": false
   },
   {
     "name": "the phone is removed",
     "last_event_id": "90ab-14",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: removed\ndata: {}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: removed\ndata: {}\n\n",
     "events": [
       {
         "event": "hello",
@@ -454,7 +457,7 @@
             "away_url": "https://studio.tail1234.ts.net:8443",
             "api": 1,
             "min_api": 1,
-            "features": ["closed", "reopen"],
+            "features": ["closed", "reopen", "held"],
             "tz": "America/Denver",
             "running": {"goals": 1, "tasks": 2},
             "needs": 10,

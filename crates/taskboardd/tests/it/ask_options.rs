@@ -10,7 +10,7 @@ use taskboardd::api::{self, Query};
 use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::util::RowExt;
-use taskboardd::{board, midna, reports};
+use taskboardd::{board, held, midna, reports};
 
 struct Board {
     app: Arc<App>,
@@ -271,6 +271,74 @@ fn a_pick_answers_the_picker_through_midna() {
     assert_eq!((b.card()["status"].clone(), b.card()["ask"].clone()), (json!("working"), Value::Null));
     let (code, msg) = b.post_err("/tasks/T1/pick", json!({"answers": [[0], [0]]}));
     assert_eq!((code, msg.as_str()), (409, "The picker closed: T1 isn't waiting on it any more."));
+}
+
+#[test]
+fn a_pick_takes_the_owners_own_words() {
+    let m = fake_midna(vec![json!({"ok": true, "answers": []})]);
+    let b = picker_board(&m);
+    let refused = |answers: Value, other: Value| b.post_err("/tasks/T1/pick", json!({"answers": answers, "other": other}));
+    assert_eq!(refused(json!([[0], [0]]), json!(["Plum", null])), (400, "Pick one option for “Pick a fruit”.".into()));
+    assert_eq!(refused(json!([[], [0]]), json!([" ", null])), (400, "Pick one option for “Pick a fruit”.".into()));
+    assert_eq!(refused(json!([[], [0]]), json!(["Plum"])).0, 400);
+    b.post("/tasks/T1/pick", json!({"answers": [[], [0]], "other": ["Plum", "And a kid's size"]}));
+    let answers = m.got.lock().unwrap()[0]["params"]["answers"].clone();
+    assert_eq!(answers, json!([{"options": [], "question": "Pick a fruit", "other": "Plum"}, {"options": [0], "question": "Pick sizes", "other": "And a kid's size"}]));
+    assert!(board::task_context(&board::get_task(&b.app, 1).unwrap())["answers"][0].as_str().unwrap().contains("“Plum; S. And a kid's size”"));
+}
+
+/// Closes work hours for now.
+fn outside_hours(b: &Board) {
+    let opens = chrono::Local::now() + chrono::Duration::hours(3);
+    let day = opens.format("%a").to_string().to_lowercase();
+    b.post("/hours", json!({"on": true, "start": opens.format("%H:%M").to_string(), "end": "23:59", "days": day}));
+}
+
+/// Work hours open: every held answer is due.
+fn hours_open(b: &Board) {
+    b.app.db.x("UPDATE jobs SET target = json_set(target, '$.not_before', '2020-01-06T09:00') WHERE kind = 'pick'", taskboardd::p![]).unwrap();
+}
+
+#[test]
+fn a_pick_held_for_work_hours_is_pressed_when_they_open() {
+    let m = fake_midna(vec![json!({"ok": true, "answers": []})]);
+    let b = picker_board(&m);
+    outside_hours(&b);
+    let pick = |fruit: u32| b.post("/tasks/T1/pick", json!({"answers": [[fruit], [1]], "when": "morning"}));
+    pick(0);
+    assert!(pick(1)["held_until"].is_string());
+    held::send_due(&b.app).unwrap();
+    assert!(m.got.lock().unwrap().is_empty(), "hours aren't open");
+    assert!(board::get_task(&b.app, 1).unwrap().s("answered_at").is_none());
+
+    hours_open(&b);
+    held::send_due(&b.app).unwrap();
+    held::send_due(&b.app).unwrap();
+    let got = m.got.lock().unwrap();
+    assert_eq!((got.len(), &got[0]["params"]["answers"][0]["options"]), (1, &json!([1])), "only the last one goes, once");
+    assert!(board::get_task(&b.app, 1).unwrap().s("answered_at").is_some());
+}
+
+#[test]
+fn a_held_pick_that_cant_go_in_is_given_up() {
+    let m = fake_midna(vec![json!({"code": 4, "message": "the picker shows another question"})]);
+    let b = picker_board(&m);
+    outside_hours(&b);
+    let pick = || b.post("/tasks/T1/pick", json!({"answers": [[0], [1]], "when": "morning"}));
+    let answers = || board::task_context(&board::get_task(&b.app, 1).unwrap())["answers"].clone();
+    let left = || held::of(&b.app, &board::get_task(&b.app, 1).unwrap()).unwrap().is_some();
+    pick();
+    hours_open(&b);
+    held::send_due(&b.app).unwrap();
+    assert_eq!((left(), answers()), (false, json!([])), "the question waits on the owner again");
+    let alerts = json!(taskboardd::dispatch::alerts(&b.app)).to_string();
+    assert_eq!(alerts.matches("get your answer").count(), 1, "{alerts}");
+
+    pick();
+    b.report("hook.ask_done", json!({}));
+    held::send_due(&b.app).unwrap();
+    assert_eq!((left(), answers()), (false, json!([])), "it was answered in the terminal");
+    assert_eq!(m.got.lock().unwrap().len(), 1, "Midna isn't asked");
 }
 
 #[test]
