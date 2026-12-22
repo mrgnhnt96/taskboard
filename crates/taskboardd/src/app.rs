@@ -168,6 +168,8 @@ pub struct App {
     pub app_origin: once_cell::sync::OnceCell<crate::apporigin::Trust>,
     /// Phone access: pairings under way, the listener and the phones' open streams.
     pub phone_access: crate::phones::Phones,
+    /// Whether this Mac can send notifications to phones (`phone_push`).
+    pub pushes: crate::phone_push::Pushes,
 }
 
 impl App {
@@ -223,6 +225,7 @@ impl App {
             app_token: crate::apptoken::fresh(),
             app_origin: once_cell::sync::OnceCell::new(),
             phone_access: crate::phones::Phones::new(),
+            pushes: Default::default(),
         }
     }
 

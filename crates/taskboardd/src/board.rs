@@ -67,6 +67,7 @@ pub fn on_goal_finished(app: &App, goal_id: i64, task: Option<&Row>) -> Result<(
     crate::quality::finished(app, &goal)?;
     crate::retro::finished(app, &goal)?;
     crate::goal_issue::finished(app, &goal)?;
+    crate::phone_push::goal_finished(app, goal_id)?;
     Ok(())
 }
 

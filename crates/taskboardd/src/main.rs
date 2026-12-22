@@ -62,6 +62,21 @@ enum Cmd {
         #[arg(long)]
         master_project: Option<String>,
     },
+    /// Keep Apple's push key in the login Keychain, so the board can notify paired iPhones. Only the file's path goes on the command line; the key is never printed
+    PushKey {
+        /// The .p8 file Apple gave out for the key (AuthKey_ABC123DEFG.p8)
+        #[arg(required_unless_present = "forget")]
+        file: Option<PathBuf>,
+        /// The key's id, when the file's name doesn't have it
+        #[arg(long)]
+        key_id: Option<String>,
+        /// The Apple team the key belongs to, when it isn't the app's own
+        #[arg(long)]
+        team: Option<String>,
+        /// Take the key out of the Keychain instead
+        #[arg(long, conflicts_with_all = ["file", "key_id", "team"])]
+        forget: bool,
+    },
     /// Check for what would get in the way of this board: another board on its port, another tb on the PATH, another task-board plugin
     Check,
 }
@@ -366,6 +381,22 @@ fn main() {
                 }
                 Err(e) => {
                     eprintln!("taskboardd: {e}");
+                    1
+                }
+            }
+        }
+        Cmd::PushKey { file, key_id, team, forget } => {
+            let done = match file {
+                Some(f) if !forget => taskboardd::apns::set_up(&expand_home(&f.to_string_lossy()), key_id.as_deref(), team.as_deref()),
+                _ => Ok(taskboardd::apns::forget().to_string()),
+            };
+            match done {
+                Ok(said) => {
+                    println!("{said}");
+                    0
+                }
+                Err(why) => {
+                    eprintln!("taskboardd: {why}");
                     1
                 }
             }

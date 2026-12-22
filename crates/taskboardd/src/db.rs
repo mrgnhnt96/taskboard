@@ -636,6 +636,8 @@ impl Db {
         conn.execute_batch(crate::task_grants::SCHEMA)?;
         conn.execute_batch(crate::widgets::SCHEMA)?;
         conn.execute_batch(crate::phones::SCHEMA)?;
+        conn.execute_batch(crate::phone_push::SCHEMA)?;
+        add_columns(&conn, crate::phone_push::ADDED)?;
         let changed: Arc<Mutex<Vec<(String, i64)>>> = Default::default();
         let hooked = changed.clone();
         conn.update_hook(Some(move |_, _: &str, table: &str, rowid: i64| hooked.lock().push((table.to_string(), rowid))));

@@ -1053,20 +1053,32 @@ pub fn clear_ci_token(app: &App) -> Result<Value> {
 
 // ------------------------------------------------------------------ Keychain
 
+/// `security`'s exit code for an item that isn't there.
+const NOT_THERE: i32 = 44;
+
 fn keychain_get(service: &str) -> Option<Cred> {
-    let o = Command::new("security").args(["find-generic-password", "-s", service, "-w"]).output().ok()?;
+    keychain_read(service).ok().flatten()
+}
+
+/// The item's account and secret, None when there's no such item. A locked Keychain is an error.
+pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, String> {
+    let security = |args: &[&str]| Command::new("security").args(args).output().map_err(|e| format!("Couldn't run security: {e}"));
+    let o = security(&["find-generic-password", "-s", service, "-w"])?;
+    if o.status.code() == Some(NOT_THERE) {
+        return Ok(None);
+    }
     if !o.status.success() {
-        return None;
+        return Err(format!("Couldn't read the Keychain: {}", last_line(&String::from_utf8_lossy(&o.stderr))));
     }
     let secret = String::from_utf8_lossy(&o.stdout).trim().to_string();
-    let attrs = Command::new("security").args(["find-generic-password", "-s", service]).output().ok()?;
+    let attrs = security(&["find-generic-password", "-s", service])?;
     let text = String::from_utf8_lossy(&attrs.stdout);
     let account = regex::Regex::new(r#""acct"<blob>="([^"]*)""#).unwrap().captures(&text).map(|c| c[1].to_string()).unwrap_or_default();
-    (!secret.is_empty()).then_some((account, secret))
+    Ok((!secret.is_empty()).then_some((account, secret)))
 }
 
 /// Saves through `security -i` so the token never shows in a process list.
-fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Result<(), String> {
+pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Result<(), String> {
     let bad = |s: &str| s.chars().any(|c| c == '"' || c == '\\' || c.is_control());
     if bad(account) || bad(secret) {
         return Err("That token has characters the Keychain can't be given this way.".into());
@@ -1089,7 +1101,7 @@ fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Resu
     Ok(())
 }
 
-fn keychain_delete(service: &str) {
+pub(crate) fn keychain_delete(service: &str) {
     while Command::new("security").args(["delete-generic-password", "-s", service]).output().is_ok_and(|o| o.status.success()) {}
 }
 

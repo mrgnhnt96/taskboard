@@ -10,6 +10,7 @@ pub mod azure_checks;
 pub mod backport;
 pub mod brainstorm;
 pub mod api;
+pub mod apns;
 pub mod app;
 pub mod apporigin;
 pub mod apptoken;
@@ -108,6 +109,8 @@ pub mod phone_id;
 pub mod phone_listen;
 pub mod phone_net;
 pub mod phone_pair;
+pub mod phone_push;
+pub mod phone_push_text;
 pub mod phone_sign;
 pub mod phones;
 pub mod picker;
@@ -259,6 +262,7 @@ pub fn start_threads(app: &Arc<App>) {
         }
     });
     spawn(app, "phone-events", phone_events::run);
+    spawn(app, "phone-push", phone_push::run);
     spawn(app, "history", days::cleanup_loop);
     spawn(app, "build-sweep", build_sweep::sweep_loop);
     spawn(app, "backlog-ai", |a| {

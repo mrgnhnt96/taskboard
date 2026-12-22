@@ -1160,6 +1160,18 @@ pair a phone with a signed Taskboard.
 | `POST /phones/pair/:pairing/decline` | `{}` | Turns it down. **Response read:** as `GET /phones`. |
 | `POST /phones/:id/remove` | `{}` | Ends a phone's access at once: its keys and push token go and its open stream closes. 404 when it isn't paired. **Response read:** as `GET /phones`. |
 
+**Notifications.** The Mac sends them to Apple itself, with an APNs token key kept in the login Keychain. Set it up once
+on each Mac:
+
+```
+taskboardd push-key path/to/AuthKey_ABC123DEFG.p8
+```
+
+The key's id comes from the file's name (`--key-id` when it isn't there), and its team is the app's own unless `--team`
+says otherwise. The command prints the key's id and never the key. `taskboardd push-key --forget` takes it out again. A
+running board reads the Keychain once a minute while it has no key that works, and every 10 minutes otherwise. With no
+key, nothing is sent and phones see `push.state: "off"`.
+
 ### Work hours, alerts
 | Path | Body | Notes |
 |---|---|---|

@@ -38,13 +38,15 @@ crc32fast = "1"
 aho-corasick = "1"
 # phone_*.rs: phones' signed requests, and their HTTPS listener with the certificate the daemon makes.
 base64 = "0.22"
-p256 = { version = "0.13", features = ["ecdsa"] }
+p256 = { version = "0.13", features = ["ecdsa", "pem", "pkcs8"] }
 sha2 = "0.10"
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
-hyper = { version = "1", features = ["http1", "server"] }
+hyper = { version = "1", features = ["http1", "server", "client", "http2"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
+# apns.rs: Apple's push service takes HTTP/2 only, over TLS against the public roots.
+webpki-roots = "1"
 
 # apporigin.rs: the app socket's peer is checked against the app's code signature.
 [target.'cfg(target_os = "macos")'.dependencies]

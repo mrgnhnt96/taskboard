@@ -4,8 +4,8 @@
 //!
 //! The parts: who this Mac is (`phone_id`), what a phone signs (`phone_sign`), pairing (`phone_pair`),
 //! the listener phones connect to (`phone_listen`, `phone_net`, `phone_bonjour`), what it lets through
-//! (`phone_guard`), and their open event
-//! streams (`phone_events`, on `app.phones`).
+//! (`phone_guard`), their open event streams (`phone_events`, on `app.phones`), and notifications
+//! (`phone_push`, `phone_push_text`, `apns`).
 
 use std::sync::{Arc, Weak};
 
@@ -182,6 +182,7 @@ pub(crate) fn add(app: &App, asked: &crate::phone_pair::Asked) -> Result<String>
 /// it wasn't paired. What it set to run stays set.
 pub fn remove(app: &App, id: &str) -> Result<bool> {
     let gone = app.db.changed("DELETE FROM phones WHERE id = ?", p![id])? > 0;
+    crate::phone_push::forget(app, id)?;
     app.phones.remove(id);
     app.db.x("DELETE FROM phone_nonces WHERE phone = ?", p![id])?;
     if gone {
