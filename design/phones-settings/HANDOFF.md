@@ -1,6 +1,6 @@
 # Build Phones in the Mac app's settings
 
-Round 2, Dec 22, 2026: the local network comes first and Tailscale is optional. Waiting for Morgan's approval; build it after that. Design: https://claude.ai/artifact/XDkE55T8Zu3tyFH6c754M8.
+Round 2, Dec 22, 2026: the local network comes first and Tailscale is optional. Approved by Morgan on Dec 22, 2026 (artifact version 1797955742-a676). Design: https://claude.ai/artifact/XDkE55T8Zu3tyFH6c754M8.
 The source is `screen.html` and `theme.css` beside this file. For looks and words, the source wins.
 App code today: `crates/taskboard-app/src/settings.rs`. Phones is a new section in the sidebar, after Accounts. Phone names,
 addresses, codes and times are samples. The contract is `docs/PHONE-API.md` on main; where the two disagree on data, the contract wins.
