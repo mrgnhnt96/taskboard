@@ -21,6 +21,17 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 profiles, and a release with `Taskboard iOS App Store` and `Taskboard iOS Alerts App Store`. The Alerts ones are for the
 notification service extension.
 
+App Store Connect refuses a build with no icon. `packaging/make-icon.py` draws it, as it does the Mac app's:
+
+```sh
+packaging/make-icon.py --ios ios/Taskboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+```
+
+It also refuses one that uses an API on Apple's
+[required reason list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+without saying why. `Taskboard/PrivacyInfo.xcprivacy` gives the reasons: settings only the app reads (`CA92.1`), and the dates of
+files in its own container (`C617.1`). The extension uses none of them. If it starts to, it needs a manifest of its own.
+
 ## Where things are
 
 | Folder | What it does |
