@@ -1,0 +1,273 @@
+//! Goals described in words: the owner says what they want (from the phone), and a headless `claude -p`
+//! plans it the way it plans an idea (`idea_plan`), reading the project's checkout. The board makes the
+//! goal and its planned tasks, then has the plan reviewed.
+//!
+//! The owner chooses up front whether it runs as soon as it's planned. It then runs once the plan review
+//! finds nothing. When planning fails or the review finds a problem it doesn't run, `run_dropped` says
+//! why, and an alert tells the owner.
+//!
+//! A plan being written is a row here, so one the board lost (it stopped while Claude read) is failed and
+//! can be retried. Reads and the runner's tick settle those (`settle`).
+
+use serde_json::{json, Value};
+
+use crate::app::App;
+use crate::util::*;
+use crate::{board, dig, dispatch, fields, idea_plan, p, plan_review, planning, triage};
+
+pub const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS goal_plans (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  words       TEXT NOT NULL,
+  project     TEXT NOT NULL,
+  state       TEXT NOT NULL,              -- planning | failed | planned | dropped
+  step        TEXT,                       -- what it's doing now, while it's being planned or checked
+  error       TEXT,                       -- why planning failed
+  goal_id     INTEGER,                    -- the goal, once planned
+  run         INTEGER NOT NULL DEFAULT 0, -- the owner wants it run as soon as it's planned
+  ran         INTEGER NOT NULL DEFAULT 0, -- and it was
+  run_dropped TEXT,                       -- why it wasn't after all
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+";
+
+const WORDS_MAX: usize = 20_000;
+const LOST: &str = "The Mac's board stopped while Claude was planning this.";
+
+pub fn get(app: &App, id: i64) -> Result<Row> {
+    settle(app)?;
+    match app.db.q1("SELECT * FROM goal_plans WHERE id = ? AND state != 'dropped'", p![id])? {
+        Some(r) => Ok(r),
+        None => err(404, "That goal isn't being planned any more."),
+    }
+}
+
+fn clean_words(body: &Value) -> Result<String> {
+    let words = body_str(body, "words").trim().to_string();
+    match words.chars().count() {
+        0 => err(400, "Say what the goal is."),
+        n if n > WORDS_MAX => err(400, format!("A goal's description is {WORDS_MAX} characters at most.")),
+        _ => Ok(words),
+    }
+}
+
+/// Starts planning a goal from `words` in `project`, with `run` for running it once it's planned.
+pub fn start(app: &App, body: &Value) -> Result<Row> {
+    let words = clean_words(body)?;
+    let project = body_str(body, "project").trim().to_string();
+    if !crate::projects::list_projects(app)?.iter().any(|p| p["name"] == project.as_str()) {
+        return err(404, format!("There's no project {project}."));
+    }
+    let now = now_iso();
+    let row = fields!["words" => words, "project" => project.as_str(), "state" => "planning", "created_at" => now, "updated_at" => now];
+    launch(app, &project, as_bool(body.get("run"), false), |a| a.db.insert("goal_plans", row))
+}
+
+/// Plans a failed one again, from new `words` when they're given.
+pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
+    let g = get(app, id)?;
+    let words = if body.get("words").is_some_and(|w| !w.is_null()) { clean_words(body)? } else { g.st("words") };
+    let row = launch(app, &g.st("project"), as_bool(body.get("run"), false), |a| {
+        let now = p![words, now_iso(), id];
+        if a.db.x("UPDATE goal_plans SET state = 'planning', words = ?, error = NULL, run_dropped = NULL, updated_at = ? WHERE id = ? AND state = 'failed'", now)? == 0 {
+            return err(409, "Only a goal that couldn't be planned can be tried again.");
+        }
+        Ok(id)
+    })?;
+    dispatch::clear_alert_key(app, &alert_key(id))?;
+    Ok(row)
+}
+
+/// Stops planning it, and takes it off the list. A goal that's planned already stays.
+pub fn drop(app: &App, id: i64) -> Result<()> {
+    get(app, id)?;
+    let gone = app.db.x("UPDATE goal_plans SET state = 'dropped', step = NULL, updated_at = ? WHERE id = ? AND state IN ('planning', 'failed')", p![now_iso(), id])?;
+    if gone == 0 {
+        return err(409, "It's a goal already.");
+    }
+    app.shared.lock().goal_planning.remove(&id);
+    dispatch::clear_alert_key(app, &alert_key(id))
+}
+
+fn alert_key(id: i64) -> String {
+    format!("goal-plan:{id}")
+}
+
+/// Keeps the row with `save`, which gives its id, and has Claude plan it.
+fn launch(app: &App, project: &str, run: bool, save: impl FnOnce(&App) -> Result<i64>) -> Result<Row> {
+    if crate::proc::which(&app.cfg.claude).is_none() {
+        return err(501, "Claude isn't installed on this Mac.");
+    }
+    let Some(repo) = dig::checkout(app, project)? else {
+        return err(409, format!("{project} has no checkout on this Mac to plan from."));
+    };
+    let id = app.db.tx(|| {
+        let id = save(app)?;
+        app.db.update("goal_plans", &json!(id), fields!["run" => run as i64, "step" => "Waiting for Claude"])?;
+        // Before the row can be read, or `settle` would take it for one the board lost.
+        app.shared.lock().goal_planning.insert(id);
+        Ok(id)
+    })?;
+    let row = get(app, id)?;
+    let (words, project) = (row.st("words"), project.to_string());
+    app.queue_slow(Box::new(move |a: &App| {
+        a.db.settle();
+        let stopped = || !a.shared.lock().goal_planning.contains(&id);
+        let models = a.cfg.models.enabled;
+        let answer = step(a, id, &format!("Reading {project}'s code"))
+            .and_then(|_| prompt(a, &project, &words, &repo))
+            .map_err(|e| e.message)
+            .and_then(|prompt| triage::ask_in_until(a, prompt, idea_plan::schema(models), Some(&repo), &[], idea_plan::TIMEOUT_SECS, &stopped))
+            .and_then(|v| idea_plan::checked(&v, models));
+        if let Err(e) = finish(a, id, answer) {
+            a.info(format!("goal plans: recording plan {id} failed: {}", e.message));
+        }
+        a.shared.lock().goal_planning.remove(&id);
+    }));
+    Ok(row)
+}
+
+fn step(app: &App, id: i64, what: &str) -> Result<()> {
+    app.db.x("UPDATE goal_plans SET step = ?, updated_at = ? WHERE id = ? AND state = 'planning'", p![what, now_iso(), id]).map(|_| ())
+}
+
+fn prompt(app: &App, project: &str, words: &str, repo: &std::path::Path) -> Result<String> {
+    let owner = &app.cfg.owner;
+    Ok([
+        idea_plan::brief(app, repo, &format!("{owner} described something to build in {project}.")),
+        format!("In {owner}'s words:\n{words}"),
+        planning::block(app, Some(project), words),
+    ]
+    .join("\n\n"))
+}
+
+/// Makes Claude's plan, or keeps why there's none. Nothing when the owner dropped it meanwhile.
+fn finish(app: &App, id: i64, answer: std::result::Result<Value, String>) -> Result<()> {
+    let made = answer.map_err(|e| ApiError::new(500, e)).and_then(|plan| {
+        app.db.tx(|| {
+            let Some(r) = app.db.q1("SELECT * FROM goal_plans WHERE id = ? AND state = 'planning'", p![id])? else { return Ok(None) };
+            let gid = idea_plan::make_goal(app, &r.st("project"), &plan, "Planned from the owner's words")?;
+            let note = format!("Planned from {}'s words: {}", app.cfg.owner, clip(&r.st("words"), 4_000));
+            board::add_goal_note(app, gid, "decision", &note, Some(idea_plan::WHO), true, None)?;
+            let step = if r.i0("run") != 0 { json!("Checking the plan") } else { Value::Null };
+            app.db.update("goal_plans", &json!(id), fields!["state" => "planned", "goal_id" => gid, "step" => step, "updated_at" => now_iso()])?;
+            // In the same commit, so the goal is never seen planned with no review of it.
+            plan_review::queue(app, gid, "it was planned from the owner's words", "goal_plan", None);
+            Ok(Some(gid))
+        })
+    });
+    match made {
+        Ok(None) => Ok(()),
+        Ok(Some(_)) => run_reviewed(app),
+        Err(e) => failed(app, id, &one_line(&e.message, 1_000)),
+    }
+}
+
+fn failed(app: &App, id: i64, why: &str) -> Result<()> {
+    app.info(format!("goal plans: plan {id} failed: {why}"));
+    let r = app.db.tx(|| {
+        let r = app.db.q1("SELECT * FROM goal_plans WHERE id = ? AND state = 'planning'", p![id])?;
+        if let Some(r) = &r {
+            let dropped = (r.i0("run") != 0).then_some("Planning failed.");
+            let now = now_iso();
+            app.db.update("goal_plans", &json!(id), fields!["state" => "failed", "error" => why, "step" => null, "run" => 0, "run_dropped" => dropped, "updated_at" => now])?;
+        }
+        Ok(r)
+    })?;
+    let Some(r) = r else { return Ok(()) };
+    let text = format!("The goal you described couldn't be planned: “{}”. {why}", clip(&one_line(&r.st("words"), 200), 80));
+    dispatch::add_alert_keyed(app, &text, None, None, &alert_key(id))
+}
+
+/// Fails the plans the board lost: being planned, with nothing planning them.
+pub fn settle(app: &App) -> Result<()> {
+    // Read the set after the rows: a plan joins it before its row can be read.
+    for r in app.db.q("SELECT id FROM goal_plans WHERE state = 'planning'", p![])? {
+        if !app.shared.lock().goal_planning.contains(&r.id()) {
+            failed(app, r.id(), LOST)?;
+        }
+    }
+    Ok(())
+}
+
+/// The runner's turn: settles lost plans, and runs the goals whose review is over.
+pub fn tick(app: &App) -> Result<()> {
+    settle(app)?;
+    run_reviewed(app)
+}
+
+/// Runs each goal that was to run once planned and whose plan review found nothing, and drops the run of
+/// one it found something in or couldn't check. A review still going is left for later.
+pub fn run_reviewed(app: &App) -> Result<()> {
+    for r in app.db.q("SELECT * FROM goal_plans WHERE state = 'planned' AND run = 1 AND ran = 0", p![])? {
+        let gid = r.i0("goal_id");
+        let over = |ran: bool| {
+            let now = p![ran as i64, ran as i64, now_iso(), r.id()];
+            app.db.x("UPDATE goal_plans SET ran = ?, run = ?, step = NULL, updated_at = ? WHERE id = ? AND run = 1 AND ran = 0", now).map(|n| n > 0)
+        };
+        let g = board::find_goal(app, Some(gid))?.filter(|g| g.i0("archived") == 0);
+        let Some(g) = g else {
+            over(false)?;
+            continue;
+        };
+        if g.s("ran_at").is_some_and(|at| !at.is_empty()) {
+            over(true)?;
+            continue;
+        }
+        if app.shared.lock().plan_reviewing.contains(&gid) {
+            continue;
+        }
+        let no = match verdict(&plan_review::card(app, gid)?, app.cfg.planning.review) {
+            None => continue,
+            Some(Err(why)) => Some(why),
+            // Taken first: a tick on another thread must not run it too.
+            Some(Ok(())) if over(true)? => crate::api::run_goal_once_planned(app, gid).err().map(|e| e.message),
+            Some(Ok(())) => continue,
+        };
+        let Some(why) = no else { continue };
+        app.db.update("goal_plans", &json!(r.id()), fields!["run" => 0, "ran" => 0, "step" => null, "run_dropped" => why.as_str(), "updated_at" => now_iso()])?;
+        let text = format!("{} “{}” is planned but didn't run. {why}", rf("goal", gid), clip(&g.st("name"), 80));
+        dispatch::add_alert_keyed(app, &text, None, Some(gid), &alert_key(r.id()))?;
+    }
+    Ok(())
+}
+
+/// Whether a goal with this review may run, or why not. None while the review isn't over. With plan
+/// reviews turned off (`reviews`), there's nothing to wait for.
+fn verdict(card: &Value, reviews: bool) -> Option<std::result::Result<(), String>> {
+    match card["state"].as_str() {
+        Some("running") => None,
+        Some("done") => Some(match card["findings"].as_array().map_or(&[][..], |f| f) {
+            [] => Ok(()),
+            [f] => Err(format!("The plan check found a problem: {}", sentence(f))),
+            [f, rest @ ..] => Err(format!("The plan check found {} problems. The first: {}", rest.len() + 1, sentence(f))),
+        }),
+        _ if !reviews => Some(Ok(())),
+        _ => Some(Err("The plan couldn't be checked, so it waits for you.".into())),
+    }
+}
+
+fn sentence(finding: &Value) -> String {
+    let s = finding["short"].as_str().unwrap_or("").trim().trim_end_matches('.');
+    format!("{s}.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_goal_runs_only_when_its_review_found_nothing() {
+        let found = |f: Value| verdict(&json!({"state": "done", "findings": f}), true);
+        assert_eq!(found(json!([])), Some(Ok(())));
+        assert_eq!(found(json!([{"short": "two tasks change the same file at once"}])),
+                   Some(Err("The plan check found a problem: two tasks change the same file at once.".into())));
+        assert!(found(json!([{"short": "a"}, {"short": "b."}])).unwrap().unwrap_err().ends_with("2 problems. The first: a."));
+        assert_eq!(verdict(&json!({"state": "running"}), true), None);
+        for state in [json!({"state": "failed"}), json!({"state": "skipped"}), Value::Null] {
+            assert!(verdict(&state, true).unwrap().is_err(), "a plan nobody checked doesn't run");
+            assert_eq!(verdict(&state, false), Some(Ok(())), "unless the owner turned the check off");
+        }
+    }
+}

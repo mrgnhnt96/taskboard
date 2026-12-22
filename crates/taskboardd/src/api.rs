@@ -2212,6 +2212,15 @@ pub fn run_goal_on_schedule(app: &App, id: i64) -> Result<Value> {
     Ok(d)
 }
 
+/// The run of a goal the owner asked for before it was planned (`goal_plans`): the board's Run, which outside
+/// the work hours queues its tasks for when they open.
+pub fn run_goal_once_planned(app: &App, id: i64) -> Result<Value> {
+    let query: Query = [(FROM.to_string(), "app".to_string())].into_iter().collect();
+    let d = run_goal(app, id, &query, &json!({}))?;
+    app.db.tx(|| board::add_goal_note(app, id, "decision", &format!("Run as soon as it was planned, as {} asked", app.cfg.owner), None, false, None))?;
+    Ok(d)
+}
+
 /// Starts task `id` once it may: `started` is the line logged for who started it, `via` the terminal whose word
 /// it was (empty for the owner's own Start).
 fn launch(app: &App, id: i64, mode: &str, session_id: Option<&str>, started: &str, via: &str) -> Result<Value> {

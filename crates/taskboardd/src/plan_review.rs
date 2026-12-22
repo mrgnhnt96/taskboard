@@ -171,6 +171,8 @@ fn try_queue(app: &App, gid: i64, reason: &str, source: &str, sid: Option<&str>)
         };
         if again {
             queue(a, gid, "the plan changed while it was reviewed", &source, sid.as_deref());
+        } else if let Err(e) = crate::goal_plans::run_reviewed(a) {
+            a.info(format!("goal plans: running {} once reviewed failed: {}", rf("goal", gid), e.message));
         }
     }));
     Ok(())

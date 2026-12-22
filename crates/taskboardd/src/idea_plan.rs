@@ -17,12 +17,12 @@ use crate::util::*;
 use crate::{board, dig, fields, ideas, ops, p, planning, triage};
 
 /// Planning reads code like a dig does, so it gets as long.
-const TIMEOUT_SECS: u64 = 900;
+pub(crate) const TIMEOUT_SECS: u64 = 900;
 const NAME_MAX: usize = 80;
 const TASKS_MAX: usize = 12;
 const TITLE_MAX: usize = 300;
 const DETAIL_MAX: usize = 4_000;
-const WHO: &str = "Claude";
+pub(crate) const WHO: &str = "Claude";
 
 /// `POST /ideas/:ref/plan`: start planning the idea. It runs on its own; the idea shows `planning` now.
 pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
@@ -102,25 +102,7 @@ fn make(app: &App, id: i64, project: &str, by: &str, plan: &Value) -> Result<i64
     if i.st("project") != project {
         return err(409, format!("{me} moved to {} while Claude planned it in {project}.", i.st("project")));
     }
-    let g = ops::new_goal(app, &json!({"name": plan["name"], "tldr": plan["tldr"], "outcome": plan["outcome"], "project": project}))?;
-    let gid = g["id"].as_i64().unwrap_or(0);
-    let log = format!("Planned from {me} by {WHO}");
-    let mut made: Vec<String> = vec![];
-    for t in plan["tasks"].as_array().cloned().unwrap_or_default() {
-        let nth = |n: &Value| n.as_u64().and_then(|n| made.get((n as usize).checked_sub(1)?)).cloned();
-        let waits: Vec<String> = t["after"].as_array().map(|a| a.iter().filter_map(nth).collect()).unwrap_or_default();
-        let stack_on = nth(&t["stack_on"]);
-        let c = ops::new_task(
-            app,
-            &json!({"title": t["title"], "detail": t["detail"], "project": project, "goal_id": gid,
-                    "status": "planned", "pickup": {"mode": "queue"}, "waits_for": waits,
-                    "stack_on": stack_on, "stack_merge": if stack_on.is_some() { t["stack_merge"].clone() } else { Value::Null },
-                    "model": t["model"], "not_backlog": true, "origin": {"from": format!("Planned from {me}"), "by": WHO}}),
-            WHO,
-            Some(&log),
-        )?;
-        made.push(c["ref"].as_str().unwrap_or("").to_string());
-    }
+    let gid = make_goal(app, project, plan, &format!("Planned from {me}"))?;
     let reports = app.db.count("SELECT COUNT(*) FROM idea_rounds WHERE idea_id = ? AND report IS NOT NULL", p![id])?;
     let mut note = format!("Planned from idea {me} “{}”, asked by {by}", i.st("title"));
     note += &match reports {
@@ -138,9 +120,34 @@ fn make(app: &App, id: i64, project: &str, by: &str, plan: &Value) -> Result<i64
     Ok(gid)
 }
 
+/// The goal and its planned tasks, as Claude's checked `plan` has them. `from` ("Planned from I4") goes
+/// in each task's log and origin. Call it in a transaction.
+pub(crate) fn make_goal(app: &App, project: &str, plan: &Value, from: &str) -> Result<i64> {
+    let g = ops::new_goal(app, &json!({"name": plan["name"], "tldr": plan["tldr"], "outcome": plan["outcome"], "project": project}))?;
+    let gid = g["id"].as_i64().unwrap_or(0);
+    let log = format!("{from} by {WHO}");
+    let mut made: Vec<String> = vec![];
+    for t in plan["tasks"].as_array().cloned().unwrap_or_default() {
+        let nth = |n: &Value| n.as_u64().and_then(|n| made.get((n as usize).checked_sub(1)?)).cloned();
+        let waits: Vec<String> = t["after"].as_array().map(|a| a.iter().filter_map(nth).collect()).unwrap_or_default();
+        let stack_on = nth(&t["stack_on"]);
+        let c = ops::new_task(
+            app,
+            &json!({"title": t["title"], "detail": t["detail"], "project": project, "goal_id": gid,
+                    "status": "planned", "pickup": {"mode": "queue"}, "waits_for": waits,
+                    "stack_on": stack_on, "stack_merge": if stack_on.is_some() { t["stack_merge"].clone() } else { Value::Null },
+                    "model": t["model"], "not_backlog": true, "origin": {"from": from, "by": WHO}}),
+            WHO,
+            Some(&log),
+        )?;
+        made.push(c["ref"].as_str().unwrap_or("").to_string());
+    }
+    Ok(gid)
+}
+
 // ------------------------------------------------------------------ asking Claude
 
-fn schema(models: bool) -> Value {
+pub(crate) fn schema(models: bool) -> Value {
     let mut task = json!({"type": "object", "required": ["title", "detail", "after", "stack_on", "stack_merge"],
         "properties": {
             "title": {"type": "string"},
@@ -160,15 +167,14 @@ fn schema(models: bool) -> Value {
             "tasks": {"type": "array", "items": task}}})
 }
 
-fn prompt(app: &App, i: &Row, repo: &Path) -> Result<String> {
+/// How to plan, for the prompt: what it's planning (`opening`, a sentence), and what to answer with.
+pub(crate) fn brief(app: &App, repo: &Path, opening: &str) -> String {
     let owner = &app.cfg.owner;
-    let project = i.st("project");
-    let me = rf("idea", i.id());
     let head = dig::git(repo, &["rev-parse", "HEAD"]);
     let at = head.as_deref().map(|s| format!(" at commit {}", short(s))).unwrap_or_default();
     let model = if app.cfg.models.enabled { "\n- model: small or large, by the rules' model rule." } else { "" };
-    let mut parts = vec![format!(
-        "{owner} has an idea for {project} that's ready to plan. Plan it into one goal and its tasks. You're in the \
+    format!(
+        "{opening} Plan it into one goal and its tasks. You're in the \
          project's checkout{at} and may read it (Read, Grep and Glob); you can't change anything. Read the code the \
          work touches before slicing it.\n\n\
          Answer with:\n\
@@ -183,7 +189,14 @@ fn prompt(app: &App, i: &Row, repo: &Path) -> Result<String> {
          - stack_merge: tail or head, for a stacked task (tail when it isn't stacked).{model}\n\
          Where the rules below name a tb flag (--stack-merge, --model), answer with the matching field. \
          At most {TASKS_MAX} tasks."
-    )];
+    )
+}
+
+fn prompt(app: &App, i: &Row, repo: &Path) -> Result<String> {
+    let owner = &app.cfg.owner;
+    let project = i.st("project");
+    let me = rf("idea", i.id());
+    let mut parts = vec![brief(app, repo, &format!("{owner} has an idea for {project} that's ready to plan."))];
     let mut idea = format!("The idea, {me}: {}", i.st("title"));
     let detail = i.st("detail");
     if !detail.trim().is_empty() {

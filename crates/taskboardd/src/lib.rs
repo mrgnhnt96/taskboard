@@ -60,6 +60,7 @@ pub mod fixes;
 pub mod gitattrs;
 pub mod goal_check;
 pub mod goal_issue;
+pub mod goal_plans;
 pub mod handled;
 pub mod handoff;
 pub mod hooks;

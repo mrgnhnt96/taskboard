@@ -820,6 +820,7 @@ pub fn tick(app: &App) -> Result<Vec<i64>> {
     jira::run_pending(app)?;
     crate::qa::tick(app)?;
     crate::plan_review_again::tick(app, now_ts())?;
+    crate::goal_plans::tick(app)?;
     app.db.tx(|| crate::lines::tick(app))?;
     app.db.tx(|| crate::reports::lost_questions(app))?;
     auto_close_done(app)?;
