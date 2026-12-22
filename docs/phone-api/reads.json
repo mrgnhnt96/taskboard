@@ -6,14 +6,15 @@
     "answer": {
       "id": "mac_5dQ0hZ7rTqWc",
       "name": "Studio",
-      "url": "https://studio.tail1234.ts.net:8443",
       "version": "1.24.0",
+      "local_url": "https://192.168.1.20:8443",
+      "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
       "features": [],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
-      "needs": 9,
+      "needs": 10,
       "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": null, "next_open": null},
       "usage": [{"key": "five_hour", "label": "5h", "pct": 41, "resets_at": "2026-09-21T17:00:00Z"}]
     }
@@ -182,6 +183,25 @@
           "cut": []
         },
         {
+          "key": "k_Hd4Ws8Nq2MzL",
+          "kind": "stage",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "G6",
+          "goal": {"ref": "G6", "name": "Move to the new store"},
+          "wave": 2,
+          "title": "Move to the new store",
+          "text": "Stage 2 is held. It starts when you continue.",
+          "background": null,
+          "ask": null,
+          "can": ["continue", "put_off"],
+          "face_id": ["continue"],
+          "put_off_id": "stage:G6:2",
+          "later": null,
+          "cut": []
+        },
+        {
           "key": "k_P2jXn8Ga4VtC",
           "kind": "failed",
           "at": "2026-09-21T14:02:11Z",
@@ -239,7 +259,7 @@
           "cut": []
         }
       ],
-      "total": 9,
+      "total": 10,
       "next": null
     }
   },
@@ -506,7 +526,7 @@
         "num": 482,
         "url": "https://github.com/example/webapp/pull/482",
         "title": "Store gift cards",
-        "checks": "passed",
+        "checks": "pass",
         "review": "approved",
         "label": "Merged",
         "failing": []
@@ -560,6 +580,18 @@
   {
     "route": "/phone/text",
     "target": "/tasks/api/phone/text?of=T11&field=detail&from=4000",
+    "status": 200,
+    "answer": {"text": "…the rest of it.", "next": null}
+  },
+  {
+    "route": "/phone/text",
+    "target": "/tasks/api/phone/text?of=plan:7&field=words&from=4000",
+    "status": 200,
+    "answer": {"text": "…the rest of it.", "next": null}
+  },
+  {
+    "route": "/phone/text",
+    "target": "/tasks/api/phone/text?of=k_Vb81nXw2RkCq&field=text&from=4000",
     "status": 200,
     "answer": {"text": "…the rest of it.", "next": null}
   },

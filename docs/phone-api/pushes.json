@@ -236,7 +236,7 @@
         "thread-id": "mac_5dQ0hZ7rTqWc.G8",
         "sound": "default"
       },
-      "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "approve", "what": "plan", "key": "k_S7wLc3FhN9iu", "ref": "G8", "goal": "G8"}
+      "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "approve", "what": "plan", "key": "k_S7wLc3FhN9iu", "ref": "G8", "goal": "G8", "plan": 8}
     }
   },
   {
@@ -288,7 +288,20 @@
         "thread-id": "mac_5dQ0hZ7rTqWc",
         "sound": "default"
       },
-      "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "broken", "what": "plan", "key": "k_Tw1fJk7ZmB0e", "ref": null, "goal": null}
+      "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "broken", "what": "plan", "key": "k_Tw1fJk7ZmB0e", "ref": null, "goal": null, "plan": 7}
+    }
+  },
+  {
+    "name": "broken: planned, but it didn't run",
+    "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Rd6Pz1VcT9aE"},
+    "payload": {
+      "aps": {
+        "alert": {"title": "A goal didn't start on Studio", "subtitle": "webapp", "body": "Add a dark theme: two tasks change the same file at once."},
+        "category": "tb.broken",
+        "thread-id": "mac_5dQ0hZ7rTqWc.G9",
+        "sound": "default"
+      },
+      "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "broken", "what": "plan", "key": "k_Rd6Pz1VcT9aE", "ref": "G9", "goal": "G9", "plan": 6}
     }
   },
   {

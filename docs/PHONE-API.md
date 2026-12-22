@@ -4,7 +4,9 @@ What an iPhone paired with this Mac may ask the daemon, and what the daemon send
 both built from this file and tested against the JSON in [`phone-api/`](phone-api/). [API.md](API.md) has the routes
 this one reuses; anything not listed here doesn't exist for a phone.
 
-- **Separate port.** Phones never reach the main API. Their port listens on localhost only, behind `tailscale serve`.
+- **Same network first.** The phone connects straight to the Mac over the local network. Tailscale is an optional second
+  way in, for when the phone is anywhere else.
+- **Separate listeners.** Phones never reach the main API, which stays on localhost.
 - **Every request is signed** by a key that never leaves the phone. Actions that start work or cut a release carry a
   second signature, from a key that needs Face ID.
 - **Fixed list.** A route, or a body field, that isn't in this file is refused.
@@ -17,15 +19,98 @@ unless a field says it's local to the Mac. "Base64url" always means without padd
 
 ## Reaching a Mac
 
-| Daemon | Address | Key types it takes |
+There are two ways in. Both lead to the same routes, with the same signing, Face ID keys, errors and event ids.
+
+| Way in | Address | How the app knows it's the Mac |
 |---|---|---|
-| Signed with a team's certificate (a release) | Its Tailscale HTTPS address, `https://<machine>.<tailnet>.ts.net[:port]`, on the tailnet only (never funnel) | `secure_enclave` |
-| Ad-hoc or unsigned (a throwaway or development daemon) | `http://localhost:<port>` or `http://127.0.0.1:<port>`; it never changes `tailscale serve` | `secure_enclave`, `software` |
+| Local network | `https://<private IP address>:<port>`, served by the daemon on the Mac's private addresses only, never a public one | The certificate is the one it [pinned](#the-certificate) when pairing |
+| Tailscale, optional | `https://<machine>.<tailnet>.ts.net[:port]`, from `tailscale serve` on the tailnet only (never funnel), in front of a listener on localhost | iOS's usual certificate checks |
 
-The daemon decides which it is from its own signature at launch (`apporigin::Trust`), never from config. A release build
-of the app takes only `https` addresses ending in `.ts.net`. A debug build also takes the two localhost forms.
+Phone access is off until it's turned on in the Mac app, and that opens the local network only. Tailscale is a setting
+of its own there, also off at first, that needs phone access on. When Tailscale fails, the local network keeps working.
 
-Phone access is off until it's turned on in the Mac app.
+Being on the same network grants nothing. A device that isn't paired can only ask to pair, with a code the Mac is
+showing.
+
+### Which addresses each build takes
+
+| Daemon | Listens on | Key types it takes |
+|---|---|---|
+| Signed with a team's certificate (a release) | The local network, and localhost for `tailscale serve` while Tailscale is on | `secure_enclave` |
+| Ad-hoc or unsigned (a throwaway or development daemon) | `http://localhost:<port>` only, or `https://localhost:<port>` with its own certificate when it's started that way. It never opens a network address, uses Bonjour or changes `tailscale serve` | `secure_enclave`, `software` |
+
+The daemon decides which it is from its own signature at launch (`apporigin::Trust`), never from config.
+
+The app refuses any other address, wherever it came from:
+
+- **`local_url`** is `https` with a port and an IP address in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+  `169.254.0.0/16` or `fc00::/7`. A debug build also takes `localhost` and `127.0.0.1`, with `http` or `https`.
+- **`away_url`** is `https` with a host ending in `.ts.net`.
+
+### The certificate
+
+The daemon makes one self-signed certificate (P-256) and keeps it in its data folder with its Mac id. If either is lost,
+both are made again and phones have to pair again. It serves TLS 1.3 with it.
+
+The fingerprint is the SHA-256 of the certificate's DER bytes, base64url (43 characters). The app gets it from the
+pairing link, never from the network, and keeps it with the Mac's keys. On the local network the app compares the
+server's certificate with it and checks nothing else: not the name, the dates or who issued it. A server with another
+certificate isn't the Mac, so the app sends it nothing and goes on looking.
+
+### Finding the Mac again
+
+The Mac's address changes when it joins another network or its router gives it a new one. While phone access is on, a
+released daemon advertises itself over Bonjour:
+
+| Part | Value |
+|---|---|
+| Service | `_taskboard._tcp` in `local.` |
+| Instance name | The Mac id. Bonjour may add a number to it, so the app reads the record instead |
+| TXT record | `v=1`, `mac=<mac id>`, `cert=<fingerprint>` |
+
+The app takes an instance whose `mac` and `cert` are both the ones it saved. Anyone on the network can advertise those,
+so it's only a hint of where to look. The certificate check on connecting is the proof. The app resolves the instance to
+an IP address that passes the `local_url` rule above, and saves it once it has connected.
+
+### Which way the app uses
+
+1. The app tries the saved `local_url` and looks over Bonjour at the same time.
+2. If neither connects within 2 seconds, or both fail sooner, it tries `away_url`, if it has one.
+3. While it's on Tailscale it goes on listening for the Mac over Bonjour, and moves back once a local connection works.
+
+It starts again from step 1 whenever the phone's network changes, without waiting for the old connection to time out.
+
+**Moving loses nothing.** Event ids belong to the daemon, not to a connection. The app opens the stream on the new
+address with its `Last-Event-ID`, gets what it missed and drops the old one. Used nonces and `request_id`s count on both
+ways in.
+
+An action goes to the address the stream is on. If that address doesn't connect, nothing was sent, so the app takes the
+steps above and then sends it. If the connection drops after sending, the app doesn't send it again by itself: it shows
+the failure with Retry, which has the same `request_id` on either address.
+
+### When the Mac can't be reached
+
+The app keeps showing what it last read from that Mac, with its buttons off. Other Macs go on as usual. It says why, by
+the first of these that fits:
+
+| Reason | When | What it says |
+|---|---|---|
+| `away` | The phone isn't on any local network, and there's no `away_url` | The Mac answers only on its own network because Tailscale isn't set up, with how to set it up |
+| `no_permission` | iOS says the app may not use the local network, and Tailscale is off or didn't connect | The iPhone's local network permission is off, with a way to Settings |
+| `not_found` | The phone is on a local network, the Mac isn't found, and there's no `away_url` | The Mac is on another network, asleep or off, or this network keeps devices apart, with how to set Tailscale up |
+| `no_answer` | There is an `away_url`, and neither way in connects | The Mac is asleep or off, or Tailscale is disconnected on the phone or the Mac |
+
+Pushes come through Apple, so they still arrive in every one of these. The owner can read the notification, and a tap
+opens the item from what the push and the saved copy hold, with its buttons off and the reason shown. An answer from the
+notification fails and [says so](#answering-from-the-notification). Nothing is kept to send later.
+
+### What the app declares
+
+Since iOS 17 an app can't connect to an IP address unless it declares it. `Info.plist` needs:
+
+- `NSLocalNetworkUsageDescription`, and `NSBonjourServices` with `_taskboard._tcp`. iOS asks for the permission the
+  first time the app looks for a Mac, so that happens in the foreground, while connecting the first one.
+- In `NSAppTransportSecurity`, `NSAllowsLocalNetworking`, and the five address ranges above in `NSExceptionDomains`.
 
 ### Telling Macs apart
 
@@ -34,7 +119,12 @@ the id doesn't. Refs (`T12`, `G3`) repeat between Macs, so the app keys everythi
 
 The app makes a new pair of keys for each Mac. The Mac id is part of what's signed, so a request made for one Mac is
 refused by another. Every answer from the phone port has the header `X-Taskboard-Mac: <mac id>`, and every push and
-every `mac` object names its Mac. The app saves `mac.url` whenever it reads one, if it passes the address rule above.
+every `mac` object names its Mac. The app drops an answer that names another Mac than the one it asked.
+
+The app saves `local_url` and `away_url` from every `mac` object that passes the address rules above. That's how a
+paired phone learns the Tailscale address when it's turned on: over the connection it already has, with no second
+pairing. A null `local_url` leaves the saved one alone. A null `away_url` means Tailscale was turned off, and removes
+it.
 
 ## Signing
 
@@ -51,7 +141,7 @@ Every request except [pairing](#pairing) carries these headers:
 
 What's signed is eight lines joined by `\n`, with no newline at the end:
 
-```
+```text
 taskboard-phone-v1
 <mac id>
 <phone id>
@@ -92,11 +182,13 @@ In this order, stopping at the first that fails:
 7. Its keys' types are allowed, else 403 `software_key`.
 8. The signature holds, else 401 `bad_signature`.
 9. `X-Phone-Time` is within 60 seconds of the Mac's clock either way, else 401 `clock`, with the Mac's time in `now`.
-10. This phone hasn't used the nonce before, else 401 `replayed`. Used nonces are kept until their time leaves the
-    window, and outlive a restart of the daemon.
+10. This phone hasn't used the nonce before, on either way in, else 401 `replayed`. Used nonces are kept until their
+    time leaves the window, and outlive a restart of the daemon.
 11. The query and body have only the fields this file lists, else 400 `bad_request`.
-12. A `request_id` this phone already used gets its first answer again, or 409 `request_id_reused` ([Acting](#acting)).
-13. The item in `for` is still waiting, else 409 `already_handled`.
+12. A `request_id` this phone already used gets its first answer, or 409 `request_id_reused` ([Acting](#acting)).
+13. The item in `for` is still waiting, else 409 `already_handled`. It belongs to the task or goal in the path, and its
+    `can` lists this action, else 409 `conflict`. So answering a `lost` task, which would restart it, is refused: that
+    takes `resume` and Face ID.
 14. If the request needs Face ID, the second signature is there and holds, else 403 `needs_face_id`. One that's there
     but not needed must hold too.
 
@@ -107,8 +199,8 @@ On `clock`, the app keeps the difference for that Mac and sends the request once
 retries nothing else by itself.
 
 **Bad attempts:** 20 refusals at steps 5 to 10 (or of a pairing request) within a minute from one source address stop
-that address for 60 seconds, with `Retry-After`. The source is the `X-Forwarded-For` address `tailscale serve` adds, or
-the socket's own in local-only mode.
+that address for 60 seconds, with `Retry-After`. The source is the connection's own address. Only on the listener behind
+`tailscale serve` is it the `X-Forwarded-For` address that adds; anywhere else that header is ignored.
 
 ## Face ID
 
@@ -139,26 +231,28 @@ back `needs_face_id`; the app asks for Face ID and sends it again, signed twice.
 
 ## Pairing
 
-The owner scans a code with the phone, then confirms that phone on the Mac.
+The owner scans a code with the phone, then confirms that phone on the Mac. The phone has to be on the Mac's network.
 
 ### The link
 
 The code the Mac shows is this link, as a QR code. Builds without a team signature also show it as text to copy, so a
 simulator can take it without a camera.
 
-```
-taskboard-pair://v1?mac=<mac id>&name=<Mac's name>&url=<address>&code=<code>
+```text
+taskboard-pair://v1?mac=<mac id>&name=<Mac's name>&url=<local address>&cert=<fingerprint>&code=<code>
 ```
 
-Values are percent-encoded. `code` is 32 random bytes, base64url. It works for 5 minutes and for one phone: the first
-request that presents it ties it to that request's two keys. A link with another host than `v1` is from a newer Mac:
-the app says to update.
+Values are percent-encoded. `url` is the Mac's address on the local network, never its Tailscale one. `cert` is the
+[certificate's fingerprint](#the-certificate); it's there for every `https` address and left out for `http`. If `url`
+doesn't connect, the app looks for the same `mac` and `cert` over Bonjour. `code` is 32 random bytes, base64url. It
+works for 5 minutes and for one phone: the first request that presents it ties it to that request's two keys. A link
+with another host than `v1` is from a newer Mac: the app says to update.
 
 ### Asking
 
 The phone makes its two keys and sends one request:
 
-```
+```http
 POST /tasks/api/phone/pair
 {"code": "<code>", "name": "Alex's iPhone", "model": "iPhone18,1",
  "request_key": {"type": "secure_enclave", "public": "<base64url>"},
@@ -187,7 +281,7 @@ A code that's wrong, expired or tied to other keys is 403 `bad_code`. A software
 works it out: the first 4 bytes, as a big-endian number, of the SHA-256 of these four lines joined by `\n`, modulo
 1,000,000, with leading zeros.
 
-```
+```text
 taskboard-pair-check-v1
 <code>
 <request key's public, base64url>
@@ -199,20 +293,25 @@ The app compares its own number with `check` and stops if they differ.
 ### On the Mac
 
 These are on the main API, not the phone port. The posts count only from the signed Mac app over `app.sock`
-(`apporigin`), like its other clicks; anything else gets 403. So no agent or `tb` command can add a phone.
+(`apporigin`), like its other clicks; anything else gets 403. So no agent or `tb` command can add a phone to a released
+Mac app. A daemon without a team signature has no signature to check and takes the app's token instead, which an agent
+on that Mac could read, so there it's no protection.
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /phones` | none | `{on, state: "healthy"\|"down"\|"off", why, url, phones: [{id, name, model, key_type, paired_at, last_seen}], pending: {pairing, name, model, key_type, check, expires_at}\|null}`. Never the code. `key_type` is `software` when either key is |
-| `POST /phones` | `{on: bool}` | As `GET /phones` |
+| `GET /phones` | none | `{on, state: "healthy"\|"down"\|"off", why, url, away: {on, state, why, url}, phones: [{id, name, model, key_type, paired_at, last_seen}], pending: {pairing, name, model, key_type, check, expires_at}\|null}`. Never the code. `key_type` is `software` when either key is |
+| `POST /phones` | `{on?: bool, away?: bool}` | As `GET /phones`. Turning `on` off turns `away` off too. `away: true` is 409 while phone access is off, or on a daemon without a team signature |
 | `POST /phones/pair` | `{}` | `{link, expires_at}`. A new link ends the one before. 409 while phone access is off or down |
 | `POST /phones/pair/:pairing/confirm` | `{}` | As `GET /phones`. 409 once it expired |
 | `POST /phones/pair/:pairing/decline` | `{}` | As `GET /phones` |
 | `POST /phones/:id/remove` | `{}` | As `GET /phones` |
 
-Removing a phone, on the Mac or with `POST /phone/leave`, ends its access at once: its stream gets `removed` and closes,
-its push token and keys are deleted, and its next request is 401 `unpaired`. Runs, starts and cuts it already set stay
-set, and show on the Mac like any other.
+`state`, `why` and `url` are the local network's; `away` has Tailscale's. `why` is a sentence when it's down, such as
+the macOS firewall blocking it, or Tailscale being signed out.
+
+Removing a phone, on the Mac or with `POST /phone/leave`, ends its access at once on both ways in: its stream gets
+`removed` and closes, its push token and keys are deleted, and its next request is 401 `unpaired`. Runs, starts and cuts
+it already set stay set, and show on the Mac like any other.
 
 ## Requests
 
@@ -224,26 +323,35 @@ Paged reads take `limit` (1 to 100, 30 by default) and answer `{items, total, ne
 otherwise it goes back as `cursor`. A cursor is opaque. A page read later may repeat or miss an item that moved
 meanwhile; the stream puts that right.
 
-Long text is cut at 4,000 characters. An object with text cut has `cut`, a list of the fields it happened to, and the
-rest comes from `GET /phone/text`.
+Long text is cut at 4,000 characters. Characters are Unicode scalar values, here and in every limit. An object with text
+cut has `cut`, a list of the fields it happened to, and the rest comes from `GET /phone/text`.
 
 `GET` answers have no `ok`. They're `Cache-Control: no-store`, but the app keeps its own copy of what it last showed,
 for when a Mac can't be reached.
 
 ### Acting
 
-Every `POST` body is an object with `request_id`, a UUID the app makes for each tap. For 24 hours the daemon remembers
-each phone's successful ones and answers a repeat with the same answer, doing nothing. So after a timeout the owner can
-press Retry without making two tasks. The same id with another path or body is 409 `request_id_reused`. A retry is
-signed afresh, Face ID included.
+Every `POST` body is an object with `request_id`, a UUID the app makes for each tap. So after a timeout the owner can
+press Retry without making two tasks. A retry sends the same id and body, signed afresh, Face ID included.
+
+- The daemon saves the id before the action starts, and keeps it for 24 hours and through a restart.
+- A repeat gets the first one's answer and does nothing. If the first is still running, the repeat waits for it.
+- An action that fails frees its id, so a retry does it.
+- A repeat of one that a restart of the daemon cut short is 409 `conflict`, once: the daemon can't tell how far it got,
+  and `error` says to check first. That frees the id too.
+- The same id with another path or body is 409 `request_id_reused`.
+
+Text over its limit is 400 `bad_request`, never cut: 4,000 characters for an answer, 2,000 for a `note` or a release's
+`notes`, 1,000 for a `focus`, 300 for a `title` (200 for an idea's) or a `reason`, 80 for a release's `name`, and 20,000
+for an idea's `detail`.
 
 Actions on something that needs the owner also take `for`, the `key` of the [needs item](#needs_item) being answered. If
 that item was already handled, or the task now asks something else, the answer is 409 `already_handled` and nothing
 happens. `for` is required where the table says so.
 
 The answer to an action is `{"ok": true}` plus the fields listed. It's never the whole task or goal, even where the
-reused route answers one on the main API, and its sentences never name a `tb` command. What changed arrives on the
-stream.
+reused route answers one on the main API. What changed arrives on the stream. No sentence a phone gets, errors included,
+names a `tb` command: the phone port rewords those.
 
 `at` is a minute in the Mac's own time zone, `YYYY-MM-DDTHH:MM`. `mac.tz` has the zone. The app shows it as a 12-hour
 time.
@@ -268,7 +376,7 @@ None of these needs Face ID.
 | `GET /phone/tasks/:id` | none | [`task`](#task) |
 | `GET /phone/history` | `of=<T12\|B7>`; paged | `{id, at, who, text}`, newest first. No terminal output, paths or handoff |
 | `GET /phone/attachments` | `of=<T12\|G3>`; paged | [`attachment`](#attachment)s, newest first. A goal's include its tasks' |
-| `GET /phone/text` | `of=<T12\|G3\|I4\|B7\|R9>`, `field`, `from` | `{text, next}`: 20,000 characters from character `from` (0 by default). `next` is where the rest starts, or null |
+| `GET /phone/text` | `of`, `field`, `from` | `{text, next}`, for a [field that was cut](#text-that-was-cut): 20,000 characters from character `from` (0 by default). `next` is where the rest starts, or null |
 | `GET /phone/ideas` | `project`, `state`; paged | [`idea_row`](#idea_row)s, ones with an open question first, then last changed. Shelved and dropped ones only by `state` |
 | `GET /phone/ideas/:ref` | none | [`idea`](#idea) |
 | `GET /phone/backlog` | `project`, `kind`; paged | [`issue_row`](#issue_row)s that are open, newest first |
@@ -276,6 +384,22 @@ None of these needs Face ID.
 | `GET /phone/releases/:ref` | `project` (with `unreleased`) | [`release`](#release). `:ref` is `R9` or `unreleased` |
 | `GET /phone/releases/:ref/work` | `project` (with `unreleased`); paged | `{ref, title, goal, pr}` for each task in it |
 | `GET /phone/events` | none | The [event stream](#event-stream) |
+
+### Text that was cut
+
+`GET /phone/text` takes these, and they're the only fields `cut` can name:
+
+| Thing | `of` | `field` |
+|---|---|---|
+| Task | `T12`, `H4` | `detail`, `result` |
+| Goal | `G3` | `outcome`, `result` |
+| Goal plan | `plan:7` | `words` |
+| Needs item | its `key` | `text` |
+| Idea | `I4` | `detail` |
+| Backlog item | `B7` | `detail`, `said`, `how` |
+| Release | `R9` | `notes` |
+
+Another `field` is 400 `bad_request`. A needs item that was handled is 404 `not_found`.
 
 ### Reused routes
 
@@ -307,6 +431,9 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 | `POST /alerts/:id/snooze` | `{mins}`, `{until: "tomorrow"}` or `{after_goal: "G3"}` | no | no | `:id` is the item's `put_off_id`, percent-encoded |
 | `POST /alerts/:id/restore` | `{}` | no | no | Brings a put-off item back now |
 | `POST /handled/:id/pull-back` | `{}` | no | no | `said` |
+
+On the phone port the two `/alerts` routes do more than on the main API. Both take the `put_off_id` of every needs item,
+a `failed` or `plan` one included, and `restore` ends a put-off as well as a dismissal.
 
 ### Goals and tasks
 
@@ -357,7 +484,7 @@ them; the owner starts one of those instead, or sends the task again with `not_b
 `GET /phone/events` answers `text/event-stream`. The app keeps one open per Mac while it's in the foreground and closes
 it in the background. A second one from the same phone closes the first. The signature is checked once, on opening.
 
-```
+```text
 id: 7c1e-1042
 event: task
 data: {"task":{"ref":"T12",…}}
@@ -374,8 +501,8 @@ data: {"task":{"ref":"T12",…}}
   re-reads what's on screen and drops the rest of its saved copy when next opened.
 - **Slow readers:** the daemon never waits for a phone. One that falls 256 events behind is disconnected, and catches up
   by reconnecting.
-- **Reconnecting:** after 1, 2, 4, 8, 16 and then every 30 seconds, and at once when the network comes back or the app
-  is opened. This is the only thing the app does on a timer.
+- **Reconnecting:** after 1, 2, 4, 8, 16 and then every 30 seconds, and at once when the phone's network changes or the
+  app is opened. Each try takes [both ways in](#which-way-the-app-uses). This is the only thing the app does on a timer.
 
 `Last-Event-ID` isn't signed: it only chooses where a stream the phone may already read starts.
 
@@ -383,7 +510,7 @@ data: {"task":{"ref":"T12",…}}
 |---|---|---|
 | `hello` | `{mac}` | First on every connection |
 | `reset` | `{}` | The gap can't be replayed |
-| `mac` | `{mac}` | Its counts, hours, usage or name changed. At most once a minute for usage alone |
+| `mac` | `{mac}` | Its counts, hours, usage, name or addresses changed. At most once a minute for usage alone |
 | `needs` | `{item}` | An item appeared, changed, was put off or came back |
 | `needs_gone` | `{key, how}` | It was handled. `how` is a sentence ("Answered on the Mac.") |
 | `goal` / `goal_gone` | `{goal: goal_row}` / `{ref}` | Changed / archived or deleted |
@@ -408,8 +535,10 @@ Readers skip fields and values they don't know. A field that may be null says so
 
 The Mac itself, for its card and for `hello`.
 
-```
-{"id": "mac_…", "name": str, "url": str, "version": str,   // the daemon's version
+```jsonc
+{"id": "mac_…", "name": str, "version": str,               // the daemon's version
+ "local_url": str|null,                                    // null while the Mac is on no network
+ "away_url": str|null,                                     // its Tailscale address while that's on, even when it's down
  "api": int, "min_api": int, "features": [str],            // see Versions
  "tz": str,                                                // "America/Denver"
  "running": {"goals": int, "tasks": int}, "needs": int,    // needs: without what's put off
@@ -423,7 +552,7 @@ The Mac itself, for its card and for `hello`.
 
 One thing that waits for the owner.
 
-```
+```jsonc
 {"key": "k_…",                // this one ask, unique across Macs, 1 to 64 ASCII characters
  "kind": "question"|"design"|"todo"|"stage"|"failed"|"lost"|"plan"|"alert",
  "at": iso, "urgent": bool, "project": str|null,
@@ -442,6 +571,10 @@ One thing that waits for the owner.
 same task gets a new key. `kind: "plan"` is a goal Claude planned, from words or an idea, that's ready to review.
 `alert` is anything else the board raised, such as a broken main branch.
 
+`stage` is a goal that won't go past `wave` until the owner continues it: the wave is at a review stop, it finished with
+a failed task, or it's held. `text` says which, and `ref` is the goal. A failed task also has a `failed` item of its
+own, whose `ref` is the task: `try_again` there runs the task again, and `continue` on the `stage` goes on without it.
+
 `can` lists what the app may offer, and `face_id` which of those need Face ID now:
 
 | `can` | Request |
@@ -459,7 +592,7 @@ same task gets a new key. `kind: "plan"` is a goal Claude planned, from words or
 
 A goal in a list.
 
-```
+```jsonc
 {"ref": "G3", "name": str, "project": str, "tldr": str,    // tldr up to 200 characters
  "state": "running"|"ready"|"finished",
  "paused": bool, "start_at": local minute|null,
@@ -475,7 +608,7 @@ A goal in a list.
 
 `goal_row` plus:
 
-```
+```jsonc
 {"outcome": str, "result": str|null,        // result: what a finished goal did
  "waves": [{"wave", "name", "state", "total", "done", "failed", "stop_after"}],   // API.md's states; 100 at most
  "plan_check": {"state": "running"|"done"|"failed"|"skipped", "problems": [str]}|null,   // 20 problems at most
@@ -490,7 +623,7 @@ Its tasks come from `GET /phone/tasks?goal=`. `can` here also has `run_at`, `uns
 
 A goal described in words, which Claude plans on the Mac.
 
-```
+```jsonc
 {"id": int, "words": str, "project": str, "created_at": iso,
  "state": "planning"|"failed"|"planned",
  "step": str|null,               // what it's doing now, in a few words
@@ -502,14 +635,14 @@ A goal described in words, which Claude plans on the Mac.
 ```
 
 With `run`, the goal runs once the plan check passes. If planning fails or the check finds a problem, `run` turns false,
-`run_dropped` says why and the owner is told with a push. Planning that a restart of the daemon cut short is `failed`,
-never lost.
+`run_dropped` says why and the owner is told with a [`broken` push](#push-notifications). Planning that a restart of the
+daemon cut short is `failed`, never lost.
 
 ### `task_row`
 
 A task in a list.
 
-```
+```jsonc
 {"ref": "T12", "title": str, "project": str, "goal": {"ref", "name"}|null, "wave": int|null,
  "kind": "agent"|"design"|"research"|"brainstorm"|"human",
  "status": "planned"|"queued"|"working"|"needs"|"done", "failed": bool, "lost": bool, "starting": bool,
@@ -520,13 +653,16 @@ A task in a list.
  "updated_at": iso}
 ```
 
+`checks` is `"pass"|"fail"|"pending"|"none"|null` and `review` is `"approved"|"changes"|"pending"|"none"|null`, null
+until the board has looked.
+
 `state` in `GET /phone/tasks` is `status`, with `running` for `working` and for a queued task that's starting.
 
 ### `task`
 
 `task_row` plus:
 
-```
+```jsonc
 {"detail": str, "result": str|null, "started_at": iso|null, "finished_at": iso|null,
  "pr": {"num", "url", "title", "checks", "review", "label", "failing": [str]}|null,   // failing: 10 names at most
  "attachments": int, "needs_key": str|null, "can": [str], "face_id": [str], "cut": [str]}
@@ -560,7 +696,9 @@ know.
 
 ### `release`
 
-```
+What a release page shows:
+
+```jsonc
 {"ref": "R9"|"unreleased", "project": str, "name": str, "notes": str|null, "tasks": int,
  "state": "unreleased"|"building"|"out"|"failed"|"unknown",     // unknown: the board can't see its build
  "cut_at": iso|null, "failed_at": iso|null, "failed_reason": str|null,
@@ -601,6 +739,16 @@ shortens `body`'s text until it fits, never the options.
 A tap opens the thing named by `mac` and `ref`: its needs item, goal or release. `idle` opens that Mac's goals that are
 ready.
 
+`what: "plan"` also has `plan`, the [goal plan](#goal_plan)'s id. There are three:
+
+| Push | `ref` | `key` | A tap opens |
+|---|---|---|---|
+| `approve`: planned, ready to review | the goal | its needs item's | the goal |
+| `broken`: planned, but it didn't run as asked (`run_dropped`). Sent instead of the `approve` one | the goal | its needs item's | the goal |
+| `broken`: planning failed | null | its own | the goal plan |
+
+`plan` is null for a goal planned from an idea.
+
 ### Answering from the notification
 
 | Category | When | Buttons |
@@ -616,7 +764,9 @@ fixes a category's button titles in the app, so they read "1", "2", "3" and `bod
 
 A button or reply sends `/tasks/:id/answer` with `when: "now"` and the option's label or the text, or `/tasks/:id/pick`
 for `tb.pick.*`. Both have the payload's `key` as `for`. If the request fails, the app posts a notification of its own
-saying the answer wasn't sent and why. It doesn't keep the answer.
+saying the answer wasn't sent and why, by [reason](#when-the-mac-cant-be-reached) when the Mac couldn't be reached. That
+notification has the same category and `tb` as the first, so the owner can answer again from it and the Mac can still
+take it back. The app doesn't keep the answer.
 
 ### Taking one back
 
@@ -628,14 +778,15 @@ Once an item is handled anywhere, or put off, the Mac sends a background push (`
 ```
 
 The app removes delivered notifications whose `tb.mac` and `tb.key` match. iOS may delay a background push, and doesn't
-deliver one to an app the owner force-quit. So on every `hello` the app also removes that Mac's `question`, `approve`
-and `broken` notifications whose keys aren't in `GET /phone/needs`.
+deliver one to an app the owner force-quit. So on every `hello` the app also reads every page of `GET /phone/needs`,
+then removes that Mac's `question`, `approve` and `broken` notifications whose keys aren't there. It leaves `broken`
+ones for a release, or for planning that failed (`what: "plan"` with a null `ref`): those have no needs item.
 
 - An item that comes back from being put off is sent again under the same key.
 - `idle` is taken back when something runs, nothing is ready any more, or work hours end.
 - `finished` is taken back if the goal is no longer finished. Otherwise it goes when the owner opens or clears it.
-- `broken` for a release or for planning has no needs item unless the board raised an alert; it's kept by the rule for
-  `finished`.
+- `broken` for planning that failed is taken back when the plan is retried or dropped. For a release, it goes when the
+  owner opens or clears it.
 
 Payloads have no badge, since a Mac knows only its own count. The app sets the badge from every Mac's `needs`.
 
@@ -674,8 +825,7 @@ status has in this table: 400 `bad_request`, 403 `not_allowed`, 404 `not_found`,
 | 500 | `failed` | The Mac failed | Shows it, with Retry |
 | 501, 503 | `unavailable` | Something the action needs isn't running or is too old | Shows it, with Retry |
 
-No answer at all means the Mac can't be reached. The app keeps showing what it last read from that Mac, with its buttons
-off, and other Macs go on as usual.
+No answer at all means [the Mac can't be reached](#when-the-mac-cant-be-reached).
 
 ## Versions
 
@@ -698,6 +848,7 @@ Both sides test against these. They use made-up names and keys made for the test
 | File | Has |
 |---|---|
 | [`routes.json`](phone-api/routes.json) | Every route a phone may use: method, path, whether it needs Face ID, whether `for` is required, its query or body fields and which are required |
+| [`connection.json`](phone-api/connection.json) | A certificate and its fingerprint, addresses each build takes or refuses, Bonjour records that match or don't, and which way the app uses or the reason it gives |
 | [`signing.json`](phone-api/signing.json) | The test keys, and requests with their lines to sign, signatures and the answer each gets: good ones, and one for each refusal that depends on the request itself |
 | [`pairing.json`](phone-api/pairing.json) | The link, the request, the check number and each way the answer goes |
 | [`stream.json`](phone-api/stream.json) | Raw stream text and the events it holds: a first connection, a replay, a reset, a keepalive and a removal |

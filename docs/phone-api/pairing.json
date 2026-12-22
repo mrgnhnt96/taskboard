@@ -4,10 +4,11 @@
   "now": 1790000000000,
   "links": [
     {
-      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2Fstudio.tail1234.ts.net%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "mac": "mac_5dQ0hZ7rTqWc",
       "name": "Studio",
-      "url": "https://studio.tail1234.ts.net:8443",
+      "url": "https://192.168.1.20:8443",
+      "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao",
       "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "release_app": true
     },
@@ -16,6 +17,7 @@
       "mac": "mac_Jt4kVb2NxE8s",
       "name": "Test Mac",
       "url": "http://localhost:51873",
+      "cert": null,
       "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "release_app": false
     },
@@ -24,21 +26,39 @@
       "mac": "mac_Jt4kVb2NxE8s",
       "name": "Test Mac",
       "url": "http://127.0.0.1:51873",
+      "cert": null,
+      "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "release_app": false
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_Jt4kVb2NxE8s&name=Test%20Mac&url=https%3A%2F%2Flocalhost%3A51873&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "mac": "mac_Jt4kVb2NxE8s",
+      "name": "Test Mac",
+      "url": "https://localhost:51873",
+      "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao",
       "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "release_app": false
     }
   ],
   "refused_links": [
     {
-      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=http%3A%2F%2Fstudio.tail1234.ts.net&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=http%3A%2F%2F192.168.1.20%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "why": "plain http to an address that isn't localhost"
     },
     {
-      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2Fstudio.example.com&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
-      "why": "not a .ts.net address"
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "https without the certificate's fingerprint"
     },
     {
-      "link": "taskboard-pair://v2?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2Fstudio.tail1234.ts.net%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F203.0.113.7%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "a public address"
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2Fstudio.tail1234.ts.net%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "a Tailscale address: pairing is over the local network"
+    },
+    {
+      "link": "taskboard-pair://v2?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
       "why": "a newer kind of link"
     }
   ],
@@ -73,14 +93,15 @@
             "mac": {
               "id": "mac_5dQ0hZ7rTqWc",
               "name": "Studio",
-              "url": "https://studio.tail1234.ts.net:8443",
               "version": "1.24.0",
+              "local_url": "https://192.168.1.20:8443",
+              "away_url": "https://studio.tail1234.ts.net:8443",
               "api": 1,
               "min_api": 1,
               "features": [],
               "tz": "America/Denver",
               "running": {"goals": 1, "tasks": 2},
-              "needs": 9,
+              "needs": 10,
               "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": null, "next_open": null},
               "usage": [{"key": "five_hour", "label": "5h", "pct": 41, "resets_at": "2026-09-21T17:00:00Z"}]
             },

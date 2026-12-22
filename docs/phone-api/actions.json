@@ -17,6 +17,15 @@
     "state": "outside work hours"
   },
   {
+    "route": "/tasks/:id/answer",
+    "target": "/tasks/api/tasks/22/answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000902", "for": "k_mB6rEq0Kz5Dy", "text": "Carry on", "when": "now"},
+    "status": 409,
+    "answer": {"error": "Its terminal closed, so there's no question to answer. Resume it instead.", "code": "conflict"},
+    "state": "the item is a lost task, whose can has no answer"
+  },
+  {
     "route": "/tasks/:id/pick",
     "target": "/tasks/api/tasks/13/pick",
     "face": false,
@@ -90,6 +99,15 @@
     "status": 200,
     "answer": {"ok": true},
     "state": "the wave is at a review stop and the goal is paused"
+  },
+  {
+    "route": "/goals/:id/waves/:n/continue",
+    "target": "/tasks/api/goals/6/waves/2/continue",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000901", "for": "k_Hd4Ws8Nq2MzL"},
+    "status": 200,
+    "answer": {"ok": true},
+    "state": "the wave is held"
   },
   {
     "route": "/alerts/:id/snooze",

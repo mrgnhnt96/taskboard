@@ -1,8 +1,12 @@
 //! docs/PHONE-API.md and the fixtures in docs/phone-api agree with each other and with the daemon's routes.
 
 use std::collections::BTreeSet;
+use std::net::IpAddr;
 
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
+use base64::{
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD as B64},
+    Engine,
+};
 use p256::ecdsa::{signature::Verifier, Signature, VerifyingKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -88,6 +92,91 @@ fn check(c: &Value, mac: &str, request_key: &str, face_key: &str) -> (bool, Opti
     )
 }
 
+/// Whether an app takes an address as the Mac's, by the rules under "Which addresses each build takes".
+fn takes(field: &str, url: &str, debug: bool) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else { return false };
+    let (host, port) = match rest.rsplit_once(':') {
+        Some((host, port)) if port.parse::<u16>().is_ok() => (host, true),
+        _ => (rest, false),
+    };
+    if field == "away_url" {
+        return scheme == "https" && host.ends_with(".ts.net");
+    }
+    if debug && port && ["localhost", "127.0.0.1"].contains(&host) {
+        return ["http", "https"].contains(&scheme);
+    }
+    let private = match host.trim_matches(['[', ']']).parse() {
+        Ok(IpAddr::V4(ip)) => ip.is_private() || ip.is_link_local(),
+        Ok(IpAddr::V6(ip)) => ip.segments()[0] & 0xfe00 == 0xfc00,
+        Err(_) => false,
+    };
+    scheme == "https" && port && private
+}
+
+/// Every Mac object in a fixture, however deep.
+fn macs<'a>(v: &'a Value, found: &mut Vec<&'a Value>) {
+    if v.get("min_api").is_some() {
+        found.push(v);
+    }
+    match v {
+        Value::Array(a) => a.iter().for_each(|x| macs(x, found)),
+        Value::Object(o) => o.values().for_each(|x| macs(x, found)),
+        _ => {}
+    }
+}
+
+#[test]
+fn addresses_and_the_certificate_follow_the_rules() {
+    let f = fixture!("connection.json");
+    let der = STANDARD.decode(text(&f["certificate"], "der")).unwrap();
+    let cert = text(&f["certificate"], "fingerprint");
+    assert_eq!(cert, B64.encode(Sha256::digest(der)));
+    for a in list(&f["addresses"]) {
+        for (build, debug) in [("release", false), ("debug", true)] {
+            assert_eq!(takes(text(a, "field"), text(a, "url"), debug), a[build] == true, "{build}: {a}");
+        }
+    }
+    let saved = &f["bonjour"]["saved"];
+    assert_eq!(text(saved, "cert"), cert);
+    for b in list(&f["bonjour"]["found"]) {
+        let same = b["record"]["mac"] == saved["mac"] && b["record"]["cert"] == saved["cert"];
+        assert_eq!(b["matches"] == true, same, "{b}");
+    }
+    assert!(section("### Finding the Mac again").contains(text(&f["bonjour"], "service")));
+
+    let fixtures = [fixture!("reads.json"), fixture!("stream.json"), fixture!("pairing.json")];
+    let mut all = vec![];
+    fixtures.iter().for_each(|v| macs(v, &mut all));
+    assert!(!all.is_empty());
+    for m in all {
+        assert!(takes("local_url", text(m, "local_url"), false), "{m}");
+        assert!(m["away_url"].is_null() || takes("away_url", text(m, "away_url"), false), "{m}");
+    }
+}
+
+#[test]
+fn the_app_picks_a_way_in_or_says_why_not() {
+    let documented: BTreeSet<String> = rows(section("### When the Mac can't be reached")).into_iter().flat_map(|(first, _)| first).collect();
+    let mut seen = BTreeSet::new();
+    for c in list(&fixture!("connection.json")["reach"]) {
+        let connects = words(&c["connects"]);
+        let uses = ["local_url", "bonjour", "away_url"].into_iter().find(|w| connects.contains(*w));
+        assert_eq!(c["uses"].as_str(), uses, "{c}");
+        let (local, away) = (c["on_local_network"] == true, !c["away_url"].is_null());
+        assert!(away || !connects.contains("away_url"), "{c}");
+        let reason = match uses {
+            Some(_) => None,
+            None if !local && !away => Some("away"),
+            None if c["permission"] == false => Some("no_permission"),
+            None if !away => Some("not_found"),
+            None => Some("no_answer"),
+        };
+        assert_eq!(c["reason"].as_str(), reason, "{c}");
+        seen.extend(reason.map(String::from));
+    }
+    assert_eq!(seen, documented);
+}
+
 #[test]
 fn signatures_hold_and_fail_as_stated() {
     let f = fixture!("signing.json");
@@ -129,6 +218,11 @@ fn pairing_proves_both_keys_and_shows_one_number() {
     for l in list(&f["links"]) {
         assert!(text(l, "link").starts_with("taskboard-pair://v1?mac=") && text(l, "link").contains(text(l, "mac")), "{l}");
         assert_eq!(text(l, "code"), text(&body, "code"));
+        assert!(takes("local_url", text(l, "url"), true), "{l}");
+        assert_eq!(takes("local_url", text(l, "url"), false), l["release_app"] == true, "{l}");
+        let cert = text(l, "link").split_once("&cert=").map(|(_, rest)| rest.split('&').next().unwrap());
+        assert_eq!(cert, l["cert"].as_str(), "{l}");
+        assert_eq!(cert.is_some(), text(l, "url").starts_with("https://"), "{l}");
         assert_eq!(B64.decode(text(l, "code")).unwrap().len(), 32);
     }
 }
@@ -203,6 +297,56 @@ fn every_route_has_examples_that_keep_its_rules() {
 }
 
 #[test]
+fn an_action_is_taken_only_when_its_item_offers_it() {
+    let reads = fixture!("reads.json");
+    let items: Vec<&Value> = list(&reads).iter().filter(|e| e["route"] == "/phone/needs").flat_map(|e| list(&e["answer"]["items"])).collect();
+    let mut refused = 0;
+    for e in list(&fixture!("actions.json")).iter().filter(|e| e["body"].get("for").is_some()) {
+        let (path, body) = (text(e, "route"), &e["body"]);
+        let item = items.iter().find(|i| i["key"] == body["for"]).unwrap_or_else(|| panic!("{path}: no item {}", body["for"]));
+        let action = match path.rsplit('/').next().unwrap() {
+            "answer" if body["when"] == "morning" => "answer_later",
+            "did" => "done",
+            "owner-answer" => text(body, "answer"),
+            last => last,
+        };
+        let number = &text(item, "ref")[1..];
+        assert_eq!(text(e, "target").split('/').nth(4), Some(number), "{path}");
+        let offered = words(&item["can"]).contains(action);
+        assert_eq!(e["status"] == 200, offered, "{path} {action}");
+        if !offered {
+            assert_eq!(e["answer"]["code"], "conflict", "{path} {action}");
+            refused += 1;
+        }
+    }
+    assert!(refused > 0);
+}
+
+#[test]
+fn the_mac_counts_what_the_needs_list_holds() {
+    let reads = fixture!("reads.json");
+    let answer = |target: &str| &list(&reads).iter().find(|e| e["target"] == target).unwrap()["answer"];
+    let needs = answer("/tasks/api/phone/needs");
+    assert_eq!(needs["total"], list(&needs["items"]).len());
+    assert_eq!(answer("/tasks/api/phone/mac")["needs"], needs["total"]);
+}
+
+#[test]
+fn cut_text_can_be_read_by_the_names_in_the_table() {
+    let table = section("### Text that was cut");
+    for e in list(&fixture!("reads.json")).iter().filter(|e| e["route"] == "/phone/text") {
+        let query: Vec<&str> = text(e, "target").split_once('?').unwrap().1.split('&').map(|p| p.split_once('=').unwrap().1).collect();
+        let thing = match query[0] {
+            of if of.starts_with("plan:") => "Goal plan",
+            of if of.starts_with("k_") => "Needs item",
+            _ => "Task",
+        };
+        let row = table.lines().find(|l| l.starts_with(&format!("| {thing} |"))).unwrap();
+        assert!(row.contains(&format!("`{}`", query[1])), "{thing} {}", query[1]);
+    }
+}
+
+#[test]
 fn stream_text_holds_the_events_it_says() {
     let documented: BTreeSet<String> = rows(section("## Event stream")).into_iter().flat_map(|(first, _)| first).collect();
     let mut seen = BTreeSet::new();
@@ -235,6 +379,7 @@ fn pushes_fit_and_can_be_taken_back() {
             continue;
         }
         assert_eq!(p["headers"]["apns-collapse-id"], tb["key"], "{name}");
+        assert_eq!(tb["what"] == "plan", tb.get("plan").is_some(), "{name}");
         assert!((1..=64).contains(&text(tb, "key").len()), "{name}");
         let category = text(&p["payload"]["aps"], "category");
         let (stem, buttons) = category.rsplit_once('.').unwrap();
