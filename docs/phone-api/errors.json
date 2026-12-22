@@ -1,0 +1,33 @@
+[
+  {"status": 400, "answer": {"error": "That time has already passed.", "code": "bad_request"}},
+  {"status": 401, "answer": {"error": "This request isn't signed.", "code": "unsigned"}},
+  {"status": 401, "answer": {"error": "This iPhone isn't paired with Studio.", "code": "unpaired"}},
+  {"status": 401, "answer": {"error": "Studio couldn't check this request's signature.", "code": "bad_signature"}},
+  {"status": 401, "answer": {"error": "This iPhone's clock and Studio's are more than a minute apart.", "code": "clock", "now": 1790000000000}},
+  {"status": 401, "answer": {"error": "Studio already had this request.", "code": "replayed"}},
+  {"status": 403, "answer": {"error": "This needs Face ID.", "code": "needs_face_id"}},
+  {"status": 403, "answer": {"error": "Studio only pairs with a real iPhone.", "code": "software_key"}},
+  {"status": 403, "answer": {"error": "That code has expired. Show a new one on the Mac.", "code": "bad_code"}},
+  {"status": 403, "answer": {"error": "An iPhone can't do that.", "code": "not_allowed"}},
+  {"status": 404, "answer": {"error": "Studio doesn't have this.", "code": "not_listed"}},
+  {"status": 404, "answer": {"error": "That task isn't there any more.", "code": "not_found"}},
+  {"status": 405, "answer": {"error": "Studio doesn't take that kind of request here.", "code": "wrong_method"}},
+  {"status": 409, "answer": {"error": "You answered this on the Mac at 2:05 PM.", "code": "already_handled"}},
+  {
+    "status": 409,
+    "answer": {
+      "error": "The backlog already has something like this.",
+      "code": "backlog_match",
+      "matches": [{"ref": "B7", "title": "The cart forgets a discount code"}]
+    }
+  },
+  {"status": 409, "answer": {"error": "Something else was already sent as this request.", "code": "request_id_reused"}},
+  {"status": 409, "answer": {"error": "It's already running.", "code": "conflict"}},
+  {"status": 413, "answer": {"error": "That's too long to send.", "code": "too_big"}},
+  {"status": 426, "answer": {"error": "Update Taskboard on this iPhone to use Studio.", "code": "old_app", "api": 3, "min_api": 2}},
+  {"status": 426, "answer": {"error": "Update Taskboard on Studio.", "code": "old_mac", "api": 1, "min_api": 1}},
+  {"status": 429, "headers": {"Retry-After": "60"}, "answer": {"error": "Too many failed requests. Try again in a minute.", "code": "slow_down"}},
+  {"status": 500, "answer": {"error": "Something went wrong on Studio.", "code": "failed"}},
+  {"status": 501, "answer": {"error": "Claude isn't installed on Studio.", "code": "unavailable"}},
+  {"status": 503, "answer": {"error": "The terminal app isn't running on Studio.", "code": "unavailable"}}
+]

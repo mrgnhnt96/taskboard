@@ -1,0 +1,136 @@
+{
+  "about": "Signed with the keys in signing.json. The request's body has the code from the links.",
+  "mac": "mac_5dQ0hZ7rTqWc",
+  "now": 1790000000000,
+  "links": [
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "mac": "mac_5dQ0hZ7rTqWc",
+      "name": "Studio",
+      "url": "https://192.168.1.20:8443",
+      "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao",
+      "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "release_app": true
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_Jt4kVb2NxE8s&name=Test%20Mac&url=http%3A%2F%2Flocalhost%3A51873&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "mac": "mac_Jt4kVb2NxE8s",
+      "name": "Test Mac",
+      "url": "http://localhost:51873",
+      "cert": null,
+      "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "release_app": false
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_Jt4kVb2NxE8s&name=Test%20Mac&url=http%3A%2F%2F127.0.0.1%3A51873&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "mac": "mac_Jt4kVb2NxE8s",
+      "name": "Test Mac",
+      "url": "http://127.0.0.1:51873",
+      "cert": null,
+      "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "release_app": false
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_Jt4kVb2NxE8s&name=Test%20Mac&url=https%3A%2F%2Flocalhost%3A51873&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "mac": "mac_Jt4kVb2NxE8s",
+      "name": "Test Mac",
+      "url": "https://localhost:51873",
+      "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao",
+      "code": "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "release_app": false
+    }
+  ],
+  "refused_links": [
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=http%3A%2F%2F192.168.1.20%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "plain http to an address that isn't localhost"
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "https without the certificate's fingerprint"
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F203.0.113.7%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "a public address"
+    },
+    {
+      "link": "taskboard-pair://v1?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2Fstudio.tail1234.ts.net%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "a Tailscale address: pairing is over the local network"
+    },
+    {
+      "link": "taskboard-pair://v2?mac=mac_5dQ0hZ7rTqWc&name=Studio&url=https%3A%2F%2F192.168.1.20%3A8443&cert=pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao&code=tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE",
+      "why": "a newer kind of link"
+    }
+  ],
+  "request": {
+    "method": "POST",
+    "target": "/tasks/api/phone/pair",
+    "body": "{\"code\":\"tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE\",\"name\":\"Alex's iPhone\",\"model\":\"iPhone18,1\",\"request_key\":{\"type\":\"secure_enclave\",\"public\":\"BPOjprACveUgjcP9G_vueUD5u6OGy5iiJKY_po10Bh98v5QAR7SIMCAjvt7S40djFHH2ad9aENjYw3m6Ci6iE-s\"},\"face_key\":{\"type\":\"secure_enclave\",\"public\":\"BJsodOFzt7zE8g_-edLjd6Mm0A2A30yc631LzZ0prdCXpkxkNL-rIr4aOyCgRCl9NptSUwA4CJUad0qhsYztMCs\"}}",
+    "headers": {
+      "X-Phone-Api": "1",
+      "X-Phone-Id": "pair",
+      "X-Phone-Time": "1790000000000",
+      "X-Phone-Nonce": "KWbD36m8cmYNha0WazdwkQ",
+      "X-Phone-Signature": "ZbxznVXMFkdOU4DTcwWvLB516Wsv_ELxioG5PANsNfQsjZ5UFDXQabQRHlBbWlwrH67K0PVlA-IZShJyymU1nw",
+      "X-Phone-Face-Signature": "mRAzUqIbrGbpCcbhAgGJPI-wjcnK7IiISjn6tCikizhInGTifCIqH_PnL9DbeZNGb-X_IW7pyetV_80X3MGISw"
+    },
+    "body_sha256": "99e04188d0a32e1d0f59110bb301a6b608b8cba2d7e764f84aa894331666b881",
+    "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\npair\nPOST\n/tasks/api/phone/pair\n99e04188d0a32e1d0f59110bb301a6b608b8cba2d7e764f84aa894331666b881\n1790000000000\nKWbD36m8cmYNha0WazdwkQ",
+    "face_lines": "taskboard-phone-face-v1\nmac_5dQ0hZ7rTqWc\npair\nPOST\n/tasks/api/phone/pair\n99e04188d0a32e1d0f59110bb301a6b608b8cba2d7e764f84aa894331666b881\n1790000000000\nKWbD36m8cmYNha0WazdwkQ"
+  },
+  "check_lines": "taskboard-pair-check-v1\ntmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE\nBPOjprACveUgjcP9G_vueUD5u6OGy5iiJKY_po10Bh98v5QAR7SIMCAjvt7S40djFHH2ad9aENjYw3m6Ci6iE-s\nBJsodOFzt7zE8g_-edLjd6Mm0A2A30yc631LzZ0prdCXpkxkNL-rIr4aOyCgRCl9NptSUwA4CJUad0qhsYztMCs",
+  "check": "060788",
+  "answers": [
+    {
+      "name": "confirmed on the Mac",
+      "status": 200,
+      "events": [
+        {"event": "waiting", "data": {"pairing": "p_Wd3xKf6RvN1y", "check": "060788", "expires_at": "2026-09-21T14:18:20Z"}},
+        {
+          "event": "paired",
+          "data": {
+            "phone": {"id": "ph_9sKd2LmXa0Qe", "name": "Alex's iPhone"},
+            "mac": {
+              "id": "mac_5dQ0hZ7rTqWc",
+              "name": "Studio",
+              "version": "1.24.0",
+              "local_url": "https://192.168.1.20:8443",
+              "away_url": "https://studio.tail1234.ts.net:8443",
+              "api": 1,
+              "min_api": 1,
+              "features": [],
+              "tz": "America/Denver",
+              "running": {"goals": 1, "tasks": 2},
+              "needs": 10,
+              "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": null, "next_open": null},
+              "usage": [{"key": "five_hour", "label": "5h", "pct": 41, "resets_at": "2026-09-21T17:00:00Z"}]
+            },
+            "alerts": {"question": true, "approve": true, "broken": true, "idle": true, "finished": true}
+          }
+        }
+      ]
+    },
+    {
+      "name": "declined on the Mac",
+      "status": 200,
+      "events": [
+        {"event": "waiting", "data": {"pairing": "p_Wd3xKf6RvN1y", "check": "060788", "expires_at": "2026-09-21T14:18:20Z"}},
+        {"event": "refused", "data": {"code": "declined", "error": "This iPhone was turned down on Studio."}}
+      ]
+    },
+    {
+      "name": "nobody confirmed",
+      "status": 200,
+      "events": [
+        {"event": "waiting", "data": {"pairing": "p_Wd3xKf6RvN1y", "check": "060788", "expires_at": "2026-09-21T14:18:20Z"}},
+        {"event": "refused", "data": {"code": "expired", "error": "Nobody confirmed this iPhone on Studio in time."}}
+      ]
+    },
+    {"name": "a wrong or used code", "status": 403, "answer": {"error": "That code has expired. Show a new one on the Mac.", "code": "bad_code"}},
+    {
+      "name": "a software key on a Mac with a team signature",
+      "status": 403,
+      "answer": {"error": "Studio only pairs with a real iPhone.", "code": "software_key"}
+    }
+  ]
+}

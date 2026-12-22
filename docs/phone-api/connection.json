@@ -1,0 +1,148 @@
+{
+  "about": "The certificate is made up. reach: 'connects' lists what would answer: the saved local_url, the address found over Bonjour, or away_url.",
+  "certificate": {
+    "der": "MIIBGTCBwAIJAPIVxCDXXnvDMAoGCCqGSM49BAMCMBQxEjAQBgNVBAMMCVRhc2tib2FyZDAgFw0yNjEyMjIxNTM3MjJaGA8yMTI2MTEyODE1MzcyMlowFDESMBAGA1UEAwwJVGFza2JvYXJkMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsCJUHFmkvmhk/EaLDwkwlJ6hPKVH6SlFbG9s8XHgySIeRJZrtVlrDlRey/OIx27tK0M5+uDTytAZXB+s1V2WCzAKBggqhkjOPQQDAgNIADBFAiEAnVMKfuoFZvY7HpTucbkA7ofg7WVof1vU3JtB9G5/StUCIDAT3vvzpHuZtrTGOV2sevJirrLf870nTKWfVwwcaaSl",
+    "fingerprint": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao"
+  },
+  "addresses": [
+    {"field": "local_url", "url": "https://192.168.1.20:8443", "release": true, "debug": true},
+    {"field": "local_url", "url": "https://10.0.4.2:8443", "release": true, "debug": true},
+    {"field": "local_url", "url": "https://172.20.10.3:8443", "release": true, "debug": true},
+    {"field": "local_url", "url": "https://169.254.12.9:8443", "release": true, "debug": true},
+    {"field": "local_url", "url": "https://[fd12:3456:789a::20]:8443", "release": true, "debug": true},
+    {"field": "local_url", "url": "https://localhost:51873", "release": false, "debug": true},
+    {"field": "local_url", "url": "http://localhost:51873", "release": false, "debug": true},
+    {"field": "local_url", "url": "http://127.0.0.1:51873", "release": false, "debug": true},
+    {"field": "local_url", "url": "http://192.168.1.20:8443", "release": false, "debug": false},
+    {"field": "local_url", "url": "https://192.168.1.20", "release": false, "debug": false},
+    {"field": "local_url", "url": "https://172.32.0.4:8443", "release": false, "debug": false},
+    {"field": "local_url", "url": "https://203.0.113.7:8443", "release": false, "debug": false},
+    {"field": "local_url", "url": "https://studio.local:8443", "release": false, "debug": false},
+    {"field": "local_url", "url": "https://studio.tail1234.ts.net:8443", "release": false, "debug": false},
+    {"field": "away_url", "url": "https://studio.tail1234.ts.net:8443", "release": true, "debug": true},
+    {"field": "away_url", "url": "https://studio.tail1234.ts.net", "release": true, "debug": true},
+    {"field": "away_url", "url": "http://studio.tail1234.ts.net", "release": false, "debug": false},
+    {"field": "away_url", "url": "https://studio.example.com", "release": false, "debug": false},
+    {"field": "away_url", "url": "https://ts.net.example.com", "release": false, "debug": false},
+    {"field": "away_url", "url": "https://192.168.1.20:8443", "release": false, "debug": false}
+  ],
+  "bonjour": {
+    "service": "_taskboard._tcp",
+    "saved": {"mac": "mac_5dQ0hZ7rTqWc", "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao"},
+    "found": [
+      {
+        "name": "this Mac at a new address",
+        "record": {"v": "1", "mac": "mac_5dQ0hZ7rTqWc", "cert": "pqyq1_iOnSPX-WOWFBwHri5j758zoIxKkpqkh5scnao"},
+        "matches": true
+      },
+      {"name": "another Mac", "record": {"v": "1", "mac": "mac_Jt4kVb2NxE8s", "cert": "5ymfK6Yl3KcZuZQ5wQoRIEp5f0H0dh6hFZt7n233tSs"}, "matches": false},
+      {
+        "name": "this Mac's id with another certificate",
+        "record": {"v": "1", "mac": "mac_5dQ0hZ7rTqWc", "cert": "5ymfK6Yl3KcZuZQ5wQoRIEp5f0H0dh6hFZt7n233tSs"},
+        "matches": false
+      }
+    ]
+  },
+  "reach": [
+    {
+      "name": "at home",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": true,
+      "permission": true,
+      "connects": ["local_url", "away_url"],
+      "uses": "local_url",
+      "reason": null
+    },
+    {
+      "name": "at home, Tailscale off",
+      "away_url": null,
+      "on_local_network": true,
+      "permission": true,
+      "connects": ["local_url"],
+      "uses": "local_url",
+      "reason": null
+    },
+    {
+      "name": "at home, the Mac has a new address",
+      "away_url": null,
+      "on_local_network": true,
+      "permission": true,
+      "connects": ["bonjour"],
+      "uses": "bonjour",
+      "reason": null
+    },
+    {
+      "name": "away, Tailscale on",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": false,
+      "permission": true,
+      "connects": ["away_url"],
+      "uses": "away_url",
+      "reason": null
+    },
+    {
+      "name": "on another Wi-Fi, Tailscale on",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": true,
+      "permission": true,
+      "connects": ["away_url"],
+      "uses": "away_url",
+      "reason": null
+    },
+    {
+      "name": "permission refused, Tailscale on",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": true,
+      "permission": false,
+      "connects": ["away_url"],
+      "uses": "away_url",
+      "reason": null
+    },
+    {"name": "away, Tailscale off", "away_url": null, "on_local_network": false, "permission": true, "connects": [], "uses": null, "reason": "away"},
+    {
+      "name": "permission refused, Tailscale off",
+      "away_url": null,
+      "on_local_network": true,
+      "permission": false,
+      "connects": [],
+      "uses": null,
+      "reason": "no_permission"
+    },
+    {
+      "name": "on another Wi-Fi or the Mac asleep, Tailscale off",
+      "away_url": null,
+      "on_local_network": true,
+      "permission": true,
+      "connects": [],
+      "uses": null,
+      "reason": "not_found"
+    },
+    {
+      "name": "away and the Mac asleep, Tailscale on",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": false,
+      "permission": true,
+      "connects": [],
+      "uses": null,
+      "reason": "no_answer"
+    },
+    {
+      "name": "permission refused and Tailscale disconnected",
+      "away_url": "https://studio.tail1234.ts.net:8443",
+      "on_local_network": true,
+      "permission": false,
+      "connects": [],
+      "uses": null,
+      "reason": "no_permission"
+    },
+    {
+      "name": "away with permission refused, Tailscale off",
+      "away_url": null,
+      "on_local_network": false,
+      "permission": false,
+      "connects": [],
+      "uses": null,
+      "reason": "away"
+    }
+  ]
+}
