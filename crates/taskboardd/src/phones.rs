@@ -191,6 +191,7 @@ pub fn remove(app: &App, id: &str) -> Result<bool> {
     crate::phone_push::forget(app, id)?;
     app.phones.remove(id);
     app.db.x("DELETE FROM phone_nonces WHERE phone = ?", p![id])?;
+    app.db.x("DELETE FROM phone_requests WHERE phone = ?", p![id])?;
     if gone {
         app.info(format!("phones: removed {id}"));
     }

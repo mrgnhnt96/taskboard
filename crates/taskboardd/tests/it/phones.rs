@@ -240,7 +240,9 @@ impl Paired {
         let body = match body {
             Value::Null => String::new(),
             mut body => {
-                body["request_id"] = json!("0b9d1f0e-5a53-4c4e-9f0e-2f6f0c3a7d11");
+                static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+                let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                body["request_id"] = json!(format!("0b9d1f0e-5a53-4c4e-9f0e-{n:0>12}"));
                 body.to_string()
             }
         };

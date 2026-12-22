@@ -694,6 +694,17 @@ pub fn snooze_to(app: &App, alert_id: &str, later: &Later) -> Result<Option<Valu
     })
 }
 
+/// Ends a snooze of alert `id` now; false when it isn't snoozed.
+pub fn end_snooze(app: &App, id: &str) -> Result<bool> {
+    locked(app, || {
+        let mut rows = alerts(app);
+        let Some(a) = rows.iter_mut().find(|a| a["id"] == id && snoozed(a)) else { return Ok(false) };
+        clear_later(a);
+        keep(app, &rows)?;
+        Ok(true)
+    })
+}
+
 /// Whether alert `a` is snoozed now: its goal is still going, its time hasn't come, or the owner
 /// hasn't been away and back.
 pub fn snoozed(a: &Value) -> bool {

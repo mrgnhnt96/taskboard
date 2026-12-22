@@ -70,7 +70,7 @@ pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
     let words = if body.get("words").is_some_and(|w| !w.is_null()) { clean_words(body)? } else { g.st("words") };
     let row = launch(app, &g.st("project"), as_bool(body.get("run"), false), |a| {
         let now = p![words, now_iso(), id];
-        if a.db.x("UPDATE goal_plans SET state = 'planning', words = ?, error = NULL, run_dropped = NULL, updated_at = ? WHERE id = ? AND state = 'failed'", now)? == 0 {
+        if a.db.changed("UPDATE goal_plans SET state = 'planning', words = ?, error = NULL, run_dropped = NULL, updated_at = ? WHERE id = ? AND state = 'failed'", now)? == 0 {
             return err(409, "Only a goal that couldn't be planned can be tried again.");
         }
         Ok(id)
@@ -82,7 +82,7 @@ pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
 /// Stops planning it, and takes it off the list. A goal that's planned already stays.
 pub fn drop(app: &App, id: i64) -> Result<()> {
     get(app, id)?;
-    let gone = app.db.x("UPDATE goal_plans SET state = 'dropped', step = NULL, updated_at = ? WHERE id = ? AND state IN ('planning', 'failed')", p![now_iso(), id])?;
+    let gone = app.db.changed("UPDATE goal_plans SET state = 'dropped', step = NULL, updated_at = ? WHERE id = ? AND state IN ('planning', 'failed')", p![now_iso(), id])?;
     if gone == 0 {
         return err(409, "It's a goal already.");
     }
@@ -204,7 +204,7 @@ pub fn run_reviewed(app: &App) -> Result<()> {
         let gid = r.i0("goal_id");
         let over = |ran: bool| {
             let now = p![ran as i64, ran as i64, now_iso(), r.id()];
-            app.db.x("UPDATE goal_plans SET ran = ?, run = ?, step = NULL, updated_at = ? WHERE id = ? AND run = 1 AND ran = 0", now).map(|n| n > 0)
+            app.db.changed("UPDATE goal_plans SET ran = ?, run = ?, step = NULL, updated_at = ? WHERE id = ? AND run = 1 AND ran = 0", now).map(|n| n > 0)
         };
         let g = board::find_goal(app, Some(gid))?.filter(|g| g.i0("archived") == 0);
         let Some(g) = g else {

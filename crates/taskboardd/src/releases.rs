@@ -219,7 +219,7 @@ fn task_count(app: &App, r: &Row) -> Result<i64> {
 }
 
 /// The release's tasks in the order they finished: a line release's from `release_tasks`.
-fn task_rows(app: &App, r: &Row) -> Result<Vec<Row>> {
+pub(crate) fn task_rows(app: &App, r: &Row) -> Result<Vec<Row>> {
     match r.i("line_id") {
         Some(_) => app.db.q("SELECT t.* FROM tasks t JOIN release_tasks rt ON rt.task_id = t.id WHERE rt.release_id = ? ORDER BY t.finished_at, t.id", p![r.id()]),
         None => app.db.q("SELECT * FROM tasks WHERE release_id = ? ORDER BY finished_at, id", p![r.id()]),
@@ -267,7 +267,7 @@ fn task_brief(t: &Row) -> Value {
 
 /// The tasks a failed release held, in the order they finished: those it kept (`held`), or for one that
 /// failed before it kept them, those its "Back in Unreleased" log line names.
-fn held_rows(app: &App, rel: &Row) -> Result<Vec<Row>> {
+pub(crate) fn held_rows(app: &App, rel: &Row) -> Result<Vec<Row>> {
     let ids: Vec<i64> = match rel.s("held") {
         Some(h) => jloads_arr(Some(h)).iter().filter_map(Value::as_i64).collect(),
         None => app

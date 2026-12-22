@@ -283,6 +283,16 @@ pub fn titles_match(a: &str, b: &str) -> bool {
     shared >= 3 && (shared * 2) as f64 / (wa.len() + wb.len()) as f64 >= 0.75
 }
 
+/// The open backlog items in goal `goal_id` (or in `project`, outside any goal) that name the same work.
+pub(crate) fn backlog_like(app: &App, title: &str, project: &str, goal_id: Option<i64>) -> Result<Vec<Row>> {
+    let mut open = app.db.q(
+        "SELECT * FROM issues WHERE state = 'open' AND ((goal_id IS NULL AND project IS ?) OR (goal_id IS NOT NULL AND goal_id IS ?)) ORDER BY id",
+        p![project, goal_id],
+    )?;
+    open.retain(|b| titles_match(title, &b.st("title")));
+    Ok(open)
+}
+
 /// A new task that isn't made from a backlog item, when an open item in its goal (or its project, outside
 /// any goal) names the same work, is refused with the items and the command that takes one. `not_backlog`
 /// says it's different work; tasks made from an item (`from_issue_id`) aren't checked.
@@ -290,11 +300,7 @@ fn refuse_backlog_match(app: &App, body: &Value, title: &str, project: &str, goa
     if body.get("from_issue_id").is_some_and(|v| !v.is_null()) || as_bool(body.get("not_backlog"), false) {
         return Ok(());
     }
-    let open = app.db.q(
-        "SELECT * FROM issues WHERE state = 'open' AND ((goal_id IS NULL AND project IS ?) OR (goal_id IS NOT NULL AND goal_id IS ?)) ORDER BY id",
-        p![project, goal_id],
-    )?;
-    let hits: Vec<_> = open.iter().filter(|b| titles_match(title, &b.st("title"))).collect();
+    let hits = backlog_like(app, title, project, goal_id)?;
     let Some(first) = hits.first() else { return Ok(()) };
     let tb = board::tb_cmd(app);
     let list = hits.iter().map(|b| format!("{} “{}”", rf("issue", b.id()), b.st("title"))).collect::<Vec<_>>().join("; ");

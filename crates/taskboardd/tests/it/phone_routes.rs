@@ -1,0 +1,552 @@
+//! What a paired phone reads and does (docs/PHONE-API.md): each route answers in the contract's shape, an
+//! action happens once however often it's sent, and only on an item that still waits. The signature and
+//! Face ID are checked before this, in `phone_guard`.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use serde_json::{json, Map, Value};
+use taskboardd::api::{self, Query};
+use taskboardd::app::App;
+use taskboardd::config::Config;
+use taskboardd::phone_guard::{self, Checked};
+use taskboardd::util::{iso, now_iso, now_ts, RowExt};
+use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, reports};
+
+const PHONE: &str = "ph_1";
+
+struct Board {
+    app: Arc<App>,
+    dir: tempfile::TempDir,
+}
+
+fn new_board() -> Board {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = Config::for_tests(dir.path());
+    let claude = dir.path().join("fake-claude");
+    std::fs::write(&claude, "#!/bin/sh\ncat \"$(dirname \"$0\")/answer.json\"\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+    cfg.claude = claude.to_string_lossy().to_string();
+    cfg.backlog.ai = true;
+    let repo = dir.path().join("webapp");
+    std::fs::create_dir_all(&repo).unwrap();
+    for args in [&["init", "-q"][..], &["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "first"]] {
+        assert!(std::process::Command::new("git").arg("-C").arg(&repo).args(args).status().unwrap().success());
+    }
+    let app = App::for_tests(cfg);
+    app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
+    let kind = "secure_enclave";
+    app.db
+        .insert("phones", fields!["id" => PHONE, "name" => "Alex's iPhone", "request_key" => "a", "request_key_type" => kind,
+            "face_key" => "b", "face_key_type" => kind, "alerts" => "{}", "paired_at" => now_iso()])
+        .unwrap();
+    Board { app, dir }
+}
+
+type Said = Result<Value, (u16, Value)>;
+
+impl Board {
+    /// What the phone gets for a signed request, with Face ID where it needs it.
+    fn ask(&self, method: &str, target: &str, body: &[u8]) -> Said {
+        let (path, query) = target.split_once('?').map_or((target, None), |(p, q)| (p, Some(q)));
+        let done = (|| {
+            let m = phone_guard::find(method, path)?;
+            let fields: Map<String, Value> = phone_guard::fields(m.route, query, body).map_err(taskboardd::phone_sign::Code::BadRequest)?;
+            let again = phone_acts::before(&self.app, &m, PHONE, &fields)?;
+            phone_guard::answer(&self.app, &m, Checked { phone: PHONE.into(), name: "Alex's iPhone".into(), fields, again })
+        })();
+        let response = done.map_err(|code| (code.status().as_u16(), code.json("Studio")))?;
+        let bytes = tokio::runtime::Runtime::new().unwrap().block_on(axum::body::to_bytes(response.into_body(), 1 << 20)).unwrap();
+        Ok(serde_json::from_slice(&bytes).unwrap())
+    }
+    fn get(&self, target: &str) -> Value {
+        self.ask("GET", &format!("/tasks/api{target}"), b"").unwrap_or_else(|e| panic!("GET {target}: {e:?}"))
+    }
+    fn send(&self, id: &str, path: &str, mut body: Value) -> Said {
+        body["request_id"] = json!(format!("0b9d1f0e-5a53-4c4e-9f0e-{:0>12}", id));
+        self.ask("POST", &format!("/tasks/api{path}"), body.to_string().as_bytes())
+    }
+    /// A new request.
+    fn act(&self, path: &str, body: Value) -> Said {
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1000);
+        self.send(&N.fetch_add(1, std::sync::atomic::Ordering::SeqCst).to_string(), path, body)
+    }
+    fn did(&self, path: &str, body: Value) -> Value {
+        let v = self.act(path, body).unwrap_or_else(|e| panic!("POST {path}: {e:?}"));
+        assert_eq!(v["ok"], true, "{path}");
+        v
+    }
+    fn mac(&self, path: &str, body: Value) -> Value {
+        api::dispatch(&self.app, "POST", path, &Query::new(), &body).unwrap_or_else(|e| panic!("POST {path}: {}", e.message))
+    }
+    fn task(&self, title: &str, extra: Value) -> i64 {
+        let mut body = json!({"title": title, "detail": "Do it.", "project": "webapp"});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        self.mac("/tasks", body)["id"].as_i64().unwrap()
+    }
+    fn goal(&self, name: &str) -> i64 {
+        self.mac("/goals", json!({"name": name, "project": "webapp"}))["id"].as_i64().unwrap()
+    }
+    fn set(&self, id: i64, f: Vec<(&str, Value)>) {
+        board::update_task(&self.app, id, f).unwrap();
+    }
+    fn text(&self, id: i64, column: &str) -> String {
+        board::get_task(&self.app, id).unwrap().st(column)
+    }
+    fn report(&self, session: &str, event: &str, extra: Value) {
+        let mut b = json!({"event": event, "session": session, "claude_session": format!("c-{session}"), "cwd": "", "git": {"branch": "feature/x"}});
+        b.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        reports::handle(&self.app, b, false).unwrap_or_else(|e| panic!("{event}: {}", e.message));
+    }
+    fn sessions(&self, ids: &[&str]) {
+        let repo = self.dir.path().join("webapp");
+        let on = |id: &&str| json!({"id": id, "name": format!("Term {id}"), "agent": "claude", "cwd": repo.to_string_lossy(), "status": {"state": "working"}});
+        midna::sync(&self.app, &ids.iter().map(on).collect::<Vec<_>>(), &[]).unwrap();
+    }
+    /// Task `id` on terminal `session`, asking `q`.
+    fn asks(&self, id: i64, session: &str, q: Value) {
+        self.report(session, "tb.take", json!({"task": format!("T{id}")}));
+        self.report(session, "tb.question", q);
+    }
+    /// The needs item about `r`.
+    fn item(&self, r: &str) -> Value {
+        let on = |path: &str| self.get(path)["items"].as_array().unwrap().iter().find(|i| i["ref"] == r).cloned();
+        on("/phone/needs").or_else(|| on("/phone/needs?later=1")).unwrap_or_else(|| panic!("{r} isn't in {}", self.get("/phone/needs")))
+    }
+    fn key(&self, r: &str) -> Value {
+        self.item(r)["key"].clone()
+    }
+    /// What Claude answers from now on: a plan, and what the check of it finds.
+    fn plan_answer(&self, findings: Value) {
+        let plan = json!({"name": "Shipping emails", "tldr": "People hear when their order ships.", "outcome": "Done when an email goes out.",
+            "tasks": [{"title": "Send the email", "detail": "", "after": [], "stack_on": 0, "stack_merge": "tail"}], "checked": [], "findings": findings});
+        std::fs::write(self.dir.path().join("answer.json"), json!({"structured_output": plan}).to_string()).unwrap();
+    }
+}
+
+fn code(said: Said) -> (u16, String) {
+    let (status, v) = said.unwrap_err();
+    (status, v["code"].as_str().unwrap().to_string())
+}
+
+// ------------------------------------------------------------------ reads
+
+fn fixture(name: &str) -> Vec<Value> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/phone-api");
+    serde_json::from_slice(&std::fs::read(dir.join(name)).unwrap()).unwrap()
+}
+
+/// `got` has the fields one of `examples` has, at every depth. An empty list or a null says nothing.
+fn same_shape(at: &str, got: &Value, examples: &[&Value]) {
+    match got {
+        Value::Object(o) => {
+            let like: Vec<_> = examples.iter().filter_map(|e| e.as_object()).collect();
+            if like.is_empty() {
+                assert!(examples.iter().all(|e| e.is_null()) , "{at}: {got} isn't in the contract's example");
+                return;
+            }
+            let names: BTreeSet<_> = o.keys().collect();
+            assert!(like.iter().any(|e| e.keys().collect::<BTreeSet<_>>() == names), "{at}: {names:?} isn't any of {:?}", like.iter().map(|e| e.keys().collect::<Vec<_>>()).collect::<Vec<_>>());
+            for (k, v) in o {
+                same_shape(&format!("{at}.{k}"), v, &like.iter().filter_map(|e| e.get(k)).collect::<Vec<_>>());
+            }
+        }
+        Value::Array(a) => {
+            let like: Vec<&Value> = examples.iter().filter_map(|e| e.as_array()).flatten().collect();
+            if !like.is_empty() {
+                a.iter().for_each(|v| same_shape(&format!("{at}[]"), v, &like));
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn every_read_has_the_contracts_shape() {
+    let b = new_board();
+    b.mac("/projects/webapp", json!({"releases": "on"}));
+    b.sessions(&["s1", "s2"]);
+    let g = b.goal("Gift cards");
+    let (one, two) = (b.task("Add a page", json!({"goal_id": g})), b.task("Add the balance", json!({"goal_id": g})));
+    let failed = b.task("Send the card", json!({}));
+    b.set(failed, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso(), "summary" => "No mail server."]);
+    b.asks(one, "s1", json!({"text": "Which page?", "options": ["Cart: Next to the total", "Account"]}));
+    b.report("s2", "tb.take", json!({"task": format!("T{two}")}));
+    b.app.db.x("UPDATE goals SET ran_at = ? WHERE id = ?", p![now_iso(), g]).unwrap();
+    let i = b.did("/ideas", json!({"title": "Split a card", "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    let k = b.did("/backlog", json!({"title": "The cart forgets a code", "kind": "bug", "project": "webapp"}))["ref"].as_str().unwrap()[1..].to_string();
+    b.app.db.x("INSERT INTO releases(project, name, cut_at) VALUES('webapp', 'v2', ?)", p![now_iso()]).unwrap();
+    let r = b.app.db.val("SELECT MAX(id) FROM releases", p![]).unwrap();
+    let plan = b.did("/phone/goal-plans", json!({"words": "Email people", "project": "webapp", "run": false}))["plan"]["id"].clone();
+    handled::record(&b.app, two, "recheck", "Answered itself", json!({})).unwrap();
+    let whole = fixture("reads.json");
+    for (route, target) in [
+        ("/phone/mac", "/phone/mac".into()),
+        ("/phone/me", "/phone/me".into()),
+        ("/phone/projects", "/phone/projects".into()),
+        ("/phone/needs", "/phone/needs".into()),
+        ("/phone/goals", "/phone/goals?state=running".into()),
+        ("/phone/goals/:id", format!("/phone/goals/{g}")),
+        ("/phone/goal-plans", "/phone/goal-plans".into()),
+        ("/phone/goal-plans/:id", format!("/phone/goal-plans/{plan}")),
+        ("/phone/tasks", format!("/phone/tasks?goal=G{g}")),
+        ("/phone/tasks/:id", format!("/phone/tasks/{one}")),
+        ("/phone/tasks/:id", format!("/phone/tasks/{failed}")),
+        ("/phone/history", format!("/phone/history?of=T{one}")),
+        ("/phone/attachments", format!("/phone/attachments?of=G{g}")),
+        ("/phone/text", format!("/phone/text?of=T{one}&field=detail")),
+        ("/phone/ideas", "/phone/ideas?project=webapp".into()),
+        ("/phone/ideas/:ref", format!("/phone/ideas/{i}")),
+        ("/phone/backlog", "/phone/backlog?project=webapp".into()),
+        ("/phone/backlog/:id", format!("/phone/backlog/{k}")),
+        ("/phone/releases/:ref", format!("/phone/releases/R{r}")),
+        ("/phone/releases/:ref", "/phone/releases/unreleased?project=webapp".into()),
+        ("/phone/releases/:ref/work", "/phone/releases/unreleased/work?project=webapp".into()),
+    ] {
+        let examples: Vec<&Value> = whole.iter().filter(|e| e["route"] == route && e["status"] == 200).map(|e| &e["answer"]).collect();
+        assert!(!examples.is_empty(), "{route}");
+        same_shape(&target, &b.get(&target), &examples);
+    }
+    let kinds: BTreeSet<String> = b.get("/phone/needs")["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap().into()).collect();
+    let alert = b.get("/phone/needs")["items"].as_array().unwrap().iter().find(|i| i["kind"] == "alert").unwrap()["text"].clone();
+    assert!(alert.as_str().unwrap().contains("couldn't be planned"), "{alert}");
+    assert_eq!(kinds, ["alert", "failed", "question"].map(String::from).into());
+    assert_eq!(b.get("/phone/mac")["needs"], 3);
+}
+
+#[test]
+fn a_list_comes_in_pages_that_miss_and_repeat_nothing() {
+    let b = new_board();
+    let made: Vec<String> = (0..7).map(|n| format!("T{}", b.task(&format!("Step {n}"), json!({})))).collect();
+    let (mut got, mut cursor) = (vec![], String::new());
+    loop {
+        let v = b.get(&format!("/phone/tasks?limit=3{cursor}"));
+        got.extend(v["items"].as_array().unwrap().iter().map(|t| t["ref"].as_str().unwrap().to_string()));
+        if got.len() == 3 {
+            // One that's new or gone between two pages moves nothing else.
+            b.task("Late", json!({}));
+        }
+        let Some(next) = v["next"].as_str() else { break };
+        cursor = format!("&cursor={next}");
+    }
+    got.retain(|r| made.contains(r));
+    assert_eq!(got.len(), 7, "{got:?}");
+    assert_eq!(got.iter().collect::<BTreeSet<_>>().len(), 7);
+    assert_eq!(code(b.ask("GET", "/tasks/api/phone/tasks?cursor=c_nonsense", b"")), (400, "bad_request".into()));
+}
+
+// ------------------------------------------------------------------ acting
+
+#[test]
+fn an_answer_is_given_once_and_only_to_its_question() {
+    let b = new_board();
+    b.sessions(&["s1", "s2"]);
+    let (one, two) = (b.task("Add a page", json!({})), b.task("Add the balance", json!({})));
+    b.asks(one, "s1", json!({"text": "Which page?", "options": ["Cart", "Account"]}));
+    b.asks(two, "s2", json!({"text": "Which colour?"}));
+    let (k1, k2) = (b.key(&format!("T{one}")), b.key(&format!("T{two}")));
+    let path = format!("/tasks/{one}/answer");
+    let body = json!({"for": k1, "text": "Cart", "when": "now"});
+
+    assert_eq!(code(b.act(&path, json!({"for": k2, "text": "Cart", "when": "now"}))), (409, "conflict".into()));
+    assert_eq!(b.act(&format!("/tasks/{one}/pick"), json!({"for": k1, "answers": [[1]]})).unwrap_err().1["code"], "conflict");
+    assert_eq!(b.text(one, "status"), "needs");
+
+    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null})));
+    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null})), "sent again after a lost answer");
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND kind = 'answer'", p![one]).unwrap(), 1);
+    assert_eq!(code(b.send("1", &path, json!({"for": k1, "text": "Account", "when": "now"}))), (409, "request_id_reused".into()));
+    let (status, late) = b.act(&path, body).unwrap_err();
+    assert_eq!((status, &late["code"]), (409, &json!("already_handled")));
+    assert!(late["error"].as_str().unwrap().starts_with("You answered this from Alex's iPhone at "), "{late}");
+
+    b.mac(&format!("/tasks/{two}/answer"), json!({"text": "Blue"}));
+    let late = b.act(&format!("/tasks/{two}/answer"), json!({"for": k2, "text": "Red", "when": "now"})).unwrap_err().1;
+    assert!(late["error"].as_str().unwrap().starts_with("You answered this on the Mac at "), "{late}");
+}
+
+#[test]
+fn an_answer_for_the_morning_says_when_it_goes() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Add a page", json!({}));
+    b.asks(t, "s1", json!({"text": "Which page?"}));
+    let opens = chrono::Local::now() + chrono::Duration::hours(3);
+    let day = opens.format("%a").to_string().to_lowercase();
+    b.mac("/hours", json!({"on": true, "start": opens.format("%H:%M").to_string(), "end": "23:59", "days": day}));
+    let v = b.did(&format!("/tasks/{t}/answer"), json!({"for": b.key(&format!("T{t}")), "text": "Cart", "when": "morning"}));
+    assert_eq!(b.get("/phone/needs")["items"], json!([]), "answered, so it's off the list");
+    assert_eq!(v["held_until"], opens.format("%Y-%m-%dT%H:%M").to_string());
+}
+
+#[test]
+fn a_request_that_failed_can_be_sent_again_and_one_cut_short_says_so() {
+    let b = new_board();
+    let t = b.task("Add a page", json!({}));
+    let path = format!("/tasks/{t}/requeue");
+    assert_eq!(b.send("1", &path, json!({})).unwrap_err().0, 409, "nothing to try again");
+    b.set(t, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()]);
+    assert_eq!(b.send("1", &path, json!({})), Ok(json!({"ok": true})));
+
+    // The board stopped in the middle of one.
+    b.app.db.x("UPDATE phone_requests SET answer = NULL", p![]).unwrap();
+    assert_eq!(code(b.send("1", &path, json!({}))), (409, "conflict".into()));
+    // A day later its id is free.
+    b.send("2", "/ideas", json!({"title": "Widgets", "project": "webapp"})).unwrap();
+    b.app.db.x("UPDATE phone_requests SET at = ?", p![iso(now_ts() - 25.0 * 3600.0)]).unwrap();
+    b.send("2", "/ideas", json!({"title": "Dark mode", "project": "webapp"})).unwrap();
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM phone_requests", p![]).unwrap(), 1);
+}
+
+#[test]
+fn the_same_request_twice_at_once_does_it_once() {
+    let b = new_board();
+    let sent: Vec<Said> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..6).map(|_| s.spawn(|| b.send("1", "/ideas", json!({"title": "Widgets", "project": "webapp"})))).collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    assert!(sent.iter().all(|r| *r == Ok(json!({"ok": true, "ref": "I1"}))), "{sent:?}");
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM ideas", p![]).unwrap(), 1);
+}
+
+#[test]
+fn the_owner_approves_and_reports_from_the_phone() {
+    let b = new_board();
+    let design = |title: &str| {
+        let t = b.task(title, json!({}));
+        b.set(t, fields!["kind" => "design", "status" => "needs", "needs_reason" => "approval", "question" => "Approve the design?",
+            "design_approval" => json!({"state": "waiting", "round": 1}).to_string()]);
+        (t, b.key(&format!("T{t}")))
+    };
+    let state = |t: i64| serde_json::from_str::<Value>(&b.text(t, "design_approval")).unwrap()["state"].clone();
+    let (t, key) = design("Design the inbox");
+    b.did(&format!("/tasks/{t}/design/approve"), json!({"for": key}));
+    assert_eq!(state(t), "approved");
+    let (t, key) = design("Design the page");
+    assert_eq!(b.act(&format!("/tasks/{t}/design/changes"), json!({"for": key, "note": "x".repeat(2001)})).unwrap_err().1["error"], "\"note\" can be up to 2,000 characters.");
+    b.did(&format!("/tasks/{t}/design/changes"), json!({"for": key, "note": "Bigger."}));
+    assert_eq!(state(t), "changes");
+
+    let todo = |title: &str| {
+        let h = b.task(title, json!({"kind": "human"}));
+        b.set(h, fields!["status" => "needs", "needs_reason" => "human"]);
+        (h, b.key(&format!("H{h}")))
+    };
+    let (h, key) = todo("Turn on payments");
+    b.did(&format!("/tasks/{h}/did"), json!({"for": key, "note": "Test mode is on."}));
+    assert_eq!(b.text(h, "status"), "done");
+    let (h, key) = todo("Open an account");
+    b.did(&format!("/tasks/{h}/owner-answer"), json!({"for": key, "answer": "waiting", "note": "The bank", "until": "2099-01-01"}));
+    assert!(!b.item(&format!("H{h}"))["later"].is_null());
+    b.did(&format!("/tasks/{h}/owner-answer"), json!({"for": key, "answer": "not_needed"}));
+    assert_eq!(b.text(h, "status"), "done");
+}
+
+#[test]
+fn an_item_can_be_put_off_and_brought_back() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let (asking, failed) = (b.task("Add a page", json!({})), b.task("Send the card", json!({})));
+    b.asks(asking, "s1", json!({"text": "Which page?"}));
+    b.set(failed, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()]);
+    for t in [asking, failed] {
+        let r = format!("T{t}");
+        let (key, id) = (b.key(&r), b.item(&r)["put_off_id"].as_str().unwrap().replace(':', "%3A"));
+        assert!(b.item(&r)["later"].is_null());
+        b.did(&format!("/alerts/{id}/snooze"), json!({"mins": 60}));
+        assert!(!b.item(&r)["later"].is_null(), "{r}");
+        assert_eq!(b.key(&r), key, "it's the same item");
+        b.did(&format!("/alerts/{id}/restore"), json!({}));
+        assert!(b.item(&r)["later"].is_null(), "{r}");
+        assert_eq!(b.act(&format!("/alerts/{id}/restore"), json!({})).unwrap_err().0, 404);
+    }
+}
+
+#[test]
+fn work_is_added_started_and_stopped() {
+    let b = new_board();
+    let bug = b.did("/backlog", json!({"title": "Fix the footer links", "kind": "bug", "project": "webapp"}))["ref"].clone();
+    let new = json!({"title": "Fix the footer links", "project": "webapp", "status": "planned"});
+    let (status, no) = b.act("/tasks", new.clone()).unwrap_err();
+    assert_eq!((status, &no["code"], &no["matches"]), (409, &json!("backlog_match"), &json!([{"ref": bug, "title": "Fix the footer links"}])));
+    let mut anyway = new;
+    anyway["not_backlog"] = json!(true);
+    let t = b.did("/tasks", anyway)["ref"].as_str().unwrap().to_string();
+    assert_eq!(b.did(&format!("/tasks/{}/start", &t[1..]), json!({"mode": "new"}))["limit_hint"], Value::Null);
+    b.sessions(&["s1"]);
+    let busy = b.task("Add a banner", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{busy}")}));
+    assert_eq!(b.did("/tasks/stop", json!({"refs": [format!("T{busy}")]}))["tasks"], json!([format!("T{busy}")]));
+    let made = b.did(&format!("/backlog/{}/promote", &bug.as_str().unwrap()[1..]), json!({"where": "board"}));
+    assert_eq!((&made["status"], made["ref"].as_str().unwrap().starts_with('T')), (&json!("queued"), true));
+    assert_eq!(b.act("/tasks", json!({"title": "x".repeat(301), "project": "webapp", "status": "planned"})).unwrap_err().0, 400);
+
+    let g = b.goal("Gift cards");
+    b.task("Add a page", json!({"goal_id": g, "status": "planned"}));
+    assert_eq!(b.did(&format!("/goals/{g}/run"), json!({}))["limit_hint"], Value::Null);
+    let stopped = b.did("/tasks/stop", json!({"refs": [format!("G{g}")]}));
+    assert_eq!(stopped["paused"], json!([format!("G{g}")]));
+    b.did(&format!("/goals/{g}"), json!({"paused": false}));
+    let closed = b.task("Add a form", json!({"goal_id": g}));
+    b.sessions(&["s1", "s2"]);
+    b.report("s2", "tb.take", json!({"task": format!("T{closed}")}));
+    b.set(closed, fields!["status" => "needs", "needs_reason" => "lost", "lost" => 1]);
+    board::log_event(&b.app, closed, board::MIDNA, "status", "Terminal ended (logout)").unwrap();
+    assert_eq!(b.did(&format!("/goals/{g}/restart"), json!({}))["restarted_now"], 1);
+}
+
+#[test]
+fn a_stage_that_waits_goes_on_when_told() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let first = b.task("Add a page", json!({"goal_id": g, "wave": 1}));
+    b.task("Add the balance", json!({"goal_id": g, "wave": 2}));
+    b.set(first, fields!["status" => "done", "finished_at" => now_iso()]);
+    b.app.db.x("UPDATE goals SET ran_at = ? WHERE id = ?", p![now_iso(), g]).unwrap();
+    b.app.db.x("INSERT OR REPLACE INTO goal_waves(goal_id, wave, stop_after) VALUES(?, 1, 1)", p![g]).unwrap();
+    let item = b.item(&format!("G{g}"));
+    assert_eq!((&item["kind"], &item["wave"]), (&json!("stage"), &json!(1)));
+    b.did(&format!("/goals/{g}/waves/1/continue"), json!({"for": item["key"]}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM goal_waves WHERE goal_id = ? AND released_at IS NOT NULL", p![g]).unwrap(), 1);
+    assert_eq!(b.act(&format!("/goals/{g}/waves/1/continue"), json!({"for": item["key"]})).unwrap_err().1["code"], "already_handled");
+}
+
+#[test]
+fn a_task_that_lost_its_terminal_is_resumed() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Add a page", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    b.set(t, fields!["status" => "needs", "needs_reason" => "lost", "lost" => 1]);
+    let item = b.item(&format!("T{t}"));
+    assert_eq!((&item["kind"], &item["can"][0]), (&json!("lost"), &json!("resume")));
+    b.did(&format!("/tasks/{t}/resume"), json!({"mode": "fresh"}));
+    assert_ne!(b.text(t, "status"), "needs");
+}
+
+#[test]
+fn a_question_the_board_answered_is_pulled_back() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Add a page", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    handled::record(&b.app, t, "recheck", "Answered: Cart", json!({"item": "question", "was": "Which page?", "answer": "Cart"})).unwrap();
+    let id = b.app.db.val("SELECT MAX(id) FROM events", p![]).unwrap();
+    assert!(b.did(&format!("/handled/{id}/pull-back"), json!({}))["said"].is_string());
+    assert_eq!(b.item(&format!("T{t}"))["text"], "Which page?");
+    assert_eq!(b.act(&format!("/handled/{id}/pull-back"), json!({})).unwrap_err().0, 409);
+}
+
+#[test]
+fn ideas_and_backlog_items_are_worked_through() {
+    let b = new_board();
+    let idea = |title: &str| b.did("/ideas", json!({"title": title, "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    let i = idea("Split a card");
+    let report = json!({"summary": "It can be done.", "blocks": [{"type": "question", "id": "who-pays", "text": "Who pays the fee?"}]});
+    b.app.db
+        .insert("idea_rounds", fields!["idea_id" => 1, "report" => report.to_string(), "started_at" => now_iso(), "finished_at" => now_iso()])
+        .unwrap();
+    b.did(&format!("/ideas/{i}/answer"), json!({"round": 1, "question": "who-pays", "answer": "The buyer"}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM idea_notes WHERE question = 'who-pays' AND answer = 'The buyer'", p![]).unwrap(), 1);
+    b.did(&format!("/ideas/{i}/dig"), json!({"focus": "Refunds", "web": false}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM idea_rounds WHERE focus = 'Refunds'", p![]).unwrap(), 1);
+    b.plan_answer(json!([]));
+    b.did(&format!("/ideas/{i}/plan"), json!({}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM goals WHERE name = 'Shipping emails'", p![]).unwrap(), 1);
+    for (act, title) in [("shelve", "Dark mode"), ("drop", "Widgets")] {
+        let i = idea(title);
+        b.did(&format!("/ideas/{i}/{act}"), json!({}));
+        let state = b.app.db.val("SELECT state FROM ideas WHERE title = ?", p![title]).unwrap();
+        assert_eq!(state, if act == "shelve" { "shelved" } else { "dropped" });
+    }
+
+    let k = b.did("/backlog", json!({"title": "The cart forgets a code", "kind": "bug", "project": "webapp"}))["ref"].as_str().unwrap()[1..].to_string();
+    b.did(&format!("/backlog/{k}/drop"), json!({"reason": "The cart is being replaced."}));
+    assert_eq!(b.get("/phone/backlog?project=webapp")["items"], json!([]));
+}
+
+#[test]
+fn a_release_is_cut_or_set_for_later_and_cancelled() {
+    let b = new_board();
+    b.mac("/projects/webapp", json!({"releases": "on"}));
+    let g = b.goal("Gift cards");
+    b.task("Add a page", json!({"goal_id": g}));
+    b.did("/releases", json!({"name": "v2", "project": "webapp", "after": [format!("G{g}")]}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM releases WHERE cut_at IS NOT NULL", p![]).unwrap(), 0, "it waits for the goal");
+    b.did("/releases/pending/cancel", json!({"project": "webapp"}));
+    assert_eq!(b.act("/releases/pending/cancel", json!({"project": "webapp"})).unwrap_err().0, 404);
+
+    let t = b.task("Fix the upload", json!({}));
+    b.set(t, fields!["status" => "done", "finished_at" => now_iso()]);
+    b.did("/releases", json!({"name": "v2", "project": "webapp", "notes": "Fixes the upload.", "now": true}));
+    let ready = pending_cut::check(&b.app).unwrap();
+    assert_eq!((ready.len(), ready[0].s("name"), ready[0].s("notes")), (1, Some("v2"), Some("Fixes the upload.")), "it waits for nothing");
+}
+
+#[test]
+fn the_macs_settings_a_phone_changes_come_back() {
+    let b = new_board();
+    b.mac("/hours", json!({"on": true, "start": "00:00", "end": "00:01", "days": "mon"}));
+    let hours = b.did("/hours", json!({"today_until": "23:59"}))["hours"].clone();
+    assert_eq!(hours, b.get("/phone/mac")["hours"]);
+    let alerts = b.did("/phone/alerts", json!({"finished": false}))["alerts"].clone();
+    assert_eq!((&alerts["finished"], &alerts["question"]), (&json!(false), &json!(true)));
+    let push = b.did("/phone/push", json!({"token": "0".repeat(64), "environment": "sandbox"}))["push"].clone();
+    let me = b.get("/phone/me");
+    assert_eq!((&me["alerts"], &me["push"]), (&alerts, &push));
+    b.did("/phone/leave", json!({}));
+    assert_eq!(b.app.db.count("SELECT COUNT(*) FROM phones", p![]).unwrap() + b.app.db.count("SELECT COUNT(*) FROM phone_requests", p![]).unwrap(), 0);
+}
+
+// ------------------------------------------------------------------ goals from words
+
+#[test]
+fn a_goal_in_words_is_planned_and_waits() {
+    let b = new_board();
+    b.plan_answer(json!([]));
+    let id = b.did("/phone/goal-plans", json!({"words": "Email people when their order ships.", "project": "webapp", "run": false}))["plan"]["id"].clone();
+    let plan = b.get(&format!("/phone/goal-plans/{id}"));
+    let g = plan["goal"].as_str().unwrap();
+    assert_eq!((&plan["state"], &b.get(&format!("/phone/goals/{}", &g[1..]))["name"]), (&json!("planned"), &json!("Shipping emails")));
+    assert_eq!(b.get("/phone/goal-plans")["items"], json!([]), "it's a goal now");
+    assert_eq!(b.get(&format!("/phone/tasks?goal={g}"))["items"][0]["status"], "planned", "nothing started");
+    assert_eq!(b.act(&format!("/phone/goal-plans/{id}/drop"), json!({})).unwrap_err().0, 409);
+}
+
+#[test]
+fn a_plan_that_fails_can_be_tried_again_or_dropped() {
+    let b = new_board();
+    let id = b.did("/phone/goal-plans", json!({"words": "Email people.", "project": "webapp", "run": true}))["plan"]["id"].clone();
+    let failed = b.get(&format!("/phone/goal-plans/{id}"));
+    assert_eq!((&failed["state"], failed["error"].is_string(), &failed["goal"]), (&json!("failed"), true, &Value::Null));
+    b.plan_answer(json!([]));
+    let again = b.did(&format!("/phone/goal-plans/{id}/retry"), json!({"words": "Email people when an order ships.", "run": false}))["plan"].clone();
+    assert_eq!((&again["id"], &again["words"], &again["run"]), (&id, &json!("Email people when an order ships."), &json!(false)));
+    assert_eq!(b.get(&format!("/phone/goal-plans/{id}"))["state"], "planned");
+
+    std::fs::remove_file(b.dir.path().join("answer.json")).unwrap();
+    let id = b.did("/phone/goal-plans", json!({"words": "Print labels.", "project": "webapp", "run": false}))["plan"]["id"].clone();
+    assert_eq!(b.get("/phone/goal-plans")["items"][0]["id"], id);
+    b.did(&format!("/phone/goal-plans/{id}/drop"), json!({}));
+    assert_eq!(b.get("/phone/goal-plans")["items"], json!([]));
+}
+
+#[test]
+fn a_goal_to_run_once_planned_runs_only_after_a_clean_check() {
+    for (findings, runs) in [(json!([]), true), (json!([{"kind": "owner_prereq", "short": "Nothing says who gets the email", "detail": "No task picks the people."}]), false)] {
+        let b = new_board();
+        b.plan_answer(findings);
+        let id = b.did("/phone/goal-plans", json!({"words": "Email people.", "project": "webapp", "run": true}))["plan"]["id"].clone();
+        let g = b.get(&format!("/phone/goal-plans/{id}"))["goal"].as_str().unwrap()[1..].parse::<i64>().unwrap();
+        let plan = b.get(&format!("/phone/goal-plans/{id}"));
+        let ran = board::find_goal(&b.app, Some(g)).unwrap().unwrap().s("ran_at").is_some();
+        assert_eq!((ran, plan["run_dropped"].is_null()), (runs, runs), "{plan}");
+        if !runs {
+            assert!(plan["run_dropped"].as_str().unwrap().contains("Nothing says who gets the email"));
+            assert_eq!(b.get("/phone/tasks?state=planned")["items"].as_array().unwrap().len(), 1);
+            let item = b.item(&format!("G{g}"));
+            assert!(item["can"].as_array().unwrap().contains(&json!("run")), "{item}");
+        }
+    }
+}

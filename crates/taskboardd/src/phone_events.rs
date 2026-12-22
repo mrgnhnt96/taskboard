@@ -255,6 +255,8 @@ struct Memory {
     seen: Seen,
     /// The hash of what was last sent about a thing, so a write that changed nothing a phone shows is not sent.
     sent: HashMap<Thing, u64>,
+    /// The needs items by key, as last told.
+    needs: HashMap<String, Value>,
     mac: Value,
     mac_at: Option<Instant>,
     looked: Option<Instant>,
@@ -282,7 +284,7 @@ pub fn run(app: Arc<App>) {
 fn step(app: &App, m: &mut Memory, timeout: Duration) -> crate::util::Result<()> {
     let Some((run, at)) = app.phones.reached(timeout) else { return Ok(()) };
     if m.run != run {
-        *m = Memory { run, seen: Seen::read(app)?, ..Memory::default() };
+        *m = Memory { run, seen: Seen::read(app)?, needs: needs(app)?, ..Memory::default() };
         // The first event of a history, so a phone has an id to come back with.
         look_at_mac(app, m)?;
     }
@@ -317,9 +319,31 @@ fn step(app: &App, m: &mut Memory, timeout: Duration) -> crate::util::Result<()>
         app.phones.reach(upto);
     }
     if wrote || m.looked.map_or(true, |t| t.elapsed() >= MAC_EVERY) {
+        look_at_needs(app, m)?;
         look_at_mac(app, m)?;
     }
     app.phones.rest(LINGER);
+    Ok(())
+}
+
+fn needs(app: &App) -> crate::util::Result<HashMap<String, Value>> {
+    Ok(crate::phone_needs::all(app)?.into_iter().map(|i| (i["key"].as_str().unwrap_or("").to_string(), i)).collect())
+}
+
+/// What waits for the owner comes from many tables, and from the time, so it's read whole and compared.
+fn look_at_needs(app: &App, m: &mut Memory) -> crate::util::Result<()> {
+    let now = needs(app)?;
+    for (key, item) in &m.needs {
+        if !now.contains_key(key) {
+            app.phones.publish("needs_gone", &json!({"key": key, "how": crate::phone_acts::gone(app, item)?}));
+        }
+    }
+    for (key, item) in &now {
+        if m.needs.get(key) != Some(item) {
+            app.phones.publish("needs", &json!({"item": item}));
+        }
+    }
+    m.needs = now;
     Ok(())
 }
 

@@ -308,7 +308,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("GET", ["tasks"]) => list_tasks(app, query),
         ("POST", ["tasks"]) => {
             let goal = body.get("goal_id").and_then(|g| g.as_i64());
-            let word = crate::design::Word::of(from_app(query), body);
+            let word = crate::design::Word::of(from_owner(query), body);
             crate::design::refuse_new_skip(app, body, &word, goal)?;
             crate::review_skip::refuse_new(app, body, &word, goal)?;
             let c = app.db.tx(|| new_task(app, body, OWNER, None))?;
@@ -341,7 +341,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["notify-me"]) => crate::notify_me::ask(app, body),
         ("POST", ["tasks", id]) => {
             let id = tid(id)?;
-            let word = crate::design::Word::of(from_app(query), body);
+            let word = crate::design::Word::of(from_owner(query), body);
             crate::design::refuse_kind(app, &board::get_task(app, id)?, body, &word)?;
             let review = crate::review_skip::asked(body)?;
             let skip = body.get("skip_approval").filter(|v| !v.is_null()).map(|v| as_bool(Some(v), false));
@@ -376,7 +376,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         }
         ("POST", ["tasks", id, "design", action]) => {
             let id = tid(id)?;
-            let word = crate::design::Word::of(from_app(query), body);
+            let word = crate::design::Word::of(from_owner(query), body);
             let made = crate::design::owner_act(app, id, action, &word, &body_str(body, "note"))?;
             let mut v = task_detail(app, id)?;
             if let Some(m) = made {
@@ -513,11 +513,11 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["goals", id]) => {
             let id = gid(id)?;
             if let Some(v) = body.get("skip_approval").filter(|v| !v.is_null()) {
-                let word = crate::design::Word::of(from_app(query), body);
+                let word = crate::design::Word::of(from_owner(query), body);
                 app.db.tx(|| crate::design::set_goal_skip(app, &board::get_goal(app, id)?, as_bool(Some(v), false), &word))?;
             }
             if let Some(off) = crate::review_skip::asked(body)? {
-                let word = crate::design::Word::of(from_app(query), body);
+                let word = crate::design::Word::of(from_owner(query), body);
                 app.db.tx(|| crate::review_skip::set_goal(app, &board::get_goal(app, id)?, off, &word))?;
             }
             patch_goal(app, id, body)
@@ -2297,14 +2297,17 @@ fn answer(app: &App, id: i64, body: &Value) -> Result<Value> {
         return err(400, "Send the answer now or in the morning.");
     }
     let message = format!("[task-board:{}] {} answer: {text}", rf("task", id), capitalize(&app.cfg.owners()));
-    app.db.tx(|| {
+    let held = app.db.tx(|| {
         let later = if when == "morning" { hours::until_open(app) } else { None };
-        match later {
-            Some(later) => answer_later(app, id, &text, &message, &later),
-            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}")),
+        match &later {
+            Some(later) => answer_later(app, id, &text, &message, later)?,
+            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"))?,
         }
+        Ok(later)
     })?;
-    task_detail(app, id)
+    let mut d = task_detail(app, id)?;
+    d["held_until"] = json!(held);
+    Ok(d)
 }
 
 /// Keeps `text` in task `t`'s handoff as the answer to its question.
@@ -2466,7 +2469,7 @@ fn owner_step(app: &App, id: i64, body: &Value) -> Result<Value> {
 
 /// The owner pressed Done on a human task: only the app may say so.
 fn owner_did(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
-    if !from_app(query) {
+    if !from_owner(query) {
         return err(403, format!("Only {} marks a human task done, from the app.", app.cfg.owner));
     }
     crate::human::done(app, id, body)?;

@@ -361,7 +361,7 @@ pub(crate) fn needs(app: &App) -> Result<(Vec<Value>, Vec<Value>)> {
 
 /// The number in `T12` or `G3`.
 pub(crate) fn number(r: &str) -> Option<i64> {
-    r.trim_start_matches(['T', 'G']).parse().ok()
+    r.trim_start_matches(['T', 'H', 'G']).parse().ok()
 }
 
 /// A terminal closed by hand on work that doesn't look finished: quiet, and restarted with its goal.
@@ -433,7 +433,10 @@ const STOPPED_ID: &str = "stopped:";
 /// (after it for review, or because it failed or is held).
 pub const STAGE_ID: &str = "stage:";
 
-fn stage_id(goal: i64, wave: i64) -> String {
+/// The id of a goal Claude planned that waits to be run, before its number.
+pub const PLAN_ID: &str = "g_";
+
+pub(crate) fn stage_id(goal: i64, wave: i64) -> String {
     format!("{STAGE_ID}{}:{wave}", rf("goal", goal))
 }
 
@@ -444,7 +447,7 @@ fn stage_parts(id: &str) -> Option<(i64, i64)> {
 
 /// A Needs you item that has no alert behind it.
 pub fn not_an_alert(id: &str) -> bool {
-    id.starts_with(TASK_ID) || id.starts_with(STAGE_ID)
+    id.starts_with(TASK_ID) || id.starts_with(STAGE_ID) || id.starts_with(PLAN_ID)
 }
 
 /// The items put away from Needs you while no alert is up: tasks by ref, stages by id. A task is
@@ -458,7 +461,21 @@ fn put_away_list(app: &App) -> Row {
 /// Whether a task with no alert up was put away and still is: dismissed while asking the same, or
 /// in a snooze.
 fn is_put_away(away: &Row, t: &Row) -> bool {
+    if t.s("status") == Some("done") {
+        return away.get(&failed_id(t.id())).is_some_and(dispatch::snoozed);
+    }
     away.get(&rf("task", t.id())).is_some_and(|p| p["asking"].as_str() == Some(asking(t).as_str()) || dispatch::snoozed(p))
+}
+
+/// Where a failed task's put-off is kept: apart from what the task asks once it's tried again.
+fn failed_id(task: i64) -> String {
+    format!("failed:T{task}")
+}
+
+/// When a failed task (`failed`), a stage or a plan comes back, if it's put off.
+pub(crate) fn put_off_until(app: &App, id: &str) -> Option<Value> {
+    let key = id.strip_prefix(TASK_ID).and_then(number).map(failed_id).unwrap_or_else(|| id.to_string());
+    put_away_list(app).get(&key).filter(|p| dispatch::snoozed(p)).map(later_of)
 }
 
 /// Whether a task with no alert up is dismissed or put off.
@@ -502,10 +519,18 @@ fn stage_entry_for(app: &App, id: &str, later: Option<Later>) -> Result<Value> {
 /// Dismiss (`later` None) or Snooze (`Some`) on a Needs you item that isn't an alert: a `task:T<n>`
 /// with no alert up, or a finished `stage:G<n>:<wave>`. Returns what was kept, for the app's toast.
 pub fn put_away(app: &App, id: &str, later: Option<Later>) -> Result<Value> {
+    let task = id.strip_prefix(TASK_ID).and_then(number).map(|n| board::get_task(app, n));
+    let failed = task.as_ref().and_then(|t| t.as_ref().ok()).filter(|t| t.s("status") == Some("done") && t.b("failed")).map(|t| t.id());
     let (key, entry) = if id.starts_with(STAGE_ID) {
         (id.to_string(), stage_entry_for(app, id, later)?)
+    } else if id.starts_with(PLAN_ID) || failed.is_some() {
+        if !id.strip_prefix(PLAN_ID).map_or(Ok(true), |n| plan_waits(app, n))? {
+            return err(404, "That goal isn't waiting to be run now.");
+        }
+        let Some(later) = later else { return err(409, "This stays until it's dealt with or put off.") };
+        (failed.map(failed_id).unwrap_or_else(|| id.to_string()), later_entry(&later))
     } else {
-        let t = id.strip_prefix(TASK_ID).and_then(number).map(|n| board::get_task(app, n));
+        let t = task;
         let Some(Ok(t)) = t.filter(|t| t.as_ref().is_ok_and(|t| t.s("status") == Some("needs"))) else {
             return err(404, "That task doesn't need you now.");
         };
@@ -513,7 +538,7 @@ pub fn put_away(app: &App, id: &str, later: Option<Later>) -> Result<Value> {
     };
     let needs: Vec<String> = app.db.q("SELECT id FROM tasks WHERE status = 'needs'", p![])?.iter().map(|t| rf("task", t.id())).collect();
     let mut away = put_away_list(app);
-    away.retain(|r, p| needs.contains(r) || (r.starts_with(STAGE_ID) && dispatch::snoozed(p)));
+    away.retain(|r, p| needs.contains(r) || (!r.starts_with('T') && dispatch::snoozed(p)));
     away.insert(key, entry.clone());
     save_put_away(app, away)?;
     Ok(entry)
@@ -527,6 +552,25 @@ pub fn bring_back(app: &App, id: &str) -> Result<()> {
         return err(404, "That item wasn't dismissed.");
     };
     away.remove(&key);
+    save_put_away(app, away)
+}
+
+/// Whether a goal Claude planned waits for the owner to run it.
+fn plan_waits(app: &App, id: &str) -> Result<bool> {
+    let Ok(id) = id.parse::<i64>() else { return Ok(false) };
+    Ok(crate::phone_needs::ready_plans(app)?.iter().any(|g| g.id() == id))
+}
+
+/// Ends a put-off of anything but an alert, or a dismissal: it's back in Needs you.
+pub(crate) fn end_put_off(app: &App, id: &str) -> Result<()> {
+    let task = id.strip_prefix(TASK_ID).and_then(number);
+    let keys = task.map_or(vec![id.to_string()], |n| vec![rf("task", n), failed_id(n)]);
+    let mut away = put_away_list(app);
+    let before = away.len();
+    away.retain(|k, _| !keys.contains(k));
+    if away.len() == before {
+        return err(404, "That isn't put off.");
+    }
     save_put_away(app, away)
 }
 
@@ -551,6 +595,9 @@ pub fn bring_back_after_goals(app: &App) -> Result<()> {
 /// The goal a Needs you item belongs to, if any.
 pub fn item_goal(app: &App, id: &str) -> Result<Option<i64>> {
     if let Some((g, _)) = stage_parts(id) {
+        return Ok(Some(g));
+    }
+    if let Some(g) = id.strip_prefix(PLAN_ID).and_then(|n| n.parse().ok()) {
         return Ok(Some(g));
     }
     let of_task = |n: i64| Ok(board::find_task(app, Some(n))?.and_then(|t| t.i("goal_id")));
