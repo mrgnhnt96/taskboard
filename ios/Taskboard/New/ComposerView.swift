@@ -130,13 +130,13 @@ struct ComposerView: View {
 
     @ViewBuilder private var fields: some View {
         if composer.thing == .goal {
-            WordsField(composer: composer, field: .words, label: "What should be true when it’s done?", type: .title, isLined: false, focus: $focus)
+            ComposerField(composer: composer, field: .words, label: "What should be true when it’s done?", type: .title, isLined: false, focus: $focus)
                 .padding(.horizontal, Space.gutter)
         } else {
             let layout = isLow && !isLargest ? AnyLayout(HStackLayout(alignment: .top, spacing: Space.group)) : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.group))
             layout {
-                WordsField(composer: composer, field: .words, label: "Title", type: .title, isLine: true, focus: $focus)
-                WordsField(composer: composer, field: .detail, label: "Details", type: .body, focus: $focus)
+                ComposerField(composer: composer, field: .words, label: "Title", type: .title, isLine: true, focus: $focus)
+                ComposerField(composer: composer, field: .detail, label: "Details", type: .body, focus: $focus)
             }
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.item)
@@ -279,7 +279,7 @@ private struct RoundButton: ButtonStyle {
 }
 
 /// A field that takes both typing and dictation, with the cursor kept in step.
-private struct WordsField: View {
+private struct ComposerField: View {
     let composer: Composer
     let field: Composer.Field
     let label: String

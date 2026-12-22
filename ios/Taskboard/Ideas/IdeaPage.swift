@@ -124,24 +124,7 @@ private struct IdeaContents: View {
         VStack(alignment: .leading, spacing: Space.item) {
             Text(question.text).type(.bold).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
             if question.choices.isEmpty {
-                VStack(alignment: .leading, spacing: Space.related) {
-                    Text("Your answer").type(.metaStrong).foregroundStyle(Palette.text).accessibilityHidden(true)
-                    TextField("", text: $model.answer, axis: .vertical)
-                        .type(.body)
-                        .foregroundStyle(Palette.text)
-                        .focused($isWriting)
-                        .padding(.horizontal, Space.gutter)
-                        .padding(.vertical, Space.item)
-                        .frame(minHeight: Size.button)
-                        .background(Palette.raised, in: .rect(cornerRadius: Radius.control))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Radius.control)
-                                .strokeBorder(isWriting ? Palette.link : Palette.outline, lineWidth: isWriting ? 2 : 1)
-                        }
-                        .contentShape(.rect)
-                        .onTapGesture { isWriting = true }
-                        .accessibilityLabel("Your answer")
-                }
+                WordsField(label: "Your answer", words: $model.answer, error: model.isMissing ? "Write an answer first" : nil).focused($isWriting)
             } else {
                 VStack(spacing: Space.related) {
                     ForEach(question.choices, id: \.self) { choice in
@@ -150,8 +133,8 @@ private struct IdeaContents: View {
                 }
                 .disabled(model.busy != nil)
             }
-            if model.isMissing {
-                Text(question.choices.isEmpty ? "Write an answer first" : "Choose an answer first").type(.metaStrong).foregroundStyle(Tone.failed.colour)
+            if model.isMissing, !question.choices.isEmpty {
+                Text("Choose an answer first").type(.metaStrong).foregroundStyle(Tone.failed.colour)
                     .onAppear { AccessibilityNotification.Announcement(question.choices.isEmpty ? "Write an answer first" : "Choose an answer first").post() }
             }
         }
