@@ -217,6 +217,7 @@
       "required": ["request_id", "where"]
     },
     {"method": "POST", "path": "/backlog/:id/drop", "new": false, "face": "no", "for": false, "body": ["request_id", "reason"], "required": ["request_id"]},
+    {"method": "POST", "path": "/backlog/:id/reopen", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {
       "method": "POST",
       "path": "/releases",

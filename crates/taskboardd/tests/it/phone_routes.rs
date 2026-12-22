@@ -11,7 +11,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::phone_guard::{self, Checked};
 use taskboardd::util::{iso, now_iso, now_ts, RowExt};
-use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, reports};
+use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, reports, runner};
 
 const PHONE: &str = "ph_1";
 
@@ -495,6 +495,55 @@ fn a_task_that_lost_its_terminal_is_resumed() {
     assert_ne!(b.text(t, "status"), "needs");
 }
 
+/// A task whose agent is working on terminal `s1`, in goal `g`, stopped from the phone.
+fn stopped_in(b: &Board, g: i64) -> i64 {
+    let t = b.task("Add a page", json!({"goal_id": g}));
+    b.app.db.x("UPDATE goals SET ran_at = ? WHERE id = ?", p![now_iso(), g]).unwrap();
+    b.sessions(&["s1"]);
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    b.did("/tasks/stop", json!({"refs": [format!("T{t}")]}));
+    board::detach_closed(&b.app, &board::get_task(&b.app, t).unwrap()).unwrap();
+    t
+}
+
+#[test]
+fn a_stopped_task_stays_stopped_until_it_is_resumed() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let t = stopped_in(&b, g);
+    let page = b.get(&format!("/phone/tasks/T{t}"));
+    assert_eq!((&page["status"], &page["stopped"]), (&json!("queued"), &json!(true)));
+    for can in ["start", "resume"] {
+        assert!(page["can"].as_array().unwrap().contains(&json!(can)), "{can}: {page}");
+    }
+    assert!(runner::start_queued(&b.app).unwrap().is_empty(), "its running goal leaves it stopped");
+    b.did(&format!("/tasks/{t}/resume"), json!({"mode": "reopen"}));
+    let page = b.get(&format!("/phone/tasks/T{t}"));
+    assert_eq!((&page["stopped"], &page["starting"]), (&json!(false), &json!(true)));
+}
+
+#[test]
+fn a_goal_that_carries_on_starts_its_stopped_tasks() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let t = stopped_in(&b, g);
+    b.did(&format!("/goals/{g}"), json!({"paused": true}));
+    assert!(runner::start_queued(&b.app).unwrap().is_empty());
+    b.did(&format!("/goals/{g}"), json!({"paused": false}));
+    assert_eq!(runner::start_queued(&b.app).unwrap(), vec![t]);
+}
+
+#[test]
+fn starting_one_task_leaves_its_goal_paused() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let t = stopped_in(&b, g);
+    b.did(&format!("/goals/{g}"), json!({"paused": true}));
+    b.did(&format!("/tasks/{t}/start"), json!({"mode": "new"}));
+    assert_eq!(b.get(&format!("/phone/tasks/T{t}"))["starting"], true);
+    assert_eq!(b.get(&format!("/phone/goals/G{g}"))["paused"], true);
+}
+
 #[test]
 fn a_question_the_board_answered_is_pulled_back() {
     let b = new_board();
@@ -534,6 +583,9 @@ fn ideas_and_backlog_items_are_worked_through() {
     let k = b.did("/backlog", json!({"title": "The cart forgets a code", "kind": "bug", "project": "webapp"}))["ref"].as_str().unwrap()[1..].to_string();
     b.did(&format!("/backlog/{k}/drop"), json!({"reason": "The cart is being replaced."}));
     assert_eq!(b.get("/phone/backlog?project=webapp")["items"], json!([]));
+    b.did(&format!("/backlog/{k}/reopen"), json!({}));
+    assert_eq!(b.get("/phone/backlog?project=webapp")["items"][0]["ref"], format!("B{k}"));
+    assert_eq!(b.act(&format!("/backlog/{k}/reopen"), json!({})).unwrap_err().0, 409);
 }
 
 #[test]

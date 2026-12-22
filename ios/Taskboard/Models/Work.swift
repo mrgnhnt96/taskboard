@@ -97,6 +97,8 @@ struct TaskRow: Row {
     var failed: Bool
     var lost: Bool
     var starting: Bool
+    /// The owner closed its terminal. A Mac from before phones could tell says nothing.
+    var stopped: Bool?
     var latest: String?
     var waiting: String?
     var startAt: String?
@@ -161,7 +163,8 @@ struct Hits: Codable, Equatable, Sendable {
         var title: String
         var state: String?
         var project: String?
-        var goal: String?
+        var goal: GoalLink?
+        var issueKind: IssueRow.Kind?
         var score: Double
     }
 

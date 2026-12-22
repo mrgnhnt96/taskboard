@@ -8,15 +8,21 @@ struct ItemRow<Under: View>: View {
     let about: Text
     /// It opens something.
     var leads = false
+    /// There's nothing to say of it but what's under it.
+    var hidesAbout = false
     @ViewBuilder let under: Under
     @Environment(\.isLargest) private var isLargest
 
-    init(_ icon: Icon, _ tone: Tone, title: String, about: Text, leads: Bool = false, @ViewBuilder under: () -> Under = { EmptyView() }) {
+    init(
+        _ icon: Icon, _ tone: Tone, title: String, about: Text, leads: Bool = false, hidesAbout: Bool = false,
+        @ViewBuilder under: () -> Under = { EmptyView() }
+    ) {
         self.icon = icon
         self.tone = tone
         self.title = title
         self.about = about
         self.leads = leads
+        self.hidesAbout = hidesAbout
         self.under = under()
     }
 
@@ -25,7 +31,7 @@ struct ItemRow<Under: View>: View {
             LineGlyph(icon, .strong).foregroundStyle(tone.colour)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).type(.strong).foregroundStyle(Palette.text).lineLimit(isLargest ? nil : 3)
-                about.type(.meta).foregroundStyle(Palette.faint)
+                if !hidesAbout { about.type(.meta).foregroundStyle(Palette.faint) }
                 under.padding(.top, Space.related)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

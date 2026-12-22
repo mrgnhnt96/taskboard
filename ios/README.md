@@ -4,7 +4,7 @@ A SwiftUI app that shows the boards of one or more Macs and works them from the 
 [docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else.
 
 The tabs, connecting a Mac, what's said of a lost connection, Needs me, Releases and each Mac's page follow the design in
-[design/phone](../design/phone). So do writing something new, a goal's plan, and ideas. Goals has a plain list for now.
+[design/phone](../design/phone). So do writing something new, a goal's plan, ideas, goals, tasks, search and the backlog.
 
 ## Build and test
 
@@ -39,6 +39,11 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/New` | Writing a new goal, task, idea or backlog item: the form, its saved drafts, and dictation |
 | `Taskboard/Plan` | A goal's plan, from its first step to being run |
 | `Taskboard/Ideas` | The Ideas tab, and an idea with its report and questions |
+| `Taskboard/Goals` | The Goals tab, and a goal's page with its waves |
+| `Taskboard/Tasks` | A task's page |
+| `Taskboard/Backlog` | The backlog, an item's page, and what was dropped today |
+| `Taskboard/Search` | Finding goals, tasks and backlog items on the shown Macs |
+| `Taskboard/Work` | What goals, tasks and backlog items share: how each one stands, the page's frame, doing something, and choosing a time |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
 
@@ -57,12 +62,14 @@ page says and which buttons it has, from what the Mac answered alone. `frame.wri
 the draft that was left in it. Drafts are files in Application Support, and are never sent by themselves. The pages of
 releases and Macs are a `DetailPage`, which keeps the system's bar.
 
+A goal's, a task's or a backlog item's page is a `WorkFrame`. Open one with `frame.open(WorkPlace(mac, .goal("G3")))`.
+`GoalStanding` and `TaskStanding` decide the state it's in from what the Mac answered alone. Its buttons
+go through a `Doing`, which asks for Face ID where that's needed and keeps what went wrong with a way to try again.
+
 A notification can start the app without opening it, and while the phone is still locked. The keys and the list of Macs can't be
 read then: `macs.isLocked` says so, and `Frame.unlock()` reads them later. So a notification is taken back from what it carries
 itself, and an answer opens a connection of its own instead of waiting for the event stream. A tap puts a `Place` in its tab's
-path. One about something that needs you opens its `ItemPage`, and one about a release opens its `ReleasePage`. `PlaceScreen`
-shows the notification's own words for the rest, until a goal's page takes over in the tab's
-`navigationDestination(for: Place.self)`.
+path, which opens the page of what it's about. `PlaceScreen` lists the goals that are ready, for a notification about several.
 
 ## Rules that differ by build
 

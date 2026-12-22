@@ -11,7 +11,7 @@
       "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
-      "features": ["closed"],
+      "features": ["closed", "reopen"],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
@@ -546,6 +546,7 @@
           "status": "working",
           "failed": false,
           "lost": false,
+          "stopped": false,
           "starting": false,
           "latest": "Checkout takes a card; writing the tests.",
           "waiting": null,
@@ -563,6 +564,7 @@
           "status": "planned",
           "failed": false,
           "lost": false,
+          "stopped": false,
           "starting": false,
           "latest": null,
           "waiting": "Waits for stage 1 to finish.",
@@ -591,6 +593,7 @@
           "status": "queued",
           "failed": false,
           "lost": false,
+          "stopped": false,
           "starting": false,
           "latest": null,
           "waiting": "Starts at 5:00 PM.",
@@ -617,6 +620,7 @@
       "status": "done",
       "failed": false,
       "lost": false,
+      "stopped": false,
       "starting": false,
       "latest": "Merged.",
       "waiting": null,
@@ -904,6 +908,28 @@
     "answer": {
       "project": null,
       "hits": [{"kind": "goal", "id": 3, "ref": "G3", "title": "Gift cards", "state": "open", "project": "webapp", "goal": null, "score": 1}]
+    }
+  },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=task&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {"kind": "task", "id": 12, "ref": "T12", "human": false, "title": "Gift card balance", "state": "running", "project": "webapp", "goal": {"id": 3, "ref": "G3", "name": "Gift cards"}, "score": 1}
+      ]
+    }
+  },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=issue&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {"kind": "issue", "id": 7, "ref": "B7", "title": "Gift card code can be used twice", "state": "open", "issue_kind": "bug", "project": "webapp", "goal": null, "score": 1}
+      ]
     }
   },
   {"route": "/tasks/files/:id", "target": "/tasks/files/12", "status": 200, "content_type": "image/png", "answer": null}

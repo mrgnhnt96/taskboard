@@ -75,7 +75,7 @@ struct PlanReading: Equatable {
 
         if row.failed > 0 || row.needs > 0 || row.state == .finished || row.paused {
             stage = .past
-            look = row.look
+            look = GoalStanding(row, needs: nil).look(row, MacClock(zone: mac?.tz, now: now))
         } else if let start = when(row.startAt) {
             stage = .scheduled
             look = Appearance(word: "Runs \(start)", icon: .clock, tone: .idle)

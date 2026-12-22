@@ -298,6 +298,7 @@ final class StandInMac: Wire {
         for names in [["limit"], ["limit", "project"]] as [Set<String>] {
             if let same = all.first(where: { query($0.target, without: names) == query(target, without: names) }) { return same }
         }
+        if route.path == "/search" { return .init(route: route.path, target: target, status: 200, answer: Data(#"{"project":null,"hits":[]}"#.utf8)) }
         guard route.query?.contains("cursor") == true else { return all.first }
         if route.path == "/phone/ideas", var ideas = all.first {
             ideas.answer = Self.only(Self.state(target), of: ideas.answer)

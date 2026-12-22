@@ -1,0 +1,1205 @@
+{
+ "viewport": [
+  600,
+  1000
+ ],
+ "scale": 0.91,
+ "counts": {
+  "text": 40,
+  "controls": 23,
+  "tabStops": 23,
+  "issues": 19,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.meta \"Clean-up · 8d ago · Mac Studio\"",
+   "by": "button.tab \"Goals\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Gap · 3d ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 9
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"The menu covers the last item on short screens\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 73
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Bug · 7h ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 92
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"taskboard\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 145
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Jira names with accents show as question marks\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 202
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Bug · 6d ago · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 221
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Search the backlog from the menu bar\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 263
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Follow-up · 4d ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 282
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Two copies of the date words\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 325
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Clean-up · 3d ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 344
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"No way to see who closed a task\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 387
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Gap · 1d ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 406
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"The Today page scrolls sideways at narrow sizes\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 469
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Bug · 1d ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 488
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Release notes list a pull request twice\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 531
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Bug · 5h ago · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 550
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"Clean-up · 8d ago · Mac Studio\"",
+   "with": "b \"7\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row.kindicon \"Release notes list a pull request twice Bug · 5h ago · Mac S\"",
+   "to": "button.tab \"Needs me, 7 items\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Ideas\" @128,130",
+  "2 button.barbtn.icon \"Search\" @302,130",
+  "3 button.barbtn.pill \"All Macs\" @342,130",
+  "4 button.barbtn.pill \"Project: All projects\" @135,176",
+  "5 button.row.kindicon \"Say how big an update is before it downloads Follow-up · 5d \" @121,262",
+  "6 button.row.kindicon \"The update window opens behind the app Bug · 2d ago · Mac mi\" @121,345",
+  "7 button.row.kindicon \"Keep covers on the phone between visits Follow-up · 2d ago ·\" @121,473",
+  "8 button.row.kindicon \"No sign that a room is switched off Gap · 1d ago · Mac Studi\" @121,556",
+  "9 button.row.kindicon \"The volume jumps when two phones change it Bug · 3h ago · Ma\" @121,618",
+  "10 button.row.kindicon \"Remove photos no page uses Clean-up · 8d ago · Mac Studio\" @121,747",
+  "11 button.row.kindicon \"No page for a link that doesn’t exist Gap · 3d ago · Mac Stu\" @121,808",
+  "12 button.row.kindicon \"The menu covers the last item on short screens Bug · 7h ago \" @121,870",
+  "13 button.row.kindicon \"Jira names with accents show as question marks Bug · 6d ago \" @121,999",
+  "14 button.row.kindicon \"Search the backlog from the menu bar Follow-up · 4d ago · Ma\" @121,1082",
+  "15 button.row.kindicon \"Two copies of the date words Clean-up · 3d ago · Mac Studio\" @121,1143",
+  "16 button.row.kindicon \"No way to see who closed a task Gap · 1d ago · Mac Studio\" @121,1205",
+  "17 button.row.kindicon \"The Today page scrolls sideways at narrow sizes Bug · 1d ago\" @121,1267",
+  "18 button.row.kindicon \"Release notes list a pull request twice Bug · 5h ago · Mac S\" @121,1349",
+  "19 button.tab \"Needs me, 7 items\" @139,775",
+  "20 button.tab \"Goals\" @204,775",
+  "21 button.tab \"Ideas\" @269,775",
+  "22 button.tab \"Releases\" @333,775",
+  "23 button.new \"New\" @409,771"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-5/design/phone/goals/rounds/1/shots/inspect-dk-backlog.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Backlog\"",
+   "uh": "backlog",
+   "text": "Backlog",
+   "font": "28/700",
+   "box": [
+    168,
+    133,
+    95,
+    34
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    378,
+    141,
+    52,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171b21",
+   "ratio": 14.24,
+   "need": 4.5
+  },
+  {
+   "el": "span \"All projects\"",
+   "uh": "backlog.filter",
+   "text": "All projects",
+   "font": "15/500",
+   "box": [
+    146,
+    186,
+    70,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171b21",
+   "ratio": 14.24,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"mac-release\"",
+   "uh": "backlog.mac-release",
+   "text": "mac-release",
+   "font": "17/700",
+   "box": [
+    135,
+    238,
+    88,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Say how big an update is before it downloads\"",
+   "uh": "backlog.row-item",
+   "text": "Say how big an update is before it downloads",
+   "font": "17/500",
+   "box": [
+    168,
+    273,
+    237,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Follow-up · 5d ago · Mac mini\"",
+   "uh": "backlog.row-item",
+   "text": "Follow-up · 5d ago · Mac mini",
+   "font": "15/400",
+   "box": [
+    168,
+    315,
+    177,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"The update window opens behind the app\"",
+   "uh": "backlog.row-item",
+   "text": "The update window opens behind the app",
+   "font": "17/500",
+   "box": [
+    168,
+    356,
+    261,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Bug · 2d ago · Mac mini\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 2d ago · Mac mini",
+   "font": "15/400",
+   "box": [
+    168,
+    397,
+    141,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"roon-bridge\"",
+   "uh": "backlog.roon-bridge",
+   "text": "roon-bridge",
+   "font": "17/700",
+   "box": [
+    135,
+    449,
+    85,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Keep covers on the phone between visits\"",
+   "uh": "backlog.row-item",
+   "text": "Keep covers on the phone between visits",
+   "font": "17/500",
+   "box": [
+    168,
+    484,
+    245,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Follow-up · 2d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Follow-up · 2d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    526,
+    188,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"No sign that a room is switched off\"",
+   "uh": "backlog.row-item",
+   "text": "No sign that a room is switched off",
+   "font": "17/500",
+   "box": [
+    168,
+    567,
+    245,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Gap · 1d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Gap · 1d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    588,
+    152,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"The volume jumps when two phones change it\"",
+   "uh": "backlog.row-item",
+   "text": "The volume jumps when two phones change it",
+   "font": "17/500",
+   "box": [
+    168,
+    629,
+    253,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Bug · 3h ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 3h ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    670,
+    153,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"studio-site\"",
+   "uh": "backlog.studio-site",
+   "text": "studio-site",
+   "font": "17/700",
+   "box": [
+    135,
+    722,
+    78,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Remove photos no page uses\"",
+   "uh": "backlog.row-item",
+   "text": "Remove photos no page uses",
+   "font": "17/500",
+   "box": [
+    168,
+    758,
+    205,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Clean-up · 8d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Clean-up · 8d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    778,
+    185,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "covered": "button.tab \"Goals\""
+  },
+  {
+   "el": "span.strong \"No page for a link that doesn’t exist\"",
+   "uh": "backlog.row-item",
+   "text": "No page for a link that doesn’t exist",
+   "font": "17/500",
+   "box": [
+    168,
+    819,
+    249,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Gap · 3d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Gap · 3d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    840,
+    155,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 9
+   }
+  },
+  {
+   "el": "span.strong \"The menu covers the last item on short screens\"",
+   "uh": "backlog.row-item",
+   "text": "The menu covers the last item on short screens",
+   "font": "17/500",
+   "box": [
+    168,
+    881,
+    233,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 73
+   }
+  },
+  {
+   "el": "span.meta \"Bug · 7h ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 7h ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    923,
+    152,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 92
+   }
+  },
+  {
+   "el": "h2 \"taskboard\"",
+   "uh": "backlog.taskboard",
+   "text": "taskboard",
+   "font": "17/700",
+   "box": [
+    135,
+    974,
+    72,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 145
+   }
+  },
+  {
+   "el": "span.strong \"Jira names with accents show as question marks\"",
+   "uh": "backlog.row-item",
+   "text": "Jira names with accents show as question marks",
+   "font": "17/500",
+   "box": [
+    168,
+    1010,
+    228,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 202
+   }
+  },
+  {
+   "el": "span.meta \"Bug · 6d ago · Mac mini\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 6d ago · Mac mini",
+   "font": "15/400",
+   "box": [
+    168,
+    1052,
+    142,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 221
+   }
+  },
+  {
+   "el": "span.strong \"Search the backlog from the menu bar\"",
+   "uh": "backlog.row-item",
+   "text": "Search the backlog from the menu bar",
+   "font": "17/500",
+   "box": [
+    168,
+    1092,
+    269,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 263
+   }
+  },
+  {
+   "el": "span.meta \"Follow-up · 4d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Follow-up · 4d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    1113,
+    189,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 282
+   }
+  },
+  {
+   "el": "span.strong \"Two copies of the date words\"",
+   "uh": "backlog.row-item",
+   "text": "Two copies of the date words",
+   "font": "17/500",
+   "box": [
+    168,
+    1154,
+    203,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 325
+   }
+  },
+  {
+   "el": "span.meta \"Clean-up · 3d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Clean-up · 3d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    1175,
+    185,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 344
+   }
+  },
+  {
+   "el": "span.strong \"No way to see who closed a task\"",
+   "uh": "backlog.row-item",
+   "text": "No way to see who closed a task",
+   "font": "17/500",
+   "box": [
+    168,
+    1216,
+    226,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 387
+   }
+  },
+  {
+   "el": "span.meta \"Gap · 1d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Gap · 1d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    1237,
+    152,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 406
+   }
+  },
+  {
+   "el": "span.strong \"The Today page scrolls sideways at narrow sizes\"",
+   "uh": "backlog.row-item",
+   "text": "The Today page scrolls sideways at narrow sizes",
+   "font": "17/500",
+   "box": [
+    168,
+    1278,
+    245,
+    41
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 469
+   }
+  },
+  {
+   "el": "span.meta \"Bug · 1d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 1d ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    1319,
+    151,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 488
+   }
+  },
+  {
+   "el": "span.strong \"Release notes list a pull request twice\"",
+   "uh": "backlog.row-item",
+   "text": "Release notes list a pull request twice",
+   "font": "17/500",
+   "box": [
+    168,
+    1360,
+    265,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 531
+   }
+  },
+  {
+   "el": "span.meta \"Bug · 5h ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "text": "Bug · 5h ago · Mac Studio",
+   "font": "15/400",
+   "box": [
+    168,
+    1381,
+    154,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 550
+   }
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    149,
+    803,
+    46,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "b \"7\"",
+   "uh": "frame.tabs",
+   "text": "7",
+   "font": "11/700",
+   "box": [
+    181,
+    778,
+    5,
+    13
+   ],
+   "fg": "#0f1216",
+   "bg": "#f59e5b",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/500",
+   "box": [
+    223,
+    803,
+    26,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/700",
+   "box": [
+    288,
+    803,
+    26,
+    13
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases\"",
+   "uh": "frame.tabs",
+   "text": "Releases",
+   "font": "11/500",
+   "box": [
+    345,
+    803,
+    40,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Ideas\"",
+   "uh": "backlog",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    128,
+    130,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.icon \"Search\"",
+   "uh": "frame.search",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    302,
+    130,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    342,
+    130,
+    122,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Project: All projects\"",
+   "uh": "backlog.filter",
+   "control": true,
+   "size": [
+    125,
+    44
+   ],
+   "box": [
+    135,
+    176,
+    114,
+    40
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Say how big an update is before it downloads Follow-up · 5d \"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    262,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"The update window opens behind the app Bug · 2d ago · Mac mi\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    345,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Keep covers on the phone between visits Follow-up · 2d ago ·\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    473,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"No sign that a room is switched off Gap · 1d ago · Mac Studi\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    556,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"The volume jumps when two phones change it Bug · 3h ago · Ma\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    618,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Remove photos no page uses Clean-up · 8d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    747,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"No page for a link that doesn’t exist Gap · 3d ago · Mac Stu\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    808,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"The menu covers the last item on short screens Bug · 7h ago \"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    870,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Jira names with accents show as question marks Bug · 6d ago \"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    999,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Search the backlog from the menu bar Follow-up · 4d ago · Ma\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1082,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Two copies of the date words Clean-up · 3d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1143,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"No way to see who closed a task Gap · 1d ago · Mac Studio\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1205,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"The Today page scrolls sideways at narrow sizes Bug · 1d ago\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    121,
+    1267,
+    357,
+    83
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Release notes list a pull request twice Bug · 5h ago · Mac S\"",
+   "uh": "backlog.row-item",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1349,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 7 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    139,
+    775,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    204,
+    775,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    269,
+    775,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.tab \"Releases\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    333,
+    775,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    409,
+    771,
+    55,
+    55
+   ]
+  }
+ ]
+}

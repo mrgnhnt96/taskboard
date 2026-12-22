@@ -39,6 +39,7 @@ struct IdeasTab: View {
                 putBy("Planned", .goals, .planned, groups.planned, count: planned.total - (planned.rows.count - groups.planned.count), planned)
                 putBy("Shelved", .clock, .shelved, shelved.rows, count: shelved.total, shelved)
             }
+            BacklogLine()
         }
         .following(reported)
         .following(researching)

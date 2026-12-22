@@ -1,0 +1,1272 @@
+{
+ "viewport": [
+  600,
+  1000
+ ],
+ "scale": 0.91,
+ "counts": {
+  "text": 43,
+  "controls": 22,
+  "tabStops": 20,
+  "issues": 23,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.state \"Planned\"",
+   "by": "button.btn \"Run later\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"German\"",
+   "by": "button.btn \"Run later\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 7
+  },
+  {
+   "kind": "covered",
+   "el": "span.state \"Planned\"",
+   "by": "div.actions \"Run later Run now\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Alerts and emails\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 50
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 69
+  },
+  {
+   "kind": "cut",
+   "el": "b \"Wave 3 · Fit\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 121
+  },
+  {
+   "kind": "cut",
+   "el": "span \"3 tasks\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 120
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Buttons and tabs\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 166
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 185
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Menus\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 228
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 247
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"The status bar\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 290
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 309
+  },
+  {
+   "kind": "cut",
+   "el": "b \"Wave 4 · Check\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 361
+  },
+  {
+   "kind": "cut",
+   "el": "span \"3 tasks\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 360
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Read every page in Spanish\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 406
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 425
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Read every page in German\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 468
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 487
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Switch language while running\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 529
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 549
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row \"Switch language while running Planned\"",
+   "to": "button.btn \"Run later\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @167,79",
+  "2 button.sect[role=tab] \"Tasks\" @164,342",
+  "3 button.wavehead \"Wave 1 · Prepare 3 tasks\" @121,458",
+  "4 button.row \"Move every word into one file Planned\" @121,505",
+  "5 button.row \"Dates and times by region Planned\" @121,567",
+  "6 button.row \"Find words built from pieces Planned\" @121,629",
+  "7 button.wavehead \"Wave 2 · Translate 3 tasks\" @121,698",
+  "8 button.row \"Spanish Planned\" @121,745",
+  "9 button.row \"German Planned\" @121,807",
+  "10 button.row \"Alerts and emails Planned\" @121,868",
+  "11 button.wavehead \"Wave 3 · Fit 3 tasks\" @121,937",
+  "12 button.row \"Buttons and tabs Planned\" @121,985",
+  "13 button.row \"Menus Planned\" @121,1046",
+  "14 button.row \"The status bar Planned\" @121,1108",
+  "15 button.wavehead \"Wave 4 · Check 3 tasks\" @121,1177",
+  "16 button.row \"Read every page in Spanish Planned\" @121,1224",
+  "17 button.row \"Read every page in German Planned\" @121,1286",
+  "18 button.row \"Switch language while running Planned\" @121,1348",
+  "19 button.btn \"Run later\" @175,783",
+  "20 button.btn.main \"Run now\" @299,783"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-5/design/phone/goals/rounds/1/shots/inspect-dark-goal.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"Ready\"",
+   "uh": "goal.head",
+   "text": "Ready",
+   "font": "15/500",
+   "box": [
+    200,
+    129,
+    37,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span.count \"12 tasks\"",
+   "uh": "goal.head",
+   "text": "12 tasks",
+   "font": "15/500",
+   "box": [
+    410,
+    129,
+    53,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Taskboard in Spanish and German\"",
+   "uh": "goal.head",
+   "text": "Taskboard in Spanish and German",
+   "font": "22/700",
+   "box": [
+    175,
+    155,
+    200,
+    51
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Every page and alert in two more languages, chosen from the \"",
+   "uh": "goal.head",
+   "text": "Every page and alert in two more languages, chosen",
+   "font": "17/400",
+   "box": [
+    175,
+    213,
+    263,
+    63
+   ],
+   "fg": "#c3cad4",
+   "bg": "#232932",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"G322 · taskboard · Mac Studio\"",
+   "uh": "goal.head",
+   "text": "G322 · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    175,
+    285,
+    180,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "text": "Tasks",
+   "font": "17/700",
+   "box": [
+    175,
+    352,
+    41,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "text": "About",
+   "font": "17/500",
+   "box": [
+    241,
+    352,
+    41,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "text": "Attachments",
+   "font": "17/500",
+   "box": [
+    308,
+    352,
+    88,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"“Buttons and tabs” and “Menus” change the same file, so one \"",
+   "uh": "goal.tasks.check",
+   "text": "“Buttons and tabs” and “Menus” change the same fil",
+   "font": "15/400",
+   "box": [
+    207,
+    393,
+    241,
+    56
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 1 · Prepare\"",
+   "uh": "goal.tasks.wave-1",
+   "text": "Wave 1 · Prepare",
+   "font": "17/700",
+   "box": [
+    175,
+    471,
+    120,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 tasks\"",
+   "uh": "goal.tasks.wave-1",
+   "text": "3 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    472,
+    43,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Move every word into one file\"",
+   "uh": "goal.row-task",
+   "text": "Move every word into one file",
+   "font": "17/500",
+   "box": [
+    218,
+    516,
+    205,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    537,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Dates and times by region\"",
+   "uh": "goal.row-task",
+   "text": "Dates and times by region",
+   "font": "17/500",
+   "box": [
+    218,
+    578,
+    183,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    599,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Find words built from pieces\"",
+   "uh": "goal.row-task",
+   "text": "Find words built from pieces",
+   "font": "17/500",
+   "box": [
+    218,
+    639,
+    198,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    660,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 2 · Translate\"",
+   "uh": "goal.tasks.wave-2",
+   "text": "Wave 2 · Translate",
+   "font": "17/700",
+   "box": [
+    175,
+    711,
+    133,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 tasks\"",
+   "uh": "goal.tasks.wave-2",
+   "text": "3 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    712,
+    43,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Spanish\"",
+   "uh": "goal.row-task",
+   "text": "Spanish",
+   "font": "17/500",
+   "box": [
+    218,
+    756,
+    55,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    777,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "covered": "button.btn \"Run later\""
+  },
+  {
+   "el": "span.strong \"German\"",
+   "uh": "goal.row-task",
+   "text": "German",
+   "font": "17/500",
+   "box": [
+    218,
+    817,
+    55,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "covered": "button.btn \"Run later\""
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    838,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 7
+   },
+   "covered": "div.actions \"Run later Run now\""
+  },
+  {
+   "el": "span.strong \"Alerts and emails\"",
+   "uh": "goal.row-task",
+   "text": "Alerts and emails",
+   "font": "17/500",
+   "box": [
+    218,
+    879,
+    122,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 50
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    900,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 69
+   }
+  },
+  {
+   "el": "b \"Wave 3 · Fit\"",
+   "uh": "goal.tasks.wave-3",
+   "text": "Wave 3 · Fit",
+   "font": "17/700",
+   "box": [
+    175,
+    950,
+    86,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 121
+   }
+  },
+  {
+   "el": "span \"3 tasks\"",
+   "uh": "goal.tasks.wave-3",
+   "text": "3 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    951,
+    43,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 120
+   }
+  },
+  {
+   "el": "span.strong \"Buttons and tabs\"",
+   "uh": "goal.row-task",
+   "text": "Buttons and tabs",
+   "font": "17/500",
+   "box": [
+    218,
+    995,
+    118,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 166
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1016,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 185
+   }
+  },
+  {
+   "el": "span.strong \"Menus\"",
+   "uh": "goal.row-task",
+   "text": "Menus",
+   "font": "17/500",
+   "box": [
+    218,
+    1057,
+    46,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 228
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1078,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 247
+   }
+  },
+  {
+   "el": "span.strong \"The status bar\"",
+   "uh": "goal.row-task",
+   "text": "The status bar",
+   "font": "17/500",
+   "box": [
+    218,
+    1119,
+    100,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 290
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1140,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 309
+   }
+  },
+  {
+   "el": "b \"Wave 4 · Check\"",
+   "uh": "goal.tasks.wave-4",
+   "text": "Wave 4 · Check",
+   "font": "17/700",
+   "box": [
+    175,
+    1190,
+    112,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 361
+   }
+  },
+  {
+   "el": "span \"3 tasks\"",
+   "uh": "goal.tasks.wave-4",
+   "text": "3 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    1191,
+    43,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 360
+   }
+  },
+  {
+   "el": "span.strong \"Read every page in Spanish\"",
+   "uh": "goal.row-task",
+   "text": "Read every page in Spanish",
+   "font": "17/500",
+   "box": [
+    218,
+    1235,
+    193,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 406
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1256,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 425
+   }
+  },
+  {
+   "el": "span.strong \"Read every page in German\"",
+   "uh": "goal.row-task",
+   "text": "Read every page in German",
+   "font": "17/500",
+   "box": [
+    218,
+    1297,
+    193,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 468
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1318,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "span.strong \"Switch language while running\"",
+   "uh": "goal.row-task",
+   "text": "Switch language while running",
+   "font": "17/500",
+   "box": [
+    218,
+    1359,
+    213,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 529
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    218,
+    1379,
+    50,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 549
+   }
+  },
+  {
+   "el": "span \"Run later\"",
+   "uh": "goal.actions.later",
+   "text": "Run later",
+   "font": "17/500",
+   "box": [
+    202,
+    796,
+    63,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Run now\"",
+   "uh": "goal.actions.run",
+   "text": "Run now",
+   "font": "17/500",
+   "box": [
+    364,
+    796,
+    59,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    167,
+    79,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    69,
+    44
+   ],
+   "box": [
+    164,
+    342,
+    63,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    230,
+    342,
+    63,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    121,
+    44
+   ],
+   "box": [
+    297,
+    342,
+    110,
+    40
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 1 · Prepare 3 tasks\"",
+   "uh": "goal.tasks.wave-1",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    458,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Move every word into one file Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    505,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Dates and times by region Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    567,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Find words built from pieces Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    629,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 2 · Translate 3 tasks\"",
+   "uh": "goal.tasks.wave-2",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    698,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Spanish Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    745,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"German Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    807,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Alerts and emails Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    868,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 3 · Fit 3 tasks\"",
+   "uh": "goal.tasks.wave-3",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    937,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Buttons and tabs Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    985,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Menus Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1046,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"The status bar Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1108,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 4 · Check 3 tasks\"",
+   "uh": "goal.tasks.wave-4",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    1177,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Read every page in Spanish Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1224,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Read every page in German Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1286,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.row \"Switch language while running Planned\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1348,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.btn \"Run later\"",
+   "uh": "goal.actions.later",
+   "control": true,
+   "size": [
+    129,
+    52
+   ],
+   "box": [
+    175,
+    783,
+    118,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.main \"Run now\"",
+   "uh": "goal.actions.run",
+   "control": true,
+   "size": [
+    181,
+    52
+   ],
+   "box": [
+    299,
+    783,
+    164,
+    47
+   ]
+  }
+ ]
+}

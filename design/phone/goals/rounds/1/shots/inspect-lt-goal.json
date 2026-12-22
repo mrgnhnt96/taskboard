@@ -1,0 +1,1188 @@
+{
+ "viewport": [
+  600,
+  1000
+ ],
+ "scale": 0.91,
+ "counts": {
+  "text": 43,
+  "controls": 18,
+  "tabStops": 16,
+  "issues": 23,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.strong \"Reconnect after the server restarts\"",
+   "by": "button.btn.main \"Answer\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.line \"Planned · After Pass album art to the phone\"",
+   "by": "button.btn.main \"Answer\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.state \"Planned\"",
+   "by": "span \"Pause\""
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Stops here for your review\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 18
+  },
+  {
+   "kind": "cut",
+   "el": "b \"Wave 3 · The remote\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 68
+  },
+  {
+   "kind": "cut",
+   "el": "span \"4 tasks\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 67
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Play, pause and skip from the lock screen\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 134
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Planned · After Keep playback in step with the server\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 172
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 153
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Group rooms together\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 214
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Planned · After Keep playback in step with the server\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 252
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 233
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Queue the next album\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 295
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Planned · After Play, pause and skip from the lock screen\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 333
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 314
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Tidy the settings page\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 376
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Planned · After Draw the volume dial\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 395
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 395
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Reconnect after the server restarts\"",
+   "with": "span \"Pause\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Reconnect after the server restarts\"",
+   "with": "span \"Answer\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Planned · After Pass album art to the phone\"",
+   "with": "span \"Answer\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.state \"Planned\"",
+   "with": "span \"Pause\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row \"Tidy the settings page Planned · After Draw the volume dial\"",
+   "to": "button.btn \"Pause\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @128,132",
+  "2 button.barbtn.pill \"Stop all\" @395,132",
+  "3 button.sect[role=tab] \"Tasks\" @125,328",
+  "4 button.wavehead \"Wave 1 · Talk to the server 3 tasks\" @121,375",
+  "5 button.wavehead \"Wave 2 · Bridge 4 tasks\" @121,430",
+  "6 button.row \"Draw the volume dial Working · The dial turns with one finge\" @121,477",
+  "7 button.row \"Pass album art to the phone Needs you · Where should the Roo\" @121,577",
+  "8 button.row \"Keep playback in step with the server Planned · After Pass a\" @121,658",
+  "9 button.row \"Reconnect after the server restarts Planned · After Pass alb\" @121,759",
+  "10 button.wavehead \"Wave 3 · The remote 4 tasks\" @121,884",
+  "11 button.row \"Play, pause and skip from the lock screen Planned · After Ke\" @121,931",
+  "12 button.row \"Group rooms together Planned · After Keep playback in step w\" @121,1033",
+  "13 button.row \"Queue the next album Planned · After Play, pause and skip fr\" @121,1113",
+  "14 button.row \"Tidy the settings page Planned · After Draw the volume dial\" @121,1194",
+  "15 button.btn \"Pause\" @135,771",
+  "16 button.btn.main \"Answer\" @270,771"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-5/design/phone/goals/rounds/1/shots/inspect-lt-goal.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Stop all\"",
+   "uh": "goal",
+   "text": "Stop all",
+   "font": "15/500",
+   "box": [
+    406,
+    143,
+    47,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Needs you\"",
+   "uh": "goal.head",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    161,
+    183,
+    64,
+    18
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.count \"3 of 11\"",
+   "uh": "goal.head",
+   "text": "3 of 11",
+   "font": "15/500",
+   "box": [
+    418,
+    183,
+    46,
+    18
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Roon remote\"",
+   "uh": "goal.head",
+   "text": "Roon remote",
+   "font": "22/700",
+   "box": [
+    135,
+    208,
+    120,
+    26
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Where should the Roon bridge run?\"",
+   "uh": "goal.head",
+   "text": "Where should the Roon bridge run?",
+   "font": "17/400",
+   "box": [
+    135,
+    242,
+    241,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#fdece3",
+   "ratio": 8.32,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"G318 · roon-bridge · Mac Studio\"",
+   "uh": "goal.head",
+   "text": "G318 · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    135,
+    271,
+    191,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "text": "Tasks",
+   "font": "17/700",
+   "box": [
+    135,
+    337,
+    41,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "text": "About",
+   "font": "17/500",
+   "box": [
+    202,
+    337,
+    41,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "text": "Attachments",
+   "font": "17/500",
+   "box": [
+    269,
+    337,
+    88,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 1 · Talk to the server\"",
+   "uh": "goal.tasks.wave-1",
+   "text": "Wave 1 · Talk to the server",
+   "font": "17/700",
+   "box": [
+    135,
+    388,
+    191,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 tasks\"",
+   "uh": "goal.tasks.wave-1",
+   "text": "3 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    389,
+    43,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "b \"Wave 2 · Bridge\"",
+   "uh": "goal.tasks.wave-2",
+   "text": "Wave 2 · Bridge",
+   "font": "17/700",
+   "box": [
+    135,
+    443,
+    114,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"4 tasks\"",
+   "uh": "goal.tasks.wave-2",
+   "text": "4 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    444,
+    43,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Draw the volume dial\"",
+   "uh": "goal.row-task",
+   "text": "Draw the volume dial",
+   "font": "17/500",
+   "box": [
+    179,
+    488,
+    147,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Working · The dial turns with one finger. Checking it with V\"",
+   "uh": "goal.row-task",
+   "text": "Working · The dial turns with one finger. Checking",
+   "font": "15/400",
+   "box": [
+    179,
+    509,
+    239,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "15/500",
+   "box": [
+    179,
+    509,
+    50,
+    18
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"#88 · Checks running\"",
+   "uh": "goal.row-task",
+   "text": "#88 · Checks running",
+   "font": "15/400",
+   "box": [
+    179,
+    547,
+    130,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Pass album art to the phone\"",
+   "uh": "goal.row-task",
+   "text": "Pass album art to the phone",
+   "font": "17/500",
+   "box": [
+    179,
+    588,
+    198,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Needs you · Where should the Roon bridge run?\"",
+   "uh": "goal.row-task",
+   "text": "Needs you · Where should the Roon bridge run?",
+   "font": "15/400",
+   "box": [
+    179,
+    608,
+    258,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goal.row-task",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    179,
+    608,
+    64,
+    18
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Keep playback in step with the server\"",
+   "uh": "goal.row-task",
+   "text": "Keep playback in step with the server",
+   "font": "17/500",
+   "box": [
+    179,
+    668,
+    214,
+    41
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Planned · After Pass album art to the phone\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Pass album art to the phone",
+   "font": "15/400",
+   "box": [
+    179,
+    710,
+    222,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    710,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Reconnect after the server restarts\"",
+   "uh": "goal.row-task",
+   "text": "Reconnect after the server restarts",
+   "font": "17/500",
+   "box": [
+    179,
+    770,
+    243,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button.btn.main \"Answer\""
+  },
+  {
+   "el": "span.line \"Planned · After Pass album art to the phone\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Pass album art to the phone",
+   "font": "15/400",
+   "box": [
+    179,
+    791,
+    222,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "button.btn.main \"Answer\""
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    791,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "span \"Pause\""
+  },
+  {
+   "el": "span \"Stops here for your review\"",
+   "uh": "goal.tasks",
+   "text": "Stops here for your review",
+   "font": "15/400",
+   "box": [
+    179,
+    849,
+    155,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 18
+   }
+  },
+  {
+   "el": "b \"Wave 3 · The remote\"",
+   "uh": "goal.tasks.wave-3",
+   "text": "Wave 3 · The remote",
+   "font": "17/700",
+   "box": [
+    135,
+    897,
+    149,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 68
+   }
+  },
+  {
+   "el": "span \"4 tasks\"",
+   "uh": "goal.tasks.wave-3",
+   "text": "4 tasks",
+   "font": "15/400",
+   "box": [
+    395,
+    898,
+    43,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 67
+   }
+  },
+  {
+   "el": "span.strong \"Play, pause and skip from the lock screen\"",
+   "uh": "goal.row-task",
+   "text": "Play, pause and skip from the lock screen",
+   "font": "17/500",
+   "box": [
+    179,
+    942,
+    239,
+    41
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 134
+   }
+  },
+  {
+   "el": "span.line \"Planned · After Keep playback in step with the server\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Keep playback in step with the ser",
+   "font": "15/400",
+   "box": [
+    179,
+    983,
+    254,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 172
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    983,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 153
+   }
+  },
+  {
+   "el": "span.strong \"Group rooms together\"",
+   "uh": "goal.row-task",
+   "text": "Group rooms together",
+   "font": "17/500",
+   "box": [
+    179,
+    1043,
+    154,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 214
+   }
+  },
+  {
+   "el": "span.line \"Planned · After Keep playback in step with the server\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Keep playback in step with the ser",
+   "font": "15/400",
+   "box": [
+    179,
+    1064,
+    254,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 252
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    1064,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 233
+   }
+  },
+  {
+   "el": "span.strong \"Queue the next album\"",
+   "uh": "goal.row-task",
+   "text": "Queue the next album",
+   "font": "17/500",
+   "box": [
+    179,
+    1124,
+    155,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 295
+   }
+  },
+  {
+   "el": "span.line \"Planned · After Play, pause and skip from the lock screen\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Play, pause and skip from the lock",
+   "font": "15/400",
+   "box": [
+    179,
+    1145,
+    247,
+    37
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 333
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    1145,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 314
+   }
+  },
+  {
+   "el": "span.strong \"Tidy the settings page\"",
+   "uh": "goal.row-task",
+   "text": "Tidy the settings page",
+   "font": "17/500",
+   "box": [
+    179,
+    1205,
+    156,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 376
+   }
+  },
+  {
+   "el": "span.line \"Planned · After Draw the volume dial\"",
+   "uh": "goal.row-task",
+   "text": "Planned · After Draw the volume dial",
+   "font": "15/400",
+   "box": [
+    229,
+    1226,
+    169,
+    18
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 395
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "goal.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    179,
+    1226,
+    50,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 395
+   }
+  },
+  {
+   "el": "span \"Pause\"",
+   "uh": "goal.actions.pause",
+   "text": "Pause",
+   "font": "17/500",
+   "box": [
+    178,
+    784,
+    42,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Answer\"",
+   "uh": "goal.actions.answer",
+   "text": "Answer",
+   "font": "17/500",
+   "box": [
+    342,
+    784,
+    51,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    128,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Stop all\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    76,
+    44
+   ],
+   "box": [
+    395,
+    132,
+    69,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    69,
+    44
+   ],
+   "box": [
+    125,
+    328,
+    63,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    191,
+    328,
+    63,
+    40
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    121,
+    44
+   ],
+   "box": [
+    258,
+    328,
+    110,
+    40
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 1 · Talk to the server 3 tasks\"",
+   "uh": "goal.tasks.wave-1",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    375,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 2 · Bridge 4 tasks\"",
+   "uh": "goal.tasks.wave-2",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    430,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Draw the volume dial Working · The dial turns with one finge\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    110
+   ],
+   "box": [
+    121,
+    477,
+    357,
+    100
+   ]
+  },
+  {
+   "el": "button.row \"Pass album art to the phone Needs you · Where should the Roo\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    121,
+    577,
+    357,
+    81
+   ]
+  },
+  {
+   "el": "button.row \"Keep playback in step with the server Planned · After Pass a\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    121,
+    658,
+    357,
+    102
+   ]
+  },
+  {
+   "el": "button.row \"Reconnect after the server restarts Planned · After Pass alb\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    121,
+    759,
+    357,
+    81
+   ]
+  },
+  {
+   "el": "button.wavehead \"Wave 3 · The remote 4 tasks\"",
+   "uh": "goal.tasks.wave-3",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    121,
+    884,
+    357,
+    47
+   ]
+  },
+  {
+   "el": "button.row \"Play, pause and skip from the lock screen Planned · After Ke\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    121,
+    931,
+    357,
+    102
+   ]
+  },
+  {
+   "el": "button.row \"Group rooms together Planned · After Keep playback in step w\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    121,
+    1033,
+    357,
+    81
+   ]
+  },
+  {
+   "el": "button.row \"Queue the next album Planned · After Play, pause and skip fr\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    121,
+    1113,
+    357,
+    81
+   ]
+  },
+  {
+   "el": "button.row \"Tidy the settings page Planned · After Draw the volume dial\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    1194,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.btn \"Pause\"",
+   "uh": "goal.actions.pause",
+   "control": true,
+   "size": [
+    140,
+    52
+   ],
+   "box": [
+    135,
+    771,
+    128,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.main \"Answer\"",
+   "uh": "goal.actions.answer",
+   "control": true,
+   "size": [
+    213,
+    52
+   ],
+   "box": [
+    270,
+    771,
+    193,
+    47
+   ]
+  }
+ ]
+}

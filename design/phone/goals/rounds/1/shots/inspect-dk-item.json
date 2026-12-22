@@ -1,0 +1,276 @@
+{
+ "viewport": [
+  600,
+  1000
+ ],
+ "scale": 0.91,
+ "counts": {
+  "text": 12,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @128,132",
+  "2 button.goallink \"Roon remote\" @135,286",
+  "3 button.btn \"Close, not worth doing\" @135,771",
+  "4 button.btn.main \"Start\" @265,771"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-5/design/phone/goals/rounds/1/shots/inspect-dk-item.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"Bug · 3h ago\"",
+   "uh": "item.head",
+   "text": "Bug · 3h ago",
+   "font": "15/500",
+   "box": [
+    161,
+    183,
+    78,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"The volume jumps when two phones change it\"",
+   "uh": "item.head",
+   "text": "The volume jumps when two phones change it",
+   "font": "22/700",
+   "box": [
+    135,
+    208,
+    266,
+    51
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"B3090 · roon-bridge · Mac Studio\"",
+   "uh": "item.head",
+   "text": "B3090 · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    135,
+    267,
+    202,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Roon remote\"",
+   "uh": "item.goal-link",
+   "text": "Roon remote",
+   "font": "15/500",
+   "box": [
+    157,
+    296,
+    79,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"What happens\"",
+   "uh": "item.detail",
+   "text": "What happens",
+   "font": "17/700",
+   "box": [
+    135,
+    348,
+    103,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Turning the dial on two phones at once makes the volume jump\"",
+   "uh": "item.detail",
+   "text": "Turning the dial on two phones at once makes the v",
+   "font": "17/400",
+   "box": [
+    135,
+    376,
+    320,
+    63
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"What it said\"",
+   "uh": "item.said",
+   "text": "What it said",
+   "font": "17/700",
+   "box": [
+    135,
+    462,
+    87,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.why \"room=Kitchen volume=32 -> 47 -> 32 -> 47\"",
+   "uh": "item.said",
+   "text": "room=Kitchen volume=32 -> 47 -> 32 -> 47",
+   "font": "13/400",
+   "box": [
+    150,
+    501,
+    284,
+    15
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Suggested fix\"",
+   "uh": "item.how",
+   "text": "Suggested fix",
+   "font": "17/700",
+   "box": [
+    135,
+    551,
+    100,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Take the newest change and ignore the older one for a second\"",
+   "uh": "item.how",
+   "text": "Take the newest change and ignore the older one fo",
+   "font": "17/400",
+   "box": [
+    135,
+    579,
+    306,
+    42
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Close\"",
+   "uh": "item.actions.shut",
+   "text": "Close",
+   "font": "17/500",
+   "box": [
+    177,
+    784,
+    39,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Start\"",
+   "uh": "item.actions.promote",
+   "text": "Start",
+   "font": "17/500",
+   "box": [
+    360,
+    784,
+    34,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "item",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    128,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.goallink \"Roon remote\"",
+   "uh": "item.goal-link",
+   "control": true,
+   "size": [
+    135,
+    44
+   ],
+   "box": [
+    135,
+    286,
+    122,
+    40
+   ]
+  },
+  {
+   "el": "button.btn \"Close, not worth doing\"",
+   "uh": "item.actions.shut",
+   "control": true,
+   "size": [
+    135,
+    52
+   ],
+   "box": [
+    135,
+    771,
+    123,
+    47
+   ]
+  },
+  {
+   "el": "button.btn.main \"Start\"",
+   "uh": "item.actions.promote",
+   "control": true,
+   "size": [
+    218,
+    52
+   ],
+   "box": [
+    265,
+    771,
+    198,
+    47
+   ]
+  }
+ ]
+}

@@ -98,7 +98,7 @@ final class Composer: Identifiable {
     @ObservationIgnored private var kept: (draft: Draft, how: How, send: Attempt)?
 
     private typealias Attempt = @MainActor () async throws(MacError) -> Outcome
-    private enum Outcome { case plan(Int), idea(String, isDug: Bool, trouble: String?), task(isStarted: Bool), issue }
+    private enum Outcome { case plan(Int), idea(String, isDug: Bool, trouble: String?), task(String, isStarted: Bool), issue(String) }
 
     static let silence = [Double](repeating: 0, count: 40)
 
@@ -361,8 +361,8 @@ final class Composer: Identifiable {
         failure = nil
         defer { isSending = false }
         do throws(MacError) {
-            _ = try await home.mac.perform(.promote(match.ref))
-            finish(.task(isStarted: true), at: home, named: match.title)
+            let ref = try await home.mac.perform(.promote(match.ref)).ref
+            finish(.task(ref, isStarted: true), at: home, named: match.title)
         } catch {
             failed(error, .main, at: home)
         }
@@ -379,8 +379,7 @@ final class Composer: Identifiable {
             let starts = how != .save
             let action = Action<Made>.newTask(words, detail: detail, project: home.project, goal: nil, start: starts, notBacklog: how == .anew ? true : nil)
             return { () async throws(MacError) in
-                _ = try await mac.perform(action)
-                return .task(isStarted: starts)
+                .task(try await mac.perform(action).ref, isStarted: starts)
             }
         case .idea:
             let action = Action<Made>.newIdea(words, detail: detail, project: home.project)
@@ -398,8 +397,7 @@ final class Composer: Identifiable {
         case .issue:
             let action = Action<Made>.newIssue(words, kind: draft.kind, project: home.project, detail: detail)
             return { () async throws(MacError) in
-                _ = try await mac.perform(action)
-                return .issue
+                .issue(try await mac.perform(action).ref)
             }
         }
     }
@@ -419,9 +417,13 @@ final class Composer: Identifiable {
         case let .idea(ref, isDug, trouble):
             let end = trouble.map { ". \($0)" } ?? (isDug ? ". Claude is researching it." : "")
             frame?.offer(Undo(text: "\(words) saved\(end)", verb: "Open") { frame?.open(IdeaPlace(mac: home.mac.id, ref: ref), in: .ideas) })
-        case let .task(isStarted):
-            frame?.offer(Undo(text: isStarted ? "\(words) started on \(home.mac.name)" : "\(words) saved in \(home.project)"))
-        case .issue: frame?.offer(Undo(text: "\(words) added to \(home.project)’s backlog"))
+        case let .task(ref, isStarted):
+            let text = isStarted ? "\(words) started on \(home.mac.name)" : "\(words) saved in \(home.project)"
+            frame?.offer(Undo(text: text, verb: "Open") { frame?.open(WorkPlace(home.mac, .task(ref)), in: .goals) })
+        case let .issue(ref):
+            frame?.offer(Undo(text: "\(words) added to \(home.project)’s backlog", verb: "Open") {
+                frame?.open(WorkPlace(home.mac, .issue(ref)), in: .ideas)
+            })
         }
     }
 

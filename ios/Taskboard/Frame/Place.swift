@@ -25,7 +25,7 @@ struct Place: Hashable, Sendable {
     }
 }
 
-/// What a tapped notification opens: its own words, until each thing has a page. Needs items have theirs.
+/// What a tapped notification opens when that isn't one thing with a page: its own words, and the goals that are ready.
 struct PlaceScreen: View {
     let place: Place
     @Environment(Frame.self) private var frame
@@ -50,8 +50,9 @@ struct PlaceScreen: View {
                 .padding(.vertical, Space.group)
                 if place.spot == .readyGoals {
                     ForEach(ready.rows) { one in
-                        let state = one.item.look
-                        ItemRow(state.icon, state.tone, title: one.item.name, about: .about(state.word, state.tone, one.item.project, nil))
+                        WorkLink(one.mac, .goal(one.item.ref)) {
+                            GoalLine(goal: one.item, standing: GoalStanding(one.item, needs: nil), clock: one.mac.clock, showsProject: true, mac: nil)
+                        }
                     }
                 }
             }

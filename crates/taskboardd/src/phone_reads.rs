@@ -318,6 +318,9 @@ pub fn task(app: &App, t: &Row) -> Result<Value> {
         if has(t.s("start_at")) {
             can.push(("unschedule", false));
         }
+        if crate::waitsfor::stopped(t) {
+            can.push(("resume", true));
+        }
     }
     if !done && board::live_session(app, t)?.is_some() {
         can.push(("stop", false));

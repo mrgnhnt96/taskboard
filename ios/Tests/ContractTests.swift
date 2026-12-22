@@ -57,6 +57,8 @@ struct ContractTests {
         try Self.check(.handled(), &all)
         try Self.check(.releases(project: "webapp"), &all, whole: false)
         try Self.check(.search("gift card", kind: "goal"), &all)
+        try Self.check(.search("gift card", kind: "task"), &all, whole: false)
+        try Self.check(.search("gift card", kind: "issue"), &all)
         // The stream's answer isn't JSON to read, and StreamTests has it.
         #expect(all.keys.filter { $0 != "/tasks/api/phone/events" }.isEmpty)
     }
@@ -136,6 +138,7 @@ struct ContractTests {
         )
         try Self.check(.promote("B7"), &all)
         try Self.check(.dropIssue("B7", reason: "The cart is being replaced."), &all)
+        try Self.check(.reopenIssue("B7"), &all)
         try Self.check(.cutRelease("v2.4.1", project: "webapp", notes: "Fixes the upload.", .now), &all)
         try Self.check(.cutRelease("v2.5.0", project: "webapp", .after(["G3"])), &all)
         try Self.check(.cancelRelease(project: "webapp"), &all)

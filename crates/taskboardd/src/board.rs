@@ -1956,7 +1956,8 @@ pub fn detach_closed(app: &App, t: &Row) -> Result<()> {
         app,
         t.id(),
         fields!["session_id" => null, "status" => "queued", "pickup" => "manual", "start_job" => null,
-                "needs_reason" => null, "lost" => 0, "latest" => "Its terminal was closed. Press Start to run it again."],
+                "needs_reason" => null, "lost" => 0, "stopped_at" => now_iso(),
+                "latest" => "Its terminal was closed. Press Start to run it again."],
     )?;
     log_event(app, t.id(), MIDNA, "status", &format!("Closed {name}. Back in the queue; press Start to run it again"))?;
     Ok(())

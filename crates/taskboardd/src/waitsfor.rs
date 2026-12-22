@@ -465,13 +465,28 @@ fn blocker_reason(app: &App, t: &Row, other: &Row) -> Result<String> {
     })
 }
 
-/// Whether `t` waits for a Start on the board: its pickup is manual and it isn't in a goal that was run. A
-/// running goal starts its tasks itself (its pause still holds them); a task on a terminal's line waits there.
+/// Whether `t`'s terminal was closed on purpose and nothing has started it since.
+pub fn stopped(t: &Row) -> bool {
+    t.s("status") == Some("queued") && t.s("pickup") == Some("manual") && t.i("start_job").is_none() && has(t.s("stopped_at"))
+}
+
+/// Goal `id` carries on: its stopped tasks start with it again, when it was run.
+pub fn carry_on(app: &App, id: i64) -> Result<()> {
+    let run = board::find_goal(app, Some(id))?.is_some_and(|g| has(g.s("ran_at")));
+    for t in board::goal_tasks(app, id)?.iter().filter(|t| run && stopped(t)) {
+        board::update_task(app, t.id(), fields!["stopped_at" => null])?;
+    }
+    Ok(())
+}
+
+/// Whether `t` waits for a Start on the board: its pickup is manual and it isn't in a goal that was run, or
+/// it was stopped. A running goal starts its other tasks itself (its pause still holds them); a task on a
+/// terminal's line waits there.
 pub fn waits_for_start(app: &App, t: &Row) -> Result<bool> {
     if t.s("pickup") != Some("manual") {
         return Ok(false);
     }
-    if has(t.s("line_session")) {
+    if has(t.s("line_session")) || stopped(t) {
         return Ok(true);
     }
     let goal = board::find_goal(app, t.i("goal_id"))?;

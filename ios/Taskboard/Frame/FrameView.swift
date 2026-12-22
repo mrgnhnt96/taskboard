@@ -47,10 +47,7 @@ struct FrameView: View {
             ForEach(TabPlace.allCases) { tab in
                 Tab(value: tab) {
                     NavigationStack(path: Binding { frame.paths[tab] ?? NavigationPath() } set: { frame.paths[tab] = $0 }) {
-                        page(tab)
-                            .safeAreaPadding(.trailing, isLow ? TabDock.rail(edges) : 0)
-                            .safeAreaPadding(.bottom, isLow ? 0 : max(0, dock - edges.bottom))
-                            .toolbarVisibility(.hidden, for: .navigationBar)
+                        overTabs(page(tab), edges)
                             .navigationDestination(for: Place.self) { opened($0) }
                             .navigationDestination(for: ReleaseRoute.self) { ReleasePage(route: $0) }
                             .navigationDestination(for: CutRoute.self) { CutPage(route: $0) }
@@ -62,13 +59,20 @@ struct FrameView: View {
                             }
                             .navigationDestination(for: PlanPlace.self) { PlanPage(place: $0) }
                             .navigationDestination(for: IdeaPlace.self) { IdeaPage(place: $0) }
+                            .navigationDestination(for: WorkPlace.self) { WorkScreen(mac: $0.mac, page: $0.page) }
+                            .navigationDestination(for: LongList.self) { list in
+                                switch list {
+                                case .backlog: overTabs(BacklogPage(), edges)
+                                case let .search(from): SearchPage(from: from).toolbarVisibility(.hidden, for: .navigationBar)
+                                }
+                            }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }
             }
         }
         .overlay(alignment: .bottom) {
-            if frame.isAtRoot {
+            if frame.showsTabs {
                 TabDock(frame: frame, edges: edges)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dock = $0 }
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -83,8 +87,16 @@ struct FrameView: View {
         switch place.spot {
         case let .needs(key): ItemPage(mac: place.mac, key: key, alert: place).id(place)
         case let .goalPlan(id): PlanPage(place: PlanPlace(mac: place.mac, what: .plan(id)))
+        case let .goal(ref): WorkScreen(mac: place.mac, page: .goal(ref)).id(place)
         default: PlaceScreen(place: place)
         }
+    }
+
+    /// A list the tabs float over.
+    private func overTabs(_ list: some View, _ edges: EdgeInsets) -> some View {
+        list.safeAreaPadding(.trailing, isLow ? TabDock.rail(edges) : 0)
+            .safeAreaPadding(.bottom, isLow ? 0 : max(0, dock - edges.bottom))
+            .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     @ViewBuilder private func page(_ tab: TabPlace) -> some View {

@@ -275,6 +275,8 @@ extension Action where Value == Done {
     static func shelveIdea(_ idea: String) -> Self { .init(Target.path("ideas", idea, "shelve")) }
     static func dropIdea(_ idea: String) -> Self { .init(Target.path("ideas", idea, "drop")) }
 
+    static func reopenIssue(_ issue: String) -> Self { .init(Target.path("backlog", Target.number(issue), "reopen")) }
+
     static func dropIssue(_ issue: String, reason: String? = nil) -> Self {
         .init(Target.path("backlog", Target.number(issue), "drop"), fields([("reason", text(reason))]))
     }

@@ -144,6 +144,11 @@ private struct PlanContents: View {
 
     @ViewBuilder private func actions(_ reading: PlanReading) -> some View {
         let isOff = model.mac.isGone
+        if let ref = model.goal?.value?.ref, [.running, .past].contains(reading.stage) {
+            Button("Open the goal") { frame.open(WorkPlace(model.mac, .goal(ref))) }.buttonStyle(.quiet)
+                .frame(maxWidth: Size.bar)
+                .frame(maxWidth: .infinity, alignment: isLow ? .trailing : .center)
+        }
         if !model.isUnread, isOff || !reading.buttons.isEmpty || model.hint != nil {
             if isOff {
                 MacNotice(mac: model.mac)

@@ -113,6 +113,8 @@ struct ComposerTests {
         #expect(form.sendLabel == "Start now")
         await form.send()
         #expect(all.frame.undos.map(\.text) == ["“Fix the footer links” started on Studio"])
+        all.frame.undos.last?.undo?()
+        #expect(all.frame.tab == .goals && all.frame.paths[.goals]?.count == 1)
         #expect(try all.sent("/tasks") == plain(["title": "Fix the footer links", "project": "webapp", "pickup": ["mode": "new"]]))
         try await all.form(.task, "Another").send(.save)
         #expect(all.frame.undos.last?.text == "“Another” saved in webapp" && all.mac.asked("POST", "/tasks").last?.face == false)
@@ -147,6 +149,8 @@ struct ComposerTests {
         form.setKind(.gap)
         await form.send()
         #expect(all.frame.undos.map(\.text) == ["“The cart forgets” added to webapp’s backlog"])
+        all.frame.undos.last?.undo?()
+        #expect(all.frame.tab == .ideas && all.frame.paths[.ideas]?.count == 1)
         #expect(try all.sent("/backlog").value(forKey: "kind") as? String == "gap")
     }
 

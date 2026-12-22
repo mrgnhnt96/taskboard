@@ -78,7 +78,7 @@ final class Frame {
     var composing: Composer?
     let drafts: Drafts
     @ObservationIgnored var makeListener: () -> any Listener = { SpeechListener() }
-    @ObservationIgnored private let settings: UserDefaults
+    @ObservationIgnored let settings: UserDefaults
     @ObservationIgnored let cutForms = CutForms()
 
     private static let tailscaleKey = "tailscale-offered"
@@ -187,6 +187,12 @@ final class Frame {
     }
 
     var isAtRoot: Bool { paths[tab]?.isEmpty ?? true }
+    /// The backlog is a list like a tab's own, so the tabs stay under it.
+    var isOnBacklog = false
+    var showsTabs: Bool { isAtRoot || isOnBacklog }
+
+    /// The backlog's items that were dropped from this iPhone, last first. The Macs list only what's open.
+    var dropped: [DroppedIssue] = []
 
     // MARK: - Something new
 

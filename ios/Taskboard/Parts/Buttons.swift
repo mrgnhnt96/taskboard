@@ -5,6 +5,8 @@ struct Pill: ButtonStyle {
     enum Look { case main, quiet, small, raised, danger, bar }
 
     let look: Look
+    /// It sits on a tinted field, where the usual grey wouldn't show.
+    var isOnTint = false
     @Environment(\.isEnabled) private var isEnabled
 
     private var isPrimary: Bool { look == .main || look == .bar }
@@ -29,7 +31,7 @@ struct Pill: ButtonStyle {
         if !isEnabled {
             shape.strokeBorder(Palette.outline)
         } else {
-            shape.fill(look == .raised ? Palette.raised : !isPrimary ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
+            shape.fill(look == .raised || isOnTint && !isPrimary ? Palette.raised : !isPrimary ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
         }
     }
 }
