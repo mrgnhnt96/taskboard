@@ -37,7 +37,7 @@ pub fn mac(app: &App) -> Result<Value> {
     Ok(json!({
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
-        "api": API, "min_api": MIN_API, "features": ["closed", "reopen"], "tz": time_zone(),
+        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held"], "tz": time_zone(),
         "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
         "hours": hours(app),
         "usage": usage,
@@ -178,12 +178,13 @@ pub fn event(app: &App, thing: &Thing) -> Result<Option<(&'static str, Value)>> 
     }))
 }
 
-/// What the page of `thing` shows of its plan check, which its row doesn't have: a check that starts or
-/// ends leaves the row as it was, and the page still has to be read again.
-pub fn plan_check(app: &App, thing: &Thing) -> Result<Value> {
+/// What the page of `thing` shows that its row doesn't have: a goal's plan check, and its waves' names and
+/// holds. One that changes leaves the row as it was, and the page still has to be read again.
+pub fn page_only(app: &App, thing: &Thing) -> Result<Value> {
     let Thing::Goal(id) = thing else { return Ok(Value::Null) };
-    let last = app.db.q1("SELECT id, finished_at FROM plan_reviews WHERE goal_id = ? ORDER BY id DESC LIMIT 1", p![id])?;
-    Ok(last.map_or(Value::Null, |r| json!([r.id(), r.v("finished_at")])))
+    let check = app.db.q1("SELECT id, finished_at FROM plan_reviews WHERE goal_id = ? ORDER BY id DESC LIMIT 1", p![id])?;
+    let waves = app.db.q("SELECT * FROM goal_waves WHERE goal_id = ? ORDER BY wave", p![id])?;
+    Ok(json!([check.map(|r| json!([r.id(), r.v("finished_at")])), waves]))
 }
 
 /// Tables whose rows are part of something else: how to find what a row belongs to, as `k`.

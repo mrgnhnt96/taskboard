@@ -11,6 +11,8 @@ use crate::util::*;
 
 const MAX_OPTIONS: usize = 8;
 const MAX_QUESTIONS: usize = 4;
+/// The most characters of an answer in the owner's own words.
+const MAX_WORDS: usize = 4000;
 
 fn option(v: &Value) -> Option<Value> {
     let (label, description) = match v {
@@ -71,18 +73,26 @@ pub fn is_picker(t: &Row) -> bool {
     t.s("status") == Some("needs") && parse(t)["picker"] == true
 }
 
-/// The owner's choices on a task's picker, one list of 0-based option indexes per question in its
-/// order: Midna's `session.answer_question` answers (each with its question, which Midna checks the
-/// picker shows) and the line that says them ("Apple; S, M"). A single-select question takes one.
-pub fn picks(t: &Row, chosen: &Value) -> Result<(Value, String)> {
+/// The owner's answers to a task's picker, for each question in its order: `chosen` has its 0-based
+/// option indexes, and `other` words of their own or null. A single-select question takes one option or
+/// words. Gives Midna's `session.answer_question` answers (each with its question, which Midna checks the
+/// picker shows) and the line that says them ("Apple; S, M. And a kid's size").
+pub fn picks(t: &Row, chosen: &Value, other: &Value) -> Result<(Value, String)> {
     let ask = parse(t);
     let questions = ask["questions"].as_array().cloned().unwrap_or_default();
     let chosen = chosen.as_array().filter(|c| c.len() == questions.len());
     let Some(chosen) = chosen else {
         return err(400, format!("Pick an answer for each of the picker's {} questions.", questions.len()));
     };
+    if !other.is_null() && !other.as_array().is_some_and(|o| o.len() == questions.len() && o.iter().all(|w| w.is_null() || w.is_string())) {
+        return err(400, format!("`other` has words or null for each of the picker's {} questions.", questions.len()));
+    }
     let (mut answers, mut said) = (Vec::new(), Vec::new());
-    for (q, c) in questions.iter().zip(chosen) {
+    for (n, (q, c)) in questions.iter().zip(chosen).enumerate() {
+        let words = other[n].as_str().map(str::trim).filter(|w| !w.is_empty());
+        if words.is_some_and(|w| w.chars().count() > MAX_WORDS) {
+            return err(400, "An answer can be up to 4,000 characters.");
+        }
         let opts = q["options"].as_array().cloned().unwrap_or_default();
         let idx: Option<Vec<usize>> = c.as_array().map(|c| c.iter().map(|i| i.as_u64().map(|i| i as usize).filter(|i| *i < opts.len())).collect()).unwrap_or(None);
         let Some(mut idx) = idx else {
@@ -90,12 +100,18 @@ pub fn picks(t: &Row, chosen: &Value) -> Result<(Value, String)> {
         };
         idx.sort_unstable();
         idx.dedup();
-        if idx.is_empty() || (q["multi"] != true && idx.len() != 1) {
+        let given = idx.len() + usize::from(words.is_some());
+        if given == 0 || (q["multi"] != true && given != 1) {
             let n = if q["multi"] == true { "at least one option" } else { "one option" };
             return err(400, format!("Pick {n} for “{}”.", q["question"].as_str().unwrap_or("")));
         }
-        said.push(idx.iter().map(|i| opts[*i]["label"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(", "));
-        answers.push(json!({"options": idx, "question": q["question"]}));
+        let labels = idx.iter().map(|i| opts[*i]["label"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(", ");
+        said.push([labels.as_str(), words.unwrap_or("")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(". "));
+        let mut answer = json!({"options": idx, "question": q["question"]});
+        if let Some(words) = words {
+            answer["other"] = json!(words);
+        }
+        answers.push(answer);
     }
     Ok((json!(answers), said.join("; ")))
 }

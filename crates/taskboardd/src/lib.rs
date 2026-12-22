@@ -64,6 +64,7 @@ pub mod goal_plans;
 pub mod handled;
 pub mod handoff;
 pub mod hooks;
+pub mod held;
 pub mod home;
 pub mod hours;
 pub mod hunks;
@@ -269,6 +270,7 @@ pub fn start_threads(app: &Arc<App>) {
             }
         }
     });
+    spawn(app, "held-answers", held::send_loop);
     spawn(app, "phone-events", phone_events::run);
     spawn(app, "phone-push", phone_push::run);
     spawn(app, "history", days::cleanup_loop);

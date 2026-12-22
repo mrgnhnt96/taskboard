@@ -31,6 +31,29 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000003", "for": "k_c4TzY7uPq1Hs", "answers": [[1]]},
     "status": 200,
+    "answer": {"ok": true, "held_until": null}
+  },
+  {
+    "route": "/tasks/:id/pick",
+    "target": "/tasks/api/tasks/13/pick",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000970",
+      "for": "k_c4TzY7uPq1Hs",
+      "answers": [[]],
+      "other": ["Dollars now, euros by spring."],
+      "when": "morning"
+    },
+    "status": 200,
+    "answer": {"ok": true, "held_until": "2026-09-22T09:00"},
+    "state": "outside work hours"
+  },
+  {
+    "route": "/tasks/:id/take-back",
+    "target": "/tasks/api/tasks/15/take-back",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000971", "for": "k_Nf6hWq9Ez2Tb"},
+    "status": 200,
     "answer": {"ok": true}
   },
   {

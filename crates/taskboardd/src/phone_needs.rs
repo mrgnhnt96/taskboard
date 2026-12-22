@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::phone_push::{ask_key, failed_key, plan_key, stage_key, task_key, BREAK};
 use crate::phone_text::{cut, no_commands};
 use crate::util::*;
-use crate::{ask, board, deliver, design, home, human, p, waves};
+use crate::{ask, board, design, goal_plans, held, home, human, p, waves};
 
 const BACKGROUND: usize = 1_000;
 /// The most steps, or tasks of a stage, an item lists.
@@ -17,19 +17,46 @@ const LISTED: usize = 50;
 
 /// The items up now, most urgent first, or the ones put off, soonest back first.
 pub fn list(app: &App, later: bool) -> Result<Vec<Value>> {
-    Ok(read(app, later, None)?.0)
+    Ok(read(app, if later { Shown::Later } else { Shown::Up }, None)?.0)
+}
+
+/// The questions the owner answered for when work hours open, next to go first. Each has the answer in
+/// `held`, which can still be changed or taken back.
+pub fn held(app: &App) -> Result<Vec<Value>> {
+    Ok(read(app, Shown::Held, None)?.0)
 }
 
 /// The text of the item named `key`, all of it.
 pub fn whole_text(app: &App, key: &str) -> Result<Option<String>> {
-    let up = read(app, false, Some(key))?.1;
-    Ok(if up.is_some() { up } else { read(app, true, Some(key))?.1 })
+    for shown in [Shown::Up, Shown::Later, Shown::Held] {
+        if let Some(text) = read(app, shown, Some(key))?.1 {
+            return Ok(Some(text));
+        }
+    }
+    Ok(None)
 }
 
-fn read(app: &App, later: bool, whole: Option<&str>) -> Result<(Vec<Value>, Option<String>)> {
-    let mut all = Needs { app, mac: app.phone_access.mac_id().unwrap_or_default(), out: vec![], whole: (whole, None) };
+/// Which items a list has: the ones up now, the ones put off, or the ones with an answer that waits.
+#[derive(Clone, Copy, PartialEq)]
+enum Shown {
+    Up,
+    Later,
+    Held,
+}
+
+fn read(app: &App, shown: Shown, whole: Option<&str>) -> Result<(Vec<Value>, Option<String>)> {
+    let later = shown == Shown::Later;
+    let mut all = Needs { app, mac: app.phone_access.mac_id().unwrap_or_default(), held: shown == Shown::Held, out: vec![], whole: (whole, None) };
     let (up, off) = home::needs(app)?;
     let mut asked = HashSet::new();
+    if shown == Shown::Held {
+        for item in up.into_iter().chain(off) {
+            all.item(&item, &mut asked)?;
+        }
+        let mut out = all.out;
+        out.sort_by_key(|i| (i["held"]["until"].as_str().unwrap_or("").to_string(), i["key"].as_str().unwrap_or("").to_string()));
+        return Ok((out, all.whole.1));
+    }
     for item in if later { off } else { up } {
         all.item(&item, &mut asked)?;
     }
@@ -57,9 +84,10 @@ pub fn all(app: &App) -> Result<Vec<Value>> {
     Ok(out)
 }
 
-/// The item named `key`, up or put off.
+/// The item named `key`: up, put off, or with an answer that waits.
 pub fn find(app: &App, key: &str) -> Result<Option<Value>> {
-    Ok(all(app)?.into_iter().find(|i| i["key"] == key))
+    let up = all(app)?.into_iter().find(|i| i["key"] == key);
+    Ok(if up.is_some() { up } else { held(app)?.into_iter().find(|i| i["key"] == key) })
 }
 
 /// The item about `r` itself, a task or goal, up or put off.
@@ -211,6 +239,8 @@ fn steps(detail: &str) -> (Vec<String>, Option<String>) {
 struct Needs<'a> {
     app: &'a App,
     mac: String,
+    /// Only the questions with an answer that waits are wanted.
+    held: bool,
     out: Vec<Value>,
     /// The item whose text is wanted whole, and that text.
     whole: (Option<&'a str>, Option<String>),
@@ -232,6 +262,10 @@ struct Item<'a> {
     ask: Value,
     can: &'a [&'a str],
     face: &'a [&'a str],
+    /// The owner's answer that waits for work hours.
+    answer: Option<Value>,
+    /// The goal plan that failed.
+    plan: Option<i64>,
     put_off_id: String,
     urgent: bool,
     later: Value,
@@ -243,7 +277,7 @@ struct Item<'a> {
 }
 
 /// How many tasks an item on the Mac's own list holds up.
-fn held(item: &Value) -> usize {
+fn holds(item: &Value) -> usize {
     item["holds"]["tasks"].as_array().map_or(0, Vec::len)
 }
 
@@ -256,10 +290,10 @@ impl Needs<'_> {
         let short = |text: Option<String>| text.map(|t| clip(&no_commands(&t), BACKGROUND)).filter(|t| !t.is_empty());
         let mut row = json!({
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
-            "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave,
+            "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave, "plan": i.plan,
             "title": i.title, "background": short(i.background),
             "holds": i.holds, "changes": short(i.changes), "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next),
-            "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "cut": [],
+            "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "held": i.answer, "cut": [],
         });
         let text = no_commands(&i.text);
         cut(&mut row, "text", &text);
@@ -299,6 +333,7 @@ impl Needs<'_> {
         let picker = asks["picker"] == true;
         let question = t.s("question").filter(|q| !q.trim().is_empty());
         let latest = t.s("latest").filter(|l| !l.trim().is_empty());
+        let mut answer = None;
         let (kind, can, face, text): (_, &[&str], &[&str], _) = if t.b("lost") {
             ("lost", &["resume"], &["resume"], "Its terminal closed before it finished.".to_string())
         } else if t.s("needs_reason") == Some("start_failed") {
@@ -310,15 +345,28 @@ impl Needs<'_> {
             ("todo", &["done", "not_needed", "cant_do", "waiting"], &[], what.to_string())
         } else if home::agent_waiting(t) {
             // The Mac lists it until its terminal carries on.
-            if t.s("answered_at").is_some() || deliver::answer_held(self.app, t.id())? {
+            if t.s("answered_at").is_some() {
+                return Ok(());
+            }
+            answer = held::of(self.app, t)?;
+            if answer.is_some() != self.held || answer.as_ref().is_some_and(|j| !held::waits(j)) {
                 return Ok(());
             }
             let text = question.or(item["text"].as_str().filter(|s| !s.is_empty())).or(latest).unwrap_or("It waits for you.");
-            ("question", if picker { &["pick"] } else { &["answer", "answer_later"] }, &[], text.to_string())
+            let can: &[&str] = match (picker, self.held) {
+                (true, false) => &["pick", "pick_words", "pick_later"],
+                (true, true) => &["pick", "pick_words", "pick_later", "take_back"],
+                (false, false) => &["answer", "answer_later"],
+                (false, true) => &["answer", "answer_later", "take_back"],
+            };
+            ("question", can, &[], text.to_string())
         } else {
             // It waits on the network or on Claude, and goes on by itself.
             return Ok(());
         };
+        if self.held && answer.is_none() {
+            return Ok(());
+        }
         let (steps, before) = if kind == "todo" { steps(&t.st("detail")) } else { (vec![], None) };
         let background = latest.filter(|l| matches!(kind, "question" | "lost") && *l != text).map(str::to_string).or(before);
         self.add(Item {
@@ -337,8 +385,9 @@ impl Needs<'_> {
             put_off_id: if own { format!("{}{}", home::TASK_ID, human::task_ref(t)) } else { item["id"].as_str().unwrap_or("").to_string() },
             urgent: item["urgent"] == true && !own,
             later: item["later"].clone(),
-            holds: held(item),
+            holds: holds(item),
             changes: if kind == "design" { changes(self.app, t)? } else { None },
+            answer: answer.as_ref().map(held::shown),
             steps,
             ..Default::default()
         });
@@ -347,9 +396,14 @@ impl Needs<'_> {
 
     fn alert(&mut self, item: &Value, task: Option<&Row>, main: Option<i64>) -> Result<()> {
         let id = item["id"].as_str().unwrap_or("");
+        if self.held {
+            return Ok(());
+        }
         let goal_id = item["goal"].as_str().and_then(home::number).or(task.and_then(|t| t.i("goal_id")));
-        // A plan that didn't run has an item of its own, which says so.
-        if item["key"].as_str().is_some_and(|k| k.starts_with("goal-plan:")) && goal_id.is_some() {
+        let plan = item["key"].as_str().map(|k| goal_plans::of_alert(self.app, k)).transpose()?.flatten();
+        // A plan that didn't run has an item of its own, which says so. One that didn't fail after all has
+        // nothing to look at.
+        if plan.as_ref().is_some_and(|p| goal_id.is_some() || p.s("state") != Some("failed")) {
             return Ok(());
         }
         let goal = board::find_goal(self.app, goal_id)?;
@@ -362,7 +416,7 @@ impl Needs<'_> {
             (.., Some(g)) => g.st("name"),
             _ => "Needs a look".to_string(),
         };
-        let project = [broken.as_ref(), task, goal.as_ref()].into_iter().flatten().map(|r| r.v("project")).next();
+        let project = [broken.as_ref(), task, goal.as_ref(), plan.as_ref()].into_iter().flatten().map(|r| r.v("project")).next();
         self.add(Item {
             key: match main {
                 Some(b) => ask_key(&self.mac, &["break", &b.to_string()]),
@@ -381,10 +435,11 @@ impl Needs<'_> {
             title,
             text: item["text"].as_str().unwrap_or("").to_string(),
             background: item["detail"].as_str().map(str::to_string),
+            plan: plan.as_ref().map(Row::id),
             put_off_id: id.to_string(),
             urgent: item["urgent"] == true,
             later: item["later"].clone(),
-            holds: held(item),
+            holds: holds(item),
             ..Default::default()
         });
         Ok(())
