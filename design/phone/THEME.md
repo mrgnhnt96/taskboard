@@ -34,6 +34,16 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | Undo | stays until used or dismissed, or you change tab; several can be undone in turn; shows on pushed pages too, and covers a dropped goal and a cancelled cut | open | no time limit to race |
 | Landscape | tabs and New become a rail at the right; with the keyboard up, one Send sits beside the field | open | nothing floats over the list at a short height |
 | Focus | goes to the row that takes the place of one that left, or to the new screen's title | open | VoiceOver never starts again from the top |
+| Landscape, on an item's page | the buttons sit beside the title and scroll with it; portrait and 200% text keep them at the bottom | open | a bar at a short height hid the content |
+| Goal page | three fixed tabs: Tasks, About, Attachments; waves are headings that fold, finished ones start folded; past four waves "Wave 8 of 12" opens a list to jump by, and moves into the top bar once the list has scrolled | open | works the same for 5 tasks and 64 |
+| Stopping work | top right, away from the thumb, and asks first, for a goal and for one task; a stopped task offers Resume, then Start again | open | hard to do by accident |
+| Paused with a problem | paused is a second fact beside the problem ("Failed · Paused"); starting one task never clears a pause or a review stop | open | a pause must not hide what is wrong |
+| Goals list | Stuck, Running, Ready to start, Finished; a goal with one task started by hand sits in Running as "1 task working" | open | what needs a person comes first |
+| Usage limit | one line at the top of Goals says when work starts again; its tasks say "Held" | open | the list would look idle for no reason |
+| Backlog items | "Drop", never "Close", with Undo | open | Close also shuts sheets |
+| 200% text | top bar and buttons stay on screen with their words held to 22 px; at a short height only the main action stays | open | Back and the main action are always in reach |
+| A start time | set, changed and removed in one sheet; the time shows as the item's state | open | anything set for later can be found and undone |
+| Can't reach the Mac | actions go off, but the way to a question or design stays on, drawn as a second button | open | reading still works |
 | Times | 12-hour with AM or PM | locked | owner's rule |
 | Macs sheet | still the filter; "Hours, usage and alerts" opens the Macs page, where each Mac has its own page | open | the sheet stays short and everything about one Mac is in one place |
 | How a Mac is reached | two rows on One Mac: Same network, then Other networks (Tailscale, or how to add it) | open | the local network is the way in; Tailscale reads as an extra |
@@ -81,7 +91,8 @@ segment.
 
 ## Components
 
-Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new-work/screen.html.
+Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new-work/screen.html, and the ones marked ★ in
+design/phone/goals (`parts.css` and `app.js`).
 
 | Component | Variants | Tokens |
 | --- | --- | --- |
@@ -104,8 +115,17 @@ Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new
 | Plan wave * | tasks that open to their detail, a review stop | `type.body`, `color.goal` |
 | Usage meter * | under the limit, used up | `color.working`, `color.failed`, `color.outline` |
 | Build output (`.log`) * | last lines, all lines | `type.ref`, `color.surface-sunken` |
+| Section tabs (`.sects`) ★ | chosen, plain; fixed sets only, never waves | `radius.pill`, `color.surface-sunken` |
+| Wave heading (`.wave`) ★ | open, folded, done with a tick | `type.body-strong`, `type.meta` |
+| Progress row (`.progress`) ★ | goal thread with "3 of 11" at its end | `pip.*`, `type.meta` |
+| Goal link (`.goallink`) ★ | on a task and a backlog item | `type.meta`, `size.hit` |
+| Time wheel (`.wheel`) ★ | day, hour, minute, AM or PM | drawn by iOS (`UIDatePicker`) |
+| Pull request ★ | checks, reviews, conflicts, merged, link to GitHub | `color.<state>`, `type.body` |
+| History (`.events`) ★ | newest three, then "Show older" | `type.body`, `type.meta` |
+| Search field (`.searchbar`) ★ | empty with recent searches, results by kind, no match | `size.hit`, `color.surface-sunken` |
 
 ## Changelog
 
+- 1.2.0 (2026-12-22): goal, task, search and backlog parts added. No new token values.
 - 1.1.0 (2026-12-22): new work, ideas, releases and Macs. No new tokens. Access from other networks moved from the Macs sheet to One Mac.
 - 1.0.0 (2026-12-22): first version, from the Mac app's palette and faces.

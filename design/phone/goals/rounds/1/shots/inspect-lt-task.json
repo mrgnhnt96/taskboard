@@ -1,0 +1,571 @@
+{
+ "viewport": [
+  600,
+  1000
+ ],
+ "scale": 0.91,
+ "counts": {
+  "text": 23,
+  "controls": 7,
+  "tabStops": 7,
+  "issues": 7,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "p \"Opened the pull request. The dial works on all three rooms.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 21
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Agent · 9:36 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 40
+  },
+  {
+   "kind": "cut",
+   "el": "p \"Volume jumps back when two phones turn it at once. Taking th\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 94
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Agent · 9:29 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 114
+  },
+  {
+   "kind": "cut",
+   "el": "p \"Started on Mac Studio.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 146
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Taskboard · 9:17 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 165
+  },
+  {
+   "kind": "cut",
+   "el": "button.linkbtn \"Show 2 older\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 195
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @128,132",
+  "2 button.barbtn.pill \"Stop\" @414,132",
+  "3 button.goallink \"Roon remote\" @135,311",
+  "4 button.linkbtn \"Open #88 Volume dial for each room on GitHub\" @135,450",
+  "5 button.linkbtn \"Read the rest\" @135,627",
+  "6 button.row.kindicon \"Volume dial Design · Dec 19\" @121,717",
+  "7 button.linkbtn \"Show 2 older\" @135,1015"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-5/design/phone/goals/rounds/1/shots/inspect-lt-task.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Stop\"",
+   "uh": "task",
+   "text": "Stop",
+   "font": "15/500",
+   "box": [
+    425,
+    143,
+    28,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f9fafe",
+   "ratio": 15.52,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Working 24m\"",
+   "uh": "task.head",
+   "text": "Working 24m",
+   "font": "15/500",
+   "box": [
+    161,
+    183,
+    82,
+    18
+   ],
+   "fg": "#2447b8",
+   "bg": "#e8eefd",
+   "ratio": 6.78,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Draw the volume dial\"",
+   "uh": "task.head",
+   "text": "Draw the volume dial",
+   "font": "22/700",
+   "box": [
+    135,
+    208,
+    198,
+    26
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"The dial turns with one finger. Checking it with VoiceOver n\"",
+   "uh": "task.head",
+   "text": "The dial turns with one finger. Checking it with V",
+   "font": "17/400",
+   "box": [
+    135,
+    242,
+    315,
+    42
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"T3119 · roon-bridge · Mac Studio\"",
+   "uh": "task.head",
+   "text": "T3119 · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    135,
+    292,
+    194,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Roon remote\"",
+   "uh": "task.goal-link",
+   "text": "Roon remote",
+   "font": "15/500",
+   "box": [
+    157,
+    322,
+    79,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Pull request\"",
+   "uh": "task.pr",
+   "text": "Pull request",
+   "font": "17/700",
+   "box": [
+    135,
+    400,
+    88,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Checks running\"",
+   "uh": "task.pr",
+   "text": "Checks running",
+   "font": "17/400",
+   "box": [
+    168,
+    428,
+    106,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"#88 Volume dial for each room\"",
+   "uh": "task.pr",
+   "text": "#88 Volume dial for each room",
+   "font": "17/500",
+   "box": [
+    135,
+    459,
+    218,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"What to do\"",
+   "uh": "task.detail",
+   "text": "What to do",
+   "font": "17/700",
+   "box": [
+    135,
+    512,
+    79,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "div.prose.cut \"Draw a round dial that sets the volume of one room. It turns\"",
+   "uh": "task.detail",
+   "text": "Draw a round dial that sets the volume of one room",
+   "font": "17/400",
+   "box": [
+    135,
+    540,
+    313,
+    85
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Read the rest\"",
+   "uh": "task.detail",
+   "text": "Read the rest",
+   "font": "17/500",
+   "box": [
+    135,
+    636,
+    93,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Attachments\"",
+   "uh": "task.atts",
+   "text": "Attachments",
+   "font": "17/700",
+   "box": [
+    135,
+    688,
+    92,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Volume dial\"",
+   "uh": "task.atts",
+   "text": "Volume dial",
+   "font": "17/500",
+   "box": [
+    168,
+    727,
+    83,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Design · Dec 19\"",
+   "uh": "task.atts",
+   "text": "Design · Dec 19",
+   "font": "15/400",
+   "box": [
+    168,
+    748,
+    93,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"History\"",
+   "uh": "task.history",
+   "text": "History",
+   "font": "17/700",
+   "box": [
+    135,
+    800,
+    52,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p \"Opened the pull request. The dial works on all three rooms.\"",
+   "uh": "task.history",
+   "text": "Opened the pull request. The dial works on all thr",
+   "font": "17/400",
+   "box": [
+    135,
+    828,
+    312,
+    42
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 21
+   }
+  },
+  {
+   "el": "p.meta \"Agent · 9:36 PM\"",
+   "uh": "task.history",
+   "text": "Agent · 9:36 PM",
+   "font": "15/400",
+   "box": [
+    135,
+    871,
+    96,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 40
+   }
+  },
+  {
+   "el": "p \"Volume jumps back when two phones turn it at once. Taking th\"",
+   "uh": "task.history",
+   "text": "Volume jumps back when two phones turn it at once.",
+   "font": "17/400",
+   "box": [
+    135,
+    901,
+    318,
+    42
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 94
+   }
+  },
+  {
+   "el": "p.meta \"Agent · 9:29 PM\"",
+   "uh": "task.history",
+   "text": "Agent · 9:29 PM",
+   "font": "15/400",
+   "box": [
+    135,
+    945,
+    96,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 114
+   }
+  },
+  {
+   "el": "p \"Started on Mac Studio.\"",
+   "uh": "task.history",
+   "text": "Started on Mac Studio.",
+   "font": "17/400",
+   "box": [
+    135,
+    975,
+    154,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 146
+   }
+  },
+  {
+   "el": "p.meta \"Taskboard · 9:17 PM\"",
+   "uh": "task.history",
+   "text": "Taskboard · 9:17 PM",
+   "font": "15/400",
+   "box": [
+    135,
+    996,
+    119,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 165
+   }
+  },
+  {
+   "el": "button.linkbtn \"Show 2 older\"",
+   "uh": "task.history",
+   "text": "Show 2 older",
+   "font": "17/500",
+   "box": [
+    135,
+    1025,
+    91,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 195
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "task",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    128,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Stop\"",
+   "uh": "task",
+   "control": true,
+   "size": [
+    55,
+    44
+   ],
+   "box": [
+    414,
+    132,
+    50,
+    40
+   ]
+  },
+  {
+   "el": "button.goallink \"Roon remote\"",
+   "uh": "task.goal-link",
+   "control": true,
+   "size": [
+    135,
+    44
+   ],
+   "box": [
+    135,
+    311,
+    122,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Open #88 Volume dial for each room on GitHub\"",
+   "uh": "task.pr",
+   "control": true,
+   "size": [
+    268,
+    44
+   ],
+   "box": [
+    135,
+    450,
+    243,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Read the rest\"",
+   "uh": "task.detail",
+   "control": true,
+   "size": [
+    103,
+    44
+   ],
+   "box": [
+    135,
+    627,
+    93,
+    40
+   ]
+  },
+  {
+   "el": "button.row.kindicon \"Volume dial Design · Dec 19\"",
+   "uh": "task.atts",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    121,
+    717,
+    357,
+    62
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show 2 older\"",
+   "uh": "task.history",
+   "control": true,
+   "size": [
+    100,
+    44
+   ],
+   "box": [
+    135,
+    1015,
+    91,
+    40
+   ]
+  }
+ ]
+}
