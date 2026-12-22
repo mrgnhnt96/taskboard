@@ -89,6 +89,8 @@ final class Composer: Identifiable {
 
     let projects = Together<Project>({ $0.projects() }) { $0.name < $1.name }
 
+    /// The plan whose page is open under the form.
+    @ObservationIgnored var over: PlanPlace?
     @ObservationIgnored private weak var frame: Frame?
     private let drafts: Drafts
     @ObservationIgnored private let listener: any Listener
@@ -411,7 +413,9 @@ final class Composer: Identifiable {
         Haptic.sent.play()
         close()
         switch outcome {
-        case let .plan(plan): frame?.open(PlanPlace(mac: home.mac.id, what: .plan(plan)), in: .goals)
+        case let .plan(plan):
+            let place = PlanPlace(mac: home.mac.id, what: .plan(plan))
+            if place != over { frame?.open(place, in: .goals) }
         case let .idea(ref, isDug, trouble):
             let end = trouble.map { ". \($0)" } ?? (isDug ? ". Claude is researching it." : "")
             frame?.offer(Undo(text: "\(words) saved\(end)", verb: "Open") { frame?.open(IdeaPlace(mac: home.mac.id, ref: ref), in: .ideas) })

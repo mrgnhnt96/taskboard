@@ -192,8 +192,12 @@ final class Frame {
 
     /// Opens the form, with the draft that was left in it.
     func write(_ thing: NewThing) { composing = Composer(thing, in: self) }
-    /// Opens the form with words that are written already.
-    func write(_ words: Composer.Bringing) { composing = Composer(words, in: self) }
+    /// Opens the form with words that are written already. `over` is the plan they're from, when its page stays open under it.
+    func write(_ words: Composer.Bringing, over plan: PlanPlace? = nil) {
+        let composer = Composer(words, in: self)
+        composer.over = plan
+        composing = composer
+    }
 
     // MARK: - Undo
 
