@@ -1,0 +1,468 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 17,
+  "controls": 9,
+  "tabStops": 7,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "button.linkbtn \"Show all 9\"",
+   "by": "button.btn.main \"Cut v2.5.0\""
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Name\"",
+   "size": [
+    361,
+    21
+   ],
+   "min": 44,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Notes (optional)\"",
+   "size": [
+    361,
+    21
+   ],
+   "min": 44,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"When goals finish\"",
+   "ratio": 1.17,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @546,136",
+  "2 input#relname.input \"Name\" @546,301",
+  "3 textarea#relnotes.input \"Notes (optional)\" @546,402",
+  "4 button.option[role=radio] \"Now\" @531,505",
+  "5 button.option[role=radio] \"When goals finish\" @531,562",
+  "6 button.linkbtn \"Show all 9\" @546,811",
+  "7 button.btn.main \"Cut v2.5.0\" @546,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-cut.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "cut",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    546,
+    146,
+    49,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h1.headline \"Cut a release\"",
+   "uh": "cut",
+   "text": "Cut a release",
+   "font": "28/700",
+   "box": [
+    546,
+    180,
+    167,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta.headmeta \"taskboard · Mac Studio\"",
+   "uh": "cut",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    546,
+    230,
+    145,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Name\"",
+   "uh": "cut.name",
+   "text": "Name",
+   "font": "15/500",
+   "box": [
+    546,
+    273,
+    38,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "input#relname.input \"Name\"",
+   "uh": "cut.name",
+   "text": "v2.5.0",
+   "font": "17/400",
+   "box": [
+    546,
+    301,
+    347,
+    50
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Notes (optional)\"",
+   "uh": "cut.name",
+   "text": "Notes (optional)",
+   "font": "15/500",
+   "box": [
+    546,
+    374,
+    104,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"When\"",
+   "uh": "cut.when",
+   "text": "When",
+   "font": "17/700",
+   "box": [
+    546,
+    475,
+    42,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Now\"",
+   "uh": "cut.when",
+   "text": "Now",
+   "font": "17/500",
+   "box": [
+    581,
+    519,
+    32,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"When goals finish\"",
+   "uh": "cut.when",
+   "text": "When goals finish",
+   "font": "17/500",
+   "box": [
+    581,
+    576,
+    131,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"9 changes\"",
+   "uh": "cut.work",
+   "text": "9 changes",
+   "font": "17/700",
+   "box": [
+    546,
+    635,
+    78,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Widgets on Today\"",
+   "uh": "cut.work",
+   "text": "Widgets on Today",
+   "font": "15/500",
+   "box": [
+    546,
+    665,
+    115,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Drag a card to any width\"",
+   "uh": "cut.work",
+   "text": "Drag a card to any width",
+   "font": "17/400",
+   "box": [
+    546,
+    693,
+    174,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Cards keep their place after a restart\"",
+   "uh": "cut.work",
+   "text": "Cards keep their place after a restart",
+   "font": "17/400",
+   "box": [
+    546,
+    724,
+    264,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Charts drop their labels when narrow\"",
+   "uh": "cut.work",
+   "text": "Charts drop their labels when narrow",
+   "font": "17/400",
+   "box": [
+    546,
+    754,
+    266,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Three new cards for goals\"",
+   "uh": "cut.work",
+   "text": "Three new cards for goals",
+   "font": "17/400",
+   "box": [
+    546,
+    785,
+    185,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Show all 9\"",
+   "uh": "cut.work",
+   "text": "Show all 9",
+   "font": "17/500",
+   "box": [
+    546,
+    821,
+    76,
+    21
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "covered": "button.btn.main \"Cut v2.5.0\""
+  },
+  {
+   "el": "span \"Cut v2.5.0\"",
+   "uh": "cut.actions",
+   "text": "Cut v2.5.0",
+   "font": "17/500",
+   "box": [
+    695,
+    825,
+    75,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "cut",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    546,
+    136,
+    49,
+    42
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Name\"",
+   "uh": "cut.name",
+   "control": true,
+   "size": [
+    361,
+    21
+   ],
+   "box": [
+    546,
+    273,
+    347,
+    20
+   ]
+  },
+  {
+   "el": "input#relname.input \"Name\"",
+   "uh": "cut.name",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    301,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Notes (optional)\"",
+   "uh": "cut.name",
+   "control": true,
+   "size": [
+    361,
+    21
+   ],
+   "box": [
+    546,
+    374,
+    347,
+    20
+   ]
+  },
+  {
+   "el": "textarea#relnotes.input \"Notes (optional)\"",
+   "uh": "cut.name",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    402,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Now\"",
+   "uh": "cut.when",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    505,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"When goals finish\"",
+   "uh": "cut.when",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    562,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show all 9\"",
+   "uh": "cut.work",
+   "control": true,
+   "size": [
+    79,
+    44
+   ],
+   "box": [
+    546,
+    811,
+    76,
+    42
+   ]
+  },
+  {
+   "el": "button.btn.main \"Cut v2.5.0\"",
+   "uh": "cut.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    347,
+    50
+   ]
+  }
+ ]
+}

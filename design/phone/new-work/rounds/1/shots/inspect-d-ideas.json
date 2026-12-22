@@ -1,0 +1,815 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 32,
+  "controls": 15,
+  "tabStops": 15,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"Planned\"",
+   "by": "button.tab \"Needs me, 6 items\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"2\"",
+   "by": "svg"
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Shelved\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 11
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"3\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 10
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Planned\"",
+   "with": "span \"Needs me\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.disc \"Shelved 3\"",
+   "to": "button.tab \"Needs me, 6 items\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.pill \"All Macs\" @764,134",
+  "2 button.row \"Show the week as a strip of days 2 questions · taskboard · M\" @531,220",
+  "3 button.row \"Offer a quiet hour before bed Report ready · roon-bridge · M\" @531,288",
+  "4 button.row \"Undo on every list Planning · taskboard · Mac Studio\" @531,405",
+  "5 button.row \"Read release notes aloud in the kitchen Researching, 6 min ·\" @531,473",
+  "6 button.row \"Sign test builds with their own key mac-release · Mac mini\" @531,612",
+  "7 button.row \"Group screenshots by page studio-site · Mac Studio\" @531,680",
+  "8 button.disc \"Backlog 14 open\" @531,771",
+  "9 button.disc \"Planned 2\" @531,821",
+  "10 button.disc \"Shelved 3\" @531,871",
+  "11 button.tab \"Needs me, 6 items\" @550,816",
+  "12 button.tab \"Goals\" @618,816",
+  "13 button.tab \"Ideas\" @687,816",
+  "14 button.tab \"Releases\" @755,816",
+  "15 button.new \"New\" @835,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-d-ideas.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Ideas\"",
+   "uh": "ideas",
+   "text": "Ideas",
+   "font": "28/700",
+   "box": [
+    546,
+    137,
+    70,
+    36
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    803,
+    145,
+    56,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171b21",
+   "ratio": 14.24,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Ready to decide\"",
+   "uh": "ideas.ready",
+   "text": "Ready to decide",
+   "font": "17/700",
+   "box": [
+    546,
+    194,
+    123,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "uh": "ideas.ready",
+   "text": "Show the week as a strip of days",
+   "font": "17/500",
+   "box": [
+    581,
+    231,
+    241,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"2 questions · taskboard · Mac Studio\"",
+   "uh": "ideas.ready",
+   "text": "2 questions · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    656,
+    255,
+    156,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"2 questions\"",
+   "uh": "ideas.ready",
+   "text": "2 questions",
+   "font": "15/500",
+   "box": [
+    581,
+    255,
+    76,
+    19
+   ],
+   "fg": "#f59e5b",
+   "bg": "#0f1216",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Offer a quiet hour before bed\"",
+   "uh": "ideas.ready",
+   "text": "Offer a quiet hour before bed",
+   "font": "17/500",
+   "box": [
+    581,
+    299,
+    215,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Report ready · roon-bridge · Mac Studio\"",
+   "uh": "ideas.ready",
+   "text": "Report ready · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    664,
+    323,
+    169,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Report ready\"",
+   "uh": "ideas.ready",
+   "text": "Report ready",
+   "font": "15/500",
+   "box": [
+    581,
+    323,
+    84,
+    19
+   ],
+   "fg": "#4cc38a",
+   "bg": "#0f1216",
+   "ratio": 8.48,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"With Claude\"",
+   "uh": "ideas.busy",
+   "text": "With Claude",
+   "font": "17/700",
+   "box": [
+    546,
+    379,
+    93,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Undo on every list\"",
+   "uh": "ideas.busy",
+   "text": "Undo on every list",
+   "font": "17/500",
+   "box": [
+    581,
+    416,
+    133,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Planning · taskboard · Mac Studio\"",
+   "uh": "ideas.busy",
+   "text": "Planning · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    638,
+    440,
+    156,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Planning\"",
+   "uh": "ideas.busy",
+   "text": "Planning",
+   "font": "15/500",
+   "box": [
+    581,
+    440,
+    57,
+    19
+   ],
+   "fg": "#7c9cff",
+   "bg": "#0f1216",
+   "ratio": 7.2,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Read release notes aloud in the kitchen\"",
+   "uh": "ideas.busy",
+   "text": "Read release notes aloud in the kitchen",
+   "font": "17/500",
+   "box": [
+    581,
+    484,
+    233,
+    43
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Researching, 6 min · mac-release · Mac mini\"",
+   "uh": "ideas.busy",
+   "text": "Researching, 6 min · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    706,
+    530,
+    159,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Researching, 6 min\"",
+   "uh": "ideas.busy",
+   "text": "Researching, 6 min",
+   "font": "15/500",
+   "box": [
+    581,
+    530,
+    125,
+    19
+   ],
+   "fg": "#7c9cff",
+   "bg": "#0f1216",
+   "ratio": 7.2,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Not looked into\"",
+   "uh": "ideas.new",
+   "text": "Not looked into",
+   "font": "17/700",
+   "box": [
+    546,
+    586,
+    118,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Sign test builds with their own key\"",
+   "uh": "ideas.new",
+   "text": "Sign test builds with their own key",
+   "font": "17/500",
+   "box": [
+    581,
+    623,
+    253,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"mac-release · Mac mini\"",
+   "uh": "ideas.new",
+   "text": "mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    581,
+    647,
+    147,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Group screenshots by page\"",
+   "uh": "ideas.new",
+   "text": "Group screenshots by page",
+   "font": "17/500",
+   "box": [
+    581,
+    691,
+    201,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "uh": "ideas.new",
+   "text": "studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    581,
+    715,
+    149,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Backlog\"",
+   "uh": "ideas.rest",
+   "text": "Backlog",
+   "font": "17/400",
+   "box": [
+    581,
+    784,
+    57,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"14 open\"",
+   "uh": "ideas.rest",
+   "text": "14 open",
+   "font": "15/400",
+   "box": [
+    815,
+    786,
+    51,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Planned\"",
+   "uh": "ideas.rest",
+   "text": "Planned",
+   "font": "17/400",
+   "box": [
+    581,
+    834,
+    59,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "covered": "button.tab \"Needs me, 6 items\""
+  },
+  {
+   "el": "span.meta \"2\"",
+   "uh": "ideas.rest",
+   "text": "2",
+   "font": "15/400",
+   "box": [
+    858,
+    836,
+    8,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "covered": "svg"
+  },
+  {
+   "el": "span \"Shelved\"",
+   "uh": "ideas.rest",
+   "text": "Shelved",
+   "font": "17/400",
+   "box": [
+    581,
+    884,
+    57,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 11
+   }
+  },
+  {
+   "el": "span.meta \"3\"",
+   "uh": "ideas.rest",
+   "text": "3",
+   "font": "15/400",
+   "box": [
+    858,
+    885,
+    8,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 10
+   }
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    560,
+    846,
+    48,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "b \"6\"",
+   "uh": "frame.tabs",
+   "text": "6",
+   "font": "11/700",
+   "box": [
+    593,
+    819,
+    7,
+    13
+   ],
+   "fg": "#0f1216",
+   "bg": "#f59e5b",
+   "ratio": 8.87,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/500",
+   "box": [
+    639,
+    846,
+    27,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/700",
+   "box": [
+    707,
+    846,
+    28,
+    13
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases\"",
+   "uh": "frame.tabs",
+   "text": "Releases",
+   "font": "11/500",
+   "box": [
+    768,
+    846,
+    43,
+    13
+   ],
+   "fg": "#a1abb8",
+   "bg": "#191d24",
+   "ratio": 7.25,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    764,
+    134,
+    129,
+    42
+   ]
+  },
+  {
+   "el": "button.row \"Show the week as a strip of days 2 questions · taskboard · M\"",
+   "uh": "ideas.ready",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    220,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"Offer a quiet hour before bed Report ready · roon-bridge · M\"",
+   "uh": "ideas.ready",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    288,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"Undo on every list Planning · taskboard · Mac Studio\"",
+   "uh": "ideas.busy",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    405,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"Read release notes aloud in the kitchen Researching, 6 min ·\"",
+   "uh": "ideas.busy",
+   "control": true,
+   "size": [
+    393,
+    94
+   ],
+   "box": [
+    531,
+    473,
+    378,
+    90
+   ]
+  },
+  {
+   "el": "button.row \"Sign test builds with their own key mac-release · Mac mini\"",
+   "uh": "ideas.new",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    612,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"Group screenshots by page studio-site · Mac Studio\"",
+   "uh": "ideas.new",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    680,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.disc \"Backlog 14 open\"",
+   "uh": "ideas.rest",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    771,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.disc \"Planned 2\"",
+   "uh": "ideas.rest",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    821,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.disc \"Shelved 3\"",
+   "uh": "ideas.rest",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    871,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 6 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    550,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    618,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    687,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Releases\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    755,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    835,
+    812,
+    58,
+    58
+   ]
+  }
+ ]
+}

@@ -1,0 +1,260 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 11,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Releases\" @538,136",
+  "2 p.why.log \"Build output\" @546,367",
+  "3 button.linkbtn \"Show the last 8 lines\" @546,468",
+  "4 button.btn \"Open the build\" @546,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-release.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"Building, 4 min\"",
+   "uh": "release.head",
+   "text": "Building, 4 min",
+   "font": "15/500",
+   "box": [
+    573,
+    190,
+    98,
+    19
+   ],
+   "fg": "#2447b8",
+   "bg": "#e8eefd",
+   "ratio": 6.78,
+   "need": 4.5
+  },
+  {
+   "el": "h1.ver \"v0.8.1\"",
+   "uh": "release.head",
+   "text": "v0.8.1",
+   "font": "28/700",
+   "box": [
+    546,
+    216,
+    74,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"mac-release · Mac mini\"",
+   "uh": "release.head",
+   "text": "mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    546,
+    258,
+    147,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e8eefd",
+   "ratio": 4.67,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Build output\"",
+   "uh": "release.log",
+   "text": "Build output",
+   "font": "17/700",
+   "box": [
+    546,
+    330,
+    94,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.why.log \"Build output\"",
+   "uh": "release.log",
+   "text": "Signing Release.app Signed 9 files Sending Release",
+   "font": "13/400",
+   "box": [
+    561,
+    379,
+    217,
+    69
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Show the last 8 lines\"",
+   "uh": "release.log",
+   "text": "Show the last 8 lines",
+   "font": "17/500",
+   "box": [
+    546,
+    478,
+    154,
+    21
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"2 changes\"",
+   "uh": "release.work",
+   "text": "2 changes",
+   "font": "17/700",
+   "box": [
+    546,
+    533,
+    78,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Hands-off releases\"",
+   "uh": "release.work",
+   "text": "Hands-off releases",
+   "font": "15/500",
+   "box": [
+    546,
+    563,
+    123,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Ask for the key once\"",
+   "uh": "release.work",
+   "text": "Ask for the key once",
+   "font": "17/400",
+   "box": [
+    546,
+    591,
+    144,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Name each step in the log\"",
+   "uh": "release.work",
+   "text": "Name each step in the log",
+   "font": "17/400",
+   "box": [
+    546,
+    622,
+    189,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Open the build\"",
+   "uh": "release.actions",
+   "text": "Open the build",
+   "font": "17/500",
+   "box": [
+    678,
+    825,
+    110,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Releases\"",
+   "uh": "release",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "p.why.log \"Build output\"",
+   "uh": "release.log",
+   "control": true,
+   "size": [
+    361,
+    97
+   ],
+   "box": [
+    546,
+    367,
+    347,
+    93
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show the last 8 lines\"",
+   "uh": "release.log",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    468,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.btn \"Open the build\"",
+   "uh": "release.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    347,
+    50
+   ]
+  }
+ ]
+}

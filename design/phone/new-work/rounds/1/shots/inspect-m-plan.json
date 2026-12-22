@@ -1,0 +1,579 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 20,
+  "controls": 11,
+  "tabStops": 11,
+  "issues": 8,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "h2 \"3. Goodnight\"",
+   "by": "span \"Run at 8:00 AM\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Start the fade from the goodnight scene\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 10
+  },
+  {
+   "kind": "covered",
+   "el": "span.prose \"Start the fade from the goodnight scene\"",
+   "by": "div.actions \"Run at 8:00 AM Run now\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Say which rooms are still playing\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 50
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Your words\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 106
+  },
+  {
+   "kind": "cut",
+   "el": "p.prose \"When I say goodnight to the house, fade the music out over t\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 204
+  },
+  {
+   "kind": "overlap",
+   "el": "h2 \"3. Goodnight\"",
+   "with": "span \"Run at 8:00 AM\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.point.led \"Say which rooms are still playing\"",
+   "to": "button.btn \"Run at 8:00 AM, when work hours start\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @538,136",
+  "2 button.barbtn \"More\" @851,136",
+  "3 button.point.led \"Read each room’s volume from Roon\" @546,471",
+  "4 button.point.led \"Know which rooms are playing\" @546,514",
+  "5 button.point.led \"Lower the playing rooms over ten minutes\" @546,605",
+  "6 button.point.led \"Let go of a room when someone turns it up\" @546,666",
+  "7 button.point.led \"Pause each room when its fade ends\" @546,727",
+  "8 button.point.led \"Start the fade from the goodnight scene\" @546,853",
+  "9 button.point.led \"Say which rooms are still playing\" @546,914",
+  "10 button.btn \"Run at 8:00 AM, when work hours start\" @546,812",
+  "11 button.btn.main \"Run now\" @743,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-plan.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"Plan ready\"",
+   "uh": "plan.head",
+   "text": "Plan ready",
+   "font": "15/500",
+   "box": [
+    573,
+    190,
+    69,
+    19
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Goodnight fade\"",
+   "uh": "plan.head",
+   "text": "Goodnight fade",
+   "font": "22/700",
+   "box": [
+    546,
+    217,
+    153,
+    28
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"G412 · roon-bridge · Mac Studio\"",
+   "uh": "plan.head",
+   "text": "G412 · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    546,
+    252,
+    201,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Done when\"",
+   "uh": "plan.outcome",
+   "text": "Done when",
+   "font": "17/700",
+   "box": [
+    546,
+    324,
+    84,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Saying goodnight fades every playing room to silence in ten \"",
+   "uh": "plan.outcome",
+   "text": "Saying goodnight fades every playing room to silen",
+   "font": "17/400",
+   "box": [
+    546,
+    354,
+    329,
+    67
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"1. Rooms\"",
+   "uh": "plan.wave",
+   "text": "1. Rooms",
+   "font": "17/700",
+   "box": [
+    546,
+    445,
+    69,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Read each room’s volume from Roon\"",
+   "uh": "plan.wave",
+   "text": "Read each room’s volume from Roon",
+   "font": "17/400",
+   "box": [
+    581,
+    481,
+    263,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Know which rooms are playing\"",
+   "uh": "plan.wave",
+   "text": "Know which rooms are playing",
+   "font": "17/400",
+   "box": [
+    581,
+    523,
+    219,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"2. The fade\"",
+   "uh": "plan.wave",
+   "text": "2. The fade",
+   "font": "17/700",
+   "box": [
+    546,
+    579,
+    86,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Lower the playing rooms over ten minutes\"",
+   "uh": "plan.wave",
+   "text": "Lower the playing rooms over ten minutes",
+   "font": "17/400",
+   "box": [
+    581,
+    613,
+    239,
+    44
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Let go of a room when someone turns it up\"",
+   "uh": "plan.wave",
+   "text": "Let go of a room when someone turns it up",
+   "font": "17/400",
+   "box": [
+    581,
+    674,
+    273,
+    44
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Pause each room when its fade ends\"",
+   "uh": "plan.wave",
+   "text": "Pause each room when its fade ends",
+   "font": "17/400",
+   "box": [
+    581,
+    737,
+    264,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Stops here so you can listen to it\"",
+   "uh": "plan.wave",
+   "text": "Stops here so you can listen to it",
+   "font": "17/500",
+   "box": [
+    581,
+    781,
+    241,
+    21
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#f6f7f9",
+   "ratio": 6.63,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"3. Goodnight\"",
+   "uh": "plan.wave",
+   "text": "3. Goodnight",
+   "font": "17/700",
+   "box": [
+    546,
+    827,
+    99,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "span \"Run at 8:00 AM\""
+  },
+  {
+   "el": "span.prose \"Start the fade from the goodnight scene\"",
+   "uh": "plan.wave",
+   "text": "Start the fade from the goodnight scene",
+   "font": "17/400",
+   "box": [
+    581,
+    861,
+    241,
+    44
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 10
+   },
+   "covered": "div.actions \"Run at 8:00 AM Run now\""
+  },
+  {
+   "el": "span.prose \"Say which rooms are still playing\"",
+   "uh": "plan.wave",
+   "text": "Say which rooms are still playing",
+   "font": "17/400",
+   "box": [
+    581,
+    924,
+    235,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 50
+   }
+  },
+  {
+   "el": "h2 \"Your words\"",
+   "uh": "plan.words",
+   "text": "Your words",
+   "font": "17/700",
+   "box": [
+    546,
+    979,
+    84,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 106
+   }
+  },
+  {
+   "el": "p.prose \"When I say goodnight to the house, fade the music out over t\"",
+   "uh": "plan.words",
+   "text": "When I say goodnight to the house, fade the music ",
+   "font": "17/400",
+   "box": [
+    546,
+    1009,
+    330,
+    90
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 204
+   }
+  },
+  {
+   "el": "span \"Run at 8:00 AM\"",
+   "uh": "plan.actions",
+   "text": "Run at 8:00 AM",
+   "font": "17/500",
+   "box": [
+    596,
+    825,
+    116,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Run now\"",
+   "uh": "plan.actions",
+   "text": "Run now",
+   "font": "17/500",
+   "box": [
+    800,
+    825,
+    63,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "plan",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.barbtn \"More\"",
+   "uh": "plan",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    851,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.point.led \"Read each room’s volume from Roon\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    471,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.point.led \"Know which rooms are playing\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    514,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.point.led \"Lower the playing rooms over ten minutes\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    64
+   ],
+   "box": [
+    546,
+    605,
+    347,
+    61
+   ]
+  },
+  {
+   "el": "button.point.led \"Let go of a room when someone turns it up\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    64
+   ],
+   "box": [
+    546,
+    666,
+    347,
+    61
+   ]
+  },
+  {
+   "el": "button.point.led \"Pause each room when its fade ends\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    727,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.point.led \"Start the fade from the goodnight scene\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    64
+   ],
+   "box": [
+    546,
+    853,
+    347,
+    61
+   ]
+  },
+  {
+   "el": "button.point.led \"Say which rooms are still playing\"",
+   "uh": "plan.wave",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    914,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.btn \"Run at 8:00 AM, when work hours start\"",
+   "uh": "plan.actions",
+   "control": true,
+   "size": [
+    197,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    189,
+    50
+   ]
+  },
+  {
+   "el": "button.btn.main \"Run now\"",
+   "uh": "plan.actions",
+   "control": true,
+   "size": [
+    156,
+    52
+   ],
+   "box": [
+    743,
+    812,
+    150,
+    50
+   ]
+  }
+ ]
+}
