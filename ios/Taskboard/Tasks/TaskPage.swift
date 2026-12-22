@@ -13,6 +13,7 @@ struct TaskPage: View {
     @State private var needs: Listing<NeedsItem>
     /// The tasks it's among, once its goal is known.
     @State private var beside: Listing<TaskRow>?
+    @State private var file = AttachedFile()
     @State private var doing = Doing()
     @State private var sheet: Sheet?
     @State private var showsHistory = false
@@ -59,6 +60,7 @@ struct TaskPage: View {
         .onChange(of: task.goal?.ref, initial: true) { _, goal in beside = goal.map { mac.tasks(goal: $0) } }
         .task(id: beside?.rows.count) { if let beside, beside.hasMore { await beside.more() } }
         .onChange(of: look.word) { doing.moved() }
+        .shows(file)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .time:
@@ -101,7 +103,7 @@ struct TaskPage: View {
             }
         }
         if task.rest.attachments > 0 {
-            WorkPart("Attachments", id: "task.atts") { AttachmentRows(list: attachments, clock: clock) }
+            WorkPart("Attachments", id: "task.atts") { AttachmentRows(mac: mac, list: attachments, file: file, clock: clock) }
         }
         if !history.rows.isEmpty {
             WorkPart("History", id: "task.history") {

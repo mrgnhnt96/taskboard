@@ -16,6 +16,8 @@ final class MacStore: Identifiable {
     private var link: MacLink?
 
     @ObservationIgnored let saved: SavedCopy
+    /// Has the attached file that's shown now.
+    @ObservationIgnored let opened: Files
     @ObservationIgnored let pace: Pace
     @ObservationIgnored private let world: World
     @ObservationIgnored private let changed: () -> Void
@@ -36,6 +38,7 @@ final class MacStore: Identifiable {
         self.record = record
         self.world = world
         self.changed = changed
+        opened = world.opened
         pace = world.pace
         saved = SavedCopy(mac: record.id, files: world.copies)
         mac = saved.read(Read<Mac>.mac.target).flatMap { try? Read<Mac>.mac.value($0) }
@@ -146,5 +149,6 @@ struct World: Sendable {
     var wire: @Sendable (_ cert: String?) -> any Wire = { URLSessionWire(pin: $0) }
     var records = Files.records
     var copies = Files.copies
+    var opened = Files.opened
     var pace = Pace()
 }

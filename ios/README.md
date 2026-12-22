@@ -55,7 +55,7 @@ files in its own container (`C617.1`). The extension uses none of them. If it st
 | `Taskboard/Tasks` | A task's page |
 | `Taskboard/Backlog` | The backlog, an item's page, and what was dropped today |
 | `Taskboard/Search` | Finding goals, tasks and backlog items on the shown Macs |
-| `Taskboard/Work` | What goals, tasks and backlog items share: how each one stands, the page's frame, doing something, and choosing a time |
+| `Taskboard/Work` | What goals, tasks and backlog items share: how each one stands, the page's frame, doing something, choosing a time, and showing an attached file |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `AlertExtension` | The notification service extension: puts a question's answers on its buttons before iOS shows it |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
@@ -108,7 +108,8 @@ xcrun simctl openurl <simulator> '<pairing link>'
 
 Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `work`, `down`, `offline`, `away` or
 `denied` for a single Mac, the first one being connected, more plans and ideas, one that's lost, all lost, another network, or
-no local network permission. `lost` loses the Macs after eight seconds, and `sideways` turns the phone. `waiting`, `building` or
+no local network permission. `lost` loses the Macs after eight seconds, and `sideways` turns the phone. `page` makes
+the file attached to Gift cards a saved page in place of a picture, and `big` makes it too big to send. `waiting`, `building` or
 `out` puts the first Mac's release at that point, and `closed` ends its work hours:
 
 ```sh
