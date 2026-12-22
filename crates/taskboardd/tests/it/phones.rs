@@ -16,6 +16,7 @@ use p256::ecdsa::signature::Signer as _;
 use p256::ecdsa::{Signature, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use taskboardd::api;
 use taskboardd::app::App;
 use taskboardd::apporigin::Trust;
 use taskboardd::config::Config;
@@ -23,7 +24,7 @@ use taskboardd::phone_listen::{self, Ad, Advert, Machine, Network, PAIR};
 use taskboardd::phone_pair::{self, Outcome, Wait};
 use taskboardd::phone_sign::{Code, Head, KeyType, PublicKey, Signed, Signer};
 use taskboardd::util::{advance_clock, now_ts, reset_clock};
-use taskboardd::{p, phone_events, phones};
+use taskboardd::{fields, midna, p, phone_events, phones, reports};
 
 // ------------------------------------------------------------------ a Mac
 
@@ -182,23 +183,89 @@ impl Phone {
     }
 
     fn signed(&self, mac: &str, body: String, time: i64) -> Request {
-        let head = Head { phone: "pair".into(), time, nonce: B64.encode(random::<16>()), signature: [0; 64], face: None };
-        let what = Signed { mac, method: "POST", target: PAIR, body: body.as_bytes() };
+        self.sign("pair", mac, ("POST", PAIR), body, time, true)
+    }
+
+    fn sign(&self, id: &str, mac: &str, (method, target): (&str, &str), body: String, time: i64, with_face: bool) -> Request {
+        let head = Head { phone: id.into(), time, nonce: B64.encode(random::<16>()), signature: [0; 64], face: None };
+        let what = Signed { mac, method, target, body: body.as_bytes() };
         let sign = |k: &SigningKey, s: Signer| -> String {
             let sig: Signature = k.sign(what.lines(s, &head).as_bytes());
             B64.encode(sig.to_bytes())
         };
-        let headers = [
+        let mut headers = vec![
             ("x-phone-api", "1".to_string()),
             ("x-phone-id", head.phone.clone()),
             ("x-phone-time", time.to_string()),
             ("x-phone-nonce", head.nonce.clone()),
             ("x-phone-signature", sign(&self.request, Signer::Request)),
-            ("x-phone-face-signature", sign(&self.face, Signer::Face)),
         ];
+        if with_face {
+            headers.push(("x-phone-face-signature", sign(&self.face, Signer::Face)));
+        }
         let headers = headers.into_iter().map(|(k, v)| (HeaderName::from_static(k), v.parse().unwrap())).collect();
         Request { headers, body }
     }
+}
+
+/// A phone the owner paired, and how it reaches its Mac.
+struct Paired {
+    phone: Phone,
+    id: String,
+    mac: String,
+    at: SocketAddr,
+    cert: Option<String>,
+}
+
+impl Paired {
+    fn on(b: &Board, kind: &'static str) -> Paired {
+        let (phone, link) = (Phone::new(kind), b.link());
+        let wait = b.ask(&phone, &link["code"]).unwrap();
+        b.click(&["pair", &wait.pairing, "confirm"], json!({}));
+        let Outcome::Paired(id) = wait.outcome.borrow().clone() else { panic!("not paired") };
+        Paired { phone, id, mac: link["mac"].clone(), at: b.real(&link["url"]), cert: link.get("cert").cloned() }
+    }
+
+    fn request(&self, method: &str, path: &str, body: Value, face: bool) -> Request {
+        let body = match body {
+            Value::Null => String::new(),
+            mut body => {
+                body["request_id"] = json!("0b9d1f0e-5a53-4c4e-9f0e-2f6f0c3a7d11");
+                body.to_string()
+            }
+        };
+        self.phone.sign(&self.id, &self.mac, (method, path), body, (now_ts() * 1000.0) as i64, face)
+    }
+
+    fn open(&self, method: &str, path: &str, r: Option<&Request>) -> Call {
+        Call::send(self.at, self.cert.as_deref(), method, path, r).unwrap()
+    }
+
+    fn send(&self, method: &str, path: &str, r: &Request) -> (u16, Value) {
+        parts(&self.open(method, path, Some(r)).rest())
+    }
+
+    fn get(&self, path: &str) -> (u16, Value) {
+        self.send("GET", path, &self.request("GET", path, Value::Null, false))
+    }
+
+    fn post(&self, path: &str, body: Value) -> (u16, Value) {
+        self.send("POST", path, &self.request("POST", path, body, false))
+    }
+
+    fn post_with_face(&self, path: &str, body: Value) -> (u16, Value) {
+        self.send("POST", path, &self.request("POST", path, body, true))
+    }
+}
+
+/// An answer's status and JSON.
+fn parts(answer: &str) -> (u16, Value) {
+    let (head, body) = answer.split_once("\r\n\r\n").unwrap_or_else(|| panic!("no answer: {answer:?}"));
+    (head.split(' ').nth(1).unwrap().parse().unwrap(), serde_json::from_str(body).unwrap_or(Value::Null))
+}
+
+fn refused(answer: (u16, Value), status: u16, code: &str) {
+    assert_eq!((answer.0, answer.1["code"].as_str()), (status, Some(code)), "{}", answer.1);
 }
 
 /// Trusts the one certificate whose fingerprint the pairing link carried.
@@ -528,6 +595,203 @@ fn the_contracts_check_number_and_links() {
         let s = |k: &str| l[k].as_str().unwrap();
         assert_eq!(phone_pair::link(s("mac"), s("name"), s("url"), l["cert"].as_str(), s("code")), s("link"));
     }
+}
+
+// ------------------------------------------------------------------ what a paired phone may do
+
+impl Board {
+    /// A goal with one planned task, both by their ids.
+    fn work(&self) -> (i64, i64) {
+        let repo = self.app.cfg.data.join("webapp");
+        std::fs::create_dir_all(&repo).unwrap();
+        self.app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
+        let add = |path: &str, body: Value| api::dispatch(&self.app, "POST", path, &HashMap::new(), &body).unwrap()["id"].as_i64().unwrap();
+        let goal = add("/goals", json!({"name": "Login", "project": "webapp"}));
+        (goal, add("/tasks", json!({"title": "Add login", "project": "webapp", "goal_id": goal})))
+    }
+
+    fn log(&self, task: i64) -> Vec<String> {
+        self.app.db.q("SELECT who || ': ' || text AS said FROM events WHERE task_id = ? ORDER BY id", p![task]).unwrap().iter().map(|r| r["said"].as_str().unwrap().into()).collect()
+    }
+}
+
+#[test]
+fn a_phone_acts_as_the_owner_and_the_log_names_it() {
+    let b = released();
+    let (goal, task) = b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    let start = format!("/tasks/api/tasks/{task}/start");
+    refused(p.post(&start, json!({"mode": "new"})), 403, "needs_face_id");
+    assert!(!b.log(task).iter().any(|l| l.contains("Started")), "{:?}", b.log(task));
+    let (status, said) = p.post_with_face(&start, json!({"mode": "new"}));
+    assert_eq!(status, 200, "{said}");
+    assert!(b.log(task).iter().any(|l| l.contains("from Alex's iPhone")), "{:?}", b.log(task));
+
+    // Stopping work, or pausing the goal, takes no Face ID; running the goal does.
+    let footer = api::dispatch(&b.app, "POST", "/tasks", &HashMap::new(), &json!({"title": "Footer", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    let cwd = b.app.cfg.data.join("webapp").to_string_lossy().to_string();
+    midna::sync(&b.app, &[json!({"id": "s1", "name": "Footer", "agent": "claude", "cwd": cwd, "status": {"state": "working"}})], &[]).unwrap();
+    let take = json!({"event": "tb.take", "session": "s1", "claude_session": "c-s1", "cwd": "", "task": format!("T{footer}")});
+    reports::handle(&b.app, crate::est::fill(take), false).unwrap();
+    let (status, said) = p.post("/tasks/api/tasks/stop", json!({"refs": [format!("T{footer}")]}));
+    assert_eq!(status, 200, "{said}");
+    assert!(b.log(footer).iter().any(|l| l.starts_with("Sam from Alex's iPhone: Stopping")), "{:?}", b.log(footer));
+    let (status, said) = p.post(&format!("/tasks/api/goals/{goal}"), json!({"paused": true}));
+    assert_eq!(status, 200, "{said}");
+    refused(p.post(&format!("/tasks/api/goals/{goal}"), json!({"paused": false})), 403, "needs_face_id");
+    refused(p.post(&format!("/tasks/api/goals/{goal}/run"), json!({})), 403, "needs_face_id");
+    let (status, said) = p.post_with_face(&format!("/tasks/api/goals/{goal}/run"), json!({}));
+    assert_eq!(status, 200, "{said}");
+
+    // The same start on the Mac's own API, right after, is still nobody's.
+    let e = api::dispatch(&b.app, "POST", &format!("/tasks/{task}/start"), &HashMap::new(), &json!({"mode": "queue"})).unwrap_err();
+    assert_eq!(e.status, 403);
+    assert!(b.state()["phones"][0]["last_seen"].is_string(), "{}", b.state());
+}
+
+#[test]
+fn a_phone_reads_attached_files_by_their_id_only() {
+    let b = released();
+    let (goal, _) = b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    let attach = |name: &str, len: u64| {
+        let at = b.app.cfg.data.join(name);
+        std::fs::write(&at, "<b>the plan</b>").unwrap();
+        std::fs::File::options().write(true).open(&at).unwrap().set_len(len).unwrap();
+        b.app.db.insert("attachments", fields!["goal_id" => goal, "kind" => "doc", "title" => name, "url" => at.to_string_lossy()]).unwrap()
+    };
+    let (small, big) = (attach("plan.html", 15), attach("big.html", 25 * 1024 * 1024 + 1));
+    let path = format!("/tasks/files/{small}");
+    let answer = p.open("GET", &path, Some(&p.request("GET", &path, Value::Null, false))).rest();
+    assert!(answer.starts_with("HTTP/1.1 200") && answer.ends_with("<b>the plan</b>"), "{answer}");
+    // As text, and never kept by the phone's cache.
+    assert!(answer.contains("content-type: text/plain") && answer.contains("cache-control: no-store"), "{answer}");
+    refused(p.get(&format!("/tasks/files/{big}")), 413, "too_big");
+    refused(p.get("/tasks/files/999"), 404, "not_found");
+    refused(p.get("/tasks/files/..%2Fboard.db"), 404, "not_listed");
+}
+
+#[test]
+fn a_copied_or_changed_request_is_refused() {
+    let b = released();
+    let (goal, _) = b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    let path = format!("/tasks/api/goals/{goal}");
+    let pause = p.request("POST", &path, json!({"paused": true}), false);
+    assert_eq!(p.send("POST", &path, &pause).0, 200);
+    refused(p.send("POST", &path, &pause), 401, "replayed");
+
+    let signed = |body: Value, face| p.request("POST", &path, body, face);
+    let mut changed = signed(json!({"paused": true}), true);
+    changed.body = changed.body.replace("true", "false");
+    refused(p.send("POST", &path, &changed), 401, "bad_signature");
+    // Signed for one goal, sent for another.
+    refused(p.send("POST", "/tasks/api/goals/99", &signed(json!({"paused": true}), false)), 401, "bad_signature");
+    let mut no_face_key = signed(json!({"paused": false}), true);
+    no_face_key.headers.insert("x-phone-face-signature", no_face_key.headers["x-phone-signature"].clone());
+    refused(p.send("POST", &path, &no_face_key), 403, "needs_face_id");
+    let now = (now_ts() * 1000.0) as i64;
+    let late = p.phone.sign(&p.id, &p.mac, ("GET", "/tasks/api/search?q=a"), String::new(), now - 70_000, false);
+    let (status, said) = p.send("GET", "/tasks/api/search?q=a", &late);
+    assert!((said["now"].as_i64().unwrap() - now).abs() < 30_000, "{said}");
+    refused((status, said), 401, "clock");
+    refused(p.get("/tasks/api/state"), 404, "not_listed");
+    refused(p.get("/tasks/api/phones"), 404, "not_listed");
+    refused(p.post_with_face("/tasks/api/phones/pair", json!({})), 404, "not_listed");
+    refused(p.post(&path, json!({"paused": true, "title": "Mine"})), 400, "bad_request");
+}
+
+#[test]
+fn a_removed_phone_gets_nothing() {
+    let b = released();
+    b.work();
+    let (p, other) = (Paired::on(&b, "secure_enclave"), Paired::on(&b, "secure_enclave"));
+    assert_eq!(p.get("/tasks/api/search?q=login").0, 200);
+    let mut events = p.open("GET", "/tasks/api/phone/events", Some(&p.request("GET", "/tasks/api/phone/events", Value::Null, false)));
+    assert!(events.until("event: "), "{}", events.text);
+    assert!(events.text.starts_with("HTTP/1.1 200"), "{}", events.text);
+
+    b.click(&[&p.id, "remove"], json!({}));
+    assert!(events.rest().contains("event: removed"));
+    refused(p.get("/tasks/api/search?q=login"), 401, "unpaired");
+    refused(p.get("/tasks/api/phone/events"), 401, "unpaired");
+    refused(p.post_with_face("/tasks/api/goals/1/run", json!({})), 401, "unpaired");
+    assert_eq!(other.get("/tasks/api/search?q=login").0, 200);
+
+    // A phone can take itself off, and only itself.
+    let (status, said) = other.post("/tasks/api/phone/leave", json!({}));
+    assert_eq!(status, 200, "{said}");
+    assert_eq!(b.paired(), 0);
+    refused(other.get("/tasks/api/search?q=login"), 401, "unpaired");
+}
+
+#[test]
+fn a_device_on_the_network_can_only_ask_to_pair() {
+    let b = released();
+    let (goal, task) = b.work();
+    let link = b.link();
+    let stranger = Paired { phone: Phone::new("secure_enclave"), id: "ph_9sKd2LmXa0Qe".into(), mac: link["mac"].clone(), at: b.real(&link["url"]), cert: link.get("cert").cloned() };
+    let before = b.log(task);
+    for (method, path, body) in [
+        ("GET", "/tasks/api/search?q=login".to_string(), Value::Null),
+        ("GET", "/tasks/api/phone/events".into(), Value::Null),
+        ("GET", "/tasks/api/phone/mac".into(), Value::Null),
+        ("GET", "/tasks/files/1".into(), Value::Null),
+        ("POST", format!("/tasks/api/goals/{goal}/run"), json!({})),
+        ("POST", format!("/tasks/api/tasks/{task}/start"), json!({"mode": "new"})),
+        ("POST", "/tasks/api/phone/leave".into(), json!({})),
+    ] {
+        refused(parts(&stranger.open(method, &path, None).rest()), 401, "unsigned");
+        let answer = stranger.open(method, &path, Some(&stranger.request(method, &path, body, true))).rest();
+        assert!(!answer.contains("Add login") && !answer.contains("webapp"), "{answer}");
+        refused(parts(&answer), 401, "unpaired");
+    }
+    // Asking with a code it made up gets it nothing either, and the owner isn't even asked.
+    let guess = stranger.phone.pairing(&link["mac"], &B64.encode(random::<32>()));
+    let (status, said) = stranger.send("POST", PAIR, &guess);
+    assert!(status >= 400 && said["code"] == "bad_code", "{status} {said}");
+    assert_eq!((b.paired(), b.state()["pending"].clone(), b.log(task)), (0, Value::Null, before));
+}
+
+#[test]
+fn a_signed_release_refuses_software_keys_on_every_request() {
+    let b = board_with(false, |_| {});
+    b.click(&[], json!({"on": true}));
+    b.work();
+    let p = Paired::on(&b, "software");
+    assert_eq!(p.get("/tasks/api/search?q=login").0, 200);
+
+    // The same phone in a release's database.
+    let b = released();
+    b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    assert_eq!(p.get("/tasks/api/search?q=login").0, 200);
+    for key in ["request_key_type", "face_key_type"] {
+        b.app.db.x("UPDATE phones SET request_key_type = 'secure_enclave', face_key_type = 'secure_enclave'", p![]).unwrap();
+        b.app.db.x(&format!("UPDATE phones SET {key} = 'software'"), p![]).unwrap();
+        refused(p.get("/tasks/api/search?q=login"), 403, "software_key");
+    }
+}
+
+#[test]
+fn too_many_bad_requests_stop_an_address() {
+    let b = released();
+    b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    // Asking for what isn't there, or without Face ID, isn't an attack.
+    for _ in 0..25 {
+        refused(p.get("/tasks/api/state"), 404, "not_listed");
+    }
+    let path = "/tasks/api/search?q=login";
+    for _ in 0..20 {
+        refused(parts(&p.open("GET", path, None).rest()), 401, "unsigned");
+    }
+    // Good requests from there wait too, and so does pairing.
+    let answer = p.open("GET", path, Some(&p.request("GET", path, Value::Null, false))).rest();
+    let wait = answer.lines().find_map(|l| l.strip_prefix("retry-after: ")).unwrap_or_else(|| panic!("{answer}"));
+    assert!((1..=60).contains(&wait.parse::<u64>().unwrap()), "{wait}");
+    refused(parts(&answer), 429, "slow_down");
+    refused(parts(&p.open("POST", PAIR, None).rest()), 429, "slow_down");
 }
 
 // ------------------------------------------------------------------ the listener

@@ -3,7 +3,8 @@
 //! it's turned on there.
 //!
 //! The parts: who this Mac is (`phone_id`), what a phone signs (`phone_sign`), pairing (`phone_pair`),
-//! the listener phones connect to (`phone_listen`, `phone_net`, `phone_bonjour`), and their open event
+//! the listener phones connect to (`phone_listen`, `phone_net`, `phone_bonjour`), what it lets through
+//! (`phone_guard`), and their open event
 //! streams (`phone_events`, on `app.phones`).
 
 use std::sync::{Arc, Weak};
@@ -22,6 +23,8 @@ use crate::util::{err, now_iso, ApiError, Result, Row, RowExt};
 
 /// `push_token` and `push_env` are what the phone registered for notifications; `alerts` is the JSON of
 /// its alert choices; the key types are what the phone declared, not a proof.
+///
+/// `phone_nonces` are the requests each phone already made (`phone_guard`).
 pub const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS phones(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, model TEXT,
@@ -29,6 +32,8 @@ CREATE TABLE IF NOT EXISTS phones(
   face_key TEXT NOT NULL, face_key_type TEXT NOT NULL,
   push_token TEXT, push_env TEXT, alerts TEXT NOT NULL,
   paired_at TEXT NOT NULL, last_seen TEXT);
+CREATE TABLE IF NOT EXISTS phone_nonces(
+  phone TEXT NOT NULL, nonce TEXT NOT NULL, time INTEGER NOT NULL, PRIMARY KEY(phone, nonce)) WITHOUT ROWID;
 ";
 
 const ON: &str = "phones_on";
@@ -67,6 +72,8 @@ pub struct Phones {
     pub(crate) status: Mutex<Status>,
     pub(crate) machine: Mutex<Arc<dyn Machine>>,
     pub(crate) wake: Poke,
+    /// Bad attempts by address.
+    pub(crate) limit: crate::phone_guard::Limit,
     name: Mutex<String>,
 }
 
@@ -80,6 +87,7 @@ impl Phones {
             status: Default::default(),
             machine: Mutex::new(Arc::new(crate::phone_net::ThisMac)),
             wake: Poke::new(),
+            limit: Default::default(),
             name: Default::default(),
         }
     }
@@ -175,6 +183,7 @@ pub(crate) fn add(app: &App, asked: &crate::phone_pair::Asked) -> Result<String>
 pub fn remove(app: &App, id: &str) -> Result<bool> {
     let gone = app.db.changed("DELETE FROM phones WHERE id = ?", p![id])? > 0;
     app.phones.remove(id);
+    app.db.x("DELETE FROM phone_nonces WHERE phone = ?", p![id])?;
     if gone {
         app.info(format!("phones: removed {id}"));
     }

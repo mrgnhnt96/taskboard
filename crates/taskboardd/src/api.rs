@@ -81,6 +81,17 @@ fn from_app(query: &Query) -> bool {
     query.get(FROM).map(|s| s.as_str()) == Some("app")
 }
 
+/// The owner's own request: a click in Taskboard.app, or a request from a paired phone that
+/// `phone_guard` checked. Nothing in the query or a header makes it a phone's.
+fn from_owner(query: &Query) -> bool {
+    from_app(query) || crate::phone_guard::acting().is_some()
+}
+
+/// `done` ("Started") and where the owner did it: from their phone, or in the app.
+fn by_owner(done: &str) -> String {
+    crate::phone_guard::acting().map_or_else(|| format!("{done} in the UI"), |phone| format!("{done} from {phone}"))
+}
+
 fn wave_n(s: &str) -> Result<i64> {
     s.parse::<i64>().ok().filter(|n| *n >= 0).ok_or_else(|| ApiError::new(404, "There's no such wave."))
 }
@@ -1877,7 +1888,7 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         Ok(v)
     };
     let started = if via.is_empty() {
-        if !from_app(query) {
+        if !from_owner(query) {
             return err(
                 403,
                 format!(
@@ -1887,7 +1898,7 @@ fn start(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
                 ),
             );
         }
-        "Started in the UI".to_string()
+        by_owner("Started")
     } else {
         let word = crate::startword::granted(app, &via, id, false)?
             || crate::startword::owners_word(app, &via, id)?.is_some()
@@ -1938,7 +1949,7 @@ fn limit_hint(app: &App, t: &Row) -> Result<Option<String>> {
 fn drop_pass(app: &App, kind: &str, id: i64, query: &Query, via: &str) -> Result<Value> {
     let r = rf(kind, id);
     let goal = kind == "goal";
-    if !from_app(query) {
+    if !from_owner(query) {
         let word = !via.is_empty()
             && (crate::startword::granted(app, via, id, goal)?
                 || if goal { crate::startword::owners_goal_word(app, via, id)?.is_some() } else { crate::startword::owners_word(app, via, id)?.is_some() });
@@ -2099,10 +2110,10 @@ fn task_grant_add(app: &App, id: i64, query: &Query, body: &Value) -> Result<Val
 fn schedule_start(app: &App, what: &str, query: &Query, via: &str, at: &str, apply: impl FnOnce(&str) -> Result<Value>) -> Result<Value> {
     let verb = if crate::scheduled::is_off(at) { "Unscheduled" } else { "Scheduled" };
     let by = if via.is_empty() {
-        if !from_app(query) {
+        if !from_owner(query) {
             return err(403, format!("Only a human can schedule {what}: {} can use Start at… on the board, or tell an agent in a terminal when to start it.", app.cfg.owner));
         }
-        format!("{verb} in the UI")
+        by_owner(verb)
     } else {
         if crate::startword::schedule_word(app, via, what)?.is_none() {
             log_miss(app, what, via)?;
@@ -2564,7 +2575,7 @@ pub const STOP_CLOSE: &str = "stop";
 fn stop_tasks(app: &App, query: &Query, body: &Value) -> Result<Value> {
     let cancel = as_bool(body.get("cancel"), false);
     let via = body_str(body, "via_session");
-    let owners = from_app(query);
+    let owners = from_owner(query);
     if !owners && via.is_empty() {
         return err(403, format!("Only a human can stop work: {} can press Stop on the board, or tell an agent in a Midna terminal to stop it by name (tb stop).", app.cfg.owner));
     }
@@ -2630,7 +2641,13 @@ fn stop_tasks(app: &App, query: &Query, body: &Value) -> Result<Value> {
     if !cant.is_empty() {
         return err(409, format!("Stopped none of {all}. {} Leave those out and run tb stop again for the rest.", cant.join(" ")));
     }
-    let by = if owners { format!("{} in the app", app.cfg.owner) } else { format!("{} via {}", app.cfg.owner, board::session_name(app, Some(&via), None)) };
+    let by = if let Some(phone) = crate::phone_guard::acting() {
+        format!("{} from {phone}", app.cfg.owner)
+    } else if owners {
+        format!("{} in the app", app.cfg.owner)
+    } else {
+        format!("{} via {}", app.cfg.owner, board::session_name(app, Some(&via), None))
+    };
     let mut out = vec![];
     app.db.tx(|| {
         for &g in &goals {
@@ -3517,7 +3534,7 @@ fn run_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
     // with no terminal is no one's word. The app's own request is the owner's Run, whatever terminal it
     // names.
     let via = body_str(body, "via_session");
-    if from_app(query) {
+    if from_owner(query) {
         board::get_goal(app, id)?;
     } else if via.is_empty() {
         board::get_goal(app, id)?;
@@ -3551,12 +3568,12 @@ fn run_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
         }
     }
     // A run on the terminal's word spends it (a check runs nothing, so spends nothing).
-    let spend = !from_app(query) && !as_bool(body.get("check"), false);
+    let spend = !from_owner(query) && !as_bool(body.get("check"), false);
     // `tb goal set G2 … --run` asks first, so a refused run changes nothing.
     if as_bool(body.get("check"), false) {
         return Ok(json!({"ok": true, "goal": rf("goal", id), "would_run": true}));
     }
-    let who = if from_app(query) { OWNER.to_string() } else { board::caller(app, body, &board::session_name(app, Some(&via), None)) };
+    let who = if from_owner(query) { OWNER.to_string() } else { board::caller(app, body, &board::session_name(app, Some(&via), None)) };
     let n = app.db.tx(|| {
         let g = board::get_goal(app, id)?;
         let until = if now { hours::until_open(app) } else { None };
@@ -3630,7 +3647,7 @@ fn back_in_queue(app: &App, t: &Row, lost: bool, who: &str, said: &str) -> Resul
 /// Restart on a goal's Stopped line: the tasks it counts go back in the queue, and only those. The
 /// goal's planned work stays planned, unlike Play.
 fn restart_goal(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
-    let who = if from_app(query) { OWNER.to_string() } else { board::caller(app, body, &board::session_name(app, Some(&body_str(body, "via_session")), None)) };
+    let who = if from_owner(query) { OWNER.to_string() } else { board::caller(app, body, &board::session_name(app, Some(&body_str(body, "via_session")), None)) };
     let n = app.db.tx(|| {
         board::get_goal(app, id)?;
         let tasks = crate::home::stopped_tasks(app, id)?;

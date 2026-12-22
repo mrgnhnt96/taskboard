@@ -103,6 +103,7 @@ pub mod order_cycle;
 pub mod phone_events;
 pub mod phone_rows;
 pub mod phone_bonjour;
+pub mod phone_guard;
 pub mod phone_id;
 pub mod phone_listen;
 pub mod phone_net;

@@ -213,6 +213,7 @@ pub fn log_event_full(
 ) -> Result<i64> {
     let at = at.map(|s| s.to_string()).unwrap_or_else(now_iso);
     let who = if who.is_empty() { BOARD } else { who };
+    let text = crate::phone_guard::said_from(who, text);
     let id = app.db.insert(
         "events",
         fields!["task_id" => task_id, "at" => at, "who" => who, "kind" => kind, "text" => text,
@@ -1416,6 +1417,7 @@ pub fn find_issue(app: &App, id: Option<i64>) -> Result<Option<Row>> {
 }
 
 pub fn add_issue_event(app: &App, issue_id: i64, who: &str, kind: &str, text: &str, snapshot: Option<&Value>) -> Result<()> {
+    let text = crate::phone_guard::said_from(who, text);
     app.db.insert(
         "issue_events",
         fields!["issue_id" => issue_id, "at" => now_iso(), "who" => who, "kind" => kind, "text" => text,
