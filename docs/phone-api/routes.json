@@ -5,6 +5,7 @@
     {"method": "GET", "path": "/phone/me", "new": true, "face": "no", "for": false, "query": [], "required": []},
     {"method": "GET", "path": "/phone/projects", "new": true, "face": "no", "for": false, "query": ["limit", "cursor"], "required": []},
     {"method": "GET", "path": "/phone/needs", "new": true, "face": "no", "for": false, "query": ["project", "later", "limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/needs/closed", "new": true, "face": "no", "for": false, "query": ["project", "limit", "cursor"], "required": []},
     {"method": "GET", "path": "/phone/goals", "new": true, "face": "no", "for": false, "query": ["state", "project", "limit", "cursor"], "required": ["state"]},
     {"method": "GET", "path": "/phone/goals/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},
     {"method": "GET", "path": "/phone/goal-plans", "new": true, "face": "no", "for": false, "query": ["limit", "cursor"], "required": []},
@@ -87,6 +88,7 @@
       "body": ["request_id", "for", "answer", "note", "until"],
       "required": ["request_id", "for", "answer"]
     },
+    {"method": "POST", "path": "/tasks/:id/owner-reopen", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {
       "method": "POST",
       "path": "/goals/:id/waves/:n/continue",

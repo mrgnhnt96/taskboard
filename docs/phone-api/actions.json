@@ -74,6 +74,22 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/tasks/:id/owner-answer",
+    "target": "/tasks/api/tasks/4/owner-answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000903", "for": "k_Zx3Qd6BvT2fg", "answer": "cant_do"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/owner-reopen",
+    "target": "/tasks/api/tasks/9/owner-reopen",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000904"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
     "route": "/goals/:id/waves/:n/continue",
     "target": "/tasks/api/goals/5/waves/1/continue",
     "face": false,
@@ -130,6 +146,14 @@
     "target": "/tasks/api/alerts/task%3AH4/snooze",
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000014", "after_goal": "G3"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/alerts/:id/snooze",
+    "target": "/tasks/api/alerts/task%3AH6/snooze",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000905", "until": "back"},
     "status": 200,
     "answer": {"ok": true}
   },

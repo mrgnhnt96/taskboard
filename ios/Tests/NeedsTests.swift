@@ -174,8 +174,90 @@ struct NeedsTests {
         await done.markDone()
         #expect(done.outcome == .done && sent("/tasks/4/did").count == 1)
         let other = Matter(setup.store, done.item, desk: desk)
-        await other.notNeeded()
+        await confirmation { told in
+            await other.close(.notNeeded) { item in
+                #expect(item.ref == "H4" && item.how == .notNeeded)
+                told()
+            }
+        }
         #expect(other.outcome == .notNeeded && sent("/tasks/4/owner-answer").count == 1)
+    }
+
+    @Test func aTodoThatCantBeDoneLeavesAtOnceAndCanBeUndone() async throws {
+        try await open()
+        let matter = try matter(Self.todo)
+        #expect(matter.item.can.contains(.cantDo) && matter.item.steps?.count == 3)
+        var closed: ClosedTodo?
+        var others = 0
+        desk.didAct = { others += 1 }
+        await matter.close(.cantDo) { closed = $0 }
+        #expect(!isListed(matter) && others == 0, "What came before can still be undone")
+        #expect((sent("/tasks/4/owner-answer").first as? [String: Any])?["answer"] as? String == "cant_do")
+        let item = try #require(closed)
+        setup.mac.set { $0.refuses["/tasks/api/tasks/4/owner-reopen"] = "failed" }
+        await desk.closed.undo(item, on: setup.store)
+        let entry = try #require(desk.closed.rows.first)
+        #expect(entry.item.ref == "H4" && entry.deed.failure?.act == .reopen, "It says so though its Mac hasn't listed it")
+        setup.mac.set { $0.refuses = [:] }
+        await entry.deed.again()
+        #expect(sent("/tasks/4/owner-reopen").count == 2 && !desk.closed.rows.contains { $0.item.ref == "H4" })
+    }
+
+    @Test func anOlderMacCantReopen() async throws {
+        try await open()
+        var older = try #require(setup.store.mac)
+        older.features = []
+        try setup.mac.say("mac", "mac", older)
+        try await eventually { !setup.store.canReopen }
+        desk.closed.follow(setup.macs.all)
+        #expect(desk.closed.rows.isEmpty)
+        let matter = try matter(Self.todo)
+        await matter.close(.notNeeded) { _ in Issue.record("There's no way to undo it") }
+        #expect(matter.outcome == .notNeeded && isListed(matter), "It says how it ended first")
+    }
+
+    // MARK: - Closed today
+
+    /// The fixtures' were closed on a day long gone.
+    private func closeToday(_ item: ClosedTodo) async throws -> ClosedTodo {
+        var item = item
+        item.at = .now
+        let list = try JSONEncoder.phone.encode(Paged(items: [item], total: 1, next: nil))
+        setup.mac.set { $0.answers[Target.base + "/phone/needs/closed"] = list }
+        setup.mac.say("needs_gone", #"{"key":"k_closed","how":"Closed."}"#)
+        return item
+    }
+
+    @Test func aClosedTodoIsReopened() async throws {
+        try await open()
+        try await eventually { desk.closed.list.rows.count == 2 }
+        #expect(desk.closed.rows.isEmpty, "Only today's")
+        let first = try await closeToday(#require(desk.closed.list.rows.first).item)
+        try await eventually { desk.closed.rows.count == 1 }
+        let entry = try #require(desk.closed.rows.first)
+        #expect(entry.item.how == .cantDo && first.ref == "H8")
+        await confirmation { told in await entry.reopen { told() } }
+        #expect(desk.closed.rows.isEmpty && sent("/tasks/8/owner-reopen").count == 1)
+
+        // Its Mac lists it under another key than before, and Undo closes that one.
+        var item = try matter(Self.todo).item
+        item.ref = "H8"
+        try setup.mac.say("needs", "item", item)
+        try await eventually { desk.items.rows.contains { $0.item.ref == "H8" } }
+        await desk.closeAgain(entry.item, on: setup.store)
+        let body = try #require(sent("/tasks/8/owner-answer").first as? [String: Any])
+        #expect(body["for"] as? String == Self.todo && body["answer"] as? String == "cant_do")
+    }
+
+    @Test func oneReopenedSomewhereElseIsNotAFailure() async throws {
+        try await open()
+        try await eventually { !desk.closed.list.rows.isEmpty }
+        _ = try await closeToday(#require(desk.closed.list.rows.first).item)
+        try await eventually { !desk.closed.rows.isEmpty }
+        let entry = try #require(desk.closed.rows.first)
+        setup.mac.set { $0.refuses["/tasks/api/tasks/8/owner-reopen"] = "conflict" }
+        await entry.reopen { Issue.record("It wasn't opened from here") }
+        #expect(entry.deed.failure == nil && desk.closed.rows.isEmpty)
     }
 
     @Test func whatStoppedGoesOn() async throws {
@@ -209,6 +291,16 @@ struct NeedsTests {
         #expect((sent("/alerts/task%3AT12/snooze").first as? [String: Any])?["mins"] as? Int == 60)
         await matter.bringBack()
         #expect(isListed(matter))
+        await matter.putOff(.back)
+        #expect((sent("/alerts/task%3AT12/snooze").last as? [String: Any])?["until"] as? String == "back")
+    }
+
+    @Test func untilTheOwnerIsBack() async throws {
+        try await open()
+        try await eventually { desk.putOff.count == 2 }
+        let later = try #require(desk.putOff.first { $0.item.ref == "H7" }?.item.later)
+        #expect(Back.line(later, goal: nil) == "Back when you are")
+        #expect(later.again == .back, "Undo puts it off the same way")
     }
 
     @Test func broughtBackTakesItsPlaceAtOnce() async throws {
@@ -216,7 +308,7 @@ struct NeedsTests {
         let matter = try #require(desk.putOff.first)
         #expect(matter.item.key == Self.later && !isListed(matter))
         await matter.bringBack()
-        #expect(desk.putOff.isEmpty && isListed(matter), "Before its Mac lists it again")
+        #expect(!desk.putOff.contains { $0 === matter } && isListed(matter), "Before its Mac lists it again")
         let ordinary = desk.rows.filter { !$0.item.urgent }.map(\.item.at)
         #expect(ordinary == ordinary.sorted())
     }

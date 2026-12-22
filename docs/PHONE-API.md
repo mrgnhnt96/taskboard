@@ -370,6 +370,7 @@ None of these needs Face ID.
 | `GET /phone/me` | none | `{phone: {id, name, key_type, paired_at}, alerts, push: {state: "on"\|"no_token"\|"refused"\|"off", why}}`. `off`: this Mac has no push key set up |
 | `GET /phone/projects` | paged | Items `{name, can_run, releases}`. `can_run`: it has a checkout on this Mac. `releases`: they're on for it |
 | `GET /phone/needs` | `project`, `later=1`; paged | [`needs_item`](#needs_item)s, most urgent first. `later=1` lists what's put off instead, soonest back first |
+| `GET /phone/needs/closed` | `project`; paged | Closed today: `{ref, title, project, goal: {ref, name}\|null, how: "not_needed"\|"cant_do", at}`, last closed first. The owner's to-dos they closed since midnight on the Mac without doing them. It changes only with `needs` and `needs_gone` |
 | `GET /phone/goals` | `state=running\|ready\|finished` (required), `project`; paged | [`goal_row`](#goal_row)s, last changed first |
 | `GET /phone/goals/:id` | none | [`goal`](#goal) |
 | `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't a goal yet, newest first |
@@ -428,9 +429,10 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 | `POST /tasks/:id/design/approve` | `{}` | no | yes | none |
 | `POST /tasks/:id/design/changes` | `{note}` | no | yes | none |
 | `POST /tasks/:id/did` | `{note?}` | no | yes | none |
-| `POST /tasks/:id/owner-answer` | `{answer: "not_needed"\|"waiting", note?, until?}` | no | yes | `waiting` needs `until`, a day to come (`YYYY-MM-DD`); `note` says who it waits on |
+| `POST /tasks/:id/owner-answer` | `{answer: "not_needed"\|"cant_do"\|"waiting", note?, until?}` | no | yes | `waiting` needs `until`, a day to come (`YYYY-MM-DD`); `note` says who it waits on |
+| `POST /tasks/:id/owner-reopen` | `{}` | no | no | Undoes `not_needed`, `cant_do` or Done on a to-do: it waits on the owner again, as an item with a new key. 409 when it isn't done |
 | `POST /goals/:id/waves/:n/continue` | `{}` | depends | yes | none |
-| `POST /alerts/:id/snooze` | `{mins}`, `{until: "tomorrow"}` or `{after_goal: "G3"}` | no | no | `:id` is the item's `put_off_id`, percent-encoded |
+| `POST /alerts/:id/snooze` | `{mins}`, `{until: "tomorrow"\|"back"}` or `{after_goal: "G3"}` | no | no | `:id` is the item's `put_off_id`, percent-encoded. `back`: until the owner is back after their next stretch away |
 | `POST /alerts/:id/restore` | `{}` | no | no | Brings a put-off item back now |
 | `POST /handled/:id/pull-back` | `{}` | no | no | `said` |
 
@@ -562,10 +564,14 @@ One thing that waits for the owner.
  "title": str,                // the task's or goal's name
  "text": str,                 // the question, or what's needed
  "background": str|null,      // what the work is and why it asks, up to 1,000 characters
+ "holds": int,                // how many tasks can't go on until it's settled
+ "changes": str|null,         // design: what it changes, up to 1,000 characters
+ "steps": [str],              // todo: its steps, when it's written as a list. background is then what came before them
+ "finished": [str], "next": [str],   // stage: the tasks that finished, and the ones that start when it continues, up to 50
  "ask": ask|null,             // API.md's ask: {picker, questions: [{question, header, multi, options: [{label, description}]}]}
  "can": [str], "face_id": [str],
  "put_off_id": str|null,      // for /alerts/:id/snooze
- "later": {"until": iso|null, "after_goal": "G3"|null}|null,
+ "later": {"until": iso|null, "after_goal": "G3"|null, "back": bool}|null,   // back: until the owner is back
  "cut": [str]}
 ```
 
@@ -584,7 +590,7 @@ own, whose `ref` is the task: `try_again` there runs the task again, and `contin
 | `answer`, `answer_later` | `/tasks/:id/answer` with `now`, `morning`. A choice in an ask with `picker: false` is sent as its label |
 | `pick` | `/tasks/:id/pick`: an ask with `picker: true`. It takes the listed options only, and only now |
 | `approve`, `changes` | `/tasks/:id/design/…` |
-| `done`, `not_needed`, `waiting` | `/tasks/:id/did`, `/tasks/:id/owner-answer` |
+| `done`, `not_needed`, `cant_do`, `waiting` | `/tasks/:id/did`, `/tasks/:id/owner-answer` |
 | `continue` | `/goals/:id/waves/:n/continue` with `wave` |
 | `resume`, `try_again` | `/tasks/:id/resume`, `/tasks/:id/requeue` |
 | `run` | `/goals/:id/run` |
@@ -838,7 +844,8 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   come without a new number, so the app skips what it doesn't know. A change that would break an app gets a new number,
   and the Mac goes on speaking the old one until an app with the new one has been out for 90 days.
 - **Newer app, older Mac.** The app speaks the highest version both know. `mac.features` names what was added since
-  version 1's first release; the app hides what isn't there. The list is empty now.
+  version 1's first release; the app hides what isn't there:
+  `closed` (Closed today, and reopening a to-do).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

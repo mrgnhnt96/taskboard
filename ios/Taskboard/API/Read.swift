@@ -74,6 +74,8 @@ extension ListRead where Item == NeedsItem {
     }
 }
 
+extension ListRead where Item == ClosedTodo { static var closed: Self { .init(Target.path("phone", "needs", "closed")) } }
+
 extension ListRead where Item == GoalRow {
     static func goals(_ state: GoalRow.State, project: String? = nil) -> Self {
         .init(Target.path("phone", "goals"), [("state", state.rawValue), ("project", project)])

@@ -9,6 +9,8 @@ struct NeedsTab: View {
     @State private var swiped: String?
     /// The one the owner is dealing with. Whatever takes its place is read out next.
     @State private var acted: String?
+    /// The to-do that was just reopened. It's read out once its Mac lists it.
+    @State private var reopened: ClosedList.Entry?
     @AccessibilityFocusState private var focus: String?
 
     var body: some View {
@@ -35,9 +37,12 @@ struct NeedsTab: View {
                         QuietBlock(title: isUnknown ? "Nothing read yet" : "No agents are waiting on you", text: isUnknown ? nil : working)
                     }
                 }
-                QuietRows(held: held, putOff: desk.putOff, later: desk.later, handled: desk.handled, open: open) { matter in
+                QuietRows(held: held, putOff: desk.putOff, later: desk.later, closed: desk.closed, handled: desk.handled, open: open) { matter in
                     acted = nil
                     Task { await bringBack(matter) }
+                } reopen: { entry in
+                    acted = nil
+                    Task { await reopen(entry) }
                 }
                 .padding(.top, Space.group)
                 .padding(.bottom, Space.section)
@@ -54,6 +59,11 @@ struct NeedsTab: View {
         .sheet(item: $sheet) { $0.view() }
         .task(id: held.first?.ends) { await desk.watchHeld() }
         .onChange(of: ids) { old, new in
+            if let entry = reopened, let matter = rows.first(where: { $0.mac === entry.mac && $0.item.ref == entry.item.ref }) {
+                reopened = nil
+                focus = matter.id
+                return
+            }
             guard let gone = acted, !new.contains(gone), let place = old.firstIndex(of: gone) else { return }
             acted = nil
             if !new.isEmpty { focus = new[min(place, new.count - 1)] }
@@ -89,6 +99,13 @@ struct NeedsTab: View {
             focus = matter.id
             guard let later else { return }
             frame.offer(Undo(text: "“\(matter.item.headline)” is back in your list") { Task { await matter.putOff(later.again) } })
+        }
+    }
+
+    private func reopen(_ entry: ClosedList.Entry) async {
+        await entry.reopen { [desk = frame.desk] in
+            reopened = entry
+            frame.offer(Undo(text: "“\(entry.item.title)” is open again") { Task { await desk.closeAgain(entry.item, on: entry.mac) } })
         }
     }
 
@@ -160,6 +177,7 @@ private struct LeadItem: View {
                         Text(matter.item.headline).type(.title).foregroundStyle(Palette.text)
                         LineGlyph(.go, .title).foregroundStyle(matter.tone.onTint)
                     }
+                    HoldsLine(item: matter.item)
                     Text.about(nil, .plain, matter.item.project, frame.name(of: matter.mac)).type(.meta).foregroundStyle(Palette.faint)
                 }
                 .multilineTextAlignment(.leading)
@@ -326,22 +344,26 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Out of the way: what goes out later, what was put off, and what Taskboard answered. Each is there only when it holds
+/// Out of the way: what goes out later, what was put off or closed, and what Taskboard answered. Each is there only when it holds
 /// something.
 private struct QuietRows: View {
     let held: [HeldAnswer]
     let putOff: [Matter]
     let later: Together<NeedsItem>
+    let closed: ClosedList
     let handled: HandledList
     let open: (NeedsPlace) -> Void
     let bringBack: (Matter) -> Void
+    let reopen: (ClosedList.Entry) -> Void
     @State private var showsHeld = false
     @State private var showsPutOff = false
+    @State private var showsClosed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // One that couldn't be brought back says so, wherever it was asked.
         let isPutOffOpen = showsPutOff || putOff.contains { $0.deed.failure != nil }
+        let shut = closed.rows, isClosedOpen = showsClosed || shut.contains { $0.deed.failure != nil }
         VStack(alignment: .leading, spacing: 0) {
             if let first = held.first {
                 shelf(.question, held.allSatisfy { $0.time == first.time } ? "Going out \(first.time)" : "Going out later", held.count, isOpen: showsHeld) {
@@ -367,12 +389,20 @@ private struct QuietRows: View {
                     if later.hasMore { SkeletonRows(count: 1).onAppear { Task { await later.more() } }.id(putOff.count) }
                 }
             }
+            if !shut.isEmpty {
+                shelf(.no, "Closed today", shut.count, isOpen: isClosedOpen) { showsClosed = !isClosedOpen }
+                if isClosedOpen {
+                    ForEach(shut) { ClosedRow(entry: $0, reopen: reopen) }
+                    if closed.list.hasMore { SkeletonRows(count: 1).onAppear { Task { await closed.list.more() } }.id(shut.count) }
+                }
+            }
             if handled.total > 0 {
                 Button { open(.handled) } label: { line(.shield, "Handled for you", handled.total) { Glyph(.go, 16) } }.buttonStyle(.wholeRow)
             }
         }
         .animation(.move.still(reduceMotion), value: showsHeld)
         .animation(.move.still(reduceMotion), value: isPutOffOpen)
+        .animation(.move.still(reduceMotion), value: isClosedOpen)
     }
 
     fileprivate static func words(_ title: String, _ about: String) -> some View {
@@ -432,6 +462,23 @@ private struct PutOffRow: View {
     }
 }
 
+private struct ClosedRow: View {
+    let entry: ClosedList.Entry
+    let reopen: (ClosedList.Entry) -> Void
+
+    var body: some View {
+        let title = entry.item.title, isOff = entry.deed.doing != nil || entry.mac.isGone
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Space.item) {
+                QuietRows.words(title, entry.item.how == .cantDo ? "An agent is looking for another way" : "Not needed")
+                Button("Reopen") { reopen(entry) }.buttonStyle(.small).disabled(isOff).accessibilityLabel("Reopen: \(title)")
+            }
+            DeedNotice(deed: entry.deed, isOff: isOff)
+        }
+        .modifier(QuietRows.Indented())
+    }
+}
+
 private extension View {
     /// Keeps the list to the Macs that are shown.
     func following(_ desk: NeedsDesk) -> some View { modifier(FollowingDesk(desk: desk)) }
@@ -442,6 +489,9 @@ private struct FollowingDesk: ViewModifier {
     @Environment(Frame.self) private var frame
 
     func body(content: Content) -> some View {
-        content.onChange(of: frame.shown.map(ObjectIdentifier.init), initial: true) { desk.follow(frame.shown) }
+        content
+            .onChange(of: frame.shown.map(ObjectIdentifier.init), initial: true) { desk.follow(frame.shown) }
+            // A Mac says what it can do once it's connected.
+            .onChange(of: frame.shown.map(\.canReopen)) { desk.closed.follow(frame.shown) }
     }
 }

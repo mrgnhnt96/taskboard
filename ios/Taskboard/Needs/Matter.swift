@@ -117,7 +117,7 @@ final class Matter: Shown, @MainActor Identifiable {
             guard let self else { return }
             gone = nil
             // What can be undone is no more than a tap.
-            (act == .putOff || act == .bringBack ? Haptic.press : .sent).play()
+            ([.putOff, .bringBack, .notNeeded, .cantDo].contains(act) ? Haptic.press : .sent).play()
             then(self, value)
         }
     }
@@ -157,7 +157,19 @@ final class Matter: Shown, @MainActor Identifiable {
     }
 
     func markDone() async { await finish(.markDone, .did(ref, for: item.key), .done) }
-    func notNeeded() async { await finish(.notNeeded, .notNeeded(ref, for: item.key), .notNeeded) }
+
+    /// Closes it without doing it. `then` is told once it's off the list, when it can be opened again.
+    func close(_ how: ClosedTodo.How, then: @escaping @MainActor (ClosedTodo) -> Void = { _ in }) async {
+        let act = how == .cantDo ? Act.cantDo : .notNeeded
+        let action = how == .cantDo ? Action.cantDo(ref, for: item.key) : .notNeeded(ref, for: item.key)
+        guard mac.canReopen else { return await finish(act, action, .notNeeded) }
+        await ask(act, action) { matter, _ in
+            matter.outcome = .notNeeded
+            matter.draft = Draft()
+            let item = matter.item
+            then(ClosedTodo(ref: item.ref ?? "", title: item.title, project: item.project ?? "", goal: item.goal, how: how, at: .now))
+        }
+    }
 
     func wait(until day: String) async {
         let who = draft.who.trimmingCharacters(in: .whitespacesAndNewlines)

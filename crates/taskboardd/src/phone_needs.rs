@@ -12,6 +12,8 @@ use crate::util::*;
 use crate::{ask, board, deliver, design, home, human, p, waves};
 
 const BACKGROUND: usize = 1_000;
+/// The most steps, or tasks of a stage, an item lists.
+const LISTED: usize = 50;
 
 /// The items up now, most urgent first, or the ones put off, soonest back first.
 pub fn list(app: &App, later: bool) -> Result<Vec<Value>> {
@@ -102,6 +104,11 @@ pub struct Stop {
     pub next: Option<i64>,
     pub at: String,
     pub failed: Vec<String>,
+    /// The tasks of the wave that finished, and the ones the next wave starts.
+    pub finished: Vec<String>,
+    pub starts: Vec<String>,
+    /// How many tasks wait until it goes on.
+    pub holds: usize,
 }
 
 /// The goals that won't go past a wave until the owner continues them.
@@ -122,16 +129,83 @@ pub fn stops(app: &App) -> Result<Vec<Stop>> {
         let Some(stop) = waves::stop(&list) else { continue };
         let wave = stop["wave"].as_i64().unwrap_or(0);
         let finished = || tasks.iter().filter(|t| t.i("wave") == Some(wave)).filter_map(|t| t.s("finished_at")).max().unwrap_or("").to_string();
+        let next = list.iter().filter_map(|w| w["wave"].as_i64()).find(|n| *n > wave);
+        let titles = |keep: &dyn Fn(&Row) -> bool| tasks.iter().filter(|t| keep(t)).take(LISTED).map(|t| t.st("title")).collect();
+        let done = |t: &Row| t.s("status") == Some("done");
+        // A held wave is the one that starts.
+        let (past, to_come) = match stop["kind"].as_str() {
+            Some("held") => (list.iter().filter_map(|w| w["wave"].as_i64()).take_while(|n| *n < wave).last(), Some(wave)),
+            _ => (Some(wave), next),
+        };
         out.push(Stop {
+            finished: titles(&|t| past.is_some() && t.i("wave") == past && done(t) && !t.b("failed")),
+            starts: titles(&|t| to_come.is_some() && t.i("wave") == to_come && !done(t)),
+            holds: tasks.iter().filter(|t| t.s("status") == Some("queued")).count(),
             kind: stop["kind"].as_str().unwrap_or("").to_string(),
             wave,
-            next: list.iter().filter_map(|w| w["wave"].as_i64()).find(|n| *n > wave),
+            next,
             at: stop["at"].as_str().map(str::to_string).unwrap_or_else(finished),
             failed: stop["tasks"].as_array().into_iter().flatten().filter_map(|t| t.as_str().map(str::to_string)).collect(),
             goal,
         });
     }
     Ok(out)
+}
+
+/// What a design changes, as its designer put it: handing it in, or attaching it.
+fn changes(app: &App, t: &Row) -> Result<Option<String>> {
+    if let Some(said) = design::approval(t)["body"]["summary"].as_str().filter(|s| !s.trim().is_empty()) {
+        return Ok(Some(said.to_string()));
+    }
+    let row = app.db.q1(
+        "SELECT summary FROM attachments WHERE task_id = ? AND kind = 'design' AND removed_at IS NULL AND TRIM(COALESCE(summary, '')) <> '' ORDER BY id DESC",
+        p![t.id()],
+    )?;
+    Ok(row.map(|a| a.st("summary")))
+}
+
+/// What a line of a list says after its number or bullet.
+fn listed(line: &str) -> Option<&str> {
+    let line = line.trim_start();
+    let digits = line.len() - line.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let rest = match digits {
+        0 => line.strip_prefix(['-', '*', '•'])?,
+        1..=2 => line[digits..].strip_prefix(['.', ')'])?,
+        _ => return None,
+    };
+    rest.strip_prefix(' ').map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// A to-do's steps, and what's said before them. What follows the list is its last step, and a list
+/// inside a step stays in it. No steps when it isn't written as a list, or it's too long to be one.
+fn steps(detail: &str) -> (Vec<String>, Option<String>) {
+    let (mut before, mut steps, mut indent, mut after) = (vec![], Vec::<String>::new(), 0, false);
+    for line in detail.lines() {
+        let deep = line.len() - line.trim_start().len();
+        match listed(line) {
+            Some(step) if steps.is_empty() || deep <= indent => {
+                indent = deep;
+                steps.push(step.to_string());
+            }
+            _ if steps.is_empty() => before.push(line),
+            _ if line.trim().is_empty() => {
+                after = true;
+                continue;
+            }
+            _ if after && deep <= indent => steps.push(line.trim().to_string()),
+            _ => {
+                let step = steps.last_mut().expect("a step is there");
+                step.push('\n');
+                step.push_str(line.trim());
+            }
+        }
+        after = false;
+    }
+    let before = before.join("\n").trim().to_string();
+    if steps.is_empty() || steps.len() > LISTED || steps.iter().any(|s| s.chars().count() > BACKGROUND) || before.chars().count() > BACKGROUND {
+        return (vec![], None);
+    }
+    (steps, Some(before).filter(|b| !b.is_empty()))
 }
 
 struct Needs<'a> {
@@ -161,17 +235,30 @@ struct Item<'a> {
     put_off_id: String,
     urgent: bool,
     later: Value,
+    holds: usize,
+    changes: Option<String>,
+    steps: Vec<String>,
+    finished: Vec<String>,
+    next: Vec<String>,
+}
+
+/// How many tasks an item on the Mac's own list holds up.
+fn held(item: &Value) -> usize {
+    item["holds"]["tasks"].as_array().map_or(0, Vec::len)
 }
 
 impl Needs<'_> {
     fn add(&mut self, i: Item) {
         let last = if i.later.is_null() { "put_off" } else { "bring_back" };
         let can: Vec<&str> = i.can.iter().copied().chain([last]).collect();
-        let later = if i.later.is_null() { Value::Null } else { json!({"until": i.later["until"], "after_goal": i.later["after_goal"]}) };
+        let later = if i.later.is_null() { Value::Null } else { json!({"until": i.later["until"], "after_goal": i.later["after_goal"], "back": i.later["back"] == true}) };
+        let list = |texts: Vec<String>| texts.iter().map(|t| no_commands(t)).collect::<Vec<_>>();
+        let short = |text: Option<String>| text.map(|t| clip(&no_commands(&t), BACKGROUND)).filter(|t| !t.is_empty());
         let mut row = json!({
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
             "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave,
-            "title": i.title, "background": i.background.map(|b| clip(&no_commands(&b), BACKGROUND)).filter(|b| !b.is_empty()),
+            "title": i.title, "background": short(i.background),
+            "holds": i.holds, "changes": short(i.changes), "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next),
             "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "cut": [],
         });
         let text = no_commands(&i.text);
@@ -220,7 +307,7 @@ impl Needs<'_> {
             ("design", &["approve", "changes"], &[], "The design is ready to look at.".to_string())
         } else if human::is(t) {
             let what = question.or(t.s("detail")).unwrap_or("");
-            ("todo", &["done", "not_needed", "waiting"], &[], what.to_string())
+            ("todo", &["done", "not_needed", "cant_do", "waiting"], &[], what.to_string())
         } else if home::agent_waiting(t) {
             // The Mac lists it until its terminal carries on.
             if t.s("answered_at").is_some() || deliver::answer_held(self.app, t.id())? {
@@ -232,7 +319,8 @@ impl Needs<'_> {
             // It waits on the network or on Claude, and goes on by itself.
             return Ok(());
         };
-        let background = latest.filter(|l| matches!(kind, "question" | "lost") && *l != text).map(str::to_string);
+        let (steps, before) = if kind == "todo" { steps(&t.st("detail")) } else { (vec![], None) };
+        let background = latest.filter(|l| matches!(kind, "question" | "lost") && *l != text).map(str::to_string).or(before);
         self.add(Item {
             key: task_key(self.app, &self.mac, t)?,
             kind,
@@ -249,6 +337,9 @@ impl Needs<'_> {
             put_off_id: if own { format!("{}{}", home::TASK_ID, human::task_ref(t)) } else { item["id"].as_str().unwrap_or("").to_string() },
             urgent: item["urgent"] == true && !own,
             later: item["later"].clone(),
+            holds: held(item),
+            changes: if kind == "design" { changes(self.app, t)? } else { None },
+            steps,
             ..Default::default()
         });
         Ok(())
@@ -293,6 +384,7 @@ impl Needs<'_> {
             put_off_id: id.to_string(),
             urgent: item["urgent"] == true,
             later: item["later"].clone(),
+            holds: held(item),
             ..Default::default()
         });
         Ok(())
@@ -315,6 +407,7 @@ impl Needs<'_> {
                 text: if why.trim().is_empty() { "It failed.".to_string() } else { format!("It failed: {}", why.trim()) },
                 can: &["try_again"],
                 face: &["try_again"],
+                holds: home::failed_holds(self.app, &t)?,
                 later: home::put_off_until(self.app, &put_off_id).unwrap_or(Value::Null),
                 put_off_id,
                 ..Default::default()
@@ -346,6 +439,9 @@ impl Needs<'_> {
                 face: if s.kind == "review" { &[] } else { &["continue"] },
                 later: home::put_off_until(self.app, &id).unwrap_or(Value::Null),
                 put_off_id: id,
+                holds: s.holds,
+                finished: s.finished,
+                next: s.starts,
                 ..Default::default()
             });
         }
@@ -379,5 +475,24 @@ impl Needs<'_> {
             });
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_todo_written_as_a_list_has_steps() {
+        let (list, before) = steps("Only the account owner can make this key.\n\n1. Open Users and Access.\n2) Make a key:\n   - name it Build\n   - download it\n\n3. Copy the file.\nIt downloads once.\n\nSend back the key's ID.");
+        assert_eq!(list, ["Open Users and Access.", "Make a key:\n- name it Build\n- download it", "Copy the file.\nIt downloads once.", "Send back the key's ID."]);
+        assert_eq!(before.as_deref(), Some("Only the account owner can make this key."));
+    }
+
+    #[test]
+    fn a_todo_in_plain_words_has_none() {
+        for plain in ["", "Ask Sam for the file.", "It costs\n2026. a year", "-5 degrees", "1.5 GB is enough"] {
+            assert_eq!(steps(plain), (vec![], None), "{plain}");
+        }
     }
 }

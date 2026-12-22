@@ -12,7 +12,7 @@ use crate::phone_guard::Match;
 use crate::phone_rows::{goal_row, idea_row, issue_row, task_row};
 use crate::phone_text::{cut, no_commands, no_paths, page};
 use crate::util::*;
-use crate::{goal_plans, home, human, ideas, p, phone_needs, phone_push, plan_review, projects, releases, waves};
+use crate::{days, goal_plans, home, human, ideas, p, phone_needs, phone_push, plan_review, projects, releases, waves};
 
 type Asked = Map<String, Value>;
 
@@ -23,6 +23,7 @@ pub fn read(app: &App, m: &Match, phone: &str, f: &Asked) -> Result<Value> {
         "/phone/me" => me(app, phone),
         "/phone/projects" => project_list(app, f),
         "/phone/needs" => needs(app, f),
+        "/phone/needs/closed" => closed(app, f),
         "/phone/goals" => goals(app, f),
         "/phone/goals/:id" => goal(app, &live_goal(app, last)?),
         "/phone/goal-plans" => plans(app, f),
@@ -117,6 +118,20 @@ fn needs(app: &App, f: &Asked) -> Result<Value> {
     let project = asked(f, "project");
     let rows = phone_needs::list(app, later)?.into_iter().filter(|i| project.is_none_or(|p| i["project"] == p));
     paged(rows.map(|i| (i["key"].as_str().unwrap_or("").to_string(), i)).collect(), f, |i| Ok(i.clone()))
+}
+
+/// The owner's to-dos they closed today without doing them, which Reopen puts back.
+fn closed(app: &App, f: &Asked) -> Result<Value> {
+    let project = json!(asked(f, "project"));
+    let rows = app.db.q(
+        "SELECT t.* FROM tasks t LEFT JOIN goals g ON g.id = t.goal_id WHERE t.kind = ? AND t.status = 'done' AND t.owner_answer IN (?, ?) \
+         AND t.finished_at >= ? AND COALESCE(g.archived, 0) = 0 AND (? IS NULL OR t.project = ?) ORDER BY t.finished_at DESC, t.id DESC",
+        p![human::KIND, human::NOT_NEEDED, human::CANT_DO, iso(days::start_of(days::today())), project, project],
+    )?;
+    paged(named(rows), f, |t| {
+        let goal = find_goal(app, t.i("goal_id"))?.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")}));
+        Ok(json!({"ref": human::task_ref(t), "title": t.v("title"), "project": t.v("project"), "goal": goal, "how": t.v("owner_answer"), "at": t.v("finished_at")}))
+    })
 }
 
 fn goals(app: &App, f: &Asked) -> Result<Value> {

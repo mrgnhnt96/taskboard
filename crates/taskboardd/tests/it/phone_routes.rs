@@ -180,12 +180,15 @@ fn every_read_has_the_contracts_shape() {
     let r = b.app.db.val("SELECT MAX(id) FROM releases", p![]).unwrap();
     let plan = b.did("/phone/goal-plans", json!({"words": "Email people", "project": "webapp", "run": false}))["plan"]["id"].clone();
     handled::record(&b.app, two, "recheck", "Answered itself", json!({})).unwrap();
+    let shut = b.task("Order a card reader", json!({"kind": "human", "goal_id": g}));
+    b.set(shut, fields!["status" => "done", "owner_answer" => "cant_do", "finished_at" => now_iso()]);
     let whole = fixture("reads.json");
     for (route, target) in [
         ("/phone/mac", "/phone/mac".into()),
         ("/phone/me", "/phone/me".into()),
         ("/phone/projects", "/phone/projects".into()),
         ("/phone/needs", "/phone/needs".into()),
+        ("/phone/needs/closed", "/phone/needs/closed".into()),
         ("/phone/goals", "/phone/goals?state=running".into()),
         ("/phone/goals/:id", format!("/phone/goals/{g}")),
         ("/phone/goal-plans", "/phone/goal-plans".into()),
@@ -360,7 +363,73 @@ fn an_item_can_be_put_off_and_brought_back() {
         b.did(&format!("/alerts/{id}/restore"), json!({}));
         assert!(b.item(&r)["later"].is_null(), "{r}");
         assert_eq!(b.act(&format!("/alerts/{id}/restore"), json!({})).unwrap_err().0, 404);
+        assert_eq!(b.did(&format!("/alerts/{id}/snooze"), json!({"until": "back"}))["ok"], true);
+        assert_eq!(b.item(&r)["later"], json!({"until": null, "after_goal": null, "back": true}), "{r}");
     }
+}
+
+#[test]
+fn a_todo_closed_without_doing_it_is_listed_today_and_reopens() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let closed = |q: &str| b.get(&format!("/phone/needs/closed{q}"))["items"].as_array().unwrap().iter().map(|i| (i["ref"].as_str().unwrap().to_string(), i["how"].as_str().unwrap().to_string())).collect::<Vec<_>>();
+    let mut keys = vec![];
+    for how in ["not_needed", "cant_do", "did"] {
+        let h = b.task(how, json!({"kind": "human", "goal_id": g}));
+        b.set(h, fields!["status" => "needs", "needs_reason" => "human"]);
+        let item = b.item(&format!("H{h}"));
+        keys.push((h, item["key"].clone()));
+        match how {
+            "did" => b.did(&format!("/tasks/{h}/did"), json!({"for": item["key"]})),
+            how => {
+                assert!(item["can"].as_array().unwrap().contains(&json!(how)), "{how}");
+                b.did(&format!("/tasks/{h}/owner-answer"), json!({"for": item["key"], "answer": how}))
+            }
+        };
+    }
+    let (not_needed, cant) = ((format!("H{}", keys[0].0), "not_needed".to_string()), (format!("H{}", keys[1].0), "cant_do".to_string()));
+    let mut got = closed("?project=webapp");
+    got.sort();
+    assert_eq!(got, [not_needed.clone(), cant.clone()], "Done isn't one, it's finished");
+    assert!(closed("?project=other").is_empty());
+
+    b.set(keys[1].0, fields!["finished_at" => iso(now_ts() - 86_400.0 * 2.0)]);
+    assert_eq!(closed(""), [not_needed], "only today's");
+
+    for (h, key) in keys {
+        b.did(&format!("/tasks/{h}/owner-reopen"), json!({}));
+        assert_ne!(b.key(&format!("H{h}")), key, "it asks again");
+        assert_eq!(b.act(&format!("/tasks/{h}/owner-reopen"), json!({})).unwrap_err().0, 409);
+    }
+    assert!(closed("").is_empty());
+}
+
+#[test]
+fn an_item_says_what_it_holds_and_what_there_is_to_look_at() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let h = b.task("Make a payment account", json!({"kind": "human", "goal_id": g, "detail": "Only you can sign.\n1. Sign up.\n2. Turn on test mode."}));
+    b.set(h, fields!["status" => "needs", "needs_reason" => "human"]);
+    let pay = b.task("Take a card", json!({"goal_id": g}));
+    b.set(pay, fields!["waits_for" => json!([h]).to_string()]);
+    let item = b.item(&format!("H{h}"));
+    assert_eq!((&item["holds"], &item["steps"], &item["background"]), (&json!(1), &json!(["Sign up.", "Turn on test mode."]), &json!("Only you can sign.")));
+
+    let design = b.task("Design the page", json!({}));
+    b.set(design, fields!["kind" => "design", "status" => "needs", "needs_reason" => "approval", "question" => "Approve the design?",
+        "design_approval" => json!({"state": "waiting", "round": 1}).to_string()]);
+    let r = format!("T{design}");
+    assert_eq!((&b.item(&r)["changes"], &b.item(&r)["holds"]), (&Value::Null, &json!(0)));
+    let link = "https://example.com/d";
+    b.app.db.insert("attachments", fields!["task_id" => design, "kind" => "design", "title" => "Page", "url" => link, "summary" => "A page of its own.", "at" => now_iso()]).unwrap();
+    assert_eq!(b.item(&r)["changes"], "A page of its own.");
+    b.set(design, fields!["design_approval" => json!({"state": "waiting", "round": 1, "body": {"summary": "The balance moves up."}}).to_string()]);
+    assert_eq!(b.item(&r)["changes"], "The balance moves up.");
+
+    let failed = b.task("Send the card", json!({}));
+    b.set(failed, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()]);
+    b.set(b.task("Say it was sent", json!({})), fields!["waits_for" => json!([failed]).to_string()]);
+    assert_eq!(b.item(&format!("T{failed}"))["holds"], 1);
 }
 
 #[test]
@@ -407,6 +476,7 @@ fn a_stage_that_waits_goes_on_when_told() {
     b.app.db.x("INSERT OR REPLACE INTO goal_waves(goal_id, wave, stop_after) VALUES(?, 1, 1)", p![g]).unwrap();
     let item = b.item(&format!("G{g}"));
     assert_eq!((&item["kind"], &item["wave"]), (&json!("stage"), &json!(1)));
+    assert_eq!((&item["finished"], &item["next"], &item["holds"]), (&json!(["Add a page"]), &json!(["Add the balance"]), &json!(1)));
     b.did(&format!("/goals/{g}/waves/1/continue"), json!({"for": item["key"]}));
     assert_eq!(b.app.db.count("SELECT COUNT(*) FROM goal_waves WHERE goal_id = ? AND released_at IS NOT NULL", p![g]).unwrap(), 1);
     assert_eq!(b.act(&format!("/goals/{g}/waves/1/continue"), json!({"for": item["key"]})).unwrap_err().1["code"], "already_handled");
