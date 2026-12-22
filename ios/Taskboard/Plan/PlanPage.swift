@@ -25,10 +25,14 @@ private struct PlanContents: View {
     @Environment(\.isLow) private var isLow
     @Environment(\.isLargest) private var isLargest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isMoreOpen = false
 
     var body: some View {
         let reading = model.reading
-        WorkPage(head: model.isGone ? gone : model.isUnread ? nil : head(reading), refresh: model.refresh) {
+        WorkPage(
+            head: model.isGone ? gone : model.isUnread ? nil : head(reading), refresh: model.refresh,
+            more: model.isUnread || reading.more.isEmpty ? nil : { isMoreOpen = true }
+        ) {
             if !model.isUnread {
                 if model.goal == nil {
                     GoalThread(segments: [reading.stage == .stopped ? .current : .running], tone: reading.look.tone)
@@ -53,6 +57,7 @@ private struct PlanContents: View {
         }
         .animation(.move.still(reduceMotion), value: reading.stage)
         .onChange(of: model.plan?.value) { withAnimation(.move.still(reduceMotion)) { model.planChanged() } }
+        .sheet(isPresented: $isMoreOpen) { PlanMore(model: model, acts: reading.more) }
     }
 
     // MARK: - The head
@@ -151,7 +156,8 @@ private struct PlanContents: View {
                 .frame(maxWidth: Size.bar)
                 .frame(maxWidth: .infinity, alignment: isLow ? .trailing : .center)
         }
-        if !model.isUnread, isOff || !reading.buttons.isEmpty || model.hint != nil {
+        // A drop whose answer was lost is asked again, though the goal may be gone.
+        if model.failure != nil || !model.isUnread && (isOff || !reading.buttons.isEmpty || model.hint != nil) {
             if isOff {
                 MacNotice(mac: model.mac)
             } else if let failure = model.failure {
@@ -169,7 +175,7 @@ private struct PlanContents: View {
             } else if let limit = reading.limit {
                 Notice(limit.words, tone: .idle, icon: .gauge)
             }
-            if !reading.buttons.isEmpty {
+            if !model.isUnread, !reading.buttons.isEmpty {
                 ButtonRow {
                     ForEach(reading.buttons, id: \.label) { button in
                         Button { Task { await model.act(button.act) } } label: { IconLabel(button.label, button.needsFace ? .face : nil) }
@@ -181,6 +187,28 @@ private struct PlanContents: View {
                 .frame(maxWidth: .infinity, alignment: isLow ? .trailing : .center)
             }
         }
+    }
+}
+
+/// Turning the plan down.
+private struct PlanMore: View {
+    let model: PlanModel
+    let acts: [PlanAct]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        SheetFrame(model.goal?.value?.name ?? "Plan") {
+            Group {
+                if acts.contains(.replan) { Choice(icon: .again, title: "Change the words and plan again") { act(.replan) } }
+                if acts.contains(.dropGoal) { Choice(icon: .bin, title: "Drop the goal", isGrave: true) { act(.dropGoal) } }
+            }
+            .disabled(model.mac.isGone || model.busy != nil)
+        }
+    }
+
+    private func act(_ act: PlanAct) {
+        dismiss()
+        Task { await model.act(act) }
     }
 }
 

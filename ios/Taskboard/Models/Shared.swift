@@ -52,6 +52,6 @@ protocol Row: Codable, Equatable, Sendable, Identifiable where ID: Sendable {}
 enum Can: String, OpenWord {
     case answer, answerLater = "answer_later", pick, approve, changes, done, notNeeded = "not_needed", cantDo = "cant_do", waiting
     case `continue`, resume, tryAgain = "try_again", run, runAt = "run_at", start, startAt = "start_at", unschedule
-    case pause, unpause, restart, stop, putOff = "put_off", bringBack = "bring_back"
+    case pause, unpause, restart, stop, putOff = "put_off", bringBack = "bring_back", drop
     case unknown
 }

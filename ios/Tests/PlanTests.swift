@@ -56,6 +56,15 @@ struct PlanTests {
         #expect(try read(goal(["plan_check": ["state": "failed", "problems": [String]()]])).stage == .ready, "It couldn't be checked")
     }
 
+    @Test func turningItDown() throws {
+        let can = ["can": ["run", "drop"]] as [String: Any]
+        #expect(try read(goal(can)).more == [.replan, .dropGoal])
+        #expect(try read(goal()).more.isEmpty, "An older Mac can't")
+        let found = try read(goal(["can": ["run", "drop"], "plan_check": ["state": "done", "problems": ["Two tasks change the same file at once"]]]))
+        #expect(found.more == [.dropGoal] && found.buttons.map(\.act) == [.replan])
+        #expect(try read(goal(["can": ["run", "drop"], "plan_check": ["state": "running", "problems": [String]()]])).more.isEmpty)
+    }
+
     @Test func outsideWorkHours() throws {
         let shut = try mac { $0.hours = .init(on: true, open: false, nextOpen: "2026-09-22T09:00") }
         let one = try read(goal(), mac: shut)
@@ -141,6 +150,60 @@ struct PlanTests {
         let form = try #require(all.frame.composing)
         #expect(all.mac.asked("POST", "/phone/goal-plans/8/drop").count == 1 && all.frame.isAtRoot)
         #expect(form.thing == .goal && form.text(.words).hasPrefix("Email people") && form.draft.retries == nil)
+    }
+
+    @Test func droppingTheGoalCanBeUndone() async throws {
+        let all = try await setup(), model = try await model(.goal("G9"), all)
+        await model.act(.dropGoal)
+        #expect(all.mac.asked("POST", "/phone/goals/9/drop").count == 1 && all.frame.isAtRoot && all.frame.composing == nil)
+        let undo = try #require(all.frame.undos.last)
+        #expect(undo.text == "“Dark theme” dropped" && undo.verb == "Undo")
+        undo.undo?()
+        try await eventually { !all.frame.isAtRoot }
+        #expect(all.mac.asked("POST", "/phone/goals/9/restore").count == 1)
+    }
+
+    @Test func undoingTheDropCanFail() async throws {
+        let all = try await setup(), model = try await model(.goal("G9"), all)
+        await model.act(.dropGoal)
+        all.mac.set { $0.refuses[Target.base + "/phone/goals/9/restore"] = "conflict" }
+        let undo = try #require(all.frame.undos.last)
+        all.frame.drop(undo)
+        undo.undo?()
+        try await eventually { all.frame.undos.last?.verb == "Try again" }
+        #expect(all.frame.undos.last?.text.hasPrefix("Not brought back.") == true && all.frame.isAtRoot)
+    }
+
+    @Test func planningItAgainStartsFromItsWords() async throws {
+        let all = try await setup(), model = try await model(.goal("G9"), all)
+        await model.act(.replan)
+        let form = try #require(all.frame.composing)
+        #expect(all.mac.asked("POST", "/phone/goals/9/drop").count == 1 && all.frame.isAtRoot && all.frame.undos.isEmpty)
+        #expect(form.thing == .goal && form.text(.words) == "Follow the phone's light or dark look." && form.draft.project == "webapp" && form.draft.retries == nil)
+    }
+
+    @Test func aDropWhoseAnswerIsLostIsAskedAgain() async throws {
+        let all = try await setup(), model = try await model(.goal("G9"), all)
+        all.mac.set { $0.losesAnswers = true }
+        await model.act(.replan)
+        #expect(model.failure?.act == .replan && !all.frame.isAtRoot)
+        all.mac.set {
+            $0.losesAnswers = false
+            $0.refuses[Target.base + "/phone/goals/9"] = "not_found"
+        }
+        await model.refresh()
+        #expect(model.isGone && model.failure != nil, "The goal is gone, and its words aren't back yet")
+        await model.act(.replan)
+        let bodies = all.mac.asked("POST", "/phone/goals/9/drop").map(\.body)
+        #expect(bodies.count == 2 && bodies[0] != nil && bodies[0] == bodies[1], "The same request, which the Mac does once")
+        #expect(all.frame.isAtRoot && all.frame.composing?.text(.words) == "Follow the phone's light or dark look.")
+    }
+
+    @Test func aGoalThatCantBeDropped() async throws {
+        let all = try await setup(), model = try await model(.goal("G9"), all)
+        all.mac.set { $0.refuses[Target.base + "/phone/goals/9/drop"] = "conflict" }
+        await model.act(.dropGoal)
+        #expect(model.failure?.words.hasPrefix("Not dropped.") == true && model.failure?.act == .dropGoal && !all.frame.isAtRoot)
     }
 
     @Test func aFailedPlan() async throws {

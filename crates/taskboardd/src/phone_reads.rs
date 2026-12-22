@@ -224,6 +224,8 @@ pub fn goal(app: &App, g: &Row) -> Result<Value> {
             }
             if state == Some("running") {
                 can.push(("pause", false));
+            } else if !has(g.s("start_at")) {
+                can.push(("drop", false));
             }
         }
     }

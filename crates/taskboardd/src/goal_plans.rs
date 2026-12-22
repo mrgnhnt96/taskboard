@@ -90,6 +90,61 @@ pub fn drop(app: &App, id: i64) -> Result<()> {
     dispatch::clear_alert_key(app, &alert_key(id))
 }
 
+/// Turns down a goal nobody has run: it's archived, and the idea it came from is open again. Answers with
+/// the words it was planned from and its project, to plan it again with others.
+pub fn drop_goal(app: &App, goal: i64) -> Result<Value> {
+    app.db.tx(|| {
+        let g = untouched(app, goal)?;
+        if g.b("archived") {
+            return err(404, "That goal isn't there any more.");
+        }
+        if g.s("start_at").is_some_and(|at| !at.is_empty()) {
+            return err(409, "It's set to run later. Take that back first.");
+        }
+        let plan = app.db.q1("SELECT * FROM goal_plans WHERE goal_id = ?", p![goal])?;
+        let idea = app.db.q1("SELECT * FROM ideas WHERE goal_id = ? AND state = 'planned'", p![goal])?;
+        let words = match (&plan, &idea) {
+            (Some(p), _) => p.st("words"),
+            (_, Some(i)) => both(&i.st("title"), &i.st("detail")),
+            _ => both(&g.st("name"), &g.st("outcome")),
+        };
+        board::update_goal(app, goal, fields!["archived" => 1, "updated_at" => now_iso()])?;
+        if let Some(p) = plan {
+            dispatch::clear_alert_key(app, &alert_key(p.id()))?;
+        }
+        if let Some(i) = idea {
+            crate::ideas::goal_dropped(app, &i, goal)?;
+        }
+        Ok(json!({"words": words, "project": g.st("project")}))
+    })
+}
+
+/// Takes `drop_goal` back.
+pub fn restore_goal(app: &App, goal: i64) -> Result<()> {
+    app.db.tx(|| {
+        if !untouched(app, goal)?.b("archived") {
+            return err(409, "It's there already.");
+        }
+        board::update_goal(app, goal, fields!["archived" => 0, "updated_at" => now_iso()])?;
+        crate::ideas::goal_restored(app, goal)
+    })
+}
+
+/// The goal, unless work on it has begun.
+fn untouched(app: &App, goal: i64) -> Result<Row> {
+    let Some(g) = board::find_goal(app, Some(goal))? else {
+        return err(404, "That goal isn't there any more.");
+    };
+    if crate::phone_rows::goal_state(app, &g)? != "ready" {
+        return err(409, "Work on it has begun.");
+    }
+    Ok(g)
+}
+
+fn both(title: &str, detail: &str) -> String {
+    format!("{}\n\n{}", title.trim(), detail.trim()).trim().chars().take(WORDS_MAX).collect()
+}
+
 fn alert_key(id: i64) -> String {
     format!("goal-plan:{id}")
 }

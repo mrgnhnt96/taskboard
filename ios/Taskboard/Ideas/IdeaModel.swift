@@ -21,6 +21,7 @@ final class IdeaModel {
     private(set) var isMissing = false
 
     @ObservationIgnored private weak var frame: Frame?
+    @ObservationIgnored private var goalRef: String?
     /// What the Mac may have done already, as its answer got lost. The same again can't do it twice.
     @ObservationIgnored private var kept: [Step: Action<Done>] = [:]
 
@@ -63,7 +64,10 @@ final class IdeaModel {
     }
 
     func ideaChanged() {
-        if goal == nil, let ref = page.value?.goal { goal = mac.goal(ref) }
+        // Its goal can be dropped, and the idea planned again into another.
+        guard let idea = page.value, idea.goal != goalRef else { return }
+        goalRef = idea.goal
+        goal = idea.goal.map { mac.goal($0) }
     }
 
     func refresh() async {

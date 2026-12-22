@@ -264,11 +264,13 @@ pub fn act(app: &std::sync::Arc<App>, m: &Match, phone: &str, f: &Fields) -> std
 }
 
 fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Result<Value> {
-    let id = || m.parts[4].parse::<i64>().map_err(|_| ApiError::new(404, "That goal isn't being planned any more."));
+    let id = || m.parts[4].parse::<i64>().map_err(|_| ApiError::new(404, "That goal isn't there any more."));
     match m.route.path {
         "/phone/goal-plans" => return Ok(json!({"plan": plan(&goal_plans::start(app, body)?)})),
         "/phone/goal-plans/:id/retry" => return Ok(json!({"plan": plan(&goal_plans::retry(app, id()?, body)?)})),
         "/phone/goal-plans/:id/drop" => return goal_plans::drop(app, id()?).map(|_| json!({})),
+        "/phone/goals/:id/drop" => return goal_plans::drop_goal(app, id()?),
+        "/phone/goals/:id/restore" => return goal_plans::restore_goal(app, id()?).map(|_| json!({})),
         "/phone/push" => return Ok(json!({"push": phone_push::register(app, phone, body)?})),
         "/phone/alerts" => return Ok(json!({"alerts": phone_push::choose(app, phone, body)?})),
         "/alerts/:id/restore" => return restore(app, &m.parts[3]).map(|_| json!({})),

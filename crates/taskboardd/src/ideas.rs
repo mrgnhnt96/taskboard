@@ -24,8 +24,13 @@ CREATE INDEX IF NOT EXISTS idea_rounds_idea ON idea_rounds(idea_id);
 "#;
 
 /// An answer to a report's open question is a note that says which round and question it answers.
-pub const ADDED: &[(&str, &str, &str)] =
-    &[("idea_notes", "round_id", "INT"), ("idea_notes", "question", "TEXT"), ("idea_notes", "answer", "TEXT")];
+/// `dropped_goal` is the goal the owner turned down from the phone, so undoing that finds its idea again.
+pub const ADDED: &[(&str, &str, &str)] = &[
+    ("idea_notes", "round_id", "INT"),
+    ("idea_notes", "question", "TEXT"),
+    ("idea_notes", "answer", "TEXT"),
+    ("ideas", "dropped_goal", "INT"),
+];
 
 pub const STATES: [&str; 6] = ["new", "digging", "reported", "planned", "shelved", "dropped"];
 /// States an idea is still being thought about in; `list` shows these unless asked for others.
@@ -338,6 +343,25 @@ fn unplan(app: &App, r: &str, body: &Value) -> Result<Value> {
         app.db.update("ideas", &json!(i.id()), fields!["state" => state, "goal_id" => null, "updated_at" => now_iso()])
     })?;
     show(app, &get(app, r)?)
+}
+
+/// The owner turned down the goal the idea became: the idea is as it was before it was planned.
+pub(crate) fn goal_dropped(app: &App, i: &Row, goal: i64) -> Result<()> {
+    add_note(app, i, &format!("Un-planned: {} was dropped.", rf("goal", goal)), &json!({}))?;
+    let state = crate::dig::settled_state(app, i.id())?;
+    app.db.update("ideas", &json!(i.id()), fields!["state" => state, "goal_id" => null, "dropped_goal" => goal])
+}
+
+/// That goal is back. An idea that has moved on since stays as it is.
+pub(crate) fn goal_restored(app: &App, goal: i64) -> Result<()> {
+    let Some(i) = app.db.q1("SELECT * FROM ideas WHERE dropped_goal = ? AND goal_id IS NULL AND state IN ('new', 'reported')", p![goal])? else {
+        return Ok(());
+    };
+    if app.shared.lock().idea_planning.contains(&i.id()) {
+        return Ok(());
+    }
+    add_note(app, &i, &format!("Planned again: {} was brought back.", rf("goal", goal)), &json!({}))?;
+    app.db.update("ideas", &json!(i.id()), fields!["state" => "planned", "goal_id" => goal, "dropped_goal" => null])
 }
 
 /// Where an idea sorts on the Ideas page: open ones first, then planned, shelved and dropped.

@@ -123,6 +123,18 @@ struct IdeaTests {
         #expect(all.frame.undos.map(\.text) == ["“Let people split a card between friends” \(word)"] && all.frame.undos[0].undo == nil)
     }
 
+    /// Its goal was dropped, and it was planned again.
+    @Test func itsNextGoal() async throws {
+        let (model, all) = try await open("I11")
+        try await eventually { model.goal?.value?.ref == "G9" }
+        for goal in [nil, "G3"] as [String?] {
+            all.mac.say(at: "/phone/ideas/I11") { $0["goal"] = goal ?? NSNull() }
+            await model.refresh()
+            model.ideaChanged()
+            try await eventually { model.goal?.value?.ref == goal }
+        }
+    }
+
     @Test func openingItsPlan() async throws {
         let (model, all) = try await open("I11")
         try await eventually { model.reading?.stage == .ready }

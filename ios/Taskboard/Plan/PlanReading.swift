@@ -5,6 +5,9 @@ enum PlanAct: Equatable {
     case stopPlanning, changeWords, planAgain
     case run(Run)
     case dontRun
+    /// Drop the goal and start over from its words.
+    case replan
+    case dropGoal
 
     struct Run: Equatable {
         /// Although it's outside work hours.
@@ -44,6 +47,8 @@ struct PlanReading: Equatable {
     var stage: Stage
     var look: Appearance
     var buttons: [Button] = []
+    /// What's behind its ··· button.
+    var more: [PlanAct] = []
     var limit: Limit?
     /// Why a goal that was to run at once didn't.
     var dropped: String?
@@ -67,7 +72,7 @@ struct PlanReading: Equatable {
             }
             return
         }
-        let row = goal.row, canRun = goal.can.contains(.run), clock = Calendar.on(mac)
+        let row = goal.row, canRun = goal.can.contains(.run), canDrop = goal.can.contains(.drop), clock = Calendar.on(mac)
         func when(_ minute: String?) -> String? { minute.flatMap { Hours.next($0, now: now, calendar: clock) } }
         // Outside work hours the board holds a run until they start, unless it's told not to.
         let isShut = mac.map { $0.hours.on && !$0.hours.open } ?? false, anyway: Bool? = isShut ? true : nil
@@ -92,11 +97,16 @@ struct PlanReading: Equatable {
             // The check is "done" when it found problems, and "failed" when it couldn't be made.
             stage = .blocked
             look = Appearance(word: "Can’t run yet", icon: .stop, tone: .failed)
+            if canDrop {
+                buttons = [Button(label: "Change the words", act: .replan)]
+                more = [.dropGoal]
+            }
         } else {
             let isChecking = goal.planCheck?.state == "running"
             stage = isChecking ? .checking : .ready
             look = isChecking ? Appearance(word: "Checking the plan", icon: .clock, tone: .working) : Appearance(word: "Plan ready", icon: .goals, tone: .needs)
             dropped = plan?.runDropped
+            if canDrop, !isChecking { more = [.replan, .dropGoal] }
             // It runs by itself once the check is through.
             guard canRun, !(isChecking && plan?.run == true) else { return }
             limit = mac.flatMap { Limit($0, now: now, clock: clock) }
