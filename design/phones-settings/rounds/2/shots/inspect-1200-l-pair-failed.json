@@ -1,0 +1,1142 @@
+{
+ "viewport": [
+  1500,
+  1050
+ ],
+ "scale": 0.94,
+ "counts": {
+  "text": 51,
+  "controls": 18,
+  "tabStops": 16,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Off\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"On\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.sec \"⚙ System\"",
+   "to": "button[role=radio] \"On\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.sec \"@ Accounts\" @197,113",
+  "2 button.sec.on \"Phones 1\" @197,142",
+  "3 button.sec \"◷ History\" @197,171",
+  "4 button.sec \"◔ Usage\" @197,200",
+  "5 button.sec \"◴ Work hours\" @197,229",
+  "6 button.sec \"✓ QA\" @197,258",
+  "7 button.sec \"? Questions\" @197,287",
+  "8 button.sec \"☺ Reviewers\" @197,316",
+  "9 button.sec \"⑂ Worktrees\" @197,345",
+  "10 button.sec \"⚙ System\" @197,374",
+  "11 button[role=radio] \"On\" @1224,155",
+  "12 button.btn \"Don’t pair\" @1113,337",
+  "13 button.btn.pri \"Confirm\" @1200,337",
+  "14 button.btn.sm \"Remove iPhone 17 Pro\" @1209,472",
+  "15 button.btn.sm \"Remove iPhone 13 mini\" @1209,526",
+  "16 button[role=radio] \"Off\" @1179,596"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-3/design/phones-settings/rounds/2/shots/inspect-1200-l-pair-failed.json",
+ "elements": [
+  {
+   "el": "span.g \"@\"",
+   "uh": "settings.sidebar.accounts",
+   "text": "@",
+   "font": "13/400",
+   "box": [
+    208,
+    119,
+    10,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Accounts\"",
+   "uh": "settings.sidebar.accounts",
+   "text": "Accounts",
+   "font": "13/400",
+   "box": [
+    228,
+    119,
+    51,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Phones\"",
+   "uh": "settings.sidebar.phones",
+   "text": "Phones",
+   "font": "13/600",
+   "box": [
+    228,
+    148,
+    43,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#f0f2f5",
+   "ratio": 14.42,
+   "need": 4.5
+  },
+  {
+   "el": "span.count \"1 phone is asking\"",
+   "uh": "settings.sidebar.phones",
+   "text": "1",
+   "font": "11/700",
+   "box": [
+    371,
+    149,
+    6,
+    12
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◷\"",
+   "uh": "settings.sidebar.history",
+   "text": "◷",
+   "font": "13/400",
+   "box": [
+    209,
+    177,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"History\"",
+   "uh": "settings.sidebar.history",
+   "text": "History",
+   "font": "13/400",
+   "box": [
+    228,
+    177,
+    39,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◔\"",
+   "uh": "settings.sidebar.usage",
+   "text": "◔",
+   "font": "13/400",
+   "box": [
+    209,
+    206,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Usage\"",
+   "uh": "settings.sidebar.usage",
+   "text": "Usage",
+   "font": "13/400",
+   "box": [
+    228,
+    206,
+    35,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"◴\"",
+   "uh": "settings.sidebar.work-hours",
+   "text": "◴",
+   "font": "13/400",
+   "box": [
+    209,
+    235,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Work hours\"",
+   "uh": "settings.sidebar.work-hours",
+   "text": "Work hours",
+   "font": "13/400",
+   "box": [
+    228,
+    235,
+    62,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"✓\"",
+   "uh": "settings.sidebar.qa",
+   "text": "✓",
+   "font": "13/400",
+   "box": [
+    208,
+    264,
+    10,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"QA\"",
+   "uh": "settings.sidebar.qa",
+   "text": "QA",
+   "font": "13/400",
+   "box": [
+    228,
+    264,
+    17,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"?\"",
+   "uh": "settings.sidebar.questions",
+   "text": "?",
+   "font": "13/400",
+   "box": [
+    209,
+    293,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Questions\"",
+   "uh": "settings.sidebar.questions",
+   "text": "Questions",
+   "font": "13/400",
+   "box": [
+    228,
+    293,
+    55,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"☺\"",
+   "uh": "settings.sidebar.reviewers",
+   "text": "☺",
+   "font": "13/400",
+   "box": [
+    208,
+    322,
+    9,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Reviewers\"",
+   "uh": "settings.sidebar.reviewers",
+   "text": "Reviewers",
+   "font": "13/400",
+   "box": [
+    228,
+    322,
+    56,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"⑂\"",
+   "uh": "settings.sidebar.worktrees",
+   "text": "⑂",
+   "font": "13/400",
+   "box": [
+    209,
+    351,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"Worktrees\"",
+   "uh": "settings.sidebar.worktrees",
+   "text": "Worktrees",
+   "font": "13/400",
+   "box": [
+    228,
+    351,
+    55,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.g \"⚙\"",
+   "uh": "settings.sidebar.system",
+   "text": "⚙",
+   "font": "13/400",
+   "box": [
+    209,
+    380,
+    7,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span.n \"System\"",
+   "uh": "settings.sidebar.system",
+   "text": "System",
+   "font": "13/400",
+   "box": [
+    228,
+    380,
+    41,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfbfc",
+   "ratio": 15.63,
+   "need": 4.5
+  },
+  {
+   "el": "span \"The board · Running Connecting… Not answering\"",
+   "uh": "settings.sidebar.board",
+   "text": "The board · Running Connecting… Not answering",
+   "font": "12/400",
+   "box": [
+    219,
+    878,
+    61,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Running\"",
+   "uh": "settings.sidebar.board",
+   "text": "Running",
+   "font": "12/400",
+   "box": [
+    279,
+    878,
+    42,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fbfbfc",
+   "ratio": 5.25,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Phones\"",
+   "uh": "phones.header.title",
+   "text": "Phones",
+   "font": "20/700",
+   "box": [
+    428,
+    86,
+    67,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.about \"iPhones that can open this board.\"",
+   "uh": "phones.header.about",
+   "text": "iPhones that can open this board.",
+   "font": "12.5/400",
+   "box": [
+    428,
+    110,
+    176,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "div.lab \"Phone access\"",
+   "uh": "phones.access.switch",
+   "text": "Phone access",
+   "font": "13/600",
+   "box": [
+    443,
+    152,
+    81,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.sub \"A paired iPhone on the same network can read this board, ans\"",
+   "uh": "phones.access.switch",
+   "text": "A paired iPhone on the same network can read this ",
+   "font": "11.5/400",
+   "box": [
+    443,
+    169,
+    501,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.access.switch.seg",
+   "text": "Off",
+   "font": "13/400",
+   "box": [
+    1192,
+    159,
+    16,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.access.switch.seg",
+   "text": "On",
+   "font": "13/700",
+   "box": [
+    1236,
+    159,
+    17,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.lab \"This network\"",
+   "uh": "phones.access.network",
+   "text": "This network",
+   "font": "13/600",
+   "box": [
+    443,
+    201,
+    75,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.sub \"192.168.1.24\"",
+   "uh": "phones.access.network",
+   "text": "192.168.1.24",
+   "font": "11.5/400",
+   "box": [
+    443,
+    218,
+    63,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "div.ctl.stat \"Phones can connect\"",
+   "uh": "phones.access.network",
+   "text": "Phones can connect",
+   "font": "12/400",
+   "box": [
+    1166,
+    209,
+    103,
+    13
+   ],
+   "fg": "#3d4652",
+   "bg": "#ffffff",
+   "ratio": 9.56,
+   "need": 4.5
+  },
+  {
+   "el": "h2#ph-h \"Paired phones\"",
+   "uh": "phones.paired.heading",
+   "text": "Paired phones",
+   "font": "13/600",
+   "box": [
+    431,
+    264,
+    83,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "div#ask-t.pt \"Pair iPhone Air ?\"",
+   "uh": "phones.paired.ask",
+   "text": "Pair iPhone Air ?",
+   "font": "14/600",
+   "box": [
+    483,
+    306,
+    100,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"iPhone Air\"",
+   "uh": "phones.paired.ask",
+   "text": "iPhone Air",
+   "font": "14/600",
+   "box": [
+    511,
+    306,
+    64,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 4.5
+  },
+  {
+   "el": "p#ask-d \"Confirm only if the iPhone shows this number too. It will be\"",
+   "uh": "phones.paired.ask",
+   "text": "Confirm only if the iPhone shows this number too. ",
+   "font": "13/400",
+   "box": [
+    483,
+    328,
+    488,
+    14
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 4.5
+  },
+  {
+   "el": "p.num \"Number 4 1 8 2 0 3\"",
+   "uh": "phones.paired.ask.check",
+   "text": "418 203",
+   "font": "20/700",
+   "box": [
+    483,
+    353,
+    75,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "p.st \"Waits until 3:11 PM · Secure Enclave key\"",
+   "uh": "phones.paired.ask",
+   "text": "Waits until 3:11 PM · Secure Enclave key",
+   "font": "12/400",
+   "box": [
+    483,
+    384,
+    106,
+    13
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Secure Enclave key\"",
+   "uh": "phones.paired.ask",
+   "text": "Secure Enclave key",
+   "font": "12/400",
+   "box": [
+    589,
+    384,
+    98,
+    13
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn \"Don’t pair\"",
+   "uh": "phones.paired.ask.deny",
+   "text": "Don’t pair",
+   "font": "13/500",
+   "box": [
+    1125,
+    344,
+    55,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.pri \"Confirm\"",
+   "uh": "phones.paired.ask.confirm",
+   "text": "Confirm",
+   "font": "13/500",
+   "box": [
+    1212,
+    344,
+    45,
+    15
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "div.note.bad[role=alert] \"iPhone Air wasn’t paired: the board didn’t answer.\"",
+   "uh": "phones.paired.ask.failed",
+   "text": "iPhone Air wasn’t paired: the board didn’t answer.",
+   "font": "12/400",
+   "box": [
+    443,
+    421,
+    249,
+    13
+   ],
+   "fg": "#b42318",
+   "bg": "#fde8e7",
+   "ratio": 5.6,
+   "need": 4.5
+  },
+  {
+   "el": "div.name \"iPhone 17 Pro\"",
+   "uh": "phones.paired.pro",
+   "text": "iPhone 17 Pro",
+   "font": "13/600",
+   "box": [
+    483,
+    468,
+    80,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.st \"Last seen 2:41 PM\"",
+   "uh": "phones.paired.pro",
+   "text": "Last seen 2:41 PM",
+   "font": "12/400",
+   "box": [
+    483,
+    485,
+    94,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.sm \"Remove iPhone 17 Pro\"",
+   "uh": "phones.paired.pro.remove",
+   "text": "Remove",
+   "font": "12/500",
+   "box": [
+    1218,
+    476,
+    43,
+    14
+   ],
+   "fg": "#b42318",
+   "bg": "#ffffff",
+   "ratio": 6.57,
+   "need": 4.5
+  },
+  {
+   "el": "div.name \"iPhone 13 mini\"",
+   "uh": "phones.paired.mini",
+   "text": "iPhone 13 mini",
+   "font": "13/600",
+   "box": [
+    483,
+    522,
+    85,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.st \"Last seen Dec 3, 9:14 AM\"",
+   "uh": "phones.paired.mini",
+   "text": "Last seen Dec 3, 9:14 AM",
+   "font": "12/400",
+   "box": [
+    483,
+    539,
+    129,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.sm \"Remove iPhone 13 mini\"",
+   "uh": "phones.paired.mini.remove",
+   "text": "Remove",
+   "font": "12/500",
+   "box": [
+    1218,
+    529,
+    43,
+    14
+   ],
+   "fg": "#b42318",
+   "bg": "#ffffff",
+   "ratio": 6.57,
+   "need": 4.5
+  },
+  {
+   "el": "div.lab \"Access away from home\"",
+   "uh": "phones.away.switch",
+   "text": "Access away from home",
+   "font": "13/600",
+   "box": [
+    443,
+    593,
+    142,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "div.sub \"Reach this Mac from any other network, through Tailscale on \"",
+   "uh": "phones.away.switch",
+   "text": "Reach this Mac from any other network, through Tai",
+   "font": "11.5/400",
+   "box": [
+    443,
+    610,
+    412,
+    12
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.away.switch.seg",
+   "text": "Off",
+   "font": "13/700",
+   "box": [
+    1191,
+    600,
+    17,
+    15
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.away.switch.seg",
+   "text": "On",
+   "font": "13/400",
+   "box": [
+    1237,
+    600,
+    16,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.sec \"@ Accounts\"",
+   "uh": "settings.sidebar.accounts",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    113,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec.on \"Phones 1\"",
+   "uh": "settings.sidebar.phones",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    142,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"◷ History\"",
+   "uh": "settings.sidebar.history",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    171,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"◔ Usage\"",
+   "uh": "settings.sidebar.usage",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    200,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"◴ Work hours\"",
+   "uh": "settings.sidebar.work-hours",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    229,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"✓ QA\"",
+   "uh": "settings.sidebar.qa",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    258,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"? Questions\"",
+   "uh": "settings.sidebar.questions",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    287,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"☺ Reviewers\"",
+   "uh": "settings.sidebar.reviewers",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    316,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"⑂ Worktrees\"",
+   "uh": "settings.sidebar.worktrees",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    345,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button.sec \"⚙ System\"",
+   "uh": "settings.sidebar.system",
+   "control": true,
+   "size": [
+    207,
+    30
+   ],
+   "box": [
+    197,
+    374,
+    194,
+    28
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.access.switch.seg",
+   "control": true,
+   "size": [
+    43,
+    24
+   ],
+   "box": [
+    1179,
+    155,
+    41,
+    22
+   ]
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.access.switch.seg",
+   "control": true,
+   "size": [
+    44,
+    24
+   ],
+   "box": [
+    1224,
+    155,
+    41,
+    22
+   ]
+  },
+  {
+   "el": "button.btn \"Don’t pair\"",
+   "uh": "phones.paired.ask.deny",
+   "control": true,
+   "size": [
+    85,
+    32
+   ],
+   "box": [
+    1113,
+    337,
+    79,
+    30
+   ]
+  },
+  {
+   "el": "button.btn.pri \"Confirm\"",
+   "uh": "phones.paired.ask.confirm",
+   "control": true,
+   "size": [
+    74,
+    32
+   ],
+   "box": [
+    1200,
+    337,
+    69,
+    30
+   ]
+  },
+  {
+   "el": "button.btn.sm \"Remove iPhone 17 Pro\"",
+   "uh": "phones.paired.pro.remove",
+   "control": true,
+   "size": [
+    64,
+    24
+   ],
+   "box": [
+    1209,
+    472,
+    59,
+    22
+   ]
+  },
+  {
+   "el": "button.btn.sm \"Remove iPhone 13 mini\"",
+   "uh": "phones.paired.mini.remove",
+   "control": true,
+   "size": [
+    64,
+    24
+   ],
+   "box": [
+    1209,
+    526,
+    59,
+    22
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Off\"",
+   "uh": "phones.away.switch.seg",
+   "control": true,
+   "size": [
+    44,
+    24
+   ],
+   "box": [
+    1179,
+    596,
+    42,
+    22
+   ]
+  },
+  {
+   "el": "button[role=radio] \"On\"",
+   "uh": "phones.away.switch.seg",
+   "control": true,
+   "size": [
+    43,
+    24
+   ],
+   "box": [
+    1224,
+    596,
+    40,
+    22
+   ]
+  }
+ ]
+}

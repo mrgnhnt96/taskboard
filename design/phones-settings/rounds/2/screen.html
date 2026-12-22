@@ -1,0 +1,547 @@
+<template id="uh-screen">
+<style>
+/* Taskboard's own colours, from crates/taskboard-app/src/theme.rs (light, dark).
+   Type is the app's 11 / 11.5 / 12 / 13 / 14 / 20 px, written in rem. */
+:host { color-scheme: light dark; }
+.tb {
+  --bg: light-dark(#f6f7f9, #0f1216);
+  --tint: light-dark(#fbfbfc, #171c22);
+  --card: light-dark(#ffffff, #1a1f26);
+  --panel-2: light-dark(#f0f2f5, #232932);
+  --seg: light-dark(#e9ecf0, #232931);
+  --text: light-dark(#1c2129, #e6e9ee);
+  --text-2: light-dark(#3d4652, #c3cad4);
+  --muted: light-dark(#5f6b7a, #a1abb8);
+  --faint: light-dark(#8a95a3, #6f7a88);
+  --border: light-dark(#e2e6eb, #2a3039);
+  --border-2: light-dark(#cfd5dd, #3a424d);
+  --divider: light-dark(#eceff3, #252b33);
+  --control-line: light-dark(#7f8896, #6f7a88);
+  --accent: light-dark(#3563e9, #7c9cff);
+  --accent-btn: light-dark(#3563e9, #466ae6);
+  --accent-hover: light-dark(#2c55d4, #3b5bd0);
+  --accent-down: light-dark(#2447b8, #2f4cb8);
+  --on-accent: #ffffff;
+  --accent-soft: light-dark(#e8eefd, #1f2a47);
+  --accent-line: light-dark(#d5e0fb, #2b3a63);
+  --warn: light-dark(#c2410c, #f59e5b);
+  --warn-soft: light-dark(#fdece3, #3a2415);
+  --warn-fg: light-dark(#9a3409, #f7b98a);
+  --up: light-dark(#1a7d45, #4cc38a);
+  --up-soft: light-dark(#e3f4ea, #16301f);
+  --up-fg: light-dark(#17693a, #7fd9a9);
+  --down: light-dark(#b42318, #f47067);
+  --down-soft: light-dark(#fde8e7, #3b1a19);
+  --down-line: light-dark(#f1c7c3, #6a2a27);
+  --on-status: light-dark(#ffffff, #0f1216);
+  --focus-ring: light-dark(#3563e9, #7c9cff);
+  --hover: light-dark(rgb(28 33 41 / .05), rgb(255 255 255 / .06));
+  /* A QR code is always dark on white, in both schemes, or cameras miss it. */
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
+  --font: "Atkinson Hyperlegible Next", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+[data-screen] { height: 100%; overflow: hidden; }
+[hidden], .gone { display: none !important; }
+.win { height: 100%; display: grid; grid-template-columns: min(max(228px, 14.25rem), 40%) minmax(0, 1fr); font-size: 0.8125rem; line-height: 1.4; }
+button { font: inherit; color: inherit; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+
+/* Sidebar */
+.side { background: var(--tint); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.lights { flex: none; height: 48px; padding: 17px 16px 0; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--border-2); }
+.secs { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px; display: flex; flex-direction: column; gap: 1px; }
+.sec { flex: none; min-height: 30px; padding: 2px 9px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 7px; background: none; text-align: left; }
+.sec:focus-visible { outline-offset: -2px; }
+.sec:hover { background: var(--hover); }
+.sec.on { background: var(--panel-2); font-weight: 600; }
+.sec .g { width: max(15px, 1.15em); text-align: center; color: var(--muted); font-weight: 400; }
+.sec.on .g { color: var(--accent); } .sec .g svg { display: block; margin: auto; }
+.sec .n { flex: 1; min-width: 0; }
+.count { min-width: max(18px, 1.125rem); height: max(18px, 1.125rem); padding: 0 5px; box-sizing: border-box; border-radius: 99px; display: flex; align-items: center; justify-content: center; background: var(--warn); color: var(--on-status); font-size: 0.6875rem; font-weight: 700; }
+.foot { flex: none; padding: 10px 18px 14px; display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--muted); }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.dot.up { background: var(--up); } .dot.warn { background: var(--warn); } .dot.down { background: var(--down); }
+
+/* Page */
+.page { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.head { flex: none; padding: 22px 28px 14px; }
+h1 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
+.about { font-size: 0.78125rem; line-height: 1.36; color: var(--muted); max-width: 34rem; }
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 28px 28px; display: flex; flex-direction: column; gap: 20px; }
+.body > * { flex: none; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.row { min-height: 46px; box-sizing: border-box; padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.row + .row, .phone + .phone, .row + .note, .pair .note { border-top: 1px solid var(--divider); }
+.txt { flex: 1 1 0; min-width: 150px; }
+/* With large text the switch goes under its words, before the lines get too short. */
+.sw .txt { flex-basis: 14rem; }
+.lab { font-weight: 600; }
+.sub { font-size: 0.71875rem; line-height: 1.32; color: var(--muted); max-width: 34rem; overflow-wrap: anywhere; }
+.ctl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.row.warn { background: var(--warn-soft); }
+.row.warn .sub { color: var(--warn-fg); }
+.stat { display: flex; align-items: center; gap: 7px; font-size: 0.75rem; color: var(--text-2); }
+
+/* Controls */
+.btn { min-height: 32px; padding: 2px 12px; box-sizing: border-box; border: 1px solid var(--border-2); border-radius: 8px; background: var(--card); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--panel-2); }
+.btn.sm { min-height: 24px; padding: 1px 8px; font-size: 0.75rem; }
+.btn.pri { background: var(--accent-btn); border-color: var(--accent-btn); color: var(--on-accent); }
+.btn.pri:hover { background: var(--accent-hover); } .btn.pri:active { background: var(--accent-down); }
+.btn.pri.sm { min-height: 26px; }
+.btn.danger { color: var(--down); border-color: var(--down-line); }
+.btn.danger:hover { background: var(--down-soft); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.btn[aria-disabled=true] { opacity: .7; }
+.btn.kill { background: var(--down); border-color: var(--down); color: var(--on-status); font-weight: 600; }
+.btn.kill:hover { background: color-mix(in srgb, var(--down) 88%, var(--text)); }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--seg); }
+.seg button { min-height: 24px; padding: 0 12px; border: 1px solid transparent; border-radius: 4px; background: none; }
+.seg button:hover { background: var(--hover); }
+.seg[aria-disabled=true] { opacity: .45; pointer-events: none; }
+.seg button[aria-checked=true] { background: var(--card); border-color: var(--control-line); font-weight: 700; }
+
+/* Paired phones */
+.group { display: flex; flex-direction: column; gap: 8px; }
+.gh { min-height: 26px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { font-size: 0.8125rem; font-weight: 600; }
+.prow { min-height: 56px; gap: 8px 12px; }
+.tile { flex: none; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; background: var(--panel-2); color: var(--text-2); }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.st { font-size: 0.75rem; line-height: 1.34; color: var(--muted); max-width: 34rem; }
+.ask { background: var(--down-soft); }
+.ask .st { color: var(--text-2); }
+.ask .tile { background: var(--card); }
+.note { padding: 8px 16px; font-size: 0.75rem; }
+.note.bad { background: var(--down-soft); color: var(--down); }
+
+/* Pairing */
+.pair { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 4px; }
+.pair.warn { background: var(--warn-soft); border-color: light-dark(#f0b695, #6b3a1c); }
+.ptop { display: flex; align-items: flex-start; gap: 12px; }
+.pt { flex: 1; min-width: 0; font-size: 0.875rem; line-height: 1.4; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.scan { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+.qr { flex: none; width: 200px; height: 200px; border-radius: 9px; background: var(--qr-paper); display: block; }
+.qr path { fill: var(--qr-ink); }
+.how { flex: 1 1 10rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; color: var(--text-2); }
+.how p { max-width: 34rem; }
+/* A simulator opens the link, so the link comes before the code. */
+.how.first { order: -1; flex-basis: 16rem; }
+.wait { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; }
+.dot.live { background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .dot.live { animation: pulse 1.6s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: .3; } }
+.link { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--card); }
+.link code { flex: 1 1 0; min-width: 0; font-family: var(--mono); font-size: 0.75rem; line-height: 1.4; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all; }
+.asker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.asker .tile { background: var(--card); align-self: flex-start; }
+.asker .txt { min-width: 200px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
+.asker .txt p { max-width: 34rem; }
+.asker .st { color: var(--text-2); }
+/* The same six digits are on the phone: the biggest thing in the panel. */
+.num { margin: 4px 0; font-size: 1.25rem; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .06em; color: var(--text); }
+.pair .bad { margin: 0 -16px -14px; border-radius: 0 0 11px 11px; }
+.card.bad { border-color: var(--down-line); }
+.blank { padding: 40px 16px; text-align: center; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+<section data-screen="phones" data-title="Phones" data-uh="phones">
+<div class="tb win">
+  <nav class="side" data-section data-uh="settings.sidebar" aria-label="Settings">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="secs">
+      <button class="sec" data-member data-uh="settings.sidebar.accounts"><span class="g" aria-hidden="true">@</span><span class="n">Accounts</span></button>
+      <button class="sec on" data-member data-uh="settings.sidebar.phones" aria-current="page"><span class="g" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span><span class="n">Phones</span><span class="count" data-show-state="asking asking-offline pair-failed" aria-label="1 phone is asking">1</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.history"><span class="g" aria-hidden="true">◷</span><span class="n">History</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.usage"><span class="g" aria-hidden="true">◔</span><span class="n">Usage</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.work-hours"><span class="g" aria-hidden="true">◴</span><span class="n">Work hours</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.qa"><span class="g" aria-hidden="true">✓</span><span class="n">QA</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.questions"><span class="g" aria-hidden="true">?</span><span class="n">Questions</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.reviewers"><span class="g" aria-hidden="true">☺</span><span class="n">Reviewers</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.worktrees"><span class="g" aria-hidden="true">⑂</span><span class="n">Worktrees</span></button>
+      <button class="sec" data-member data-uh="settings.sidebar.system"><span class="g" aria-hidden="true">⚙</span><span class="n">System</span></button>
+    </div>
+    <div class="foot" data-member data-uh="settings.sidebar.board">
+      <span class="dot up" data-live></span><span class="dot" data-show-state="loading"></span><span class="dot down" data-show-state="down"></span>
+      <span>The board · <span data-live>Running</span><span data-show-state="loading">Connecting…</span><span data-show-state="down">Not answering</span></span>
+    </div>
+  </nav>
+  <main class="page">
+    <header class="head" data-section data-uh="phones.header">
+      <h1 data-member data-uh="phones.header.title">Phones</h1>
+      <p class="about" data-member data-uh="phones.header.about">iPhones that can open this board.</p>
+    </header>
+    <div class="body">
+      <div class="blank" data-show-state="loading" data-section data-uh="phones.loading" role="status">Asking the board…</div>
+      <section class="card" data-show-state="down" data-section data-uh="phones.down">
+        <div class="row" data-member data-uh="phones.down.row"><div class="txt lab">The board isn’t answering</div><div class="ctl"><button class="btn sm" data-act="reload" data-uh="phones.down.again">Try again</button></div></div>
+      </section>
+
+      <section class="card" data-live data-section data-uh="phones.access" aria-label="Phone access">
+        <div class="row sw" data-member data-uh="phones.access.switch">
+          <div class="txt"><div class="lab">Phone access</div>
+            <div class="sub" data-access="on">A paired iPhone on the same network can read this board, answer questions and start work on this Mac.</div>
+            <div class="sub" data-access="off">Your paired phones can’t connect until this is on.</div>
+          </div>
+          <div class="ctl"><div class="seg" id="access" role="radiogroup" aria-label="Phone access" data-uh="phones.access.switch.seg"><button role="radio" data-act="off">Off</button><button role="radio" data-act="on">On</button></div></div>
+        </div>
+        <div class="row" data-net="turning" data-member data-uh="phones.access.starting">
+          <div class="txt"><div class="lab">This network</div></div><div class="ctl stat" role="status"><span class="dot live"></span>Starting…</div>
+        </div>
+        <div class="row" data-net="ok" data-member data-uh="phones.access.network">
+          <div class="txt"><div class="lab">This network</div><div class="sub">192.168.1.24</div></div>
+          <div class="ctl stat"><span class="dot up"></span>Phones can connect</div>
+        </div>
+        <div class="row" data-net="dev" data-member data-uh="phones.access.unsigned">
+          <div class="txt"><div class="lab">This network</div><div class="sub">This build isn’t signed, so only simulators on this Mac can connect.</div></div>
+          <div class="ctl stat"><span class="dot"></span>Not used</div>
+        </div>
+        <div class="row warn" data-net="firewall" data-member data-uh="phones.access.firewall" role="status">
+          <div class="txt"><div class="lab">Phones can’t reach this Mac on this network</div><div class="sub">The macOS firewall is blocking Taskboard. Allow it under the firewall’s Options.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="recheck">Check again</button><button class="btn sm pri" data-act="open-firewall" data-uh="phones.access.firewall.open">Open Firewall Settings</button></div>
+        </div>
+        <div class="row warn" data-net="no-network" data-member data-uh="phones.access.no-network" role="status">
+          <div class="txt"><div class="lab">This Mac isn’t on a network</div><div class="sub">Join Wi-Fi or plug in a cable, and phones can connect again.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="recheck">Check again</button><button class="btn sm pri" data-act="open-network" data-uh="phones.access.no-network.open">Open Network Settings</button></div>
+        </div>
+        <div class="row warn" data-net="start-failed" data-member data-uh="phones.access.failed" role="status">
+          <div class="txt"><div class="lab">Phones can’t reach this Mac on this network</div><div class="sub">Another app is using port 7421. Quit it, then try again.</div></div>
+          <div class="ctl"><button class="btn sm pri" data-act="recheck" data-uh="phones.access.failed.again">Try again</button></div>
+        </div>
+      </section>
+
+      <section class="group" id="paired" data-live data-section data-uh="phones.paired" aria-labelledby="ph-h">
+        <div class="gh"><h2 id="ph-h" data-member data-uh="phones.paired.heading">Paired phones</h2>
+          <button class="btn sm" id="pair-more" data-act="pair" data-member data-uh="phones.paired.pair">Pair a phone</button></div>
+
+        <div class="pair" data-show-state="code code-dev code-offline" data-member data-uh="phones.paired.code" role="group" aria-label="Pairing code">
+          <div class="ptop">
+            <div class="pt" data-show-state="code code-offline">Scan this with Taskboard on your iPhone</div>
+            <div class="pt" data-show-state="code-dev">Open this link in Taskboard on a simulator</div>
+            <button class="btn sm" data-act="cancel-pair" data-uh="phones.paired.code.cancel">Cancel</button>
+          </div>
+          <div class="scan">
+            <svg class="qr" data-uh="phones.paired.code.qr" viewBox="-4 -4 57 57" shape-rendering="crispEdges" role="img" aria-label="Pairing code"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM19 0h2v1h-2zM23 0h5v1h-5zM30 0h1v1h-1zM32 0h2v1h-2zM35 0h3v1h-3zM40 0h1v1h-1zM42 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h5v1h-5zM15 1h1v1h-1zM19 1h1v1h-1zM21 1h4v1h-4zM31 1h1v1h-1zM33 1h1v1h-1zM38 1h3v1h-3zM42 1h1v1h-1zM48 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM13 2h6v1h-6zM21 2h1v1h-1zM23 2h2v1h-2zM29 2h1v1h-1zM32 2h3v1h-3zM36 2h1v1h-1zM39 2h2v1h-2zM42 2h1v1h-1zM44 2h3v1h-3zM48 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h3v1h-3zM15 3h2v1h-2zM26 3h1v1h-1zM28 3h1v1h-1zM30 3h2v1h-2zM34 3h1v1h-1zM37 3h1v1h-1zM39 3h1v1h-1zM42 3h1v1h-1zM44 3h3v1h-3zM48 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM10 4h1v1h-1zM15 4h1v1h-1zM20 4h1v1h-1zM22 4h6v1h-6zM30 4h1v1h-1zM32 4h1v1h-1zM35 4h1v1h-1zM42 4h1v1h-1zM44 4h3v1h-3zM48 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM14 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM26 5h2v1h-2zM31 5h4v1h-4zM37 5h2v1h-2zM42 5h1v1h-1zM48 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM38 6h1v1h-1zM40 6h1v1h-1zM42 6h7v1h-7zM11 7h4v1h-4zM16 7h3v1h-3zM20 7h1v1h-1zM22 7h1v1h-1zM26 7h3v1h-3zM31 7h1v1h-1zM34 7h1v1h-1zM36 7h2v1h-2zM0 8h2v1h-2zM4 8h3v1h-3zM9 8h2v1h-2zM12 8h3v1h-3zM18 8h1v1h-1zM21 8h7v1h-7zM32 8h3v1h-3zM36 8h2v1h-2zM40 8h1v1h-1zM43 8h1v1h-1zM45 8h4v1h-4zM0 9h2v1h-2zM5 9h1v1h-1zM8 9h2v1h-2zM11 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h2v1h-2zM23 9h2v1h-2zM26 9h1v1h-1zM28 9h3v1h-3zM33 9h1v1h-1zM36 9h4v1h-4zM41 9h2v1h-2zM46 9h2v1h-2zM0 10h3v1h-3zM6 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM26 10h2v1h-2zM29 10h2v1h-2zM33 10h3v1h-3zM37 10h4v1h-4zM42 10h3v1h-3zM47 10h1v1h-1zM0 11h1v1h-1zM2 11h4v1h-4zM7 11h1v1h-1zM10 11h7v1h-7zM20 11h1v1h-1zM22 11h3v1h-3zM26 11h1v1h-1zM32 11h2v1h-2zM35 11h2v1h-2zM39 11h4v1h-4zM44 11h1v1h-1zM46 11h2v1h-2zM2 12h2v1h-2zM6 12h6v1h-6zM14 12h1v1h-1zM16 12h4v1h-4zM24 12h4v1h-4zM29 12h2v1h-2zM32 12h2v1h-2zM35 12h2v1h-2zM38 12h1v1h-1zM40 12h3v1h-3zM44 12h1v1h-1zM46 12h3v1h-3zM1 13h1v1h-1zM3 13h3v1h-3zM14 13h2v1h-2zM17 13h1v1h-1zM20 13h2v1h-2zM23 13h1v1h-1zM26 13h1v1h-1zM28 13h1v1h-1zM30 13h1v1h-1zM32 13h2v1h-2zM35 13h1v1h-1zM38 13h2v1h-2zM41 13h2v1h-2zM44 13h2v1h-2zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h2v1h-2zM11 14h3v1h-3zM15 14h1v1h-1zM17 14h1v1h-1zM21 14h3v1h-3zM25 14h2v1h-2zM28 14h1v1h-1zM30 14h3v1h-3zM35 14h1v1h-1zM38 14h1v1h-1zM42 14h1v1h-1zM4 15h2v1h-2zM9 15h1v1h-1zM11 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h3v1h-3zM36 15h1v1h-1zM44 15h1v1h-1zM46 15h1v1h-1zM48 15h1v1h-1zM1 16h2v1h-2zM5 16h2v1h-2zM8 16h1v1h-1zM12 16h5v1h-5zM18 16h1v1h-1zM21 16h2v1h-2zM24 16h4v1h-4zM29 16h1v1h-1zM32 16h1v1h-1zM36 16h7v1h-7zM44 16h1v1h-1zM48 16h1v1h-1zM2 17h1v1h-1zM4 17h1v1h-1zM7 17h2v1h-2zM11 17h2v1h-2zM17 17h1v1h-1zM19 17h2v1h-2zM25 17h3v1h-3zM29 17h5v1h-5zM36 17h1v1h-1zM38 17h2v1h-2zM41 17h3v1h-3zM0 18h1v1h-1zM2 18h2v1h-2zM5 18h4v1h-4zM14 18h1v1h-1zM16 18h4v1h-4zM22 18h1v1h-1zM24 18h3v1h-3zM28 18h4v1h-4zM33 18h1v1h-1zM35 18h1v1h-1zM38 18h2v1h-2zM41 18h2v1h-2zM44 18h2v1h-2zM3 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM10 19h4v1h-4zM16 19h3v1h-3zM21 19h2v1h-2zM24 19h1v1h-1zM27 19h1v1h-1zM29 19h1v1h-1zM33 19h1v1h-1zM36 19h1v1h-1zM39 19h3v1h-3zM44 19h1v1h-1zM46 19h3v1h-3zM2 20h2v1h-2zM6 20h4v1h-4zM12 20h1v1h-1zM14 20h5v1h-5zM22 20h3v1h-3zM26 20h1v1h-1zM32 20h1v1h-1zM36 20h1v1h-1zM39 20h2v1h-2zM44 20h1v1h-1zM46 20h3v1h-3zM0 21h2v1h-2zM3 21h3v1h-3zM8 21h1v1h-1zM12 21h2v1h-2zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM37 21h2v1h-2zM42 21h3v1h-3zM46 21h2v1h-2zM0 22h1v1h-1zM2 22h7v1h-7zM10 22h1v1h-1zM12 22h1v1h-1zM16 22h1v1h-1zM20 22h1v1h-1zM22 22h5v1h-5zM30 22h3v1h-3zM37 22h2v1h-2zM40 22h7v1h-7zM1 23h1v1h-1zM3 23h2v1h-2zM8 23h2v1h-2zM11 23h2v1h-2zM14 23h5v1h-5zM20 23h3v1h-3zM26 23h1v1h-1zM28 23h1v1h-1zM30 23h2v1h-2zM33 23h1v1h-1zM36 23h1v1h-1zM38 23h3v1h-3zM44 23h1v1h-1zM46 23h1v1h-1zM0 24h2v1h-2zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM13 24h2v1h-2zM16 24h1v1h-1zM18 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h2v1h-2zM29 24h1v1h-1zM32 24h1v1h-1zM34 24h3v1h-3zM38 24h1v1h-1zM40 24h1v1h-1zM42 24h1v1h-1zM44 24h1v1h-1zM46 24h1v1h-1zM48 24h1v1h-1zM2 25h3v1h-3zM8 25h4v1h-4zM17 25h1v1h-1zM19 25h4v1h-4zM26 25h2v1h-2zM29 25h2v1h-2zM33 25h1v1h-1zM35 25h4v1h-4zM40 25h1v1h-1zM44 25h3v1h-3zM0 26h1v1h-1zM4 26h6v1h-6zM12 26h1v1h-1zM14 26h3v1h-3zM18 26h1v1h-1zM20 26h1v1h-1zM22 26h5v1h-5zM28 26h3v1h-3zM32 26h3v1h-3zM37 26h8v1h-8zM0 27h5v1h-5zM8 27h1v1h-1zM11 27h3v1h-3zM16 27h1v1h-1zM19 27h1v1h-1zM21 27h3v1h-3zM25 27h3v1h-3zM29 27h1v1h-1zM31 27h8v1h-8zM42 27h1v1h-1zM46 27h1v1h-1zM0 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h2v1h-2zM14 28h7v1h-7zM22 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1zM30 28h3v1h-3zM34 28h3v1h-3zM38 28h1v1h-1zM43 28h1v1h-1zM46 28h2v1h-2zM0 29h2v1h-2zM7 29h4v1h-4zM13 29h2v1h-2zM17 29h1v1h-1zM20 29h1v1h-1zM22 29h3v1h-3zM26 29h2v1h-2zM29 29h2v1h-2zM32 29h1v1h-1zM35 29h1v1h-1zM38 29h2v1h-2zM42 29h1v1h-1zM44 29h2v1h-2zM1 30h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM17 30h3v1h-3zM22 30h2v1h-2zM25 30h1v1h-1zM27 30h1v1h-1zM31 30h1v1h-1zM33 30h1v1h-1zM38 30h1v1h-1zM41 30h1v1h-1zM43 30h4v1h-4zM0 31h5v1h-5zM7 31h5v1h-5zM13 31h1v1h-1zM16 31h2v1h-2zM21 31h1v1h-1zM24 31h1v1h-1zM26 31h1v1h-1zM36 31h2v1h-2zM40 31h1v1h-1zM42 31h2v1h-2zM46 31h2v1h-2zM0 32h1v1h-1zM3 32h14v1h-14zM18 32h3v1h-3zM22 32h2v1h-2zM25 32h1v1h-1zM27 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM34 32h1v1h-1zM36 32h1v1h-1zM47 32h2v1h-2zM0 33h2v1h-2zM4 33h1v1h-1zM7 33h1v1h-1zM10 33h1v1h-1zM13 33h1v1h-1zM20 33h1v1h-1zM22 33h9v1h-9zM33 33h1v1h-1zM35 33h1v1h-1zM38 33h3v1h-3zM44 33h1v1h-1zM47 33h1v1h-1zM0 34h1v1h-1zM4 34h5v1h-5zM10 34h2v1h-2zM14 34h2v1h-2zM20 34h1v1h-1zM23 34h1v1h-1zM25 34h1v1h-1zM27 34h5v1h-5zM34 34h1v1h-1zM36 34h2v1h-2zM39 34h1v1h-1zM41 34h1v1h-1zM43 34h1v1h-1zM46 34h2v1h-2zM0 35h3v1h-3zM5 35h1v1h-1zM8 35h1v1h-1zM12 35h7v1h-7zM21 35h2v1h-2zM27 35h1v1h-1zM29 35h1v1h-1zM32 35h1v1h-1zM34 35h1v1h-1zM36 35h3v1h-3zM41 35h4v1h-4zM46 35h2v1h-2zM0 36h1v1h-1zM3 36h1v1h-1zM5 36h3v1h-3zM9 36h1v1h-1zM12 36h1v1h-1zM14 36h2v1h-2zM18 36h1v1h-1zM21 36h1v1h-1zM25 36h1v1h-1zM27 36h1v1h-1zM29 36h1v1h-1zM32 36h1v1h-1zM34 36h1v1h-1zM36 36h1v1h-1zM38 36h1v1h-1zM41 36h2v1h-2zM45 36h4v1h-4zM0 37h2v1h-2zM4 37h2v1h-2zM7 37h1v1h-1zM9 37h3v1h-3zM13 37h1v1h-1zM15 37h1v1h-1zM17 37h1v1h-1zM20 37h1v1h-1zM23 37h4v1h-4zM29 37h2v1h-2zM32 37h2v1h-2zM35 37h1v1h-1zM38 37h2v1h-2zM42 37h1v1h-1zM44 37h4v1h-4zM1 38h1v1h-1zM5 38h2v1h-2zM8 38h1v1h-1zM10 38h4v1h-4zM15 38h1v1h-1zM18 38h1v1h-1zM21 38h1v1h-1zM25 38h1v1h-1zM28 38h1v1h-1zM30 38h4v1h-4zM36 38h1v1h-1zM38 38h1v1h-1zM41 38h1v1h-1zM44 38h1v1h-1zM46 38h1v1h-1zM1 39h3v1h-3zM7 39h1v1h-1zM9 39h1v1h-1zM12 39h1v1h-1zM14 39h2v1h-2zM17 39h3v1h-3zM22 39h1v1h-1zM24 39h4v1h-4zM31 39h2v1h-2zM34 39h1v1h-1zM38 39h1v1h-1zM42 39h2v1h-2zM46 39h3v1h-3zM0 40h3v1h-3zM6 40h1v1h-1zM9 40h1v1h-1zM11 40h1v1h-1zM14 40h3v1h-3zM18 40h1v1h-1zM22 40h6v1h-6zM29 40h2v1h-2zM32 40h1v1h-1zM34 40h3v1h-3zM38 40h1v1h-1zM40 40h5v1h-5zM46 40h2v1h-2zM8 41h2v1h-2zM11 41h3v1h-3zM17 41h1v1h-1zM19 41h2v1h-2zM22 41h1v1h-1zM26 41h1v1h-1zM30 41h1v1h-1zM33 41h1v1h-1zM37 41h4v1h-4zM44 41h1v1h-1zM47 41h1v1h-1zM0 42h7v1h-7zM10 42h1v1h-1zM13 42h1v1h-1zM15 42h1v1h-1zM17 42h3v1h-3zM21 42h2v1h-2zM24 42h1v1h-1zM26 42h3v1h-3zM30 42h1v1h-1zM34 42h1v1h-1zM38 42h1v1h-1zM40 42h1v1h-1zM42 42h1v1h-1zM44 42h2v1h-2zM0 43h1v1h-1zM6 43h1v1h-1zM8 43h2v1h-2zM13 43h2v1h-2zM19 43h1v1h-1zM21 43h2v1h-2zM26 43h2v1h-2zM32 43h1v1h-1zM40 43h1v1h-1zM44 43h1v1h-1zM46 43h3v1h-3zM0 44h1v1h-1zM2 44h3v1h-3zM6 44h1v1h-1zM8 44h1v1h-1zM10 44h1v1h-1zM12 44h3v1h-3zM16 44h3v1h-3zM21 44h7v1h-7zM30 44h1v1h-1zM32 44h1v1h-1zM34 44h3v1h-3zM38 44h7v1h-7zM46 44h1v1h-1zM48 44h1v1h-1zM0 45h1v1h-1zM2 45h3v1h-3zM6 45h1v1h-1zM10 45h1v1h-1zM12 45h4v1h-4zM17 45h2v1h-2zM20 45h1v1h-1zM22 45h2v1h-2zM25 45h1v1h-1zM27 45h1v1h-1zM29 45h2v1h-2zM32 45h2v1h-2zM35 45h1v1h-1zM38 45h4v1h-4zM43 45h1v1h-1zM45 45h3v1h-3zM0 46h1v1h-1zM2 46h3v1h-3zM6 46h1v1h-1zM9 46h3v1h-3zM15 46h3v1h-3zM20 46h1v1h-1zM22 46h1v1h-1zM28 46h1v1h-1zM30 46h1v1h-1zM33 46h1v1h-1zM35 46h1v1h-1zM38 46h1v1h-1zM40 46h1v1h-1zM42 46h1v1h-1zM46 46h3v1h-3zM0 47h1v1h-1zM6 47h1v1h-1zM8 47h4v1h-4zM13 47h2v1h-2zM16 47h1v1h-1zM21 47h1v1h-1zM23 47h1v1h-1zM25 47h1v1h-1zM30 47h1v1h-1zM32 47h1v1h-1zM35 47h4v1h-4zM41 47h1v1h-1zM46 47h2v1h-2zM0 48h7v1h-7zM8 48h1v1h-1zM14 48h1v1h-1zM16 48h1v1h-1zM18 48h2v1h-2zM23 48h5v1h-5zM29 48h2v1h-2zM32 48h5v1h-5zM38 48h1v1h-1zM44 48h1v1h-1zM46 48h3v1h-3z"/></svg>
+            <div class="how" data-show-state="code code-offline">
+              <p>The iPhone has to be on the same network as this Mac.</p>
+              <p>Works once, until 3:10 PM.</p>
+              <div class="wait" role="status"><span class="dot live" data-show-state="code"></span><span class="dot warn" data-show-state="code-offline"></span><span data-show-state="code">Waiting for a phone…</span><span data-show-state="code-offline">Phones can’t reach this Mac right now</span></div>
+            </div>
+            <div class="how first" data-show-state="code-dev">
+              <div class="link"><code data-uh="phones.paired.code.link">taskboard-pair://v1?mac=mac_7f3kq9x2&amp;name=Mac%20Studio&amp;url=http%3A%2F%2Flocalhost%3A7421&amp;code=q3Vx0mT8yLr2ZbW6nKc1Jd5HsPf9UaEo7GiXvR4tMwk</code><button class="btn sm" data-act="copy" data-uh="phones.paired.code.copy">Copy link</button></div>
+              <p>Works once, until 3:10 PM.</p>
+              <div class="wait" role="status"><span class="dot live"></span>Waiting for a phone…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pair" data-show-state="expired lapsed" data-member data-uh="phones.paired.expired" role="status">
+          <div class="asker">
+            <div class="txt"><div class="pt"><span data-show-state="expired">The code stopped working at 3:10 PM</span><span data-show-state="lapsed">iPhone Air wasn’t confirmed by 3:11 PM</span></div>
+              <p data-show-state="expired">If the iPhone couldn’t connect, check that it’s on this network, and that Local Network is on for Taskboard in its Settings.</p>
+              <p data-show-state="lapsed">It isn’t paired. Scan a new code to try again.</p></div>
+            <div class="ctl"><button class="btn" data-act="cancel-pair">Cancel</button><button class="btn pri" data-act="new-code" data-uh="phones.paired.expired.new">Show a new code</button></div>
+          </div>
+        </div>
+
+        <div class="pair" data-show-state="asking asking-offline pair-failed" data-member data-uh="phones.paired.ask" role="group" tabindex="-1" aria-labelledby="ask-t" aria-describedby="ask-d">
+          <div class="asker"><span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="pt" id="ask-t">Pair <span data-asker>iPhone Air</span>?</div>
+              <p id="ask-d">Confirm only if the iPhone shows this number too. It will be able to start work on this Mac.</p>
+              <p class="num" data-uh="phones.paired.ask.check" aria-label="Number 4 1 8 2 0 3">418 203</p>
+              <p class="st">Waits until 3:11 PM · <span data-key>Secure Enclave key</span></p>
+              <p class="wait" data-show-state="asking-offline"><span class="dot warn"></span>You can confirm now. Pairing finishes when the iPhone reaches this Mac again.</p></div>
+            <div class="ctl"><button class="btn" data-act="deny" data-uh="phones.paired.ask.deny">Don’t pair</button><button class="btn pri" data-act="yes" data-uh="phones.paired.ask.confirm">Confirm</button></div>
+          </div>
+          <div class="note bad" data-show-state="pair-failed" role="alert" data-member data-uh="phones.paired.ask.failed">iPhone Air wasn’t paired: the board didn’t answer.</div>
+        </div>
+
+        <div class="pair warn" data-show-state="refused" data-member data-uh="phones.paired.refused" role="alert">
+          <div class="asker"><span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="pt">iPhone Air can’t be paired</div>
+              <p>It can’t store its key securely, so this board won’t accept it. Try a different iPhone.</p></div>
+            <div class="ctl"><button class="btn" data-act="new-code" data-uh="phones.paired.refused.other">Pair a different phone</button><button class="btn pri" data-act="cancel-pair" data-uh="phones.paired.refused.close">Close</button></div>
+          </div>
+        </div>
+
+        <div class="card bad" data-show-state="code-failed" data-member data-uh="phones.paired.code-failed" role="alert"><div class="note bad">The board didn’t answer, so there’s no pairing code.</div></div>
+        <div class="card" id="none" data-show-state="empty code-failed turning firewall no-network start-failed firewall-empty" data-member data-uh="phones.paired.none">
+          <div class="row prow"><div class="txt st">No phones paired yet</div><div class="ctl"><button class="btn sm pri" data-act="pair" data-uh="phones.paired.none.pair">Pair a phone</button></div></div>
+        </div>
+        <div class="card" id="list" data-uh="phones.paired.list" data-member>
+        <div class="phone" data-phone="air">
+          <div class="row prow" data-member data-uh="phones.paired.air">
+            <span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="name">iPhone Air</div><div class="st">Paired 3:06 PM</div></div>
+            <div class="ctl"><button class="btn sm danger" data-act="remove" data-uh="phones.paired.air.remove" aria-label="Remove iPhone Air">Remove</button></div>
+          </div>
+        </div>
+        <div class="phone" data-phone="pro">
+          <div class="row prow" data-member data-uh="phones.paired.pro">
+            <span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="name">iPhone 17 Pro</div><div class="st">Last seen 2:41 PM</div></div>
+            <div class="ctl"><button class="btn sm danger" data-act="remove" data-uh="phones.paired.pro.remove" aria-label="Remove iPhone 17 Pro">Remove</button></div>
+          </div>
+        </div>
+        <div class="phone" data-phone="mini">
+          <div class="row prow" data-member data-uh="phones.paired.mini">
+            <span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="name">iPhone 13 mini</div><div class="st">Last seen Dec 3, 9:14 AM</div></div>
+            <div class="ctl"><button class="btn sm danger" data-act="remove" data-uh="phones.paired.mini.remove" aria-label="Remove iPhone 13 mini">Remove</button></div>
+          </div>
+          <div class="row prow ask gone" data-member data-uh="phones.paired.remove-ask" role="group" aria-label="Remove iPhone 13 mini?">
+            <span class="tile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="2"/><path d="M7 12.4h2" stroke-linecap="round"/></svg></span>
+            <div class="txt"><div class="name">Remove iPhone 13 mini?</div><div class="st">It loses this board at once. To use it again, pair it with a new code.</div></div>
+            <div class="ctl"><button class="btn sm kill" data-act="do-remove" data-uh="phones.paired.remove-ask.remove">Remove phone</button><button class="btn sm" data-act="cancel-remove" data-uh="phones.paired.remove-ask.cancel">Cancel</button></div>
+          </div>
+          <div class="note bad gone" id="bad" role="alert" data-member data-uh="phones.paired.remove-failed">iPhone 13 mini wasn’t removed and still has this board: the board didn’t answer.</div>
+        </div>
+        </div>
+      </section>
+
+      <section class="card" id="away-card" data-live data-section data-uh="phones.away" aria-label="Access away from home">
+        <div class="row sw" data-member data-uh="phones.away.switch">
+          <div class="txt"><div class="lab">Access away from home</div>
+            <div class="sub" data-away-sub="off">Reach this Mac from any other network, through Tailscale on the Mac and the iPhone.</div>
+            <div class="sub" data-away-sub="on">Each iPhone needs Tailscale with the same account, and has to open Taskboard on this network once.</div>
+            <div class="sub" data-away-sub="blocked">Needs phone access on.</div>
+            <div class="sub" data-away-sub="lost-blocked">Turned off with phone access. Needs phone access on.</div>
+            <div class="sub" data-away-sub="lost">Turned off with phone access. Turn it on again to reach this Mac from any other network.</div>
+            <div class="sub" data-away-sub="dev">Needs a signed build.</div>
+          </div>
+          <div class="ctl"><div class="seg" id="away" role="radiogroup" aria-label="Access away from home" data-uh="phones.away.switch.seg"><button role="radio" data-act="away-off">Off</button><button role="radio" data-act="away-on">On</button></div></div>
+        </div>
+        <div class="row" data-away="turning" data-member data-uh="phones.away.connecting">
+          <div class="txt"><div class="lab">Tailscale</div></div><div class="ctl stat" role="status"><span class="dot live"></span>Connecting…</div>
+        </div>
+        <div class="row" data-away="on" data-member data-uh="phones.away.tailscale">
+          <div class="txt"><div class="lab">Tailscale</div><div class="sub">mac-studio.tail4c2e.ts.net</div></div>
+          <div class="ctl stat"><span class="dot up"></span>Connected</div>
+        </div>
+        <div class="row" data-away="waiting" data-member data-uh="phones.away.waiting">
+          <div class="txt"><div class="lab">Tailscale</div></div><div class="ctl stat"><span class="dot"></span>Waiting for a network</div>
+        </div>
+        <div class="row warn" data-away="missing" data-member data-uh="phones.away.missing" role="status">
+          <div class="txt"><div class="lab">Tailscale isn’t on this Mac</div><div class="sub">Install it, then sign in. Phones on this network don’t need it.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="away-check">Check again</button><button class="btn sm pri" data-act="get" data-uh="phones.away.missing.get">Get Tailscale ↗</button></div>
+        </div>
+        <div class="row warn" data-away="signed-out" data-member data-uh="phones.away.signed-out" role="status">
+          <div class="txt"><div class="lab">Tailscale is signed out</div><div class="sub">Sign in to reach this Mac from other networks. Phones on this network don’t need it.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="away-check">Check again</button><button class="btn sm pri" data-act="open" data-uh="phones.away.signed-out.open">Open Tailscale</button></div>
+        </div>
+        <div class="row warn" data-away="turned-off" data-member data-uh="phones.away.turned-off" role="status">
+          <div class="txt"><div class="lab">Tailscale is turned off</div><div class="sub">Turn it on to reach this Mac from other networks. Phones on this network don’t need it.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="away-check">Check again</button><button class="btn sm pri" data-act="open" data-uh="phones.away.turned-off.open">Open Tailscale</button></div>
+        </div>
+        <div class="row warn" data-away="failed" data-member data-uh="phones.away.failed" role="status">
+          <div class="txt"><div class="lab">Tailscale isn’t answering</div><div class="sub">Check that it’s running, then try again. Phones on this network don’t need it.</div></div>
+          <div class="ctl"><button class="btn sm" data-act="open" data-uh="phones.away.failed.open">Open Tailscale</button><button class="btn sm pri" data-act="away-check" data-uh="phones.away.failed.again">Try again</button></div>
+        </div>
+      </section>
+      <div class="sr" id="say" aria-live="polite"></div>
+    </div>
+  </main>
+</div>
+</section>
+</template>
+<script>
+window.ultrahandSetup = function (canvas) {
+  const root = canvas.root;
+  const $ = (s) => root.querySelector(s);
+  const NAMES = { air: 'iPhone Air', pro: 'iPhone 17 Pro', mini: 'iPhone 13 mini' };
+  const NONE = ['off', 'turning', 'empty', 'firewall-empty'];
+  // Three things that don't depend on each other: this network, Tailscale and the phones.
+  const NET = ['firewall', 'no-network', 'start-failed'];
+  const AWAY = { 'away-turning': 'turning', 'away-on': 'on', missing: 'missing', 'signed-out': 'signed-out', 'turned-off': 'turned-off', failed: 'failed' };
+  const ASKING = ['asking', 'asking-offline', 'pair-failed'];
+  // The network can go while a code or a question is open: both cards say so, and the panel stays.
+  const OFFLINE = { 'code-offline': 'code', 'asking-offline': 'asking' }, NET_OF = { 'code-offline': 'no-network', 'asking-offline': 'no-network', 'firewall-empty': 'firewall' };
+  const PAIRING = ['code', 'code-dev', 'code-offline', 'asking-offline', 'expired', 'asking', 'lapsed', 'pair-failed', 'refused'];
+  const OFF = ['off', 'off-phones'], BROKEN = [...OFF, ...NET, 'firewall-empty', 'turning'];
+  let away = 'off', lost = false, awayTimer = 0, phones = [], carry = false, dev = false, timer = 0, target = 'mini', removing = false, removeFailed = false, askedAt = 0, settle = null;
+
+  // Clicks carry the list along; picking a state in the dock starts that state fresh.
+  function go(state, focus) {
+    carry = true;
+    canvas.setState(state);
+    if (focus) requestAnimationFrame(() => { const el = [...root.querySelectorAll(focus)].find((e) => e.offsetParent); if (el) el.focus(); });
+  }
+  const home = () => (phones.length ? 'phones' : 'empty');
+  const say = (t) => { $('#say').textContent = t; setTimeout(() => { $('#say').textContent = ''; }, 3000); };
+
+  // Removing works on any row: the ask row and its failure note move under the phone they're about.
+  function aim(id) {
+    target = id;
+    const box = $(`[data-phone=${id}]`);
+    const ask = $('.ask'), bad = $('#bad');
+    box.append(ask, bad);
+    ask.querySelector('.name').textContent = `Remove ${NAMES[id]}?`;
+    ask.setAttribute('aria-label', `Remove ${NAMES[id]}?`);
+    bad.textContent = `${NAMES[id]} wasn’t removed and still has this board: the board didn’t answer.`;
+  }
+
+  const gone = (el, yes) => el.classList.toggle('gone', yes);
+  function render(state) {
+    for (const el of root.querySelectorAll('[data-phone]')) {
+      gone(el, !phones.includes(el.dataset.phone));
+      gone(el.querySelector('.prow:not(.ask)'), removing && el.dataset.phone === target);
+    }
+    gone($('.ask'), !removing);
+    gone($('#bad'), !removeFailed);
+    gone($('#list'), !phones.length);
+    gone($('#none'), phones.length > 0);
+    gone($('#paired'), !phones.length && OFF.includes(state));
+    $('[data-uh="phones.paired.none.pair"]').disabled = BROKEN.includes(state);
+    const more = $('#pair-more');
+    gone(more, !phones.length || PAIRING.includes(state));
+    more.disabled = BROKEN.includes(state);
+    const live = !['loading', 'down'].includes(state), on = !OFF.includes(state);
+    for (const el of root.querySelectorAll('[data-live]')) if (el.id !== 'paired') gone(el, !live);
+    if (!live) gone($('#paired'), true);
+    const net = !on ? '' : NET_OF[state] || (state === 'turning' || NET.includes(state)) ? NET_OF[state] || state : dev ? 'dev' : 'ok';
+    for (const el of root.querySelectorAll('[data-net]')) gone(el, el.dataset.net !== net);
+    for (const el of root.querySelectorAll('[data-access]')) gone(el, el.dataset.access !== (state === 'off-phones' ? 'off' : 'on'));
+    const row = net === 'no-network' && away !== 'off' ? 'waiting' : away;
+    for (const el of root.querySelectorAll('[data-away]')) gone(el, el.dataset.away !== row);
+    const blocked = !on ? (lost ? 'lost-blocked' : 'blocked') : dev ? 'dev' : '';
+    // The iPhone's steps wait until the Mac's side works.
+    const steps = ['turning', 'on', 'waiting'].includes(row);
+    for (const el of root.querySelectorAll('[data-away-sub]')) gone(el, el.dataset.awaySub !== (blocked || (steps ? 'on' : lost ? 'lost' : 'off')));
+    const pick = (seg, isOn, off) => {
+      seg.setAttribute('aria-disabled', !!off);
+      for (const b of seg.children) {
+        const sel = /on$/.test(b.dataset.act) === isOn;
+        b.setAttribute('aria-checked', sel);
+        b.disabled = !!off;
+        b.tabIndex = sel ? 0 : -1;
+      }
+    };
+    pick($('#access'), on);
+    pick($('#away'), away !== 'off', blocked);
+    $('[data-key]').textContent = dev ? 'Software key, as simulators have' : 'Secure Enclave key';
+    canvas.refresh();
+  }
+
+  // All of it when it fits, else from its top, so the words come before the buttons.
+  const tall = (el) => el.offsetHeight > $('.body').clientHeight;
+  // Only the page scrolls, never the window around it.
+  function bring(el) {
+    const body = $('.body'), b = body.getBoundingClientRect(), e = el.getBoundingClientRect(), k = b.height / body.offsetHeight || 1;
+    const top = (e.top - b.top) / k, under = (e.bottom - b.bottom) / k;
+    if (top < 0 || tall(el)) body.scrollTop += top; else if (under > 0) body.scrollTop += under;
+  }
+  function bringAway() {
+    const card = $('#away-card'), warn = [...card.querySelectorAll('.warn')].find((e) => e.offsetParent);
+    bring(tall(card) && warn ? warn : card);
+  }
+
+  let last = '';
+  canvas.onState((state) => {
+    clearTimeout(timer);
+    if (settle) settle();
+    if (!carry) { clearTimeout(awayTimer); lost = false; away = AWAY[state] || 'off'; }
+    if (state === 'asking' && last.startsWith('code')) requestAnimationFrame(() => {
+      // Too tall to show whole: the panel takes the focus, so its question stays in view.
+      const box = $('[data-uh="phones.paired.ask"]');
+      (tall(box) ? box : $('[data-act=deny]')).focus({ preventScroll: true });
+    });
+    last = state;
+    if (!carry) {
+      dev = state === 'code-dev';
+      aim('mini');
+      phones = NONE.includes(state) ? [] : state === 'paired' ? ['air', 'pro', 'mini'] : ['pro', 'mini'];
+      removing = state === 'removing';
+      removeFailed = state === 'remove-failed';
+    }
+    carry = false;
+    render(state);
+    // A small window opens with the panel below the fold: bring it into view.
+    requestAnimationFrame(() => {
+      const seen = (q) => [...root.querySelectorAll(q)].find((e) => e.offsetParent);
+      const el = seen('.pair, .ask, .card.bad');
+      if (el) return bring(el);
+      if (removeFailed) return;
+      $('.body').scrollTop = 0;
+      if (AWAY[state]) bringAway(); else if (seen('[data-net].warn')) bring(seen('[data-net].warn'));
+    });
+  });
+
+  const focus = (sel) => requestAnimationFrame(() => { const el = [...root.querySelectorAll(sel)].find((e) => e.offsetParent); if (el) { el.focus({ preventScroll: true }); if (el.closest('.body')) bring(el); } });
+  const ON = '#access [aria-checked=true]', MORE = '[data-act=pair]:not(:disabled)';
+  // A button that waits on the board says so, keeps the focus and ignores more presses.
+  function busy(b, words, done, ms = 900) {
+    const was = b.textContent;
+    b.textContent = words; b.setAttribute('aria-disabled', 'true'); say(words);
+    settle = () => { b.textContent = was; b.removeAttribute('aria-disabled'); settle = null; };
+    timer = setTimeout(() => { settle(); done(); }, ms);
+  }
+  // Closing a panel while the network is gone leaves the network's own warning up.
+  function leave(to) { if (OFFLINE[canvas.state]) go('no-network', ON); else go(to || home(), MORE); }
+  const act = {
+    on() { if (!['off', 'off-phones'].includes(canvas.state)) return; go('turning', ON); timer = setTimeout(() => { go(home()); say(lost ? 'Phone access is on. Access away from home is still off' : 'Phone access is on'); }, 1600); },
+    off() { const was = away !== 'off'; clearTimeout(awayTimer); away = 'off'; lost = lost || was; go(phones.length ? 'off-phones' : 'off', ON); say(was ? 'Phone access is off, and so is access away from home' : 'Phone access is off'); },
+    recheck(b) { busy(b, 'Checking…', () => { go(OFFLINE[canvas.state] || home(), ON); say('Phones can connect on this network'); }); },
+    'open-firewall'() { canvas.toast('Opens Firewall in System Settings'); },
+    'open-network'() { canvas.toast('Opens Network in System Settings'); },
+    // Tailscale never touches phone access, the list or a pairing panel.
+    setAway(to) { clearTimeout(awayTimer); away = to; lost = false; render(canvas.state); if (to !== 'off') bringAway(); },
+    'away-on'() { if (away !== 'off') return; act.setAway('turning'); focus('#away [aria-checked=true]'); awayTimer = setTimeout(() => { act.setAway('on'); say('Tailscale is connected'); }, 1600); },
+    'away-off'() { act.setAway('off'); focus('#away [aria-checked=true]'); say('Access away from home is off'); },
+    'away-check'(b) { busy(b, 'Checking…', () => { act.setAway('on'); focus('#away [aria-checked=true]'); say('Tailscale is connected'); }); },
+    get() { canvas.toast('Opens tailscale.com/download in the browser'); },
+    open() { canvas.toast('Opens the Tailscale app'); },
+    pair(b) { busy(b, 'Making a code…', () => go(dev ? 'code-dev' : 'code', '[data-act=cancel-pair]'), 500); },
+    'new-code'(b) { act.pair(b); },
+    'cancel-pair'() { leave(); },
+    deny() { leave(); say('iPhone Air wasn’t paired'); },
+    yes(b) { busy(b, 'Pairing…', () => { if (!phones.includes('air')) phones.unshift('air'); leave('paired'); say('iPhone Air is paired'); }); },
+    copy(b) { b.textContent = '✓ Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); },
+    // Removing belongs to the phone's row: both switches and any pairing panel stay as they were.
+    remove(b) { aim(b.closest('[data-phone]').dataset.phone); removing = true; removeFailed = false; askedAt = Date.now(); render(canvas.state); focus('[data-act=cancel-remove]'); },
+    'cancel-remove'() { removing = false; render(canvas.state); focus(`[data-phone=${target}] [data-act=remove]`); },
+    'do-remove'(b) {
+      if (Date.now() - askedAt < 500) return;
+      busy(b, 'Removing…', () => {
+        const next = phones[phones.indexOf(target) + 1] || phones[phones.indexOf(target) - 1];
+        phones = phones.filter((p) => p !== target); removing = false;
+        const st = canvas.state;
+        if (!phones.length && ['phones', 'paired', 'removing', 'remove-failed'].includes(st)) go('empty');
+        else if (!phones.length && st === 'off-phones') go('off');
+        else render(st);
+        focus(next ? `[data-phone=${next}] [data-act=remove]` : canvas.state === 'empty' ? MORE : ON);
+        say(`${NAMES[target]} is removed`);
+      });
+    },
+    reload(b) { busy(b, 'Trying…', () => { phones = ['pro', 'mini']; go('phones', ON); }); },
+  };
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || b.getAttribute('aria-disabled')) return;
+    if (settle && ['remove', 'do-remove', 'cancel-remove', 'yes', 'deny'].includes(b.dataset.act)) return;
+    if (b.classList.contains('sec')) { if (!b.classList.contains('on')) canvas.toast('Only Phones is drawn here'); return; }
+    if (act[b.dataset.act]) act[b.dataset.act](b);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (settle) return;
+      if (removing) act['cancel-remove']();
+      else if (ASKING.includes(canvas.state)) act.deny();
+      else if (['code', 'code-dev', 'code-offline', 'expired', 'lapsed', 'refused'].includes(canvas.state)) act['cancel-pair']();
+    }
+    if (/^Arrow/.test(e.key) && e.target.closest('.seg')) { e.preventDefault(); act[{ on: 'off', off: 'on', 'away-on': 'away-off', 'away-off': 'away-on' }[e.target.dataset.act]](); }
+    if (/^Arrow(Up|Down)$/.test(e.key) && e.target.classList.contains('sec')) {
+      e.preventDefault();
+      const n = e.key === 'ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling;
+      if (n) n.focus();
+    }
+  });
+};
+</script>
