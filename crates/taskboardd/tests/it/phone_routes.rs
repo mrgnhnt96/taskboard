@@ -206,6 +206,9 @@ fn every_read_has_the_contracts_shape() {
         ("/phone/releases/:ref", format!("/phone/releases/R{r}")),
         ("/phone/releases/:ref", "/phone/releases/unreleased?project=webapp".into()),
         ("/phone/releases/:ref/work", "/phone/releases/unreleased/work?project=webapp".into()),
+        ("/releases", "/releases?project=webapp&limit=30".into()),
+        ("/handled", "/handled?project=webapp".into()),
+        ("/search", "/search?q=page".into()),
     ] {
         let examples: Vec<&Value> = whole.iter().filter(|e| e["route"] == route && e["status"] == 200).map(|e| &e["answer"]).collect();
         assert!(!examples.is_empty(), "{route}");

@@ -335,7 +335,10 @@ pub fn fields(route: &Route, query: Option<&str>, body: &[u8]) -> Result<Map<Str
             _ => {}
         }
     }
-    agree(route.path, &given)?;
+    // A read may share its path with an action, and decides nothing.
+    if !reads {
+        agree(route.path, &given)?;
+    }
     Ok(given)
 }
 
@@ -825,6 +828,10 @@ mod tests {
             assert!(asks(&app, method, path, given.clone()).is_err(), "{path} {given}");
         }
         assert_eq!(asks(&app, "GET", "/search", json!("q=gift%20card&limit=100")), Ok(false));
+        for given in ["project=b", "project=b&limit=20", "project=b&limit=20&before=3"] {
+            assert_eq!(asks(&app, "GET", "/releases", json!(given)), Ok(false), "{given}");
+        }
+        assert!(asks(&app, "GET", "/releases", json!("project=b&now=true")).is_err());
         let route = |method, path: &str| find(method, &format!("/tasks/api{path}")).unwrap().route;
         let good = format!("{{\"request_id\": \"{ID}\"}}");
         assert!(fields(route("POST", "/goals/8/restart"), None, good.as_bytes()).is_ok());
