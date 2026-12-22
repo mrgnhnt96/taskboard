@@ -238,20 +238,32 @@ struct SkeletonLines: View {
     }
 }
 
-/// Without a navigation bar, iOS turns off going back with a swipe from the edge. This turns it on again.
+/// Without a navigation bar, iOS turns off going back with a swipe. This turns it on again, from the edge and from
+/// anywhere on the page.
 struct SwipeBack: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Page { Page() }
     func updateUIViewController(_ page: Page, context: Context) {}
 
     final class Page: UIViewController, UIGestureRecognizerDelegate {
+        /// Each swipe with the system's own delegate, which gets it back when this page goes.
+        private var swipes: [(swipe: UIGestureRecognizer, system: (any UIGestureRecognizerDelegate)?)] = []
+
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            navigationController?.interactivePopGestureRecognizer?.delegate = self
-            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+            guard swipes.isEmpty, let pages = navigationController else { return }
+            swipes = [pages.interactivePopGestureRecognizer, pages.interactiveContentPopGestureRecognizer].compactMap { $0.map { ($0, $0.delegate) } }
+            for (swipe, _) in swipes { swipe.delegate = self }
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            for (swipe, system) in swipes where swipe.delegate === self { swipe.delegate = system }
+            swipes = []
         }
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-            (navigationController?.viewControllers.count ?? 0) > 1
+            guard let pages = navigationController else { return false }
+            return pages.viewControllers.count > 1 && pages.transitionCoordinator == nil
         }
     }
 }
