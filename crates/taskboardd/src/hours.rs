@@ -508,19 +508,30 @@ pub fn at_time(when: &str) -> String {
 }
 
 fn span(h: &Hours, first: chrono::Weekday) -> String {
+    let d = days_said(h, first).map(|d| format!(" {d}")).unwrap_or_default();
+    format!("{}–{}{d}", clock(&h.start), clock(&h.end))
+}
+
+/// The work hours as a phone shows them: "8:00 AM to 5:00 PM, weekdays".
+fn phone_span(h: &Hours, first: chrono::Weekday) -> String {
+    let d = days_said(h, first).unwrap_or_else(|| "every day".into());
+    format!("{} to {}, {d}", full_clock(&h.start), full_clock(&h.end))
+}
+
+/// The days of the work hours in words, or `None` for every day.
+fn days_said(h: &Hours, first: chrono::Weekday) -> Option<String> {
     let all: Vec<String> = DAYS.iter().map(|d| d.to_string()).collect();
-    let d = if h.days == all {
-        String::new()
+    Some(if h.days == all {
+        return None;
     } else if h.days == all[..5] {
-        " weekdays".into()
+        "weekdays".into()
     } else if h.days == all[5..] {
-        " weekends".into()
+        "weekends".into()
     } else {
         let mut ds = h.days.clone();
         ds.sort_by_key(|d| week_days(first).iter().position(|x| x == d));
-        format!(" {}", ds.iter().map(|d| capitalize(d)).collect::<Vec<_>>().join(", "))
-    };
-    format!("{}–{}{d}", clock(&h.start), clock(&h.end))
+        ds.iter().map(|d| capitalize(d)).collect::<Vec<_>>().join(", ")
+    })
 }
 
 fn capitalize(s: &str) -> String {
@@ -567,7 +578,7 @@ pub fn state(app: &App) -> Value {
     o.insert("open".into(), json!(open));
     o.insert("line".into(), json!(line));
     o.insert("alerts_line".into(), json!(alerts_line));
-    o.insert("span".into(), json!(span(&h, app.cfg.first_weekday)));
+    o.insert("span".into(), json!(phone_span(&h, app.cfg.first_weekday)));
     o.insert("today_until".into(), json!(x.as_ref().filter(|x| x.until.date() == now.date()).map(|x| x.until.format("%H:%M").to_string())));
     o.insert("until".into(), json!(x.as_ref().map(|x| minutes_iso(&x.until))));
     o.insert("next_open".into(), json!(nxt.map(|n| minutes_iso(&n))));
@@ -737,6 +748,9 @@ mod tests {
         let odd = h("09:00", "17:00", &["mon", "sat", "sun"]);
         assert_eq!(span(&odd, Weekday::Sun), "9am–5pm Sun, Mon, Sat");
         assert_eq!(span(&odd, Weekday::Mon), "9am–5pm Mon, Sat, Sun");
+        assert_eq!(phone_span(&odd, Weekday::Sun), "9:00 AM to 5:00 PM, Sun, Mon, Sat");
+        assert_eq!(phone_span(&h("08:30", "17:00", &DAYS[..5]), Weekday::Sun), "8:30 AM to 5:00 PM, weekdays");
+        assert_eq!(phone_span(&h("08:00", "00:00", &DAYS), Weekday::Sun), "8:00 AM to 12:00 AM, every day");
     }
 
     #[test]

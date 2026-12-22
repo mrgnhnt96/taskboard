@@ -561,7 +561,7 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000050", "today_until": "20:00"},
     "status": 200,
-    "answer": {"ok": true, "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": "20:00", "next_open": null}}
+    "answer": {"ok": true, "hours": {"on": true, "open": true, "span": "9:00 AM to 5:00 PM, weekdays", "today_until": "20:00", "next_open": null}}
   },
   {
     "route": "/phone/push",

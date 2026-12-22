@@ -1799,7 +1799,7 @@ pub fn mark_lost_with(app: &App, t: &Row, reason: &str, detail: Option<&str>) ->
         Some(d) => format!("{reason}: {d}"),
         None => reason.to_string(),
     };
-    let closed = format!("The terminal closed at {} before the task was done.", local_clock(None));
+    let closed = format!("The terminal closed at {} before the task was done.", full_clock(&local_hhmm(None)));
     let asked = t.s("status") == Some("needs") && t.s("needs_reason") == Some("question");
     let retryable = !DELIBERATE_EXITS.contains(&reason) && !asked;
     if retryable && restarts_left(app, t)? {
@@ -1817,7 +1817,7 @@ pub fn mark_lost_with(app: &App, t: &Row, reason: &str, detail: Option<&str>) ->
     }
     let saved = task_context(t).get("saved_at").and_then(|v| v.as_str()).map(|s| s.to_string());
     let saved_line = match saved {
-        Some(s) => format!(" Its context was saved at {}.", local_clock(Some(&s))),
+        Some(s) => format!(" Its context was saved at {}.", full_clock(&local_hhmm(Some(&s)))),
         None => " Nothing was saved yet.".into(),
     };
     let mut latest = format!("{closed}{saved_line}");

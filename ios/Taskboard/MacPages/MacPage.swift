@@ -66,7 +66,7 @@ private struct Connection: View {
                 }
             case nil:
                 if let lost = Lost.about([mac.reading], offersTailscale: false).first {
-                    FactRow(.wifi, "Same network", [lost.words]) { if lost.way == .connectAgain { Button("Connect again") { frame.connect() } } }
+                    FactRow(.wifi, "Same network", [lost.words]) { if case let .connectAgain(name) = lost.way { Button("Connect again") { frame.connect(again: name) } } }
                 } else {
                     FactRow(.wifi, "Same network", [mac.isAwayNow ? "You’re on another network" : mac.isConnected ? "Connected" : "Looking for it"])
                 }
@@ -180,7 +180,7 @@ private struct AlertChoices: View {
                         Text(kind.title).type(.body).foregroundStyle(Palette.text)
                     }
                 }
-                .tint(Palette.primary)
+                .toggleStyle(.board)
                 .frame(minHeight: Size.button)
                 .disabled(mac.isGone)
             }

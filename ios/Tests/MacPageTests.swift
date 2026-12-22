@@ -61,9 +61,9 @@ struct MacPageTests {
     }
 
     @Test func workHoursInWords() throws {
-        let closed: [String: Any] = ["on": true, "open": false, "span": "8am–8pm every day", "next_open": "2026-12-22T08:00"]
-        #expect(try hours(closed, goals: 2) == WorkHours(title: "Closed until 8:00 AM", lines: ["2 goals are finishing", "8am–8pm every day"], way: .extend))
-        #expect(try hours(["on": true, "open": true, "span": "8am–9pm every day"]) == WorkHours(title: "Open now", lines: ["8am–9pm every day"], way: .extend))
+        let closed: [String: Any] = ["on": true, "open": false, "span": "8:00 AM to 8:00 PM, every day", "next_open": "2026-12-22T08:00"]
+        #expect(try hours(closed, goals: 2) == WorkHours(title: "Closed until 8:00 AM", lines: ["2 goals are finishing", "8:00 AM to 8:00 PM, every day"], way: .extend))
+        #expect(try hours(["on": true, "open": true, "span": "8:00 AM to 9:00 PM, every day"]) == WorkHours(title: "Open now", lines: ["8:00 AM to 9:00 PM, every day"], way: .extend))
         #expect(try hours(["on": true, "open": true, "today_until": "22:30"]) == WorkHours(title: "Working until 10:30 PM", lines: [], way: .stop))
         #expect(try hours(["on": false, "open": true]) == WorkHours(title: "Always open", lines: [], way: .none))
     }

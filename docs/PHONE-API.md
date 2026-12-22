@@ -549,7 +549,7 @@ The Mac itself, for its card and for `hello`.
  "api": int, "min_api": int, "features": [str],            // see Versions
  "tz": str,                                                // "America/Denver"
  "running": {"goals": int, "tasks": int}, "needs": int,    // needs: without what's put off
- "hours": {"on": bool, "open": bool, "span": str, "today_until": "HH:MM"|null, "next_open": local minute|null},
+ "hours": {"on": bool, "open": bool, "span": str, "today_until": "HH:MM"|null, "next_open": local minute|null},   // span: "9:00 AM to 5:00 PM, weekdays"
  "usage": [{"key", "label", "pct", "resets_at"}]}
 ```
 

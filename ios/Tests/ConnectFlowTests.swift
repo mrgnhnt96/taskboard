@@ -32,6 +32,16 @@ struct ConnectFlowTests {
         #expect(ConnectFlow(flow.macs).isAnother)
     }
 
+    @Test func aMacThatForgotThisPhone() async throws {
+        let frame = Frame(Macs(world: .standIn([mac], pace: .quick)), settings: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        #expect(frame.connecting?.lapsed == nil)
+        frame.connect(again: "Studio")
+        #expect(frame.connecting?.lapsed == "Studio")
+        #expect(Says(.start, isAnother: true, again: "Studio").title == "Connect Studio again")
+        #expect(Says(.start, isAnother: true).title == "Connect another Mac")
+        #expect(Says(.start, isAnother: false).title == "Connect your Mac")
+    }
+
     @Test func aCodeThatIsNotOurs() {
         let flow = flow()
         flow.scan()

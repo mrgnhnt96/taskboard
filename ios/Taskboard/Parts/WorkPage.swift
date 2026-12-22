@@ -211,7 +211,7 @@ struct MacNotice: View {
             Notice(words, tone: lost?.tone ?? .failed) {
                 switch lost?.way {
                 case .settings: Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-                case .connectAgain: Button("Connect again") { frame.connect() }
+                case let .connectAgain(name): Button("Connect again") { frame.connect(again: name) }
                 case .tryAgain: Button(lost?.isTrying == true ? "Trying…" : "Try again") { mac.tryNow() }.disabled(lost?.isTrying == true)
                 case .tailscale, .some(.none), nil: EmptyView()
                 }
@@ -239,7 +239,7 @@ struct SkeletonLines: View {
 }
 
 /// Without a navigation bar, iOS turns off going back with a swipe from the edge. This turns it on again.
-private struct SwipeBack: UIViewControllerRepresentable {
+struct SwipeBack: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Page { Page() }
     func updateUIViewController(_ page: Page, context: Context) {}
 

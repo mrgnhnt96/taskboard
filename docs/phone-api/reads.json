@@ -15,7 +15,7 @@
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
-      "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": null, "next_open": null},
+      "hours": {"on": true, "open": true, "span": "9:00 AM to 5:00 PM, weekdays", "today_until": null, "next_open": null},
       "usage": [{"key": "five_hour", "label": "5h", "pct": 41, "resets_at": "2026-09-21T17:00:00Z"}]
     }
   },
