@@ -25,7 +25,7 @@ final class StandInMac: Wire {
         var isPaired = true
         /// Answers these targets, whatever their query, with an error of this code.
         var refuses: [String: String] = [:]
-        /// Says this for these reads, whatever their query, in place of the fixtures.
+        /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
         var answers: [String: Data] = [:]
         /// Does what's asked and then drops the connection.
         var losesAnswers = false
@@ -240,7 +240,7 @@ final class StandInMac: Wire {
         guard given.isSubset(of: (route.query ?? []) + (route.body ?? [])), given.isSuperset(of: route.required) else {
             return refusal("bad_request")
         }
-        let exchange = route.method == "GET" ? told(settings, route, at: path) ?? read(route, asked.target) : action(route, asked)
+        let exchange = route.method == "GET" ? told(settings, route, asked.target) ?? read(route, asked.target) : action(route, asked)
         let needsFace = route.face == "yes" || route.face == "depends" && exchange?.face != false
         if asked.face {
             guard holds("X-Phone-Face-Signature", keys.face, asked, stamp, face: true) else { return refusal("needs_face_id") }
@@ -272,8 +272,12 @@ final class StandInMac: Wire {
 
     // MARK: - Answers
 
-    private func told(_ settings: Settings, _ route: Fixtures.Route, at path: String) -> Fixtures.Exchange? {
-        settings.answers[path].map { .init(route: route.path, target: path, status: 200, answer: $0) }
+    private func told(_ settings: Settings, _ route: Fixtures.Route, _ target: String) -> Fixtures.Exchange? {
+        let path = String(target.prefix { $0 != "?" }), asked = Set(Self.query(target))
+        let closer = settings.answers.first { $0.key != path && $0.key.prefix { $0 != "?" } == path && asked.isSuperset(of: Self.query($0.key)) }
+        return (closer?.value ?? settings.answers[path]).map {
+            .init(route: route.path, target: target, status: 200, answer: Self.only(Self.state(target), of: $0))
+        }
     }
 
     /// Changes fields of what a read's fixture says.
@@ -295,7 +299,22 @@ final class StandInMac: Wire {
             if let same = all.first(where: { query($0.target, without: names) == query(target, without: names) }) { return same }
         }
         guard route.query?.contains("cursor") == true else { return all.first }
+        if route.path == "/phone/ideas", var ideas = all.first {
+            ideas.answer = Self.only(Self.state(target), of: ideas.answer)
+            return ideas
+        }
         return .init(route: route.path, target: target, status: 200, answer: Data(#"{"items":[],"total":0,"next":null}"#.utf8))
+    }
+
+    private static func state(_ target: String) -> String? { query(target).first { $0.name == "state" }?.value }
+
+    /// A list with only what's in a state.
+    private static func only(_ state: String?, of list: Data) -> Data {
+        guard let state, var fields = try? JSONSerialization.jsonObject(with: list) as? [String: Any], let items = fields["items"] as? [[String: Any]] else { return list }
+        let some = items.filter { $0["state"] as? String == state }
+        fields["items"] = some
+        fields["total"] = some.count
+        return Fixtures.json(fields)
     }
 
     private func action(_ route: Fixtures.Route, _ asked: Asked) -> Fixtures.Exchange? {
