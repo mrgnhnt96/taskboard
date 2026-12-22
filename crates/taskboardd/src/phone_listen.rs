@@ -8,6 +8,8 @@
 //! `apply` brings the listener in line with the setting and the network; the "phones" thread (`watch`)
 //! runs it again when the network changes, the Mac wakes or Bonjour drops out, and every so often anyway.
 //!
+//! `phone_away` has a listener of its own, on localhost, for what `tailscale serve` passes on.
+//!
 //! What a request may ask, and the checks it has to pass, are `phone_guard`'s.
 
 use std::io::{ErrorKind, Read, Write};
@@ -15,6 +17,7 @@ use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{mpsc, Arc, Weak};
 use std::task::{Context, Poll};
@@ -47,6 +50,8 @@ const HANDSHAKE: Duration = Duration::from_secs(10);
 const SLOWEST: Duration = Duration::from_secs(30);
 /// How long a phone may take none of what it's being sent. An open event stream sends every 20 seconds.
 const STUCK: Duration = Duration::from_secs(30);
+/// Tailscale adds it to a request from the open internet, and drops it from any other.
+const FUNNEL: &str = "tailscale-funnel-request";
 pub const PAIR: &str = "/tasks/api/phone/pair";
 
 // ------------------------------------------------------------------ what it needs of the Mac
@@ -87,17 +92,29 @@ pub trait Machine: Send + Sync {
     /// The macOS firewall keeps other devices out of this process.
     fn blocked(&self) -> bool;
     fn advertise(&self, ad: &Advert) -> Result<Box<dyn Ad>, String>;
+    /// Tailscale's command, when it's installed.
+    fn tailscale(&self) -> Option<PathBuf> {
+        None
+    }
 }
 
 /// Whether `ip` is one only devices on the same network can reach: the ranges a phone accepts, less Tailscale's.
 pub fn private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => ip.is_private() || ip.is_link_local(),
-        IpAddr::V6(ip) => ip.segments()[0] & 0xfe00 == 0xfc00 && ip.segments()[..3] != [0xfd7a, 0x115c, 0xa1e0],
+        IpAddr::V6(v6) => v6.segments()[0] & 0xfe00 == 0xfc00 && !tailnet(ip),
     }
 }
 
-/// Wakes the "phones" thread out of its wait.
+/// Whether `ip` is one Tailscale gives its devices.
+pub fn tailnet(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64,
+        IpAddr::V6(ip) => ip.segments()[..3] == [0xfd7a, 0x115c, 0xa1e0],
+    }
+}
+
+/// Wakes a thread out of its wait.
 pub struct Poke(Option<(UnixStream, UnixStream)>);
 
 impl Poke {
@@ -115,6 +132,14 @@ impl Poke {
 
     fn fd(&self) -> RawFd {
         self.0.as_ref().map_or(-1, |(_, rx)| rx.as_raw_fd())
+    }
+
+    /// Returns after `most`, or once it's poked.
+    pub(crate) fn wait(&self, most: Duration) {
+        let mut fd = libc::pollfd { fd: self.fd(), events: libc::POLLIN, revents: 0 };
+        // SAFETY: one live pollfd; a negative fd is only waited out.
+        unsafe { libc::poll(&mut fd, 1, most.as_millis().min(i32::MAX as u128) as i32) };
+        self.drain();
     }
 
     fn drain(&self) {
@@ -176,7 +201,6 @@ pub struct Listener {
     runtime: Option<tokio::runtime::Runtime>,
     doors: Vec<Door>,
     ads: Vec<(Advert, Box<dyn Ad>)>,
-    guests: Arc<Guests>,
 }
 
 impl Listener {
@@ -204,6 +228,34 @@ impl Listener {
         let task = runtime.spawn(serve(here, visit.clone(), socket));
         self.doors.push(Door { network: network.clone(), port, task, gone });
         Ok(())
+    }
+
+    /// Listens on localhost alone, on the first free port of `ports`, for what `tailscale serve` passes
+    /// on. It's plain HTTP: Tailscale ends the phone's HTTPS on this Mac.
+    pub(crate) fn behind_tailscale(&mut self, app: &App, ports: impl Iterator<Item = u16>) -> Result<u16, String> {
+        self.close(|d| !d.task.is_finished());
+        if let Some(d) = self.doors.first() {
+            return Ok(d.port);
+        }
+        let phones = &app.phone_access;
+        let id = phones.identity.lock().clone().ok_or("Phone access is still starting.")?;
+        let visit = Arc::new(Visit { app: phones.app(), id, https: false, local: true, forwarded: true, guests: phones.guests.clone() });
+        let machine = phones.machine.lock().clone();
+        let at = Network { interface: "lo0".into(), index: 0, ip: Ipv4Addr::LOCALHOST.into() };
+        let mut why = String::new();
+        for port in ports {
+            let opened = machine.bind(SocketAddr::new(at.ip, port)).and_then(|s| self.open(&visit, &at, s));
+            match (opened, self.doors.first()) {
+                (Ok(()), Some(d)) => return Ok(d.port),
+                (Err(e), _) => why = format!(": {e}"),
+                _ => {}
+            }
+        }
+        Err(format!("Taskboard has no free port for Tailscale{why}."))
+    }
+
+    pub(crate) fn shut(&mut self) {
+        self.close(|_| false);
     }
 }
 
@@ -234,18 +286,31 @@ pub fn apply(app: &App) -> bool {
             (Status::default(), false)
         }
     };
-    *app.phones.identity.lock() = crate::phone_rows::Identity {
-        id: phones.mac_id().unwrap_or_default(),
-        name: if on { phones.name() } else { String::new() },
-        local_url: status.url.clone(),
-        away_url: None,
-    };
     let before = std::mem::replace(&mut *phones.status.lock(), status.clone());
+    let _ = publish(app, || Ok(()));
     if before != status {
         let detail = [status.url, status.why].into_iter().flatten().collect::<Vec<_>>().join(", ");
         app.info(format!("phones: {}{}{detail}", status.state.as_str(), if detail.is_empty() { "" } else { ": " }));
     }
     soon
+}
+
+/// Brings what phones are told of this Mac up to date, after `write` changed a setting it depends on.
+/// The write wakes the thread that tells them, which waits here for the rest.
+pub(crate) fn publish(app: &App, write: impl FnOnce() -> crate::util::Result<()>) -> crate::util::Result<()> {
+    let phones = &app.phone_access;
+    let mut who = app.phones.identity.lock();
+    write()?;
+    let on = !app.stopping() && crate::phones::on(app).unwrap_or(false);
+    let local_url = phones.status.lock().url.clone();
+    *who = crate::phone_rows::Identity {
+        id: phones.mac_id().unwrap_or_default(),
+        name: if on { phones.name() } else { String::new() },
+        local_url,
+        // Told there's none, a phone forgets the one it has: not for a read that failed.
+        away_url: crate::phone_away::url(app).unwrap_or_else(|_| who.away_url.clone()),
+    };
+    Ok(())
 }
 
 fn up(app: &App, l: &mut Listener) -> (Status, bool) {
@@ -254,11 +319,15 @@ fn up(app: &App, l: &mut Listener) -> (Status, bool) {
     let down = |why: String| (Status { state: State::Down, why: Some(why), url: None }, true);
     phones.refresh_name();
     let known = phones.identity.lock().clone();
+    let first = known.is_none();
     let id = match known.map_or_else(|| crate::phone_id::load(app).map(Arc::new), Ok) {
         Ok(id) => id,
         Err(why) => return down(why),
     };
     *phones.identity.lock() = Some(id.clone());
+    if first {
+        phones.away.wake.poke();
+    }
 
     let signed = app.trust().team_signed();
     let here = |ip: IpAddr| Network { interface: "lo0".into(), index: 0, ip };
@@ -272,7 +341,7 @@ fn up(app: &App, l: &mut Listener) -> (Status, bool) {
         return down("This Mac isn't on a local network.".into());
     }
     let https = signed || app.cfg.phones.local_https;
-    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !signed, forwarded: false, guests: l.guests.clone() });
+    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !signed, forwarded: false, guests: phones.guests.clone() });
     let failed = open_all(app, l, &*machine, &visit, &wanted, signed);
     let Some(port) = l.doors.first().map(|d| d.port) else {
         l.ads.clear();
@@ -507,6 +576,13 @@ impl Place {
         }
     }
 
+    /// Its requests come from `from`, by way of `tailscale serve`.
+    fn sent_by(&self, from: IpAddr) {
+        if let Some(g) = self.guests.0.lock().1.iter_mut().find(|g| g.n == self.n) {
+            g.from = from;
+        }
+    }
+
     fn known(&self) -> bool {
         self.guests.0.lock().1.iter().any(|g| g.n == self.n && g.known)
     }
@@ -568,7 +644,7 @@ async fn requests(visit: &Visit, place: &Place, stream: impl tokio::io::AsyncRea
     let answer = hyper::service::service_fn(|req: Request<hyper::body::Incoming>| async move {
         let app = visit.app.upgrade();
         let res = match &app {
-            Some(app) => answer(app.clone(), visit, place.from, req.map(Body::new)).await,
+            Some(app) => answer(app.clone(), visit, place, req.map(Body::new)).await,
             None => Err(Code::Failed),
         };
         let mut res = match res {
@@ -631,15 +707,21 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for Moving<S> {
 }
 
 /// Answers one request from a phone. `Err` is a refusal; what the board itself says no to is an answer.
-async fn answer(app: Arc<App>, visit: &Visit, from: IpAddr, req: Request<Body>) -> Result<Response<Body>, Code> {
+async fn answer(app: Arc<App>, visit: &Visit, place: &Place, req: Request<Body>) -> Result<Response<Body>, Code> {
     let (head, body) = req.into_parts();
     let (method, path) = (head.method.as_str(), head.uri.path());
+    let from = phone_guard::source(visit.forwarded, place.from, &head.headers);
+    if visit.forwarded {
+        if !tailnet(from) || head.headers.contains_key(FUNNEL) {
+            return Err(Code::NotAllowed);
+        }
+        place.sent_by(from);
+    }
     let route = match (path, &head.method) {
         (PAIR, &Method::POST) => None,
         (PAIR, _) => return Err(Code::WrongMethod),
         _ => Some(phone_guard::find(method, path)?),
     };
-    let from = phone_guard::source(visit.forwarded, from, &head.headers);
     let limit = &app.phone_access.limit;
     if let Some(secs) = limit.stopped(from, Instant::now()) {
         return Err(Code::SlowDown(secs));
@@ -760,6 +842,16 @@ mod tests {
         let (_app, local) = visit(true, dir.path());
         assert!(Place::take(&local, ip("192.168.1.9")).is_none());
         assert!(Place::take(&local, ip("127.0.0.1")).is_some());
+    }
+
+    #[test]
+    fn only_tailscales_own_addresses_are_its_devices() {
+        for ip in ["100.64.0.1", "100.127.255.254", "fd7a:115c:a1e0::5"] {
+            assert!(tailnet(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in ["100.63.0.1", "100.128.0.1", "192.168.1.20", "127.0.0.1", "fd7a:115c:a1e1::5", "::1"] {
+            assert!(!tailnet(ip.parse().unwrap()), "{ip}");
+        }
     }
 
     #[tokio::test(start_paused = true)]

@@ -5,13 +5,16 @@ use std::ffi::CStr;
 use std::io::{Error, ErrorKind};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::phone_listen::{Ad, Advert, Machine, Network};
 
 /// Apple's own tool for the application firewall. Reading takes no admin rights.
 const FIREWALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
+
+/// The command inside the Mac app, which puts nothing on the PATH by itself.
+const TAILSCALE: &str = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 
 /// The real Mac.
 pub struct ThisMac;
@@ -91,6 +94,11 @@ impl Machine for ThisMac {
 
     fn advertise(&self, ad: &Advert) -> Result<Box<dyn Ad>, String> {
         crate::phone_bonjour::register(ad)
+    }
+
+    fn tailscale(&self) -> Option<PathBuf> {
+        let app = Path::new(TAILSCALE);
+        if app.is_file() { Some(app.into()) } else { crate::proc::which("tailscale") }
     }
 }
 
