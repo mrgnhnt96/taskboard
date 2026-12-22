@@ -23,7 +23,6 @@ struct MacsPage: View {
                             }
                             .type(.meta)
                             .foregroundStyle(Palette.faint)
-                            .padding(.top, -Space.related)
                         }
                     }
                 }

@@ -82,12 +82,13 @@ struct WorkFrame<Field: View, Content: View>: View {
             if let stop {
                 Button(stop.title, action: stop.press).buttonStyle(Pill(look: .small, isOnTint: true)).disabled(!mac.isConnected || doing.isBusy)
             } else {
-                Color.clear.frame(width: Size.hit, height: 1)
+                // As wide as the back button, so the title is in the middle.
+                Color.clear.frame(width: Size.hit - Space.related, height: 1)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .animation(.fade, value: isTitleAway)
-        .padding(.horizontal, Space.related)
+        .padding(.horizontal, Space.gutter)
         .frame(minHeight: Size.button)
         .background { (isTitleAway ? Palette.surface : tone.tint).ignoresSafeArea() }
     }
@@ -175,10 +176,12 @@ struct WorkField<Under: View>: View {
             }
             .foregroundStyle(look.tone.onTint)
             .accessibilityElement(children: .combine)
-            Text(title).type(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+            Text(title).type(.title).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
             if let sentence, !sentence.isEmpty { Text(sentence).type(.body).foregroundStyle(Palette.prose) }
-            Text(meta).type(.meta).foregroundStyle(look.tone.onTint)
-            under
+            VStack(alignment: .leading, spacing: 0) {
+                Text(meta).type(.meta).foregroundStyle(Palette.faint)
+                under
+            }
         }
         .padding(.horizontal, Space.gutter)
         .padding(.top, Space.related)

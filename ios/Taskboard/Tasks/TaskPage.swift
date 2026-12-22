@@ -108,7 +108,7 @@ struct TaskPage: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(showsHistory ? history.rows : Array(history.rows.prefix(3))) { one in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(one.text).type(.body).foregroundStyle(Palette.text)
+                            Text(.said(one.text)).type(.body).foregroundStyle(Palette.text)
                             Text("\(one.who) · \(Lost.time(one.at, now: clock.now, calendar: clock.calendar))").type(.meta).foregroundStyle(Palette.faint)
                         }
                         .padding(.horizontal, Space.gutter).padding(.vertical, Space.related)
@@ -125,7 +125,7 @@ struct TaskPage: View {
     }
 
     @ViewBuilder private func pull(_ row: TaskRow.PR, _ rest: TaskRest.PR?) -> some View {
-        VStack(alignment: .leading, spacing: Space.related) {
+        VStack(alignment: .leading, spacing: Space.inside) {
             ForEach(Self.checks(row, rest), id: \.word) { one in
                 HStack(alignment: .top, spacing: Space.item) {
                     LineGlyph(one.icon, .body).foregroundStyle(one.tone.colour)
@@ -137,13 +137,13 @@ struct TaskPage: View {
         .padding(.horizontal, Space.gutter)
         if let link = rest?.url.flatMap(URL.init(string:)), link.scheme == "https" {
             Button { openURL(link) } label: {
-                HStack(alignment: .top, spacing: Space.item) {
-                    LineGlyph(.pr, .strong).foregroundStyle(Palette.faint)
-                    Text("#\(row.num)" + (rest?.title.map { " \($0)" } ?? "")).type(.strong).foregroundStyle(Palette.text)
-                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                    Glyph(.open, 20).foregroundStyle(Palette.faint)
+                HStack(spacing: Space.related) {
+                    Text("#\(row.num)" + (rest?.title.map { " \($0)" } ?? "")).type(.strong).multilineTextAlignment(.leading)
+                    Glyph(.open, 20)
                 }
-                .padding(.horizontal, Space.gutter).padding(.vertical, Space.item)
+                .foregroundStyle(Palette.link)
+                .frame(maxWidth: .infinity, minHeight: Size.hit, alignment: .leading)
+                .padding(.horizontal, Space.gutter)
             }
             .buttonStyle(.wholeRow)
             .accessibilityHint("Opens in GitHub")
@@ -151,6 +151,8 @@ struct TaskPage: View {
     }
 
     static func checks(_ row: TaskRow.PR, _ rest: TaskRest.PR?) -> [Appearance] {
+        // What it took to get there no longer matters.
+        if let label = rest?.label, label.hasPrefix("Merged") { return [.init(word: label, icon: .tick, tone: .done)] }
         var all: [Appearance] = []
         switch row.checks {
         case "pass": all.append(.init(word: "Checks passed", icon: .tick, tone: .done))
@@ -159,7 +161,8 @@ struct TaskPage: View {
             let names = rest?.failing ?? []
             all += names.isEmpty ? [.init(word: "Checks failed", icon: .stop, tone: .failed)]
                 : names.map { .init(word: "Check failed: \($0)", icon: .stop, tone: .failed) }
-        default: break
+        // The Mac watches for checks that haven't been posted yet.
+        default: if rest?.label == "Watching checks" { all.append(.init(word: "Checks running", icon: .work, tone: .working)) }
         }
         switch row.review {
         case "approved": all.append(.init(word: "Approved", icon: .tick, tone: .done))
@@ -167,7 +170,20 @@ struct TaskPage: View {
         case "pending": all.append(.init(word: "Waiting for review", icon: .hour, tone: .idle))
         default: break
         }
-        return all.isEmpty ? [rest?.label].compactMap(\.self).map { .init(word: $0, icon: .pr, tone: .idle) } : all
+        return all.isEmpty ? [rest?.label].compactMap(\.self).map(stage) : all
+    }
+
+    /// Where the Mac says a pull request is, before it knows of any check or review.
+    private static func stage(_ label: String) -> Appearance {
+        switch label {
+        case "Fixing checks", "Rebasing", "Addressing comments": .init(word: label, icon: .work, tone: .working)
+        case "Checks failed": .init(word: label, icon: .stop, tone: .failed)
+        case "Needs you to fix checks", "Stuck: no reviewers": .init(word: label, icon: .warn, tone: .needs)
+        case "Asking for reviews", "Awaiting review", "Awaiting re-review": .init(word: "Waiting for review", icon: .hour, tone: .idle)
+        case "Ready to merge": .init(word: label, icon: .tick, tone: .done)
+        case "Closed": .init(word: label, icon: .no, tone: .idle)
+        default: .init(word: label, icon: .hour, tone: .idle)
+        }
     }
 
     /// The unfinished tasks of its goal's earlier waves.
