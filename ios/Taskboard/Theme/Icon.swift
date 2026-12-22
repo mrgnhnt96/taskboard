@@ -44,7 +44,6 @@ enum Icon: String, CaseIterable {
     case bin = "M5 7h14M10 4h4M7 7l1 13h8l1-13"
     case add = "M5 5h14v14H5zM12 8.5v7M8.5 12h7"
     case minus = "M6 12h12"
-    case gauge = "M4 18a9 9 0 1 1 16 0M12 14l4-5"
 
     fileprivate var stroke: CGFloat { self == .more ? 3 : 2 }
     @MainActor fileprivate var path: Path { Self.paths[self] ?? Path() }

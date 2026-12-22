@@ -133,7 +133,7 @@ struct ComposerTests {
         #expect(form.sendLabel == "Save and research")
         await form.send()
         let undo = try #require(all.frame.undos.first)
-        #expect(undo.text == "“Split a card” saved. Claude is researching it." && undo.label == "Open" && all.mac.asked("POST", "/ideas/I4/dig").count == 1)
+        #expect(undo.text == "“Split a card” saved. Claude is researching it." && undo.verb == "Open" && all.mac.asked("POST", "/ideas/I4/dig").count == 1)
         // The idea is there even when the research can't start.
         all.mac.set { $0.refuses[Target.base + "/ideas/I4/dig"] = "unavailable" }
         let other = try await all.form(.idea, "Split it")
