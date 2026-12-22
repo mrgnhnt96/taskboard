@@ -25,6 +25,8 @@ final class StandInMac: Wire {
         var isPaired = true
         /// Answers these targets, whatever their query, with an error of this code.
         var refuses: [String: String] = [:]
+        /// Says this for these reads, whatever their query, in place of the fixtures.
+        var answers: [String: Data] = [:]
         /// Does what's asked and then drops the connection.
         var losesAnswers = false
         /// The text a new stream starts with. Nil: `hello`, then what was missed.
@@ -237,7 +239,7 @@ final class StandInMac: Wire {
         guard given.isSubset(of: (route.query ?? []) + (route.body ?? [])), given.isSuperset(of: route.required) else {
             return refusal("bad_request")
         }
-        let exchange = route.method == "GET" ? read(route, asked.target) : action(route, asked)
+        let exchange = route.method == "GET" ? told(settings, route, at: path) ?? read(route, asked.target) : action(route, asked)
         let needsFace = route.face == "yes" || route.face == "depends" && exchange?.face != false
         if asked.face {
             guard holds("X-Phone-Face-Signature", keys.face, asked, stamp, face: true) else { return refusal("needs_face_id") }
@@ -268,6 +270,19 @@ final class StandInMac: Wire {
     }
 
     // MARK: - Answers
+
+    private func told(_ settings: Settings, _ route: Fixtures.Route, at path: String) -> Fixtures.Exchange? {
+        settings.answers[path].map { .init(route: route.path, target: path, status: 200, answer: $0) }
+    }
+
+    /// Changes fields of what a read's fixture says.
+    func say(at path: String, _ change: (inout [String: Any]) -> Void) {
+        let target = Target.base + path, now = state.withLock { $0.settings.answers[target] } ?? Fixtures.reads.first { $0.target.prefix { $0 != "?" } == target }!.answer
+        var fields = try! JSONSerialization.jsonObject(with: now) as! [String: Any]
+        change(&fields)
+        let data = Fixtures.json(fields)
+        set { $0.answers[target] = data }
+    }
 
     /// The fixture asked for the same way, or as near as they have. A list they don't have is empty.
     private func read(_ route: Fixtures.Route, _ target: String) -> Fixtures.Exchange? {

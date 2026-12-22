@@ -76,27 +76,25 @@ struct WorkHours: Equatable {
     var title: String
     var lines: [String]
     var way: Way
+}
 
+extension WorkHours {
     init(_ mac: Mac, now: Date = .now) {
         let hours = mac.hours
         guard hours.on else {
-            title = "Always open"
-            lines = []
-            way = .none
+            self.init(title: "Always open", lines: [], way: .none)
             return
         }
-        lines = hours.span.map { [$0] } ?? []
+        var lines = hours.span.map { [$0] } ?? []
         if let until = hours.todayUntil {
-            title = "Working until \(Self.clock(until))"
-            way = .stop
+            self.init(title: "Working until \(Self.clock(until))", lines: lines, way: .stop)
         } else if hours.open {
-            title = "Open now"
-            way = .extend
+            self.init(title: "Open now", lines: lines, way: .extend)
         } else {
             let next = hours.nextOpen.flatMap { Hours.next($0, now: now, calendar: mac.calendar) }
-            title = next.map { "Closed until \($0.hasPrefix("at ") ? String($0.dropFirst(3)) : $0)" } ?? "Closed"
+            let title = next.map { "Closed until \($0.hasPrefix("at ") ? String($0.dropFirst(3)) : $0)" } ?? "Closed"
             if mac.running.goals > 0 { lines.insert(mac.running.goals == 1 ? "1 goal is finishing" : "\(mac.running.goals) goals are finishing", at: 0) }
-            way = .extend
+            self.init(title: title, lines: lines, way: .extend)
         }
     }
 
