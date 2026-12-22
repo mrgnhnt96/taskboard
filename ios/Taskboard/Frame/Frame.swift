@@ -82,6 +82,7 @@ final class Frame {
     @ObservationIgnored let cutForms = CutForms()
 
     private static let tailscaleKey = "tailscale-offered"
+    private static let droppedKey = "dropped-issues"
 
     init(_ macs: Macs, settings: UserDefaults = .standard, drafts: Files = .drafts) {
         self.macs = macs
@@ -89,6 +90,8 @@ final class Frame {
         self.settings = settings
         desk = NeedsDesk(settings: settings)
         offersTailscale = !settings.bool(forKey: Self.tailscaleKey)
+        dropped = (settings.data(forKey: Self.droppedKey).flatMap { try? JSONDecoder().decode([DroppedIssue].self, from: $0) } ?? [])
+            .filter { Calendar.current.isDateInToday($0.at) }
         // What was put off before it is settled by now.
         desk.didAct = { [weak self] in self?.undos = [] }
         if macs.all.isEmpty, !macs.isLocked { connect() }
@@ -193,7 +196,9 @@ final class Frame {
     var showsTabs: Bool { isAtRoot || isOnBacklog }
 
     /// The backlog's items that were dropped from this iPhone, last first. The Macs list only what's open.
-    var dropped: [DroppedIssue] = []
+    var dropped: [DroppedIssue] = [] {
+        didSet { settings.set(try? JSONEncoder().encode(dropped), forKey: Self.droppedKey) }
+    }
 
     // MARK: - Something new
 

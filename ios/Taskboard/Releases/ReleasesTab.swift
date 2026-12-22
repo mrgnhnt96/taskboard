@@ -39,6 +39,7 @@ struct ReleasesTab: View {
         let now = lines.compactMap { line in line.releases?.current.map { (line, $0) } }
         let isEmpty = line?.releases.map { ($0.unreleased ?? 0) == 0 && $0.current == nil } ?? true
         TabPage(.releases, tone: isEmpty || !now.isEmpty ? .plain : .release, refresh: refresh) {
+            UnreadMacs(projects.unreadable, retry: refresh)
             if let line {
                 if !now.isEmpty {
                     GroupHeading(title: "In progress")
@@ -60,7 +61,7 @@ struct ReleasesTab: View {
         .following(projects)
         .onChange(of: projects.rows.map { "\($0.id) \($0.item.releases)" }, initial: true) { shipping.follow(projects.rows) }
         .task(id: projects.hasMore) { if projects.hasMore { await projects.more() } }
-        .sheet(isPresented: $isChoosing) {
+        .opens($isChoosing) {
             SheetFrame("Project") {
                 ForEach(lines) { one in
                     Choice(

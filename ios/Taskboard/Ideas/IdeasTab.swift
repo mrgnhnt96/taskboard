@@ -22,6 +22,7 @@ struct IdeasTab: View {
         )
         let all = [reported, researching, new, planned, shelved]
         TabPage(.ideas, refresh: refresh) {
+            UnreadMacs(all.flatMap(\.unreadable), retry: refresh)
             if all.allSatisfy(\.rows.isEmpty) {
                 if all.contains(where: \.isLoading) {
                     SkeletonRows()

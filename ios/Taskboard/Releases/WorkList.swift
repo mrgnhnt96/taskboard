@@ -61,6 +61,11 @@ final class ReleaseContents {
 struct WorkList: View {
     let contents: ReleaseContents
 
+    private struct Named: Equatable {
+        let contents: ObjectIdentifier
+        let goals: [String?]
+    }
+
     var body: some View {
         let groups = contents.groups
         ForEach(groups) { group in
@@ -75,7 +80,8 @@ struct WorkList: View {
                     .padding(.vertical, Space.inside)
             }
         }
-        .onChange(of: groups.map(\.goal), initial: true) { contents.name(groups) }
+        // A release that's done has contents of its own, for the same goals.
+        .onChange(of: Named(contents: ObjectIdentifier(contents), goals: groups.map(\.goal)), initial: true) { contents.name(groups) }
         if !contents.isAll, contents.list.total > ReleaseContents.few {
             Button("Show all \(contents.list.total)") { Task { await contents.showAll() } }
                 .buttonStyle(.words)

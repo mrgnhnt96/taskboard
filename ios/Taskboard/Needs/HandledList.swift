@@ -57,7 +57,8 @@ final class HandledList {
     }
 
     var total: Int { max(sources.reduce(0) { $0 + ($1.page.value?.total ?? 0) }, 0) }
-    var isLoading: Bool { sources.contains { $0.page.value == nil && !$0.mac.isGone } }
+    var isLoading: Bool { sources.contains { $0.page.value == nil && !$0.page.isUnreadable && !$0.mac.isGone } }
+    var unreadable: [MacStore] { sources.filter { $0.page.isUnreadable && !$0.mac.isGone }.map(\.mac) }
     var isUnknown: Bool { sources.contains { $0.page.value == nil } }
     var hasMore: Bool { sources.contains { cursor($0) != nil && $0.mac.isConnected } }
 

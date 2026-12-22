@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// An item this iPhone dropped, which can be reopened for the rest of the day.
-struct DroppedIssue: Identifiable, Equatable {
+struct DroppedIssue: Codable, Identifiable, Equatable {
     /// The Mac's id.
     let mac: String
     let issue: IssueRow
@@ -89,6 +89,7 @@ struct BacklogPage: View {
                 ForEach(frame.lost) { LostBanner(lost: $0, tone: .plain).padding(.horizontal, Space.gutter).padding(.bottom, Space.related) }
                 ProjectFilter(project: $project, projects: projects, id: "backlog.filter")
                 TroubleNotice(doing: doing).padding(.horizontal, Space.gutter)
+                UnreadMacs(items.unreadable, retry: items.refresh)
                 if project != nil {
                     ForEach(rows) { line($0) }
                 } else {
@@ -105,8 +106,9 @@ struct BacklogPage: View {
             .padding(.bottom, Space.section)
         }
         .refreshable { await items.refresh() }
-        .safeAreaInset(edge: .top, spacing: 0) { if !isLow, !isLargest { header.background(Palette.surface) } }
+        .safeAreaInset(edge: .top, spacing: 0) { if !isLow, !isLargest { header.background(Palette.surface) } else { StatusStrip(colour: Palette.surface) } }
         .background(Palette.surface)
+        .background { SwipeBack() }
         .following(items).following(projects)
         .onAppear { frame.isOnBacklog = true }
         .onDisappear { frame.isOnBacklog = false }

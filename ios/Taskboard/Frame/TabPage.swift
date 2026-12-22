@@ -48,7 +48,7 @@ struct TabPage<Content: View>: View {
         .scrollPosition($position)
         .refreshable { await refresh() }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if isPinned { header.background { tone.tint.ignoresSafeArea() } }
+            if isPinned { header.background { tone.tint.ignoresSafeArea() } } else { StatusStrip(colour: tone.tint) }
         }
         .background(Palette.surface)
         .animation(.recolour, value: tone)
@@ -106,19 +106,36 @@ struct MacsButton: View {
             HStack(spacing: Space.related) {
                 Glyph(.mac, 20)
                 if isMany {
-                    Text(name).type(.metaStrong).lineLimit(isLargest ? 2 : 1)
+                    Text(name).lineLimit(isLargest ? 2 : 1)
                     Glyph(.down, 16)
                 }
             }
-            .foregroundStyle(Palette.text)
-            .padding(.horizontal, Space.item)
-            .frame(minWidth: Size.hit, minHeight: Size.hit)
-            .background(Palette.raised.opacity(0.72), in: .capsule)
-            .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.onBar)
         .accessibilityLabel(name)
         .accessibilityHint("Chooses a Mac or connects another")
+    }
+}
+
+/// Says whose list isn't on the screen because it couldn't be read.
+struct UnreadMacs: View {
+    let macs: [MacStore]
+    let retry: () async -> Void
+
+    /// Each Mac once, whichever of the lists it is.
+    init(_ macs: [MacStore], retry: @escaping () async -> Void) {
+        self.macs = macs.reduce(into: []) { all, mac in if !all.contains(where: { $0 === mac }) { all.append(mac) } }
+        self.retry = retry
+    }
+
+    var body: some View {
+        ForEach(macs, id: \.id) { mac in
+            Notice("The list on \(mac.name) can’t be read.", tone: .failed, icon: .stop) { Button("Try again") { Task { await retry() } } }
+                .buttonStyle(.words)
+                .banner(on: .plain)
+                .padding(.horizontal, Space.gutter)
+                .padding(.vertical, Space.related)
+        }
     }
 }
 
