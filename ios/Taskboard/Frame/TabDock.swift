@@ -202,11 +202,15 @@ struct NewMenu: View {
             ForEach(NewThing.allCases) { thing in
                 Button {
                     close()
-                    frame.sheet = .new(thing)
+                    frame.write(thing)
                 } label: {
                     HStack(spacing: Space.item) {
                         Glyph(thing.icon).foregroundStyle(Palette.faint)
                         Text(thing.title).type(.strong).foregroundStyle(Palette.text)
+                        if frame.drafts[thing].hasWords {
+                            Spacer(minLength: Space.gutter)
+                            Text("Draft").type(.meta).foregroundStyle(Palette.faint)
+                        }
                     }
                     .padding(.horizontal, Space.gutter)
                     .frame(minWidth: 220, minHeight: Size.button, alignment: .leading)

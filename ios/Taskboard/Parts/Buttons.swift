@@ -2,17 +2,19 @@ import SwiftUI
 
 /// A button. One `main` in each section of a screen; the rest are `quiet`.
 struct Pill: ButtonStyle {
-    enum Look { case main, quiet, small, raised, danger }
+    enum Look { case main, quiet, small, raised, danger, bar }
 
     let look: Look
     @Environment(\.isEnabled) private var isEnabled
 
+    private var isPrimary: Bool { look == .main || look == .bar }
+
     func makeBody(configuration: Configuration) -> some View {
-        let isSmall = look == .small, isPressed = configuration.isPressed
+        let isSmall = look == .small || look == .bar, isPressed = configuration.isPressed
         configuration.label
             .type(isSmall ? .metaStrong : .strong)
             .multilineTextAlignment(.center)
-            .foregroundStyle(!isEnabled ? Palette.faint : look == .main ? Palette.onPrimary : look == .danger ? Tone.failed.colour : Palette.text)
+            .foregroundStyle(!isEnabled ? Palette.faint : isPrimary ? Palette.onPrimary : look == .danger ? Tone.failed.colour : Palette.text)
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.related)
             .frame(maxWidth: isSmall ? nil : .infinity, minHeight: isSmall ? Size.hit : Size.button)
@@ -27,7 +29,7 @@ struct Pill: ButtonStyle {
         if !isEnabled {
             shape.strokeBorder(Palette.outline)
         } else {
-            shape.fill(look == .raised ? Palette.raised : look != .main ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
+            shape.fill(look == .raised ? Palette.raised : !isPrimary ? Palette.sunken : isPressed ? Palette.primaryPressed : Palette.primary)
         }
     }
 }

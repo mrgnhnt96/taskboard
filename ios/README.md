@@ -4,7 +4,7 @@ A SwiftUI app that shows the boards of one or more Macs and works them from the 
 [docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else.
 
 The tabs, connecting a Mac, what's said of a lost connection, Needs me, Releases and each Mac's page follow the design in
-[design/phone](../design/phone). Goals and Ideas have a plain list for now, and New opens an empty sheet.
+[design/phone](../design/phone). So do writing something new, a goal's plan, and ideas. Goals has a plain list for now.
 
 ## Build and test
 
@@ -36,6 +36,9 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/Releases` | What isn't released yet, cutting a release, and following one |
 | `Taskboard/MacPages` | Each Mac: how it's reached, its hours and usage, its alerts, and disconnecting it |
 | `Taskboard/Connecting` | Scanning a Mac's code and waiting for its yes |
+| `Taskboard/New` | Writing a new goal, task, idea or backlog item: the form, its saved drafts, and dictation |
+| `Taskboard/Plan` | A goal's plan, from its first step to being run |
+| `Taskboard/Ideas` | The Ideas tab, and an idea with its report and questions |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
 
@@ -47,6 +50,12 @@ A tab is a `TabPage`: it has the header, the banners and the way back to the top
 each Mac that's shown. `Frame` is in the environment: `sheet` opens one, `paths` has what's open in each tab, `offer(_:)` shows
 Undo above the tabs, and `Lost.item(on:)` says why a thing's buttons are off. Take colours, type and spacing from `Theme`, and
 pass `Animation.still(reduceMotion)` for anything that moves.
+
+A plan's or an idea's page is a `WorkPage`: the head with its state, the way back, and the buttons at the bottom. Open one with
+`frame.open(_:in:)`: a `PlanPlace` is a goal's plan, and an `IdeaPlace` an idea. `PlanReading` and `IdeaReading` decide what a
+page says and which buttons it has, from what the Mac answered alone. `frame.write(.task)` opens the form for something new with
+the draft that was left in it. Drafts are files in Application Support, and are never sent by themselves. The pages of
+releases and Macs are a `DetailPage`, which keeps the system's bar.
 
 A notification can start the app without opening it, and while the phone is still locked. The keys and the list of Macs can't be
 read then: `macs.isLocked` says so, and `Frame.unlock()` reads them later. So a notification is taken back from what it carries
@@ -77,10 +86,10 @@ xcrun simctl openurl <simulator> '<pairing link>'
 
 ## The stand-in Mac
 
-Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `down`, `offline`, `away` or `denied` for
-a single Mac, the first one being connected, one that's lost, all lost, another network, or no local network permission. `lost`
-loses the Macs after eight seconds, and `sideways` turns the phone. `waiting`, `building` or `out` puts the first Mac's release
-at that point, and `closed` ends its work hours:
+Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `work`, `down`, `offline`, `away` or
+`denied` for a single Mac, the first one being connected, more plans and ideas, one that's lost, all lost, another network, or
+no local network permission. `lost` loses the Macs after eight seconds, and `sideways` turns the phone. `waiting`, `building` or
+`out` puts the first Mac's release at that point, and `closed` ends its work hours:
 
 ```sh
 xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in down

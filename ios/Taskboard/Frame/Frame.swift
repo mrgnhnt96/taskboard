@@ -55,7 +55,7 @@ enum NewThing: String, CaseIterable, Identifiable {
 @MainActor @Observable
 final class Frame {
     enum Sheet: Identifiable, Hashable {
-        case macs, reach, new(NewThing)
+        case macs, reach
         var id: Self { self }
     }
 
@@ -74,13 +74,18 @@ final class Frame {
     private(set) var offersTailscale: Bool
 
     private var chosen: String?
+    /// What's being written, over everything else.
+    var composing: Composer?
+    let drafts: Drafts
+    @ObservationIgnored var makeListener: () -> any Listener = { SpeechListener() }
     @ObservationIgnored private let settings: UserDefaults
     @ObservationIgnored let cutForms = CutForms()
 
     private static let tailscaleKey = "tailscale-offered"
 
-    init(_ macs: Macs, settings: UserDefaults = .standard) {
+    init(_ macs: Macs, settings: UserDefaults = .standard, drafts: Files = .drafts) {
         self.macs = macs
+        self.drafts = Drafts(drafts)
         self.settings = settings
         desk = NeedsDesk(settings: settings)
         offersTailscale = !settings.bool(forKey: Self.tailscaleKey)
@@ -156,6 +161,7 @@ final class Frame {
         unlock()
         guard macs[place.mac] != nil else { return }
         if connecting != nil { endConnecting() }
+        composing?.keepDraft()
         sheet = nil
         isMenuOpen = false
         if chosen != nil { chosen = place.mac }
@@ -174,7 +180,24 @@ final class Frame {
 
     func pop() { if !isAtRoot { paths[tab]?.removeLast() } }
 
+    /// Opens something in a tab, on top of what's open there.
+    func open(_ place: some Hashable, in tab: TabPlace) {
+        if tab != self.tab { go(to: tab) }
+        push(place)
+    }
+
     var isAtRoot: Bool { paths[tab]?.isEmpty ?? true }
+
+    // MARK: - Something new
+
+    /// Opens the form, with the draft that was left in it.
+    func write(_ thing: NewThing) { composing = Composer(thing, in: self) }
+    /// Opens the form with words that are written already. `over` is the plan they're from, when its page stays open under it.
+    func write(_ words: Composer.Bringing, over plan: PlanPlace? = nil) {
+        let composer = Composer(words, in: self)
+        composer.over = plan
+        composing = composer
+    }
 
     // MARK: - Undo
 

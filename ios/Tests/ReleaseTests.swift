@@ -202,7 +202,7 @@ struct ReleaseTests {
         setup.mac.set { $0.losesAnswers = false }
         try await eventually { setup.store.isConnected }
         let before = setup.mac.asked("POST", "/releases").count
-        frame.undos.last?.undo()
+        frame.undos.last?.undo?()
         try await eventually { setup.mac.asked("POST", "/releases").count > before }
         let sent = try bodies(setup.mac)
         #expect(Set(sent.map { $0.value(forKey: "request_id") as? String }).count == 1)

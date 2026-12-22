@@ -39,21 +39,6 @@ struct GoalsTab: View {
     }
 }
 
-struct IdeasTab: View {
-    @Environment(Frame.self) private var frame
-    @State private var ideas = Together<IdeaRow>({ $0.ideas() }) { $0.updatedAt > $1.updatedAt }
-
-    var body: some View {
-        TabPage(.ideas, refresh: ideas.refresh) {
-            Rows(together: ideas, empty: "No ideas yet") { one in
-                let state = one.item.look
-                ItemRow(.ideas, state.tone, title: one.item.title, about: .about(state.word, state.tone, one.item.project, frame.name(of: one.mac)))
-            }
-        }
-        .following(ideas)
-    }
-}
-
 // MARK: - How things look
 
 struct Appearance: Equatable {
@@ -71,19 +56,6 @@ extension GoalRow {
         if paused { return Appearance(word: "Paused", icon: .goals, tone: .idle) }
         if state == .running { return Appearance(word: "Running", icon: .goals, tone: .working) }
         return Appearance(word: "Ready", icon: .goals, tone: .idle)
-    }
-}
-
-extension IdeaRow {
-    var look: Appearance {
-        switch state {
-        case .digging: Appearance(word: "Looking into it", icon: .ideas, tone: .working)
-        case .reported: Appearance(word: "Report ready", icon: .ideas, tone: .goal)
-        case .planned: Appearance(word: "Planned", icon: .ideas, tone: .done)
-        case .shelved: Appearance(word: "Shelved", icon: .ideas, tone: .idle)
-        case .dropped: Appearance(word: "Dropped", icon: .ideas, tone: .idle)
-        case .new, .unknown: Appearance(word: nil, icon: .ideas, tone: .idle)
-        }
     }
 }
 

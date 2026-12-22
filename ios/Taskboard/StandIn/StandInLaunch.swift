@@ -2,9 +2,10 @@
 import UIKit
 
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
-/// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away` (another
-/// network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds), `sideways` (the phone is
-/// turned), `waiting`, `building` or `out` (a release), `closed` (the first Mac's work hours are over).
+/// Mac), `new` (the first one is being connected), `work` (more plans and ideas than the fixtures have), `down` (the last Mac
+/// doesn't answer), `offline` (none do), `away` (another network), `denied` (no local network permission), `lost` (they stop
+/// answering after 8 seconds), `sideways` (the phone is turned), `waiting`, `building` or `out` (a release), `closed` (the first
+/// Mac's work hours are over).
 enum StandInLaunch {
     @MainActor static func frame() -> Frame? {
         let words = ProcessInfo.processInfo.arguments
@@ -13,6 +14,7 @@ enum StandInLaunch {
         if asked.contains("new") { return new() }
         var all = [StandInMac(), StandInMac(id: "mac_Jt4kVb2NxE8s", name: "Laptop")]
         if asked.contains("one") { all.removeLast() }
+        if asked.contains("work") { all[0].fill() }
         let isCut = !asked.isDisjoint(with: ["offline", "away", "denied"])
         for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
         if asked.contains("waiting") { all[0].say(at: "/releases") { $0["pending"] = waiting } }
@@ -51,7 +53,9 @@ enum StandInLaunch {
                 }
             }
         }
-        return Frame(macs, settings: settings)
+        let frame = Frame(macs, settings: settings, drafts: .temporary)
+        frame.makeListener = { StandInListener() }
+        return frame
     }
 
     private static var waiting: [String: Any] {
@@ -68,7 +72,7 @@ enum StandInLaunch {
     private static var settings: UserDefaults { UserDefaults(suiteName: "stand-in-\(UUID().uuidString)")! }
 
     @MainActor private static func new() -> Frame {
-        let mac = StandInMac(), code = "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE", frame = Frame(Macs(world: .standIn([mac])), settings: settings)
+        let mac = StandInMac(), code = "tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE", frame = Frame(Macs(world: .standIn([mac])), settings: settings, drafts: .temporary)
         mac.set {
             $0.code = code
             $0.saysYes = true
@@ -78,5 +82,31 @@ enum StandInLaunch {
         )
         return frame
     }
+}
+
+/// Hears the same words each time, a few at once.
+@MainActor final class StandInListener: Listener {
+    private static let words = "Show how much of the gift card is left at checkout".split(separator: " ").map(String.init)
+    private var speaking: Task<Void, Never>?
+    private var tell: (@MainActor (Heard) -> Void)?
+
+    func start(_ tell: @escaping @MainActor (Heard) -> Void) async throws(ListenError) {
+        self.tell = tell
+        again()
+    }
+
+    func again() {
+        speaking?.cancel()
+        speaking = Task { [tell] in
+            for count in 1...Self.words.count {
+                try? await Task.sleep(for: .milliseconds(250))
+                if Task.isCancelled { return }
+                tell?(.words(Self.words.prefix(count).joined(separator: " ")))
+                tell?(.level(.random(in: 0.2...0.9)))
+            }
+        }
+    }
+
+    func stop() { speaking?.cancel() }
 }
 #endif

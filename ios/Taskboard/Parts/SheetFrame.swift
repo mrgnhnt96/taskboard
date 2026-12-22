@@ -54,14 +54,16 @@ struct Choice: View {
     var isChosen: Bool?
     /// It opens a page.
     var leads = false
+    /// It loses something for good.
+    var isGrave = false
     let choose: () -> Void
 
     var body: some View {
         Button(action: choose) {
             HStack(spacing: Space.item) {
-                Glyph(icon).foregroundStyle(Palette.faint)
+                Glyph(icon).foregroundStyle(isGrave ? Tone.failed.colour : Palette.faint)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).type(isChosen == nil ? .body : .strong).foregroundStyle(Palette.text)
+                    Text(title).type(isChosen == nil ? .body : .strong).foregroundStyle(isGrave ? Tone.failed.colour : Palette.text)
                     if let about { Text(about).type(.meta).foregroundStyle(Palette.faint) }
                 }
                 .multilineTextAlignment(.leading)

@@ -30,9 +30,9 @@ struct FrameView: View {
             switch sheet {
             case .macs: MacsSheet()
             case .reach: ReachSheet()
-            case let .new(thing): NewSheet(thing: thing)
             }
         }
+        .fullScreenCover(item: $frame.composing) { ComposerView(composer: $0) }
         .environment(frame)
         .tint(Palette.link)
         // The last Mac was removed.
@@ -60,6 +60,8 @@ struct FrameView: View {
                                 case let .one(id): MacPage(id: id)
                                 }
                             }
+                            .navigationDestination(for: PlanPlace.self) { PlanPage(place: $0) }
+                            .navigationDestination(for: IdeaPlace.self) { IdeaPage(place: $0) }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }
@@ -78,7 +80,11 @@ struct FrameView: View {
 
     /// What a notification was tapped for.
     @ViewBuilder private func opened(_ place: Place) -> some View {
-        if case let .needs(key) = place.spot { ItemPage(mac: place.mac, key: key, alert: place).id(place) } else { PlaceScreen(place: place) }
+        switch place.spot {
+        case let .needs(key): ItemPage(mac: place.mac, key: key, alert: place).id(place)
+        case let .goalPlan(id): PlanPage(place: PlanPlace(mac: place.mac, what: .plan(id)))
+        default: PlaceScreen(place: place)
+        }
     }
 
     @ViewBuilder private func page(_ tab: TabPlace) -> some View {

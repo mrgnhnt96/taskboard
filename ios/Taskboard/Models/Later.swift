@@ -44,6 +44,8 @@ struct IdeaRound: Decodable, Equatable, Sendable {
     var behind: Int?
     var stale: Bool
     var stopped: Bool
+    /// A question's id to what the owner said.
+    var answers: [String: String]?
 }
 
 /// A piece of a report. One this app doesn't know, or can't read, is `unknown`: skip it.
