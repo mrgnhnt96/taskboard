@@ -33,6 +33,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIBackgroundModes: [remote-notification]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts:
           - AtkinsonHyperlegibleNext-Regular.ttf
@@ -52,6 +53,10 @@ targets:
             192.168.0.0/16: *ownAddress
             169.254.0.0/16: *ownAddress
             fc00::/7: *ownAddress
+    entitlements:
+      path: Taskboard/Taskboard.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
     postBuildScripts:
       # A simulator has no camera, so debug builds open pairing links. In a release build any app or page could.
       - name: Open pairing links in debug builds
@@ -71,9 +76,11 @@ targets:
         "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": phone-api
       configs:
         Debug:
+          APS_ENVIRONMENT: development
           CODE_SIGN_IDENTITY: Apple Development
           "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": Taskboard iOS Development
         Release:
+          APS_ENVIRONMENT: production
           CODE_SIGN_IDENTITY: Apple Distribution
           "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": Taskboard iOS App Store
           EXCLUDED_SOURCE_FILE_NAMES: phone-api

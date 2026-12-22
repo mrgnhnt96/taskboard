@@ -6,6 +6,8 @@ import Observation
 @MainActor @Observable
 final class Macs {
     private(set) var all: [MacStore] = []
+    /// The list is there but can't be read yet: a notification started the app while the phone was locked.
+    private(set) var isLocked = true
     @ObservationIgnored let world: World
     @ObservationIgnored private var inForeground = false
 
@@ -13,14 +15,30 @@ final class Macs {
 
     init(world: World = World()) {
         self.world = world
-        let records = world.records.read(Self.file).flatMap { try? JSONDecoder.phone.decode([SavedMac].self, from: $0) }
-        all = (records ?? []).map(store)
+        unlock()
+    }
+
+    /// Reads the list, if it couldn't be read before.
+    func unlock() {
+        guard isLocked else { return }
+        let data = world.records.read(Self.file)
+        guard data != nil || !world.records.has(Self.file) else { return }
+        isLocked = false
+        all = (data.flatMap { try? JSONDecoder.phone.decode([SavedMac].self, from: $0) } ?? []).map(store)
+        if inForeground { all.forEach { $0.foreground() } }
+    }
+
+    /// Everything that waits on the owner, for the badge. Nil while a Mac hasn't said how much that is.
+    var needs: Int? {
+        let known = all.filter { $0.state != .pairAgain }.map(\.mac?.needs)
+        return isLocked || known.contains(nil) ? nil : known.reduce(0) { $0 + ($1 ?? 0) }
     }
 
     subscript(id: String) -> MacStore? { all.first { $0.id == id } }
 
     /// Opens a stream to every Mac.
     func foreground() {
+        unlock()
         inForeground = true
         all.forEach { $0.foreground() }
     }
@@ -34,6 +52,8 @@ final class Macs {
     /// Keeps a Mac that was just paired. One that was here before starts over with its new keys.
     @discardableResult
     func add(_ record: SavedMac, keys: KeyPair) throws -> MacStore {
+        unlock()
+        guard !isLocked else { throw MacError.locked }
         try world.keys.keep(keys, for: record.id)
         let new = store(record)
         if let place = all.firstIndex(where: { $0.id == record.id }) {

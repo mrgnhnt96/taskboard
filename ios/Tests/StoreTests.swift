@@ -11,7 +11,9 @@ struct StoreTests {
         let mac = StandInMac(answersAt: [])
         let setup = try Setup(mac, around: StandInSurroundings(onLocalNetwork: false), addresses: .init(local: StandInMac.local))
         let action = Action.pause("G3")
-        await #expect(throws: MacError.pairAgain, "Before the app is in front there's no link") { try await setup.store.perform(action) }
+        await #expect(throws: MacError.unreachable(.away), "An answer from the lock screen has no stream to go by") {
+            try await setup.store.perform(action)
+        }
         setup.macs.foreground()
         await #expect(throws: MacError.unreachable(.away)) { try await setup.store.perform(action) }
         mac.set { $0.answersAt = [StandInMac.local] }

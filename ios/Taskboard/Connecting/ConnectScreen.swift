@@ -9,7 +9,12 @@ struct ConnectScreen: View {
     @Environment(\.isLow) private var isLow
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Notifications.self) private var notifications: Notifications?
+    @State private var isAsking = false
     @AccessibilityFocusState private var isOnTitle: Bool
+
+    /// The first Mac is when alerts start to mean something.
+    private var offersAlerts: Bool { !flow.isAnother && (isAsking || notifications?.permission == .unasked) }
 
     var body: some View {
         let step = flow.step, says = Says(step, isAnother: flow.isAnother)
@@ -95,7 +100,15 @@ struct ConnectScreen: View {
             }
             .accessibilityElement()
             .accessibilityLabel("Both screens show \(check.map(String.init).joined(separator: " "))")
-        case .finding, .done, .failed: EmptyView()
+        case .done:
+            if offersAlerts {
+                VStack(alignment: .leading, spacing: Space.related) {
+                    Text("Hear when an agent is stuck").type(.title).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                    Text("An alert comes when a question, a failure or a finished goal needs you. On the Mac’s network, short questions can be answered from the lock screen.")
+                        .type(.body).foregroundStyle(Palette.prose)
+                }
+            }
+        case .finding, .failed: EmptyView()
         }
     }
 
@@ -108,7 +121,13 @@ struct ConnectScreen: View {
                 PasteLink(flow: flow)
                 #endif
             case .finding, .confirm: Button("Scan again") { flow.scan() }.buttonStyle(.quiet)
-            case .done: Button("Done", action: end).buttonStyle(.main)
+            case .done:
+                if offersAlerts {
+                    Button("Not now", action: end).buttonStyle(.quiet).disabled(isAsking)
+                    Button("Turn on alerts", action: turnOnAlerts).buttonStyle(.main).disabled(isAsking)
+                } else {
+                    Button("Done", action: end).buttonStyle(.main)
+                }
             case let .failed(failure):
                 ForEach(failure.ways.reversed(), id: \.self) { way in
                     Button(way.title) { go(way) }.buttonStyle(way == failure.ways.first ? .main : .quiet)
@@ -126,6 +145,14 @@ struct ConnectScreen: View {
 
     /// A released app has nothing to press while the camera looks.
     private static func hasButtons(_ step: ConnectFlow.Step) -> Bool { step != .scan || Address.debugBuild }
+
+    private func turnOnAlerts() {
+        isAsking = true
+        Task {
+            await notifications?.turnOn()
+            end()
+        }
+    }
 
     private func go(_ way: ConnectFlow.Failure.Way) {
         switch way {
