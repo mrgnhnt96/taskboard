@@ -26,7 +26,9 @@ final class MacStore: Identifiable {
     nonisolated let id: String
     var name: String { mac?.name ?? record.name }
     var state: State { record.removed ? .pairAgain : .link(link?.state ?? .off) }
-    var isConnected: Bool { if case .connected = link?.state { true } else { false } }
+    /// Why it can't be reached, also while it's being tried again.
+    var lastReason: Unreachable? { link?.lastReason }
+    var isConnected: Bool { link?.isConnected ?? false }
 
     /// `changed` is told when the record should be written again.
     init(_ record: SavedMac, world: World, changed: @escaping () -> Void = {}) {
@@ -54,6 +56,7 @@ final class MacStore: Identifiable {
                 self?.record.addresses = addresses
                 self?.changed()
             }
+            link.onLost = { [weak self] in self?.heard() }
             self.link = link
         }
         link?.start()
@@ -112,13 +115,17 @@ final class MacStore: Identifiable {
         if case .hello = event { for one in shown { one.it?.connected() } }
     }
 
+    private func heard() {
+        record.heard = .now
+        changed()
+    }
+
     private func learn(_ mac: Mac) {
         self.mac = mac
+        record.heard = .now
         if let body = try? JSONEncoder.phone.encode(mac) { saved.write(body, for: Read<Mac>.mac.target) }
-        if mac.name != record.name {
-            record.name = mac.name
-            changed()
-        }
+        record.name = mac.name
+        changed()
     }
 }
 

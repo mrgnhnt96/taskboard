@@ -23,12 +23,26 @@ final class MacLink {
         var away: URL?
     }
 
-    private(set) var state = State.off
+    private(set) var state = State.off {
+        didSet {
+            if case .connected = oldValue, !isConnected { onLost() }
+            switch state {
+            case let .unreachable(why): lastReason = why
+            case .looking: break
+            default: lastReason = nil
+            }
+        }
+    }
+    /// Why the last search failed. It stays while the next one is on, so what's said of the Mac doesn't come and go.
+    private(set) var lastReason: Unreachable?
+    var isConnected: Bool { if case .connected = state { true } else { false } }
     @ObservationIgnored var addresses: Addresses
     /// The last event that came, to carry on from.
     @ObservationIgnored private(set) var lastEvent: String?
     @ObservationIgnored var onEvent: (MacEvent) -> Void = { _ in }
     @ObservationIgnored var onAddresses: (Addresses) -> Void = { _ in }
+    /// There was a connection until now.
+    @ObservationIgnored var onLost: () -> Void = {}
 
     @ObservationIgnored private let client: MacClient
     @ObservationIgnored private let cert: String?
@@ -343,7 +357,10 @@ final class MacLink {
                 switch error {
                 case .notSent where tries == 1: if route?.url == address { route = nil }
                 case .notSent:
-                    throw .unreachable(Reach.reason(onLocalNetwork: onLocalNetwork, hasAway: addresses.away != nil, permission: true))
+                    throw .unreachable(Reach.reason(
+                        onLocalNetwork: onLocalNetwork, isNear: addresses.local.map(surroundings.isNear) ?? true, hasAway: addresses.away != nil,
+                        permission: true
+                    ))
                 case let .mac(error):
                     if case let .refused(refusal) = error { settle(refusal) }
                     throw error

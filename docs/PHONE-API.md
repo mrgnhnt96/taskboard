@@ -95,9 +95,9 @@ the first of these that fits:
 
 | Reason | When | What it says |
 |---|---|---|
-| `away` | The phone isn't on any local network, and there's no `away_url` | The Mac answers only on its own network because Tailscale isn't set up, with how to set it up |
+| `away` | The phone isn't on any local network, or it's on another one than the Mac's saved `local_url` is on, and there's no `away_url` | The Mac answers only on its own network because Tailscale isn't set up, with how to set it up |
 | `no_permission` | iOS says the app may not use the local network, and Tailscale is off or didn't connect | The iPhone's local network permission is off, with a way to Settings |
-| `not_found` | The phone is on a local network, the Mac isn't found, and there's no `away_url` | The Mac is on another network, asleep or off, or this network keeps devices apart, with how to set Tailscale up |
+| `not_found` | The phone is on the Mac's network, the Mac isn't found, and there's no `away_url` | The Mac is asleep or off, or this network keeps devices apart, with how to set Tailscale up |
 | `no_answer` | There is an `away_url`, and neither way in connects | The Mac is asleep or off, or Tailscale is disconnected on the phone or the Mac |
 
 Pushes come through Apple, so they still arrive in every one of these. The owner can read the notification, and a tap

@@ -16,6 +16,8 @@ struct SavedMac: Codable, Equatable, Sendable, Identifiable {
     var addresses: MacLink.Addresses
     /// The Mac removed this phone. It stays listed so it can be connected again.
     var removed = false
+    /// When the Mac was last connected, so what's shown can say how old it is.
+    var heard: Date?
 }
 
 /// Where the app keeps its files. None of them go into backups, and none can be read while the phone is locked.

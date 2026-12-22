@@ -13,6 +13,8 @@ protocol Surroundings: Sendable {
     func changes() -> AsyncStream<Bool>
     /// Looks for one Mac over Bonjour until the stream is dropped. The first look makes iOS ask for permission.
     func look(for mac: String, cert: String) -> AsyncStream<Look>
+    /// Whether an address is on a network the phone is on. True when there's no telling.
+    func isNear(_ address: URL) -> Bool
 }
 
 enum Bonjour {
@@ -52,6 +54,38 @@ struct PhoneSurroundings: Surroundings {
             more.onTermination = { _ in search.stop() }
             search.start()
         }
+    }
+
+    func isNear(_ address: URL) -> Bool { Subnet.areAnyNear(address, Subnet.current()) }
+}
+
+/// An IPv4 network the phone is on.
+struct Subnet: Equatable, Sendable {
+    var address: UInt32
+    var mask: UInt32
+
+    static func areAnyNear(_ url: URL, _ subnets: [Subnet]) -> Bool {
+        // The other kinds of address come from a network's router, and change without the phone going anywhere.
+        guard let host = url.host(), let ip = IPv4Address(host), !subnets.isEmpty else { return true }
+        let wanted = ip.rawValue.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+        return subnets.contains { wanted & $0.mask == $0.address & $0.mask }
+    }
+
+    static func current() -> [Subnet] {
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0 else { return [] }
+        defer { freeifaddrs(first) }
+        return sequence(first: first, next: { $0?.pointee.ifa_next }).compactMap { one in
+            guard let one = one?.pointee, let address = ip(one.ifa_addr), let mask = ip(one.ifa_netmask) else { return nil }
+            // A VPN's or the carrier's addresses say nothing about where the phone is.
+            let name = String(cString: one.ifa_name)
+            return ["en", "bridge", "lo"].contains { name.hasPrefix($0) } ? Subnet(address: address, mask: mask) : nil
+        }
+    }
+
+    private static func ip(_ address: UnsafeMutablePointer<sockaddr>?) -> UInt32? {
+        guard let address, address.pointee.sa_family == UInt8(AF_INET) else { return nil }
+        return address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
     }
 }
 
