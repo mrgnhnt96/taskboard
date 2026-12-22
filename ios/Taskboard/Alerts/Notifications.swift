@@ -89,7 +89,7 @@ final class Notifications {
         defer { done() }
         for await trouble in first {
             if let trouble {
-                await centre.post(Alert(alert, unsent: reply.words(pushed), to: store?.name, trouble))
+                await centre.post(Alert(alert, unsent: reply, to: store?.name, trouble))
             } else {
                 await takeBack([pushed.key], of: pushed.mac)
                 await refresh(store)
@@ -190,15 +190,5 @@ final class Notifications {
         }
 
         func save() {}
-    }
-}
-
-private extension Reply {
-    /// An option is sent as its label.
-    func words(_ pushed: Pushed) -> String {
-        switch self {
-        case let .words(words): words
-        case let .option(place): pushed.ask.flatMap { $0.options.indices.contains(place) ? $0.options[place] : nil } ?? "\(place + 1)"
-        }
     }
 }

@@ -4,7 +4,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Ne3sWq7LbX5c"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Name the feature", "body": "What should the menu call it?"},
+        "alert": {"title": "Question", "body": "What should the menu call it?\nwebapp"},
         "category": "tb.question",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -27,7 +27,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Ou8dHy1RgP4z"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Remove the old page", "body": "Remove the old gift page?\n1. Yes, remove it"},
+        "alert": {"title": "Question", "body": "Remove the old gift page?\nwebapp\n1. Yes, remove it"},
         "category": "tb.question.1",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -50,7 +50,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Vb81nXw2RkCq"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Add a gift card page", "body": "Which page should it link from?\n1. Cart\n2. Account"},
+        "alert": {"title": "Question", "body": "Which page should it link from?\nwebapp\n1. Cart\n2. Account"},
         "category": "tb.question.2",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -73,7 +73,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Aj6mVc9TeK2x"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Limit the amount", "body": "What's the most a card can hold?\n1. $100\n2. $500\n3. No limit"},
+        "alert": {"title": "Question", "body": "What's the most a card can hold?\nwebapp\n1. $100\n2. $500\n3. No limit"},
         "category": "tb.question.3",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -96,7 +96,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Df2kZs5YnU8b"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Send a test card", "body": "Send one to the test address?\n1. Send it"},
+        "alert": {"title": "Question", "body": "Send one to the test address?\nwebapp\n1. Send it"},
         "category": "tb.pick.1",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -119,11 +119,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_c4TzY7uPq1Hs"},
     "payload": {
       "aps": {
-        "alert": {
-          "title": "Studio needs an answer",
-          "subtitle": "Store card balances",
-          "body": "Which currencies should cards support first?\n1. US dollars only\n2. Dollars and euros"
-        },
+        "alert": {"title": "Question", "body": "Which currencies should cards support first?\nwebapp\n1. US dollars only\n2. Dollars and euros"},
         "category": "tb.pick.2",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -146,7 +142,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Gi7pBt0XwM3v"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Choose a card colour", "body": "Which colour?\n1. Green\n2. Gold\n3. Black"},
+        "alert": {"title": "Question", "body": "Which colour?\nwebapp\n1. Green\n2. Gold\n3. Black"},
         "category": "tb.pick.3",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -169,7 +165,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Kc4nRf8EaQ1j"},
     "payload": {
       "aps": {
-        "alert": {"title": "Studio needs an answer", "subtitle": "Plan the email", "body": "Which emails should go out? Choose from 5."},
+        "alert": {"title": "Question", "body": "Which emails should go out? Choose from 5.\nwebapp"},
         "category": "tb.question.open",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default",
@@ -192,7 +188,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Lw0eRr5Jm8Na"},
     "payload": {
       "aps": {
-        "alert": {"title": "A design to look at on Studio", "subtitle": "Gift cards", "body": "Design the balance screen"},
+        "alert": {"title": "Design ready", "body": "Design the balance screen"},
         "category": "tb.approve",
         "thread-id": "mac_5dQ0hZ7rTqWc.G3",
         "sound": "default"
@@ -205,7 +201,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Zx3Qd6BvT2fg"},
     "payload": {
       "aps": {
-        "alert": {"title": "Something only you can do", "body": "Make a payment account"},
+        "alert": {"title": "To-do", "body": "Make a payment account"},
         "category": "tb.approve",
         "thread-id": "mac_5dQ0hZ7rTqWc.H4",
         "sound": "default"
@@ -218,7 +214,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_h9UkMe1WsY7o"},
     "payload": {
       "aps": {
-        "alert": {"title": "Look over a finished stage", "subtitle": "Faster search", "body": "Stage 1 is done. Stage 2 waits for you."},
+        "alert": {"title": "Review stop", "body": "Faster search. Stage 1 is done. Stage 2 waits for you."},
         "category": "tb.approve",
         "thread-id": "mac_5dQ0hZ7rTqWc.G5",
         "sound": "default"
@@ -231,7 +227,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_S7wLc3FhN9iu"},
     "payload": {
       "aps": {
-        "alert": {"title": "A plan is ready on Studio", "subtitle": "Order emails", "body": "4 tasks, ready to run."},
+        "alert": {"title": "Plan ready", "body": "Order emails. 4 tasks, ready to run."},
         "category": "tb.approve",
         "thread-id": "mac_5dQ0hZ7rTqWc.G8",
         "sound": "default"
@@ -244,7 +240,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_P2jXn8Ga4VtC"},
     "payload": {
       "aps": {
-        "alert": {"title": "A task failed on Studio", "body": "Move images to the new store: the store refused the upload."},
+        "alert": {"title": "Task failed", "body": "Move images to the new store: the store refused the upload."},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc.T21",
         "sound": "default"
@@ -257,7 +253,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_mB6rEq0Kz5Dy"},
     "payload": {
       "aps": {
-        "alert": {"title": "A terminal closed on Studio", "body": "Tidy the settings page stopped before it finished."},
+        "alert": {"title": "Terminal closed", "body": "Tidy the settings page"},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc.T22",
         "sound": "default"
@@ -270,7 +266,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Qv9gLd3SrC6h"},
     "payload": {
       "aps": {
-        "alert": {"title": "A release failed on Studio", "subtitle": "webapp", "body": "v2.4.0: the upload step timed out."},
+        "alert": {"title": "Release failed", "body": "v2.4.0: the upload step timed out.\nwebapp"},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc.R9",
         "sound": "default"
@@ -283,7 +279,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Tw1fJk7ZmB0e"},
     "payload": {
       "aps": {
-        "alert": {"title": "Planning failed on Studio", "subtitle": "webapp", "body": "Email people when their order ships, with a link to track it."},
+        "alert": {"title": "Planning failed", "body": "Email people when their order ships, with a link to track it.\nwebapp"},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc",
         "sound": "default"
@@ -296,7 +292,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Rd6Pz1VcT9aE"},
     "payload": {
       "aps": {
-        "alert": {"title": "A goal didn't start on Studio", "subtitle": "webapp", "body": "Add a dark theme: two tasks change the same file at once."},
+        "alert": {"title": "Goal didn't start", "body": "Add a dark theme: two tasks change the same file at once.\nwebapp"},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc.G9",
         "sound": "default"
@@ -309,7 +305,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_oR1vJx4TgA8p"},
     "payload": {
       "aps": {
-        "alert": {"title": "Main is broken", "subtitle": "webapp", "body": "3 tests fail in checkout."},
+        "alert": {"title": "Main is broken", "body": "3 tests fail in checkout.\nwebapp"},
         "category": "tb.broken",
         "thread-id": "mac_5dQ0hZ7rTqWc",
         "sound": "default"
@@ -322,7 +318,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Xe5yHn2DpG9s"},
     "payload": {
       "aps": {
-        "alert": {"title": "Nothing is running on Studio", "body": "2 goals are ready to start."},
+        "alert": {"title": "Nothing is running", "body": "2 goals are ready on Studio"},
         "category": "tb.idle",
         "thread-id": "mac_5dQ0hZ7rTqWc",
         "sound": "default"
@@ -335,7 +331,7 @@
     "headers": {"apns-topic": "com.mrgnhnt.taskboard.ios", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "k_Bz8uWa4CoI6t"},
     "payload": {
       "aps": {
-        "alert": {"title": "Finished: Guest checkout", "body": "People can buy without an account."},
+        "alert": {"title": "Goal finished", "body": "Guest checkout. People can buy without an account."},
         "category": "tb.finished",
         "thread-id": "mac_5dQ0hZ7rTqWc.G2"
       },

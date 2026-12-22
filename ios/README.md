@@ -17,8 +17,9 @@ xcodegen generate
 xcodebuild test -project Taskboard.xcodeproj -scheme Taskboard -destination 'platform=iOS Simulator,name=<a simulator>'
 ```
 
-A build for a real iPhone is signed by hand with the team's `Taskboard iOS Development` profile, and a release with
-`Taskboard iOS App Store`.
+A build for a real iPhone is signed by hand with the team's `Taskboard iOS Development` and `Taskboard iOS Alerts Development`
+profiles, and a release with `Taskboard iOS App Store` and `Taskboard iOS Alerts App Store`. The Alerts ones are for the
+notification service extension.
 
 ## Where things are
 
@@ -45,6 +46,7 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/Search` | Finding goals, tasks and backlog items on the shown Macs |
 | `Taskboard/Work` | What goals, tasks and backlog items share: how each one stands, the page's frame, doing something, and choosing a time |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
+| `AlertExtension` | The notification service extension: puts a question's answers on its buttons before iOS shows it |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
 
 A screen asks a `MacStore` for what it shows, such as `store.goals(.running)`, and holds on to it while it's visible. That

@@ -282,7 +282,7 @@ impl Look<'_> {
         } else if human::is(t) {
             about.todo(&title)
         } else if home::agent_waiting(t) {
-            about.question(&title, &t.st("question"), &ask::card(t))
+            about.question(&t.st("question"), &ask::card(t))
         } else {
             // It waits on the network or on Claude, and goes on by itself.
             return Ok(());

@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let centre = UNUserNotificationCenter.current()
-        centre.setNotificationCategories(PhoneAlerts.categories)
+        Task { await AlertButtons.add(AlertButtons.fixed) }
         // By now, or iOS drops the answer that started the app.
         centre.delegate = self
         notifications.start()
@@ -55,7 +55,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         Task { @MainActor in
             if let reply = Reply(action: action, words: words) {
                 await notifications.answer(alert, reply)
-            } else if action == UNNotificationDefaultActionIdentifier {
+            } else if action == AlertButtons.again, let unsent = alert.pushed.unsent {
+                await notifications.answer(alert, unsent)
+            } else if action == UNNotificationDefaultActionIdentifier || action == AlertButtons.question {
                 notifications.open(alert)
             }
             done()

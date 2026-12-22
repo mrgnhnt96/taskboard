@@ -50,7 +50,7 @@ struct AlertTests {
     // MARK: - What a push says
 
     @Test func readsEveryPush() throws {
-        let known = Dictionary(uniqueKeysWithValues: PhoneAlerts.categories.map { ($0.identifier, $0.actions) })
+        let known = Dictionary(uniqueKeysWithValues: AlertButtons.fixed.map { ($0.identifier, $0.actions) })
         var alerts = 0
         for push in Fixtures.objects("pushes") {
             let payload = push["payload"] as! [String: Any], name = push["name"] as! String
@@ -64,16 +64,60 @@ struct AlertTests {
             // An alert the app posts itself carries the same.
             #expect(Pushed(alert.pushed.userInfo) == alert.pushed, "\(name)")
             let actions = try #require(known[alert.category], "\(name)")
-            let options = actions.filter { $0.identifier != Reply.action }
+            let options = actions.filter { $0.identifier != AlertButtons.reply }
             #expect(options.count == (alert.category.hasSuffix(".open") ? 0 : alert.pushed.ask?.options.count ?? 0), "\(name)")
-            #expect(actions.contains { $0.identifier == Reply.action } == (alert.pushed.ask?.picker == false && !alert.category.hasSuffix(".open")), "\(name)")
+            #expect(actions.contains { $0.identifier == AlertButtons.reply } == (alert.pushed.ask?.picker == false && !alert.category.hasSuffix(".open")), "\(name)")
         }
         #expect(alerts > 0)
     }
 
     @Test func nothingIsSentFromALockedPhone() {
-        let actions = PhoneAlerts.categories.flatMap(\.actions)
-        #expect(!actions.isEmpty && actions.allSatisfy { $0.options.contains(.authenticationRequired) })
+        let actions = AlertButtons.fixed.flatMap(\.actions)
+        // Opening the app unlocks it too.
+        #expect(!actions.isEmpty && actions.allSatisfy { $0.options.contains(.authenticationRequired) || $0.identifier == AlertButtons.question })
+    }
+
+    /// A push as the extension gets it.
+    private static func content(_ name: String, options: [String]? = nil) throws -> UNMutableNotificationContent {
+        let push = try #require(Fixtures.objects("pushes").first { $0["name"] as? String == name })
+        var payload = push["payload"] as! [String: Any]
+        let aps = payload["aps"] as! [String: Any], words = aps["alert"] as! [String: String]
+        let content = UNMutableNotificationContent()
+        (content.title, content.body, content.categoryIdentifier) = (words["title"]!, words["body"]!, aps["category"] as! String)
+        if let options {
+            var tb = payload["tb"] as! [String: Any], ask = tb["ask"] as! [String: Any]
+            ask["options"] = options
+            tb["ask"] = ask
+            payload["tb"] = tb
+            content.body = "Which?\nwebapp" + options.enumerated().map { "\n\($0 + 1). \($1)" }.joined()
+        }
+        content.userInfo = payload
+        return content
+    }
+
+    @Test func theButtonsSayTheAnswers() throws {
+        let asked = try #require(WordedAlert(Self.content("question: two options")))
+        #expect(asked.category.actions.map(\.title) == ["Cart", "Account", "Reply…"])
+        #expect(asked.category.actions.map(\.identifier) == ["tb.option.0", "tb.option.1", "tb.reply"])
+        #expect(asked.category.actions.allSatisfy { $0.options.contains(.authenticationRequired) })
+        #expect(asked.content.body == "Which page should it link from?\nwebapp" && asked.content.title == "Question")
+        #expect(asked.content.categoryIdentifier == asked.category.identifier && Pushed(asked.content.userInfo) != nil)
+
+        let pick = try #require(WordedAlert(Self.content("pick: three options")))
+        #expect(pick.category.actions.map(\.title) == ["Green", "Gold", "Black"])
+        #expect(pick.category.identifier != asked.category.identifier, "Each question has its own words")
+    }
+
+    @Test func aLongAnswerIsAlsoInTheText() throws {
+        let long = "Keep both pages and send people to the newer one"
+        let content = try Self.content("question: two options", options: ["Cart", long])
+        let worded = try #require(WordedAlert(content))
+        #expect(worded.category.actions.map(\.title) == ["Cart", long, "Reply…"] && worded.content.body == content.body)
+    }
+
+    @Test(arguments: ["question: no options", "question: opens in the app", "approve: design", "finished: goal"])
+    func whatHasNoAnswersToPickStaysAsItIs(name: String) throws {
+        #expect(try WordedAlert(Self.content(name)) == nil)
     }
 
     @Test func aKindItDoesNotKnow() {
@@ -143,10 +187,12 @@ struct AlertTests {
         let alert = try Self.alert("question: two options")
         await desk.notifications.answer(alert, .option(0))
         let said = try #require(desk.centre.posted.first)
-        #expect(said.title == "Answer not sent" && said.subtitle == alert.subtitle)
-        #expect(said.body == "“Cart” didn’t reach Studio. You’re away from its network.\n1. Cart\n2. Account")
-        // It can be answered, opened and taken back like the first one.
-        #expect(said.category == alert.category && said.pushed == alert.pushed && said.thread == alert.thread)
+        #expect(said.title == "Answer not sent" && said.category == AlertButtons.unsent)
+        #expect(said.body == "Which page should it link from?\n“Cart” didn’t reach Studio. You’re away from its network.")
+        // It can be opened and taken back like the first one, and keeps the answer through iOS.
+        #expect(said.pushed.key == alert.pushed.key && said.place.spot == alert.place.spot && said.thread == alert.thread)
+        let unsent = try #require(Pushed(said.pushed.userInfo)?.unsent)
+        #expect(unsent == .option(0))
         #expect(desk.centre.released == 1)
 
         desk.mac.set { $0.answersAt = [StandInMac.local] }
@@ -154,7 +200,7 @@ struct AlertTests {
         try await desk.setup.connect()
         try await Task.sleep(for: .milliseconds(200))
         #expect(desk.mac.asked.allSatisfy { $0.method == "GET" }, "It isn't kept for later")
-        await desk.notifications.answer(said, .option(0))
+        await desk.notifications.answer(said, unsent)
         #expect(try desk.body("/tasks/12/answer")?["text"] as? String == "Cart")
     }
 
@@ -173,7 +219,7 @@ struct AlertTests {
         desk.mac.set { $0.refuses["/tasks/api/tasks/12/answer"] = "already_handled" }
         await desk.notifications.answer(try Self.alert("question: two options"), .option(0))
         let said = try #require(desk.centre.posted.first)
-        #expect(said.body == "You answered this on the Mac at 2:05 PM." && said.category.isEmpty)
+        #expect(said.body == "Which page should it link from?\nYou answered this on the Mac at 2:05 PM." && said.category.isEmpty)
     }
 
     @Test func theMacRemovedThisPhone() async throws {
@@ -181,7 +227,7 @@ struct AlertTests {
         desk.mac.set { $0.isPaired = false }
         await desk.notifications.answer(try Self.alert("question: two options"), .option(0))
         let said = try #require(desk.centre.posted.first)
-        #expect(said.body == "“Cart” didn’t reach Studio. This iPhone isn’t connected to it any more." && said.category.isEmpty)
+        #expect(said.body == "Which page should it link from?\n“Cart” didn’t reach Studio. This iPhone isn’t connected to it any more." && said.category.isEmpty)
     }
 
     @Test func iOSEndsTheTime() async throws {

@@ -729,8 +729,8 @@ Headers: `apns-topic` is `com.mrgnhnt.taskboard.ios`, `apns-push-type: alert`, `
 the key, so a changed item replaces its own notification.
 
 ```json
-{"aps": {"alert": {"title": "Studio needs an answer", "subtitle": "Add a gift card page",
-                   "body": "Which page should it link from?\n1. Cart\n2. Account"},
+{"aps": {"alert": {"title": "Question",
+                   "body": "Which page should it link from?\nwebapp\n1. Cart\n2. Account"},
          "category": "tb.question.2", "thread-id": "mac_5dQ0hZ7rTqWc.G3", "sound": "default", "mutable-content": 1},
  "tb": {"v": 1, "mac": "mac_5dQ0hZ7rTqWc", "kind": "question", "what": "question",
         "key": "k_Vb81nXw2RkCq", "ref": "T12", "goal": "G3",
@@ -739,6 +739,9 @@ the key, so a changed item replaces its own notification.
 
 `thread-id` is the Mac id and the goal, else the task, else nothing. A payload is at most 4,096 bytes: the daemon
 shortens `body`'s text until it fits, never the options.
+
+`title` says what kind it is, such as "Question", "Terminal closed" or "Goal finished". `body` is the question or what
+happened, then the project for the ones that aren't about a task or goal by name, then the numbered options.
 
 | `kind` | `what` | Sent for | Category |
 |---|---|---|---|
@@ -770,15 +773,21 @@ ready.
 | `tb.pick.1`, `.2`, `.3` | The same with `picker: true` | One per option |
 | `tb.question.open` | More than three options, several questions, or one that takes several choices | None: a tap opens it in the app |
 
-Actions are `tb.option.0` to `tb.option.2` and the text action `tb.reply`, all with `.authenticationRequired`. Apple
-fixes a category's button titles in the app, so they read "1", "2", "3" and `body` numbers the options.
-`mutable-content` lets a notification service extension put the labels on the buttons, if the app has one.
+Actions are `tb.option.0` to `tb.option.2` and the text action `tb.reply`, all with `.authenticationRequired`.
+
+Apple fixes a category's button titles when the app registers it, so in these categories they read "1", "2", "3" and
+`body` numbers the options. `mutable-content` has iOS run the app's notification service extension first. It registers a
+category for that one question, named after the one sent, the Mac and the key, with the labels as its titles, and takes the
+numbered options off `body`. They stay when a label has more than 32 characters, since a button may cut it. If the
+extension doesn't finish in time, the notification shows as it was sent. `xcrun simctl push` never runs the extension, so
+only a push sent through Apple shows these buttons on a simulator.
 
 A button or reply sends `/tasks/:id/answer` with `when: "now"` and the option's label or the text, or `/tasks/:id/pick`
 for `tb.pick.*`. Both have the payload's `key` as `for`. If the request fails, the app posts a notification of its own
 saying the answer wasn't sent and why, by [reason](#when-the-mac-cant-be-reached) when the Mac couldn't be reached. That
-notification has the same category and `tb` as the first, so the owner can answer again from it and the Mac can still
-take it back. The app doesn't keep the answer.
+notification has the same `tb` as the first, so the Mac can still take it back, and the app's own category `tb.unsent`:
+**Try again** sends the same answer, and **Open the question** opens it in the app. It has no buttons when trying again
+can't help. The app never sends the answer again by itself.
 
 ### Taking one back
 

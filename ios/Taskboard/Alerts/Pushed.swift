@@ -22,6 +22,8 @@ struct Pushed: Codable, Equatable, Sendable {
     var goal: String?
     var plan: Int?
     var ask: Ask?
+    /// The answer that wasn't sent, to try again. Only the app's own notifications have one.
+    var unsent: Reply?
 
     init?(_ userInfo: [AnyHashable: Any]) {
         guard let read = Self.read(Self.self, userInfo) else { return nil }
@@ -84,28 +86,36 @@ struct Alert: Equatable, Sendable {
 }
 
 /// What the owner did on the lock screen.
-enum Reply: Equatable, Sendable {
+enum Reply: Codable, Hashable, Sendable {
     case option(Int), words(String)
 
-    static let action = "tb.reply"
-    static let options = ["tb.option.0", "tb.option.1", "tb.option.2"]
-
     init?(action: String, words: String?) {
-        if let place = Self.options.firstIndex(of: action) {
+        if let place = AlertButtons.options.firstIndex(of: action) {
             self = .option(place)
-        } else if action == Self.action, let words {
+        } else if action == AlertButtons.reply, let words {
             self = .words(words)
         } else {
             return nil
         }
     }
+
+    /// An option is sent as its label.
+    func words(_ pushed: Pushed) -> String {
+        switch self {
+        case let .words(words): words
+        case let .option(place): pushed.ask.flatMap { $0.options.indices.contains(place) ? $0.options[place] : nil } ?? "\(place + 1)"
+        }
+    }
 }
 
 extension Alert {
-    /// Says an answer wasn't sent. It takes the first one's place: the same question can be answered from it, and the Mac
-    /// can still take it back.
-    init(_ first: Alert, unsent answer: String, to mac: String?, _ trouble: MacError) {
+    /// Says an answer wasn't sent. It takes the first one's place: the answer can be tried again from it, and the Mac can
+    /// still take it back.
+    init(_ first: Alert, unsent reply: Reply, to mac: String?, _ trouble: MacError) {
         self = first
+        category = AlertButtons.unsent
+        pushed.unsent = reply
+        let answer = reply.words(pushed), question = first.body.prefix { $0 != "\n" }
         id = "\(first.pushed.mac).\(first.pushed.key)"
         title = "Answer not sent"
         let mac = mac ?? "the Mac", quoted = "“\(answer.count > 80 ? answer.prefix(79) + "…" : answer)”"
@@ -125,12 +135,8 @@ extension Alert {
         case let .refused(refusal): body = "\(mac) didn’t take \(quoted). \(refusal.text)"
         case .faceCancelled, .faceUnavailable, .pairAgain: body = "\(quoted) didn’t reach \(mac)."
         }
-        guard canRetry else {
-            category = ""
-            return
-        }
-        // The buttons are only numbers.
-        for (place, option) in (pushed.ask?.options ?? []).enumerated() { body += "\n\(place + 1). \(option)" }
+        body = "\(question)\n\(body)"
+        if !canRetry { (category, pushed.unsent) = ("", nil) }
     }
 }
 
