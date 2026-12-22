@@ -3,8 +3,8 @@
 A SwiftUI app that shows the boards of one or more Macs and works them from the phone. It speaks the contract in
 [docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else.
 
-The tabs, connecting a Mac, what's said of a lost connection and Needs me follow the design in
-[design/phone](../design/phone). Every other tab has a plain list for now, and New opens an empty sheet.
+The tabs, connecting a Mac, what's said of a lost connection, Needs me, Releases and each Mac's page follow the design in
+[design/phone](../design/phone). Goals and Ideas have a plain list for now, and New opens an empty sheet.
 
 ## Build and test
 
@@ -33,6 +33,8 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/Parts` | What screens are made of: rows, buttons, notices, sheets, the goal thread, Undo |
 | `Taskboard/Frame` | The tabs, New, which Macs are shown, and lost connections |
 | `Taskboard/Needs` | What waits on the owner: the list, each item's page, and what was handled for them |
+| `Taskboard/Releases` | What isn't released yet, cutting a release, and following one |
+| `Taskboard/MacPages` | Each Mac: how it's reached, its hours and usage, its alerts, and disconnecting it |
 | `Taskboard/Connecting` | Scanning a Mac's code and waiting for its yes |
 | `Taskboard/Alerts` | Notifications: the token, answers from the lock screen, taking them back, and the badge |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
@@ -49,7 +51,8 @@ pass `Animation.still(reduceMotion)` for anything that moves.
 A notification can start the app without opening it, and while the phone is still locked. The keys and the list of Macs can't be
 read then: `macs.isLocked` says so, and `Frame.unlock()` reads them later. So a notification is taken back from what it carries
 itself, and an answer opens a connection of its own instead of waiting for the event stream. A tap puts a `Place` in its tab's
-path, and `PlaceScreen` shows the notification's own words. A page for a goal or a question takes over in the tab's
+path. One about something that needs you opens its `ItemPage`, and one about a release opens its `ReleasePage`. `PlaceScreen`
+shows the notification's own words for the rest, until a goal's page takes over in the tab's
 `navigationDestination(for: Place.self)`.
 
 ## Rules that differ by build
@@ -76,7 +79,8 @@ xcrun simctl openurl <simulator> '<pairing link>'
 
 Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `new`, `down`, `offline`, `away` or `denied` for
 a single Mac, the first one being connected, one that's lost, all lost, another network, or no local network permission. `lost`
-loses the Macs after eight seconds, and `sideways` turns the phone:
+loses the Macs after eight seconds, and `sideways` turns the phone. `waiting`, `building` or `out` puts the first Mac's release
+at that point, and `closed` ends its work hours:
 
 ```sh
 xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in down

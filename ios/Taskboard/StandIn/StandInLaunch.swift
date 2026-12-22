@@ -4,7 +4,7 @@ import UIKit
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away` (another
 /// network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds), `sideways` (the phone is
-/// turned).
+/// turned), `waiting`, `building` or `out` (a release), `closed` (the first Mac's work hours are over).
 enum StandInLaunch {
     @MainActor static func frame() -> Frame? {
         let words = ProcessInfo.processInfo.arguments
@@ -15,6 +15,16 @@ enum StandInLaunch {
         if asked.contains("one") { all.removeLast() }
         let isCut = !asked.isDisjoint(with: ["offline", "away", "denied"])
         for mac in all where isCut || (asked.contains("down") && mac === all.last) { mac.set { $0.answersAt = [] } }
+        if asked.contains("waiting") { all[0].say(at: "/releases") { $0["pending"] = waiting } }
+        if asked.contains("building") { all[0].say(at: "/releases") { $0["pending"] = building } }
+        if asked.contains("out") {
+            all[0].say(at: "/releases") { fields in
+                fields["releases"] = (fields["releases"] as! [[String: Any]]).map { $0.merging(["failed_at": NSNull(), "shipped": true]) { $1 } }
+            }
+        }
+        if asked.contains("closed") {
+            all[0].say(at: "/phone/mac") { $0["hours"] = ["on": true, "open": false, "span": "8am–8pm every day", "next_open": String(Date.now.addingTimeInterval(86400).ISO8601Format().prefix(11)) + "08:00"] }
+        }
         let around = StandInSurroundings(
             onLocalNetwork: !asked.contains("away"), look: asked.contains("denied") ? Dictionary(uniqueKeysWithValues: all.map { ($0.id, .denied) }) : [:]
         )
@@ -42,6 +52,17 @@ enum StandInLaunch {
             }
         }
         return Frame(macs, settings: settings)
+    }
+
+    private static var waiting: [String: Any] {
+        ["project": "webapp", "name": "v2.4.1", "notes": "Gift cards and faster search.", "after": [["ref": "G3", "state": "open", "title": "Gift cards", "done": 4, "total": 6]]]
+    }
+
+    private static var building: [String: Any] {
+        [
+            "project": "webapp", "name": "v2.4.1", "after": [], "running": true, "running_at": Date.now.addingTimeInterval(-4 * 60).ISO8601Format(),
+            "log": (1...12).map { "[\($0)/12] Compiling the web app’s pages" }, "log_lines": 12,
+        ]
     }
 
     private static var settings: UserDefaults { UserDefaults(suiteName: "stand-in-\(UUID().uuidString)")! }

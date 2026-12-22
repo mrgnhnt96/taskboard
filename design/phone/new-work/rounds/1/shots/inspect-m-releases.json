@@ -1,0 +1,949 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 36,
+  "controls": 16,
+  "tabStops": 16,
+  "issues": 11,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "button.linkbtn \"Show all 9\"",
+   "by": "button.tab \"Needs me, 6 items\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"v2.4.1\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 25
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Out Dec 19\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 47
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"v2.4.0\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 92
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Out Dec 12\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 115
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"v2.3.2\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 160
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Out Dec 4\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 183
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"v2.3.1\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 228
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Failed Dec 4\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 251
+  },
+  {
+   "kind": "overlap",
+   "el": "button.linkbtn \"Show all 9\"",
+   "with": "b \"6\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.row \"v2.3.1 Failed Dec 4\"",
+   "to": "button.tab \"Needs me, 6 items\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.pill \"All Macs\" @764,134",
+  "2 button.projbtn \"Project: taskboard\" @546,182",
+  "3 button.btn.main \"Cut a release\" @546,259",
+  "4 button.row \"v1.3.0 Failed 9:20 PM · roon-bridge · Mac Studio\" @531,373",
+  "5 button.row \"v0.8.1 Building, 4 min · mac-release · Mac mini\" @531,441",
+  "6 button.row \"v3.2 Waiting for One header on every page · studio-site · Ma\" @531,509",
+  "7 button.linkbtn \"Show all 9\" @546,795",
+  "8 button.row \"v2.4.1 Out Dec 19\" @531,886",
+  "9 button.row \"v2.4.0 Out Dec 12\" @531,954",
+  "10 button.row \"v2.3.2 Out Dec 4\" @531,1022",
+  "11 button.row \"v2.3.1 Failed Dec 4\" @531,1090",
+  "12 button.tab \"Needs me, 6 items\" @550,816",
+  "13 button.tab \"Goals\" @618,816",
+  "14 button.tab \"Ideas\" @687,816",
+  "15 button.tab \"Releases\" @755,816",
+  "16 button.new \"New\" @835,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-releases.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Releases\"",
+   "uh": "releases",
+   "text": "Releases",
+   "font": "28/700",
+   "box": [
+    546,
+    137,
+    113,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#e0f3f7",
+   "ratio": 14.11,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    803,
+    145,
+    56,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6fcfd",
+   "ratio": 15.57,
+   "need": 4.5
+  },
+  {
+   "el": "span \"taskboard\"",
+   "uh": "releases.lead",
+   "text": "taskboard",
+   "font": "17/700",
+   "box": [
+    546,
+    192,
+    76,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e0f3f7",
+   "ratio": 14.11,
+   "need": 4.5
+  },
+  {
+   "el": "p.title \"9 changes since v2.4.1\"",
+   "uh": "releases.lead",
+   "text": "9 changes since v2.4.1",
+   "font": "22/700",
+   "box": [
+    546,
+    224,
+    222,
+    28
+   ],
+   "fg": "#1c2129",
+   "bg": "#e0f3f7",
+   "ratio": 14.11,
+   "need": 3
+  },
+  {
+   "el": "span \"Cut a release\"",
+   "uh": "releases.lead",
+   "text": "Cut a release",
+   "font": "17/500",
+   "box": [
+    671,
+    272,
+    97,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"In progress\"",
+   "uh": "releases.now",
+   "text": "In progress",
+   "font": "17/700",
+   "box": [
+    546,
+    347,
+    88,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"v1.3.0\"",
+   "uh": "releases.now",
+   "text": "v1.3.0",
+   "font": "17/500",
+   "box": [
+    581,
+    384,
+    43,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Failed 9:20 PM · roon-bridge · Mac Studio\"",
+   "uh": "releases.now",
+   "text": "Failed 9:20 PM · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    679,
+    408,
+    169,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Failed 9:20 PM\"",
+   "uh": "releases.now",
+   "text": "Failed 9:20 PM",
+   "font": "15/500",
+   "box": [
+    581,
+    408,
+    98,
+    19
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"v0.8.1\"",
+   "uh": "releases.now",
+   "text": "v0.8.1",
+   "font": "17/500",
+   "box": [
+    581,
+    452,
+    43,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Building, 4 min · mac-release · Mac mini\"",
+   "uh": "releases.now",
+   "text": "Building, 4 min · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    679,
+    476,
+    159,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Building, 4 min\"",
+   "uh": "releases.now",
+   "text": "Building, 4 min",
+   "font": "15/500",
+   "box": [
+    581,
+    476,
+    98,
+    19
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"v3.2\"",
+   "uh": "releases.now",
+   "text": "v3.2",
+   "font": "17/500",
+   "box": [
+    581,
+    520,
+    31,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Waiting for One header on every page · studio-site · Mac Stu\"",
+   "uh": "releases.now",
+   "text": "Waiting for One header on every page · studio-site",
+   "font": "15/400",
+   "box": [
+    581,
+    544,
+    254,
+    42
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Waiting for One header on every page\"",
+   "uh": "releases.now",
+   "text": "Waiting for One header on every page",
+   "font": "15/500",
+   "box": [
+    581,
+    544,
+    246,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Not released yet\"",
+   "uh": "releases.unreleased",
+   "text": "Not released yet",
+   "font": "17/700",
+   "box": [
+    546,
+    623,
+    126,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h3 \"Widgets on Today\"",
+   "uh": "releases.unreleased",
+   "text": "Widgets on Today",
+   "font": "15/500",
+   "box": [
+    546,
+    649,
+    115,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Drag a card to any width\"",
+   "uh": "releases.unreleased",
+   "text": "Drag a card to any width",
+   "font": "17/400",
+   "box": [
+    546,
+    677,
+    174,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Cards keep their place after a restart\"",
+   "uh": "releases.unreleased",
+   "text": "Cards keep their place after a restart",
+   "font": "17/400",
+   "box": [
+    546,
+    707,
+    264,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Charts drop their labels when narrow\"",
+   "uh": "releases.unreleased",
+   "text": "Charts drop their labels when narrow",
+   "font": "17/400",
+   "box": [
+    546,
+    738,
+    266,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "li.prose \"Three new cards for goals\"",
+   "uh": "releases.unreleased",
+   "text": "Three new cards for goals",
+   "font": "17/400",
+   "box": [
+    546,
+    768,
+    185,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Show all 9\"",
+   "uh": "releases.unreleased",
+   "text": "Show all 9",
+   "font": "17/500",
+   "box": [
+    546,
+    805,
+    76,
+    21
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "covered": "button.tab \"Needs me, 6 items\""
+  },
+  {
+   "el": "h2 \"Earlier\"",
+   "uh": "releases.earlier",
+   "text": "Earlier",
+   "font": "17/700",
+   "box": [
+    546,
+    860,
+    50,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"v2.4.1\"",
+   "uh": "releases.earlier",
+   "text": "v2.4.1",
+   "font": "17/500",
+   "box": [
+    581,
+    898,
+    41,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 25
+   }
+  },
+  {
+   "el": "span.state \"Out Dec 19\"",
+   "uh": "releases.earlier",
+   "text": "Out Dec 19",
+   "font": "15/500",
+   "box": [
+    581,
+    922,
+    71,
+    19
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 47
+   }
+  },
+  {
+   "el": "span.strong \"v2.4.0\"",
+   "uh": "releases.earlier",
+   "text": "v2.4.0",
+   "font": "17/500",
+   "box": [
+    581,
+    966,
+    46,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 92
+   }
+  },
+  {
+   "el": "span.state \"Out Dec 12\"",
+   "uh": "releases.earlier",
+   "text": "Out Dec 12",
+   "font": "15/500",
+   "box": [
+    581,
+    990,
+    71,
+    19
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 115
+   }
+  },
+  {
+   "el": "span.strong \"v2.3.2\"",
+   "uh": "releases.earlier",
+   "text": "v2.3.2",
+   "font": "17/500",
+   "box": [
+    581,
+    1034,
+    44,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 160
+   }
+  },
+  {
+   "el": "span.state \"Out Dec 4\"",
+   "uh": "releases.earlier",
+   "text": "Out Dec 4",
+   "font": "15/500",
+   "box": [
+    581,
+    1058,
+    66,
+    19
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 183
+   }
+  },
+  {
+   "el": "span.strong \"v2.3.1\"",
+   "uh": "releases.earlier",
+   "text": "v2.3.1",
+   "font": "17/500",
+   "box": [
+    581,
+    1102,
+    41,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 228
+   }
+  },
+  {
+   "el": "span.state \"Failed Dec 4\"",
+   "uh": "releases.earlier",
+   "text": "Failed Dec 4",
+   "font": "15/500",
+   "box": [
+    581,
+    1126,
+    82,
+    19
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 251
+   }
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    560,
+    846,
+    48,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "b \"6\"",
+   "uh": "frame.tabs",
+   "text": "6",
+   "font": "11/700",
+   "box": [
+    593,
+    819,
+    7,
+    13
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/500",
+   "box": [
+    639,
+    846,
+    27,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    708,
+    846,
+    27,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases\"",
+   "uh": "frame.tabs",
+   "text": "Releases",
+   "font": "11/700",
+   "box": [
+    767,
+    846,
+    44,
+    13
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    764,
+    134,
+    129,
+    42
+   ]
+  },
+  {
+   "el": "button.projbtn \"Project: taskboard\"",
+   "uh": "releases.lead",
+   "control": true,
+   "size": [
+    99,
+    44
+   ],
+   "box": [
+    546,
+    182,
+    95,
+    42
+   ]
+  },
+  {
+   "el": "button.btn.main \"Cut a release\"",
+   "uh": "releases.lead",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    259,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "button.row \"v1.3.0 Failed 9:20 PM · roon-bridge · Mac Studio\"",
+   "uh": "releases.now",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    373,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"v0.8.1 Building, 4 min · mac-release · Mac mini\"",
+   "uh": "releases.now",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    441,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"v3.2 Waiting for One header on every page · studio-site · Ma\"",
+   "uh": "releases.now",
+   "control": true,
+   "size": [
+    393,
+    95
+   ],
+   "box": [
+    531,
+    509,
+    378,
+    91
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show all 9\"",
+   "uh": "releases.unreleased",
+   "control": true,
+   "size": [
+    79,
+    44
+   ],
+   "box": [
+    546,
+    795,
+    76,
+    42
+   ]
+  },
+  {
+   "el": "button.row \"v2.4.1 Out Dec 19\"",
+   "uh": "releases.earlier",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    886,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"v2.4.0 Out Dec 12\"",
+   "uh": "releases.earlier",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    954,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"v2.3.2 Out Dec 4\"",
+   "uh": "releases.earlier",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    1022,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.row \"v2.3.1 Failed Dec 4\"",
+   "uh": "releases.earlier",
+   "control": true,
+   "size": [
+    393,
+    71
+   ],
+   "box": [
+    531,
+    1090,
+    378,
+    68
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 6 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    550,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    618,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    687,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.tab \"Releases\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    71,
+    52
+   ],
+   "box": [
+    755,
+    816,
+    68,
+    50
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    835,
+    812,
+    58,
+    58
+   ]
+  }
+ ]
+}

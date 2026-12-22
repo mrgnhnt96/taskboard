@@ -75,6 +75,7 @@ final class Frame {
 
     private var chosen: String?
     @ObservationIgnored private let settings: UserDefaults
+    @ObservationIgnored let cutForms = CutForms()
 
     private static let tailscaleKey = "tailscale-offered"
 
@@ -161,6 +162,17 @@ final class Frame {
         if tab != place.tab { go(to: place.tab) }
         paths[place.tab] = NavigationPath([place])
     }
+
+    /// Opens a page on top of what's open in this tab.
+    func push(_ page: some Hashable) { paths[tab, default: NavigationPath()].append(page) }
+
+    /// Opens a page where the last one was.
+    func replace(with page: some Hashable) {
+        pop()
+        push(page)
+    }
+
+    func pop() { if !isAtRoot { paths[tab]?.removeLast() } }
 
     var isAtRoot: Bool { paths[tab]?.isEmpty ?? true }
 

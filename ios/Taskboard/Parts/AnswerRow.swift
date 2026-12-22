@@ -5,6 +5,8 @@ struct AnswerRow: View {
     let title: String
     var about: String?
     let isChosen: Bool
+    /// One of several that can be chosen together.
+    var isOneOfMany = false
     let choose: () -> Void
 
     var body: some View {
@@ -13,12 +15,13 @@ struct AnswerRow: View {
             choose()
         } label: {
             HStack(alignment: about == nil ? .center : .top, spacing: Space.item) {
+                let mark = RoundedRectangle(cornerRadius: isOneOfMany ? Radius.tag : Size.icon / 2)
                 ZStack {
                     if isChosen {
-                        Circle().fill(Palette.primary)
+                        mark.fill(Palette.primary)
                         Glyph(.tick, 16).foregroundStyle(Palette.onPrimary)
                     } else {
-                        Circle().strokeBorder(Palette.outline, lineWidth: 2)
+                        mark.strokeBorder(Palette.outline, lineWidth: 2)
                     }
                 }
                 .frame(width: Size.icon, height: Size.icon)

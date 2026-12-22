@@ -52,6 +52,14 @@ struct FrameView: View {
                             .safeAreaPadding(.bottom, isLow ? 0 : max(0, dock - edges.bottom))
                             .toolbarVisibility(.hidden, for: .navigationBar)
                             .navigationDestination(for: Place.self) { opened($0) }
+                            .navigationDestination(for: ReleaseRoute.self) { ReleasePage(route: $0) }
+                            .navigationDestination(for: CutRoute.self) { CutPage(route: $0) }
+                            .navigationDestination(for: MacRoute.self) { route in
+                                switch route {
+                                case .all: MacsPage()
+                                case let .one(id): MacPage(id: id)
+                                }
+                            }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }

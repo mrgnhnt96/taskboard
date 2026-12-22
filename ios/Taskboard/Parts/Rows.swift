@@ -49,12 +49,12 @@ extension Text {
 
 struct GroupHeading: View {
     let title: String
-    let count: Int
+    var count: Int?
 
     var body: some View {
         HStack(spacing: Space.related) {
             Text(title).type(.bold).foregroundStyle(Palette.text)
-            Text(count, format: .number).type(.body).foregroundStyle(Palette.faint)
+            if let count { Text(count, format: .number).type(.body).foregroundStyle(Palette.faint) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Space.gutter)

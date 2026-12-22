@@ -1,0 +1,212 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 8,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @538,136",
+  "2 button.row \"Mac Studio Connected on this network 4 agents working on 3 g\" @531,226",
+  "3 button.row \"Mac mini Connected on this network 2 agents working on 1 goa\" @531,312",
+  "4 button.btn \"Connect a Mac\" @546,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-macs.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Macs\"",
+   "uh": "macs",
+   "text": "Macs",
+   "font": "28/700",
+   "box": [
+    546,
+    180,
+    65,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Mac Studio\"",
+   "uh": "macs.list",
+   "text": "Mac Studio",
+   "font": "17/500",
+   "box": [
+    581,
+    238,
+    82,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"Connected on this network\"",
+   "uh": "macs.list",
+   "text": "Connected on this network",
+   "font": "15/400",
+   "box": [
+    581,
+    260,
+    170,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"4 agents working on 3 goals\"",
+   "uh": "macs.list",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    581,
+    280,
+    179,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Mac mini\"",
+   "uh": "macs.list",
+   "text": "Mac mini",
+   "font": "17/500",
+   "box": [
+    581,
+    323,
+    67,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"Connected on this network\"",
+   "uh": "macs.list",
+   "text": "Connected on this network",
+   "font": "15/400",
+   "box": [
+    581,
+    345,
+    170,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"2 agents working on 1 goal\"",
+   "uh": "macs.list",
+   "text": "2 agents working on 1 goal",
+   "font": "15/400",
+   "box": [
+    581,
+    365,
+    169,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Connect a Mac\"",
+   "uh": "macs.actions",
+   "text": "Connect a Mac",
+   "font": "17/500",
+   "box": [
+    678,
+    825,
+    110,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "macs",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.row \"Mac Studio Connected on this network 4 agents working on 3 g\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    531,
+    226,
+    378,
+    85
+   ]
+  },
+  {
+   "el": "button.row \"Mac mini Connected on this network 2 agents working on 1 goa\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    531,
+    312,
+    378,
+    85
+   ]
+  },
+  {
+   "el": "button.btn \"Connect a Mac\"",
+   "uh": "macs.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    347,
+    50
+   ]
+  }
+ ]
+}

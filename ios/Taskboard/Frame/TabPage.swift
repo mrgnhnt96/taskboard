@@ -111,7 +111,7 @@ private struct MacsButton: View {
 }
 
 /// Says which Macs are lost, with the one thing that may help.
-private struct LostBanner: View {
+struct LostBanner: View {
     let lost: Lost
     let tone: Tone
     @Environment(Frame.self) private var frame

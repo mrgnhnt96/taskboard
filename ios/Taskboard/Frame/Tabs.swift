@@ -54,46 +54,6 @@ struct IdeasTab: View {
     }
 }
 
-struct ReleasesTab: View {
-    @Environment(Frame.self) private var frame
-    @State private var projects = Together<Project>({ $0.projects() }) { $0.name < $1.name }
-
-    var body: some View {
-        let some = projects.rows.filter(\.item.releases)
-        TabPage(.releases, refresh: projects.refresh) {
-            if !some.isEmpty {
-                ForEach(some) { ProjectReleases(project: $0.item.name, mac: $0.mac) }
-            } else if projects.isLoading || projects.hasMore {
-                SkeletonRows().task(id: projects.rows.count) { await projects.more() }
-            } else {
-                QuietBlock(title: projects.isUnknown ? "Nothing read yet" : "No releases yet")
-            }
-        }
-        .following(projects)
-    }
-}
-
-/// Where a project's releases are.
-private struct ProjectReleases: View {
-    let project: String
-    let mac: MacStore
-    @Environment(Frame.self) private var frame
-    @State private var page: Page<Releases>?
-
-    var body: some View {
-        let last = page?.value?.releases?.first { $0.failedAt == nil && $0.cutAt != nil }, waiting = page?.value?.unreleased ?? 0
-        ItemRow(.releases, waiting > 0 ? .idle : .done, title: project, about: .about(nil, .plain, Self.words(waiting, last), frame.name(of: mac)))
-            .onAppear { if page == nil { page = mac.releases(project: project) } }
-    }
-
-    static func words(_ waiting: Int, _ last: Releases.Made?) -> String? {
-        let name = last?.name
-        if waiting > 0 { return "\(waiting) \(waiting == 1 ? "change" : "changes")" + (name.map { " since \($0)" } ?? "") }
-        guard let name, let cut = last?.cutAt else { return nil }
-        return "\(name) out \(cut.formatted(.dateTime.month(.abbreviated).day().locale(Locale(identifier: "en_US"))))"
-    }
-}
-
 // MARK: - How things look
 
 struct Appearance: Equatable {

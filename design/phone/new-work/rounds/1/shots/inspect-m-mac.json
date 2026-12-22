@@ -1,0 +1,634 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 25,
+  "controls": 8,
+  "tabStops": 8,
+  "issues": 10,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span \"Something to approve or do\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 40
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Something broke\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 90
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Nothing is running\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 140
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A goal finished\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 190
+  },
+  {
+   "kind": "cut",
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 259
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A question\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Macs\" @538,136",
+  "2 button.btn.raised \"Work tonight\" @546,554",
+  "3 button.opt[role=switch] \"A question\" @531,850",
+  "4 button.opt[role=switch] \"Something to approve or do\" @531,900",
+  "5 button.opt[role=switch] \"Something broke\" @531,950",
+  "6 button.opt[role=switch] \"Nothing is running\" @531,1000",
+  "7 button.opt[role=switch] \"A goal finished\" @531,1050",
+  "8 button.linkbtn.danger \"Disconnect Mac Studio\" @546,1123"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-m-mac.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "28/700",
+   "box": [
+    546,
+    188,
+    141,
+    36
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"4 agents working on 3 goals\"",
+   "uh": "mac.head",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    546,
+    230,
+    179,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    546,
+    289,
+    87,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    581,
+    326,
+    105,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    581,
+    351,
+    69,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    581,
+    387,
+    113,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "15/400",
+   "box": [
+    581,
+    412,
+    153,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Work hours\"",
+   "uh": "mac.hours",
+   "text": "Work hours",
+   "font": "17/700",
+   "box": [
+    546,
+    464,
+    86,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Closed until 8:00 AM\"",
+   "uh": "mac.hours",
+   "text": "Closed until 8:00 AM",
+   "font": "17/500",
+   "box": [
+    581,
+    501,
+    157,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "mac.hours",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    581,
+    526,
+    198,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Work tonight\"",
+   "uh": "mac.hours",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    672,
+    568,
+    94,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Claude usage\"",
+   "uh": "mac.usage",
+   "text": "Claude usage",
+   "font": "17/700",
+   "box": [
+    546,
+    627,
+    104,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "mac.usage",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    546,
+    657,
+    54,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"62% used\"",
+   "uh": "mac.usage",
+   "text": "62% used",
+   "font": "17/500",
+   "box": [
+    818,
+    657,
+    75,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets at 11:20 PM\"",
+   "uh": "mac.usage",
+   "text": "Resets at 11:20 PM",
+   "font": "15/400",
+   "box": [
+    546,
+    699,
+    119,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "mac.usage",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    546,
+    735,
+    39,
+    21
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"41% used\"",
+   "uh": "mac.usage",
+   "text": "41% used",
+   "font": "17/500",
+   "box": [
+    821,
+    735,
+    72,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets Friday at 9:00 AM\"",
+   "uh": "mac.usage",
+   "text": "Resets Friday at 9:00 AM",
+   "font": "15/400",
+   "box": [
+    546,
+    777,
+    161,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "mac.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    546,
+    820,
+    46,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A question\"",
+   "uh": "mac.alerts",
+   "text": "A question",
+   "font": "17/400",
+   "box": [
+    581,
+    864,
+    77,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "text": "Something to approve or do",
+   "font": "17/400",
+   "box": [
+    581,
+    914,
+    200,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 40
+   }
+  },
+  {
+   "el": "span \"Something broke\"",
+   "uh": "mac.alerts",
+   "text": "Something broke",
+   "font": "17/400",
+   "box": [
+    581,
+    963,
+    122,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 90
+   }
+  },
+  {
+   "el": "span \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "text": "Nothing is running",
+   "font": "17/400",
+   "box": [
+    581,
+    1013,
+    132,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 140
+   }
+  },
+  {
+   "el": "span \"A goal finished\"",
+   "uh": "mac.alerts",
+   "text": "A goal finished",
+   "font": "17/400",
+   "box": [
+    581,
+    1063,
+    107,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 190
+   }
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "uh": "mac.leave",
+   "text": "Disconnect Mac Studio",
+   "font": "17/500",
+   "box": [
+    546,
+    1133,
+    169,
+    21
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 259
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back to Macs\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.btn.raised \"Work tonight\"",
+   "uh": "mac.hours",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    554,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A question\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    850,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    900,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    950,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    1000,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    1050,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Mac Studio\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    176,
+    44
+   ],
+   "box": [
+    546,
+    1123,
+    169,
+    42
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1125 @@
+{
+ "viewport": [
+  1440,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 40,
+  "controls": 12,
+  "tabStops": 11,
+  "issues": 32,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"Send answer\"",
+   "by": "span \"Plan it\""
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Ways to do it\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 5
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Ways to do it\"",
+   "by": "div.actions \"Plan it\""
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A strip in the page header\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 35
+  },
+  {
+   "kind": "cut",
+   "el": "span.lean \"Suggested\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 34
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Always in view, on every page size\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 59
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Takes one line from the page\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 86
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A card you can move\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 126
+  },
+  {
+   "kind": "cut",
+   "el": "span \"You choose where it goes\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 150
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Easy to push out of sight\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 177
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"How it would work\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 225
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Finished tasks are counted each night\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 263
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"The strip reads the last seven days New\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 301
+  },
+  {
+   "kind": "cut",
+   "el": "span.newtag \"New\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 301
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Choosing a day filters Today to it New\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 340
+  },
+  {
+   "kind": "cut",
+   "el": "span.newtag \"New\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 340
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Watch out\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 393
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Days with no work look broken\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 433
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"The count changes at midnight\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 475
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Could grow into\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 531
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"The same strip for each goal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 570
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Code it touches\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 626
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Send answer\"",
+   "with": "span \"Plan it\""
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Your own words\"",
+   "size": [
+    361,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"Finished tasks\"",
+   "ratio": 1.41,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"Hours agents worked\"",
+   "ratio": 1.41,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"Both, one above the other\"",
+   "ratio": 1.41,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.point \"The same strip for each goal\"",
+   "to": "button.btn.main \"Plan it\""
+  },
+  {
+   "kind": "cut",
+   "more": 4
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Ideas\" @538,136",
+  "2 button.barbtn \"More\" @851,136",
+  "3 button.option[role=radio] \"Finished tasks\" @531,532",
+  "4 button.option[role=radio] \"Hours agents worked\" @531,589",
+  "5 button.option[role=radio] \"Both, one above the other\" @531,647",
+  "6 textarea#own.input \"Your own words\" @546,740",
+  "7 button.btn.raised \"Send answer\" @546,806",
+  "8 button.point \"Days with no work look broken\" @546,1296",
+  "9 button.point \"The count changes at midnight\" @546,1339",
+  "10 button.point \"The same strip for each goal\" @546,1434",
+  "11 button.btn.main \"Plan it\" @546,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/new-work/rounds/1/shots/inspect-d-idea.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"2 questions\"",
+   "uh": "idea.head",
+   "text": "2 questions",
+   "font": "15/500",
+   "box": [
+    573,
+    190,
+    76,
+    19
+   ],
+   "fg": "#f7b98a",
+   "bg": "#3a2415",
+   "ratio": 8.5,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Show the week as a strip of days\"",
+   "uh": "idea.head",
+   "text": "Show the week as a strip of days",
+   "font": "22/700",
+   "box": [
+    546,
+    217,
+    326,
+    28
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#3a2415",
+   "ratio": 11.96,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"A thin strip at the top of Today, one block for each day, so\"",
+   "uh": "idea.head",
+   "text": "A thin strip at the top of Today, one block for ea",
+   "font": "17/400",
+   "box": [
+    546,
+    252,
+    334,
+    44
+   ],
+   "fg": "#c3cad4",
+   "bg": "#3a2415",
+   "ratio": 8.81,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"I41 · taskboard · Mac Studio\"",
+   "uh": "idea.head",
+   "text": "I41 · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    546,
+    305,
+    177,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#3a2415",
+   "ratio": 6.26,
+   "need": 4.5
+  },
+  {
+   "el": "p.gist \"The counts are already saved for each day. This is one new s\"",
+   "uh": "idea.verdict",
+   "text": "The counts are already saved for each day. This is",
+   "font": "22/500",
+   "box": [
+    546,
+    363,
+    334,
+    81
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Fits\"",
+   "uh": "idea.verdict",
+   "text": "Fits",
+   "font": "15/500",
+   "box": [
+    569,
+    451,
+    24,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Medium size\"",
+   "uh": "idea.verdict",
+   "text": "Medium size",
+   "font": "15/500",
+   "box": [
+    608,
+    451,
+    82,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Low risk\"",
+   "uh": "idea.verdict",
+   "text": "Low risk",
+   "font": "15/500",
+   "box": [
+    706,
+    451,
+    54,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"What should a day’s block count?\"",
+   "uh": "idea.questions",
+   "text": "What should a day’s block count?",
+   "font": "17/700",
+   "box": [
+    546,
+    494,
+    256,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Finished tasks\"",
+   "uh": "idea.questions",
+   "text": "Finished tasks",
+   "font": "17/500",
+   "box": [
+    581,
+    546,
+    106,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Hours agents worked\"",
+   "uh": "idea.questions",
+   "text": "Hours agents worked",
+   "font": "17/500",
+   "box": [
+    581,
+    603,
+    155,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Both, one above the other\"",
+   "uh": "idea.questions",
+   "text": "Both, one above the other",
+   "font": "17/500",
+   "box": [
+    581,
+    661,
+    191,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Your own words\"",
+   "uh": "idea.questions",
+   "text": "Your own words",
+   "font": "15/500",
+   "box": [
+    546,
+    712,
+    101,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "textarea#own.input \"Your own words\"",
+   "uh": "idea.questions",
+   "text": "Own",
+   "font": "17/400",
+   "box": [
+    546,
+    740,
+    347,
+    50
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Send answer\"",
+   "uh": "idea.questions",
+   "text": "Send answer",
+   "font": "17/500",
+   "box": [
+    672,
+    819,
+    94,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5,
+   "covered": "span \"Plan it\""
+  },
+  {
+   "el": "h2 \"Ways to do it\"",
+   "uh": "idea.ways",
+   "text": "Ways to do it",
+   "font": "17/700",
+   "box": [
+    546,
+    879,
+    101,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 5
+   },
+   "covered": "div.actions \"Plan it\""
+  },
+  {
+   "el": "span \"A strip in the page header\"",
+   "uh": "idea.ways",
+   "text": "A strip in the page header",
+   "font": "17/500",
+   "box": [
+    546,
+    908,
+    193,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 35
+   }
+  },
+  {
+   "el": "span.lean \"Suggested\"",
+   "uh": "idea.ways",
+   "text": "Suggested",
+   "font": "15/500",
+   "box": [
+    824,
+    910,
+    69,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 34
+   }
+  },
+  {
+   "el": "span \"Always in view, on every page size\"",
+   "uh": "idea.ways",
+   "text": "Always in view, on every page size",
+   "font": "15/400",
+   "box": [
+    577,
+    934,
+    215,
+    19
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 59
+   }
+  },
+  {
+   "el": "span \"Takes one line from the page\"",
+   "uh": "idea.ways",
+   "text": "Takes one line from the page",
+   "font": "15/400",
+   "box": [
+    577,
+    961,
+    184,
+    19
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 86
+   }
+  },
+  {
+   "el": "span \"A card you can move\"",
+   "uh": "idea.ways",
+   "text": "A card you can move",
+   "font": "17/500",
+   "box": [
+    546,
+    1000,
+    153,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 126
+   }
+  },
+  {
+   "el": "span \"You choose where it goes\"",
+   "uh": "idea.ways",
+   "text": "You choose where it goes",
+   "font": "15/400",
+   "box": [
+    577,
+    1026,
+    162,
+    19
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 150
+   }
+  },
+  {
+   "el": "span \"Easy to push out of sight\"",
+   "uh": "idea.ways",
+   "text": "Easy to push out of sight",
+   "font": "15/400",
+   "box": [
+    577,
+    1052,
+    155,
+    19
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 177
+   }
+  },
+  {
+   "el": "h2 \"How it would work\"",
+   "uh": "idea.flow",
+   "text": "How it would work",
+   "font": "17/700",
+   "box": [
+    546,
+    1099,
+    140,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 225
+   }
+  },
+  {
+   "el": "span.prose \"Finished tasks are counted each night\"",
+   "uh": "idea.flow",
+   "text": "Finished tasks are counted each night",
+   "font": "17/400",
+   "box": [
+    581,
+    1136,
+    272,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 263
+   }
+  },
+  {
+   "el": "span.prose \"The strip reads the last seven days New\"",
+   "uh": "idea.flow",
+   "text": "The strip reads the last seven days New",
+   "font": "17/400",
+   "box": [
+    581,
+    1174,
+    254,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 301
+   }
+  },
+  {
+   "el": "span.newtag \"New\"",
+   "uh": "idea.flow",
+   "text": "New",
+   "font": "15/500",
+   "box": [
+    835,
+    1176,
+    28,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 301
+   }
+  },
+  {
+   "el": "span.prose \"Choosing a day filters Today to it New\"",
+   "uh": "idea.flow",
+   "text": "Choosing a day filters Today to it New",
+   "font": "17/400",
+   "box": [
+    581,
+    1213,
+    239,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 340
+   }
+  },
+  {
+   "el": "span.newtag \"New\"",
+   "uh": "idea.flow",
+   "text": "New",
+   "font": "15/500",
+   "box": [
+    819,
+    1215,
+    28,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 340
+   }
+  },
+  {
+   "el": "h2 \"Watch out\"",
+   "uh": "idea.watch",
+   "text": "Watch out",
+   "font": "17/700",
+   "box": [
+    546,
+    1267,
+    77,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 393
+   }
+  },
+  {
+   "el": "span.prose \"Days with no work look broken\"",
+   "uh": "idea.watch",
+   "text": "Days with no work look broken",
+   "font": "17/400",
+   "box": [
+    546,
+    1306,
+    218,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 433
+   }
+  },
+  {
+   "el": "span.prose \"The count changes at midnight\"",
+   "uh": "idea.watch",
+   "text": "The count changes at midnight",
+   "font": "17/400",
+   "box": [
+    546,
+    1348,
+    222,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 475
+   }
+  },
+  {
+   "el": "h2 \"Could grow into\"",
+   "uh": "idea.grow",
+   "text": "Could grow into",
+   "font": "17/700",
+   "box": [
+    546,
+    1404,
+    120,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 531
+   }
+  },
+  {
+   "el": "span.prose \"The same strip for each goal\"",
+   "uh": "idea.grow",
+   "text": "The same strip for each goal",
+   "font": "17/400",
+   "box": [
+    546,
+    1444,
+    206,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 570
+   }
+  },
+  {
+   "el": "h2 \"Code it touches\"",
+   "uh": "idea.code",
+   "text": "Code it touches",
+   "font": "17/700",
+   "box": [
+    546,
+    1499,
+    120,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 626
+   }
+  },
+  {
+   "el": "span.prose \"Daily counts\"",
+   "uh": "idea.code",
+   "text": "Daily counts",
+   "font": "17/400",
+   "box": [
+    546,
+    1533,
+    87,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 659
+   }
+  },
+  {
+   "el": "span.ref \"crates/board/src/days.rs\"",
+   "uh": "idea.code",
+   "text": "crates/board/src/days.rs",
+   "font": "13/400",
+   "box": [
+    546,
+    1560,
+    180,
+    16
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 681
+   }
+  },
+  {
+   "el": "span.prose \"Today’s header\"",
+   "uh": "idea.code",
+   "text": "Today’s header",
+   "font": "17/400",
+   "box": [
+    546,
+    1586,
+    107,
+    21
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 713
+   }
+  },
+  {
+   "el": "span.ref \"crates/app/src/today/header.rs\"",
+   "uh": "idea.code",
+   "text": "crates/app/src/today/header.rs",
+   "font": "13/400",
+   "box": [
+    546,
+    1613,
+    225,
+    16
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 735
+   }
+  },
+  {
+   "el": "span \"Plan it\"",
+   "uh": "idea.actions",
+   "text": "Plan it",
+   "font": "17/500",
+   "box": [
+    696,
+    825,
+    48,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Ideas\"",
+   "uh": "idea",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    538,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.barbtn \"More\"",
+   "uh": "idea",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    851,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Finished tasks\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    532,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Hours agents worked\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    589,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Both, one above the other\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    531,
+    647,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Your own words\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    361,
+    21
+   ],
+   "box": [
+    546,
+    712,
+    347,
+    20
+   ]
+  },
+  {
+   "el": "textarea#own.input \"Your own words\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    740,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "button.btn.raised \"Send answer\"",
+   "uh": "idea.questions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    806,
+    347,
+    50
+   ]
+  },
+  {
+   "el": "button.point \"Days with no work look broken\"",
+   "uh": "idea.watch",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    1296,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.point \"The count changes at midnight\"",
+   "uh": "idea.watch",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    1339,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.point \"The same strip for each goal\"",
+   "uh": "idea.grow",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    546,
+    1434,
+    347,
+    42
+   ]
+  },
+  {
+   "el": "button.btn.main \"Plan it\"",
+   "uh": "idea.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    546,
+    812,
+    347,
+    50
+   ]
+  }
+ ]
+}
