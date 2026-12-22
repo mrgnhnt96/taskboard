@@ -66,6 +66,11 @@ struct Made: Decodable, Equatable, Sendable {
     var ref: String
     var status: String?
 }
+/// What a goal that was dropped was planned from.
+struct DroppedGoal: Decodable, Equatable, Sendable {
+    var words: String
+    var project: String
+}
 struct Planned: Decodable, Equatable, Sendable { var plan: GoalPlan }
 struct HoursSet: Decodable, Equatable, Sendable { var hours: Mac.Hours }
 struct PushSet: Decodable, Equatable, Sendable { var push: Push }
@@ -260,7 +265,13 @@ extension Action where Value == Planned {
     }
 }
 
+extension Action where Value == DroppedGoal {
+    static func dropGoal(_ goal: String) -> Self { .init(Target.path("phone", "goals", Target.number(goal), "drop")) }
+}
+
 extension Action where Value == Done {
+    static func restoreGoal(_ goal: String) -> Self { .init(Target.path("phone", "goals", Target.number(goal), "restore")) }
+
     static func dropPlan(_ id: Int) -> Self { .init(Target.path("phone", "goal-plans", "\(id)", "drop")) }
 
     static func answerIdea(_ idea: String, round: Int, question: String, _ answer: String) -> Self {

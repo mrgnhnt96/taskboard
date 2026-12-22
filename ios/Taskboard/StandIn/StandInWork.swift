@@ -70,7 +70,7 @@ extension StandInMac {
                 ["wave": 1, "name": "Colours", "state": "waiting", "total": 1, "done": 0, "failed": 0, "stop_after": true],
                 ["wave": 2, "name": "Pages", "state": "waiting", "total": 2, "done": 0, "failed": 0, "stop_after": false],
             ],
-            "can": ["run"], "face_id": ["run"], "attachments": 0,
+            "can": ["run", "drop"], "face_id": ["run"], "attachments": 0,
         ])
         says("/phone/goals/9", ready)
         says("/phone/goals?state=ready", Fixtures.list([ready]))

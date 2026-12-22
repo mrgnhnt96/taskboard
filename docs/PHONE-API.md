@@ -454,6 +454,8 @@ a `failed` or `plan` one included, and `restore` ends a put-off as well as a dis
 | `POST /phone/goal-plans` | `{words, project, run: bool}` | depends | `plan`: the [`goal_plan`](#goal_plan). `words` is 1 to 20,000 characters |
 | `POST /phone/goal-plans/:id/retry` | `{words?, run: bool}` | depends | `plan`. Only a failed one, else 409 |
 | `POST /phone/goal-plans/:id/drop` | `{}` | no | Stops it if it's being planned, and takes it off the list. 409 once it's a goal |
+| `POST /phone/goals/:id/drop` | `{}` | no | `words`, `project`: what it was planned from, to plan it again. The goal is archived, and the idea it came from is open again. Only when its `can` has `drop`: a goal that's `ready` and isn't set to run later, else 409 |
+| `POST /phone/goals/:id/restore` | `{}` | no | Takes that back. 409 when it wasn't dropped |
 
 A new task whose title matches open backlog work is 409 `backlog_match`, with `matches: [{ref, title}]`. The app shows
 them; the owner starts one of those instead, or sends the task again with `not_backlog: true`.
@@ -626,7 +628,7 @@ A goal in a list.
 ```
 
 Its tasks come from `GET /phone/tasks?goal=`. `can` here also has `run_at`, `unschedule`, `pause`, `unpause`,
-`restart` and `stop`.
+`restart`, `stop` and `drop`.
 
 ### `goal_plan`
 

@@ -425,6 +425,22 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/phone/goals/:id/drop",
+    "target": "/tasks/api/phone/goals/9/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000055"},
+    "status": 200,
+    "answer": {"ok": true, "words": "Follow the phone's light or dark look.", "project": "webapp"}
+  },
+  {
+    "route": "/phone/goals/:id/restore",
+    "target": "/tasks/api/phone/goals/9/restore",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000056"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
     "route": "/ideas",
     "target": "/tasks/api/ideas",
     "face": false,

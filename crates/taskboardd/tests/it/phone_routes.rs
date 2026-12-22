@@ -672,6 +672,62 @@ fn a_plan_that_fails_can_be_tried_again_or_dropped() {
 }
 
 #[test]
+fn a_planned_goal_is_dropped_and_brought_back() {
+    let b = new_board();
+    b.plan_answer(json!([]));
+    let words = "Email people when their order ships.";
+    let id = b.did("/phone/goal-plans", json!({"words": words, "project": "webapp", "run": false}))["plan"]["id"].clone();
+    let g = b.get(&format!("/phone/goal-plans/{id}"))["goal"].as_str().unwrap()[1..].to_string();
+    let (page, drop, restore) = (format!("/phone/goals/{g}"), format!("/phone/goals/{g}/drop"), format!("/phone/goals/{g}/restore"));
+    let offers = || b.get(&page)["can"].as_array().unwrap().contains(&json!("drop"));
+    let asked = || b.get("/phone/needs")["items"].as_array().unwrap().iter().any(|i| i["ref"] == format!("G{g}"));
+    assert!(offers() && asked());
+    assert_eq!(b.act(&restore, json!({})).unwrap_err().0, 409, "it wasn't dropped");
+
+    let was = b.did(&drop, json!({}));
+    assert_eq!((&was["words"], &was["project"]), (&json!(words), &json!("webapp")));
+    assert!(!asked());
+    assert_eq!(b.ask("GET", &format!("/tasks/api{page}"), b"").unwrap_err().0, 404);
+    assert_eq!(b.act(&drop, json!({})).unwrap_err().0, 404);
+
+    b.did(&restore, json!({}));
+    assert!(offers() && asked());
+    b.did(&format!("/goals/{g}/run"), json!({"at": "11:59pm"}));
+    assert!(!offers(), "it's set to run later");
+    assert_eq!(b.act(&drop, json!({})).unwrap_err().0, 409);
+    b.did(&format!("/goals/{g}/run"), json!({"at": "off"}));
+    b.did(&format!("/goals/{g}/run"), json!({"now": true}));
+    assert!(!offers(), "work on it has begun");
+    assert_eq!(b.act(&drop, json!({})).unwrap_err().0, 409);
+}
+
+#[test]
+fn dropping_a_goal_opens_the_idea_it_came_from() {
+    let b = new_board();
+    b.plan_answer(json!([]));
+    let i = b.did("/ideas", json!({"title": "Shipping emails", "detail": "With a link to track it.", "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    b.did(&format!("/ideas/{i}/plan"), json!({}));
+    let idea = || {
+        let v = b.get(&format!("/phone/ideas/{i}"));
+        (v["state"].clone(), v["goal"].clone())
+    };
+    let planned = idea();
+    let g = planned.1.as_str().unwrap()[1..].to_string();
+    let was = b.did(&format!("/phone/goals/{g}/drop"), json!({}));
+    assert_eq!(was["words"], "Shipping emails\n\nWith a link to track it.");
+    assert_eq!(idea(), (json!("new"), Value::Null));
+    b.did(&format!("/phone/goals/{g}/restore"), json!({}));
+    assert_eq!(idea(), planned);
+
+    b.did(&format!("/phone/goals/{g}/drop"), json!({}));
+    b.did(&format!("/ideas/{i}/plan"), json!({}));
+    let next = idea();
+    assert_ne!(next, planned);
+    b.did(&format!("/phone/goals/{g}/restore"), json!({}));
+    assert_eq!(idea(), next, "it has another goal by now");
+}
+
+#[test]
 fn a_goal_to_run_once_planned_runs_only_after_a_clean_check() {
     for (findings, runs) in [(json!([]), true), (json!([{"kind": "owner_prereq", "short": "Nothing says who gets the email", "detail": "No task picks the people."}]), false)] {
         let b = new_board();

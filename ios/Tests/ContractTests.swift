@@ -125,6 +125,8 @@ struct ContractTests {
         try Self.check(.retryPlan(7, run: true), &all)
         try Self.check(.retryPlan(7, words: "Email people when an order ships.", run: false), &all)
         try Self.check(.dropPlan(7), &all)
+        try Self.check(.dropGoal("G9"), &all)
+        try Self.check(.restoreGoal("G9"), &all)
         try Self.check(
             .newIdea("Let people split a card between friends", detail: "Two people should be able to spend one card.", project: "webapp"), &all
         )
