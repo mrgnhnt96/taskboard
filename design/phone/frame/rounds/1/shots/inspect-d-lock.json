@@ -1,0 +1,505 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 22,
+  "controls": 8,
+  "tabStops": 8,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "overlap",
+   "el": "p \"Tuesday, December 22\"",
+   "with": "p.clock \"9:41\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"On the Mac, beside the server\" @539,416",
+  "2 button \"On the Raspberry Pi\" @539,460",
+  "3 button \"Inside the phone app\" @539,504",
+  "4 button \"Reply…\" @539,548",
+  "5 button.note \"Terminal closed 8:41 PM Retry a failed notarisation once\" @539,600",
+  "6 button.note \"Nothing is running 7:50 PM 3 tasks are ready on Mac Studio\" @539,672",
+  "7 button.note \"Goal finished 6:22 PM Quieter start page. All 6 tasks are in\" @539,745",
+  "8 button.note \"Design ready 4:40 PM Days cards in any size\" @539,838"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-d-lock.json",
+ "elements": [
+  {
+   "el": "p \"Tuesday, December 22\"",
+   "uh": "lock",
+   "text": "Tuesday, December 22",
+   "font": "17/400",
+   "box": [
+    632,
+    168,
+    175,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "p.clock \"9:41\"",
+   "uh": "lock",
+   "text": "9:41",
+   "font": "72/500",
+   "box": [
+    644,
+    184,
+    150,
+    85
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "p.top \"Question 9:39 PM\"",
+   "uh": "lock.alerts.question",
+   "text": "Question 9:39 PM",
+   "font": "15/600",
+   "box": [
+    599,
+    344,
+    65,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"9:39 PM\"",
+   "uh": "lock.alerts.question",
+   "text": "9:39 PM",
+   "font": "15/400",
+   "box": [
+    830,
+    344,
+    58,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "p \"Where should the Roon bridge run?\"",
+   "uh": "lock.alerts.question",
+   "text": "Where should the Roon bridge run?",
+   "font": "15/400",
+   "box": [
+    599,
+    364,
+    242,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "p \"roon-bridge\"",
+   "uh": "lock.alerts.question",
+   "text": "roon-bridge",
+   "font": "15/400",
+   "box": [
+    599,
+    385,
+    82,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"On the Mac, beside the server\"",
+   "uh": "lock.alerts.question",
+   "text": "On the Mac, beside the server",
+   "font": "17/400",
+   "box": [
+    555,
+    427,
+    229,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"On the Raspberry Pi\"",
+   "uh": "lock.alerts.question",
+   "text": "On the Raspberry Pi",
+   "font": "17/400",
+   "box": [
+    555,
+    471,
+    152,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Inside the phone app\"",
+   "uh": "lock.alerts.question",
+   "text": "Inside the phone app",
+   "font": "17/400",
+   "box": [
+    555,
+    515,
+    160,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alerts.question",
+   "text": "Reply…",
+   "font": "17/400",
+   "box": [
+    555,
+    559,
+    54,
+    20
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Terminal closed 8:41 PM\"",
+   "uh": "lock.alerts",
+   "text": "Terminal closed 8:41 PM",
+   "font": "15/600",
+   "box": [
+    599,
+    613,
+    113,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"8:41 PM\"",
+   "uh": "lock.alerts",
+   "text": "8:41 PM",
+   "font": "15/400",
+   "box": [
+    832,
+    613,
+    56,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Retry a failed notarisation once\"",
+   "uh": "lock.alerts",
+   "text": "Retry a failed notarisation once",
+   "font": "15/400",
+   "box": [
+    599,
+    633,
+    212,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Nothing is running 7:50 PM\"",
+   "uh": "lock.alerts",
+   "text": "Nothing is running 7:50 PM",
+   "font": "15/600",
+   "box": [
+    599,
+    685,
+    131,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"7:50 PM\"",
+   "uh": "lock.alerts",
+   "text": "7:50 PM",
+   "font": "15/400",
+   "box": [
+    831,
+    685,
+    57,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3 tasks are ready on Mac Studio\"",
+   "uh": "lock.alerts",
+   "text": "3 tasks are ready on Mac Studio",
+   "font": "15/400",
+   "box": [
+    599,
+    706,
+    220,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Goal finished 6:22 PM\"",
+   "uh": "lock.alerts",
+   "text": "Goal finished 6:22 PM",
+   "font": "15/600",
+   "box": [
+    599,
+    758,
+    94,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"6:22 PM\"",
+   "uh": "lock.alerts",
+   "text": "6:22 PM",
+   "font": "15/400",
+   "box": [
+    831,
+    758,
+    57,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Quieter start page. All 6 tasks are in v2.4.1.\"",
+   "uh": "lock.alerts",
+   "text": "Quieter start page. All 6 tasks are in v2.4.1.",
+   "font": "15/400",
+   "box": [
+    599,
+    778,
+    245,
+    38
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Design ready 4:40 PM\"",
+   "uh": "lock.alerts",
+   "text": "Design ready 4:40 PM",
+   "font": "15/600",
+   "box": [
+    599,
+    851,
+    94,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"4:40 PM\"",
+   "uh": "lock.alerts",
+   "text": "4:40 PM",
+   "font": "15/400",
+   "box": [
+    830,
+    851,
+    58,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Days cards in any size\"",
+   "uh": "lock.alerts",
+   "text": "Days cards in any size",
+   "font": "15/400",
+   "box": [
+    599,
+    871,
+    151,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"On the Mac, beside the server\"",
+   "uh": "lock.alerts.question",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    539,
+    416,
+    361,
+    44
+   ]
+  },
+  {
+   "el": "button \"On the Raspberry Pi\"",
+   "uh": "lock.alerts.question",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    539,
+    460,
+    361,
+    44
+   ]
+  },
+  {
+   "el": "button \"Inside the phone app\"",
+   "uh": "lock.alerts.question",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    539,
+    504,
+    361,
+    44
+   ]
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alerts.question",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    539,
+    548,
+    361,
+    44
+   ]
+  },
+  {
+   "el": "button.note \"Terminal closed 8:41 PM Retry a failed notarisation once\"",
+   "uh": "lock.alerts",
+   "control": true,
+   "size": [
+    361,
+    65
+   ],
+   "box": [
+    539,
+    600,
+    361,
+    65
+   ]
+  },
+  {
+   "el": "button.note \"Nothing is running 7:50 PM 3 tasks are ready on Mac Studio\"",
+   "uh": "lock.alerts",
+   "control": true,
+   "size": [
+    361,
+    65
+   ],
+   "box": [
+    539,
+    672,
+    361,
+    65
+   ]
+  },
+  {
+   "el": "button.note \"Goal finished 6:22 PM Quieter start page. All 6 tasks are in\"",
+   "uh": "lock.alerts",
+   "control": true,
+   "size": [
+    361,
+    85
+   ],
+   "box": [
+    539,
+    745,
+    361,
+    85
+   ]
+  },
+  {
+   "el": "button.note \"Design ready 4:40 PM Days cards in any size\"",
+   "uh": "lock.alerts",
+   "control": true,
+   "size": [
+    361,
+    65
+   ],
+   "box": [
+    539,
+    838,
+    361,
+    65
+   ]
+  }
+ ]
+}

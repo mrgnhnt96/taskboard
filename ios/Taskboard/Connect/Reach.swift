@@ -91,7 +91,9 @@ struct Reach: Sendable {
                 if localTries == 0 { askAway() }
             }
             group.cancelAll()
-            return .unreachable(Self.reason(onLocalNetwork: onLocalNetwork, hasAway: away != nil, permission: !denied))
+            return .unreachable(Self.reason(
+                onLocalNetwork: onLocalNetwork, isNear: local.map(surroundings.isNear) ?? true, hasAway: away != nil, permission: !denied
+            ))
         }
     }
 
@@ -116,9 +118,11 @@ struct Reach: Sendable {
         }
     }
 
-    static func reason(onLocalNetwork: Bool, hasAway: Bool, permission: Bool) -> Unreachable {
+    /// `isNear` is whether the phone is on the network the Mac was last seen on.
+    static func reason(onLocalNetwork: Bool, isNear: Bool, hasAway: Bool, permission: Bool) -> Unreachable {
         if !onLocalNetwork, !hasAway { return .away }
         if !permission { return .noPermission }
-        return hasAway ? .noAnswer : .notFound
+        if hasAway { return .noAnswer }
+        return isNear ? .notFound : .away
     }
 }

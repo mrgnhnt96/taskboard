@@ -22,6 +22,10 @@ targets:
       - path: ../docs/phone-api
         type: folder
         buildPhase: resources
+      # The Mac app's own fonts, and their licences.
+      - path: ../crates/taskboard-app/assets/fonts
+        includes: ["AtkinsonHyperlegibleNext-*.ttf", "JetBrainsMono-Regular.ttf", "OFL-*.txt"]
+        buildPhase: resources
     info:
       path: Taskboard/Info.plist
       properties:
@@ -29,8 +33,14 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIAppFonts:
+          - AtkinsonHyperlegibleNext-Regular.ttf
+          - AtkinsonHyperlegibleNext-Medium.ttf
+          - AtkinsonHyperlegibleNext-Bold.ttf
+          - JetBrainsMono-Regular.ttf
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Taskboard scans the code your Mac shows to connect to it.
         NSFaceIDUsageDescription: Taskboard asks for Face ID before it starts work or cuts a release on your Mac.
         NSLocalNetworkUsageDescription: Taskboard connects straight to your Mac over the network you're both on.
         NSBonjourServices: [_taskboard._tcp]
@@ -42,6 +52,17 @@ targets:
             192.168.0.0/16: *ownAddress
             169.254.0.0/16: *ownAddress
             fc00::/7: *ownAddress
+    postBuildScripts:
+      # A simulator has no camera, so debug builds open pairing links. In a release build any app or page could.
+      - name: Open pairing links in debug builds
+        basedOnDependencyAnalysis: false
+        inputFiles: [$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)]
+        script: |
+          [ "$CONFIGURATION" = Debug ] || exit 0
+          plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$plist" >/dev/null 2>&1 && exit 0
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string taskboard-pair" "$plist"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mrgnhnt.taskboard.ios

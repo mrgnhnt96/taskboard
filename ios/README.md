@@ -3,7 +3,8 @@
 A SwiftUI app that shows the boards of one or more Macs and works them from the phone. It speaks the contract in
 [docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else.
 
-There are no designed screens yet. What's here is the part under them.
+The tabs, connecting a Mac and what's said of a lost connection follow the design in [design/phone](../design/phone). Each tab
+has a plain list for now, and New opens an empty sheet.
 
 ## Build and test
 
@@ -28,11 +29,20 @@ A build for a real iPhone is signed by hand with the team's `Taskboard iOS Devel
 | `Taskboard/API` | Every read and action the contract has, and its errors |
 | `Taskboard/Models` | What the Mac answers |
 | `Taskboard/Store` | The Macs side by side, what a screen shows of each, and the copy saved for next time |
+| `Taskboard/Theme` | The design's colours, type, spacing, icons, motion and haptics |
+| `Taskboard/Parts` | What screens are made of: rows, buttons, notices, sheets, the goal thread, Undo |
+| `Taskboard/Frame` | The tabs, New, which Macs are shown, and lost connections |
+| `Taskboard/Connecting` | Scanning a Mac's code and waiting for its yes |
 | `Taskboard/StandIn` | A Mac made of the contract's fixtures, for previews and tests |
 
 A screen asks a `MacStore` for what it shows, such as `store.goals(.running)`, and holds on to it while it's visible. That
 fills from the saved copy at once, reads from the Mac, and then follows its events. `store.perform(.pause("G3"))` does
 something on the Mac now, or throws. Nothing is kept to send later.
+
+A tab is a `TabPage`: it has the header, the banners and the way back to the top. `Together` makes one list of the same list on
+each Mac that's shown. `Frame` is in the environment: `sheet` opens one, `paths` has what's open in each tab, `offer(_:)` shows
+Undo above the tabs, and `Lost.item(on:)` says why a thing's buttons are off. Take colours, type and spacing from `Theme`, and
+pass `Animation.still(reduceMotion)` for anything that moves.
 
 ## Rules that differ by build
 
@@ -40,11 +50,27 @@ something on the Mac now, or throws. Nothing is kept to send later.
 | --- | --- | --- | --- |
 | Keys | Software, and the Mac is told so | Secure Enclave | Secure Enclave |
 | `http://localhost` | Yes | Yes | No |
+| Pasting or opening a pairing link | Yes | Yes | No |
 | Stand-in Mac and fixtures | Yes | No | No |
 
 A Mac without a team signature is the only one that takes software keys, so a simulator can't be paired with a released Mac app.
 
+## Connect a simulator
+
+A simulator has no camera. Copy the pairing link into it and choose Paste a link instead, or open it:
+
+```sh
+xcrun simctl openurl <simulator> '<pairing link>'
+```
+
 ## The stand-in Mac
+
+Start the app with `--stand-in` to look at a screen without a Mac. Add `one`, `down`, `offline`, `away` or `denied` for a
+single Mac, one that's lost, all lost, another network, or no local network permission:
+
+```sh
+xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in down
+```
 
 `Macs.standIn()` gives a preview a connected Mac with the fixtures' goals and tasks. In a test, make a `StandInMac` to also say
 events, drop the stream, move to another network or refuse a request. It checks signatures and answers in the same order as

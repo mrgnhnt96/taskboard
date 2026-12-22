@@ -1,0 +1,148 @@
+import Foundation
+import Observation
+import SwiftUI
+
+enum TabPlace: String, CaseIterable, Identifiable {
+    case needs, goals, ideas, releases
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .needs: "Needs me"
+        case .goals: "Goals"
+        case .ideas: "Ideas"
+        case .releases: "Releases"
+        }
+    }
+
+    var icon: Icon {
+        switch self {
+        case .needs: .needs
+        case .goals: .goals
+        case .ideas: .ideas
+        case .releases: .releases
+        }
+    }
+}
+
+/// What New makes.
+enum NewThing: String, CaseIterable, Identifiable {
+    case task, goal, idea, issue
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .task: "Task"
+        case .goal: "Goal"
+        case .idea: "Idea"
+        case .issue: "Backlog item"
+        }
+    }
+
+    var icon: Icon {
+        switch self {
+        case .task: .task
+        case .goal: .goals
+        case .idea: .ideas
+        case .issue: .backlog
+        }
+    }
+}
+
+/// Where the owner is in the app, and what's open over it.
+@MainActor @Observable
+final class Frame {
+    enum Sheet: Identifiable, Hashable {
+        case macs, reach, new(NewThing)
+        var id: Self { self }
+    }
+
+    let macs: Macs
+    private(set) var tab = TabPlace.needs
+    /// What's open in each tab, on top of its list.
+    var paths: [TabPlace: NavigationPath] = [:]
+    /// Counts the taps on the tab that's already open, which bring its list back to the top.
+    private(set) var tops: [TabPlace: Int] = [:]
+    var sheet: Sheet?
+    var isMenuOpen = false
+    /// A Mac is being connected, over everything else. Always there while there's no Mac.
+    private(set) var connecting: ConnectFlow?
+    private(set) var undos: [Undo] = []
+    private(set) var offersTailscale: Bool
+
+    private var chosen: String?
+    @ObservationIgnored private let settings: UserDefaults
+
+    private static let tailscaleKey = "tailscale-offered"
+
+    init(_ macs: Macs, settings: UserDefaults = .standard) {
+        self.macs = macs
+        self.settings = settings
+        offersTailscale = !settings.bool(forKey: Self.tailscaleKey)
+        if macs.all.isEmpty { connect() }
+    }
+
+    // MARK: - Macs
+
+    /// The one Mac every tab is about. Nil for all of them.
+    var only: MacStore? { macs.all.count > 1 ? chosen.flatMap { macs[$0] } : nil }
+    /// The Macs whose work is on the screen.
+    var shown: [MacStore] { only.map { [$0] } ?? macs.all }
+    var needs: Int { shown.reduce(0) { $0 + ($1.mac?.needs ?? 0) } }
+    var lost: [Lost] { Lost.about(shown.map(\.reading), offersTailscale: offersTailscale) }
+
+    func show(only mac: MacStore?) { chosen = mac?.id }
+
+    func tryAgain(_ ids: [String]) { ids.forEach { macs[$0]?.tryNow() } }
+
+    /// It's offered once, whichever way the owner answers.
+    func tailscaleWasOffered() {
+        offersTailscale = false
+        settings.set(true, forKey: Self.tailscaleKey)
+    }
+
+    // MARK: - Connecting
+
+    func connect() {
+        sheet = nil
+        isMenuOpen = false
+        connecting = ConnectFlow(macs)
+    }
+
+    /// Done, or not after all. Without a Mac there's nothing else to show.
+    func endConnecting() {
+        connecting?.stop()
+        connecting = nil
+        if macs.all.isEmpty { connect() }
+    }
+
+    #if DEBUG
+    /// A pairing link opened from outside, since a simulator has no camera.
+    func open(_ url: URL) {
+        connect()
+        connecting?.found(url.absoluteString)
+    }
+    #endif
+
+    // MARK: - Tabs
+
+    func go(to tab: TabPlace) {
+        if tab == self.tab {
+            paths[tab] = nil
+            tops[tab, default: 0] += 1
+        } else {
+            self.tab = tab
+            // What can be undone is about the list that was just left.
+            undos = []
+        }
+    }
+
+    var isAtRoot: Bool { paths[tab]?.isEmpty ?? true }
+
+    // MARK: - Undo
+
+    func offer(_ undo: Undo) { undos.append(undo) }
+    func drop(_ undo: Undo) { undos.removeAll { $0.id == undo.id } }
+}

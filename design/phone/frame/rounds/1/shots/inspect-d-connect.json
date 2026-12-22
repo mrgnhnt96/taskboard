@@ -1,0 +1,147 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 7,
+  "controls": 1,
+  "tabStops": 1,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.btn.main \"Scan the code\" @539,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-d-connect.json",
+ "elements": [
+  {
+   "el": "h1.headline[role=status] \"Connect your Mac\"",
+   "uh": "connect",
+   "text": "Connect your Mac",
+   "font": "28/700",
+   "box": [
+    539,
+    313,
+    234,
+    37
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1f2a47",
+   "ratio": 11.66,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Your agents keep working there. This iPhone shows what they \"",
+   "uh": "connect",
+   "text": "Your agents keep working there. This iPhone shows ",
+   "font": "17/400",
+   "box": [
+    539,
+    357,
+    351,
+    46
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1f2a47",
+   "ratio": 8.59,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network as the Mac\"",
+   "uh": "connect.need",
+   "text": "Same network as the Mac",
+   "font": "17/500",
+   "box": [
+    575,
+    460,
+    198,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Usually your home or office Wi-Fi.\"",
+   "uh": "connect.need",
+   "text": "Usually your home or office Wi-Fi.",
+   "font": "15/400",
+   "box": [
+    575,
+    486,
+    220,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Taskboard open on the Mac\"",
+   "uh": "connect.need",
+   "text": "Taskboard open on the Mac",
+   "font": "17/500",
+   "box": [
+    575,
+    524,
+    212,
+    22
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "uh": "connect.need",
+   "text": "Settings, then Phones, shows the code.",
+   "font": "15/400",
+   "box": [
+    575,
+    550,
+    257,
+    20
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Scan the code\"",
+   "uh": "connect.actions",
+   "text": "Scan the code",
+   "font": "17/500",
+   "box": [
+    665,
+    864,
+    109,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.main \"Scan the code\"",
+   "uh": "connect.actions",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    539,
+    850,
+    361,
+    52
+   ]
+  }
+ ]
+}
