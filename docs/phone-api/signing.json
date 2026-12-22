@@ -1,0 +1,524 @@
+{
+  "about": "Test keys only. `seen` holds nonces this phone used before; `team_signed` is whether the Mac takes only Secure Enclave keys. The phone's keys are Secure Enclave ones unless `key_type` says otherwise, and `now` is the Mac's clock. `signed` is what the phone signed where it differs from what arrived.",
+  "mac": "mac_5dQ0hZ7rTqWc",
+  "phone": "ph_9sKd2LmXa0Qe",
+  "now": 1790000000000,
+  "team_signed": true,
+  "keys": {
+    "request": {
+      "private": "IyWVWX3sHyA8duu8Ka3_EC60TILmvSNdu0VA6zCtmUQ",
+      "public": "BPOjprACveUgjcP9G_vueUD5u6OGy5iiJKY_po10Bh98v5QAR7SIMCAjvt7S40djFHH2ad9aENjYw3m6Ci6iE-s"
+    },
+    "face": {
+      "private": "f7qVCDL9Y9NTXNc_kQZqIDFV2-ubOX1_rwBC30gzq7A",
+      "public": "BJsodOFzt7zE8g_-edLjd6Mm0A2A30yc631LzZ0prdCXpkxkNL-rIr4aOyCgRCl9NptSUwA4CJUad0qhsYztMCs"
+    },
+    "stranger": {
+      "private": "flBpGcVuLJPb_KyYzLe_9ItjWZhQprwXcfqYPZUdI0E",
+      "public": "BJQ_OfwJxXJplXkdfscugRH-LWrMvons44SA7PmQn-ThporqA7JLqklA6GCPxidoWQhrXDS8LnxNn4PWPcYA7ko"
+    }
+  },
+  "seen": ["O2CjLPltqABPU3OVQbMKGg"],
+  "cases": [
+    {
+      "name": "a read",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "wzhFogSW6Krf5jCamZAHTg",
+        "X-Phone-Signature": "_Rq69390CWkLUM1W89E7iiPYaKltfqquEHz1rtD6jyYsxBjcbW-vEwkAiCMWrhIR2jQDR5dt05hhyZLrh--lOA"
+      },
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nwzhFogSW6Krf5jCamZAHTg"
+    },
+    {
+      "name": "a query with an escape",
+      "method": "GET",
+      "target": "/tasks/api/search?q=gift%20card&limit=30",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "yfkYITRK88S2Qc8b4gL1HA",
+        "X-Phone-Signature": "EyAO2y4FYFMAxFfx0ck0x6Ddf2M_-GxKEJALqmspujBRj8-YXOA4J8gyclEnUFDvtw64bF72qYF1NMBakm4A8Q"
+      },
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/search?q=gift%20card&limit=30\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nyfkYITRK88S2Qc8b4gL1HA"
+    },
+    {
+      "name": "an escaped path",
+      "method": "POST",
+      "target": "/tasks/api/alerts/stage%3AG5%3A1/snooze",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000002\",\"until\":\"tomorrow\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "hEPLaKpQ1tdDeIk1Tp0lkQ",
+        "X-Phone-Signature": "gY2fnZlxWZTpb-DPy_GJR0xJSL-dMHbM6wnbLDRMcMYjWo_PHctxOLlrwsGERNzfFutdpmnncQUUa1QBa_UvGg"
+      },
+      "status": 200,
+      "body_sha256": "b1f90f8651c01ef149b126fd2a5997207b19fe0679e97c941c032c85c66393b1",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/alerts/stage%3AG5%3A1/snooze\nb1f90f8651c01ef149b126fd2a5997207b19fe0679e97c941c032c85c66393b1\n1790000000000\nhEPLaKpQ1tdDeIk1Tp0lkQ"
+    },
+    {
+      "name": "an answer",
+      "method": "POST",
+      "target": "/tasks/api/tasks/12/answer",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000001\",\"for\":\"k_Vb81nXw2RkCq\",\"text\":\"Cart\",\"when\":\"now\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "viIRdiUaZlRyR2dYRIDf2w",
+        "X-Phone-Signature": "Mj2JtI9C_i1JzZZtIi4c3vg6jlUydRKI_seUs1Ys9isi9I4zp5GrYOy-49dYGCYBIxhiwjZsMdU_ZWooNwrIRQ"
+      },
+      "status": 200,
+      "body_sha256": "f16f1043149b20ddc3acb693e06101accda565a2843a5da2aa5a1b250904562a",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/tasks/12/answer\nf16f1043149b20ddc3acb693e06101accda565a2843a5da2aa5a1b250904562a\n1790000000000\nviIRdiUaZlRyR2dYRIDf2w"
+    },
+    {
+      "name": "text outside ASCII",
+      "method": "POST",
+      "target": "/tasks/api/tasks/12/answer",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000003\",\"for\":\"k_Vb81nXw2RkCq\",\"text\":\"Café, 5 €\",\"when\":\"now\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "lt2QdQkhiCsPwJfxxY4TLQ",
+        "X-Phone-Signature": "OYWm1uXrqU5YA_WoXq0s6620SGHytzfYTDshi8jAFbkbD05HyWR0hpkfpYAoBfkfRZAtto2-XTyKHnQPuRSk8g"
+      },
+      "status": 200,
+      "body_sha256": "26ad5449847332a76528dd2762b74fdd8b36028611cf88a5af370688cd8f4f95",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/tasks/12/answer\n26ad5449847332a76528dd2762b74fdd8b36028611cf88a5af370688cd8f4f95\n1790000000000\nlt2QdQkhiCsPwJfxxY4TLQ"
+    },
+    {
+      "name": "a run with Face ID",
+      "method": "POST",
+      "target": "/tasks/api/goals/8/run",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000004\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "BnQgGYvLBptjh_E1ZyhMaw",
+        "X-Phone-Signature": "QCILQbLXNhDGdPvaGkiIf6xzb5M70dq9hnsOg9uJo0RW8GYp_JAEo6Pst7u5QXGPRDu6SgRCtO60OCarXyqiGw",
+        "X-Phone-Face-Signature": "foGv931ly0sXNRHz3MFmji4sn3599MoLrfwcUfgGB5B4DAZsdzRPCFU6h7omgkUNxmCl4bOq0xrlK_w67i7sOw"
+      },
+      "status": 200,
+      "body_sha256": "c689dd4ae086f47daf9be08f784c347fc487c45a8de672cc4ae23dee5b6bd952",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/8/run\nc689dd4ae086f47daf9be08f784c347fc487c45a8de672cc4ae23dee5b6bd952\n1790000000000\nBnQgGYvLBptjh_E1ZyhMaw",
+      "face_lines": "taskboard-phone-face-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/8/run\nc689dd4ae086f47daf9be08f784c347fc487c45a8de672cc4ae23dee5b6bd952\n1790000000000\nBnQgGYvLBptjh_E1ZyhMaw"
+    },
+    {
+      "name": "a high s",
+      "method": "GET",
+      "target": "/tasks/api/phone/me",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "87BnW0KE31kE9gP4jq0bHg",
+        "X-Phone-Signature": "Pjd3iLC0UvZfuy923EDXG0zSajn7w6aGyYgPBZzA5p6POeZERMQmkiSHPxbvJRqhrNbTI0lppJRh5o6r4qrZFg"
+      },
+      "high_s": true,
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/me\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\n87BnW0KE31kE9gP4jq0bHg"
+    },
+    {
+      "name": "a pause carrying a Face ID signature it doesn't need",
+      "method": "POST",
+      "target": "/tasks/api/goals/3",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000005\",\"paused\":true}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "qGaume1XJ_GTiNhudUcnCg",
+        "X-Phone-Signature": "rOsn0NnY4hQ7dwMm1QDYzJkEbWt2KmrWFnUHcduYnB1SOZBn5sqwGztnNAb53GRtqoAUkV9NCnFEc692F4z9zA",
+        "X-Phone-Face-Signature": "BneIRW4pcloxvtwOe8Qq2RanbTyvnVzLIeDtuHjvQNMy1iE5aYVH28FB9-gLLB0TDCcw-Q1OQBrYsciSbwZ-zg"
+      },
+      "status": 200,
+      "body_sha256": "c1cb6014943269b36e2674cfe7729ac9b543df90026d843c7c31b6dec35c14de",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/3\nc1cb6014943269b36e2674cfe7729ac9b543df90026d843c7c31b6dec35c14de\n1790000000000\nqGaume1XJ_GTiNhudUcnCg",
+      "face_lines": "taskboard-phone-face-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/3\nc1cb6014943269b36e2674cfe7729ac9b543df90026d843c7c31b6dec35c14de\n1790000000000\nqGaume1XJ_GTiNhudUcnCg"
+    },
+    {
+      "name": "exactly 60 seconds behind",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1789999940000",
+        "X-Phone-Nonce": "fx8gzODvoy-LlmsEwZK6yQ",
+        "X-Phone-Signature": "8opJxzmMGrT1nC5DO1oaewh9xSHMKx6lgH62b4ciX5pZk_qQPHqrH7xCam6erOBiem6xwIdTzwGAoyrLSWZ0Dg"
+      },
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1789999940000\nfx8gzODvoy-LlmsEwZK6yQ"
+    },
+    {
+      "name": "exactly 60 seconds ahead",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000060000",
+        "X-Phone-Nonce": "mDt7aGuIbJ5cMtPAubD_bg",
+        "X-Phone-Signature": "IpeX8iANAM7oKX80-tSLFw4LHm52F3Gn9SYykHuarVlBZDt_M-42fo32jovrkn4ZMoSJwFBDXxLZ80lQjPO38w"
+      },
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000060000\nmDt7aGuIbJ5cMtPAubD_bg"
+    },
+    {
+      "name": "too far behind",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1789999939999",
+        "X-Phone-Nonce": "M8NFfzbit3TblX2bXtu0KA",
+        "X-Phone-Signature": "gVWGiVQE6YZL7-57DZCmTBHPrb67bX7-YV-UeB4pB09R79-0xfUw0OmBsf9b08-l0NIks36uYEk27ILRRSoYxw"
+      },
+      "status": 401,
+      "code": "clock",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1789999939999\nM8NFfzbit3TblX2bXtu0KA"
+    },
+    {
+      "name": "too far ahead",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000060001",
+        "X-Phone-Nonce": "M_Zm_05Jxp0UJkc--nDM3g",
+        "X-Phone-Signature": "Fl46glf5ZtG4Po8ZR_lRRokK7yHxB9KeMEJB6ZWdbJBY7q4As4R7NnH-YckrT8O9j4gk8MKWhLjmWGD7nOq80g"
+      },
+      "status": 401,
+      "code": "clock",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000060001\nM_Zm_05Jxp0UJkc--nDM3g"
+    },
+    {
+      "name": "a nonce used before",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "O2CjLPltqABPU3OVQbMKGg",
+        "X-Phone-Signature": "HFioUPrtY09Y8Ph0sJ9gij7D6KGidAPI2pWEcmaI7axFb7V7aAvJAg0iNdzI8BbLFd3SPGQc9KWl_0-ys8GnXw"
+      },
+      "status": 401,
+      "code": "replayed",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nO2CjLPltqABPU3OVQbMKGg"
+    },
+    {
+      "name": "the body was changed",
+      "method": "POST",
+      "target": "/tasks/api/tasks/12/answer",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000001\",\"for\":\"k_Vb81nXw2RkCq\",\"text\":\"Account\",\"when\":\"now\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "MpLF1dhGOmr93jLG7mOH-A",
+        "X-Phone-Signature": "dmvG0I8DcA6mhklyeoDczwyuAobvZUtZ09B8TVG05S9FlpleXarnGzxW6clDU_gLmiPPVqERv9siStPHk3Csbg"
+      },
+      "signed": {"body": "{\"request_id\":\"00000000-0000-4000-8000-100000000001\",\"for\":\"k_Vb81nXw2RkCq\",\"text\":\"Cart\",\"when\":\"now\"}"},
+      "status": 401,
+      "code": "bad_signature",
+      "body_sha256": "f16f1043149b20ddc3acb693e06101accda565a2843a5da2aa5a1b250904562a",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/tasks/12/answer\nf16f1043149b20ddc3acb693e06101accda565a2843a5da2aa5a1b250904562a\n1790000000000\nMpLF1dhGOmr93jLG7mOH-A"
+    },
+    {
+      "name": "the query was changed",
+      "method": "GET",
+      "target": "/tasks/api/phone/goals?state=finished",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "DP1fKXAYJ78WpeJT8lbltA",
+        "X-Phone-Signature": "9NJyGdeGxA7jvpngf_zaUsaWP63HwgQZd1xsZpNkkdBVITnoW4RU9uHhzVYZyYr6TiraYm7ZSKvPlTSPFMIqoA"
+      },
+      "signed": {"target": "/tasks/api/phone/goals?state=running"},
+      "status": 401,
+      "code": "bad_signature",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/goals?state=running\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nDP1fKXAYJ78WpeJT8lbltA"
+    },
+    {
+      "name": "signed for another Mac",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "CVM-DNWrwL3CU_npkn1kLA",
+        "X-Phone-Signature": "lx7biDj28EiBojzMrIbYrsd4uiHPntQrtLFpbw8Axn5RCEhQGD_p6WAn5Rs5rRxRiUHCl9xGk5T9WuWHeoHqPQ"
+      },
+      "signed": {"mac": "mac_Jt4kVb2NxE8s"},
+      "status": 401,
+      "code": "bad_signature",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_Jt4kVb2NxE8s\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nCVM-DNWrwL3CU_npkn1kLA"
+    },
+    {
+      "name": "signed with another key",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "vM8CbAsWPDS8jZSBzW6rDQ",
+        "X-Phone-Signature": "FXJ1Xt4Y3kV_jewNox0ZLZIYkcxiYMrOCMELkjTknbpH0w-ImoHHvxkva0rz7PUL164lmEuFT0r1qzYL4alDwg"
+      },
+      "signed": {"key": "stranger"},
+      "status": 401,
+      "code": "bad_signature",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nvM8CbAsWPDS8jZSBzW6rDQ"
+    },
+    {
+      "name": "no nonce",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Signature": "E3DnBYVLwkM1g5S67Vcc5g8uBb35dd4V2PwjyaDyb9oxSvC5VmwBqtTpTyNU1S6raJG2YkbPzyxBuub47KoIdg"
+      },
+      "signed": {"nonce": ""},
+      "status": 401,
+      "code": "unsigned",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\n"
+    },
+    {
+      "name": "a short nonce",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "abc",
+        "X-Phone-Signature": "AeaOLFwNvTnJQvY_lHdrWH39Pkjve6wcemHfaRgI8N4QGlWyHJhOxr64rbjHpj0-6LSE5dmCvT_D_0S1Ln85bg"
+      },
+      "status": 401,
+      "code": "unsigned",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nabc"
+    },
+    {
+      "name": "a phone this Mac doesn't know",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_Zb7RqN4cTy1W",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "wxc6aD3yznnBEHnoYnU-BQ",
+        "X-Phone-Signature": "73iBlHFCV21dJDBYuVj-ZAmRRC3SfW99X5CUUQn-UyMk6IDTGV7dzE2_Q4kxcGnjhsieFA8IjjDB1HqxmM5nYA"
+      },
+      "status": 401,
+      "code": "unpaired",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_Zb7RqN4cTy1W\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nwxc6aD3yznnBEHnoYnU-BQ"
+    },
+    {
+      "name": "a software key",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "KNpsQvt1B4t2R_NSy9pCVg",
+        "X-Phone-Signature": "nPaahDYFgFTjfuHjK7FocdRe4mpYJy7Genvvyj7e9IcG5h5vo1kOxhvsr_kFQ0jdErDac4hIHiHAbh2cflfCyA"
+      },
+      "key_type": "software",
+      "status": 403,
+      "code": "software_key",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nKNpsQvt1B4t2R_NSy9pCVg"
+    },
+    {
+      "name": "a software key on a Mac without a team signature",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "GyK0kQTWGW2u0Xq0KjPmzg",
+        "X-Phone-Signature": "WY9IGDRjhGWH3GZcwKQYs1eh0hRFGrudumiTcYho0UgxcvTZN6l2VnRXSutrAd7hUUV2hlYj_pLQJNFOwApeTw"
+      },
+      "key_type": "software",
+      "team_signed": false,
+      "status": 200,
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nGyK0kQTWGW2u0Xq0KjPmzg"
+    },
+    {
+      "name": "a run without Face ID",
+      "method": "POST",
+      "target": "/tasks/api/goals/8/run",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000006\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "NvEOjiin8en2nzZVP1o7cQ",
+        "X-Phone-Signature": "dPGFYFSRNpHDmpGhGUtb_MnzR5uAXGlYCw6wg6QUJIhoqqKNwfPFAB6AhK69VEzJSe7icWJUmLmrrAqhtz9YlQ"
+      },
+      "status": 403,
+      "code": "needs_face_id",
+      "body_sha256": "be07874ad51c8bfe3b419213d3af1c02e7cd558b014e64d1629679f1966fb4eb",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/8/run\nbe07874ad51c8bfe3b419213d3af1c02e7cd558b014e64d1629679f1966fb4eb\n1790000000000\nNvEOjiin8en2nzZVP1o7cQ"
+    },
+    {
+      "name": "a run with the request key in place of the Face ID key",
+      "method": "POST",
+      "target": "/tasks/api/goals/8/run",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000007\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "C1SCO8LwBlaHKezw9v2aVQ",
+        "X-Phone-Signature": "8ggxqA4DNY3qgQOtRAuO_HNc4Sj7XVZ6HrTwoGc7eJxZmsGMuktm-pJICvROZ1CiYfk66JYp8ezgL4kF58v-UQ",
+        "X-Phone-Face-Signature": "hOfn0VWZ6XPR-p_7hhlG-Cffn40aB3V6lW7_2awvU-U3Z865S6FtkG5TOv--KWImbzsN7gWqHiVBW_LaSSO7KQ"
+      },
+      "signed": {"face_key": "request"},
+      "status": 403,
+      "code": "needs_face_id",
+      "body_sha256": "d69eda62dc332f473d9d910a5c60e14bcd60bda1e0d437fce58865cea009cf8f",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/8/run\nd69eda62dc332f473d9d910a5c60e14bcd60bda1e0d437fce58865cea009cf8f\n1790000000000\nC1SCO8LwBlaHKezw9v2aVQ",
+      "face_lines": "taskboard-phone-face-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/8/run\nd69eda62dc332f473d9d910a5c60e14bcd60bda1e0d437fce58865cea009cf8f\n1790000000000\nC1SCO8LwBlaHKezw9v2aVQ"
+    },
+    {
+      "name": "a pause with a wrong Face ID signature",
+      "method": "POST",
+      "target": "/tasks/api/goals/3",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000008\",\"paused\":true}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "atfObCqfP296u5qiecsX8g",
+        "X-Phone-Signature": "OMxi0CZbQjc0z0SDPYhiqDI85MqeYfTuLDR3EltM_bhEARC4H9wKYyJ0bpRVL_CYj-3dtJdGtlJa7WChcyA6BA",
+        "X-Phone-Face-Signature": "FCBruf8a9jiQigP_gijm3d44yhMh1X18Bad1U19Z2pYHg0_enNFYqOzQd1mdJO_trUKgt7-81sZMGF6yW5nVNg"
+      },
+      "signed": {"face_key": "stranger"},
+      "status": 403,
+      "code": "needs_face_id",
+      "body_sha256": "762d1a826139bd55fdc89e01704abb34a0e30faf0593daf2cb36872171779ccc",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/3\n762d1a826139bd55fdc89e01704abb34a0e30faf0593daf2cb36872171779ccc\n1790000000000\natfObCqfP296u5qiecsX8g",
+      "face_lines": "taskboard-phone-face-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/3\n762d1a826139bd55fdc89e01704abb34a0e30faf0593daf2cb36872171779ccc\n1790000000000\natfObCqfP296u5qiecsX8g"
+    },
+    {
+      "name": "a field that isn't listed",
+      "method": "POST",
+      "target": "/tasks/api/goals/3",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000009\",\"paused\":true,\"name\":\"New name\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "BGR_KErGYGFZ_kddT5c_hw",
+        "X-Phone-Signature": "ARAwQwHYy0u5YR24oKO6MgXmmtvBaBJfCGGHjzgfL-0x6zWekW7FqiA_O4rC_fZaAIYs4kSN1BxoqvGV4JnZHA"
+      },
+      "status": 400,
+      "code": "bad_request",
+      "body_sha256": "9f66ad8ff5c4b91b389596eba591d853230bb7eb3f7dba887ac7225754bc55ab",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/goals/3\n9f66ad8ff5c4b91b389596eba591d853230bb7eb3f7dba887ac7225754bc55ab\n1790000000000\nBGR_KErGYGFZ_kddT5c_hw"
+    },
+    {
+      "name": "a route that isn't listed",
+      "method": "GET",
+      "target": "/tasks/api/state",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "Q1MFan0Mgvf_18VFtCn9Fw",
+        "X-Phone-Signature": "lQrW2v1PpyzSRuNgmNMs7n6feo7oCrhzWCNacf3vj0h_JmRUXQbbYuAk6rOOpkWLpjcRvwqmYBt-Gemy7TnwPg"
+      },
+      "status": 404,
+      "code": "not_listed",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/state\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nQ1MFan0Mgvf_18VFtCn9Fw"
+    },
+    {
+      "name": "a listed path with another method",
+      "method": "POST",
+      "target": "/tasks/api/phone/mac",
+      "body": "{\"request_id\":\"00000000-0000-4000-8000-100000000010\"}",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "o8gtIKpyliEHKBlCAJBDag",
+        "X-Phone-Signature": "sMHSuVYZ6oO1EL_6cCub1Ym0-ctL_CbnsMAh3FYaNwtdEZfZYzI8hHdikgdDIMBhj7NNqjevsH634DHUv4sr1w"
+      },
+      "status": 405,
+      "code": "wrong_method",
+      "body_sha256": "b32ec1b2ac42d3f28faea6d25e878ca09f531cb8e700250b5e1a7e0feff7ff50",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nPOST\n/tasks/api/phone/mac\nb32ec1b2ac42d3f28faea6d25e878ca09f531cb8e700250b5e1a7e0feff7ff50\n1790000000000\no8gtIKpyliEHKBlCAJBDag"
+    },
+    {
+      "name": "an app newer than this Mac",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "2",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "FYeYmL8ObzynTNcYZ8Ja3A",
+        "X-Phone-Signature": "LsFcrI-Fgvl87YEi6DCgTdZUZVRnusZl7Bv9W4SvpyJwHIoORg-z0wQ_sSjE6Rgp1EHCg4O-VbPOktJnXjdVTA"
+      },
+      "status": 426,
+      "code": "old_mac",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nFYeYmL8ObzynTNcYZ8Ja3A"
+    },
+    {
+      "name": "an app this Mac no longer speaks to",
+      "method": "GET",
+      "target": "/tasks/api/phone/mac",
+      "headers": {
+        "X-Phone-Api": "1",
+        "X-Phone-Id": "ph_9sKd2LmXa0Qe",
+        "X-Phone-Time": "1790000000000",
+        "X-Phone-Nonce": "YyLh65_XRkhzCT7tGIzH7w",
+        "X-Phone-Signature": "jkmv1rYl8LzbpN9kqgJ-g88vTPfVcn2_qD4qOHvq1is4hTo3GlcmfbHE86YaT92cjd1J2uhIMCKjDbRXbsUyIg"
+      },
+      "mac_min_api": 2,
+      "mac_api": 3,
+      "status": 426,
+      "code": "old_app",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": "taskboard-phone-v1\nmac_5dQ0hZ7rTqWc\nph_9sKd2LmXa0Qe\nGET\n/tasks/api/phone/mac\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n1790000000000\nYyLh65_XRkhzCT7tGIzH7w"
+    }
+  ]
+}

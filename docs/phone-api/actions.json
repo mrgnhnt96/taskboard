@@ -1,0 +1,528 @@
+[
+  {
+    "route": "/tasks/:id/answer",
+    "target": "/tasks/api/tasks/12/answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000001", "for": "k_Vb81nXw2RkCq", "text": "Cart", "when": "now"},
+    "status": 200,
+    "answer": {"ok": true, "held_until": null}
+  },
+  {
+    "route": "/tasks/:id/answer",
+    "target": "/tasks/api/tasks/12/answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000002", "for": "k_Vb81nXw2RkCq", "text": "The cart, under the total.", "when": "morning"},
+    "status": 200,
+    "answer": {"ok": true, "held_until": "2026-09-22T09:00"},
+    "state": "outside work hours"
+  },
+  {
+    "route": "/tasks/:id/pick",
+    "target": "/tasks/api/tasks/13/pick",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000003", "for": "k_c4TzY7uPq1Hs", "answers": [[1]]},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/design/approve",
+    "target": "/tasks/api/tasks/14/design/approve",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000004", "for": "k_Lw0eRr5Jm8Na"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/design/changes",
+    "target": "/tasks/api/tasks/14/design/changes",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000005", "for": "k_Lw0eRr5Jm8Na", "note": "Make the balance bigger."},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/did",
+    "target": "/tasks/api/tasks/4/did",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000006", "for": "k_Zx3Qd6BvT2fg", "note": "Test mode is on."},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/owner-answer",
+    "target": "/tasks/api/tasks/4/owner-answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000007", "for": "k_Zx3Qd6BvT2fg", "answer": "waiting", "note": "The bank", "until": "2026-09-24"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/owner-answer",
+    "target": "/tasks/api/tasks/4/owner-answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000008", "for": "k_Zx3Qd6BvT2fg", "answer": "not_needed"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/goals/:id/waves/:n/continue",
+    "target": "/tasks/api/goals/5/waves/1/continue",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000009", "for": "k_h9UkMe1WsY7o"},
+    "status": 200,
+    "answer": {"ok": true},
+    "state": "the wave is at a review stop"
+  },
+  {
+    "route": "/goals/:id/waves/:n/continue",
+    "target": "/tasks/api/goals/5/waves/1/continue",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000010", "for": "k_h9UkMe1WsY7o"},
+    "status": 200,
+    "answer": {"ok": true},
+    "state": "a task in the wave failed"
+  },
+  {
+    "route": "/goals/:id/waves/:n/continue",
+    "target": "/tasks/api/goals/5/waves/1/continue",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000011", "for": "k_h9UkMe1WsY7o"},
+    "status": 200,
+    "answer": {"ok": true},
+    "state": "the wave is at a review stop and the goal is paused"
+  },
+  {
+    "route": "/alerts/:id/snooze",
+    "target": "/tasks/api/alerts/task%3AT12/snooze",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000012", "mins": 60},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/alerts/:id/snooze",
+    "target": "/tasks/api/alerts/stage%3AG5%3A1/snooze",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000013", "until": "tomorrow"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/alerts/:id/snooze",
+    "target": "/tasks/api/alerts/task%3AH4/snooze",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000014", "after_goal": "G3"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/alerts/:id/restore",
+    "target": "/tasks/api/alerts/task%3AH6/restore",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000015"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/handled/:id/pull-back",
+    "target": "/tasks/api/handled/40/pull-back",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000016"},
+    "status": 200,
+    "answer": {"ok": true, "said": "It's back in Needs me."}
+  },
+  {
+    "route": "/goals/:id/run",
+    "target": "/tasks/api/goals/8/run",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000017"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/goals/:id/run",
+    "target": "/tasks/api/goals/8/run",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000018", "now": true, "past_limit": true},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/goals/:id/run",
+    "target": "/tasks/api/goals/8/run",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000019", "at": "2026-09-21T17:00"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/goals/:id/run",
+    "target": "/tasks/api/goals/8/run",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000020", "at": "off"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/goals/:id",
+    "target": "/tasks/api/goals/3",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000021", "paused": true},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/goals/:id",
+    "target": "/tasks/api/goals/3",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000022", "paused": false},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/goals/:id/restart",
+    "target": "/tasks/api/goals/3/restart",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000023"},
+    "status": 200,
+    "answer": {"ok": true, "restarted_now": 2}
+  },
+  {
+    "route": "/tasks/stop",
+    "target": "/tasks/api/tasks/stop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000024", "refs": ["T15"]},
+    "status": 200,
+    "answer": {"ok": true, "tasks": ["T15"], "paused": []}
+  },
+  {
+    "route": "/tasks/stop",
+    "target": "/tasks/api/tasks/stop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000025", "refs": ["G3"]},
+    "status": 200,
+    "answer": {"ok": true, "tasks": ["T15"], "paused": ["G3"]}
+  },
+  {
+    "route": "/tasks",
+    "target": "/tasks/api/tasks",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000026",
+      "title": "Fix the footer links",
+      "detail": "Two go nowhere.",
+      "project": "webapp",
+      "status": "planned"
+    },
+    "status": 200,
+    "answer": {"ok": true, "ref": "T30"}
+  },
+  {
+    "route": "/tasks",
+    "target": "/tasks/api/tasks",
+    "face": true,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000027",
+      "title": "Fix the footer links",
+      "project": "webapp",
+      "goal_id": 3,
+      "pickup": {"mode": "new"},
+      "not_backlog": true
+    },
+    "status": 200,
+    "answer": {"ok": true, "ref": "T31"}
+  },
+  {
+    "route": "/tasks/:id/start",
+    "target": "/tasks/api/tasks/30/start",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000028", "mode": "new"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": "It starts when today's usage limit resets, at 11:00 PM."}
+  },
+  {
+    "route": "/tasks/:id/start",
+    "target": "/tasks/api/tasks/30/start",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000029", "mode": "new", "at": "2026-09-21T17:00"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/tasks/:id/start",
+    "target": "/tasks/api/tasks/30/start",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000030", "mode": "new", "at": "off"},
+    "status": 200,
+    "answer": {"ok": true, "limit_hint": null}
+  },
+  {
+    "route": "/tasks/:id/resume",
+    "target": "/tasks/api/tasks/22/resume",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000031", "mode": "reopen"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/tasks/:id/requeue",
+    "target": "/tasks/api/tasks/21/requeue",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000032"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/phone/goal-plans",
+    "target": "/tasks/api/phone/goal-plans",
+    "face": true,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000033",
+      "words": "Email people when their order ships, with a link to track it.",
+      "project": "webapp",
+      "run": true
+    },
+    "status": 200,
+    "answer": {
+      "ok": true,
+      "plan": {
+        "id": 7,
+        "words": "Email people when their order ships, with a link to track it.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Reading the order code",
+        "error": null,
+        "goal": null,
+        "run": true,
+        "run_dropped": null,
+        "cut": []
+      }
+    }
+  },
+  {
+    "route": "/phone/goal-plans",
+    "target": "/tasks/api/phone/goal-plans",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000034",
+      "words": "Email people when their order ships, with a link to track it.",
+      "project": "webapp",
+      "run": false
+    },
+    "status": 200,
+    "answer": {
+      "ok": true,
+      "plan": {
+        "id": 7,
+        "words": "Email people when their order ships, with a link to track it.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Reading the order code",
+        "error": null,
+        "goal": null,
+        "run": false,
+        "run_dropped": null,
+        "cut": []
+      }
+    }
+  },
+  {
+    "route": "/phone/goal-plans/:id/retry",
+    "target": "/tasks/api/phone/goal-plans/7/retry",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000035", "run": true},
+    "status": 200,
+    "answer": {
+      "ok": true,
+      "plan": {
+        "id": 7,
+        "words": "Email people when their order ships, with a link to track it.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Reading the order code",
+        "error": null,
+        "goal": null,
+        "run": true,
+        "run_dropped": null,
+        "cut": []
+      }
+    }
+  },
+  {
+    "route": "/phone/goal-plans/:id/retry",
+    "target": "/tasks/api/phone/goal-plans/7/retry",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000036", "words": "Email people when an order ships.", "run": false},
+    "status": 200,
+    "answer": {
+      "ok": true,
+      "plan": {
+        "id": 7,
+        "words": "Email people when an order ships.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Reading the order code",
+        "error": null,
+        "goal": null,
+        "run": false,
+        "run_dropped": null,
+        "cut": []
+      }
+    }
+  },
+  {
+    "route": "/phone/goal-plans/:id/drop",
+    "target": "/tasks/api/phone/goal-plans/7/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000037"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/ideas",
+    "target": "/tasks/api/ideas",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000038",
+      "title": "Let people split a card between friends",
+      "detail": "Two people should be able to spend one card.",
+      "project": "webapp"
+    },
+    "status": 200,
+    "answer": {"ok": true, "ref": "I4"}
+  },
+  {
+    "route": "/ideas/:ref/answer",
+    "target": "/tasks/api/ideas/I4/answer",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000039", "round": 9, "question": "who-pays", "answer": "The buyer"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/ideas/:ref/dig",
+    "target": "/tasks/api/ideas/I4/dig",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000040", "focus": "How refunds would work", "web": false},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/ideas/:ref/plan",
+    "target": "/tasks/api/ideas/I4/plan",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000041"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/ideas/:ref/shelve",
+    "target": "/tasks/api/ideas/I4/shelve",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000042"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/ideas/:ref/drop",
+    "target": "/tasks/api/ideas/I4/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000043"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/backlog",
+    "target": "/tasks/api/backlog",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000044",
+      "title": "The cart forgets a discount code",
+      "kind": "bug",
+      "project": "webapp",
+      "detail": "Go back from checkout and the code is gone."
+    },
+    "status": 200,
+    "answer": {"ok": true, "ref": "B7"}
+  },
+  {
+    "route": "/backlog/:id/promote",
+    "target": "/tasks/api/backlog/7/promote",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000045", "where": "board"},
+    "status": 200,
+    "answer": {"ok": true, "ref": "T32", "status": "queued"}
+  },
+  {
+    "route": "/backlog/:id/drop",
+    "target": "/tasks/api/backlog/7/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000046", "reason": "The cart is being replaced."},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/releases",
+    "target": "/tasks/api/releases",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000047", "name": "v2.4.1", "project": "webapp", "notes": "Fixes the upload.", "now": true},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/releases",
+    "target": "/tasks/api/releases",
+    "face": true,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000048", "name": "v2.5.0", "project": "webapp", "after": ["G3"]},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/releases/pending/cancel",
+    "target": "/tasks/api/releases/pending/cancel",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000049", "project": "webapp"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/hours",
+    "target": "/tasks/api/hours",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000050", "today_until": "20:00"},
+    "status": 200,
+    "answer": {"ok": true, "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": "20:00", "next_open": null}}
+  },
+  {
+    "route": "/phone/push",
+    "target": "/tasks/api/phone/push",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000051",
+      "token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "environment": "sandbox"
+    },
+    "status": 200,
+    "answer": {"ok": true, "push": {"state": "on", "why": null}}
+  },
+  {
+    "route": "/phone/alerts",
+    "target": "/tasks/api/phone/alerts",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000052", "finished": false},
+    "status": 200,
+    "answer": {"ok": true, "alerts": {"question": true, "approve": true, "broken": true, "idle": true, "finished": false}}
+  },
+  {
+    "route": "/phone/leave",
+    "target": "/tasks/api/phone/leave",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000053"},
+    "status": 200,
+    "answer": {"ok": true}
+  }
+]

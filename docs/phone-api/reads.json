@@ -1,0 +1,779 @@
+[
+  {
+    "route": "/phone/mac",
+    "target": "/tasks/api/phone/mac",
+    "status": 200,
+    "answer": {
+      "id": "mac_5dQ0hZ7rTqWc",
+      "name": "Studio",
+      "url": "https://studio.tail1234.ts.net:8443",
+      "version": "1.24.0",
+      "api": 1,
+      "min_api": 1,
+      "features": [],
+      "tz": "America/Denver",
+      "running": {"goals": 1, "tasks": 2},
+      "needs": 9,
+      "hours": {"on": true, "open": true, "span": "9am–5pm weekdays", "today_until": null, "next_open": null},
+      "usage": [{"key": "five_hour", "label": "5h", "pct": 41, "resets_at": "2026-09-21T17:00:00Z"}]
+    }
+  },
+  {
+    "route": "/phone/me",
+    "target": "/tasks/api/phone/me",
+    "status": 200,
+    "answer": {
+      "phone": {"id": "ph_9sKd2LmXa0Qe", "name": "Alex's iPhone", "key_type": "secure_enclave", "paired_at": "2026-09-20T16:00:00Z"},
+      "alerts": {"question": true, "approve": true, "broken": true, "idle": true, "finished": true},
+      "push": {"state": "on", "why": null}
+    }
+  },
+  {
+    "route": "/phone/projects",
+    "target": "/tasks/api/phone/projects",
+    "status": 200,
+    "answer": {
+      "items": [{"name": "webapp", "can_run": true, "releases": true}, {"name": "notes", "can_run": false, "releases": false}],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/needs",
+    "target": "/tasks/api/phone/needs",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "key": "k_oR1vJx4TgA8p",
+          "kind": "alert",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": true,
+          "project": "webapp",
+          "ref": null,
+          "goal": null,
+          "wave": null,
+          "title": "Main is broken",
+          "text": "The build on main fails: 3 tests in checkout.",
+          "background": null,
+          "ask": null,
+          "can": ["put_off"],
+          "face_id": [],
+          "put_off_id": "a_71",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_Vb81nXw2RkCq",
+          "kind": "question",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T12",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": null,
+          "title": "Add a gift card page",
+          "text": "Which page should it link from?",
+          "background": "The page is built. It needs one link so people find it.",
+          "ask": {
+            "picker": false,
+            "questions": [
+              {
+                "question": "Which page should it link from?",
+                "header": "Link",
+                "multi": false,
+                "options": [{"label": "Cart", "description": "Where people pay"}, {"label": "Account", "description": "Where people keep their cards"}]
+              }
+            ]
+          },
+          "can": ["answer", "answer_later", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:T12",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_c4TzY7uPq1Hs",
+          "kind": "question",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T13",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": null,
+          "title": "Store card balances",
+          "text": "Which currencies should cards support first?",
+          "background": "The table needs a currency column either way.",
+          "ask": {
+            "picker": true,
+            "questions": [
+              {
+                "question": "Which currencies should cards support first?",
+                "header": "Currency",
+                "multi": false,
+                "options": [
+                  {"label": "US dollars only", "description": "Smallest change"},
+                  {"label": "Dollars and euros", "description": "Covers most orders"}
+                ]
+              }
+            ]
+          },
+          "can": ["pick", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:T13",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_Lw0eRr5Jm8Na",
+          "kind": "design",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T14",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": null,
+          "title": "Design the balance screen",
+          "text": "The design is ready to look at.",
+          "background": null,
+          "ask": null,
+          "can": ["approve", "changes", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:T14",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_Zx3Qd6BvT2fg",
+          "kind": "todo",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "H4",
+          "goal": null,
+          "wave": null,
+          "title": "Make a payment account",
+          "text": "Sign up with the card provider and turn on test mode.",
+          "background": null,
+          "ask": null,
+          "can": ["done", "not_needed", "waiting", "put_off"],
+          "face_id": [],
+          "put_off_id": "task:H4",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_h9UkMe1WsY7o",
+          "kind": "stage",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "G5",
+          "goal": {"ref": "G5", "name": "Faster search"},
+          "wave": 1,
+          "title": "Faster search",
+          "text": "Stage 1 is done. Look it over before stage 2 starts.",
+          "background": null,
+          "ask": null,
+          "can": ["continue", "put_off"],
+          "face_id": [],
+          "put_off_id": "stage:G5:1",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_P2jXn8Ga4VtC",
+          "kind": "failed",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T21",
+          "goal": null,
+          "wave": null,
+          "title": "Move images to the new store",
+          "text": "It failed: the store refused the upload.",
+          "background": null,
+          "ask": null,
+          "can": ["try_again", "put_off"],
+          "face_id": ["try_again"],
+          "put_off_id": "task:T21",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_mB6rEq0Kz5Dy",
+          "kind": "lost",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "T22",
+          "goal": null,
+          "wave": null,
+          "title": "Tidy the settings page",
+          "text": "Its terminal closed before it finished.",
+          "background": null,
+          "ask": null,
+          "can": ["resume", "put_off"],
+          "face_id": ["resume"],
+          "put_off_id": "task:T22",
+          "later": null,
+          "cut": []
+        },
+        {
+          "key": "k_S7wLc3FhN9iu",
+          "kind": "plan",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "G8",
+          "goal": {"ref": "G8", "name": "Order emails"},
+          "wave": null,
+          "title": "Order emails",
+          "text": "The plan is ready: 4 tasks.",
+          "background": null,
+          "ask": null,
+          "can": ["run", "put_off"],
+          "face_id": ["run"],
+          "put_off_id": "g_8",
+          "later": null,
+          "cut": []
+        }
+      ],
+      "total": 9,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/needs",
+    "target": "/tasks/api/phone/needs?later=1&project=webapp",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "key": "k_Yt5bNs2KdW0r",
+          "kind": "todo",
+          "at": "2026-09-21T14:02:11Z",
+          "urgent": false,
+          "project": "webapp",
+          "ref": "H6",
+          "goal": null,
+          "wave": null,
+          "title": "Renew the domain",
+          "text": "It runs out on Oct 30.",
+          "background": null,
+          "ask": null,
+          "can": ["done", "not_needed", "waiting", "bring_back"],
+          "face_id": [],
+          "put_off_id": "task:H6",
+          "later": {"until": "2026-09-22T15:00:00Z", "after_goal": null},
+          "cut": []
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/goals",
+    "target": "/tasks/api/phone/goals?state=running&limit=1",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "G3",
+          "name": "Gift cards",
+          "project": "webapp",
+          "tldr": "People can buy a gift card and spend it at checkout.",
+          "state": "running",
+          "paused": false,
+          "start_at": null,
+          "total": 6,
+          "done": 2,
+          "active": 2,
+          "queued": 0,
+          "needs": 2,
+          "failed": 0,
+          "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
+          "stuck": null,
+          "finished_at": null,
+          "updated_at": "2026-09-21T14:12:40Z"
+        }
+      ],
+      "total": 2,
+      "next": "c_MTc5MDAwMDAwMA"
+    }
+  },
+  {
+    "route": "/phone/goals",
+    "target": "/tasks/api/phone/goals?state=running&limit=1&cursor=c_MTc5MDAwMDAwMA",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "G5",
+          "name": "Faster search",
+          "project": "webapp",
+          "tldr": "Search answers as you type.",
+          "state": "running",
+          "paused": false,
+          "start_at": null,
+          "total": 60,
+          "done": 20,
+          "active": 0,
+          "queued": 0,
+          "needs": 1,
+          "failed": 0,
+          "now": [],
+          "stuck": "Stage 1 is done and waits for you.",
+          "finished_at": null,
+          "updated_at": "2026-09-21T13:00:00Z"
+        }
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/goals/:id",
+    "target": "/tasks/api/phone/goals/3",
+    "status": 200,
+    "answer": {
+      "ref": "G3",
+      "name": "Gift cards",
+      "project": "webapp",
+      "tldr": "People can buy a gift card and spend it at checkout.",
+      "state": "running",
+      "paused": false,
+      "start_at": null,
+      "total": 6,
+      "done": 2,
+      "active": 2,
+      "queued": 0,
+      "needs": 2,
+      "failed": 0,
+      "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
+      "stuck": null,
+      "finished_at": null,
+      "updated_at": "2026-09-21T14:12:40Z",
+      "outcome": "A gift card can be bought, emailed and spent in part or whole.",
+      "result": null,
+      "waves": [
+        {"wave": 1, "name": "Model and pages", "state": "running", "total": 4, "done": 2, "failed": 0, "stop_after": true},
+        {"wave": 2, "name": "Checkout", "state": "waiting", "total": 2, "done": 0, "failed": 0, "stop_after": false}
+      ],
+      "plan_check": {"state": "done", "problems": []},
+      "attachments": 2,
+      "needs_key": null,
+      "can": ["pause", "stop"],
+      "face_id": [],
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/goal-plans",
+    "target": "/tasks/api/phone/goal-plans",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "id": 7,
+          "words": "Email people when their order ships, with a link to track it.",
+          "project": "webapp",
+          "created_at": "2026-09-21T14:10:00Z",
+          "state": "planning",
+          "step": "Reading the order code",
+          "error": null,
+          "goal": null,
+          "run": true,
+          "run_dropped": null,
+          "cut": []
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/goal-plans/:id",
+    "target": "/tasks/api/phone/goal-plans/6",
+    "status": 200,
+    "answer": {
+      "id": 6,
+      "words": "Add a dark theme.",
+      "project": "webapp",
+      "created_at": "2026-09-21T14:10:00Z",
+      "state": "planned",
+      "step": null,
+      "error": null,
+      "goal": "G9",
+      "run": false,
+      "run_dropped": "The plan check found a problem: two tasks change the same file at once.",
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/tasks",
+    "target": "/tasks/api/phone/tasks?goal=G3",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "T15",
+          "title": "Take a card at checkout",
+          "project": "webapp",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": 1,
+          "kind": "agent",
+          "status": "working",
+          "failed": false,
+          "lost": false,
+          "starting": false,
+          "latest": "Checkout takes a card; writing the tests.",
+          "waiting": null,
+          "start_at": null,
+          "pr": null,
+          "updated_at": "2026-09-21T14:12:40Z"
+        },
+        {
+          "ref": "T16",
+          "title": "Email the card",
+          "project": "webapp",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": 2,
+          "kind": "agent",
+          "status": "planned",
+          "failed": false,
+          "lost": false,
+          "starting": false,
+          "latest": null,
+          "waiting": "Waits for stage 1 to finish.",
+          "start_at": null,
+          "pr": null,
+          "updated_at": "2026-09-21T13:40:02Z"
+        }
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/tasks",
+    "target": "/tasks/api/phone/tasks?goal=none&state=queued&project=webapp",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "T30",
+          "title": "Fix the footer links",
+          "project": "webapp",
+          "goal": null,
+          "wave": null,
+          "kind": "agent",
+          "status": "queued",
+          "failed": false,
+          "lost": false,
+          "starting": false,
+          "latest": null,
+          "waiting": "Starts at 5:00 PM.",
+          "start_at": "2026-09-21T17:00",
+          "pr": null,
+          "updated_at": "2026-09-21T14:12:40Z"
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/tasks/:id",
+    "target": "/tasks/api/phone/tasks/11",
+    "status": 200,
+    "answer": {
+      "ref": "T11",
+      "title": "Store gift cards",
+      "project": "webapp",
+      "goal": {"ref": "G3", "name": "Gift cards"},
+      "wave": 1,
+      "kind": "agent",
+      "status": "done",
+      "failed": false,
+      "lost": false,
+      "starting": false,
+      "latest": "Merged.",
+      "waiting": null,
+      "start_at": null,
+      "pr": {
+        "num": 482,
+        "url": "https://github.com/example/webapp/pull/482",
+        "title": "Store gift cards",
+        "checks": "passed",
+        "review": "approved",
+        "label": "Merged",
+        "failing": []
+      },
+      "updated_at": "2026-09-21T14:12:40Z",
+      "detail": "Add a table for cards with a code, a balance and an owner.",
+      "result": "Gift cards are stored with a code and a balance.",
+      "started_at": "2026-09-21T13:05:00Z",
+      "finished_at": "2026-09-21T13:58:00Z",
+      "attachments": 1,
+      "needs_key": null,
+      "can": [],
+      "face_id": [],
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/history",
+    "target": "/tasks/api/phone/history?of=T11",
+    "status": 200,
+    "answer": {
+      "items": [
+        {"id": 902, "at": "2026-09-21T13:58:00Z", "who": "Taskboard", "text": "Done. The pull request merged."},
+        {"id": 871, "at": "2026-09-21T13:05:00Z", "who": "You", "text": "Started it."}
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/attachments",
+    "target": "/tasks/api/phone/attachments?of=G3",
+    "status": 200,
+    "answer": {
+      "items": [
+        {"id": 12, "kind": "evidence", "title": "Checkout with a card", "at": "2026-09-21T13:50:00Z", "ref": "T11", "url": null, "file": "/tasks/files/12"},
+        {
+          "id": 8,
+          "kind": "design",
+          "title": "Balance screen",
+          "at": "2026-09-21T12:30:00Z",
+          "ref": "T14",
+          "url": "https://claude.ai/artifact/example",
+          "file": null
+        }
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/text",
+    "target": "/tasks/api/phone/text?of=T11&field=detail&from=4000",
+    "status": 200,
+    "answer": {"text": "…the rest of it.", "next": null}
+  },
+  {
+    "route": "/phone/ideas",
+    "target": "/tasks/api/phone/ideas?project=webapp",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "I4",
+          "title": "Let people split a card between friends",
+          "project": "webapp",
+          "state": "reported",
+          "planning": false,
+          "questions": 1,
+          "goal": null,
+          "updated_at": "2026-09-21T12:00:00Z"
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/ideas/:ref",
+    "target": "/tasks/api/phone/ideas/I4",
+    "status": 200,
+    "answer": {
+      "ref": "I4",
+      "title": "Let people split a card between friends",
+      "project": "webapp",
+      "state": "reported",
+      "planning": false,
+      "questions": 1,
+      "goal": null,
+      "updated_at": "2026-09-21T12:00:00Z",
+      "detail": "Two people should be able to spend one card.",
+      "report": {
+        "id": 9,
+        "focus": "",
+        "sha": "4f2c1d9",
+        "web": false,
+        "started_at": "2026-09-21T11:50:00Z",
+        "finished_at": "2026-09-21T12:00:00Z",
+        "error": null,
+        "source": "owner",
+        "behind": 0,
+        "stale": false,
+        "stopped": false,
+        "report": {
+          "verdict": "fits",
+          "why": "Balances already allow part payments.",
+          "blocks": [
+            {"type": "gist", "text": "Balances already allow part payments."},
+            {"type": "scorecard", "fit": "fits", "size": "m", "risk": "low"},
+            {"type": "question", "id": "who-pays", "text": "Who can split a card?", "choices": ["The buyer", "Anyone holding it"]},
+            {"type": "from_the_future", "text": "A block this app doesn't know: skip it."}
+          ]
+        }
+      },
+      "error": null,
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/backlog",
+    "target": "/tasks/api/phone/backlog?project=webapp&kind=bug",
+    "status": 200,
+    "answer": {
+      "items": [
+        {"ref": "B7", "kind": "bug", "title": "The cart forgets a discount code", "project": "webapp", "goal": null, "created_at": "2026-09-20T18:20:00Z"}
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/backlog/:id",
+    "target": "/tasks/api/phone/backlog/7",
+    "status": 200,
+    "answer": {
+      "ref": "B7",
+      "kind": "bug",
+      "title": "The cart forgets a discount code",
+      "project": "webapp",
+      "goal": null,
+      "created_at": "2026-09-20T18:20:00Z",
+      "state": "open",
+      "detail": "Go back from checkout and the code is gone.",
+      "said": null,
+      "how": null,
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/releases/:ref",
+    "target": "/tasks/api/phone/releases/R9",
+    "status": 200,
+    "answer": {
+      "ref": "R9",
+      "project": "webapp",
+      "name": "v2.4.0",
+      "notes": "Gift cards and faster search.",
+      "tasks": 11,
+      "state": "failed",
+      "cut_at": "2026-09-20T21:00:00Z",
+      "failed_at": "2026-09-20T21:14:00Z",
+      "failed_reason": "The upload step timed out.",
+      "run_url": "https://github.com/example/webapp/actions/runs/1",
+      "page_url": null,
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/releases/:ref",
+    "target": "/tasks/api/phone/releases/unreleased?project=webapp",
+    "status": 200,
+    "answer": {
+      "ref": "unreleased",
+      "project": "webapp",
+      "name": "",
+      "notes": null,
+      "tasks": 3,
+      "state": "unreleased",
+      "cut_at": null,
+      "failed_at": null,
+      "failed_reason": null,
+      "run_url": null,
+      "page_url": null,
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/releases/:ref/work",
+    "target": "/tasks/api/phone/releases/unreleased/work?project=webapp",
+    "status": 200,
+    "answer": {"items": [{"ref": "T11", "title": "Store gift cards", "goal": "G3", "pr": 482}], "total": 1, "next": null}
+  },
+  {"route": "/phone/events", "target": "/tasks/api/phone/events", "status": 200, "answer": null, "answer_in": "stream.json"},
+  {
+    "route": "/handled",
+    "target": "/tasks/api/handled?limit=30",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "id": 40,
+          "at": "2026-09-21T10:00:00Z",
+          "by": "recheck",
+          "item": "question",
+          "verdict": "answered",
+          "text": "Answered: use the existing button style.",
+          "why": "The project's design rules say so.",
+          "ref": "T9",
+          "title": "Which button style?",
+          "task": "T9",
+          "project": "webapp",
+          "goal": "G3",
+          "can_pull": true
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "route": "/releases",
+    "target": "/tasks/api/releases?project=webapp&limit=30",
+    "status": 200,
+    "answer": {
+      "project": "webapp",
+      "on": true,
+      "unreleased": 3,
+      "releases": [
+        {
+          "id": 9,
+          "ref": "R9",
+          "project": "webapp",
+          "name": "v2.4.0",
+          "notes": "Gift cards and faster search.",
+          "cut_at": "2026-09-20T21:00:00Z",
+          "cut_by": "owner",
+          "updated_at": "2026-09-20T21:14:00Z",
+          "failed_at": "2026-09-20T21:14:00Z",
+          "failed_by": "watch",
+          "failed_reason": "The upload step timed out.",
+          "tasks": 11,
+          "line": null,
+          "channel": "stable",
+          "version": "2.4.0",
+          "shipped": null,
+          "made_at": null,
+          "source": null,
+          "run_url": "https://github.com/example/webapp/actions/runs/1",
+          "run_looking": false,
+          "page_url": null
+        }
+      ],
+      "total": 1,
+      "pending": null,
+      "dropped": null,
+      "more": false,
+      "counts": {"total": 1, "recent": 1, "failed": 1}
+    }
+  },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=goal&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [{"kind": "goal", "id": 3, "ref": "G3", "title": "Gift cards", "state": "open", "project": "webapp", "goal": null, "score": 1}]
+    }
+  },
+  {"route": "/tasks/files/:id", "target": "/tasks/files/12", "status": 200, "content_type": "image/png", "answer": null}
+]

@@ -1,0 +1,265 @@
+{
+  "pair": {"method": "POST", "path": "/phone/pair"},
+  "routes": [
+    {"method": "GET", "path": "/phone/mac", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/me", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/projects", "new": true, "face": "no", "for": false, "query": ["limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/needs", "new": true, "face": "no", "for": false, "query": ["project", "later", "limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/goals", "new": true, "face": "no", "for": false, "query": ["state", "project", "limit", "cursor"], "required": ["state"]},
+    {"method": "GET", "path": "/phone/goals/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/goal-plans", "new": true, "face": "no", "for": false, "query": ["limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/goal-plans/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {
+      "method": "GET",
+      "path": "/phone/tasks",
+      "new": true,
+      "face": "no",
+      "for": false,
+      "query": ["goal", "state", "project", "limit", "cursor"],
+      "required": []
+    },
+    {"method": "GET", "path": "/phone/tasks/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/history", "new": true, "face": "no", "for": false, "query": ["of", "limit", "cursor"], "required": ["of"]},
+    {"method": "GET", "path": "/phone/attachments", "new": true, "face": "no", "for": false, "query": ["of", "limit", "cursor"], "required": ["of"]},
+    {"method": "GET", "path": "/phone/text", "new": true, "face": "no", "for": false, "query": ["of", "field", "from"], "required": ["of", "field"]},
+    {"method": "GET", "path": "/phone/ideas", "new": true, "face": "no", "for": false, "query": ["project", "state", "limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/ideas/:ref", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/backlog", "new": true, "face": "no", "for": false, "query": ["project", "kind", "limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/backlog/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/phone/releases/:ref", "new": true, "face": "no", "for": false, "query": ["project"], "required": []},
+    {"method": "GET", "path": "/phone/releases/:ref/work", "new": true, "face": "no", "for": false, "query": ["project", "limit", "cursor"], "required": []},
+    {"method": "GET", "path": "/phone/events", "new": true, "face": "no", "for": false, "query": [], "required": []},
+    {"method": "GET", "path": "/handled", "new": false, "face": "no", "for": false, "query": ["project", "limit", "before"], "required": []},
+    {"method": "GET", "path": "/releases", "new": false, "face": "no", "for": false, "query": ["project", "limit", "before"], "required": ["project"]},
+    {"method": "GET", "path": "/search", "new": false, "face": "no", "for": false, "query": ["q", "kind", "project", "open", "limit"], "required": ["q"]},
+    {"method": "GET", "path": "/tasks/files/:id", "new": false, "face": "no", "for": false, "query": [], "required": []},
+    {
+      "method": "POST",
+      "path": "/tasks/:id/answer",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for", "text", "when"],
+      "required": ["request_id", "for", "text", "when"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/pick",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for", "answers"],
+      "required": ["request_id", "for", "answers"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/design/approve",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for"],
+      "required": ["request_id", "for"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/design/changes",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for", "note"],
+      "required": ["request_id", "for", "note"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/did",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for", "note"],
+      "required": ["request_id", "for"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/owner-answer",
+      "new": false,
+      "face": "no",
+      "for": true,
+      "body": ["request_id", "for", "answer", "note", "until"],
+      "required": ["request_id", "for", "answer"]
+    },
+    {
+      "method": "POST",
+      "path": "/goals/:id/waves/:n/continue",
+      "new": false,
+      "face": "depends",
+      "for": true,
+      "body": ["request_id", "for"],
+      "required": ["request_id", "for"]
+    },
+    {
+      "method": "POST",
+      "path": "/alerts/:id/snooze",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "mins", "until", "after_goal"],
+      "required": ["request_id"]
+    },
+    {"method": "POST", "path": "/alerts/:id/restore", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {"method": "POST", "path": "/handled/:id/pull-back", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/goals/:id/run",
+      "new": false,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "now", "at", "past_limit"],
+      "required": ["request_id"]
+    },
+    {
+      "method": "POST",
+      "path": "/goals/:id",
+      "new": false,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "paused"],
+      "required": ["request_id", "paused"]
+    },
+    {"method": "POST", "path": "/goals/:id/restart", "new": false, "face": "yes", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {"method": "POST", "path": "/tasks/stop", "new": false, "face": "no", "for": false, "body": ["request_id", "refs"], "required": ["request_id", "refs"]},
+    {
+      "method": "POST",
+      "path": "/tasks",
+      "new": false,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "title", "detail", "project", "goal_id", "status", "pickup", "not_backlog"],
+      "required": ["request_id", "title", "project"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/start",
+      "new": false,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "mode", "at", "past_limit"],
+      "required": ["request_id", "mode"]
+    },
+    {
+      "method": "POST",
+      "path": "/tasks/:id/resume",
+      "new": false,
+      "face": "yes",
+      "for": false,
+      "body": ["request_id", "mode"],
+      "required": ["request_id", "mode"]
+    },
+    {"method": "POST", "path": "/tasks/:id/requeue", "new": false, "face": "yes", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/phone/goal-plans",
+      "new": true,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "words", "project", "run"],
+      "required": ["request_id", "words", "project", "run"]
+    },
+    {
+      "method": "POST",
+      "path": "/phone/goal-plans/:id/retry",
+      "new": true,
+      "face": "depends",
+      "for": false,
+      "body": ["request_id", "words", "run"],
+      "required": ["request_id", "run"]
+    },
+    {"method": "POST", "path": "/phone/goal-plans/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/ideas",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "title", "detail", "project"],
+      "required": ["request_id", "title", "project"]
+    },
+    {
+      "method": "POST",
+      "path": "/ideas/:ref/answer",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "round", "question", "answer"],
+      "required": ["request_id", "round", "question", "answer"]
+    },
+    {"method": "POST", "path": "/ideas/:ref/dig", "new": false, "face": "no", "for": false, "body": ["request_id", "focus", "web"], "required": ["request_id"]},
+    {"method": "POST", "path": "/ideas/:ref/plan", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {"method": "POST", "path": "/ideas/:ref/shelve", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {"method": "POST", "path": "/ideas/:ref/drop", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/backlog",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "title", "kind", "project", "detail"],
+      "required": ["request_id", "title", "kind", "project"]
+    },
+    {
+      "method": "POST",
+      "path": "/backlog/:id/promote",
+      "new": false,
+      "face": "yes",
+      "for": false,
+      "body": ["request_id", "where"],
+      "required": ["request_id", "where"]
+    },
+    {"method": "POST", "path": "/backlog/:id/drop", "new": false, "face": "no", "for": false, "body": ["request_id", "reason"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/releases",
+      "new": false,
+      "face": "yes",
+      "for": false,
+      "body": ["request_id", "name", "project", "notes", "now", "after"],
+      "required": ["request_id", "name", "project"]
+    },
+    {
+      "method": "POST",
+      "path": "/releases/pending/cancel",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "project"],
+      "required": ["request_id", "project"]
+    },
+    {
+      "method": "POST",
+      "path": "/hours",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "today_until"],
+      "required": ["request_id", "today_until"]
+    },
+    {
+      "method": "POST",
+      "path": "/phone/push",
+      "new": true,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "token", "environment"],
+      "required": ["request_id", "token", "environment"]
+    },
+    {
+      "method": "POST",
+      "path": "/phone/alerts",
+      "new": true,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "question", "approve", "broken", "idle", "finished"],
+      "required": ["request_id"]
+    },
+    {"method": "POST", "path": "/phone/leave", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]}
+  ]
+}
