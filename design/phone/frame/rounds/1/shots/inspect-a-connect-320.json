@@ -1,0 +1,165 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 7,
+  "controls": 1,
+  "tabStops": 1,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.strong \"Taskboard open on the Mac\"",
+   "by": "div.actions \"Scan the code\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "by": "span \"Scan the code\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "with": "span \"Scan the code\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.btn.main \"Scan the code\" @576,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-connect-320.json",
+ "elements": [
+  {
+   "el": "h1.headline[role=status] \"Connect your Mac\"",
+   "uh": "connect",
+   "text": "Connect your Mac",
+   "font": "28/700",
+   "box": [
+    576,
+    455,
+    234,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#e8eefd",
+   "ratio": 13.92,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Your agents keep working there. This iPhone shows what they \"",
+   "uh": "connect",
+   "text": "Your agents keep working there. This iPhone shows ",
+   "font": "17/400",
+   "box": [
+    576,
+    499,
+    274,
+    70
+   ],
+   "fg": "#3d4652",
+   "bg": "#e8eefd",
+   "ratio": 8.23,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network as the Mac\"",
+   "uh": "connect.need",
+   "text": "Same network as the Mac",
+   "font": "17/500",
+   "box": [
+    612,
+    626,
+    198,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Usually your home or office Wi-Fi.\"",
+   "uh": "connect.need",
+   "text": "Usually your home or office Wi-Fi.",
+   "font": "15/400",
+   "box": [
+    612,
+    652,
+    220,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Taskboard open on the Mac\"",
+   "uh": "connect.need",
+   "text": "Taskboard open on the Mac",
+   "font": "17/500",
+   "box": [
+    612,
+    690,
+    212,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.actions \"Scan the code\""
+  },
+  {
+   "el": "span.meta \"Settings, then Phones, shows the code.\"",
+   "uh": "connect.need",
+   "text": "Settings, then Phones, shows the code.",
+   "font": "15/400",
+   "box": [
+    612,
+    715,
+    217,
+    44
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "span \"Scan the code\""
+  },
+  {
+   "el": "span \"Scan the code\"",
+   "uh": "connect.actions",
+   "text": "Scan the code",
+   "font": "17/500",
+   "box": [
+    666,
+    722,
+    109,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.main \"Scan the code\"",
+   "uh": "connect.actions",
+   "control": true,
+   "size": [
+    288,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    288,
+    52
+   ]
+  }
+ ]
+}

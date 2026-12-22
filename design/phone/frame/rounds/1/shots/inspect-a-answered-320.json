@@ -1,0 +1,400 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 16,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span \"Pull back\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 22
+  },
+  {
+   "kind": "cut",
+   "el": "p.strong \"Which test phone should the login check use?\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 111
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"11:30 AM · studio-site · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 136
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"The iPhone 16 simulator\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 171
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"It is the one the project lists first.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 195
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Pull back\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 240
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.btn.small \"Pull back the answer to: Retry the failed notarisation once?\" @576,542",
+  "3 button.btn.small \"Pull back the answer to: Keep the old widget file after the \" @576,784",
+  "4 button.btn.small \"Pull back the answer to: Which test phone should the login c\" @576,1003"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-answered-320.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Handled for you\"",
+   "uh": "answered",
+   "text": "Handled for you",
+   "font": "28/700",
+   "box": [
+    576,
+    335,
+    207,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.strong \"Retry the failed notarisation once?\"",
+   "uh": "answered.list",
+   "text": "Retry the failed notarisation once?",
+   "font": "17/500",
+   "box": [
+    576,
+    399,
+    264,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"8:52 PM · mac-release · Mac mini\"",
+   "uh": "answered.list",
+   "text": "8:52 PM · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    576,
+    426,
+    220,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Retry once\"",
+   "uh": "answered.list",
+   "text": "Retry once",
+   "font": "17/500",
+   "box": [
+    612,
+    459,
+    81,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"You chose this for the last two releases.\"",
+   "uh": "answered.list",
+   "text": "You chose this for the last two releases.",
+   "font": "15/400",
+   "box": [
+    612,
+    484,
+    198,
+    44
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Pull back\"",
+   "uh": "answered.list",
+   "text": "Pull back",
+   "font": "15/500",
+   "box": [
+    592,
+    553,
+    62,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "p.strong \"Keep the old widget file after the move?\"",
+   "uh": "answered.list",
+   "text": "Keep the old widget file after the move?",
+   "font": "17/500",
+   "box": [
+    576,
+    618,
+    254,
+    45
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"6:15 PM · taskboard · Mac Studio\"",
+   "uh": "answered.list",
+   "text": "6:15 PM · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    576,
+    668,
+    215,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Remove it\"",
+   "uh": "answered.list",
+   "text": "Remove it",
+   "font": "17/500",
+   "box": [
+    612,
+    701,
+    77,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Nothing imports it, and git keeps the history.\"",
+   "uh": "answered.list",
+   "text": "Nothing imports it, and git keeps the history.",
+   "font": "15/400",
+   "box": [
+    612,
+    727,
+    241,
+    44
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Pull back\"",
+   "uh": "answered.list",
+   "text": "Pull back",
+   "font": "15/500",
+   "box": [
+    592,
+    796,
+    62,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 22
+   }
+  },
+  {
+   "el": "p.strong \"Which test phone should the login check use?\"",
+   "uh": "answered.list",
+   "text": "Which test phone should the login check use?",
+   "font": "17/500",
+   "box": [
+    576,
+    860,
+    263,
+    45
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 111
+   }
+  },
+  {
+   "el": "p.meta \"11:30 AM · studio-site · Mac Studio\"",
+   "uh": "answered.list",
+   "text": "11:30 AM · studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    576,
+    910,
+    227,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 136
+   }
+  },
+  {
+   "el": "span.strong \"The iPhone 16 simulator\"",
+   "uh": "answered.list",
+   "text": "The iPhone 16 simulator",
+   "font": "17/500",
+   "box": [
+    612,
+    943,
+    186,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 171
+   }
+  },
+  {
+   "el": "span.meta \"It is the one the project lists first.\"",
+   "uh": "answered.list",
+   "text": "It is the one the project lists first.",
+   "font": "15/400",
+   "box": [
+    612,
+    969,
+    220,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 195
+   }
+  },
+  {
+   "el": "span \"Pull back\"",
+   "uh": "answered.list",
+   "text": "Pull back",
+   "font": "15/500",
+   "box": [
+    592,
+    1014,
+    62,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 240
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "answered",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.small \"Pull back the answer to: Retry the failed notarisation once?\"",
+   "uh": "answered.list",
+   "control": true,
+   "size": [
+    94,
+    44
+   ],
+   "box": [
+    576,
+    542,
+    94,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.small \"Pull back the answer to: Keep the old widget file after the \"",
+   "uh": "answered.list",
+   "control": true,
+   "size": [
+    94,
+    44
+   ],
+   "box": [
+    576,
+    784,
+    94,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.small \"Pull back the answer to: Which test phone should the login c\"",
+   "uh": "answered.list",
+   "control": true,
+   "size": [
+    94,
+    44
+   ],
+   "box": [
+    576,
+    1003,
+    94,
+    44
+   ]
+  }
+ ]
+}

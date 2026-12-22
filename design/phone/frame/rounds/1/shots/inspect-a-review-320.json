@@ -1,0 +1,329 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 13,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 5,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "button.linkbtn \"Open the pictures\"",
+   "by": "button.btn.main \"Continue\""
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Next\"",
+   "by": "div.actions \"Continue\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Move the 14 blog pages to it\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 39
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Remove the old headers\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 78
+  },
+  {
+   "kind": "overlap",
+   "el": "button.linkbtn \"Open the pictures\"",
+   "with": "span \"Continue\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.barbtn.pill \"Later\" @777,289",
+  "3 button.linkbtn \"Open the pictures\" @576,704",
+  "4 button.btn.main \"Continue\" @576,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-review-320.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "review",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    817,
+    301,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fbfafe",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Review stop 25m\"",
+   "uh": "review.head",
+   "text": "Review stop 25m",
+   "font": "15/500",
+   "box": [
+    604,
+    345,
+    116,
+    20
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#f1edfd",
+   "ratio": 6.19,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"One header on every page\"",
+   "uh": "review.head",
+   "text": "One header on every page",
+   "font": "22/700",
+   "box": [
+    576,
+    373,
+    270,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#f1edfd",
+   "ratio": 14.07,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"G212 · studio-site · Mac Studio · Holds 4 tasks\"",
+   "uh": "review.head",
+   "text": "G212 · studio-site · Mac Studio · Holds 4 tasks",
+   "font": "15/400",
+   "box": [
+    576,
+    410,
+    264,
+    41
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f1edfd",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Finished\"",
+   "uh": "review.finished",
+   "text": "Finished",
+   "font": "17/700",
+   "box": [
+    576,
+    506,
+    67,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Shared header with a menu that folds on phones\"",
+   "uh": "review.finished",
+   "text": "Shared header with a menu that folds on phones",
+   "font": "17/400",
+   "box": [
+    612,
+    544,
+    239,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Home, About and Contact use it\"",
+   "uh": "review.finished",
+   "text": "Home, About and Contact use it",
+   "font": "17/400",
+   "box": [
+    612,
+    608,
+    238,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Pictures of all three pages, before and after\"",
+   "uh": "review.finished",
+   "text": "Pictures of all three pages, before and after",
+   "font": "17/400",
+   "box": [
+    612,
+    648,
+    200,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Open the pictures\"",
+   "uh": "review.finished",
+   "text": "Open the pictures",
+   "font": "17/500",
+   "box": [
+    576,
+    714,
+    137,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "covered": "button.btn.main \"Continue\""
+  },
+  {
+   "el": "h2 \"Next\"",
+   "uh": "review.next",
+   "text": "Next",
+   "font": "17/700",
+   "box": [
+    576,
+    772,
+    37,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.actions \"Continue\""
+  },
+  {
+   "el": "span.prose \"Move the 14 blog pages to it\"",
+   "uh": "review.next",
+   "text": "Move the 14 blog pages to it",
+   "font": "17/400",
+   "box": [
+    612,
+    811,
+    212,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 39
+   }
+  },
+  {
+   "el": "span.prose \"Remove the old headers\"",
+   "uh": "review.next",
+   "text": "Remove the old headers",
+   "font": "17/400",
+   "box": [
+    612,
+    850,
+    181,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 78
+   }
+  },
+  {
+   "el": "span \"Continue\"",
+   "uh": "review.actions",
+   "text": "Continue",
+   "font": "17/500",
+   "box": [
+    686,
+    722,
+    69,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "review",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "review",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    777,
+    289,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Open the pictures\"",
+   "uh": "review.finished",
+   "control": true,
+   "size": [
+    165,
+    44
+   ],
+   "box": [
+    576,
+    704,
+    165,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.main \"Continue\"",
+   "uh": "review.actions",
+   "control": true,
+   "size": [
+    288,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    288,
+    52
+   ]
+  }
+ ]
+}

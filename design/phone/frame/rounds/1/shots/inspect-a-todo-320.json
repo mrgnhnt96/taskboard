@@ -1,0 +1,338 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 12,
+  "controls": 5,
+  "tabStops": 5,
+  "issues": 6,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"Copy the file to the Keys folder on Mac mini.\"",
+   "by": "button.btn.main \"Done\""
+  },
+  {
+   "kind": "cut",
+   "el": "button.linkbtn \"Open App Store Connect\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 24
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Why it’s yours\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 82
+  },
+  {
+   "kind": "cut",
+   "el": "p.prose \"Only the account owner can make this key.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 137
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Copy the file to the Keys folder on Mac mini.\"",
+   "with": "span \"Done\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.linkbtn \"Open App Store Connect\"",
+   "to": "button.btn.round \"Other answers\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.barbtn.pill \"Later\" @777,289",
+  "3 button.linkbtn \"Open App Store Connect\" @576,786",
+  "4 button.btn.round \"Other answers\" @576,708",
+  "5 button.btn.main \"Done\" @636,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-todo-320.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "todo",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    817,
+    301,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"To-do 1d\"",
+   "uh": "todo.head",
+   "text": "To-do 1d",
+   "font": "15/500",
+   "box": [
+    604,
+    345,
+    58,
+    20
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Add the App Store key to the build machine\"",
+   "uh": "todo.head",
+   "text": "Add the App Store key to the build machine",
+   "font": "22/700",
+   "box": [
+    576,
+    373,
+    259,
+    57
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"H310 · mac-release · Mac mini · Hands-off releases · Holds 1\"",
+   "uh": "todo.head",
+   "text": "H310 · mac-release · Mac mini · Hands-off releases",
+   "font": "15/400",
+   "box": [
+    576,
+    437,
+    277,
+    41
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Steps\"",
+   "uh": "todo.steps",
+   "text": "Steps",
+   "font": "17/700",
+   "box": [
+    576,
+    533,
+    45,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"In App Store Connect, open Users and Access, then Integratio\"",
+   "uh": "todo.steps",
+   "text": "In App Store Connect, open Users and Access, then ",
+   "font": "17/400",
+   "box": [
+    612,
+    564,
+    207,
+    70
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Make a key named “Build machine” and download it. It downloa\"",
+   "uh": "todo.steps",
+   "text": "Make a key named “Build machine” and download it. ",
+   "font": "17/400",
+   "box": [
+    612,
+    647,
+    215,
+    70
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Copy the file to the Keys folder on Mac mini.\"",
+   "uh": "todo.steps",
+   "text": "Copy the file to the Keys folder on Mac mini.",
+   "font": "17/400",
+   "box": [
+    612,
+    731,
+    230,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "button.btn.main \"Done\""
+  },
+  {
+   "el": "button.linkbtn \"Open App Store Connect\"",
+   "uh": "todo.steps",
+   "text": "Open App Store Connect",
+   "font": "17/500",
+   "box": [
+    576,
+    796,
+    190,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 24
+   }
+  },
+  {
+   "el": "h2 \"Why it’s yours\"",
+   "uh": "todo.reason",
+   "text": "Why it’s yours",
+   "font": "17/700",
+   "box": [
+    576,
+    854,
+    111,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 82
+   }
+  },
+  {
+   "el": "p.prose \"Only the account owner can make this key.\"",
+   "uh": "todo.reason",
+   "text": "Only the account owner can make this key.",
+   "font": "17/400",
+   "box": [
+    576,
+    885,
+    283,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 137
+   }
+  },
+  {
+   "el": "span \"Done\"",
+   "uh": "todo.actions",
+   "text": "Done",
+   "font": "17/500",
+   "box": [
+    730,
+    722,
+    40,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "todo",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "todo",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    777,
+    289,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Open App Store Connect\"",
+   "uh": "todo.steps",
+   "control": true,
+   "size": [
+    218,
+    44
+   ],
+   "box": [
+    576,
+    786,
+    218,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.round \"Other answers\"",
+   "uh": "todo.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Done\"",
+   "uh": "todo.actions",
+   "control": true,
+   "size": [
+    228,
+    52
+   ],
+   "box": [
+    636,
+    708,
+    228,
+    52
+   ]
+  }
+ ]
+}

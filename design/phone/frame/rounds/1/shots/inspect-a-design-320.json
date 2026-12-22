@@ -1,0 +1,266 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 9,
+  "controls": 5,
+  "tabStops": 5,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span \"Open the full design\"",
+   "by": "div.actions \"Send back Approve\""
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"What it changes\"",
+   "by": "button.btn \"Send back\""
+  },
+  {
+   "kind": "cut",
+   "el": "p.prose \"Days cards can be dragged to any width. Below four columns t\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 52
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.barbtn.pill \"Later\" @777,289",
+  "3 button.shot \"Open the full design\" @576,506",
+  "4 button.btn \"Send back\" @576,708",
+  "5 button.btn.main \"Approve\" @720,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-design-320.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "design",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    817,
+    301,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Design ready 5h\"",
+   "uh": "design.head",
+   "text": "Design ready 5h",
+   "font": "15/500",
+   "box": [
+    604,
+    345,
+    110,
+    20
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Days cards in any size\"",
+   "uh": "design.head",
+   "text": "Days cards in any size",
+   "font": "22/700",
+   "box": [
+    576,
+    373,
+    228,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"T3140 · taskboard · Mac Studio · Widgets on Today · Holds 5 \"",
+   "uh": "design.head",
+   "text": "T3140 · taskboard · Mac Studio · Widgets on Today ",
+   "font": "15/400",
+   "box": [
+    576,
+    410,
+    270,
+    41
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Open the full design\"",
+   "uh": "design.preview",
+   "text": "Open the full design",
+   "font": "17/500",
+   "box": [
+    592,
+    688,
+    157,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#e9ecf0",
+   "ratio": 5.28,
+   "need": 4.5,
+   "covered": "div.actions \"Send back Approve\""
+  },
+  {
+   "el": "h2 \"What it changes\"",
+   "uh": "design.about",
+   "text": "What it changes",
+   "font": "17/700",
+   "box": [
+    576,
+    746,
+    129,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button.btn \"Send back\""
+  },
+  {
+   "el": "p.prose \"Days cards can be dragged to any width. Below four columns t\"",
+   "uh": "design.about",
+   "text": "Days cards can be dragged to any width. Below four",
+   "font": "17/400",
+   "box": [
+    576,
+    777,
+    267,
+    70
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 52
+   }
+  },
+  {
+   "el": "span \"Send back\"",
+   "uh": "design.actions",
+   "text": "Send back",
+   "font": "17/500",
+   "box": [
+    604,
+    722,
+    80,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Approve\"",
+   "uh": "design.actions",
+   "text": "Approve",
+   "font": "17/500",
+   "box": [
+    761,
+    722,
+    63,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "design",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "design",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    777,
+    289,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.shot \"Open the full design\"",
+   "uh": "design.preview",
+   "control": true,
+   "size": [
+    288,
+    216
+   ],
+   "box": [
+    576,
+    506,
+    288,
+    216
+   ]
+  },
+  {
+   "el": "button.btn \"Send back\"",
+   "uh": "design.actions",
+   "control": true,
+   "size": [
+    136,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    136,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Approve\"",
+   "uh": "design.actions",
+   "control": true,
+   "size": [
+    144,
+    52
+   ],
+   "box": [
+    720,
+    708,
+    144,
+    52
+   ]
+  }
+ ]
+}

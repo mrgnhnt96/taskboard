@@ -1,0 +1,218 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 9,
+  "controls": 3,
+  "tabStops": 3,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "p.prose \"3 commits on its branch. Restarting picks up from there.\"",
+   "by": "div.actions \"Restart\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Needs me\" @568,289",
+  "2 button.barbtn.pill \"Later\" @777,289",
+  "3 button.btn.main \"Restart\" @576,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-a-closed-320.json",
+ "elements": [
+  {
+   "el": "span \"Later\"",
+   "uh": "closed",
+   "text": "Later",
+   "font": "15/500",
+   "box": [
+    817,
+    301,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fef9f8",
+   "ratio": 15.47,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Terminal closed 1h\"",
+   "uh": "closed.head",
+   "text": "Terminal closed 1h",
+   "font": "15/500",
+   "box": [
+    604,
+    345,
+    127,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#fde8e7",
+   "ratio": 5.6,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Retry a failed notarisation once\"",
+   "uh": "closed.head",
+   "text": "Retry a failed notarisation once",
+   "font": "22/700",
+   "box": [
+    576,
+    373,
+    179,
+    57
+   ],
+   "fg": "#1c2129",
+   "bg": "#fde8e7",
+   "ratio": 13.76,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"T3151 · mac-release · Mac mini · Hands-off releases · Holds \"",
+   "uh": "closed.head",
+   "text": "T3151 · mac-release · Mac mini · Hands-off release",
+   "font": "15/400",
+   "box": [
+    576,
+    437,
+    280,
+    41
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fde8e7",
+   "ratio": 4.62,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Last update, 8:38 PM\"",
+   "uh": "closed.last",
+   "text": "Last update, 8:38 PM",
+   "font": "17/700",
+   "box": [
+    576,
+    533,
+    170,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"The retry works. Still to do: the test for a second failure \"",
+   "uh": "closed.last",
+   "text": "The retry works. Still to do: the test for a secon",
+   "font": "17/400",
+   "box": [
+    576,
+    564,
+    284,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Saved\"",
+   "uh": "closed.saved",
+   "text": "Saved",
+   "font": "17/700",
+   "box": [
+    576,
+    636,
+    48,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"3 commits on its branch. Restarting picks up from there.\"",
+   "uh": "closed.saved",
+   "text": "3 commits on its branch. Restarting picks up from ",
+   "font": "17/400",
+   "box": [
+    576,
+    666,
+    266,
+    46
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "div.actions \"Restart\""
+  },
+  {
+   "el": "span \"Restart\"",
+   "uh": "closed.actions",
+   "text": "Restart",
+   "font": "17/500",
+   "box": [
+    706,
+    722,
+    55,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Needs me\"",
+   "uh": "closed",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    568,
+    289,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Later\"",
+   "uh": "closed",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    777,
+    289,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.main \"Restart\"",
+   "uh": "closed.actions",
+   "control": true,
+   "size": [
+    288,
+    52
+   ],
+   "box": [
+    576,
+    708,
+    288,
+    52
+   ]
+  }
+ ]
+}

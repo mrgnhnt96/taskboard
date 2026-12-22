@@ -1,0 +1,1089 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 34,
+  "controls": 18,
+  "tabStops": 18,
+  "issues": 26,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.strong \"Inside the phone app\"",
+   "by": "b \"7\""
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Agents waiting\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 47
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Which columns do the two new Jira statuses go in?\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 86
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Question 40m · taskboard · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 109
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Stopped\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 168
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Link each release to its real tag\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 207
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Failed 3h · taskboard · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 230
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Retry a failed notarisation once\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 278
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Terminal closed 1h · mac-release · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 301
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"One header on every page\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 349
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Review stop 25m · studio-site · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 372
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Decide\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 432
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Days cards in any size\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 471
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Design ready 5h · taskboard · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 493
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Your to-dos\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 553
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Add the App Store key to the build machine\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 592
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"To-do 1d · mac-release · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 615
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Put off\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 689
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"3\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 688
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Handled for you\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 741
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"3\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 740
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Inside the phone app\"",
+   "with": "b \"7\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"On the Mac, beside the server\"",
+   "ratio": 1.15,
+   "need": 3,
+   "around": "#fdece3"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"On the Raspberry Pi\"",
+   "ratio": 1.15,
+   "need": 3,
+   "around": "#fdece3"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.option[role=radio] \"Inside the phone app\"",
+   "ratio": 1.15,
+   "need": 3,
+   "around": "#fdece3"
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.disc \"Handled for you 3\"",
+   "to": "button.tab \"Needs me, 7 items\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.pill \"All Macs\" @903,344",
+  "2 button.asklink \"Where should the Roon bridge run?\" @402,431",
+  "3 button.option[role=radio] \"On the Mac, beside the server\" @402,496",
+  "4 button.option[role=radio] \"On the Raspberry Pi\" @402,556",
+  "5 button.option[role=radio] \"Inside the phone app\" @402,616",
+  "6 button.row \"Which columns do the two new Jira statuses go in? Question 4\" @386,749",
+  "7 button.row \"Link each release to its real tag Failed 3h · taskboard · Ma\" @386,870",
+  "8 button.row \"Retry a failed notarisation once Terminal closed 1h · mac-re\" @386,941",
+  "9 button.row \"One header on every page Review stop 25m · studio-site · Mac\" @386,1012",
+  "10 button.row \"Days cards in any size Design ready 5h · taskboard · Mac Stu\" @386,1134",
+  "11 button.row \"Add the App Store key to the build machine To-do 1d · mac-re\" @386,1255",
+  "12 button.disc \"Put off 3\" @386,1350",
+  "13 button.disc \"Handled for you 3\" @386,1402",
+  "14 button.tab \"Needs me, 7 items\" @464,629",
+  "15 button.tab \"Goals\" @575,629",
+  "16 button.tab \"Ideas\" @686,629",
+  "17 button.tab \"Releases\" @797,629",
+  "18 button.new \"New\" @920,625"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/frame/rounds/1/shots/inspect-l-needs.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Needs me\"",
+   "uh": "needs",
+   "text": "Needs me",
+   "font": "28/700",
+   "box": [
+    402,
+    347,
+    132,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    943,
+    356,
+    58,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Question 2h\"",
+   "uh": "needs.lead",
+   "text": "Question 2h",
+   "font": "15/500",
+   "box": [
+    430,
+    402,
+    82,
+    20
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.title \"Where should the Roon bridge run?\"",
+   "uh": "needs.lead",
+   "text": "Where should the Roon bridge run?",
+   "font": "22/700",
+   "box": [
+    402,
+    434,
+    320,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "span.last \"run?\"",
+   "uh": "needs.lead",
+   "text": "run?",
+   "font": "22/700",
+   "box": [
+    722,
+    434,
+    45,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"roon-bridge · Mac Studio · Roon remote · Holds 2 tasks\"",
+   "uh": "needs.lead",
+   "text": "roon-bridge · Mac Studio · Roon remote · Holds 2 t",
+   "font": "15/400",
+   "box": [
+    402,
+    467,
+    361,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"On the Mac, beside the server\"",
+   "uh": "needs.lead",
+   "text": "On the Mac, beside the server",
+   "font": "17/500",
+   "box": [
+    454,
+    510,
+    231,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"On the Raspberry Pi\"",
+   "uh": "needs.lead",
+   "text": "On the Raspberry Pi",
+   "font": "17/500",
+   "box": [
+    454,
+    570,
+    154,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Inside the phone app\"",
+   "uh": "needs.lead",
+   "text": "Inside the phone app",
+   "font": "17/500",
+   "box": [
+    454,
+    630,
+    164,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5,
+   "covered": "b \"7\""
+  },
+  {
+   "el": "h2 \"Agents waiting\"",
+   "uh": "needs.agents-waiting",
+   "text": "Agents waiting",
+   "font": "17/700",
+   "box": [
+    402,
+    722,
+    119,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 47
+   }
+  },
+  {
+   "el": "span.strong \"Which columns do the two new Jira statuses go in?\"",
+   "uh": "needs.agents-waiting",
+   "text": "Which columns do the two new Jira statuses go in?",
+   "font": "17/500",
+   "box": [
+    438,
+    761,
+    392,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 86
+   }
+  },
+  {
+   "el": "span.meta \"Question 40m · taskboard · Mac mini\"",
+   "uh": "needs.agents-waiting",
+   "text": "Question 40m · taskboard · Mac mini",
+   "font": "15/400",
+   "box": [
+    438,
+    786,
+    244,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 109
+   }
+  },
+  {
+   "el": "h2 \"Stopped\"",
+   "uh": "needs.stopped",
+   "text": "Stopped",
+   "font": "17/700",
+   "box": [
+    402,
+    843,
+    66,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 168
+   }
+  },
+  {
+   "el": "span.strong \"Link each release to its real tag\"",
+   "uh": "needs.stopped",
+   "text": "Link each release to its real tag",
+   "font": "17/500",
+   "box": [
+    438,
+    882,
+    242,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 207
+   }
+  },
+  {
+   "el": "span.meta \"Failed 3h · taskboard · Mac Studio\"",
+   "uh": "needs.stopped",
+   "text": "Failed 3h · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    438,
+    907,
+    224,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 230
+   }
+  },
+  {
+   "el": "span.strong \"Retry a failed notarisation once\"",
+   "uh": "needs.stopped",
+   "text": "Retry a failed notarisation once",
+   "font": "17/500",
+   "box": [
+    438,
+    953,
+    240,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 278
+   }
+  },
+  {
+   "el": "span.meta \"Terminal closed 1h · mac-release · Mac mini\"",
+   "uh": "needs.stopped",
+   "text": "Terminal closed 1h · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    438,
+    978,
+    288,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 301
+   }
+  },
+  {
+   "el": "span.strong \"One header on every page\"",
+   "uh": "needs.stopped",
+   "text": "One header on every page",
+   "font": "17/500",
+   "box": [
+    438,
+    1024,
+    202,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 349
+   }
+  },
+  {
+   "el": "span.meta \"Review stop 25m · studio-site · Mac Studio\"",
+   "uh": "needs.stopped",
+   "text": "Review stop 25m · studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    438,
+    1049,
+    280,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 372
+   }
+  },
+  {
+   "el": "h2 \"Decide\"",
+   "uh": "needs.decide",
+   "text": "Decide",
+   "font": "17/700",
+   "box": [
+    402,
+    1107,
+    55,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 432
+   }
+  },
+  {
+   "el": "span.strong \"Days cards in any size\"",
+   "uh": "needs.decide",
+   "text": "Days cards in any size",
+   "font": "17/500",
+   "box": [
+    438,
+    1146,
+    169,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 471
+   }
+  },
+  {
+   "el": "span.meta \"Design ready 5h · taskboard · Mac Studio\"",
+   "uh": "needs.decide",
+   "text": "Design ready 5h · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    438,
+    1170,
+    270,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 493
+   }
+  },
+  {
+   "el": "h2 \"Your to-dos\"",
+   "uh": "needs.your-to-dos",
+   "text": "Your to-dos",
+   "font": "17/700",
+   "box": [
+    402,
+    1228,
+    92,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 553
+   }
+  },
+  {
+   "el": "span.strong \"Add the App Store key to the build machine\"",
+   "uh": "needs.your-to-dos",
+   "text": "Add the App Store key to the build machine",
+   "font": "17/500",
+   "box": [
+    438,
+    1267,
+    335,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 592
+   }
+  },
+  {
+   "el": "span.meta \"To-do 1d · mac-release · Mac mini\"",
+   "uh": "needs.your-to-dos",
+   "text": "To-do 1d · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    438,
+    1292,
+    222,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 615
+   }
+  },
+  {
+   "el": "span \"Put off\"",
+   "uh": "needs.rest",
+   "text": "Put off",
+   "font": "17/400",
+   "box": [
+    438,
+    1364,
+    49,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 689
+   }
+  },
+  {
+   "el": "span.meta \"3\"",
+   "uh": "needs.rest",
+   "text": "3",
+   "font": "15/400",
+   "box": [
+    1000,
+    1365,
+    9,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 688
+   }
+  },
+  {
+   "el": "span \"Handled for you\"",
+   "uh": "needs.rest",
+   "text": "Handled for you",
+   "font": "17/400",
+   "box": [
+    438,
+    1416,
+    118,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 741
+   }
+  },
+  {
+   "el": "span.meta \"3\"",
+   "uh": "needs.rest",
+   "text": "3",
+   "font": "15/400",
+   "box": [
+    1000,
+    1417,
+    9,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 740
+   }
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/700",
+   "box": [
+    493,
+    660,
+    52,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "b \"7\"",
+   "uh": "frame.tabs",
+   "text": "7",
+   "font": "11/700",
+   "box": [
+    529,
+    633,
+    6,
+    14
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/500",
+   "box": [
+    616,
+    660,
+    28,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    727,
+    660,
+    28,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases\"",
+   "uh": "frame.tabs",
+   "text": "Releases",
+   "font": "11/500",
+   "box": [
+    830,
+    660,
+    44,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    903,
+    344,
+    134,
+    44
+   ]
+  },
+  {
+   "el": "button.asklink \"Where should the Roon bridge run?\"",
+   "uh": "needs.lead",
+   "control": true,
+   "size": [
+    635,
+    36
+   ],
+   "box": [
+    402,
+    431,
+    635,
+    36
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"On the Mac, beside the server\"",
+   "uh": "needs.lead",
+   "control": true,
+   "size": [
+    635,
+    52
+   ],
+   "box": [
+    402,
+    496,
+    635,
+    52
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"On the Raspberry Pi\"",
+   "uh": "needs.lead",
+   "control": true,
+   "size": [
+    635,
+    52
+   ],
+   "box": [
+    402,
+    556,
+    635,
+    52
+   ]
+  },
+  {
+   "el": "button.option[role=radio] \"Inside the phone app\"",
+   "uh": "needs.lead",
+   "control": true,
+   "size": [
+    635,
+    52
+   ],
+   "box": [
+    402,
+    616,
+    635,
+    52
+   ]
+  },
+  {
+   "el": "button.row \"Which columns do the two new Jira statuses go in? Question 4\"",
+   "uh": "needs.agents-waiting",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    749,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.row \"Link each release to its real tag Failed 3h · taskboard · Ma\"",
+   "uh": "needs.stopped",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    870,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.row \"Retry a failed notarisation once Terminal closed 1h · mac-re\"",
+   "uh": "needs.stopped",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    941,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.row \"One header on every page Review stop 25m · studio-site · Mac\"",
+   "uh": "needs.stopped",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    1012,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.row \"Days cards in any size Design ready 5h · taskboard · Mac Stu\"",
+   "uh": "needs.decide",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    1134,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.row \"Add the App Store key to the build machine To-do 1d · mac-re\"",
+   "uh": "needs.your-to-dos",
+   "control": true,
+   "size": [
+    667,
+    71
+   ],
+   "box": [
+    386,
+    1255,
+    667,
+    71
+   ]
+  },
+  {
+   "el": "button.disc \"Put off 3\"",
+   "uh": "needs.rest",
+   "control": true,
+   "size": [
+    667,
+    52
+   ],
+   "box": [
+    386,
+    1350,
+    667,
+    52
+   ]
+  },
+  {
+   "el": "button.disc \"Handled for you 3\"",
+   "uh": "needs.rest",
+   "control": true,
+   "size": [
+    667,
+    52
+   ],
+   "box": [
+    386,
+    1402,
+    667,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 7 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    111,
+    52
+   ],
+   "box": [
+    464,
+    629,
+    111,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    111,
+    52
+   ],
+   "box": [
+    575,
+    629,
+    111,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    111,
+    52
+   ],
+   "box": [
+    686,
+    629,
+    111,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Releases\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    111,
+    52
+   ],
+   "box": [
+    797,
+    629,
+    111,
+    52
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    920,
+    625,
+    60,
+    60
+   ]
+  }
+ ]
+}
