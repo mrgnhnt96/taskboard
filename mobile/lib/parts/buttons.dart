@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/glyph.dart';
 import '../theme/metrics.dart';
+import '../theme/motion.dart';
 import '../theme/palette.dart';
 import '../theme/type_style.dart';
 import 'notice.dart';
@@ -113,6 +114,48 @@ class Pill extends StatelessWidget {
                   align: TextAlign.center,
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of a few choices beside each other. The one that's on has a tick.
+class ChoiceChip extends StatelessWidget {
+  const ChoiceChip(this.words, {super.key, required this.id, required this.isChosen, required this.onTap});
+
+  final String words;
+  final String id;
+  final bool isChosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Press(
+      id: id,
+      isChosen: isChosen,
+      scale: .97,
+      corner: Measure.hit / 2,
+      onTap: () {
+        Haptic.choose.play();
+        onTap();
+      },
+      builder: (_, _) => Container(
+        constraints: const BoxConstraints(minHeight: Measure.hit),
+        padding: const EdgeInsets.symmetric(horizontal: Space.item, vertical: Space.inside),
+        decoration: BoxDecoration(
+          color: palette.raised,
+          borderRadius: BorderRadius.circular(Measure.hit / 2),
+          border: Border.all(color: isChosen ? palette.primary : palette.outline, width: isChosen ? 2 : 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.inside,
+          children: [
+            if (isChosen) GlyphIcon(Glyph.tick, size: 16, color: palette.primary),
+            Flexible(child: Words(words, TypeStyle.metaStrong, color: palette.text)),
           ],
         ),
       ),

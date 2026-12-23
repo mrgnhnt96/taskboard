@@ -187,6 +187,11 @@ test "search finds a task and opens it" {
   tap #more-tasks
   wait 800ms
   shot "search-more"
+  tap #show-tasks
+  wait 600ms
+  shot "search-tasks-only"
+  tap #show-all
+  wait 600ms
   tap #search-clear
   wait 600ms
   type "zebra" into #search-words

@@ -3,14 +3,11 @@ import 'package:flutter/widgets.dart';
 import '../../compose/composer.dart';
 import '../../frame/new_menu.dart';
 import '../../models/later.dart';
+import '../../parts/buttons.dart';
 import '../../parts/option_row.dart';
-import '../../parts/press.dart';
 import '../../parts/rows.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
-import '../../theme/motion.dart';
-import '../../theme/palette.dart';
-import '../../theme/type_style.dart';
 
 /// Where it goes, and what happens to it after that.
 class ComposeOptions extends StatelessWidget {
@@ -81,38 +78,10 @@ class _Kinds extends StatelessWidget {
     child: Wrap(
       spacing: Space.related,
       runSpacing: Space.related,
-      children: [for (final MapEntry(key: one, value: name) in _names.entries) _pill(context, one, name)],
+      children: [
+        for (final MapEntry(key: one, value: name) in _names.entries)
+          ChoiceChip(name, id: 'kind-${one.name}', isChosen: one == kind, onTap: () => onChosen(one)),
+      ],
     ),
   );
-
-  Widget _pill(BuildContext context, IssueKind one, String name) {
-    final palette = Palette.of(context), isChosen = one == kind;
-    return Press(
-      id: 'kind-${one.name}',
-      isChosen: isChosen,
-      scale: .97,
-      corner: Measure.hit / 2,
-      onTap: () {
-        Haptic.choose.play();
-        onChosen(one);
-      },
-      builder: (_, _) => Container(
-        constraints: const BoxConstraints(minHeight: Measure.hit),
-        padding: const EdgeInsets.symmetric(horizontal: Space.item, vertical: Space.inside),
-        decoration: BoxDecoration(
-          color: palette.raised,
-          borderRadius: BorderRadius.circular(Measure.hit / 2),
-          border: Border.all(color: isChosen ? palette.primary : palette.outline, width: isChosen ? 2 : 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.inside,
-          children: [
-            if (isChosen) GlyphIcon(Glyph.tick, size: 16, color: palette.primary),
-            Flexible(child: Words(name, TypeStyle.metaStrong, color: palette.text)),
-          ],
-        ),
-      ),
-    );
-  }
 }

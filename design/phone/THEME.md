@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.4.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.5.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -26,6 +26,7 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | New | round button at the end of the dock; above the tabs, with Search, at the largest text sizes | open | reachable with a thumb on every tab |
 | Way back from Search | Search opens over the page, empty with recent searches; Back returns to that page, its scroll and the button that opened it. A search opened from a result stacks on the first | open | looking something up never loses your place |
 | What Search covers | goals, tasks, backlog and ideas, one group each; the group you came from first. Show more adds 24 at a time, up to 100. A Mac that can't be reached is searched in what the phone last saved, and one short line with one action says so | open | the kinds the Macs can search |
+| Kinds in Search | a line of chips under the field that scrolls sideways: All, Goals, Tasks, Backlog, Ideas; one at a time, All at first. One kind drops its heading and shows 24 at once. On its side with the keyboard up, the line shows only while a kind is on | open | Morgan, Dec 23, 2026: one kind is often what's meant |
 | Search's own Mac | the Macs filter in Search starts as the app's and changes only that search | open | the page underneath stays as it was |
 | Search and releases | releases can't be searched yet. When nothing matches a version number, or Search was opened from a release, one row under the message reads Look in Releases | open | a dead end gets a way on |
 | Where Releases lives | the right end of the Goals filter line, which says when one is building or failed. A release alert opens that release; Back goes to Releases, then Goals | open | rarely needed, still two taps away |
@@ -118,7 +119,7 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
 | Lock-screen alert | with answers, answer not sent, plain | `type.notice` (system font, drawn by iOS) |
 | Writing page (`.composer`) * | goal, title and details, two columns in landscape | `type.title`, `type.body`, `size.hit` |
 | Option row (`.opt`) * | pop-up value, switch | `size.button`, `pip.*` |
-| Kind chips * | bug, gap, follow-up, clean-up | `radius.pill`, `size.hit` |
+| Kind chips * | bug, gap, follow-up, clean-up; in Search: All, Goals, Tasks, Backlog, Ideas | `radius.pill`, `size.hit` |
 | Plan wave * | tasks that open to their detail, a review stop | `type.body`, `color.goal` |
 | Usage meter * | under the limit, used up | `color.working`, `color.failed`, `color.outline` |
 | Build output (`.log`) * | last lines, all lines | `type.ref`, `color.surface-sunken` |
@@ -138,6 +139,7 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
 
 ## Changelog
 
+- 1.5.0 (2026-12-23): Search can show one kind, from a line of chips. No new token values.
 - 1.4.0 (2026-12-23): goals past 12 tasks can be filtered and searched by name. Where this differs from the goals design, design/phone/goal-filter wins. No new token values.
 - 1.3.0 (2026-12-22): Search on every page, at the bottom right; Releases moved from the tabs to the Goals page. Where this differs from the frame, goals or new-work designs, design/phone/search wins. No new token values.
 - 1.2.0 (2026-12-22): goal, task, search and backlog parts added. No new token values.

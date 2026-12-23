@@ -78,6 +78,9 @@ class _SearchPageState extends State<SearchPage> {
   /// How many more of a kind the owner asked for.
   final _more = <SearchGroup, int>{};
 
+  /// The one kind that shows. Null for all of them.
+  SearchGroup? _kind;
+
   /// The Mac this search is on. The page underneath keeps its own.
   late var _only = widget.place._only;
 
@@ -130,16 +133,33 @@ class _SearchPageState extends State<SearchPage> {
     _follow();
   }
 
+  void _show(SearchGroup? kind) {
+    setState(() {
+      _kind = kind;
+      _more.clear();
+    });
+    _sayLater();
+  }
+
+  /// The kinds that show, the one that was looked at first.
+  List<SearchGroup> get _groups => switch (_kind) {
+    final kind? => [kind],
+    null => SearchGroup.from(widget.place._first),
+  };
+
+  /// Nothing was found of what shows.
+  bool get _isEmpty => _groups.every((group) => _search!.found[group]?.isEmpty ?? true);
+
   /// What was found, once the typing stops.
   void _sayLater() {
     _saying?.cancel();
     _saying = Timer(_quiet, () {
       final search = _search!, words = search.words;
       if (!mounted || search.isLooking || words == null) return;
-      final said = search.isEmpty
+      final said = _isEmpty
           ? _none(words)
           : [
-              for (final group in SearchGroup.values)
+              for (final group in _groups)
                 if (search.found[group] case final list? when list.isNotEmpty) '${list.length} in ${group.title}',
             ].join(', ');
       if (said == _said) return;
@@ -148,7 +168,7 @@ class _SearchPageState extends State<SearchPage> {
     });
   }
 
-  String _none(String words) => 'Nothing matches “$words”${switch (_one) {
+  String _none(String words) => 'Nothing ${_kind == null ? '' : 'in ${_kind!.title} '}matches “$words”${switch (_one) {
     final one? when Frame.read(context).macs.all.length > 1 => ' on ${one.name}',
     _ => '',
   }}';
@@ -196,16 +216,56 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
         trailing: isMany && isBeside ? macs : null,
-        head: isMany && !isBeside
-            ? Builder(
-                builder: (context) => Padding(
-                  padding: EdgeInsets.fromLTRB(room.left, Space.inside, room.right, Space.related),
-                  child: Align(alignment: Alignment.centerLeft, child: macs),
-                ),
-              )
-            : null,
+        head: _head(isMany && !isBeside ? macs : null),
         slivers: _slivers(context, frame, search),
       ),
+    );
+  }
+
+  /// The Macs when there are more, and the kinds. On its side, the keyboard leaves no height for kinds nobody chose.
+  Widget? _head(Widget? macs) {
+    final hasKinds = _kind != null || !_isTight(context);
+    if (macs == null && !hasKinds) return null;
+    return Builder(
+      builder: (context) {
+        final room = Room.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.inside, bottom: Space.related),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.related,
+            children: [
+              if (macs != null)
+                Padding(
+                  padding: EdgeInsets.only(left: room.left, right: room.right),
+                  child: macs,
+                ),
+              if (hasKinds)
+                // The page would take a sideways swipe for a scroll, and close the keyboard.
+                NotificationListener<ScrollNotification>(
+                  onNotification: (_) => true,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.only(left: room.left, right: room.right),
+                    child: Row(
+                      spacing: Space.related,
+                      children: [
+                        ChoiceChip('All', id: 'show-all', isChosen: _kind == null, onTap: () => _show(null)),
+                        for (final group in SearchGroup.values)
+                          ChoiceChip(
+                            group.title,
+                            id: 'show-${group.id}',
+                            isChosen: _kind == group,
+                            onTap: () => _show(group),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -260,8 +320,8 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
         ),
-      if (!search.isEmpty)
-        for (final group in SearchGroup.from(widget.place._first))
+      if (!_isEmpty)
+        for (final group in _groups)
           ..._group(context, frame, group, search.found[group] ?? const [])
       else if (!search.isLooking && !search.isUnknown)
         SliverToBoxAdapter(child: _nothing(context, frame, words)),
@@ -270,17 +330,20 @@ class _SearchPageState extends State<SearchPage> {
 
   List<Widget> _group(BuildContext context, Frame frame, SearchGroup group, List<Found> all) {
     if (all.isEmpty) return const [];
-    final asked = _more[group] ?? 0, isTight = _isTight(this.context);
-    final isFirst = !SearchGroup.from(widget.place._first)
+    final asked = _more[group] ?? 0, isTight = _isTight(this.context), isAlone = _kind != null;
+    final isFirst = !_groups
         .takeWhile((one) => one != group)
         .any((one) => _search!.found[one]?.isNotEmpty ?? false);
-    final shown = min(all.length, asked == 0 ? _few : min(Searching.most, asked * _step));
+    final shown = min(all.length, min(Searching.most, isAlone ? (asked + 1) * _step : asked == 0 ? _few : asked * _step));
     return [
       SliverToBoxAdapter(
         child: Semantics(
           identifier: 'search-${group.id}',
           container: true,
-          child: GroupHeading(group.title, above: isTight && isFirst ? Space.related : Space.group),
+          // The chip that's on names it already.
+          child: isAlone
+              ? const SizedBox(height: Space.related)
+              : GroupHeading(group.title, above: isTight && isFirst ? Space.related : Space.group),
         ),
       ),
       SliverList.builder(
@@ -353,7 +416,7 @@ class _SearchPageState extends State<SearchPage> {
               child: Pill('Search every Mac', id: 'search-every-mac', isSmall: true, onTap: () => _on(null)),
             ),
           ),
-        if (isVersion || widget.place._isFromReleases)
+        if (_search!.isEmpty && (isVersion || widget.place._isFromReleases))
           Choice(
             'Look in Releases',
             id: 'search-releases',
