@@ -63,8 +63,12 @@
 	<array>
 		<string>_taskboard._tcp</string>
 	</array>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Taskboard doesn't use your calendars. Only a test of the app would ask for them.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Taskboard scans the code your Mac shows to connect to it.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Taskboard doesn't use your contacts. Only a test of the app would ask for them.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Taskboard asks for Face ID before it starts work or cuts a release on your Mac.</string>
 	<key>NSLocalNetworkUsageDescription</key>
