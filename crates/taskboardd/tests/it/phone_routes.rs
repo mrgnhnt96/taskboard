@@ -684,6 +684,26 @@ fn a_task_that_lost_its_terminal_is_resumed() {
     assert_ne!(b.text(t, "status"), "needs");
 }
 
+/// Quitting Claude by hand is quiet: nothing asks for the owner, and the task's own page brings it back.
+#[test]
+fn a_task_whose_terminal_was_closed_by_hand_is_resumed_from_its_page() {
+    for in_goal in [false, true] {
+        let b = new_board();
+        let t = b.task("Add a page", if in_goal { json!({"goal_id": b.goal("Gift cards")}) } else { json!({}) });
+        b.sessions(&["s1"]);
+        b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+        board::session_gone(&b.app, "s1", "prompt_input_exit").unwrap();
+        assert_eq!(b.get("/phone/needs")["items"], json!([]), "in a goal: {in_goal}");
+        let page = b.get(&format!("/phone/tasks/T{t}"));
+        assert_eq!((&page["status"], &page["lost"], &page["needs_key"]), (&json!("needs"), &json!(true), &Value::Null));
+        assert_eq!((&page["can"], &page["face_id"]), (&json!(["resume"]), &json!(["resume"])), "in a goal: {in_goal}");
+        b.did(&format!("/tasks/{t}/resume"), json!({"mode": "reopen"}));
+        let page = b.get(&format!("/phone/tasks/T{t}"));
+        assert_eq!((&page["lost"], &page["starting"]), (&json!(false), &json!(true)));
+        assert!(!page["can"].as_array().unwrap().contains(&json!("resume")), "{page}");
+    }
+}
+
 /// A task whose agent is working on terminal `s1`, in goal `g`, stopped from the phone.
 fn stopped_in(b: &Board, g: i64) -> i64 {
     let t = b.task("Add a page", json!({"goal_id": g}));

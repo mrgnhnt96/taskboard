@@ -342,6 +342,10 @@ pub fn task(app: &App, t: &Row) -> Result<Value> {
             can.push(("resume", true));
         }
     }
+    // One closed by hand asks nothing of the owner, so no item of theirs offers this.
+    if !done && t.b("lost") {
+        can.push(("resume", true));
+    }
     if !done && board::live_session(app, t)?.is_some() {
         can.push(("stop", false));
     }
