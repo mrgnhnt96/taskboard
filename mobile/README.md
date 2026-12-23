@@ -9,7 +9,7 @@ copy. The one screen is a plain list of Macs to try it with.
 
 ## Build and test
 
-You need Flutter 3.47.4 and Xcode 27.
+You need Flutter 3.50.0 and Xcode 27.
 
 ```sh
 cd mobile

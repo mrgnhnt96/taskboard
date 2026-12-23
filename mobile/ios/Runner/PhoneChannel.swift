@@ -13,7 +13,10 @@ final class PhoneChannel {
             var started: [String: Any] = ["name": UIDevice.current.name, "model": Self.model]
             for folder in Folder.allCases { started[folder.rawValue] = folder.ready().path }
             #if DEBUG && targetEnvironment(simulator)
-            started["arguments"] = Array(ProcessInfo.processInfo.arguments.dropFirst())
+            let process = ProcessInfo.processInfo
+            // `slate connect` launches the app with an environment and no arguments.
+            let standIn = process.environment["STAND_IN"].map { ["--stand-in"] + $0.split(separator: " ").map(String.init) }
+            started["arguments"] = standIn ?? Array(process.arguments.dropFirst())
             started["fixtures"] = Bundle.main.url(forResource: "phone-api", withExtension: nil)?.path
             #endif
             answer(started)

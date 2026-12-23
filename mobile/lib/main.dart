@@ -1,16 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:slate_flutter/slate_flutter.dart';
 
-void main() {
-  runApp(const MainApp());
-}
+import 'start/app.dart';
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
-}
+void main() => SlateServer.runApp(const PhoneApp());

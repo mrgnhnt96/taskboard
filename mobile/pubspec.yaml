@@ -5,13 +5,14 @@ version: 0.1.0+1
 
 environment:
   sdk: ^3.13.0
-  flutter: 3.47.4
+  flutter: 3.50.0
 
 dependencies:
   clock: ^1.1.2
   crypto: ^3.0.6
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   slate_flutter:
     git:
       url: https://github.com/mrgnhnt96/slate
@@ -25,3 +26,19 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # The Mac app's own fonts, and their licences.
+  assets:
+    - fonts/OFL-Atkinson.txt
+    - fonts/OFL-JetBrainsMono.txt
+  fonts:
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: fonts/AtkinsonHyperlegibleNext-Medium.ttf
+          weight: 500
+        - asset: fonts/AtkinsonHyperlegibleNext-Bold.ttf
+          weight: 700
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-Regular.ttf
