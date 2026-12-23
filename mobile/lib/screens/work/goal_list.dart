@@ -225,7 +225,7 @@ class _Tools extends StatelessWidget {
         ),
       ),
     );
-    final hasJump = (room.isShort || room.isLargeText) && tasks.hasJump;
+    final hasJump = room.isShort ? tasks.hasSidewaysJump : room.isLargeText && tasks.hasJump;
     final others = [
       if (tasks.canFilter) FilterPill(tasks, onTap: onFilter),
       if (hasJump) WaveJump(tasks, scroll, isInRow: true),

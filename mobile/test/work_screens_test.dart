@@ -1,5 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/stand_in/busy.dart';
+import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
 
 import 'app.dart';
@@ -38,6 +42,8 @@ void main() {
     await tester.rest();
     await tester.tapOn(id);
   }
+
+  StandInMac macOf(Opened opened) => opened.macs.world.wire(opened.macs.all.single.record.cert) as StandInMac;
 
   Finder inside(WidgetTester tester, String id, String words) =>
       find.descendant(of: tester.id(id), matching: find.textContaining(words, findRichText: true));
@@ -227,12 +233,77 @@ void main() {
     });
   });
 
-  group('without its Mac', () {
-    testWidgets('a goal stays, and nothing can be sent', (tester) async {
-      await openGoal(tester, 'G393');
+  group('while a goal is open', () {
+    /// The goal of a hundred with only its failed and stopped tasks.
+    Future<Busy> openStuck(WidgetTester tester) async {
+      final opened = await openGoals(tester);
+      await tester.reach('goal-G330');
+      await tester.tapOn('goal-G330');
+      await tester.tapOn('filter');
+      await tester.tapOn('filter-stuck');
+      await tester.shows('Photos for Eastgate School');
+      return macOf(opened).busy!;
+    }
+
+    testWidgets('a task that moves on leaves the filter a little later, and the count changes at once', (tester) async {
+      final busy = await openStuck(tester);
+      expect(inside(tester, 'filter', '2'), findsOne);
+      busy.change(busy.first('G330', 'stuck'), {'failed': false, 'status': 'working', 'latest': 'Found the folder.'});
+      await tester.until(() => inside(tester, 'filter', '1').evaluate().isNotEmpty, 'the count');
+      expect(find.text('Photos for Eastgate School'), findsOne);
+      await tester.until(() => find.text('Photos for Eastgate School').evaluate().isEmpty, 'it to leave');
+      await tester.close();
+    });
+
+    testWidgets('a task that fails joins the filter', (tester) async {
+      final busy = await openStuck(tester);
+      final failed = busy.first('G330', 'working');
+      busy.change(failed, {'failed': true, 'status': 'done', 'latest': 'No photos.'});
+      await tester.until(() => inside(tester, 'filter', '3').evaluate().isNotEmpty, 'the count');
+      await tester.reach('task-$failed');
+      await tester.close();
+    });
+
+    testWidgets('a lost Mac leaves the page, and turns off what can’t be sent', (tester) async {
+      final opened = await openGoals(tester), store = opened.macs.all.single;
+      await tester.reach('goal-G393');
+      await tester.tapOn('goal-G393');
+      await tester.until(() => tester.has('pause'), 'Pause');
+      macOf(opened)
+        ..answersAt = {}
+        ..drop();
+      await tester.until(() => tester.has('cannot-send'), 'saying why');
+      expect(store.isConnected, isFalse);
+      final pause = find.semantics.byPredicate((node) => node.identifier == 'pause').evaluate().single;
+      expect(pause.flagsCollection.isEnabled, Tristate.isFalse);
+      expect(find.text('Draw the volume dial'), findsOne);
+      await tester.close();
+    });
+
+    testWidgets('a refusal says why, and the goal stays as it was', (tester) async {
+      final opened = await openGoals(tester);
+      await tester.reach('goal-G393');
+      await tester.tapOn('goal-G393');
+      macOf(opened).refuses['/tasks/api/goals/393'] = 'conflict';
+      await tester.tapOn('pause');
+      await tester.until(() => tester.has('failure'), 'the reason');
       expect(tester.has('pause'), isTrue);
       await tester.close();
     });
+  });
+
+  testWidgets('a Mac that can’t count a goal’s tasks has no filter', (tester) async {
+    final opened = await tester.open({'one', 'busy'});
+    macOf(opened)
+      ..change('/phone/mac', (mac) => mac['features'] = <String>[])
+      ..drop();
+    await tester.until(() => opened.macs.all.single.mac!.features.isEmpty);
+    await tester.tapOn('tab-goals');
+    await tester.reach('goal-G330');
+    await tester.tapOn('goal-G330');
+    await tester.shows('Photos for Eastgate School');
+    expect(tester.has('filter'), isFalse);
+    await tester.close();
   });
 
   // Nothing overflows, whatever the phone and the text size.

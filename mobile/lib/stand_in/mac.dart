@@ -15,6 +15,7 @@ import '../sign/signer.dart';
 import '../store/files.dart';
 import '../store/saved_mac.dart';
 import '../store/world.dart';
+import 'busy.dart';
 import 'fixtures.dart';
 import 'keys.dart';
 import 'listener.dart';
@@ -82,6 +83,9 @@ class StandInMac implements Wire {
 
   /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
   final answers = <String, Json>{};
+
+  /// Its board, when it's a busy one.
+  Busy? busy;
 
   /// Answers reads before anything else does. Null leaves one to the rest.
   Json? Function(Route route, String target)? tells;

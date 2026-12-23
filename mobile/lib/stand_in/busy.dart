@@ -16,6 +16,7 @@ class Busy {
   Busy(this._mac, {this.pace = const Duration(seconds: 2)}) {
     final before = _mac.does;
     _mac
+      ..busy = this
       ..tells = _tell
       ..does = (route, asked) => _do(route, asked) ?? before?.call(route, asked);
     _fill();

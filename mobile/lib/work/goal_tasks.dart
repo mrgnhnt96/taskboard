@@ -286,6 +286,9 @@ class GoalTasks extends ChangeNotifier {
   /// Whether the page says which wave it's at.
   bool get hasJump => waves.length > 4 && (_filter == null || _foldsFiltered);
 
+  /// The same on its side, where even a short list that's filtered doesn't fit the screen.
+  bool get hasSidewaysJump => hasJump || (_filter != null && stops.length > 1);
+
   // Rows
 
   List<GoalBlock> get blocks => _blocks ??= _goal == null ? const [] : (_filter == null ? _whole() : _some());
@@ -579,7 +582,9 @@ class _Stay {
 
 /// Hears what a task became before the lists let go of it.
 class _Ear extends Shown {
-  _Ear(super.store, this._tasks);
+  _Ear(super.store, this._tasks) {
+    store.show(this);
+  }
 
   final GoalTasks _tasks;
 
