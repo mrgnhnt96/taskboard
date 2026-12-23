@@ -4,6 +4,8 @@
 //! raises a `quiet:T<n>` alert, taken down when the task moves or stops being open work. Dismissed or
 //! pushed out by the alert cap while still quiet, it comes back after another `after_hours`.
 //!
+//! A PR that only waits on the one it's stacked on isn't quiet: the PR it waits on is, and says why.
+//!
 //! Tasks in paused, set-aside or archived goals are left alone: nobody expects them to move.
 
 use serde::Deserialize;
@@ -11,7 +13,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::util::*;
-use crate::{board, dispatch, p};
+use crate::{board, dispatch, p, prflow, stack};
 
 /// `[quiet]` in config.toml.
 #[derive(Debug, Clone, Deserialize)]
@@ -56,14 +58,40 @@ fn key(task: &Row) -> String {
     format!("{KEY_PREFIX}{}", rf("task", task.id()))
 }
 
-/// A task in the queue that waits on other work isn't quiet: what it waits on is.
-fn started(t: &Row) -> bool {
-    match t.s("status") {
+/// A task in the queue, or a PR in a stack, that waits on other work isn't quiet: what it waits on is.
+fn started(app: &App, t: &Row) -> Result<bool> {
+    Ok(match t.s("status") {
         Some("working") => true,
         Some("queued") => t.s("started_at").is_some() && t.s("waits_for").is_none_or(|w| w.is_empty() || w == "[]"),
-        Some("done") => !t.b("failed") && board::pr_still_open(t),
+        Some("done") => !t.b("failed") && board::pr_still_open(t) && !waits_on_a_pr(app, t)?,
         _ => false,
+    })
+}
+
+/// Whether a done task's PR can't merge until another one in its stack does.
+fn waits_on_a_pr(app: &App, t: &Row) -> Result<bool> {
+    Ok(match t.s("pr_phase") {
+        Some("waits") => stack::parent(app, t)?.is_some_and(|p| board::pr_still_open(&p)),
+        Some("stack") => stack::stack_hold(app, t)?.is_some(),
+        _ => false,
+    })
+}
+
+/// What a done task's PR is stuck on, when the board knows.
+fn stuck_on(app: &App, t: &Row) -> Option<String> {
+    if t.s("pr_phase") != Some("fix") {
+        return None;
     }
+    let flow = prflow::flow(t);
+    let rec = flow.get("rec").cloned().unwrap_or(Value::Null);
+    let act = prflow::owner_act(&flow, &rec);
+    let names = |v: &Value| v.as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+    if let Some(o) = act {
+        let reason = o["reason"].as_str().unwrap_or("").trim().trim_end_matches('.');
+        return Some(format!("{} failed, and only you can fix it: {reason}", names(&o["checks"])));
+    }
+    let failed = prflow::failing(app, t, &flow, &rec);
+    (!failed.is_empty()).then(|| format!("Failed checks hold it: {}", failed.join(", ")))
 }
 
 fn last_update(app: &App, t: &Row) -> Result<Option<f64>> {
@@ -81,7 +109,10 @@ fn tick(app: &App) -> Result<()> {
     let before = jloads_obj(crate::reqcache::setting(app, RAISED).ok().flatten().as_deref());
     let mut raised = Row::new();
     let up = dispatch::alerts(app);
-    for t in app.db.q(OPEN_WORK, p![])?.iter().filter(|t| started(t)) {
+    for t in &app.db.q(OPEN_WORK, p![])? {
+        if !started(app, t)? {
+            continue;
+        }
         let Some(last) = last_update(app, t)?.filter(|l| quiet_for(after, *l, now)) else { continue };
         let r = rf("task", t.id());
         let when = before.get(&r).and_then(Value::as_str).and_then(parse_iso);
@@ -105,7 +136,10 @@ fn tick(app: &App) -> Result<()> {
 fn raise(app: &App, t: &Row, last: f64) -> Result<()> {
     let since = local_dt(last).format("%b %-d");
     let what = match t.i("pr_num") {
-        Some(n) if t.s("status") == Some("done") => format!("PR #{n} is open with no update since {since}"),
+        Some(n) if t.s("status") == Some("done") => match stuck_on(app, t) {
+            Some(why) => format!("PR #{n} has had no update since {since}. {why}"),
+            None => format!("PR #{n} is open with no update since {since}"),
+        },
         _ => format!("No update since {since}"),
     };
     let title = t.st("title");
@@ -118,7 +152,10 @@ fn raise(app: &App, t: &Row, last: f64) -> Result<()> {
 pub fn alert_resolved(app: &App, a: &Value) -> Result<bool> {
     let Some(id) = a["task_id"].as_i64() else { return Ok(true) };
     let open = app.db.q(&format!("{OPEN_WORK} AND t.id = ?"), p![id])?;
-    let Some(t) = open.iter().find(|t| started(t)) else { return Ok(true) };
+    let Some(t) = open.first() else { return Ok(true) };
+    if !started(app, t)? {
+        return Ok(true);
+    }
     let at = a["at"].as_str().and_then(parse_iso).unwrap_or(0.0);
     Ok(last_update(app, t)?.is_some_and(|last| last > at))
 }
@@ -165,6 +202,54 @@ mod tests {
         let up = quiet_alerts(&app);
         assert_eq!(up.len(), 1);
         assert!(up[0]["detail"].as_str().unwrap().starts_with("PR #7 is open with no update since"), "{up:?}");
+    }
+
+    #[test]
+    fn a_pr_that_waits_on_its_base_is_quiet_only_once_the_base_merged() {
+        let d = tempfile::tempdir().unwrap();
+        let app = app(d.path());
+        let base = open_pr(&app);
+        let top = task(&app, fields!["status" => "done", "pr_num" => 8, "pr_state" => "OPEN", "pr_phase" => "merge", "pr_after" => base]);
+        tick(&app).unwrap();
+        let of = |app: &App, id: i64| quiet_alerts(app).into_iter().find(|a| a["task_id"].as_i64() == Some(id));
+        let raised = of(&app, top).unwrap();
+        app.db.update("tasks", &json!(top), fields!["pr_phase" => "waits"]).unwrap();
+        assert!(alert_resolved(&app, &raised).unwrap(), "one raised before comes down");
+        dispatch::prune_alerts(&app).unwrap();
+        crate::reqcache::forget_setting(RAISED);
+        app.db.set_setting(RAISED, None).unwrap();
+        tick(&app).unwrap();
+        assert!(of(&app, top).is_none());
+        assert!(of(&app, base).is_some(), "the base still says so");
+        app.db.update("tasks", &json!(base), fields!["pr_state" => "MERGED"]).unwrap();
+        tick(&app).unwrap();
+        assert!(of(&app, top).is_some());
+    }
+
+    #[test]
+    fn a_pr_only_the_owner_can_unblock_says_what_to_do() {
+        let d = tempfile::tempdir().unwrap();
+        let app = app(d.path());
+        let flow = json!({"rec": {"head": "abc", "state": "OPEN", "failed": ["Secrets"]},
+                          "owner_act": {"head": "abc", "checks": ["Secrets"], "reason": "Mark both false positives in the dashboard."}});
+        task(&app, fields!["status" => "done", "pr_num" => 7, "pr_state" => "OPEN", "pr_phase" => "fix", "pr_flow" => jdumps(&flow)]);
+        tick(&app).unwrap();
+        let detail = quiet_alerts(&app)[0]["detail"].as_str().unwrap().to_string();
+        assert!(detail.ends_with("Secrets failed, and only you can fix it: Mark both false positives in the dashboard"), "{detail}");
+    }
+
+    #[test]
+    fn what_only_the_owner_can_fix_stays_up_until_its_checks_pass() {
+        let d = tempfile::tempdir().unwrap();
+        let app = app(d.path());
+        let flow = json!({"rec": {"head": "abc", "state": "OPEN", "failed": ["Secrets"]}, "owner_act": {"head": "abc", "checks": ["Secrets"], "reason": "Mark it"}});
+        let id = task(&app, fields!["status" => "done", "pr_num" => 7, "pr_state" => "OPEN", "pr_phase" => "fix", "pr_flow" => jdumps(&flow)]);
+        dispatch::add_alert(&app, "PR #7 needs you: Mark it", Some(id), None, None, Some("pr")).unwrap();
+        dispatch::prune_alerts(&app).unwrap();
+        assert_eq!(dispatch::alerts(&app).len(), 1);
+        app.db.update("tasks", &json!(id), fields!["pr_phase" => "merge"]).unwrap();
+        dispatch::prune_alerts(&app).unwrap();
+        assert!(dispatch::alerts(&app).is_empty());
     }
 
     #[test]

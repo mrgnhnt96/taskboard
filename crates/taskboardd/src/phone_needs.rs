@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::phone_push::{ask_key, failed_key, plan_key, stage_key, task_key, BREAK};
 use crate::phone_text::{cut, no_commands};
 use crate::util::*;
-use crate::{ask, board, design, goal_plans, held, home, human, p, phone_gist, waves};
+use crate::{ask, board, design, goal_plans, held, home, human, p, phone_gist, quiet, waves};
 
 /// A to-do's step, or what comes before its steps, that's longer isn't part of a list.
 const STEP: usize = 1_000;
@@ -451,6 +451,12 @@ impl Needs<'_> {
             (.., Some(g)) => g.st("name"),
             _ => "Needs a look".to_string(),
         };
+        // Work gone quiet says it all in its detail; its text is that after the title, for a notification.
+        let detail = item["detail"].as_str().map(str::to_string);
+        let (text, background) = match detail {
+            Some(d) if item["key"].as_str().is_some_and(quiet::is_key) => (format!("{d}."), None),
+            d => (item["text"].as_str().unwrap_or("").to_string(), d),
+        };
         let project = [broken.as_ref(), task, goal.as_ref(), plan.as_ref()].into_iter().flatten().map(|r| r.v("project")).next();
         self.add(Item {
             key: match main {
@@ -468,8 +474,8 @@ impl Needs<'_> {
             },
             goal: goal.as_ref(),
             title,
-            text: item["text"].as_str().unwrap_or("").to_string(),
-            background: item["detail"].as_str().map(str::to_string),
+            text,
+            background,
             plan: plan.as_ref().map(Row::id),
             put_off_id: id.to_string(),
             urgent: item["urgent"] == true,

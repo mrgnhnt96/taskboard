@@ -122,7 +122,8 @@ timeout_secs = 90
 
 # Started work with no update in `after_hours`: a task that's working, back in the queue after it
 # started, or done with its PR still open reaches Needs you as "Gone quiet". It comes down when the task
-# moves. Tasks in paused or set-aside goals are left out.
+# moves. Tasks in paused or set-aside goals are left out, and so is a PR that only waits on another PR in
+# its stack.
 [quiet]
 on = true
 after_hours = 48

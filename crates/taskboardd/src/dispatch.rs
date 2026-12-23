@@ -850,7 +850,7 @@ fn resolved(app: &App, a: &Value) -> Result<bool> {
         if a["review"] == true {
             return Ok(t.s("status") != Some("done") || !prflow::awaiting_owner(&t));
         }
-        if t.s("status") == Some("done") && !(a["pr"] == true && prflow::wake_stuck(&t)) {
+        if t.s("status") == Some("done") && !(a["pr"] == true && (prflow::wake_stuck(&t) || prflow::owner_must_fix(&t))) {
             return Ok(true);
         }
         // The board's own lines (its PR stages, the owner's hooks) aren't the agent moving on.
