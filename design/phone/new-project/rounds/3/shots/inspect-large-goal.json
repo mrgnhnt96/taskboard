@@ -1,0 +1,524 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 14,
+  "controls": 16,
+  "tabStops": 15,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "size": [
+    165,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @454,130",
+  "2 button.kindbtn \"New prompt, change kind\" @597,130",
+  "3 button.projline \"Project: taskboard on Mac Studio\" @454,179",
+  "4 textarea#goal-words.words.big \"What do you want done?\" @469,280",
+  "5 button.see \"Screenshot 4\" @469,659",
+  "6 button.off \"Remove Screenshot 4\" @518,659",
+  "7 button.see \"volume-log.txt\" @566,659",
+  "8 button.off \"Remove volume-log.txt\" @709,659",
+  "9 button.pillopt[role=radio] \"Task or goal\" @454,749",
+  "10 button.pillopt[role=radio] \"One task\" @612,749",
+  "11 button.pillopt[role=radio] \"A goal\" @730,749",
+  "12 button.opt[role=switch] \"Run it as soon as it’s planned\" @439,797",
+  "13 button.btn.round \"Attach, 1 picture and 1 file attached\" @454,865",
+  "14 button.btn.round \"Dictate\" @510,865",
+  "15 button.btn.main \"Plan\" @566,865"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/3/shots/inspect-large-goal.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    454,
+    140,
+    48,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Prompt\"",
+   "uh": "newgoal.head",
+   "text": "Prompt",
+   "font": "17/500",
+   "box": [
+    604,
+    140,
+    52,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newgoal.project",
+   "text": "taskboard",
+   "font": "17/500",
+   "box": [
+    499,
+    192,
+    71,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newgoal.project",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    577,
+    194,
+    69,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "text": "What do you want done?",
+   "font": "15/500",
+   "box": [
+    469,
+    250,
+    154,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "text": "When I say goodnight to the house, fade ",
+   "font": "22/500",
+   "box": [
+    469,
+    280,
+    341,
+    364
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "text": "volume-log.txt",
+   "font": "15/500",
+   "box": [
+    607,
+    664,
+    90,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Text · 48 KB\"",
+   "uh": "newgoal.attached",
+   "text": "Text · 48 KB",
+   "font": "15/400",
+   "box": [
+    607,
+    684,
+    75,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Task or goal\"",
+   "uh": "newgoal.options",
+   "text": "Task or goal",
+   "font": "15/500",
+   "box": [
+    500,
+    760,
+    77,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"One task\"",
+   "uh": "newgoal.options",
+   "text": "One task",
+   "font": "15/500",
+   "box": [
+    639,
+    760,
+    56,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A goal\"",
+   "uh": "newgoal.options",
+   "text": "A goal",
+   "font": "15/500",
+   "box": [
+    758,
+    760,
+    40,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "text": "Run it as soon as it’s planned",
+   "font": "17/400",
+   "box": [
+    488,
+    811,
+    204,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "b \"2\"",
+   "uh": "newgoal.actions",
+   "text": "2",
+   "font": "12/700",
+   "box": [
+    494,
+    863,
+    6,
+    15
+   ],
+   "fg": "#f6f7f9",
+   "bg": "#1c2129",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Plan\"",
+   "uh": "newgoal.actions",
+   "text": "Plan",
+   "font": "17/500",
+   "box": [
+    680,
+    878,
+    32,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    454,
+    130,
+    48,
+    41
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New prompt, change kind\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    92,
+    44
+   ],
+   "box": [
+    597,
+    130,
+    86,
+    41
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newgoal.project",
+   "control": true,
+   "size": [
+    398,
+    52
+   ],
+   "box": [
+    454,
+    179,
+    371,
+    49
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    165,
+    21
+   ],
+   "box": [
+    469,
+    250,
+    154,
+    20
+   ]
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    366,
+    390
+   ],
+   "box": [
+    469,
+    280,
+    341,
+    364
+   ]
+  },
+  {
+   "el": "button.see \"Screenshot 4\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    469,
+    659,
+    49,
+    49
+   ]
+  },
+  {
+   "el": "button.off \"Remove Screenshot 4\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    518,
+    659,
+    41,
+    49
+   ]
+  },
+  {
+   "el": "button.see \"volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    153,
+    52
+   ],
+   "box": [
+    566,
+    659,
+    143,
+    49
+   ]
+  },
+  {
+   "el": "button.off \"Remove volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    709,
+    659,
+    41,
+    49
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Task or goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    161,
+    44
+   ],
+   "box": [
+    454,
+    749,
+    150,
+    41
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"One task\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    119,
+    44
+   ],
+   "box": [
+    612,
+    749,
+    111,
+    41
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"A goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    102,
+    44
+   ],
+   "box": [
+    730,
+    749,
+    95,
+    41
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    797,
+    401,
+    49
+   ]
+  },
+  {
+   "el": "button.btn.round \"Attach, 1 picture and 1 file attached\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    454,
+    865,
+    49,
+    49
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    510,
+    865,
+    49,
+    49
+   ]
+  },
+  {
+   "el": "button.btn.main \"Plan\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    278,
+    52
+   ],
+   "box": [
+    566,
+    865,
+    259,
+    49
+   ]
+  }
+ ]
+}
