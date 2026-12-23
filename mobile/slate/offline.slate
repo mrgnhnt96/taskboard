@@ -3,6 +3,7 @@
 test "no Mac answers" @smoke {
   settle off
   wait for #page-needs within 20s
+  shot "needs-loading"
   wait for #lost within 30s
   wait 600ms
   expect count([label=/^Lost connection to both Macs\./] in #lost) == 1
