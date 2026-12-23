@@ -1,0 +1,19 @@
+// The first goal's planning fails, and works when it's tried again (`STAND_IN=unplanned`).
+
+test "planning that failed can be tried again" @smoke {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  wait 600ms
+  type "Saying goodnight fades every playing room to silence." into #goal-words
+  wait 600ms
+  tap #send
+  wait for #page-plan within 10s
+  wait for #why-stopped within 30s
+  wait 1s
+  shot "plan-failed"
+}

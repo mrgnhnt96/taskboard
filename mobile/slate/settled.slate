@@ -1,0 +1,9 @@
+// Nothing on either stand-in Mac needs the owner (`STAND_IN=settled`).
+
+test "nothing needs the owner" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait 2s
+  expect count([id=/^question-/] in #page-needs) == 0
+  shot "needs-settled"
+}

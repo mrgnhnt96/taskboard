@@ -1,0 +1,15 @@
+// No stand-in Mac answers from the start (`STAND_IN=offline`), so there is nothing read yet to show.
+
+test "no Mac answers" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  shot "needs-loading"
+  wait for #lost within 30s
+  wait 600ms
+  expect count([label=/^Lost connection to both Macs\./] in #lost) == 1
+  shot "needs-offline"
+  tap #tab-goals
+  wait for #lost in #page-goals within 5s
+  wait 600ms
+  shot "goals-offline"
+}

@@ -1,0 +1,130 @@
+// A goal of 100 tasks, filtered by each group and searched, on a stand-in Mac (`STAND_IN=busy one`). It changes nothing,
+// so it can run again.
+
+fn opens_the_goal() {
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #goal-G330 within 10s
+  wait 600ms
+  tap #goal-G330
+  wait for #filter within 10s
+  wait 600ms
+}
+
+fn shows(group) {
+  tap #filter
+  wait for #filter-${group} within 5s
+  wait 600ms
+  tap #filter-${group}
+  wait for count(#filter-${group}) == 0 within 5s
+  wait 800ms
+}
+
+fn leaves_the_goal() {
+  tap #back
+  wait for #page-goals within 5s
+  wait 600ms
+}
+
+test "the counts add up, and each group shows its own" @smoke {
+  settle off
+  opens_the_goal()
+  tap #filter
+  wait for #filter-needs within 5s
+  wait 600ms
+  let total = text(#filter-all) | capture /(\d+)\s*$/ | as number
+  let sum = 0
+  for row in find [id=/^filter-(needs|stuck|working|waiting|done)$/] {
+    let its = row.label | capture /(\d+)\s*$/ | as number
+    let sum = sum + its
+  }
+  expect total == sum
+  shot "filter-menu"
+  tap #filter-needs
+  wait for count(#filter-needs) == 0 within 5s
+  wait 800ms
+  expect text(#filter) contains "Needs me, 1 of 100"
+  shot "filter-needs"
+  shows("stuck")
+  expect text(#filter) contains "Failed or stopped, 2 of 100"
+  shows("working")
+  expect text(#filter) contains "Working, 4 of 100"
+  shot "filter-working"
+  shows("waiting")
+  expect text(#filter) contains "Waiting"
+  shot "filter-waiting"
+  shows("done")
+  expect text(#filter) contains "Done"
+  shot "filter-done"
+  leaves_the_goal()
+}
+
+test "the filter stays into a task and back, and is gone when the goal opens again" {
+  settle off
+  opens_the_goal()
+  shows("working")
+  tap [id=/^task-T/] in #list-goal first
+  wait for #page-task within 5s
+  wait 600ms
+  tap #back
+  wait for #page-goal within 5s
+  wait 600ms
+  expect text(#filter) contains "Working, 4 of 100"
+  scroll #list-goal until #show-all within 10s
+  wait 600ms
+  shot "filter-show-all"
+  tap #show-all
+  wait 800ms
+  expect text(#filter) contains "All tasks"
+  shows("working")
+  leaves_the_goal()
+  opens_the_goal()
+  expect text(#filter) contains "All tasks"
+  leaves_the_goal()
+}
+
+test "goes to a wave" {
+  settle off
+  opens_the_goal()
+  scroll #list-goal down 2
+  wait for #wave-jump within 5s
+  wait 600ms
+  tap #wave-jump
+  wait for #go-wave-9 within 5s
+  wait 600ms
+  shot "waves"
+  tap #go-wave-9
+  wait for count(#go-wave-9) == 0 within 5s
+  wait 1s
+  shot "wave-9"
+  leaves_the_goal()
+}
+
+test "finds a task by its words, and searches everything when none matches" {
+  settle off
+  opens_the_goal()
+  tap #find
+  wait for #page-goal-find within 5s
+  type "harbour photos" into #find-words
+  wait 1500ms
+  shot "find-two-words"
+  tap #find-clear
+  wait 400ms
+  type "watch" into #find-words
+  wait for #goal-find-none within 10s
+  wait 600ms
+  shot "find-none"
+  tap #search-everything
+  wait for #page-search within 5s
+  expect text(#search-words) contains "watch"
+  wait 600ms
+  shot "find-everywhere"
+  tap #back
+  wait 600ms
+  if #find-cancel is visible {
+    tap #find-cancel
+  }
+  wait for #page-goal within 5s
+  wait 600ms
+  leaves_the_goal()
+}
