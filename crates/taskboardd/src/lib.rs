@@ -203,6 +203,7 @@ pub mod start_pace;
 pub mod startwatch;
 pub mod doneword;
 pub mod startword;
+pub mod stop_close;
 pub mod stopword;
 pub mod statusbar;
 pub mod stream;

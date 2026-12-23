@@ -526,6 +526,7 @@
           "counts": {"needs": 2, "stuck": 0, "working": 2, "waiting": 0, "done": 2},
           "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
           "stuck": null,
+          "stop": {"asking": true, "words": "Midna is asking on your Mac whether to close 1 terminal. Its agent keeps working until you approve there."},
           "finished_at": null,
           "updated_at": "2026-09-21T14:12:40Z"
         }
@@ -557,6 +558,7 @@
           "counts": {"needs": 1, "stuck": 0, "working": 0, "waiting": 39, "done": 20},
           "now": [],
           "stuck": "Stage 1 is done and waits for you.",
+          "stop": null,
           "finished_at": null,
           "updated_at": "2026-09-21T13:00:00Z"
         }
@@ -586,6 +588,7 @@
       "counts": {"needs": 2, "stuck": 0, "working": 2, "waiting": 0, "done": 2},
       "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
       "stuck": null,
+      "stop": null,
       "finished_at": null,
       "updated_at": "2026-09-21T14:12:40Z",
       "outcome": "A gift card can be bought, emailed and spent in part or whole.",
@@ -679,6 +682,7 @@
           "failed": false,
           "lost": false,
           "stopped": false,
+          "stop": {"asking": true, "words": "Midna is asking on your Mac whether to close its terminal. It keeps working until you approve there."},
           "starting": false,
           "group": "working",
           "latest": "Checkout takes a card; writing the tests.",
@@ -698,6 +702,7 @@
           "failed": false,
           "lost": false,
           "stopped": false,
+          "stop": null,
           "starting": false,
           "group": "waiting",
           "latest": null,
@@ -728,6 +733,7 @@
           "failed": false,
           "lost": false,
           "stopped": false,
+          "stop": null,
           "starting": false,
           "group": "working",
           "latest": "Checkout takes a card; writing the tests.",
@@ -758,6 +764,7 @@
           "failed": false,
           "lost": false,
           "stopped": false,
+          "stop": null,
           "starting": false,
           "group": "waiting",
           "latest": null,
@@ -786,6 +793,7 @@
       "failed": false,
       "lost": false,
       "stopped": false,
+      "stop": null,
       "starting": false,
       "group": "done",
       "latest": "Merged.",

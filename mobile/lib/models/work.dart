@@ -22,6 +22,7 @@ class GoalRow extends Row {
       counts = maybe(json['counts'], GroupCounts.new),
       now = listOf(json['now'], NowTask.new),
       stuck = json['stuck'] as String?,
+      stop = maybe(json['stop'], Unstopped.new),
       finishedAt = maybeDate(json['finished_at']),
       updatedAt = dateOf(json['updated_at']);
 
@@ -45,11 +46,23 @@ class GoalRow extends Row {
   final GroupCounts? counts;
   final List<NowTask> now;
   final String? stuck;
+
+  /// A stop that hasn't happened, of any of its tasks.
+  final Unstopped? stop;
   final DateTime? finishedAt;
   final DateTime updatedAt;
 
   @override
   String get id => ref;
+}
+
+/// A stop that hasn't happened: the agent still works. A Mac from before it could tell says nothing.
+class Unstopped extends Model {
+  Unstopped(super.json) : asking = json['asking']! as bool, words = json['words']! as String;
+
+  /// Midna is asking about it on the Mac. Otherwise it's over, and the words say why.
+  final bool asking;
+  final String words;
 }
 
 /// A task a goal is on now.
@@ -179,6 +192,7 @@ class TaskRow extends Row {
       lost = json['lost']! as bool,
       starting = json['starting']! as bool,
       stopped = json['stopped'] as bool?,
+      stop = maybe(json['stop'], Unstopped.new),
       latest = json['latest'] as String?,
       waiting = json['waiting'] as String?,
       startAt = json['start_at'] as String?,
@@ -202,6 +216,9 @@ class TaskRow extends Row {
 
   /// The owner closed its terminal. A Mac from before phones could tell says nothing.
   final bool? stopped;
+
+  /// A stop that hasn't happened.
+  final Unstopped? stop;
   final String? latest;
   final String? waiting;
   final String? startAt;

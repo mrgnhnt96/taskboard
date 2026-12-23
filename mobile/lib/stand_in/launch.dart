@@ -28,7 +28,7 @@ const _tapped = 'tapped-';
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
 /// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner),
-/// `busy` (many goals, tasks and backlog items), `unplanned` (the first plan fails), `problem` (the first plan can't run),
+/// `busy` (many goals, tasks and backlog items), `asks` (its Midna asks before a working agent is stopped), `unplanned` (the first plan fails), `problem` (the first plan can't run),
 /// `long` (T12's background is as an agent writes it, and T13's comes down to a few points),
 /// `mute` (the phone may not listen), `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the
 /// first one of that kind).
@@ -53,7 +53,7 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     );
   }
   NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
-  if (words.contains('busy')) Busy(all.first);
+  if (words.contains('busy')) Busy(all.first, asksToStop: words.contains('asks'));
   if (words.contains('long')) all.first.change('/phone/needs', _writeAtLength);
   for (final mac in all) {
     StandInReleases(mac, isBusy: mac == all.first && words.contains('busy'));

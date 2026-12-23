@@ -7,6 +7,7 @@ import '../../frame/lost.dart';
 import '../../frame/page_frame.dart';
 import '../../models/shared.dart';
 import '../../models/work.dart';
+import '../../needs/doing.dart';
 import '../../parts/buttons.dart';
 import '../../parts/goal_thread.dart';
 import '../../parts/press.dart';
@@ -140,7 +141,12 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
               ? null
               : _head(desk, goal, standing),
           refresh: desk.refresh,
-          notice: noticeOf(desk, canAct: actions.any((pill) => !_opens.contains(pill.id))),
+          notice: noticeOf(
+            desk,
+            canAct: actions.any((pill) => !_opens.contains(pill.id)),
+            stop: goal?.stop,
+            onStop: desk.can(Can.stop) ? (Doing.stopAll, desk.stop) : null,
+          ),
           actions: actions,
           slivers: [
             if (goal != null) ...[

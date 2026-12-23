@@ -9,6 +9,7 @@ import '../../frame/times.dart';
 import '../../models/shared.dart';
 import '../../models/work.dart';
 import '../../native/phone.dart';
+import '../../needs/doing.dart';
 import '../../parts/buttons.dart';
 import '../../parts/goal_thread.dart';
 import '../../parts/press.dart';
@@ -81,7 +82,9 @@ class _TaskPageState extends DeskedState<_TaskPage, TaskDesk> {
               'Stop',
               id: 'stop-task',
               picks: false,
-              onTap: _isOff(desk) ? null : () => askToStopTask(context, onStop: () => desk.stop().ignore()),
+              onTap: _isOff(desk) || (task.stop?.asking ?? false)
+                  ? null
+                  : () => askToStopTask(context, onStop: () => desk.stop().ignore()),
             )
           : null,
       head: desk.isGone
@@ -96,7 +99,12 @@ class _TaskPageState extends DeskedState<_TaskPage, TaskDesk> {
           ? null
           : _head(desk, task, stage),
       refresh: desk.refresh,
-      notice: noticeOf(desk, canAct: actions.any((pill) => pill.id != 'answer')),
+      notice: noticeOf(
+        desk,
+        canAct: actions.any((pill) => pill.id != 'answer'),
+        stop: task?.stop,
+        onStop: desk.can(Can.stop) ? (Doing.stop, desk.stop) : null,
+      ),
       actions: actions,
       slivers: [
         if (task != null && stage != null)
