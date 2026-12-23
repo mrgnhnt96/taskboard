@@ -15,6 +15,7 @@ import '../theme/type_style.dart';
 import 'dock.dart';
 import 'frame.dart';
 import 'lost_banner.dart';
+import 'scroll_area.dart';
 
 /// How a page is left.
 enum Leave { back, cancel }
@@ -237,10 +238,9 @@ class _PageFrameState extends State<PageFrame> {
                     onNotification: (now) => _isNearEnd(now.metrics),
                     child: NotificationListener<ScrollUpdateNotification>(
                       onNotification: (now) => _isNearEnd(now.metrics),
-                      child: Semantics(
-                        identifier: 'list-${widget.id}',
-                        container: true,
-                        explicitChildNodes: true,
+                      child: ScrollArea(
+                        id: 'list-${widget.id}',
+                        controller: _scroll,
                         child: CustomScrollView(
                           controller: _scroll,
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

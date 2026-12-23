@@ -81,7 +81,7 @@ class _HandledRow extends StatelessWidget {
       final title = item.title ?? item.text, needs = palette.shades(Tone.needs).color;
       final isOff = entry.mac.isGone || entry.deed.doing != null;
       return Semantics(
-        identifier: 'handled-row',
+        identifier: 'mac-${entry.mac.id}',
         container: true,
         explicitChildNodes: true,
         child: Padding(

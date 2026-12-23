@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Shows an attached file over the app. It's on this phone only until that's closed.
 @MainActor
-final class FilePreview: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+final class FilePreview: NSObject, QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
     private var file: URL?
     private var closed: (() -> Void)?
 
