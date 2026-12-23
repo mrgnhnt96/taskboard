@@ -105,6 +105,7 @@ pub mod ops;
 pub mod order_cycle;
 pub mod phone_away;
 pub mod phone_events;
+pub mod phone_gist;
 pub mod phone_groups;
 pub mod phone_reads;
 pub mod phone_rows;
@@ -293,6 +294,7 @@ pub fn start_threads(app: &Arc<App>) {
         spawn(app, "stall", stall::run);
         spawn(app, "quiet", quiet::run);
         spawn(app, "suggest", suggest::run);
+        spawn(app, "phone-gist", phone_gist::run);
         spawn(app, "spans", spans::run);
         spawn(app, "review", review::run);
         spawn(app, "recap", recap::run);

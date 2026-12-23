@@ -29,6 +29,7 @@ const _tapped = 'tapped-';
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
 /// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner),
 /// `busy` (many goals, tasks and backlog items), `unplanned` (the first plan fails), `problem` (the first plan can't run),
+/// `long` (T12's background is as an agent writes it, and T13's comes down to a few points),
 /// `mute` (the phone may not listen), `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the
 /// first one of that kind).
 Future<Opened?> standInLaunch(Phone phone) async {
@@ -53,6 +54,7 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
   }
   NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
   if (words.contains('busy')) Busy(all.first);
+  if (words.contains('long')) all.first.change('/phone/needs', _writeAtLength);
   for (final mac in all) {
     StandInReleases(mac, isBusy: mac == all.first && words.contains('busy'));
   }
@@ -161,4 +163,29 @@ void _setDay(
       'hours': {'on': true, 'open': false, 'span': '8:00 AM to 8:00 PM, every day', 'next_open': opens},
     };
   }
+}
+
+const _told =
+    'Build 5 (0.1.0) is VALID on TestFlight: 4 was refused for missing contacts/calendar purpose strings, added in Info.plist on '
+    'this branch; package and no-port checks passed. Simulator paired with both throwaway boards; new task sent from the app, '
+    'run to done and shown live on both. A release was cut in the throwaway project, and the phone followed it to the end.\n\n'
+    'Next: show that an unsigned, a replayed, an unlisted and a removed phone’s request are refused.';
+
+void _writeAtLength(Json fields) {
+  fields['items'] = listOf(
+    fields['items'],
+    (item) => switch (item['ref']) {
+      'T12' => {...item, 'background': _told},
+      'T13' => {
+        ...item,
+        'background': List.filled(4, _told).join('\n\n'),
+        'gist': [
+          'Build 5 (0.1.0) is on TestFlight.',
+          'Build 4 was refused: it didn’t say why it names contacts and calendars.',
+          'Refused requests are checked next.',
+        ],
+      },
+      _ => item,
+    },
+  );
 }

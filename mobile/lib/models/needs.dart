@@ -18,6 +18,7 @@ class NeedsItem extends Row {
       title = json['title']! as String,
       text = json['text']! as String,
       background = json['background'] as String?,
+      gist = maybeTexts(json['gist']) ?? const [],
       holds = json['holds'] as int?,
       changes = json['changes'] as String?,
       steps = maybeTexts(json['steps']),
@@ -46,6 +47,9 @@ class NeedsItem extends Row {
   final String title;
   final String text;
   final String? background;
+
+  /// What a long background comes down to. Empty for a short one, and until its Mac has it.
+  final List<String> gist;
 
   /// How many tasks can't go on until it's settled. This and the next four are missing from an older Mac's.
   final int? holds;

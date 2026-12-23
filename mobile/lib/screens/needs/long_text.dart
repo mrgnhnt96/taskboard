@@ -8,29 +8,35 @@ import '../../parts/buttons.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
+import 'passage.dart';
 
-/// Text to read in full.
-class Prose extends StatelessWidget {
-  const Prose(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Words(text, TypeStyle.body, color: Palette.of(context).prose);
-}
+export 'passage.dart';
 
 /// Text its Mac may have cut short. The rest is read when it's asked for.
 class LongText extends StatefulWidget {
-  const LongText(this.matter, {super.key, required this.field, required this.text}) : isOutput = false;
+  const LongText(this.matter, {super.key, required this.field, required this.text})
+    : gist = const [],
+      isOutput = false;
+
+  /// With what it comes down to first, when it's very long.
+  LongText.background(this.matter, {super.key, required this.text})
+    : field = 'background',
+      gist = matter.item.gist,
+      isOutput = false;
 
   /// What a command printed.
-  LongText.output(this.matter, {super.key}) : field = 'text', text = matter.item.text, isOutput = true;
+  LongText.output(this.matter, {super.key}) 
+    : field = 'text',
+      text = matter.item.text,
+      gist = const [],
+      isOutput = true;
 
   final Matter matter;
 
   /// Its name in the item.
   final String field;
   final String text;
+  final List<String> gist;
   final bool isOutput;
 
   @override
@@ -44,6 +50,10 @@ class _LongTextState extends State<LongText> {
   var _isReading = false;
   String? _trouble;
 
+  /// The one there was when the page opened: a later one would move what's being read.
+  late var _gist = widget.gist;
+  var _isOpen = false;
+
   @override
   void didUpdateWidget(LongText old) {
     super.didUpdateWidget(old);
@@ -52,6 +62,8 @@ class _LongTextState extends State<LongText> {
     _next = null;
     _hasRead = false;
     _trouble = null;
+    _gist = widget.gist;
+    _isOpen = false;
   }
 
   Future<void> _read() async {
@@ -76,6 +88,15 @@ class _LongTextState extends State<LongText> {
   Widget build(BuildContext context) {
     final palette = Palette.of(context), text = widget.text + _more;
     final isCut = widget.matter.item.cut.contains(widget.field) && (!_hasRead || _next != null);
+    if (_gist.isNotEmpty && !_isOpen) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Points(_gist),
+          LinkWords('Read it all', id: 'open-${widget.field}', isFlush: true, onTap: () => setState(() => _isOpen = true)),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,9 +108,11 @@ class _LongTextState extends State<LongText> {
             child: Words(text, TypeStyle.code, color: palette.text),
           )
         else
-          Prose(text),
+          Passage(text),
         if (isCut) LinkWords('Read the rest', id: 'read-${widget.field}', onTap: _isReading ? null : _read),
         if (_trouble case final trouble?) Words(trouble, TypeStyle.meta, color: palette.shades(Tone.failed).color),
+        if (_gist.isNotEmpty)
+          LinkWords('Show less', id: 'close-${widget.field}', isFlush: true, onTap: () => setState(() => _isOpen = false)),
       ],
     );
   }

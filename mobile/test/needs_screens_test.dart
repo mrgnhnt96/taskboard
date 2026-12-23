@@ -39,6 +39,38 @@ void main() {
     await tester.close();
   });
 
+  testWidgets('the goal it belongs to opens from its page', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'question-T12');
+    await tester.tapOn('goal-link');
+    await tester.until(() => has(tester, 'page-goal'), 'the goal');
+    await tester.close();
+  });
+
+  testWidgets('a long background is read in full, as points', (tester) async {
+    await tester.open({'one', 'long'});
+    await openItem(tester, 'question-T12');
+    expect(find.textContaining('the phone followed it to the end.'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(tester.id('open-background'), findsNothing);
+    await tester.close();
+  });
+
+  testWidgets('a very long background comes down to a few points, with all of it a tap away', (tester) async {
+    await tester.open({'one', 'long'});
+    await openItem(tester, 'question-T13');
+    expect(find.text('Build 5 (0.1.0) is on TestFlight.'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+    await tester.tapOn('open-background');
+    expect(find.text('Next'), findsNWidgets(4));
+    expect(find.text('Build 5 (0.1.0) is on TestFlight.'), findsNothing);
+    await tester.ensureVisible(tester.id('close-background'));
+    await tester.rest();
+    await tester.tapOn('close-background');
+    expect(find.text('Build 5 (0.1.0) is on TestFlight.'), findsOneWidget);
+    await tester.close();
+  });
+
   testWidgets('a question is answered with a pick', (tester) async {
     await tester.open({'one'});
     await openItem(tester, 'question-T13');

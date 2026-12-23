@@ -11,7 +11,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::phone_guard::{self, Checked};
 use taskboardd::util::{iso, now_iso, now_ts, RowExt};
-use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, reports, runner};
+use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, phone_gist, reports, runner};
 
 const PHONE: &str = "ph_1";
 
@@ -537,6 +537,47 @@ fn a_todo_closed_without_doing_it_is_listed_today_and_reopens() {
         assert_eq!(b.act(&format!("/tasks/{h}/owner-reopen"), json!({})).unwrap_err().0, 409);
     }
     assert!(closed("").is_empty());
+}
+
+#[test]
+fn a_background_the_mac_shortened_reaches_the_phone_whole() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Put it on TestFlight", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    let done = format!("Build 5 is on TestFlight; {}the end", "the checks passed; ".repeat(20));
+    b.report("s1", "tb.checkpoint", json!({"done": ["Older", done], "next": ["Check the iPhone"]}));
+    assert!(b.text(t, "latest").ends_with('…'), "a card on the Mac has room for a line");
+    b.report("s1", "tb.question", json!({"text": "Claude needs your permission"}));
+    let whole = format!("{done}.\n\nNext: Check the iPhone.");
+    let item = b.item(&format!("T{t}"));
+    assert_eq!((&item["background"], &item["gist"], &item["cut"]), (&json!(whole), &json!([]), &json!([])));
+}
+
+#[test]
+fn a_very_long_background_comes_with_a_gist_and_pages() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Put it on TestFlight", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    let done = format!("{}the end", "a check passed; ".repeat(400));
+    b.report("s1", "tb.checkpoint", json!({"done": [done]}));
+    b.report("s1", "tb.question", json!({"text": "Claude needs your permission"}));
+    let r = format!("T{t}");
+    let item = b.item(&r);
+    let start = item["background"].as_str().unwrap();
+    assert_eq!((start.chars().count(), &item["cut"], &item["gist"]), (4_000, &json!(["background"]), &json!([])));
+    let rest = b.get(&format!("/phone/text?of={}&field=background&from=4000", item["key"].as_str().unwrap()));
+    assert_eq!(format!("{start}{}", rest["text"].as_str().unwrap()), format!("{done}."));
+
+    let answer = |points: Value| std::fs::write(b.dir.path().join("answer.json"), json!({"structured_output": {"points": points}}).to_string()).unwrap();
+    answer(json!(["Build 5 is on TestFlight.", "The iPhone is next."]));
+    phone_gist::tick(&b.app).unwrap();
+    assert_eq!(b.item(&r)["gist"], json!(["Build 5 is on TestFlight.", "The iPhone is next."]));
+    assert_eq!(b.item(&r)["key"], item["key"], "it's the same item");
+    answer(json!(["Something else."]));
+    phone_gist::tick(&b.app).unwrap();
+    assert_eq!(b.item(&r)["gist"][0], "Build 5 is on TestFlight.", "asked once");
 }
 
 #[test]

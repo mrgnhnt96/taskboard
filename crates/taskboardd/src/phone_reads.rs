@@ -409,10 +409,10 @@ fn whole(app: &App, of: &str, field: &str) -> Result<String> {
         return pick(&goal_plans::get(app, plan_id(id)?)?, &["words"]);
     }
     if of.starts_with("k_") {
-        if field != "text" {
+        if !phone_needs::LONG.contains(&field) {
             return err(400, format!("{of} has no text named {field}."));
         }
-        return match phone_needs::whole_text(app, of)? {
+        return match phone_needs::whole_text(app, of, field)? {
             Some(t) => Ok(t),
             None => err(404, "That was handled already."),
         };
