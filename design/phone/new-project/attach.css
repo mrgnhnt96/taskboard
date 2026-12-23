@@ -1,0 +1,36 @@
+/* Round 3: what's attached sits on the same card, under the words. */
+.composer .attbox { grid-column: 1 / -1; padding: var(--space-related) var(--space-gutter) var(--space-item); display: grid; gap: var(--space-related); }
+.atts { display: flex; flex-wrap: wrap; gap: var(--space-related); list-style: none; }
+.att { display: flex; align-items: center; min-width: 0; max-width: 100%; border-radius: var(--radius-control); background: var(--color-surface-sunken); overflow: hidden; }
+.att .see { display: flex; align-items: center; gap: var(--space-related); min-width: 0; min-height: var(--size-button); padding: var(--space-inside) var(--space-item); text-align: start; }
+.att .see > span { display: grid; min-width: 0; }
+.att .see .strong { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); }
+.att .see > svg { flex: none; color: var(--color-on-surface-variant); }
+.att.pic .see { padding: 0; }
+.att.pic .see > :is(svg, img) { width: var(--size-button); height: var(--size-button); object-fit: cover; display: block; }
+.att .off { flex: none; display: grid; place-items: center; width: var(--size-hit); min-height: var(--size-button); color: var(--color-on-surface-variant); }
+.att :is(.see, .off):focus-visible { outline-offset: -2px; }
+.plan .atts, .live ~ section .atts { margin-top: var(--space-item); }
+.btn.clip { position: relative; }
+.btn.clip b { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 var(--space-inside); border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--color-on-surface); color: var(--color-surface); font-size: 12px; line-height: 1; }
+.sendline { flex: 1 1 auto; display: grid; place-items: center; min-height: var(--size-button); color: var(--color-working); font-weight: 500; }
+.photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-inside); padding: 0 var(--space-gutter); }
+.photogrid button { position: relative; aspect-ratio: 1; border-radius: var(--radius-tag); overflow: hidden; }
+.photogrid svg { width: 100%; height: 100%; display: block; }
+.photogrid b { position: absolute; right: var(--space-inside); bottom: var(--space-inside); min-width: 24px; height: 24px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-outline); font-size: var(--type-meta-font-size); line-height: 1; }
+.photogrid [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--color-primary); }
+.photogrid [aria-pressed="true"] b { background: var(--color-primary); color: var(--color-on-primary); box-shadow: none; }
+.finder { margin: 0 var(--space-gutter); border-radius: var(--radius-control); overflow: hidden; background: var(--color-media); }
+.finder :is(svg, img) { width: 100%; height: min(320px, 42cqh); display: block; object-fit: contain; }
+.sheet .sheetfoot { position: sticky; bottom: 0; background: var(--sheet-bg); padding-block: var(--space-item) max(var(--space-item), var(--uh-safe-bottom)); }
+@container screen (width < 350px) { :host .composer .actions .btn:not(.round) { padding-inline: var(--space-item); } .composer .actions .buttons:has(> :nth-child(4)) .btn.main svg { display: none; } }
+.composer .fields:not(.two) { grid-template-rows: 1fr auto; }
+.att.pic { box-shadow: 0 0 0 1px var(--color-divider); }
+.sheet:has(.sheetfoot) { padding-bottom: 0; }
+.busy .att .off { display: none; }
+.busy .att.now { box-shadow: 0 0 0 2px var(--color-working); }
+.busy :is(.projline, .kindbtn, .opt, .pillopt, .words) { color: var(--color-on-surface-variant); }
+.busy .pillopt { box-shadow: inset 0 0 0 1px var(--color-outline); background: transparent; }
+.busy :is(.opt .switch, .kindbtn svg, .projline > svg:last-child) { opacity: .5; }
+.editing { display: inline-flex; align-items: center; min-height: var(--size-hit); }
+@container screen (width < 350px) { .composer .pillopt { padding-inline: var(--space-related); } }

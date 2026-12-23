@@ -1,0 +1,379 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 10,
+  "controls": 11,
+  "tabStops": 10,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "size": [
+    165,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @322,346",
+  "2 button.kindbtn \"New prompt, change kind\" @381,346",
+  "3 button.projline \"Project: taskboard on Mac Studio\" @481,346",
+  "4 textarea#goal-words.words.big \"What do you want done?\" @338,447",
+  "5 button.pillopt[role=radio] \"Task or goal\" @322,573",
+  "6 button.pillopt[role=radio] \"One task\" @459,573",
+  "7 button.pillopt[role=radio] \"A goal\" @554,573",
+  "8 button.opt[role=switch] \"Run it as soon as it’s planned\" @640,571",
+  "9 button.btn.round \"Attach\" @437,633",
+  "10 button.btn.main \"Speak your prompt\" @497,633"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/3/shots/inspect-goal-land.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    322,
+    356,
+    51,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Prompt\"",
+   "uh": "newgoal.head",
+   "text": "Prompt",
+   "font": "17/500",
+   "box": [
+    389,
+    356,
+    56,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newgoal.project",
+   "text": "taskboard",
+   "font": "17/500",
+   "box": [
+    529,
+    357,
+    76,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newgoal.project",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    613,
+    359,
+    74,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "text": "What do you want done?",
+   "font": "15/500",
+   "box": [
+    338,
+    414,
+    165,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Task or goal\"",
+   "uh": "newgoal.options",
+   "text": "Task or goal",
+   "font": "15/500",
+   "box": [
+    355,
+    585,
+    82,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"One task\"",
+   "uh": "newgoal.options",
+   "text": "One task",
+   "font": "15/500",
+   "box": [
+    472,
+    585,
+    60,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A goal\"",
+   "uh": "newgoal.options",
+   "text": "A goal",
+   "font": "15/500",
+   "box": [
+    567,
+    585,
+    43,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "text": "Run it as soon as it’s planned",
+   "font": "17/400",
+   "box": [
+    692,
+    571,
+    153,
+    46
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Speak your prompt\"",
+   "uh": "newgoal.actions",
+   "text": "Speak your prompt",
+   "font": "17/500",
+   "box": [
+    669,
+    647,
+    145,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    322,
+    346,
+    51,
+    44
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New prompt, change kind\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    92,
+    44
+   ],
+   "box": [
+    381,
+    346,
+    92,
+    44
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newgoal.project",
+   "control": true,
+   "size": [
+    476,
+    44
+   ],
+   "box": [
+    481,
+    346,
+    476,
+    44
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    165,
+    21
+   ],
+   "box": [
+    338,
+    414,
+    165,
+    21
+   ]
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    603,
+    86
+   ],
+   "box": [
+    338,
+    447,
+    603,
+    86
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Task or goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    129,
+    44
+   ],
+   "box": [
+    322,
+    573,
+    129,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"One task\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    87,
+    44
+   ],
+   "box": [
+    459,
+    573,
+    87,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"A goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    554,
+    573,
+    70,
+    44
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    334,
+    48
+   ],
+   "box": [
+    640,
+    571,
+    334,
+    48
+   ]
+  },
+  {
+   "el": "button.btn.round \"Attach\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    437,
+    633,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Speak your prompt\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    460,
+    52
+   ],
+   "box": [
+    497,
+    633,
+    460,
+    52
+   ]
+  }
+ ]
+}

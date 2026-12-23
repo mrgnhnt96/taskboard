@@ -1,0 +1,314 @@
+--- rounds/2/screen.html	2026-12-23 16:16:53
++++ screen.html	2026-12-23 16:27:49
+@@ -505,9 +505,38 @@
+ .composer .thread.voice { margin: var(--space-item) 0 0; }
+ [data-height-class="compact"] .composer .write, [data-height-class="compact"] [data-kb] .composer .write { padding-block: var(--space-related); }
+ [data-height-class="compact"]:not([data-text-scale="2"]) [data-kb] .composer:not(.choosing) .bar { grid-template-columns: auto auto minmax(0, 1fr) auto; }
++/* Round 3: what's attached sits on the same card, under the words. */
++.composer .attbox { grid-column: 1 / -1; padding: 0 var(--space-gutter) var(--space-item); display: grid; gap: var(--space-related); }
++.atts { display: flex; flex-wrap: wrap; gap: var(--space-related); list-style: none; }
++.att { display: flex; align-items: center; min-width: 0; max-width: 100%; border-radius: var(--radius-control); background: var(--color-surface-sunken); overflow: hidden; }
++.att .see { display: flex; align-items: center; gap: var(--space-related); min-width: 0; min-height: var(--size-button); padding: var(--space-inside) var(--space-item); text-align: start; }
++.att .see > span { display: grid; min-width: 0; }
++.att .see .strong { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); }
++.att .see > svg { flex: none; color: var(--color-on-surface-variant); }
++.att.pic .see { padding: 0; }
++.att.pic .see > :is(svg, img) { width: var(--size-button); height: var(--size-button); object-fit: cover; display: block; }
++.att .off { flex: none; display: grid; place-items: center; width: var(--size-hit); min-height: var(--size-button); color: var(--color-on-surface-variant); }
++.att :is(.see, .off):focus-visible { outline-offset: -2px; }
++.plan .atts, .live ~ section .atts { margin-top: var(--space-item); }
++.btn.clip { position: relative; }
++.btn.clip b { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 var(--space-inside); border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--color-on-surface); color: var(--color-surface); font-size: 12px; line-height: 1; }
++.sendline { flex: 1 1 auto; display: grid; place-items: center; min-height: var(--size-button); color: var(--color-working); font-weight: 500; }
++.photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-inside); padding: 0 var(--space-gutter); }
++.photogrid button { position: relative; aspect-ratio: 1; border-radius: var(--radius-tag); overflow: hidden; }
++.photogrid svg { width: 100%; height: 100%; display: block; }
++.photogrid b { position: absolute; right: var(--space-inside); bottom: var(--space-inside); min-width: 24px; height: 24px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-outline); font-size: var(--type-meta-font-size); line-height: 1; }
++.photogrid [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--color-primary); }
++.photogrid [aria-pressed="true"] b { background: var(--color-primary); color: var(--color-on-primary); box-shadow: none; }
++.finder { margin: 0 var(--space-gutter); border-radius: var(--radius-control); overflow: hidden; background: var(--color-media); }
++.finder :is(svg, img) { width: 100%; height: min(320px, 42cqh); display: block; object-fit: contain; }
++.sheet .sheetfoot { position: sticky; bottom: 0; background: var(--sheet-bg); padding-block: var(--space-item) max(var(--space-item), var(--uh-safe-bottom)); }
++@container screen (width < 350px) { :host .composer .actions .btn:not(.round) { padding-inline: var(--space-item); } .composer .actions .buttons:has(> :nth-child(4)) .btn.main svg { display: none; } }
++.composer .fields:not(.two) { grid-template-rows: 1fr auto; }
++.att.pic { box-shadow: 0 0 0 1px var(--color-divider); }
++.sheet:has(.sheetfoot) { padding-bottom: 0; }
+ </style>
+ <section data-screen="goals" data-title="Goals" data-uh="goals"></section>
+-<section data-screen="newgoal" data-title="New goal" data-uh="newgoal"></section>
++<section data-screen="newgoal" data-title="New prompt" data-uh="newgoal"></section>
+ <section data-screen="plan" data-title="Plan" data-uh="plan"></section>
+ <section data-screen="newtask" data-title="New task" data-uh="newtask"></section>
+ <section data-screen="newidea" data-title="New idea" data-uh="newidea"></section>
+@@ -1034,10 +1063,10 @@
+     back: function () { if (canvas.screen === 'mac') { if (depth > 0) canvas.back(); else canvas.navigate('macs', { replace: true }); return; } leaveTo({ idea: 'ideas', plan: 'ideas', macs: 'ideas' }[canvas.screen] || 'releases'); },
+     reach: function (b) { reachSheet(layer.hidden ? b : null); }, 'reach-no': function () { offered = true; render(); }, retry: function () { canvas.toast('Still can’t reach it'); }, outside: function () { canvas.toast('Opens outside the app'); }, elsewhere: function () { canvas.toast('On another page of this design'); },
+     macs: function (b) { macSheet(b); }, mac: function (b, id) { mac = id; hap('selection'); closeLayer(true); render('swap'); }, macspage: function () { closeLayer(true); if (many()) canvas.navigate('macs'); else { curMac = macsLeft[0]; canvas.navigate('mac'); } }, onemac: function (b, id) { curMac = id; canvas.navigate('mac'); }, addmac: function () { closeLayer(true); canvas.toast('Opens the scanner, from the first design'); },
+-    'new': function (b) { openLayer('<div class="scrim" data-act="close"></div><div class="newmenu"><ul role="menu" aria-label="New">' + ['task', 'goal', 'idea', 'backlog'].map(function (k, i) { return '<li role="none"><button class="choice" role="menuitem" data-act="start" data-id="' + k + '"' + (i ? '' : ' data-first') + '>' + ic(KINDS[k][1]) + '<span>' + KINDS[k][0] + '</span>' + (has(k) ? '<span class="meta">Draft</span>' : '') + '</button></li>'; }).join('') + '</ul><button class="new" data-act="close" aria-label="Close">' + ic('plus', 28) + '</button></div>', b); hap('light tap'); },
++    'new': function (b) { openLayer('<div class="scrim" data-act="close"></div><div class="newmenu"><ul role="menu" aria-label="New">' + ['goal', 'task', 'idea', 'backlog'].map(function (k, i) { return '<li role="none"><button class="choice" role="menuitem" data-act="start" data-id="' + k + '"' + (i ? '' : ' data-first') + '>' + ic(KINDS[k][1]) + '<span>' + KINDS[k][0] + '</span>' + (has(k) ? '<span class="meta">Draft</span>' : '') + '</button></li>'; }).join('') + '</ul><button class="new" data-act="close" aria-label="Close">' + ic('plus', 28) + '</button></div>', b); hap('light tap'); },
+     start: function (b, k) { kindOpen(k); setTimeout(function () { focusWords(k); }, 280); },
+     snackdo: function () { var s = snack, at = canvas.screen; snack = null; hap('light tap'); s.act(); if (canvas.screen === at) { render('swap'); focusTitle(); } }, dismiss: function () { snack = null; render(); focusTitle(); },
+-    kinds: function (b) { var k0 = kindOf(canvas.screen); if (listening) { hush(); composer(k0); } sheet('Make it a', '<div role="radiogroup" aria-label="Kind">' + ['task', 'goal', 'idea', 'backlog'].map(function (k) { return radioRow(KINDS[k][1], KINDS[k][0], '', 'tokind', k, k === k0); }).join('') + '</div>', b); },
++    kinds: function (b) { var k0 = kindOf(canvas.screen); if (listening) { hush(); composer(k0); } sheet('Make it a', '<div role="radiogroup" aria-label="Kind">' + ['goal', 'task', 'idea', 'backlog'].map(function (k) { return radioRow(KINDS[k][1], KINDS[k][0], '', 'tokind', k, k === k0); }).join('') + '</div>', b); },
+     tokind: function (b, k) {
+       var k0 = kindOf(canvas.screen), a = draft[k0]; closeLayer(true); if (k === k0) return; hap('selection');
+       bring(k, a.words, a.detail, a.project, function () { clear(k0); canvas.navigate(KINDS[k][2], { replace: true }); setTimeout(function () { focusWords(k); }, 60); });
+@@ -1159,7 +1188,7 @@
+     var d = draft[kind], saves = kind === 'task' && bare(d.project);
+     return listening === kind ? btn('Done', 'mic', { cls: 'main small', icon: 'tick' }) : kind === 'goal' && !d.words.trim() ? btn('Speak', 'mic', { cls: 'main small', icon: 'mic' }) : btn(saves ? 'Save' : sendLabel(kind, d), saves ? 'save' : 'submit', { cls: 'main small', off: isOff(kind) });
+   }
+-  function composer(kind, cls) {
++  var composer = function (kind, cls) {
+     if (picking) return chooser(cls);
+     var d = draft[kind], sc = KINDS[kind][2], p = project(d.project), here = listening === kind;
+     var h = '<div class="page composer" data-tone="plain"><header class="bar" data-section="Kind and project" data-uh="' + sc + '.head"><button class="barbtn" data-act="cancel" style="justify-self:start">Cancel</button><h1><button class="kindbtn" data-act="kinds" aria-haspopup="dialog" aria-label="New ' + KINDS[kind][0].toLowerCase() + ', change kind"><span>' + KINDS[kind][0] + '</span>' + ic('down', 16) + '</button></h1>' + projLine(kind) + '<span class="barsend">' + barButton(kind) + '</span></header>';
+@@ -1197,7 +1226,7 @@
+   canvas.root.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key) && e.target.matches && e.target.matches('.composer [data-field]')) follow(e.target); });
+   /* A press anywhere in a field writes in that field, also when the keyboard moves the page under the finger. */
+   var pressed = null;
+-  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield'); pressed = w && w.querySelector('textarea').id; }, true);
++  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield, .composer .attbox'), T = w && (w.matches('.wfield') ? w : w.parentNode).querySelectorAll('textarea'); pressed = w && T[T.length - 1].id; }, true);
+   canvas.root.addEventListener('click', function (e) {
+     if (!e.target.closest || !e.target.closest('.composer .write') || e.target.closest('button') || !pressed) return;
+     var t = $('#' + pressed); pressed = null; e.stopImmediatePropagation(); if (t && canvas.root.activeElement !== t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); follow(t); }
+@@ -1253,13 +1282,13 @@
+   ACT.toproject = function (b, i) { hap('selection'); if (picking.filter) { filter = i === '' ? null : +i; return unpick(); } draft[picking.kind].project = +i; delete fail[picking.kind]; unpick(); };
+   ACT.search = ACT.elsewhere;
+   /* Drafts stay in their own project, as many as there are. New opens an empty page for the project on screen, or that project's draft. */
+-  function stash() { Object.keys(draft).forEach(function (k) { if (!has(k)) return; var d = draft[k]; kept.unshift({ kind: k, words: d.words, detail: d.detail, project: d.project, bug: d.kind }); d.words = ''; if (d.detail) d.detail = ''; caret[k] = null; }); }
++  function stash() { Object.keys(draft).forEach(function (k) { if (!has(k)) return; var d = draft[k]; kept.unshift({ kind: k, words: d.words, detail: d.detail, project: d.project, bug: d.kind, att: d.att, as: d.as, plan: d.plan }); d.words = ''; d.att = []; if (k === 'goal') d.as = 'auto'; if (k === 'task') d.plan = false; if (d.detail) d.detail = ''; caret[k] = null; }); }
+   function keptAt(k, i) { return kept.filter(function (d) { return d.kind === k && d.project === i; })[0]; }
+-  function unstash(o) { kept.splice(kept.indexOf(o), 1); var d = draft[o.kind]; d.words = o.words; d.project = o.project; if (o.kind !== 'goal') d.detail = o.detail || ''; if (o.bug) d.kind = o.bug; }
++  function unstash(o) { kept.splice(kept.indexOf(o), 1); var d = draft[o.kind]; d.words = o.words; d.project = o.project; d.att = o.att || []; if (o.as) d.as = o.as; if (o.kind === 'task') d.plan = !!o.plan; if (o.kind !== 'goal') d.detail = o.detail || ''; if (o.bug) d.kind = o.bug; }
+   var newMenu = ACT['new'];
+   ACT['new'] = function (b) {
+     stash(); newMenu(b); var at = here(), first = {};
+-    ['task', 'goal', 'idea', 'backlog'].forEach(function (k) { first[k] = keptAt(k, at); if (first[k]) layer.querySelector('[data-act="start"][data-id="' + k + '"]').insertAdjacentHTML('beforeend', '<span class="meta">Draft</span>'); });
++    ['goal', 'task', 'idea', 'backlog'].forEach(function (k) { first[k] = keptAt(k, at); if (first[k]) layer.querySelector('[data-act="start"][data-id="' + k + '"]').insertAdjacentHTML('beforeend', '<span class="meta">Draft</span>'); });
+     var rest = kept.map(function (d, i) { return d === first[d.kind] ? '' : '<li role="none"><button class="choice" role="menuitem" data-act="resume" data-id="' + i + '">' + ic(KINDS[d.kind][1]) + '<span>' + KINDS[d.kind][0] + ' draft<br><span class="meta">' + PROJECTS[d.project][0] + '</span></span></button></li>'; }).join('');
+     if (rest) layer.querySelector('.newmenu ul').insertAdjacentHTML('beforeend', '<li role="separator" class="sep"></li>' + rest);
+   };
+@@ -1273,10 +1302,10 @@
+     var d = draft[kind], p = project(d.project), i = d.project, words = d.words.trim(), was = snack;
+     if (kind === 'goal') { snack = null; var gone = setInterval(function () {
+       if (!d.words) { clearInterval(gone); made.unshift({ plan: plan, project: i }); if (filter != null && filter !== i) snack = { on: 'goals', text: short(words) + ' is being planned in ' + p.project, label: 'Open', act: function () { canvas.navigate('plan'); } }; }
+-      else if (fail.goal === 'shown') clearInterval(gone);
++      else if (fail.goal === 'shown' || stopped) clearInterval(gone);
+     }, 40); }
+     sendOld(kind, how); if (kind !== 'task') return;
+-    var wait = setInterval(function () { if (snack && snack !== was) { clearInterval(wait); snack.text = short(words) + (how === 'save' ? ' saved in ' : ' started in ') + p.project; if (canvas.screen === 'goals') goalsPage(); } else if (!d.words && !snack) clearInterval(wait); }, 40);
++    var wait = setInterval(function () { if (snack && snack !== was) { clearInterval(wait); snack.text = short(words) + (how === 'save' ? ' saved in ' : ' started in ') + p.project; if (canvas.screen === 'goals') goalsPage(); } else if ((!d.words && !snack) || stopped) clearInterval(wait); }, 40);
+   };
+   var stageOld = setStage;
+   setStage = function (pl, st) { stageOld(pl, st); if (canvas.screen === 'goals') goalsPage(); };
+@@ -1291,8 +1320,197 @@
+     if (e.key === 'Escape') { e.stopPropagation(); unpick(); }
+     else if (e.key === 'Enter' && inField) { var r = $('#projects [data-top]'), no = $('#projects [aria-disabled="true"]'); e.preventDefault(); if (r) r.click(); else if (picking.q.trim()) { hap('error'); if (no) $('#projcount').textContent = no.querySelector('.strong').textContent + ': ' + no.querySelector('.meta').textContent; } }
+     else if (e.key === 'ArrowDown' && inField) { var f = $('#projects [role="radio"]'); if (f) { e.preventDefault(); f.focus(); } }
++  });
++
++  /* ---- Round 3: pictures and files go with the words, and Claude plans a prompt into a task or a goal ---- */
++  P.prompt = 'M4 5h16v14H4zM8 10l2.500 2.500L8 15M13 15h3.500'; P.clip = 'M19.500 11.500l-7.600 7.600a4.700 4.700 0 0 1-6.700-6.700l8-8a3.200 3.200 0 0 1 4.500 4.500l-7.900 7.900a1.600 1.600 0 0 1-2.300-2.300l7.200-7.200'; P.camera = 'M4 7h4l1.500-2.500h5L16 7h4v12H4zM12 9.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z'; P.photos = 'M4 5h16v14H4zM4 16l4.500-4.500 4 4 3-3L20 17M15.500 8.800v.1'; P.file = 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'; P.paste = 'M8 5H5v16h14V5h-3M9 3h6v4H9z';
++  KINDS.goal = ['Prompt', 'prompt', 'newgoal'];
++  var FILES = [['Speaker plan.pdf', 'PDF', '2.1 MB'], ['volume-log.txt', 'Text', '48 KB'], ['Rooms and groups.xlsx', 'Spreadsheet', '310 KB'], ['Walkthrough.mov', 'Video', '212 MB', 'big']];
++  var LONGFILE = ['Every room and every speaker group in the house, with volumes, measured in December.pdf', 'PDF', '2.1 MB'];
++  var YEAR = { title: 'Show the album year', does: 'Adds the year after the album name on the Now Playing page and in the queue. Roon already sends the year with each album.', done: 'Both places show the year. An album with no year shows only its name.', est: 'About 40 minutes', step: 'Reading the Now Playing page' };
++  var NIGHT = { title: 'Fade the music out at goodnight', does: 'Listens for the goodnight scene, then lowers every playing room over ten minutes and pauses it. A room someone turns up is left alone.', done: 'Saying goodnight fades every playing room to silence in ten minutes. A room someone turned up keeps playing.', est: 'About 3 hours', step: 'Reading the volume code' };
++  function taskOf(pl) { return pl.words.indexOf('goodnight') >= 0 ? NIGHT : YEAR; }
++  var attNo = 0, attBack = null, attNote = null, sendTimer = 0, stopped = false;
++
++  function img(n) { return { id: ++attNo, pic: n, name: n % 2 ? 'Photo' : 'Screenshot' }; }
++  function doc(f) { return { id: ++attNo, name: f[0], kind: f[1], size: f[2] }; }
++  function c(v) { return ' style="fill:var(--color-' + v + ')"'; }
++  /* Stand-ins for the person's own pictures. */
++  function pic(a) {
++    if (a.src) return '<img src="' + a.src + '" alt="">';
++    var n = a.pic, t = ['working', 'needs', 'done', 'release', 'goal'][n % 5], u = ['done', 'working', 'release', 'needs', 'working'][n % 5], h = n * 7 % 14;
++    return '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="64" height="64"' + c(n % 2 ? u + '-container' : 'surface') + '/>' + (n % 2
++      ? '<circle cx="' + (18 + h * 2) + '" cy="18" r="7"' + c('needs') + '/><path d="M0 ' + (46 - h) + 'L20 ' + (30 + h) + 'L42 50L64 ' + (34 + h) + 'V64H0z"' + c(t) + '/>'
++      : '<rect x="10" y="10" width="28" height="6" rx="2"' + c('on-surface') + '/><rect x="10" y="22" width="44" height="' + (10 + h) + '" rx="3"' + c(t + '-container') + '/><rect x="10" y="' + (38 + h) + '" width="' + (20 + h) + '" height="4" rx="2"' + c('outline') + '/><rect x="10" y="' + (46 + h) + '" width="38" height="4" rx="2"' + c('divider') + '/>') + '</svg>';
++  }
++  function tally(L) {
++    var p = L.filter(isPic).length, f = L.length - p;
++    return [p ? p + (p === 1 ? ' picture' : ' pictures') : '', f ? f + (f === 1 ? ' file' : ' files') : ''].filter(Boolean).join(' and ');
++  }
++  function isPic(a) { return a.pic != null || !!a.src; }
++  function attName(a) { return isPic(a) ? a.name + ' ' + a.id : a.name; }
++  function tile(a, fixed) {
++    return '<li class="att' + (isPic(a) ? ' pic' : '') + '"><button class="see" data-act="seeatt" data-id="' + a.id + '" aria-label="' + esc(attName(a)) + '" data-member="attachment">' + (isPic(a) ? pic(a) : ic('file') + '<span><span class="strong">' + esc(a.name) + '</span><span class="meta">' + a.kind + ' · ' + a.size + '</span></span>') + '</button>' + (fixed ? '' : '<button class="off" data-act="dropatt" data-id="' + a.id + '" aria-label="Remove ' + esc(attName(a)) + '">' + ic('no', 20) + '</button>') + '</li>';
++  }
++  function strip(L, uh, fixed) { return '<ul class="atts" aria-label="Attached" data-section="Attached" data-uh="' + uh + '.attached">' + L.map(function (a) { return tile(a, fixed); }).join('') + '</ul>'; }
++
++  /* ---- Drafts carry what's attached ---- */
++  function has(k) { var d = draft[k]; return !!(d.words.trim() || (d.detail || '').trim() || (d.att && d.att.length)); }
++  var resetTwo = reset;
++  reset = function () {
++    clearTimeout(sendTimer); attNo = 0; attNote = attBack = null; resetTwo();
++    Object.keys(draft).forEach(function (k) { draft[k].att = []; }); draft.goal.as = 'auto'; draft.task.plan = false;
++    if (is('attached')) { draft.task.words = SAID.task; draft.task.att = [img(0), img(1), doc(FILES[0])]; draft.goal.words = SAID.goal; draft.goal.att = [img(2), doc(FILES[1])]; draft.idea.words = SAID.idea; draft.idea.att = [img(3)]; draft.backlog.words = SAID.backlog; draft.backlog.att = [img(4), img(5)]; }
++    if (is('drafted')) draft.task.att = [img(0)];
++    if (is('failed')) { draft.task.att = [img(0), doc(FILES[0])]; draft.goal.att = [img(2)]; }
++    if (is('long')) { draft.task.att = [img(0), img(1), img(2), img(3), doc(LONGFILE)]; draft.goal.att = [img(4), doc(LONGFILE)]; }
++    plan.att = is('attached', 'long') ? [img(2), doc(FILES[1])] : []; plan.as = 'goal';
++  };
++  var clearTwo = clear;
++  clear = function (k) { clearTwo(k); draft[k].att = []; attNote = null; if (k === 'goal') draft.goal.as = 'auto'; if (k === 'task') draft.task.plan = false; };
++  var bringTwo = bring;
++  bring = function (k, words, detail, proj, then) {
++    var from = kindOf(canvas.screen), src = (from ? draft[from].att : plan.att || []).slice(), as = from ? null : plan.as;
++    bringTwo(k, words, detail, proj, function (add) { draft[k].att = (add ? draft[k].att : []).concat(src); attNote = null; if (k === 'goal' && as) draft.goal.as = as; else if (k === 'goal' && from === 'task') draft.goal.as = 'task'; then(add); });
++  };
++
++  /* ---- The writing pages ---- */
++  function clipButton(kind) { var n = draft[kind].att.length; return btn('', 'attach', { cls: 'round clip', icon: 'clip', aria: 'Attach' + (n ? ', ' + tally(draft[kind].att) + ' attached' : '') }).replace('</button>', (n ? '<b aria-hidden="true">' + n + '</b>' : '') + '</button>'); }
++  function plansTask(kind) { return kind === 'task' && draft.task.plan && !bare(draft.task.project); }
++  function sendLabel(kind, d) { return { goal: d.run ? 'Plan and run' : 'Plan', task: plansTask('task') ? 'Plan' : 'Start now', idea: d.dig ? 'Save and research' : 'Save', backlog: 'Add' }[kind]; }
++  function sendButtons(kind) {
++    var d = draft[kind], off = isOff(kind), saves = kind === 'task' && bare(d.project), pl = plansTask(kind), face = (kind === 'task' && !saves && !pl) || (kind === 'goal' && d.run), clip = clipButton(kind);
++    if (listening === kind) return btn('Done', 'mic', { cls: 'main', icon: 'tick' });
++    if (kind === 'goal' && !d.words.trim()) return clip + btn('Speak your prompt', 'mic', { cls: 'main', icon: 'mic' });
++    return clip + btn('', 'mic', { cls: 'round', icon: 'mic', aria: 'Dictate' }) + (kind === 'task' && !saves && !pl ? btn('Save', 'save', { off: off }) : '') + (saves ? btn('Save', 'save', { cls: 'main', off: off }) : btn(sendLabel(kind, d), 'submit', { cls: 'main', off: off, icon: face ? 'face' : '' }));
++  }
++  function strips(kind) {
++    var d = draft[kind], n = attNote && attNote.kind === kind ? attNote : null;
++    return (d.att.length ? strip(d.att, KINDS[kind][2]) : '') + (n ? '<div class="attnote">' + notice(n.tone, n.icon, n.text, n.act, n.label) + '</div>' : '');
++  }
++  function asPills() { return '<div class="pills" role="radiogroup" aria-label="Plan it as">' + [['auto', 'Task or goal'], ['task', 'One task'], ['goal', 'A goal']].map(function (o) { return '<button class="pillopt" role="radio" aria-checked="' + (draft.goal.as === o[0]) + '" data-act="planas" data-id="' + o[0] + '">' + ic('tick', 16) + '<span>' + o[1] + '</span></button>'; }).join('') + '</div>'; }
++  var composerTwo = composer;
++  composer = function (kind, cls) {
++    composerTwo(kind, cls); if (picking) return;
++    var s = $('[data-screen="' + KINDS[kind][2] + '"]'), f = s.querySelector('.fields'), h = strips(kind);
++    if (kind === 'goal') { s.querySelector('.fieldlabel').textContent = 'What do you want done?'; s.querySelector('.opts').insertAdjacentHTML('afterbegin', asPills()); }
++    if (kind === 'task' && !bare(draft.task.project)) s.querySelector('.dock').insertAdjacentHTML('beforebegin', '<div class="opts" data-section="Options" data-uh="newtask.options">' + toggle('prompt', 'Let Claude plan it first', 'planfirst', draft.task.plan) + '</div>');
++    if (h) f.insertAdjacentHTML('beforeend', '<div class="attbox">' + h + '</div>');
++    canvas.refresh();
++  };
++  ACT.planas = function (b, id) { draft.goal.as = id; hap('selection'); composer('goal'); focusAct('planas', '', id); };
++  ACT.planfirst = function () { flip('task', 'plan', 'planfirst'); };
++
++  /* ---- Attaching: from the clipboard, the photo library, the camera or a file ---- */
++  function clipHas() { return !is('one-mac'); }
++  ACT.attach = function (b) {
++    var k = kindOf(canvas.screen), s = $('[data-screen="' + canvas.screen + '"]'); if (listening) { hush(); composer(k); }
++    attBack = { kind: k, up: s.hasAttribute('data-kb'), at: caret[k] }; hap('light tap');
++    sheet('Attach', '<div>' + (clipHas() ? choice('paste', 'Paste the copied picture', 'frompaste', '') : '') + choice('photos', 'Photos', 'fromphotos', '') + choice('camera', 'Camera', 'fromcamera', '') + choice('file', 'Files', 'fromfiles', '') + '</div>', b);
++    var f = layer.querySelector('.choice'); if (f) f.focus({ preventScroll: true });
++  };
++  /* Back on the page: what was attached is in view, and the cursor and keyboard are where they were. */
++  function attached(L, note) {
++    var o = attBack, k = o.kind, d = draft[k]; closeLayer(true); d.att = d.att.concat(L); attNote = note ? { kind: k, tone: note.tone, icon: note.icon, text: note.text, act: note.act, label: note.label } : null; hap(note ? 'error' : 'success'); composer(k);
++    if (o.up) { var t = fieldOf(k, o.at && o.at.key || 'words'); t.focus({ preventScroll: true }); if (o.at) t.setSelectionRange(o.at.s, o.at.e); } else focusAct('attach');
++    var box = $('[data-screen="' + canvas.screen + '"] .attbox'); if (box) reveal(box); saidAtt(L.length ? tally(L) + ' attached' : '');
++  }
++  function saidAtt(t) { var s = $('[data-screen="' + canvas.screen + '"] .page'); if (s && t) s.insertAdjacentHTML('beforeend', '<p class="hush" role="status">' + t + '</p>'); }
++  ACT.frompaste = function () { attached([img(0)]); };
++  var picked = [];
++  ACT.fromphotos = function () {
++    picked = []; sheet('Photos', '<div class="photogrid" role="group" aria-label="Photos">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (n) { return '<button data-act="pickphoto" data-id="' + n + '" aria-pressed="false" aria-label="' + (n % 2 ? 'Photo' : 'Screenshot') + ' ' + (n + 1) + '">' + pic({ pic: n }) + '<b></b></button>'; }).join('') + '</div><div class="pad sheetfoot"><div class="buttons">' + btn('Attach', 'usephotos', { cls: 'main', off: true }) + '</div></div>');
++  };
++  ACT.pickphoto = function (b, n) {
++    var i = picked.indexOf(+n); if (i < 0) picked.push(+n); else picked.splice(i, 1); hap('selection');
++    [].forEach.call(layer.querySelectorAll('[data-act="pickphoto"]'), function (x) { var j = picked.indexOf(+x.getAttribute('data-id')); x.setAttribute('aria-pressed', j >= 0); x.querySelector('b').textContent = j >= 0 ? j + 1 : ''; });
++    var u = layer.querySelector('[data-act="usephotos"]'); u.querySelector('span').textContent = picked.length ? 'Attach ' + picked.length : 'Attach'; if (picked.length) u.removeAttribute('aria-disabled'); else u.setAttribute('aria-disabled', 'true');
++  };
++  ACT.usephotos = function () { attached(picked.map(img)); };
++  function camera(took) { sheet('Camera', '<div class="finder">' + pic({ pic: 7 }) + '</div><div class="pad sheetfoot"><div class="buttons">' + (took ? btn('Retake', 'fromcamera') + btn('Use photo', 'usecamera', { cls: 'main' }) : btn('Take photo', 'shoot', { cls: 'main', icon: 'camera' })) + '</div></div>'); var m = layer.querySelector('.buttons .main'); if (m) m.focus({ preventScroll: true }); }
++  ACT.fromcamera = function () { camera(); }; ACT.shoot = function () { hap('light tap'); camera(true); }; ACT.usecamera = function () { attached([img(7)]); };
++  ACT.fromfiles = function () { sheet('Files', '<div>' + FILES.map(function (f, i) { return choice('file', '<span class="strong">' + f[0] + '</span><br><span class="meta">' + f[1] + ' · ' + f[2] + '</span>', 'usefile', i); }).join('') + '</div>'); };
++  ACT.usefile = function (b, i) { var f = FILES[i]; if (f[3]) attached([], { tone: 'failed', icon: 'stop', text: '“' + f[0] + '” is ' + f[2] + '. A file can be up to 50 MB.', act: 'attach', label: 'Pick another' }); else attached([doc(f)]); };
++  function attOf(id) { return (kindOf(canvas.screen) ? draft[kindOf(canvas.screen)].att : plan.att).filter(function (a) { return a.id === +id; })[0]; }
++  ACT.seeatt = function (b, id) {
++    var a = attOf(id), mine = !!kindOf(canvas.screen); if (!a) return;
++    sheet(isPic(a) ? a.name : esc(a.name), (isPic(a) ? '<div class="finder">' + pic(a) + '</div>' : '<div class="pad"><p class="meta">' + a.kind + ' · ' + a.size + '</p></div>') + '<div class="pad sheetfoot"><div class="buttons">' + (mine ? btn('Remove', 'dropatt', { cls: 'danger', id: id }) : '') + (isPic(a) ? '' : btn('Open', 'outside', { icon: 'open' })) + '</div></div>', b);
++  };
++  ACT.dropatt = function (b, id) {
++    var k = kindOf(canvas.screen), d = draft[k], a = attOf(id), i = d.att.indexOf(a); closeLayer(true); if (i < 0) return; d.att.splice(i, 1); hap('light tap');
++    attNote = { kind: k, tone: 'idle', icon: 'bin', text: isPic(a) ? a.name + ' removed.' : '“' + esc(a.name) + '” removed.', act: 'undoatt', label: 'Undo', back: function () { d.att.splice(i, 0, a); } }; composer(k); focusAct('undoatt'); reveal($('[data-screen="' + canvas.screen + '"] .attbox'));
++  };
++  ACT.undoatt = function () { var k = kindOf(canvas.screen), n = attNote; attNote = null; n.back(); hap('light tap'); composer(k); focusAct('attach'); };
++  /* Pasting a picture or a file into the words attaches it. */
++  canvas.root.addEventListener('paste', function (e) {
++    var k = kindOf(canvas.screen), F = e.clipboardData && e.clipboardData.files; if (!k || !F || !F.length) return; e.preventDefault();
++    var t = canvas.root.activeElement, at = t && t.matches && t.matches('[data-field]') ? { key: t.getAttribute('data-field'), s: t.selectionStart, e: t.selectionEnd } : null; attBack = { kind: k, up: !!at, at: at };
++    attached([].map.call(F, function (f) { return /^image\//.test(f.type) ? { id: ++attNo, src: URL.createObjectURL(f), name: 'Picture' } : { id: ++attNo, name: f.name, kind: 'File', size: Math.max(1, Math.round(f.size / 1024)) + ' KB' }; }));
+   });
+ 
++  /* ---- Sending: attachments go first, and nothing starts until they have all arrived ---- */
++  function sending(kind, then) {
++    var n = 0, L = draft[kind].att, s = $('[data-screen="' + KINDS[kind][2] + '"]'), g = gen, sc = canvas.screen; stopped = false; s.removeAttribute('data-kb'); s.querySelector('.write').inert = true; [].forEach.call(s.querySelectorAll('.opts, .projline, .kindbtn'), function (x) { x.inert = true; });
++    var old = s.querySelector('.actions .notice'); if (old) old.remove();
++    s.querySelector('.actions .buttons').innerHTML = btn('Stop', 'sendstop') + '<p class="sendline" role="status"><span></span></p>'; focusAct('sendstop');
++    (function next() { if (g !== gen || sc !== canvas.screen) return; if (n === L.length) return then(); n++; s.querySelector('.sendline span').textContent = L.length === 1 ? 'Sending ' + tally(L) : 'Sending ' + n + ' of ' + L.length; sendTimer = setTimeout(next, 700); })();
++  }
++  ACT.sendstop = function () { clearTimeout(sendTimer); stopped = true; var k = kindOf(canvas.screen); hap('light tap'); composer(k); focusAct('submit', '.actions '); };
++  var faceTwo = face;
++  face = function (then) { faceTwo(function () { var k = kindOf(canvas.screen); if (k && draft[k].att.length) sending(k, then); else then(); }); };
++  var submitTwo = submit;
++  submit = function (kind, how) {
++    var d = draft[kind], go; stopped = false; if (attNote) { attNote = null; composer(kind); }
++    if (!d.words.trim()) return submitTwo(kind, how);
++    if (plansTask(kind) && how !== 'save') go = function () {
++      if (!attempt(kind)) { composer(kind); focusAct('submit', '.notice '); return; }
++      hap('success'); var i = d.project, pl = newPlan(mix(d.words, d.detail), i, false); pl.as = 'task'; pl.att = d.att.slice(); plan = pl; clear(kind); made.unshift({ plan: pl, project: i }); canvas.navigate('plan', { replace: true }); making(pl);
++    }; else go = function () { submitTwo(kind, how); };
++    if ((kind === 'task' && how !== 'save' && !plansTask(kind)) || (kind === 'goal' && d.run) || !d.att.length) go(); else sending(kind, go);
++  };
++
++  /* ---- What Claude made of it: a goal, or one task ---- */
++  function newPlan(words, project, run, id) {
++    var g = draft && draft.goal, mine = g && !id && g.words.trim() === words, as = mine ? g.as : 'goal';
++    return { stage: 'making', words: words, project: project, run: run, step: 0, idea: id || null, att: mine ? (g.att || []).slice() : [], as: as === 'auto' ? (words.length > 90 ? 'goal' : 'task') : as, open: as === 'auto' };
++  }
++  function stepsOf(pl) { var T = pl.fix ? FIXSTEPS : pl.idea ? IDEASTEPS : pl.as === 'task' ? [taskOf(pl).step, 'Writing the task', 'Checking the plan'] : STEPS; return pl.att && pl.att.length ? ['Reading ' + tally(pl.att)].concat(T) : T; }
++  function planName() { return plan.idea ? IDEAS[plan.idea].title : plan.as === 'task' ? taskOf(plan).title : 'Goodnight fade'; }
++  function madeRow(m, i) {
++    var S = { making: ['working', 'Planning'], ready: ['needs', 'Plan ready'], bad: ['failed', 'Plan failed'], running: ['working', 'Running'], held: ['idle', 'Held'], sched: ['idle', 'Waiting'] }[m.plan.stage], p = project(m.project), known = m.plan.stage !== 'making' && m.plan.stage !== 'bad';
++    return S && (filter == null || filter === m.project) ? row({ act: 'openplan', id: i, tone: S[0], icon: known ? (m.plan.as === 'task' ? 'task' : 'goals') : 'prompt', title: known ? (m.plan.as === 'task' ? taskOf(m.plan).title : 'Goodnight fade') : esc(m.plan.words), state: S[1], meta: [filter == null ? p.project : '', many() ? p.mac : ''].filter(Boolean).join(' · ') }) : '';
++  }
++  function taskPlan(cls) {
++    var T = taskOf(plan), p = project(plan.project), run = plan.stage === 'running', off = down(p.mac);
++    var h = '<div class="page" data-tone="' + (run ? 'working' : 'needs') + '">' + backbar(T.title, 'Goals', run ? '' : '<button class="barbtn moreb" data-act="planmore" aria-label="More" aria-haspopup="dialog"' + (off ? ' aria-disabled="true"' : '') + '>' + ic('more') + '</button>') +
++      '<div class="field"><div class="ask" data-section="The task" data-uh="plan.head"><div class="kind">' + ic('task', 20) + '<span role="status">' + (run ? 'Running' : 'Task ready') + '</span></div><h1 class="title">' + T.title + '</h1><p class="meta">T4681 · ' + where(p) + '</p></div>' + (run ? thread(1, 0, 1, '', 'Running') : '') + '</div>' +
++      '<div class="body plan"><section data-section="Details" data-uh="plan.detail"><h2>Details</h2><p class="prose">' + T.does + '</p></section><section data-section="Done when" data-uh="plan.outcome"><h2>Done when</h2><p class="prose">' + T.done + '</p></section><section data-section="Estimate" data-uh="plan.estimate"><h2>Estimate</h2><p class="prose">' + T.est + '</p></section>' +
++      '<section data-section="Your words" data-uh="plan.words"><h2>Your words</h2><p class="prose words-said">' + esc(plan.words) + '</p></section></div>';
++    h += foot((off ? lostNotice(p.mac, '') : failed('run', p.mac, 'Not started.', 'Start again', 'run')) + '<div class="buttons">' + (run ? btn('Open the task', 'elsewhere') : btn('Edit', 'editplan', { off: off }) + btn('Start now', 'run', { cls: 'main', off: off, icon: 'face' })) + '</div>', 'plan');
++    put('plan', h + '</div>', cls); plan.fresh = false;
++  }
++  var planTwo = planPage;
++  planPage = function (cls) {
++    var st = plan.stage, s = $('[data-screen="plan"]');
++    if (plan.as === 'task' && !is('loading') && st !== 'making' && st !== 'bad') taskPlan(cls); else planTwo(cls);
++    var m = s.querySelector('.bar .mid'); if (m && m.textContent === 'New goal') m.textContent = 'Prompt';
++    if (!plan.att || !plan.att.length || is('loading')) return;
++    var w = s.querySelector('[data-uh="plan.words"]'), b = s.querySelector('.body'); if (w) w.insertAdjacentHTML('beforeend', strip(plan.att, 'plan', true)); else if (b) b.insertAdjacentHTML('beforeend', '<section>' + strip(plan.att, 'plan', true) + '</section>'); canvas.refresh();
++  };
++  var moreTwo = ACT.planmore;
++  ACT.planmore = function (b) {
++    if (plan.idea) return moreTwo(b); var t = plan.as === 'task';
++    sheet(planName(), '<div>' + choice(t ? 'goals' : 'task', t ? 'Plan it as a goal' : 'Plan it as one task', 'planother', '') + (stuck() ? '' : choice('again', 'Change the prompt and plan again', 'replan', '')) + choice('bin', '<span class="danger">Drop the ' + (t ? 'task' : 'goal') + '</span>', 'dropgoal', '') + '</div>', b);
++  };
++  ACT.planother = function () { closeLayer(true); plan.as = plan.as === 'task' ? 'goal' : 'task'; ACT.planagain(); };
++  /* The planned task opens for editing on its own; another task's draft stays where it is. */
++  ACT.editplan = function () {
++    var T = taskOf(plan), pl = plan, d = draft.task; stash(); d.words = T.title; d.detail = T.does + '\n\nDone when: ' + T.done; d.project = pl.project; d.att = pl.att.slice(); d.plan = false;
++    made = made.filter(function (m) { return m.plan !== pl; }); endPlan(); hap('light tap'); canvas.navigate('newtask', { replace: true });
++  };
++  var newTwo = ACT['new'];
++  ACT['new'] = function (b) { newTwo(b); var s = layer.querySelector('[data-act="start"][data-id="goal"] > span'); if (s) s.innerHTML = 'Prompt<br><span class="meta">Task or goal</span>'; };
++
+   canvas.root.addEventListener('click', function (e) {
+     var t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
+     if (t.getAttribute('aria-disabled') === 'true') { hap('error'); return; }
+--- rounds/2/config.json	2026-12-23 16:16:53
++++ config.json	2026-12-23 16:25:57
+@@ -18,6 +18,10 @@
+       "label": "A draft for another project"
+     },
+     {
++      "id": "attached",
++      "label": "Pictures and files attached"
++    },
++    {
+       "id": "one-mac",
+       "label": "One Mac, 3 projects"
+     },
