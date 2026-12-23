@@ -5,8 +5,8 @@ iPhone that updates from the SwiftUI app stays paired. It speaks the contract in
 nothing else. It's iPhone only.
 
 What's here so far is the base (the phone's keys, a Mac's event stream, every read and action, the saved copy) and what every
-screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. The pages an item or a form
-opens are still empty.
+screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Needs me is there in full.
+The pages of the other tabs are still empty.
 
 ## Build and test
 
@@ -143,6 +143,8 @@ That's two Macs that answer. Add any of these words after it:
 | `denied` | The app may not use the local network |
 | `lost` | The Macs stop answering after 8 seconds |
 | `sideways` | The phone is turned |
+| `closed` | It's outside work hours, so an answer can wait for them |
+| `settled` | Nothing needs the owner |
 
 `STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
 
