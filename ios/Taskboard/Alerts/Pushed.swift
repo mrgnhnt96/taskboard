@@ -1,5 +1,7 @@
 import Foundation
 
+enum AlertKind: String, Codable, Sendable, CaseIterable { case question, approve, broken, idle, finished }
+
 /// What a notification tells the app besides its words: the payload's `tb`. One of a kind this app doesn't know can't be
 /// read, and is left alone.
 struct Pushed: Codable, Equatable, Sendable {
@@ -48,17 +50,6 @@ struct Pushed: Codable, Equatable, Sendable {
         case .idle, .finished: false
         }
     }
-
-    /// What a tap opens.
-    var spot: Place.Spot {
-        switch (what, ref, plan) {
-        case (.idle, _, _): .readyGoals
-        case let (.goal, ref?, _), let (.plan, ref?, _): .goal(ref)
-        case let (.plan, nil, plan?): .goalPlan(plan)
-        case let (.release, ref?, _): .release(ref)
-        default: .needs(key)
-        }
-    }
 }
 
 /// The background push that says things were handled somewhere else.
@@ -81,8 +72,6 @@ struct Alert: Equatable, Sendable {
     var category: String
     var thread: String
     var pushed: Pushed
-
-    var place: Place { Place(mac: pushed.mac, spot: pushed.spot, title: title, about: subtitle, text: body) }
 }
 
 /// What the owner did on the lock screen.

@@ -1,16 +1,5 @@
 import Foundation
 
-/// A set of words the Mac may add to. One this app doesn't know reads as `unknown`, never as a failure.
-protocol OpenWord: RawRepresentable<String>, Codable, Hashable, Sendable {
-    static var unknown: Self { get }
-}
-
-extension OpenWord {
-    init(from decoder: any Decoder) throws {
-        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
-    }
-}
-
 /// A row together with the rest of what its own page shows. The Mac sends both as one object.
 @dynamicMemberLookup
 struct Whole<Front: Decodable & Equatable & Sendable, Rest: Decodable & Equatable & Sendable>: Decodable, Equatable, Sendable {

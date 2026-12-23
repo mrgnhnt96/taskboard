@@ -45,3 +45,14 @@ extension JSONEncoder {
         return encoder
     }()
 }
+
+/// A set of words the Mac may add to. One this app doesn't know reads as `unknown`, never as a failure.
+protocol OpenWord: RawRepresentable<String>, Codable, Hashable, Sendable {
+    static var unknown: Self { get }
+}
+
+extension OpenWord {
+    init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
