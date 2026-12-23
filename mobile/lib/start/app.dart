@@ -80,6 +80,7 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Taskboard',
+    debugShowCheckedModeBanner: false,
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     onGenerateRoute: (_) => null,

@@ -152,8 +152,10 @@ class NewButton extends StatelessWidget {
 
 /// The tabs, Search and New, and what can be undone above them. On an iPhone on its side they stand at the right.
 class Dock extends StatelessWidget {
-  const Dock({super.key, required this.onHeight});
+  const Dock({super.key, required this.newKey, required this.onHeight});
 
+  /// On New, so its menu can open from there.
+  final GlobalKey newKey;
   final ValueChanged<double> onHeight;
 
   @override
@@ -176,13 +178,13 @@ class Dock extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: Space.related,
-              children: [_Tabs(frame), const SearchButton(), NewButton(isOpen: frame.isMenuOpen)],
+              children: [_Tabs(frame), const SearchButton(), NewButton(key: newKey, isOpen: frame.isMenuOpen)],
             ),
           ),
         ],
       );
     }
-    final round = [const SearchButton(), NewButton(isOpen: frame.isMenuOpen)];
+    final round = [const SearchButton(), NewButton(key: newKey, isOpen: frame.isMenuOpen)];
     return Align(
       alignment: Alignment.bottomCenter,
       heightFactor: 1,

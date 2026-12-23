@@ -78,10 +78,14 @@ class Together<T extends Row> extends ChangeNotifier {
   bool get isUnknown => _lists.isEmpty || _lists.any((one) => !one.$2.isLoaded);
   bool get hasMore => _lists.any((one) => one.$2.hasMore && one.$1.isConnected);
 
-  Future<void> more() => Future.wait([
-    for (final (mac, list) in _lists)
-      if (list.hasMore && mac.isConnected) list.more(),
-  ]);
+  /// Whether any more came.
+  Future<bool> more() async {
+    final came = await Future.wait([
+      for (final (mac, list) in _lists)
+        if (list.hasMore && mac.isConnected) list.more(),
+    ]);
+    return came.contains(true);
+  }
 
   Future<void> refresh() => Future.wait([
     for (final (mac, list) in _lists)

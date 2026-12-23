@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/frame/dock.dart';
 
 import 'app.dart';
 
@@ -47,6 +48,13 @@ void main() {
     await tester.close();
   });
 
+  testWidgets('a list that ends before the screen does reads on by itself', (tester) async {
+    await tester.open({'one'});
+    await tester.tapOn('tab-goals');
+    await tester.until(() => tester.id('goal-G5').evaluate().isNotEmpty, 'the second page');
+    await tester.close();
+  });
+
   testWidgets('the menu of what can be new takes the page’s place', (tester) async {
     await tester.open({});
     await tester.tapOn('new');
@@ -59,6 +67,21 @@ void main() {
     expect(tester.id('tab-goals').hitTestable(), findsOne);
     await tester.close();
   });
+
+  for (final (name, size, text) in [
+    ('upright', const Size(393, 852), 1.0),
+    ('with large text', const Size(393, 852), 2.0),
+    ('on its side', const Size(852, 393), 1.0),
+  ]) {
+    testWidgets('New closes its menu from the same place, $name', (tester) async {
+      await tester.open({}, size: size, text: text);
+      await tester.until(() => tester.id('new').evaluate().isNotEmpty);
+      final before = tester.getRect(find.byType(NewButton).first);
+      await tester.tapOn('new');
+      expect(tester.getRect(find.byType(NewButton).last), before);
+      await tester.close();
+    });
+  }
 
   testWidgets('says why a Mac can’t be reached', (tester) async {
     await tester.open({'one', 'denied'});

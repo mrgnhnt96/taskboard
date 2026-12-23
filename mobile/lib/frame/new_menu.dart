@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
 
 import '../parts/press.dart';
@@ -26,9 +24,12 @@ enum NewThing {
 
 /// Grows out of New, with what can be made.
 class NewMenu extends StatefulWidget {
-  const NewMenu(this.frame, {super.key, required this.make});
+  const NewMenu(this.frame, {super.key, required this.from, required this.make});
 
   final Frame frame;
+
+  /// The New button on the page. The one that closes the menu covers it.
+  final GlobalKey from;
   final ValueChanged<NewThing> make;
 
   @override
@@ -38,11 +39,24 @@ class NewMenu extends StatefulWidget {
 class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
   late final _open = AnimationController(vsync: this, duration: Motion.spring.duration);
 
+  /// How far New is from the right and bottom of the screen.
+  Offset? _corner;
+
   @override
   void initState() {
     super.initState();
     widget.frame.addListener(_follow);
     _follow();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // It moves when the phone turns or the text grows.
+    MediaQuery.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.frame.isMenuOpen) setState(_find);
+    });
   }
 
   @override
@@ -52,7 +66,17 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  void _follow() => (widget.frame.isMenuOpen ? _open.forward() : _open.reverse()).ignore();
+  void _follow() {
+    if (widget.frame.isMenuOpen) _find();
+    (widget.frame.isMenuOpen ? _open.forward() : _open.reverse()).ignore();
+  }
+
+  void _find() {
+    if (widget.from.currentContext?.findRenderObject() case final RenderBox box when box.hasSize) {
+      final screen = MediaQuery.sizeOf(context), corner = box.localToGlobal(box.size.bottomRight(Offset.zero));
+      _corner = Offset(screen.width - corner.dx, screen.height - corner.dy);
+    }
+  }
 
   void _close() => widget.frame.isMenuOpen = false;
 
@@ -88,8 +112,8 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
               ),
             ),
             Positioned(
-              right: room.right,
-              bottom: room.isShort ? max(Space.item, room.edges.bottom) : room.bottom,
+              right: _corner?.dx ?? room.right,
+              bottom: _corner?.dy ?? room.bottom,
               top: room.edges.top + Space.group,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,

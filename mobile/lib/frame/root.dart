@@ -24,6 +24,7 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   /// The tabs that were opened. The others wait until they are.
   final _seen = <FrameTab>{};
+  final _new = GlobalKey();
   var _dock = 0.0;
 
   @override
@@ -70,7 +71,7 @@ class _RootState extends State<Root> {
                         child: AnimatedOpacity(
                           opacity: frame.showsTabs ? 1 : 0,
                           duration: Motion.fade.duration,
-                          child: Dock(onHeight: (height) => setState(() => _dock = height)),
+                          child: Dock(newKey: _new, onHeight: (height) => setState(() => _dock = height)),
                         ),
                       ),
                     ),
@@ -81,7 +82,7 @@ class _RootState extends State<Root> {
           ),
           ExcludeSemantics(
             excluding: connecting != null,
-            child: NewMenu(frame, make: frame.make),
+            child: NewMenu(frame, from: _new, make: frame.make),
           ),
           AnimatedSwitcher(
             duration: Motion.move.on(context).duration,

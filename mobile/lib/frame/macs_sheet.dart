@@ -83,7 +83,7 @@ class MacsSheet extends StatelessWidget {
         if (choose == null) ...[
           Container(
             height: 1,
-            margin: const EdgeInsets.symmetric(vertical: Space.related),
+            margin: const EdgeInsets.symmetric(vertical: Space.related, horizontal: Space.gutter),
             color: Palette.of(context).divider,
           ),
           Choice(

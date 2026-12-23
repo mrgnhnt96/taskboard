@@ -164,16 +164,11 @@ class ReleasesLink extends StatelessWidget {
         corner: Measure.hit / 2,
         builder: (_, _) => Container(
           constraints: const BoxConstraints(minHeight: Measure.hit),
-          padding: const EdgeInsets.symmetric(horizontal: Space.item),
-          decoration: BoxDecoration(
-            color: palette.raised.withValues(alpha: .72),
-            borderRadius: BorderRadius.circular(Measure.hit / 2),
-          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: Space.related,
             children: [
-              GlyphIcon((state ?? CutState.building).glyph, size: 20, color: state == null ? palette.text : color),
+              GlyphIcon((state ?? CutState.building).glyph, size: 20, color: state == null ? palette.faint : color),
               Flexible(
                 child: Words.rich(
                   TextSpan(
@@ -194,7 +189,7 @@ class ReleasesLink extends StatelessWidget {
                   most: 22,
                 ),
               ),
-              GlyphIcon(Glyph.go, size: 16, color: palette.text),
+              GlyphIcon(Glyph.go, size: 16, color: palette.faint),
             ],
           ),
         ),

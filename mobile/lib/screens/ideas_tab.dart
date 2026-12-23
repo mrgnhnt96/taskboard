@@ -43,7 +43,6 @@ class IdeasTab extends StatelessWidget {
         more: ideas.hasMore ? ideas.more : null,
         top: frame.topsOf(FrameTab.ideas),
         slivers: [
-          SliverToBoxAdapter(child: _BacklogLink(() => frame.push(const BacklogPlace()))),
           ...rowsOf(
             ideas,
             empty: const QuietBlock('No ideas yet'),
@@ -72,38 +71,53 @@ class IdeasTab extends StatelessWidget {
               );
             },
           ),
+          SliverToBoxAdapter(child: _BacklogLink(() => frame.push(const BacklogPlace()))),
         ],
       );
     },
   );
 }
 
+/// The way to the backlog, after the ideas.
 class _BacklogLink extends StatelessWidget {
   const _BacklogLink(this.open);
 
   final VoidCallback open;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return Press(
-      id: 'backlog',
-      onTap: open,
-      builder: (context, isPressed) => Container(
-        color: isPressed ? palette.sunken : null,
-        constraints: const BoxConstraints(minHeight: Measure.button),
-        padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
-        child: Row(
-          spacing: Space.item,
-          children: [
-            GlyphIcon(Glyph.backlog, color: palette.faint),
-            Expanded(child: Words('Backlog', TypeStyle.strong, color: palette.text)),
-            GlyphIcon(Glyph.go, size: 16, color: palette.faint),
-          ],
+  Widget build(BuildContext context) => Following<IssueRow>(
+    make: (mac) => mac.backlog(),
+    comesFirst: BacklogPlace.comesFirst,
+    builder: (context, issues) {
+      final palette = Palette.of(context);
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.group, bottom: Space.gutter),
+        child: Press(
+          id: 'backlog',
+          onTap: open,
+          builder: (context, isPressed) => Container(
+            color: isPressed ? palette.sunken : null,
+            constraints: const BoxConstraints(minHeight: Measure.button),
+            padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
+            child: Row(
+              spacing: Space.item,
+              children: [
+                GlyphIcon(Glyph.backlog, color: palette.faint),
+                Expanded(child: Words('Backlog', TypeStyle.body, color: palette.text)),
+                if (!issues.isUnknown)
+                  Words(
+                    issues.total == 0 ? 'Empty' : '${issues.total} open',
+                    TypeStyle.meta,
+                    color: palette.faint,
+                  ),
+                GlyphIcon(Glyph.go, size: 16, color: palette.faint),
+              ],
+            ),
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 /// What was found and waits to be done. It's in Ideas, so the tabs stay.
@@ -114,6 +128,8 @@ class BacklogPlace extends Place {
   FrameTab get tab => FrameTab.ideas;
   @override
   bool get keepsTabs => true;
+
+  static bool comesFirst(IssueRow one, IssueRow other) => one.createdAt.isAfter(other.createdAt);
 
   static const _looks = {
     IssueKind.bug: ('Bug', Glyph.bug, Tone.failed),
@@ -126,7 +142,7 @@ class BacklogPlace extends Place {
   @override
   Widget page(BuildContext context) => Following<IssueRow>(
     make: (mac) => mac.backlog(),
-    comesFirst: (one, other) => one.createdAt.isAfter(other.createdAt),
+    comesFirst: comesFirst,
     builder: (context, issues) {
       final frame = Frame.of(context);
       return PageFrame(

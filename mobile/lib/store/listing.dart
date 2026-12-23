@@ -93,10 +93,10 @@ class Listing<T extends Row> extends Shown {
     catchUp();
   }
 
-  /// Loads the next page. Call it as the last rows come into view.
-  Future<void> more() async {
+  /// Loads the next page, and says whether it came. Call it as the last rows come into view.
+  Future<bool> more() async {
     final cursor = _next;
-    if (cursor == null || _isLoadingMore || isGone) return;
+    if (cursor == null || _isLoadingMore || isGone) return false;
     _isLoadingMore = true;
     changed();
     final page = await _fetch(_list.page(cursor: cursor));
@@ -111,6 +111,7 @@ class Listing<T extends Row> extends Shown {
     _isLoadingMore = false;
     _readEnded();
     changed();
+    return page != null;
   }
 
   @override

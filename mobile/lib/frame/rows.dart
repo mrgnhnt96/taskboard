@@ -18,7 +18,14 @@ List<Widget> rowsOf<T extends Row>(
   if (list.rows case final rows when rows.isNotEmpty) ...[
     SliverList.builder(
       itemCount: rows.length,
-      itemBuilder: (_, place) => KeyedSubtree(key: ValueKey(rows[place].id), child: row(rows[place])),
+      // Two Macs have the same refs, so a row says whose it is.
+      itemBuilder: (_, place) => Semantics(
+        key: ValueKey(rows[place].id),
+        identifier: 'mac-${rows[place].mac.id}',
+        container: true,
+        explicitChildNodes: true,
+        child: row(rows[place]),
+      ),
     ),
     if (list.hasMore) const SliverToBoxAdapter(child: SkeletonRows(count: 2)),
   ] else if (list.isLoading)

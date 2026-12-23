@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
 
 import '../connect/addresses.dart';
 import '../connect/surroundings.dart';
@@ -16,7 +17,8 @@ const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
 
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
-/// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds).
+/// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
+/// `sideways` (the phone is turned).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
@@ -65,6 +67,9 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
       );
       await macs.add(record, await world.keys.make());
     }
+  }
+  if (words.contains('sideways')) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft]);
   }
   if (words.contains('lost')) {
     Timer(const Duration(seconds: 8), () {

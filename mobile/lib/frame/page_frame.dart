@@ -99,8 +99,8 @@ class PageFrame extends StatefulWidget {
   final bool hasTabs;
   final Future<void> Function()? refresh;
 
-  /// Reads the next rows, when there are any.
-  final Future<void> Function()? more;
+  /// Reads the next rows, when there are any, and says whether they came.
+  final Future<bool> Function()? more;
 
   /// Brings the page back to its top each time it changes.
   final ValueNotifier<int>? top;
@@ -119,16 +119,21 @@ class _PageFrameState extends State<PageFrame> {
   var _floating = 0.0;
   var _isReading = false;
 
+  /// The next rows didn't come. Scrolling asks again.
+  var _isStuck = false;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_scrolled);
     widget.top?.addListener(_toTop);
+    _fill();
   }
 
   @override
   void didUpdateWidget(PageFrame old) {
     super.didUpdateWidget(old);
+    _fill();
     if (old.top == widget.top) return;
     old.top?.removeListener(_toTop);
     widget.top?.addListener(_toTop);
@@ -162,12 +167,20 @@ class _PageFrameState extends State<PageFrame> {
     return false;
   }
 
+  /// Rows that end before the screen does leave nothing to scroll, so the next ones are read at once.
+  void _fill() {
+    if (widget.more == null || _isStuck) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isStuck && _scroll.hasClients) _isNearEnd(_scroll.position);
+    });
+  }
+
   Future<void> _readMore() async {
     final more = widget.more;
     if (more == null || _isReading) return;
     _isReading = true;
     try {
-      await more();
+      _isStuck = !await more();
     } finally {
       _isReading = false;
     }
@@ -459,11 +472,13 @@ class _PageFrameState extends State<PageFrame> {
   /// What goes on the colour under the bar.
   Widget _head(Color tint, {required bool isBeside}) {
     final notice = isBeside ? widget.notice : null;
+    final lost = LostBanner(widget.macs, on: widget.tone, offersTailscale: widget.offersTailscale);
     return _tinted(
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.isMain) lost,
           if (!isBeside) ?widget.head,
           if (notice != null)
             Builder(
@@ -472,7 +487,8 @@ class _PageFrameState extends State<PageFrame> {
                 child: notice,
               ),
             ),
-          LostBanner(widget.macs, on: widget.tone, offersTailscale: widget.offersTailscale),
+          // A main page's head is its filters.
+          if (!widget.isMain) lost,
         ],
       ),
     );
