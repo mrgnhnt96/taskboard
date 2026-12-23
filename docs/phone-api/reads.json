@@ -1104,5 +1104,25 @@
       ]
     }
   },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=idea&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {
+          "kind": "idea",
+          "id": 4,
+          "ref": "I4",
+          "title": "Let people split a gift card between friends",
+          "state": "reported",
+          "project": "webapp",
+          "goal": null,
+          "score": 0.82
+        }
+      ]
+    }
+  },
   {"route": "/tasks/files/:id", "target": "/tasks/files/12", "status": 200, "content_type": "image/png", "answer": null}
 ]

@@ -69,6 +69,7 @@ void main() {
     check(Read.search('gift card', kind: 'goal'));
     check(Read.search('gift card', kind: 'task'), whole: false);
     check(Read.search('gift card', kind: 'issue'));
+    check(Read.search('gift card', kind: 'idea'));
     // These two aren't JSON to read. The stream has its own tests.
     expect(all.values.map((read) => read.route), unorderedEquals(['/phone/events', '/tasks/files/:id']));
   });
