@@ -167,6 +167,14 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('opens its plan', (tester) async {
+      final centre = (await tester.open({})).alerts as StandInAlerts;
+      await tester.until(() => tester.id('list-needs').evaluate().isNotEmpty);
+      centre.tap(push('G8'));
+      await tester.until(() => tester.id('page-plan').hitTestable().evaluate().isNotEmpty, 'the plan');
+      await tester.close();
+    });
+
     testWidgets('that says agents are idle lists that Mac’s ready goals', (tester) async {
       await tester.open({'tapped-idle'});
       await tester.until(() => tester.id('page-ready-goals').evaluate().isNotEmpty, 'the page');

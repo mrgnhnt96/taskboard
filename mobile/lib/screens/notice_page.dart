@@ -55,6 +55,7 @@ class NoticePlace extends Place {
 
   Widget _page(BuildContext context, List<Widget> slivers, {Future<bool> Function()? more}) {
     final frame = Frame.of(context), on = frame.macs[mac];
+    final name = frame.macs.all.length > 1 && !alert.text.contains(on?.name ?? '') ? on?.name : null;
     return PageFrame(
       id: id,
       title: alert.title,
@@ -64,7 +65,7 @@ class NoticePlace extends Place {
         title: alert.title,
         about: [
           if (alert.about.isNotEmpty) alert.about,
-          if (frame.macs.all.length > 1) ?on?.name,
+          ?name,
         ].join(' · '),
         prose: alert.text,
       ),

@@ -1,0 +1,15 @@
+// What a tapped notification opens. The app was started by one, on two stand-in Macs (`STAND_IN=tapped-idle`): agents
+// are idle on the first, so its goals that are ready to run are listed. Start the app again before running it a second
+// time.
+
+test "agents are idle, and what's ready is listed" @smoke {
+  settle off
+  wait for #page-ready-goals within 20s
+  wait for #goal-G4 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  shot "ready-goals"
+  tap #back
+  wait for #page-goals within 5s
+  wait 600ms
+  shot "goals"
+}

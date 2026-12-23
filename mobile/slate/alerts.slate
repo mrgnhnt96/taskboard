@@ -1,0 +1,16 @@
+// Turning notifications on with the first Mac. The app is on a stand-in Mac it has yet to connect (`STAND_IN=new`),
+// and iOS hasn't been asked. What a tap opens is in alerts-tapped.slate. Start the app again before running it a second
+// time: a Mac that's connected stays connected.
+
+test "the first Mac offers notifications" @smoke {
+  settle off
+  wait for #alerts within 20s
+  wait for #alerts-not-now within 5s
+  wait 600ms
+  shot "connected"
+  tap #alerts-on
+  wait for #page-needs within 10s
+  wait for #list-needs within 10s
+  wait for count(#alerts) == 0 within 5s
+  shot "needs"
+}

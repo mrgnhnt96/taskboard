@@ -116,7 +116,7 @@ class _ConnectPageState extends State<ConnectPage> {
         SliverToBoxAdapter(
           child: Builder(
             builder: (context) => Padding(
-              padding: Sides.of(context) + const EdgeInsets.only(top: Space.gutter),
+              padding: Sides.of(context) + EdgeInsets.only(top: step is Done ? Space.group : Space.gutter),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Space.gutter,
@@ -181,7 +181,7 @@ class _ConnectPageState extends State<ConnectPage> {
           children: [
             Semantics(
               header: true,
-              child: Words('Hear when an agent is stuck', TypeStyle.title, color: Palette.of(context).text),
+              child: Words('Hear when an agent is stuck', TypeStyle.bold, color: Palette.of(context).text),
             ),
             Words(
               'An alert comes when a question, a failure or a finished goal needs you. On the Mac’s network, short '
