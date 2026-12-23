@@ -190,6 +190,7 @@ class LinkWords extends StatelessWidget {
     this.color,
     this.glyph,
     this.isInBar = false,
+    this.isFlush = false,
   });
 
   final Glyph? glyph;
@@ -198,6 +199,9 @@ class LinkWords extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final bool isInBar;
+
+  /// Whether its first letter stands under the words above it.
+  final bool isFlush;
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +212,7 @@ class LinkWords extends StatelessWidget {
       corner: Corner.tag,
       builder: (_, isPressed) => Container(
         constraints: const BoxConstraints(minHeight: Measure.hit),
-        padding: const EdgeInsets.symmetric(horizontal: Space.related),
+        padding: EdgeInsets.only(left: isFlush ? 0 : Space.related, right: Space.related),
         child: Align(
           widthFactor: 1,
           heightFactor: 1,

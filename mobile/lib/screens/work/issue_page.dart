@@ -92,6 +92,7 @@ class _IssuePageState extends DeskedState<_IssuePage, IssueDesk> {
     };
     return PageHead(
       title: issue.title,
+      type: TypeStyle.title,
       state: state,
       glyph: glyph,
       isLive: desk.made != null || desk.isDropped,
@@ -107,6 +108,7 @@ class _IssuePageState extends DeskedState<_IssuePage, IssueDesk> {
     );
   }
 
+  /// The main one is last, under the thumb.
   List<Pill> _actions(IssueDesk desk) {
     if (desk.made case final made?) {
       return [
@@ -117,18 +119,18 @@ class _IssuePageState extends DeskedState<_IssuePage, IssueDesk> {
     return [
       if (desk.isOpen) ...[
         Pill(
+          'Drop',
+          id: 'drop',
+          label: 'Drop, not worth doing',
+          onTap: isOff ? null : () => desk.drop().ignore(),
+        ),
+        Pill(
           'Start',
           id: 'start',
           look: PillLook.main,
           glyph: Glyph.face,
           hint: asksForFace,
           onTap: isOff ? null : () => desk.start().ignore(),
-        ),
-        Pill(
-          'Drop',
-          id: 'drop',
-          label: 'Drop, not worth doing',
-          onTap: isOff ? null : () => desk.drop().ignore(),
         ),
       ] else if (desk.canReopen)
         Pill('Reopen', id: 'reopen', onTap: isOff ? null : () => desk.reopen().ignore()),

@@ -1,8 +1,6 @@
-import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../frame/attached_file.dart';
-import '../../frame/times.dart';
 import '../../models/work.dart';
 import '../../parts/buttons.dart';
 import '../../parts/press.dart';
@@ -14,6 +12,7 @@ import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 import '../needs/more_rows.dart';
+import 'work_rows.dart';
 
 /// What's attached to a goal or a task. A web link opens in the browser, a file is read from its Mac first.
 class AttachmentRows extends StatelessWidget {
@@ -72,7 +71,7 @@ class AttachmentRows extends StatelessWidget {
               children: [
                 Words(one.title, TypeStyle.strong, color: palette.text),
                 Words(
-                  isOpening ? 'Opening…' : [kind, timeWords(one.at, now: clock.now())].join(' · '),
+                  isOpening ? 'Opening…' : [kind, whenWords(one.at)].join(' · '),
                   TypeStyle.meta,
                   color: palette.faint,
                 ),

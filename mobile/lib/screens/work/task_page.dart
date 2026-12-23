@@ -126,7 +126,7 @@ class _TaskPageState extends DeskedState<_TaskPage, TaskDesk> {
     };
     return PageHead(
       title: task.title,
-      type: TypeStyle.said,
+      type: TypeStyle.title,
       state: [look.words, ?since].join(' '),
       glyph: look.glyph,
       tone: look.tone,
@@ -157,6 +157,7 @@ class _TaskPageState extends DeskedState<_TaskPage, TaskDesk> {
     );
   }
 
+  /// The main one is last, under the thumb.
   List<Pill> _actions(TaskDesk desk, Task task, TaskStage stage) {
     final isOff = _isOff(desk);
     Pill face(String words, String id, Future<void> Function() act, {bool isMain = true}) => Pill(
@@ -208,21 +209,21 @@ class _TaskPageState extends DeskedState<_TaskPage, TaskDesk> {
         TaskStage.needs => [?open('Answer')],
         TaskStage.design => [?open('See the design')],
         TaskStage.failed => [
+          ?without,
           if (desk.can(Can.tryAgain))
             face('Try again', 'try-again', desk.tryAgain)
           else if (canStart)
             face('Start again', 'start-again', desk.startAgain),
-          ?without,
         ],
-        TaskStage.closed => [if (canResume) face('Restart', 'restart', desk.restart), ?without],
+        TaskStage.closed => [?without, if (canResume) face('Restart', 'restart', desk.restart)],
         TaskStage.stopped => [
-          if (canResume) face('Resume', 'resume', desk.resume),
           if (canStart) face('Start again', 'start-again', desk.startAgain, isMain: !canResume),
+          if (canResume) face('Resume', 'resume', desk.resume),
         ],
         TaskStage.held => [if (canStart) face('Start now anyway', 'start-anyway', () => desk.start(isEarly: true))],
         TaskStage.scheduled || TaskStage.queued || TaskStage.planned => [
-          if (canStart) face('Start now', 'start', desk.start),
           ?later,
+          if (canStart) face('Start now', 'start', desk.start),
         ],
         TaskStage.skipped => [if (canStart) face('Start again', 'start-again', desk.startAgain)],
         TaskStage.done || TaskStage.working || TaskStage.starting || TaskStage.after => const [],
@@ -336,7 +337,7 @@ class _BodyState extends State<_Body> {
           if (!_showsHistory && older > 0)
             Align(
               alignment: Alignment.centerLeft,
-              child: LinkWords('Show $older older', id: 'show-older', onTap: () => setState(() => _showsHistory = true)),
+              child: LinkWords('Show $older older', id: 'show-older', isFlush: true, onTap: () => setState(() => _showsHistory = true)),
             )
           else if (_showsHistory && history.hasMore)
             MoreRows(history.more, key: ValueKey(history.rows.length), child: const SkeletonRows(count: 1)),

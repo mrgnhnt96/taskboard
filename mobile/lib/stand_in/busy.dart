@@ -87,7 +87,7 @@ class Busy {
     }
     _task('G393', 1, 'Draw the volume dial', 'working',
       ref: 'T3119', latest: 'The dial turns with one finger. Checking it with VoiceOver now.', ago: 24,
-      detail: _dial, pr: _pr(88, 'Volume dial for each room', 'running'), attachments: 1);
+      detail: _dial, pr: _pr(88, 'Volume dial for each room', 'pending'), attachments: 1);
     for (final title in ['Show what’s playing', 'Skip and pause', 'Pick a room']) {
       _task('G393', 2, title, 'planned', waiting: 'Waits for wave 1.');
     }
@@ -136,7 +136,7 @@ class Busy {
     _askAboutPhoto();
   }
 
-  /// What the task that waits asks.
+  /// What the task that waits asks, and the one that failed.
   void _askAboutPhoto() {
     const text = 'Which photo should lead the Riverside Library page?';
     final needs = _mac.fixtures.reads.firstWhere((read) => read.route == '/phone/needs').answer!;
@@ -168,7 +168,16 @@ class Busy {
         ],
       },
     };
-    _mac.answers['$_base/needs'] = {...needs, 'items': [...items, question], 'total': items.length + 1};
+    final failed = _tasks.values.firstWhere((task) => task['failed'] == true && _tasksOf('G298').contains(task));
+    final trouble = {
+      ...items.firstWhere((item) => item['kind'] == 'failed'),
+      'key': 'k_failed_${failed['ref']}',
+      for (final name in ['ref', 'title', 'project', 'goal', 'wave']) name: failed[name],
+      'text': failed['latest'],
+      'put_off_id': 'task:${failed['ref']}',
+      'at': failed['updated_at'],
+    };
+    _mac.answers['$_base/needs'] = {...needs, 'items': [...items, question, trouble], 'total': items.length + 2};
   }
 
   static String _at(int hour) {

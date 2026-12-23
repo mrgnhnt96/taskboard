@@ -20,7 +20,10 @@ import '../../work/issue_look.dart';
 import '../../work/task_standing.dart';
 
 /// `Dec 19`, `3:20 PM`: when something was finished.
-String whenWords(DateTime at) => timeWords(at, now: clock.now());
+String whenWords(DateTime at) {
+  final day = at.toLocal();
+  return daysTo(day, from: clock.now()) == 0 ? clockWords(day) : dateWords(day);
+}
 
 String agoOf(DateTime at) => agoWords(at, now: clock.now());
 
@@ -298,6 +301,6 @@ class RowsLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(left: Sides.of(context).left + Measure.icon + Space.item + indent, right: Sides.of(context).right),
-    child: Align(alignment: Alignment.centerLeft, child: LinkWords(words, id: id, onTap: onTap)),
+    child: Align(alignment: Alignment.centerLeft, child: LinkWords(words, id: id, isFlush: true, onTap: onTap)),
   );
 }

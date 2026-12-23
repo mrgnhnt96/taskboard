@@ -219,7 +219,7 @@ class _GoalsTabState extends State<GoalsTab> {
       const QuietBlock('No goals yet', text: 'Goals group tasks that run in order.'),
       Padding(
         padding: Sides.of(context),
-        child: LinkWords('New goal', id: 'new-goal', onTap: () => Frame.read(context).make(NewThing.goal)),
+        child: LinkWords('New goal', id: 'new-goal', isFlush: true, onTap: () => Frame.read(context).make(NewThing.goal)),
       ),
     ],
   );

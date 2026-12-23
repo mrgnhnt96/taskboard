@@ -97,7 +97,7 @@ class _FoldedTextState extends State<FoldedText> {
       children: [
         Words(text, TypeStyle.body, color: Palette.of(context).prose, maxLines: isFolded ? _lines : null),
         if (link != null)
-          LinkWords(link, id: 'read-${widget.field}', onTap: _isReading ? null : () => _read().ignore()),
+          LinkWords(link, id: 'read-${widget.field}', isFlush: true, onTap: _isReading ? null : () => _read().ignore()),
       ],
     );
   }

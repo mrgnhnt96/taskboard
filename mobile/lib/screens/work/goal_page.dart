@@ -190,6 +190,7 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
     final isHidden = others > 1 && desk.tasks.filter != null && desk.tasks.filter != TaskGroup.needs;
     return PageHead(
       title: goal.name,
+      type: TypeStyle.title,
       state: isHidden ? 'Needs you · $others' : look.words,
       glyph: isHidden ? Glyph.question : look.glyph,
       tone: isHidden ? Tone.needs : look.tone,
@@ -210,6 +211,7 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
     );
   }
 
+  /// The main one is last, under the thumb.
   List<Pill> _actions(GoalDesk desk, Goal goal, GoalStanding standing) {
     final isOff = _isOff(desk);
     Pill act(String words, String id, Future<void> Function() act, {bool isMain = false, bool hasFace = false}) => Pill(
@@ -249,32 +251,32 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
         : null;
 
     return switch (standing.stage) {
-      GoalStage.needs => [if (item != null) opening('Answer', 'answer', item), ?second],
-      GoalStage.design => [if (item != null) opening('See the design', 'design', item), ?second],
+      GoalStage.needs => [?second, if (item != null) opening('Answer', 'answer', item)],
+      GoalStage.design => [?second, if (item != null) opening('See the design', 'design', item)],
       GoalStage.failed => [
-        if (desk.failedTask case final ref?) opening('See what failed', 'failed-task', TaskPlace(desk.mac.id, ref)),
         ?second,
+        if (desk.failedTask case final ref?) opening('See what failed', 'failed-task', TaskPlace(desk.mac.id, ref)),
       ],
       GoalStage.closed => [
-        if (desk.can(Can.restart)) act('Restart', 'restart', desk.restart, isMain: true, hasFace: true),
         ?second,
+        if (desk.can(Can.restart)) act('Restart', 'restart', desk.restart, isMain: true, hasFace: true),
       ],
       GoalStage.review => [
+        ?resume(),
         if (desk.review case final review?)
           act('Continue', 'continue', desk.carryOn, isMain: true, hasFace: review.faceId.contains(Can.continue_)),
-        ?resume(),
       ],
       GoalStage.held => [
+        ?second,
         if (desk.can(Can.run))
           act('Run now anyway', 'run-anyway', () => desk.run(isEarly: true), isMain: true, hasFace: true),
-        ?second,
       ],
       GoalStage.paused => [?resume(isMain: true)],
       GoalStage.working || GoalStage.starting || GoalStage.waiting => [?second],
       GoalStage.part || GoalStage.ready || GoalStage.scheduled => [
+        ?later,
         if (desk.can(Can.run))
           act(goal.done + goal.failed > 0 ? 'Run the rest' : 'Run now', 'run', desk.run, isMain: true, hasFace: true),
-        ?later,
       ],
       GoalStage.done => const [],
     };
