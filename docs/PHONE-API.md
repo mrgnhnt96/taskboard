@@ -714,6 +714,9 @@ many do. Without a `goal` they are a 400.
 `can` here also has `start`, `start_at`, `unschedule` and `stop`. When `needs_key` is set, `GET /phone/needs` has that
 item, and `for` takes the key.
 
+A `lost` task always has `resume`. When the owner closed its terminal by hand, `GET /phone/needs` usually leaves it out:
+`needs_key` is null, and `resume` is sent without `for`.
+
 ### `attachment`
 
 `{"id": int, "kind", "title", "at", "ref": "T12"|"G3", "url": str|null, "file": str|null}`. `url` is a web page. `file`

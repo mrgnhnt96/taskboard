@@ -176,6 +176,16 @@ void main() {
       await tester.until(() => tester.has('stop-task'), 'it to work');
       await tester.close();
     });
+
+    testWidgets('whose terminal closed is restarted, with nothing in Needs me', (tester) async {
+      await openGoals(tester);
+      await openFound(tester, 'Photos for Town', 'task-T2054');
+      await tester.until(() => tester.has('restart'), 'Restart');
+      expect(tester.has('answer'), isFalse);
+      await tester.tapOn('restart');
+      await tester.until(() => tester.has('stop-task'), 'it to work');
+      await tester.close();
+    });
   });
 
   group('what’s attached', () {
