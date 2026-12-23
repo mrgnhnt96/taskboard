@@ -1,0 +1,46 @@
+name: Phone app
+
+# Analyzes and tests the Flutter app in mobile/ when it changes, or the contract and the fonts it
+# shares do. The Swift that stays needs a Mac to build, so its tests aren't here.
+on:
+  pull_request:
+    paths:
+      - mobile/**
+      - docs/phone-api/**
+      - docs/PHONE-API.md
+      - crates/taskboard-app/assets/fonts/**
+      - .github/workflows/mobile.yml
+  push:
+    branches: [main]
+    paths:
+      - mobile/**
+      - docs/phone-api/**
+      - docs/PHONE-API.md
+      - crates/taskboard-app/assets/fonts/**
+      - .github/workflows/mobile.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Flutter
+        # The version in pubspec.yaml, from Flutter's own repository.
+        run: |
+          version=$(sed -n 's/^  flutter: //p' pubspec.yaml)
+          git clone --quiet --depth 1 --branch "$version" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
