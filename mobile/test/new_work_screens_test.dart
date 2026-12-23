@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/frame/scroll_area.dart';
 import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/parts/buttons.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
 
@@ -145,6 +146,16 @@ void main() {
       await tester.tapOn('undo-act');
       await appears(tester, 'page-idea');
       expect(sent(opened, '/ideas').single['title'], 'Undo on every list');
+      await tester.close();
+    });
+
+    testWidgets('sideways, the fields keep clear of the notch, and the buttons stay by the thumb', (tester) async {
+      await compose(tester, 'task', size: const Size(852, 393));
+      tester.view.viewPadding = const FakeViewPadding(left: 59 * 3, right: 59 * 3, bottom: 21 * 3);
+      await write(tester, 'Fix the footer');
+      expect(tester.getTopLeft(find.byType(EditableText).first).dx, 59);
+      expect(tester.getTopRight(find.byType(ButtonRow)).dx, 852 - 59);
+      expect(tester.getSize(find.byType(ButtonRow)).width, 520);
       await tester.close();
     });
 

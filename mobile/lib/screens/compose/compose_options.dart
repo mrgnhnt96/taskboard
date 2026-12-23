@@ -48,7 +48,11 @@ class ComposeOptions extends StatelessWidget {
         ),
     ];
     if (room.isShort && !room.isLargeText && rows.length > 1) {
-      return Row(children: [for (final row in rows) Expanded(child: row)]);
+      return Row(
+        children: [
+          for (final (place, row) in rows.indexed) Sides.column(context, isFirst: place == 0, child: row),
+        ],
+      );
     }
     return Padding(
       padding: EdgeInsets.symmetric(vertical: room.isShort ? 0 : Space.related),

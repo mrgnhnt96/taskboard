@@ -159,12 +159,13 @@ class _PlanPageState extends State<_PlanPage> {
       if (room.isShort && !room.isLargeText && waves.length > 1)
         SliverToBoxAdapter(
           child: Builder(
-            // Each column has the space that's between them on its inner side.
             builder: (context) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final side in const [0, 1])
-                  Expanded(
+                  Sides.column(
+                    context,
+                    isFirst: side == 0,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

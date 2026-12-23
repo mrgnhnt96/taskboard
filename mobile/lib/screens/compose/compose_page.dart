@@ -10,7 +10,6 @@ import '../../native/phone.dart';
 import '../../parts/buttons.dart';
 import '../../parts/notice.dart';
 import '../../parts/press.dart';
-import '../../parts/rows.dart';
 import '../../parts/sheet.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
@@ -263,7 +262,7 @@ class _ComposePageState extends State<_ComposePage> {
           children: [
             Expanded(
               child: Padding(
-                padding: Sides.of(context) + EdgeInsets.only(top: isBeside ? 0 : Space.related, bottom: Space.gutter),
+                padding: EdgeInsets.fromLTRB(room.left, isBeside ? 0 : Space.related, room.right, Space.gutter),
                 child: isGoal
                     ? field(Field.words, 'What should be true when it’s done?')
                     : Flex(
@@ -277,7 +276,7 @@ class _ComposePageState extends State<_ComposePage> {
                       ),
               ),
             ),
-            ?_trouble(),
+            ?_trouble(room),
             if (_composer.isListening)
               VoiceBars(_composer.levels)
             else if (isGoal)
@@ -292,7 +291,7 @@ class _ComposePageState extends State<_ComposePage> {
   }
 
   /// What's wrong with what was asked of the form itself.
-  Widget? _trouble() {
+  Widget? _trouble(Room room) {
     final isDenied = !_composer.isMissing && _composer.listenTrouble == ListenTrouble.denied;
     final words = switch (_composer.listenTrouble) {
       _ when _composer.isMissing =>
@@ -303,7 +302,7 @@ class _ComposePageState extends State<_ComposePage> {
     };
     if (words == null) return null;
     return Padding(
-      padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.related),
+      padding: EdgeInsets.fromLTRB(room.left, 0, room.right, Space.related),
       child: Notice(
         words,
         id: 'trouble',

@@ -19,6 +19,18 @@ class Sides extends InheritedWidget {
     return EdgeInsets.only(left: sides?.left ?? Space.gutter, right: sides?.right ?? Space.gutter);
   }
 
+  /// One of two columns: only its outer side keeps clear of the edge.
+  static Widget column(BuildContext context, {required bool isFirst, required Widget child}) {
+    final sides = of(context);
+    return Expanded(
+      child: Sides(
+        left: isFirst ? sides.left : Space.gutter,
+        right: isFirst ? Space.gutter : sides.right,
+        child: child,
+      ),
+    );
+  }
+
   @override
   bool updateShouldNotify(Sides old) => old.left != left || old.right != right;
 }

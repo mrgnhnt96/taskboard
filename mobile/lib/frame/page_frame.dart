@@ -639,7 +639,12 @@ class _ActionBar extends StatelessWidget {
         color: palette.surface,
         border: Border(top: BorderSide(color: palette.divider)),
       ),
-      padding: EdgeInsets.fromLTRB(room.left, Space.item, room.right, max(Space.item, under)),
+      padding: EdgeInsets.fromLTRB(
+        room.left,
+        room.isShort ? Space.related : Space.item,
+        room.right,
+        max(Space.item, under),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -651,7 +656,18 @@ class _ActionBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: Space.related,
               children: [
-                Expanded(child: actions.isNotEmpty ? ButtonRow(actions) : instead ?? const SizedBox.shrink()),
+                Expanded(
+                  child: actions.isEmpty
+                      ? instead ?? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          heightFactor: 1,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: Measure.bar),
+                            child: ButtonRow(actions),
+                          ),
+                        ),
+                ),
                 if (search) const SearchButton(size: Measure.button),
               ],
             ),
