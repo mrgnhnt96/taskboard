@@ -1,0 +1,1649 @@
+{
+ "viewport": [
+  1280,
+  1050
+ ],
+ "counts": {
+  "text": 58,
+  "controls": 18,
+  "tabStops": 18,
+  "issues": 67,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "by": "itself",
+   "px": 761
+  },
+  {
+   "kind": "covered",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "by": "span.strong \"Photos for Town Baths\""
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"15 of 100 tasks\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 375
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Photos for Riverside Library\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 314
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Needs you · Which photo should lead the Riverside Library pa\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 175
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Needs you\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 175
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "by": "header.bar.findbar \"Find a task in A new studio site Cancel\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Terminal closed · Its terminal closed after 6 of 11 photos.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 120
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 162
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Photos for Station Mews\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 278
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Working · Cropping 9 photos, 4 done.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 403
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Working\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 319
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 445
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Photos for Quarry House\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 561
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Working · Two photos are too small. Looking for the original\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 729
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Working\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 603
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 771
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Photos for Long Meadow\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 887
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Working · Sharpening the garden photos.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1013
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Working\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 929
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1055
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Photos for Canal Lofts\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1171
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "input#gf \"Find a task in A new studio site\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.strong \"Photos for Eastgate School\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.line \"Failed · The folder for this school is empty.\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.meta \"Wave 7 · Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.strong \"Photos for Town Baths\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.line \"Terminal closed · Its terminal closed after 6 of 11 photos.\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.state \"Terminal closed\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.meta \"Wave 7 · Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "span.strong \"Photos for Station Mews\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "with": "p.hush[role=status] \"15 of 100 tasks\""
+  },
+  {
+   "kind": "overlap",
+   "el": "input#gf \"Find a task in A new studio site\"",
+   "with": "span.meta \"Wave 7 · Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "input#gf \"Find a task in A new studio site\"",
+   "with": "span.strong \"Photos for Eastgate School\""
+  },
+  {
+   "kind": "overlap",
+   "el": "button.barbtn \"Cancel\"",
+   "with": "span.meta \"Wave 7 · Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Terminal closed · Its terminal closed after 6 of 11 photos.\"",
+   "with": "p.hush[role=status] \"15 of 100 tasks\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "with": "p.hush[role=status] \"15 of 100 tasks\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input#gf \"Find a task in A new studio site\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  },
+  {
+   "kind": "cut",
+   "more": 29
+  }
+ ],
+ "focusOrder": [
+  "1 input#gf \"Find a task in A new studio site\" @540,260",
+  "2 button \"Clear\" @666,263",
+  "3 button.barbtn \"Cancel\" @718,263",
+  "4 button.row \"Photos for Riverside Library Needs you · Which photo should \" @480,-125",
+  "5 button.row \"Photos for Eastgate School Failed · The folder for this scho\" @480,289",
+  "6 button.row \"Photos for Town Baths Terminal closed · Its terminal closed \" @480,619",
+  "7 button.row \"Photos for Station Mews Working · Cropping 9 photos, 4 done.\" @480,945",
+  "8 button.row \"Photos for Quarry House Working · Two photos are too small. \" @480,1228",
+  "9 button.row \"Photos for Long Meadow Working · Sharpening the garden photo\" @480,1554",
+  "10 button.row \"Photos for Canal Lofts Working · Opening the folder. Wave 7 \" @480,1838",
+  "11 button.row \"Photos for Chapel Hall Queued · Next when an agent is free W\" @480,2122",
+  "12 button.row \"Agree how photos crop Done Wave 1 · The look\" @480,2406",
+  "13 button.row \"Photos for Harbour House Done Wave 7 · Photos\" @480,2647",
+  "14 button.row \"Photos for Mill Lane Done Wave 7 · Photos\" @480,2893",
+  "15 button.row \"Photos for The Old Bakery Done Wave 7 · Photos\" @480,3093",
+  "16 button.row \"Photos for Orchard Row Done Wave 7 · Photos\" @480,3293",
+  "17 button.row \"Photos for North Cottage Done Wave 7 · Photos\" @480,3492",
+  "18 button.row \"Photos for Pier Flats Done Wave 7 · Photos\" @480,3692"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/goal-filter/rounds/1/shots/inspect-320-200.json",
+ "elements": [
+  {
+   "el": "h1.hush \"Find a task in A new studio site\"",
+   "uh": "goal.find.bar",
+   "text": "Find a task in A new studio site",
+   "font": "68/700",
+   "box": [
+    496,
+    287,
+    199,
+    754
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 761
+   },
+   "covered": "span.strong \"Photos for Town Baths\""
+  },
+  {
+   "el": "input#gf \"Find a task in A new studio site\"",
+   "uh": "goal.find.bar",
+   "text": "photos",
+   "font": "34/400",
+   "box": [
+    540,
+    260,
+    118,
+    50
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "goal.find.cancel",
+   "text": "Cancel",
+   "font": "22/400",
+   "box": [
+    718,
+    269,
+    66,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"15 of 100 tasks\"",
+   "uh": "goal.find.list",
+   "text": "15 of 100 tasks",
+   "font": "34/700",
+   "box": [
+    496,
+    -174,
+    244,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 375
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Riverside Library\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Riverside Library",
+   "font": "34/500",
+   "box": [
+    532,
+    -113,
+    156,
+    136
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 314
+   }
+  },
+  {
+   "el": "span.line \"Needs you · Which photo should lead the Riverside Library pa\"",
+   "uh": "goal.row-task",
+   "text": "Needs you · Which photo should lead the Riverside ",
+   "font": "30/400",
+   "box": [
+    532,
+    26,
+    220,
+    207
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 175
+   }
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goal.row-task",
+   "text": "Needs you",
+   "font": "30/500",
+   "box": [
+    532,
+    26,
+    142,
+    39
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 175
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    236,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "covered": "header.bar.findbar \"Find a task in A new studio site Cancel\""
+  },
+  {
+   "el": "span.strong \"Photos for Eastgate School\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Eastgate School",
+   "font": "34/500",
+   "box": [
+    532,
+    301,
+    156,
+    136
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.line \"Failed · The folder for this school is empty.\"",
+   "uh": "goal.row-task",
+   "text": "Failed · The folder for this school is empty.",
+   "font": "30/400",
+   "box": [
+    532,
+    440,
+    212,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3
+  },
+  {
+   "el": "span.state \"Failed\"",
+   "uh": "goal.row-task",
+   "text": "Failed",
+   "font": "30/500",
+   "box": [
+    532,
+    440,
+    82,
+    39
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 3
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    566,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Photos for Town Baths\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Town Baths",
+   "font": "34/500",
+   "box": [
+    532,
+    631,
+    175,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.line \"Terminal closed · Its terminal closed after 6 of 11 photos.\"",
+   "uh": "goal.row-task",
+   "text": "Terminal closed · Its terminal closed after 6 of 1",
+   "font": "30/400",
+   "box": [
+    532,
+    766,
+    216,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 120
+   }
+  },
+  {
+   "el": "span.state \"Terminal closed\"",
+   "uh": "goal.row-task",
+   "text": "Terminal closed",
+   "font": "30/500",
+   "box": [
+    532,
+    724,
+    215,
+    39
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 3
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    892,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 162
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Station Mews\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Station Mews",
+   "font": "34/500",
+   "box": [
+    532,
+    957,
+    206,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 278
+   }
+  },
+  {
+   "el": "span.line \"Working · Cropping 9 photos, 4 done.\"",
+   "uh": "goal.row-task",
+   "text": "Working · Cropping 9 photos, 4 done.",
+   "font": "30/400",
+   "box": [
+    532,
+    1049,
+    203,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 403
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "30/500",
+   "box": [
+    532,
+    1049,
+    110,
+    39
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 319
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    1175,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 445
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Quarry House\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Quarry House",
+   "font": "34/500",
+   "box": [
+    532,
+    1240,
+    210,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 561
+   }
+  },
+  {
+   "el": "span.line \"Working · Two photos are too small. Looking for the original\"",
+   "uh": "goal.row-task",
+   "text": "Working · Two photos are too small. Looking for th",
+   "font": "30/400",
+   "box": [
+    532,
+    1333,
+    214,
+    165
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 729
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "30/500",
+   "box": [
+    532,
+    1333,
+    110,
+    39
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 603
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    1501,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 771
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Long Meadow\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Long Meadow",
+   "font": "34/500",
+   "box": [
+    532,
+    1566,
+    213,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 887
+   }
+  },
+  {
+   "el": "span.line \"Working · Sharpening the garden photos.\"",
+   "uh": "goal.row-task",
+   "text": "Working · Sharpening the garden photos.",
+   "font": "30/400",
+   "box": [
+    532,
+    1659,
+    202,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1013
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "30/500",
+   "box": [
+    532,
+    1659,
+    110,
+    39
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 929
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    1785,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1055
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Canal Lofts\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Canal Lofts",
+   "font": "34/500",
+   "box": [
+    532,
+    1850,
+    174,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1171
+   }
+  },
+  {
+   "el": "span.line \"Working · Opening the folder.\"",
+   "uh": "goal.row-task",
+   "text": "Working · Opening the folder.",
+   "font": "30/400",
+   "box": [
+    532,
+    1943,
+    163,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1297
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "30/500",
+   "box": [
+    532,
+    1943,
+    110,
+    39
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1213
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    2069,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1339
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Chapel Hall\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Chapel Hall",
+   "font": "34/500",
+   "box": [
+    532,
+    2134,
+    178,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1455
+   }
+  },
+  {
+   "el": "span.line \"Queued · Next when an agent is free\"",
+   "uh": "goal.row-task",
+   "text": "Queued · Next when an agent is free",
+   "font": "30/400",
+   "box": [
+    532,
+    2227,
+    223,
+    123
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1581
+   }
+  },
+  {
+   "el": "span.state \"Queued\"",
+   "uh": "goal.row-task",
+   "text": "Queued",
+   "font": "30/500",
+   "box": [
+    532,
+    2227,
+    105,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1497
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    2353,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1623
+   }
+  },
+  {
+   "el": "span.strong \"Agree how photos crop\"",
+   "uh": "goal.row-task",
+   "text": "Agree how photos crop",
+   "font": "34/500",
+   "box": [
+    532,
+    2418,
+    181,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1738
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    2510,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1780
+   }
+  },
+  {
+   "el": "span.meta \"Wave 1 · The look\"",
+   "uh": "goal.row-task",
+   "text": "Wave 1 · The look",
+   "font": "30/400",
+   "box": [
+    532,
+    2552,
+    164,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1864
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Harbour House\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Harbour House",
+   "font": "34/500",
+   "box": [
+    532,
+    2659,
+    156,
+    136
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2026
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    2798,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2068
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    2840,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2110
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Mill Lane\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Mill Lane",
+   "font": "34/500",
+   "box": [
+    532,
+    2905,
+    223,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2226
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    2998,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2268
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    3040,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2310
+   }
+  },
+  {
+   "el": "span.strong \"Photos for The Old Bakery\"",
+   "uh": "goal.row-task",
+   "text": "Photos for The Old Bakery",
+   "font": "34/500",
+   "box": [
+    532,
+    3105,
+    222,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2426
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    3198,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2468
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    3240,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2510
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Orchard Row\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Orchard Row",
+   "font": "34/500",
+   "box": [
+    532,
+    3305,
+    196,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2625
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    3397,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2667
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    3439,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2709
+   }
+  },
+  {
+   "el": "span.strong \"Photos for North Cottage\"",
+   "uh": "goal.row-task",
+   "text": "Photos for North Cottage",
+   "font": "34/500",
+   "box": [
+    532,
+    3504,
+    217,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2825
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    3597,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2867
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    3639,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 2909
+   }
+  },
+  {
+   "el": "span.strong \"Photos for Pier Flats\"",
+   "uh": "goal.row-task",
+   "text": "Photos for Pier Flats",
+   "font": "34/500",
+   "box": [
+    532,
+    3704,
+    156,
+    90
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 3025
+   }
+  },
+  {
+   "el": "span.state \"Done\"",
+   "uh": "goal.row-task",
+   "text": "Done",
+   "font": "30/500",
+   "box": [
+    532,
+    3797,
+    70,
+    39
+   ],
+   "fg": "#1a7d45",
+   "bg": "#f6f7f9",
+   "ratio": 4.82,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 3067
+   }
+  },
+  {
+   "el": "span.meta \"Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "text": "Wave 7 · Photos",
+   "font": "30/400",
+   "box": [
+    532,
+    3839,
+    209,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 3109
+   }
+  },
+  {
+   "el": "p.hush[role=status] \"15 of 100 tasks\"",
+   "text": "15 of 100 tasks",
+   "font": "32/400",
+   "box": [
+    480,
+    772,
+    72,
+    172
+   ],
+   "fg": "#000000",
+   "bg": "#ffffff",
+   "ratio": 21,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 178
+   }
+  },
+  {
+   "el": "input#gf \"Find a task in A new studio site\"",
+   "uh": "goal.find.bar",
+   "control": true,
+   "size": [
+    118,
+    50
+   ],
+   "box": [
+    540,
+    260,
+    118,
+    50
+   ]
+  },
+  {
+   "el": "button \"Clear\"",
+   "uh": "goal.find.bar",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    666,
+    263,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "goal.find.cancel",
+   "control": true,
+   "size": [
+    66,
+    44
+   ],
+   "box": [
+    718,
+    263,
+    66,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Riverside Library Needs you · Which photo should \"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    414
+   ],
+   "box": [
+    480,
+    -125,
+    320,
+    414
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Eastgate School Failed · The folder for this scho\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    330
+   ],
+   "box": [
+    480,
+    289,
+    320,
+    330
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Town Baths Terminal closed · Its terminal closed \"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    326
+   ],
+   "box": [
+    480,
+    619,
+    320,
+    326
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Station Mews Working · Cropping 9 photos, 4 done.\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    284
+   ],
+   "box": [
+    480,
+    945,
+    320,
+    284
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Quarry House Working · Two photos are too small. \"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    326
+   ],
+   "box": [
+    480,
+    1228,
+    320,
+    326
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Long Meadow Working · Sharpening the garden photo\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    284
+   ],
+   "box": [
+    480,
+    1554,
+    320,
+    284
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Canal Lofts Working · Opening the folder. Wave 7 \"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    284
+   ],
+   "box": [
+    480,
+    1838,
+    320,
+    284
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Chapel Hall Queued · Next when an agent is free W\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    284
+   ],
+   "box": [
+    480,
+    2122,
+    320,
+    284
+   ]
+  },
+  {
+   "el": "button.row \"Agree how photos crop Done Wave 1 · The look\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    242
+   ],
+   "box": [
+    480,
+    2406,
+    320,
+    242
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Harbour House Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    246
+   ],
+   "box": [
+    480,
+    2647,
+    320,
+    246
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Mill Lane Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    200
+   ],
+   "box": [
+    480,
+    2893,
+    320,
+    200
+   ]
+  },
+  {
+   "el": "button.row \"Photos for The Old Bakery Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    200
+   ],
+   "box": [
+    480,
+    3093,
+    320,
+    200
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Orchard Row Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    200
+   ],
+   "box": [
+    480,
+    3293,
+    320,
+    200
+   ]
+  },
+  {
+   "el": "button.row \"Photos for North Cottage Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    200
+   ],
+   "box": [
+    480,
+    3492,
+    320,
+    200
+   ]
+  },
+  {
+   "el": "button.row \"Photos for Pier Flats Done Wave 7 · Photos\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    320,
+    200
+   ],
+   "box": [
+    480,
+    3692,
+    320,
+    200
+   ]
+  }
+ ]
+}

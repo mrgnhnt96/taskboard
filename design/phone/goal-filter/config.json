@@ -1,0 +1,110 @@
+{
+  "title": "Taskboard for iPhone · filter a goal's tasks",
+  "platform": "iOS",
+  "device": "mobile",
+  "initialPreset": "medium",
+  "initialScreen": "goal",
+  "states": [
+    {
+      "id": "default",
+      "label": "42 tasks, nearly done"
+    },
+    {
+      "id": "early",
+      "label": "42 tasks, early on"
+    },
+    {
+      "id": "three",
+      "label": "3 tasks"
+    },
+    {
+      "id": "hundred",
+      "label": "100 tasks in 12 waves"
+    },
+    {
+      "id": "working",
+      "label": "100 tasks, Working"
+    },
+    {
+      "id": "finished",
+      "label": "100 tasks, Done"
+    },
+    {
+      "id": "live",
+      "label": "Tasks leave the filter"
+    },
+    {
+      "id": "emptied",
+      "label": "Filter with nothing left"
+    },
+    {
+      "id": "finding",
+      "label": "Find by name"
+    },
+    {
+      "id": "nomatch",
+      "label": "No name matches"
+    },
+    {
+      "id": "fetching",
+      "label": "Filter loading"
+    },
+    {
+      "id": "loading",
+      "label": "Goal loading"
+    },
+    {
+      "id": "empty",
+      "label": "No tasks yet"
+    },
+    {
+      "id": "offline",
+      "label": "No Mac reachable"
+    },
+    {
+      "id": "long",
+      "label": "Long names, 64 tasks"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "label": "Small · 375",
+      "width": 375,
+      "height": 667,
+      "safeArea": {
+        "top": 20,
+        "bottom": 0,
+        "landscapeSide": 0,
+        "landscapeBottom": 0
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "medium",
+      "label": "Medium · 393",
+      "width": 393,
+      "height": 852,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "large",
+      "label": "Large · 430",
+      "width": 430,
+      "height": 932,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    }
+  ]
+}

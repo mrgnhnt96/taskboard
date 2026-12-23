@@ -1,0 +1,578 @@
+{
+ "viewport": [
+  1280,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 21,
+  "controls": 14,
+  "tabStops": 12,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @458,136",
+  "2 button.barbtn.pill \"Stop all\" @740,136",
+  "3 button.sect[role=tab] \"Tasks\" @454,366",
+  "4 button.searchbar \"Find a task\" @466,420",
+  "5 button.barbtn.pill \"Show: All tasks\" @711,420",
+  "6 button.row \"Run Phone check on your iPhone and answer it from the lock s\" @451,470",
+  "7 button.row \"Open Taskboard on your iPhone away from Wi-Fi, over Tailscal\" @451,557",
+  "8 button.row \"Check the app on the real iPhone Working · Goals and tasks u\" @451,644",
+  "9 button.disc.fold \"39 done\" @451,730",
+  "10 button.btn \"Pause\" @466,812",
+  "11 button.btn.main \"See what to do\" @571,812",
+  "12 button.find \"Search\" @763,812"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/goal-filter/rounds/1/shots/inspect-start.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Stop all\"",
+   "uh": "goal",
+   "text": "Stop all",
+   "font": "15/500",
+   "box": [
+    752,
+    147,
+    50,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#fefaf7",
+   "ratio": 15.56,
+   "need": 4.5
+  },
+  {
+   "el": "span[role=status] \"Needs you\"",
+   "uh": "goal.head",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    493,
+    190,
+    68,
+    19
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.count \"39 of 42\"",
+   "uh": "goal.head",
+   "text": "39 of 42",
+   "font": "15/500",
+   "box": [
+    755,
+    190,
+    58,
+    19
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Taskboard for iPhone\"",
+   "uh": "goal.head",
+   "text": "Taskboard for iPhone",
+   "font": "22/700",
+   "box": [
+    466,
+    217,
+    210,
+    28
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Run Phone check on your iPhone and answer it from the lock s\"",
+   "uh": "goal.head",
+   "text": "Run Phone check on your iPhone and answer it from ",
+   "font": "17/400",
+   "box": [
+    466,
+    252,
+    336,
+    44
+   ],
+   "fg": "#3d4652",
+   "bg": "#fdece3",
+   "ratio": 8.32,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"G397 · taskboard · Mac Studio\"",
+   "uh": "goal.head",
+   "text": "G397 · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    466,
+    305,
+    191,
+    19
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "text": "Tasks",
+   "font": "17/700",
+   "box": [
+    466,
+    376,
+    44,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "text": "About",
+   "font": "17/500",
+   "box": [
+    536,
+    376,
+    44,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "text": "Attachments",
+   "font": "17/500",
+   "box": [
+    607,
+    376,
+    93,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Find a task\"",
+   "uh": "goal.tasks.find",
+   "text": "Find a task",
+   "font": "17/400",
+   "box": [
+    508,
+    429,
+    79,
+    21
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span \"All tasks\"",
+   "uh": "goal.tasks.filter",
+   "text": "All tasks",
+   "font": "15/500",
+   "box": [
+    723,
+    431,
+    56,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Run Phone check on your iPhone and answer it from the lock s\"",
+   "uh": "goal.row-task",
+   "text": "Run Phone check on your iPhone and answer it from ",
+   "font": "17/500",
+   "box": [
+    501,
+    481,
+    274,
+    43
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goal.row-task",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    501,
+    525,
+    68,
+    19
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Open Taskboard on your iPhone away from Wi-Fi, over Tailscal\"",
+   "uh": "goal.row-task",
+   "text": "Open Taskboard on your iPhone away from Wi-Fi, ove",
+   "font": "17/500",
+   "box": [
+    501,
+    569,
+    275,
+    43
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goal.row-task",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    501,
+    613,
+    68,
+    19
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Check the app on the real iPhone\"",
+   "uh": "goal.row-task",
+   "text": "Check the app on the real iPhone",
+   "font": "17/500",
+   "box": [
+    501,
+    656,
+    246,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Working · Goals and tasks update live. Trying a push next.\"",
+   "uh": "goal.row-task",
+   "text": "Working · Goals and tasks update live. Trying a pu",
+   "font": "15/400",
+   "box": [
+    501,
+    678,
+    285,
+    39
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goal.row-task",
+   "text": "Working",
+   "font": "15/500",
+   "box": [
+    501,
+    678,
+    53,
+    19
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5
+  },
+  {
+   "el": "span \"39 done\"",
+   "uh": "goal.tasks.fold",
+   "text": "39 done",
+   "font": "17/500",
+   "box": [
+    501,
+    743,
+    61,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Pause\"",
+   "uh": "goal.actions.pause",
+   "text": "Pause",
+   "font": "17/500",
+   "box": [
+    492,
+    825,
+    44,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"See what to do\"",
+   "uh": "goal.actions.answer",
+   "text": "See what to do",
+   "font": "17/500",
+   "box": [
+    608,
+    825,
+    110,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    458,
+    136,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Stop all\"",
+   "uh": "goal",
+   "control": true,
+   "size": [
+    76,
+    44
+   ],
+   "box": [
+    740,
+    136,
+    73,
+    42
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Tasks\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    69,
+    44
+   ],
+   "box": [
+    454,
+    366,
+    67,
+    42
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"About\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    525,
+    366,
+    67,
+    42
+   ]
+  },
+  {
+   "el": "button.sect[role=tab] \"Attachments\"",
+   "uh": "goal.sections",
+   "control": true,
+   "size": [
+    121,
+    44
+   ],
+   "box": [
+    596,
+    366,
+    116,
+    42
+   ]
+  },
+  {
+   "el": "button.searchbar \"Find a task\"",
+   "uh": "goal.tasks.find",
+   "control": true,
+   "size": [
+    247,
+    44
+   ],
+   "box": [
+    466,
+    420,
+    237,
+    42
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Show: All tasks\"",
+   "uh": "goal.tasks.filter",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    711,
+    420,
+    102,
+    42
+   ]
+  },
+  {
+   "el": "button.row \"Run Phone check on your iPhone and answer it from the lock s\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    451,
+    470,
+    378,
+    87
+   ]
+  },
+  {
+   "el": "button.row \"Open Taskboard on your iPhone away from Wi-Fi, over Tailscal\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    451,
+    557,
+    378,
+    87
+   ]
+  },
+  {
+   "el": "button.row \"Check the app on the real iPhone Working · Goals and tasks u\"",
+   "uh": "goal.row-task",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    451,
+    644,
+    378,
+    85
+   ]
+  },
+  {
+   "el": "button.disc.fold \"39 done\"",
+   "uh": "goal.tasks.fold",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    451,
+    730,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.btn \"Pause\"",
+   "uh": "goal.actions.pause",
+   "control": true,
+   "size": [
+    101,
+    52
+   ],
+   "box": [
+    466,
+    812,
+    97,
+    50
+   ]
+  },
+  {
+   "el": "button.btn.main \"See what to do\"",
+   "uh": "goal.actions.answer",
+   "control": true,
+   "size": [
+    192,
+    52
+   ],
+   "box": [
+    571,
+    812,
+    185,
+    50
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "frame.search",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    763,
+    812,
+    50,
+    50
+   ]
+  }
+ ]
+}
