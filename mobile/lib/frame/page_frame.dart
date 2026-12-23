@@ -32,6 +32,7 @@ class PageFrame extends StatefulWidget {
     required this.slivers,
     this.tone = Tone.plain,
     this.isMain = false,
+    this.isForm = false,
     this.leave,
     this.leaveLabel,
     this.onLeave,
@@ -66,6 +67,9 @@ class PageFrame extends StatefulWidget {
   /// bar once that scrolled away.
   final bool isMain;
 
+  /// It's written on: the bar stays, with [lead] in its middle, and the contents reach down to the actions.
+  final bool isForm;
+
   /// Null on a tab's own page.
   final Leave? leave;
 
@@ -75,7 +79,7 @@ class PageFrame extends StatefulWidget {
   /// Instead of closing the page.
   final VoidCallback? onLeave;
 
-  /// Takes the place of the title in a main bar: where the owner types what to search for.
+  /// Takes the place of the title: in a main bar where the owner types what to search for, in a form what it makes.
   final Widget? lead;
 
   /// At the end of the bar.
@@ -204,14 +208,16 @@ class _PageFrameState extends State<PageFrame> {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), room = Room.of(context), frame = Frame.of(context);
-    final tint = palette.shades(widget.tone).tint;
+    final tint = _ground(palette);
     final isLow = room.isShort, isLarge = room.isLargeText;
     // In a low screen a bar would leave little of the page, and so would large letters.
-    final isPinned = !isLow && !(widget.isMain && isLarge);
+    final isPinned = widget.isForm || !isLow && !(widget.isMain && isLarge);
     final searchIsAside = widget.hasSearch && !widget.hasTabs && isLow;
     final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
     final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
-    final actionsAreUnder = _hasBar && !isLow;
+    // A form keeps its actions in a low screen too, unless they'd fill it.
+    final staysForm = widget.isForm && !(isLow && isLarge);
+    final actionsAreUnder = _hasBar && (!isLow || staysForm);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // Search is at the end of the actions, above them with large letters, or alone.
     final searchFloats = widget.hasSearch && !widget.hasTabs && (!actionsAreUnder || isLarge) && keyboard == 0;
@@ -249,9 +255,10 @@ class _PageFrameState extends State<PageFrame> {
                             isPinned ? PinnedHeaderSliver(child: bar) : SliverToBoxAdapter(child: bar),
                             SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
                             ...widget.slivers,
-                            if (isLow && !isBeside && _hasBar)
+                            if (isLow && !isBeside && !staysForm && _hasBar)
                               SliverToBoxAdapter(child: _under(isLarge ? rest : widget.actions)),
-                            SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
+                            if (!staysForm)
+                              SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
                           ],
                         ),
                       ),
@@ -301,6 +308,7 @@ class _PageFrameState extends State<PageFrame> {
             instead: widget.instead,
             after: widget.after,
             search: widget.hasSearch && !widget.hasTabs && !isLarge && keyboard == 0,
+            isOverKeyboard: keyboard > 0,
           ),
       ],
     );
@@ -375,6 +383,9 @@ class _PageFrameState extends State<PageFrame> {
     ),
   };
 
+  /// The colour under the bar and the head.
+  Color _ground(Palette palette) => widget.isForm ? palette.raised : palette.shades(widget.tone).tint;
+
   /// VoiceOver goes to the title when the page opens.
   Widget _title(Widget words) => Semantics(
     identifier: 'title',
@@ -387,7 +398,7 @@ class _PageFrameState extends State<PageFrame> {
   Widget _tinted({required EdgeInsets padding, required Widget child, double least = 0}) => AnimatedContainer(
     duration: Motion.recolour.duration,
     curve: Motion.recolour.curve,
-    color: Palette.of(context).shades(widget.tone).tint,
+    color: _ground(Palette.of(context)),
     constraints: BoxConstraints(minHeight: least, minWidth: double.infinity),
     padding: padding,
     child: child,
@@ -396,6 +407,27 @@ class _PageFrameState extends State<PageFrame> {
   Widget _bar(Room room, double right) {
     final palette = Palette.of(context);
     final top = room.isShort ? max(room.edges.top, Space.related) : room.edges.top;
+    if (widget.isForm) {
+      final lead = _title(widget.lead ?? Words(widget.title, TypeStyle.strong, color: palette.text, most: 22));
+      return _tinted(
+        least: top + 52,
+        padding: EdgeInsets.only(left: room.left, right: right, top: top),
+        // Large letters take a second line.
+        child: room.isLargeText
+            ? Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [?_leaving, lead, ?widget.trailing],
+              )
+            : Row(
+                children: [
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: _leaving)),
+                  lead,
+                  Expanded(child: Align(alignment: Alignment.centerRight, child: widget.trailing)),
+                ],
+              ),
+      );
+    }
     if (widget.isMain) {
       final title = _title(Words(widget.title, TypeStyle.headline, color: palette.text));
       return _tinted(
@@ -588,6 +620,7 @@ class _ActionBar extends StatelessWidget {
     required this.instead,
     required this.after,
     required this.search,
+    required this.isOverKeyboard,
   });
 
   final List<Pill> actions;
@@ -595,16 +628,18 @@ class _ActionBar extends StatelessWidget {
   final Widget? instead;
   final Widget? after;
   final bool search;
+  final bool isOverKeyboard;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), room = Room.of(context);
+    final under = isOverKeyboard ? 0.0 : room.edges.bottom;
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border(top: BorderSide(color: palette.divider)),
       ),
-      padding: EdgeInsets.fromLTRB(room.left, Space.item, room.right, max(Space.item, room.edges.bottom)),
+      padding: EdgeInsets.fromLTRB(room.left, Space.item, room.right, max(Space.item, under)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

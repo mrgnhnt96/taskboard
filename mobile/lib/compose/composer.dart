@@ -94,16 +94,18 @@ class SentIdea extends Sent {
 }
 
 class SentTask extends Sent {
-  const SentTask(super.home, this.ref, {required this.isStarted});
+  const SentTask(super.home, this.ref, {required this.title, required this.isStarted});
 
   final String ref;
+  final String title;
   final bool isStarted;
 }
 
 class SentIssue extends Sent {
-  const SentIssue(super.home, this.ref);
+  const SentIssue(super.home, this.ref, {required this.title});
 
   final String ref;
+  final String title;
 }
 
 /// The words in one of the fields, held in place while dictation adds to them.
@@ -448,7 +450,7 @@ class Composer extends ChangeNotifier {
     final action = Act.promote(match.ref);
     await _perform(home, How.main, () async {
       final made = await home.mac.perform(action);
-      return (SentTask(home, made.ref, isStarted: true), '${quoted(match.title)} started on ${home.mac.name}');
+      return (SentTask(home, made.ref, title: match.title, isStarted: true), '${quoted(match.title)} started on ${home.mac.name}');
     });
   }
 
@@ -500,7 +502,7 @@ class Composer extends ChangeNotifier {
           notBacklog: how == How.anew ? true : null,
         );
         return () async => (
-          SentTask(home, (await mac.perform(action)).ref, isStarted: starts),
+          SentTask(home, (await mac.perform(action)).ref, title: words, isStarted: starts),
           starts ? '$name started on ${mac.name}' : '$name saved in $project',
         );
       case NewThing.idea:
@@ -519,7 +521,7 @@ class Composer extends ChangeNotifier {
       case NewThing.backlog:
         final action = Act.newIssue(words, writing.kind, project: project, detail: detail);
         return () async =>
-            (SentIssue(home, (await mac.perform(action)).ref), '$name added to $project’s backlog');
+            (SentIssue(home, (await mac.perform(action)).ref, title: words), '$name added to $project’s backlog');
     }
   }
 

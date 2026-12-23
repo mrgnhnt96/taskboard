@@ -22,7 +22,13 @@ enum Doing {
   reopen('Not reopened', 'Reopen again'),
   pullBack('Not pulled back', 'Pull back again'),
   takeBack('Not changed', 'Change again'),
-  open('Not opened', 'Open again');
+  open('Not opened', 'Open again'),
+  stopPlanning('Not stopped', 'Try again'),
+  plan('Not planned', 'Plan again'),
+  unschedule('It still runs', 'Try again'),
+  drop('Not dropped', 'Try again'),
+  research('Not started', 'Research again'),
+  shelve('Not shelved', 'Shelve again');
 
   const Doing(this.undone, this.again);
 
