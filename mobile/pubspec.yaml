@@ -1,0 +1,27 @@
+name: taskboard_phone
+description: Taskboard for iPhone.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: 3.47.4
+
+dependencies:
+  clock: ^1.1.2
+  crypto: ^3.0.6
+  flutter:
+    sdk: flutter
+  slate_flutter:
+    git:
+      url: https://github.com/mrgnhnt96/slate
+      path: packages/slate_flutter
+      ref: 976e239ca4ce33e75a435ffa583186ae4f7fbc93
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

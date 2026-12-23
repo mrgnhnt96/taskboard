@@ -1,0 +1,141 @@
+# Taskboard for iPhone, in Flutter
+
+The Flutter app that replaces the SwiftUI one in [ios](../ios). It has the same bundle ID, keys and saved list of Macs, so an
+iPhone that updates from the SwiftUI app stays paired. It speaks the contract in [docs/PHONE-API.md](../docs/PHONE-API.md) and
+nothing else. It's iPhone only.
+
+What's here so far is the base: the phone's keys, connecting to a Mac, its event stream, every read and action, and the saved
+copy. The one screen is a plain list of Macs to try it with.
+
+## Build and test
+
+You need Flutter 3.47.4 and Xcode 27.
+
+```sh
+cd mobile
+flutter analyze
+flutter test
+flutter run -d <a simulator>
+```
+
+The Swift that stays has tests of its own:
+
+```sh
+flutter build ios --simulator --debug
+xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'
+```
+
+## Shape
+
+**State** is `ChangeNotifier`s, listened to with `ListenableBuilder`. `Macs` has the list of Macs, and a `MacStore` for each. A
+screen asks a store for what it shows, such as `store.goals(GoalState.running)`, and holds on to it while it's visible. That
+fills from the saved copy at once, reads from the Mac, and then follows its events. Nothing asks the Mac on a timer.
+`store.perform(Action.pause('G3'))` does something on the Mac now, or throws a `MacError`. Nothing is kept to send later.
+`World` is what the app gets from outside: keys, files, the network and how long it waits. Tests and the stand-in Mac bring
+their own.
+
+**Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is state in the app and not
+a URL. A debug build also takes a pairing link through Flutter's deep links.
+
+**Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, and `slate_flutter`.
+Everything else is Flutter's and Dart's own libraries.
+
+| Folder | What it does |
+| --- | --- |
+| `lib/native` | The Dart side of the Swift below |
+| `lib/sign` | What a request's signature covers, and its headers |
+| `lib/connect` | Pairing, finding the Mac on Wi-Fi or Tailscale, the pinned certificate, and the event stream |
+| `lib/api` | Every read and action the contract has, and its errors |
+| `lib/models` | What the Mac answers |
+| `lib/store` | The Macs side by side, what a screen shows of each, and the copy saved for next time |
+| `lib/start` | The plain first screen |
+| `lib/stand_in` | A Mac made of the contract's fixtures, for simulators and tests |
+| `ios/Runner` | The app's Swift |
+| `slate` | The [Slate](https://github.com/mrgnhnt96/slate) project and its tests |
+
+## What stays Swift
+
+| What | Why | Where |
+| --- | --- | --- |
+| The phone's two keys, Face ID and the Keychain | The Secure Enclave is only reachable from Swift. The private keys never reach Dart, which sends the bytes to sign and gets a signature | `Keys` channel, over `ios/Taskboard/Sign` |
+| Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Taskboard/Connect/Surroundings.swift` |
+| Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
+| The phone's name and model, and how it was launched | | `Phone` channel |
+| The notification service extension | iOS runs it without the app | `ios/AlertExtension` |
+| Answers from the lock screen | iOS gives the app a few seconds in the background, too short to count on starting Flutter | Not built yet, see below |
+
+The Xcode project compiles the Swift that both apps use from `ios/` itself, so there's one copy of it until the SwiftUI app goes.
+
+### Answers from the lock screen
+
+A small native sender will post them. For each answer it:
+
+1. reads the saved list of Macs,
+2. finds the Mac on Wi-Fi or Tailscale,
+3. checks its pinned certificate,
+4. signs the answer with the request key and posts it.
+
+So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, exactly as the SwiftUI app
+writes it, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart test and
+a Swift test both read and write back byte for byte. Change the form and both fail.
+
+The list and the keys can't be read while the phone is locked. The keys were made that way
+(`WhenUnlockedThisDeviceOnly`), and changing it means pairing every Mac again. The answer buttons ask for Face ID or the
+passcode first (`.authenticationRequired`), so the phone is unlocked by the time the sender runs.
+
+## Rules that differ by build
+
+| | Simulator, debug | iPhone, debug | Release |
+| --- | --- | --- | --- |
+| Keys | Software, and the Mac is told so | Secure Enclave | Secure Enclave |
+| `http://localhost` | Yes | Yes | No |
+| Pasting or opening a pairing link | Yes | Yes | No |
+| Stand-in Mac and fixtures | Yes | No | No |
+| Slate's server | Yes | Yes | Only when launched with a token |
+| Push notifications | Sandbox | Sandbox | Production |
+
+A Mac without a team signature is the only one that takes software keys, so a simulator can't be paired with a released Mac app.
+
+## Connect a simulator
+
+A simulator has no camera. Copy the pairing link into the app's field, or open it:
+
+```sh
+xcrun simctl openurl <simulator> '<pairing link>'
+```
+
+## The stand-in Mac
+
+Start the app with `--stand-in` to use it without a Mac:
+
+```sh
+xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in
+```
+
+It checks signatures and answers in the same order as the real one. In a test, make a `StandInMac` to also say events, drop the
+stream, move to another network or refuse a request. The fixtures are read from `docs/phone-api`, so a change to the contract
+shows up in these tests.
+
+## Slate
+
+[Slate](https://github.com/mrgnhnt96/slate) lets an agent see and drive the app. `main` starts it with one call. In a release
+build it opens no port unless the app is launched with a token in its environment, which only a Mac with the phone attached can
+do. `scripts/no-port.sh` proves it on a release build.
+
+```sh
+slate connect --simulator com.mrgnhnt.taskboard.ios --as phone
+slate drive --to phone --steps slate/start.slate --out target/slate
+```
+
+### Naming what Slate finds
+
+Everything a person can tap, type in, scroll or read a state from has a `Semantics(identifier: …)`.
+
+- Write it in lowercase words with dashes, naming what the thing is and not how it looks or what it says: `pair-link`, not
+  `blue-button` or `connect-your-mac`.
+- Start with the kind of thing for the ones that come in a set: `tab-goals`, `filter-running`, `sheet-new`.
+- End a row's with the board's own reference as it's written there: `goal-G3`, `task-T12`, `question-N7`, `mac-<the Mac's id>`.
+- Two Macs can both have a `G3`. Wrap what belongs to a Mac in `mac-<id>`, and find it with `#goal-G3 in #mac-<id>`.
+- A part inside a row has the part's name alone: `#state in #goal-G3`.
+- The page that's open is `page-<name>`, and its list `list-<name>`, so a test can wait for the one and scroll the other.
+- Keep an identifier once a `.slate` test uses it. It isn't text, so it's never translated or reworded.

@@ -1,0 +1,60 @@
+@preconcurrency import Flutter
+import UIKit
+
+/// What Dart needs to know of the phone when it starts, and the folders it keeps files in.
+@MainActor
+final class PhoneChannel {
+    private let channel: FlutterMethodChannel
+
+    init(_ messenger: any FlutterBinaryMessenger) {
+        channel = FlutterMethodChannel(name: "com.mrgnhnt.taskboard/phone", binaryMessenger: messenger)
+        channel.setMethodCallHandler { call, answer in
+            guard call.method == "start" else { return answer(FlutterMethodNotImplemented) }
+            var started: [String: Any] = ["name": UIDevice.current.name, "model": Self.model]
+            for folder in Folder.allCases { started[folder.rawValue] = folder.ready().path }
+            #if DEBUG && targetEnvironment(simulator)
+            started["arguments"] = Array(ProcessInfo.processInfo.arguments.dropFirst())
+            started["fixtures"] = Bundle.main.url(forResource: "phone-api", withExtension: nil)?.path
+            #endif
+            answer(started)
+        }
+    }
+
+    /// As in `iPhone18,1`.
+    private static let model: String = {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+}
+
+/// Where the app keeps its files. A new file has its folder's protection, so none can be read while the phone is locked,
+/// and what's in a folder that isn't backed up isn't either.
+enum Folder: String, CaseIterable {
+    /// The list of Macs. Losing it means pairing again.
+    case records
+    /// What was last shown. iOS may clear it when space runs short.
+    case copies
+    /// An attached file, while it's shown.
+    case opened
+
+    var url: URL {
+        switch self {
+        case .records: .applicationSupportDirectory.appending(path: "Macs")
+        case .copies: .cachesDirectory.appending(path: "Macs")
+        case .opened: .temporaryDirectory.appending(path: "Opened")
+        }
+    }
+
+    func ready() -> URL {
+        var url = url
+        let files = FileManager.default
+        try? files.createDirectory(at: url, withIntermediateDirectories: true)
+        try? files.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+        return url
+    }
+}
