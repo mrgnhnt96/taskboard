@@ -19,7 +19,7 @@ import '../theme/metrics.dart';
 import '../theme/palette.dart';
 import '../work/goal_standing.dart';
 import '../work/start_time.dart';
-import 'releases_page.dart';
+import 'releases/releases_link.dart';
 import 'work/goal_page.dart';
 import 'work/project_filter.dart';
 import 'work/work_rows.dart';

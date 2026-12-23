@@ -154,6 +154,7 @@ class AnswerRow extends StatelessWidget {
     required this.isChosen,
     required this.onTap,
     this.about,
+    this.isOneOfMany = false,
   });
 
   final String label;
@@ -161,6 +162,9 @@ class AnswerRow extends StatelessWidget {
   final bool isChosen;
   final VoidCallback? onTap;
   final String? about;
+
+  /// More than one can be chosen.
+  final bool isOneOfMany;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +195,7 @@ class AnswerRow extends StatelessWidget {
           children: [
             SizedBox(
               height: TypeStyle.body.lineHeight(context),
-              child: Center(child: _Dot(isChosen: isChosen, isOff: isOff)),
+              child: Center(child: _Dot(isChosen: isChosen, isOff: isOff, isSquare: isOneOfMany)),
             ),
             Expanded(
               child: Column(
@@ -210,10 +214,11 @@ class AnswerRow extends StatelessWidget {
 }
 
 class _Dot extends StatelessWidget {
-  const _Dot({required this.isChosen, required this.isOff});
+  const _Dot({required this.isChosen, required this.isOff, required this.isSquare});
 
   final bool isChosen;
   final bool isOff;
+  final bool isSquare;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +228,7 @@ class _Dot extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(isSquare ? Corner.tag : 12),
         color: isChosen ? color : color.withValues(alpha: 0),
         border: Border.all(color: isChosen ? color : palette.outline, width: 2),
       ),

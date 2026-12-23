@@ -6,6 +6,7 @@ import '../compose/drafts.dart';
 import '../connecting/connect_flow.dart';
 import '../needs/needs_desk.dart';
 import '../parts/undo_bar.dart';
+import '../releases/cut_form.dart';
 import '../screens/compose/compose_page.dart';
 import '../screens/notice_page.dart';
 import '../screens/search_page.dart';
@@ -82,6 +83,9 @@ class Frame extends ChangeNotifier {
   /// What's written and not sent.
   final Drafts drafts;
 
+  /// Releases that are set up and not cut.
+  final cutForms = CutForms();
+
   /// What was dropped from the backlogs here.
   late final droppedIssues = DroppedList(settings);
 
@@ -105,8 +109,6 @@ class Frame extends ChangeNotifier {
   // Macs
 
   void _macsChanged() {
-    // The last one may have been removed. Without a Mac there's nothing else to show.
-    if (macs.all.isEmpty && !macs.isLocked && _connecting == null) return connect();
     if (!macs.isLocked) {
       for (final open in _open.values) {
         open.removeWhere((page) => switch (page.place.mac) {
@@ -115,7 +117,8 @@ class Frame extends ChangeNotifier {
         });
       }
     }
-    notifyListeners();
+    // The last one may have been removed. Without a Mac there's nothing else to show.
+    macs.all.isEmpty && !macs.isLocked && _connecting == null ? connect() : notifyListeners();
   }
 
   /// The one Mac every tab is about. Null for all of them.

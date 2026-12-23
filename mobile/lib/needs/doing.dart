@@ -37,7 +37,11 @@ enum Doing {
   unschedule('It still runs', 'Try again'),
   drop('Not dropped', 'Try again', 'dropped'),
   research('Not started', 'Research again'),
-  shelve('Not shelved', 'Shelve again');
+  shelve('Not shelved', 'Shelve again'),
+  cut('Not cut', 'Cut again'),
+  cutLater('Not set', 'Set it again'),
+  cancelCut('Not cancelled', 'Cancel again'),
+  hours('Its hours didn’t change', 'Try again');
 
   const Doing(this.undone, this.again, [this.already]);
 
