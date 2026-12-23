@@ -11,7 +11,8 @@ import '../work/goal_standing.dart';
 import 'goals_tab.dart';
 import 'needs/matter_page.dart';
 import 'plan/plan_page.dart';
-import 'releases_page.dart';
+import 'releases/release_page.dart';
+import 'releases/releases_page.dart';
 import 'work/goal_page.dart';
 import 'work/work_rows.dart';
 
@@ -21,7 +22,7 @@ import 'work/work_rows.dart';
   Alert(what: 'plan', :final plan?) => (place: PlanPlace(alert.mac, plan), over: const []),
   Alert(what: 'plan', :final ref?) => (place: PlanPlace.ofGoal(alert.mac, ref), over: const []),
   Alert(what: 'goal', :final ref?) => (place: GoalPlace(alert.mac, ref), over: const []),
-  Alert(what: 'release', ref: _?) => (place: NoticePlace(alert, id: 'release'), over: const [ReleasesPlace()]),
+  Alert(what: 'release', :final mac, :final ref?) => (place: ReleasePlace(mac, ref: ref), over: const [ReleasesPlace()]),
   _ => (place: MatterPlace(alert.mac, alert.key), over: const []),
 };
 

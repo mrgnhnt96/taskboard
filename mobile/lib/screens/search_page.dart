@@ -23,7 +23,7 @@ import '../work/issue_look.dart';
 import '../work/look.dart';
 import '../work/searching.dart';
 import 'ideas/idea_page.dart';
-import 'releases_page.dart';
+import 'releases/releases_page.dart';
 import 'work/backlog_page.dart';
 import 'work/goal_page.dart';
 import 'work/issue_page.dart';

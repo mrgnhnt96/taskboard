@@ -1,0 +1,90 @@
+// Releases and Macs, on a stand-in Mac with plenty of work (`STAND_IN=busy one`). Start the app again before running it
+// a second time: what's cut, set and switched stays so.
+
+test "what's released and what isn't yet" @smoke {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #releases within 10s
+  wait 600ms
+  tap #releases
+  wait for #release-v1.3.0 within 10s
+  wait 600ms
+  shot "releases"
+  tap #release-project
+  wait for #sheet-release-of within 5s
+  wait 600ms
+  shot "releases-projects"
+  tap #release-of-mac_5dQ0hZ7rTqWc-taskboard
+  wait for #cut within 5s
+  wait 600ms
+  shot "releases-taskboard"
+  tap #cut
+  wait for #page-cut within 5s
+  wait 600ms
+  shot "cut"
+  tap #when-goals
+  wait 600ms
+  shot "cut-waits"
+  tap #cancel
+  wait for count(#page-cut) == 0 within 5s
+  wait 600ms
+  tap #release-v3.2
+  wait for #cancel-cut within 5s
+  wait 600ms
+  shot "release-waiting"
+  tap #back
+  wait for count(#page-release) == 0 within 5s
+  wait 600ms
+  tap #release-v1.3.0
+  wait for #why within 5s
+  wait 600ms
+  shot "release-failed"
+}
+
+test "cuts one again and follows it" {
+  settle off
+  wait for #cut-again within 5s
+  tap #cut-again
+  wait for #page-cut within 5s
+  wait 800ms
+  shot "cut-again"
+  tap #cut-now
+  wait for #log within 15s
+  wait 600ms
+  shot "release-building"
+  wait for #open-page within 20s
+  wait 600ms
+  shot "release-out"
+  tap #back
+  wait for count(#page-release) == 0 within 5s
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "one Mac's hours and alerts" @smoke {
+  settle off
+  wait for #macs within 20s
+  tap #macs
+  wait for #macs-page within 5s
+  wait 600ms
+  shot "macs-sheet"
+  tap #macs-page
+  wait for #page-mac within 5s
+  wait for #hours-now within 5s
+  wait 600ms
+  shot "mac"
+  scroll #list-mac until #alert-finished in #page-mac within 10s
+  wait 600ms
+  tap #alert-finished
+  wait 600ms
+  shot "mac-alerts"
+  tap #disconnect
+  wait for #sheet-leave within 5s
+  wait 600ms
+  shot "mac-disconnect"
+  tap #sheet-close
+  wait for count(#sheet-leave) == 0 within 5s
+  tap #back
+  wait for count(#page-mac) == 0 within 5s
+}

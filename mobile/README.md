@@ -5,9 +5,8 @@ iPhone that updates from the SwiftUI app stays paired. It speaks the contract in
 nothing else. It's iPhone only.
 
 What's here so far is the base (the phone's keys, a Mac's event stream, every read and action, the saved copy) and what every
-screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Needs me, what's written,
-planned and thought up, the goals, tasks and backlog, and search are there in full. Releases and Macs
-are still to come.
+screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Every screen
+is there in full: Needs me, what's written, planned and thought up, the goals, tasks and backlog, search, releases and Macs.
 
 ## Build and test
 
@@ -159,7 +158,7 @@ That's two Macs that answer. Add any of these words after it:
 | `sideways` | The phone is turned |
 | `closed` | It's outside work hours, so an answer can wait for them |
 | `settled` | Nothing needs the owner |
-| `busy` | The first Mac has a goal of 100 tasks, smaller ones in every state, and a backlog |
+| `busy` | The first Mac has a goal of 100 tasks, smaller ones in every state, a backlog, and releases of three projects |
 | `unplanned` | The first goal's plan fails, and works when it's tried again |
 | `problem` | The first goal's plan has something in the way of running it |
 | `mute` | The app may not listen |
@@ -185,8 +184,8 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 `start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
-`work.slate` goals, tasks, the backlog and search, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a
-tapped one opens. The top of each says what to put in `STAND_IN`. Open the app again before each run, since what a run sends
+`work.slate` goals, tasks, the backlog and search, `releases-macs.slate` releases and each Mac's page, `alerts.slate` turning
+notifications on, and `alerts-tapped.slate` what a tapped one opens. The top of each says what to put in `STAND_IN`. Open the app again before each run, since what a run sends
 stays sent.
 
 ### Naming what Slate finds

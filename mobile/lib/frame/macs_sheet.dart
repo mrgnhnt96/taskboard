@@ -6,6 +6,7 @@ import '../parts/sheet.dart';
 import '../connect/mac_link.dart';
 import '../api/mac_error.dart';
 import '../store/mac_store.dart';
+import '../screens/macs/macs_page.dart';
 import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/motion.dart';
@@ -85,6 +86,16 @@ class MacsSheet extends StatelessWidget {
             height: 1,
             margin: const EdgeInsets.symmetric(vertical: Space.related, horizontal: Space.gutter),
             color: Palette.of(context).divider,
+          ),
+          Choice(
+            'Hours, usage and alerts',
+            id: 'macs-page',
+            glyph: Glyph.gauge,
+            leads: true,
+            onTap: () {
+              Navigator.of(context).pop();
+              frame.push(MacsPlace.of(frame));
+            },
           ),
           Choice(
             isMany ? 'Connect a Mac' : 'Connect another Mac',

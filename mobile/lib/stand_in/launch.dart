@@ -18,6 +18,7 @@ import 'fixtures.dart';
 import 'listener.dart';
 import 'mac.dart';
 import 'new_work.dart';
+import 'releases.dart';
 import 'surroundings.dart';
 
 const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
@@ -52,6 +53,9 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
   }
   NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
   if (words.contains('busy')) Busy(all.first);
+  for (final mac in all) {
+    StandInReleases(mac, isBusy: mac == all.first && words.contains('busy'));
+  }
   final tapped = words
       .where((word) => word.startsWith(_tapped))
       .map((word) => StandInAlerts.push(fixtures, word.substring(_tapped.length)))

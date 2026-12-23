@@ -1,0 +1,179 @@
+import 'package:flutter/widgets.dart' hide Row;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/frame/frame.dart';
+import 'package:taskboard_phone/frame/lost.dart';
+import 'package:taskboard_phone/frame/root.dart';
+import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/stand_in/mac.dart';
+import 'package:taskboard_phone/start/opened.dart';
+
+import 'app.dart';
+
+void main() {
+  StandInMac mac(Opened opened) => opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;
+  List<Json> sent(Opened opened, String path) => [for (final one in mac(opened).askedFor('POST', path)) one.fields];
+
+  Future<void> appears(WidgetTester tester, String id) async {
+    await tester.until(() => tester.has(id), id);
+    await tester.rest();
+  }
+
+  Future<Opened> macs(
+    WidgetTester tester, {
+    Set<String> words = const {'one'},
+    Size size = const Size(393, 852),
+    double text = 1,
+  }) async {
+    final opened = await tester.open(words, size: size, text: text);
+    await tester.tapOn('macs');
+    await tester.reach('macs-page');
+    await tester.tapOn('macs-page');
+    await appears(tester, words.contains('one') ? 'page-mac' : 'page-macs');
+    return opened;
+  }
+
+  testWidgets('every Mac says how it’s reached and what it’s doing', (tester) async {
+    final opened = await macs(tester, words: {'down'});
+    await tester.shows('Connected on this network');
+    await tester.shows('2 agents working on 1 goal');
+    await tester.shows('Can’t reach it');
+    await tester.tapOn('mac-${opened.macs.all.last.id}');
+    await appears(tester, 'page-mac');
+    await tester.shows('No answer. It may be asleep or off.');
+    await tester.tapOn('back');
+    await appears(tester, 'page-macs');
+    await tester.close();
+  });
+
+  testWidgets('one Mac opens at once, with its hours, usage and alerts', (tester) async {
+    await macs(tester);
+    await tester.shows('Same network');
+    await tester.shows('Open now');
+    await tester.reach('usage');
+    await tester.shows('41% used');
+    await tester.reach('alert-finished');
+    await tester.close();
+  });
+
+  testWidgets('it works on tonight, and stops', (tester) async {
+    final opened = await macs(tester);
+    await tester.reach('work-tonight');
+    await tester.tapOn('work-tonight');
+    await tester.tapOn('until-2359');
+    await tester.shows('Working until midnight');
+    expect(sent(opened, '/hours').single['today_until'], '23:59');
+    expect(tester.has('work-tonight'), isFalse);
+    await tester.tapOn('stop-hours');
+    await tester.shows('Open now');
+    expect(sent(opened, '/hours').last['today_until'], 'off');
+    await tester.close();
+  });
+
+  testWidgets('hours that didn’t change say why, and can be tried again', (tester) async {
+    final opened = await macs(tester, words: {'one', 'closed'});
+    await tester.shows('Closed until 8:00 AM');
+    mac(opened).refuses['/tasks/api/hours'] = 'failed';
+    await tester.reach('work-tonight');
+    await tester.tapOn('work-tonight');
+    await tester.tapOn('until-2359');
+    await appears(tester, 'hours-failure');
+    mac(opened).refuses.clear();
+    await tester.tapOn('hours-again');
+    await tester.shows('Working until midnight');
+    await tester.close();
+  });
+
+  testWidgets('an alert is switched off, and moves back when the Mac doesn’t take it', (tester) async {
+    final opened = await macs(tester);
+    await tester.reach('alert-finished');
+    await tester.tapOn('alert-finished');
+    expect(sent(opened, '/phone/alerts').single['finished'], isFalse);
+    mac(opened).refuses['/tasks/api/phone/alerts'] = 'failed';
+    await tester.tapOn('alert-broken');
+    await appears(tester, 'failure');
+    expect(find.textContaining('“Something broke” is still on.', findRichText: true), findsOneWidget);
+    mac(opened).refuses.clear();
+    await tester.tapOn('again');
+    await tester.until(() => sent(opened, '/phone/alerts').length == 3, 'the second try');
+    await tester.rest();
+    expect(tester.has('failure'), isFalse);
+    await tester.close();
+  });
+
+  testWidgets('disconnecting tells the Mac and closes its page', (tester) async {
+    final opened = await macs(tester);
+    await tester.reach('disconnect');
+    await tester.tapOn('disconnect');
+    await appears(tester, 'sheet-leave');
+    final gone = mac(opened);
+    await tester.tapOn('leave-now');
+    await tester.until(() => opened.macs.all.isEmpty, 'forgetting it');
+    expect(gone.askedFor('POST', '/phone/leave'), hasLength(1));
+    await tester.rest();
+    // Its page went away under the one that connects another.
+    expect(Frame.read(tester.element(find.byType(Root))).openIn(FrameTab.needs), isEmpty);
+    await tester.close();
+  });
+
+  testWidgets('a Mac that can’t be told is forgotten all the same', (tester) async {
+    final opened = await macs(tester, words: {'down'});
+    await tester.tapOn('mac-${opened.macs.all.last.id}');
+    await tester.reach('disconnect');
+    await tester.tapOn('disconnect');
+    await appears(tester, 'cannot-tell');
+    await tester.tapOn('leave-now');
+    await tester.until(() => opened.macs.all.length == 1, 'forgetting it');
+    await appears(tester, 'page-macs');
+    await tester.close();
+  });
+
+  testWidgets('from another network, only one with Tailscale is ready', (tester) async {
+    await macs(tester, words: {'one', 'away'});
+    await tester.shows('You’re on another network');
+    await tester.shows('Not set up');
+    await tester.tapOn('set-up');
+    await tester.close();
+  });
+
+  testWidgets('one that’s lost keeps what it last said, and can’t be changed', (tester) async {
+    final opened = await macs(tester);
+    await tester.reach('alert-finished');
+    mac(opened)
+      ..answersAt = {}
+      ..drop();
+    await tester.until(() => opened.macs.all.first.isGone, 'losing it');
+    await tester.reach('same-network');
+    await tester.shows('No answer. It may be asleep or off.');
+    await tester.shows('Open now');
+    await tester.reach('work-tonight');
+    await tester.tapOn('work-tonight');
+    expect(tester.has('until-2359'), isFalse);
+    await tester.reach('usage');
+    await tester.shows('41% used');
+    await tester.reach('alert-finished');
+    await tester.tapOn('alert-finished');
+    expect(mac(opened).askedFor('POST', '/phone/alerts'), isEmpty);
+    await tester.close();
+  });
+
+  testWidgets('without Local Network it points to Settings', (tester) async {
+    await macs(tester, words: {'one', 'denied'});
+    await tester.shows('Off for Taskboard');
+    expect(tester.has('open-settings'), isTrue);
+    await tester.close();
+  });
+
+  for (final (name, size, text) in const [
+    ('on its side', Size(852, 393), 1.0),
+    ('with large text on a small phone', Size(320, 568), 2.5),
+  ]) {
+    testWidgets('both pages fit $name', (tester) async {
+      final opened = await macs(tester, words: {'two'}, size: size, text: text);
+      await tester.reach('mac-${opened.macs.all.first.id}', by: 60);
+      await tester.tapOn('mac-${opened.macs.all.first.id}');
+      await appears(tester, 'page-mac');
+      await tester.reach('disconnect');
+      await tester.close();
+    });
+  }
+}

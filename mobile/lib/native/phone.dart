@@ -9,6 +9,9 @@ class Phone {
   /// This app's own page in Settings.
   static const settings = 'app-settings:';
 
+  /// Its notifications there.
+  static const notificationSettings = 'app-settings:notifications';
+
   Phone._(Map<String, Object?> started)
     : name = started['name']! as String,
       model = started['model']! as String,
