@@ -64,7 +64,7 @@ class _ConnectPageState extends State<ConnectPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!Room.of(context).isShort) _Between(says.thread, tone: says.tone),
-          PageHead(title: says.title, tone: says.tone, isLive: true),
+          PageHead(title: says.title, prose: says.text.isEmpty ? null : says.text, tone: says.tone, isLive: true),
         ],
       ),
       actions: [
@@ -86,15 +86,7 @@ class _ConnectPageState extends State<ConnectPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Space.gutter,
-                children: [
-                  if (says.text.isNotEmpty)
-                    Semantics(
-                      identifier: 'about',
-                      container: true,
-                      child: Words(says.text, TypeStyle.body, color: Palette.of(context).prose),
-                    ),
-                  ..._body(step),
-                ],
+                children: _body(step),
               ),
             ),
           ),

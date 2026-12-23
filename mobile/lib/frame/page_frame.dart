@@ -603,7 +603,17 @@ class _ActionBar extends StatelessWidget {
 
 /// What a page is about: its state in words, its title, and the one line under it.
 class PageHead extends StatelessWidget {
-  const PageHead({super.key, required this.title, this.state, this.glyph, this.tone = Tone.plain, this.about, this.under, this.isLive = false});
+  const PageHead({
+    super.key,
+    required this.title,
+    this.state,
+    this.glyph,
+    this.tone = Tone.plain,
+    this.about,
+    this.prose,
+    this.under,
+    this.isLive = false,
+  });
 
   final String title;
 
@@ -612,6 +622,9 @@ class PageHead extends StatelessWidget {
   final Glyph? glyph;
   final Tone tone;
   final String? about;
+
+  /// What the title means, in full sentences.
+  final String? prose;
 
   /// VoiceOver says the title when it changes.
   final bool isLive;
@@ -626,7 +639,7 @@ class PageHead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Sides.of(context) + const EdgeInsets.only(top: Space.related, bottom: Space.gutter),
+          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: prose == null ? Space.gutter : Space.group),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Space.related,
@@ -658,6 +671,12 @@ class PageHead extends StatelessWidget {
                   identifier: 'about',
                   container: true,
                   child: Words(about, TypeStyle.meta, color: palette.faint),
+                ),
+              if (prose case final prose?)
+                Semantics(
+                  identifier: 'about',
+                  container: true,
+                  child: Words(prose, TypeStyle.body, color: palette.prose),
                 ),
             ],
           ),

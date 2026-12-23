@@ -8,6 +8,7 @@ import '../native/phone.dart';
 import '../parts/buttons.dart';
 import '../parts/notice.dart';
 import '../parts/word_field.dart';
+import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/motion.dart';
 import '../theme/palette.dart';
@@ -51,8 +52,7 @@ class _ScanBoxState extends State<ScanBox> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: Space.gutter,
     children: [
-      Align(
-        alignment: Alignment.centerLeft,
+      Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: Room.of(context).isShort ? 200 : 320),
           child: Semantics(
@@ -90,7 +90,7 @@ class _ScanBoxState extends State<ScanBox> {
       if (widget.flow.scanProblem case final problem?)
         Semantics(
           liveRegion: true,
-          child: Notice(problem, id: 'scan-problem', tone: Tone.failed),
+          child: Notice(problem, id: 'scan-problem', tone: Tone.failed, glyph: Glyph.stop),
         ),
       // A simulator has no camera, so what works on the app gives it the link itself.
       if (kDebugMode && _access == CameraAccess.missing) ...[
