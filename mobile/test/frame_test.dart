@@ -135,7 +135,8 @@ void main() {
       });
       testWidgets('connecting fits $name with ${text}x text', (tester) async {
         await tester.open({'new'}, size: size, text: text, isStill: true);
-        await tester.shows('Studio is connected');
+        // In large letters its title starts under the actions.
+        await tester.until(() => find.text('Studio is connected').evaluate().isNotEmpty, 'connecting');
         await tester.scrollUntilVisible(tester.id('alerts-on'), 100, scrollable: find.byType(Scrollable).first);
         expect(tester.takeException(), isNull);
         await tester.close();

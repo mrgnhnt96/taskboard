@@ -5,8 +5,9 @@ iPhone that updates from the SwiftUI app stays paired. It speaks the contract in
 nothing else. It's iPhone only.
 
 What's here so far is the base (the phone's keys, a Mac's event stream, every read and action, the saved copy) and what every
-screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Needs me is there in full.
-The pages of the other tabs are still empty.
+screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Needs me, what's written,
+planned and thought up, the goals, tasks and backlog, and search are there in full. Releases and Macs
+are still to come.
 
 ## Build and test
 
@@ -67,6 +68,7 @@ doesn't list them.
 | `lib/compose` | Writing something new: its drafts, what's dictated, and sending it |
 | `lib/plan` | What a goal's plan says and can do now |
 | `lib/ideas` | What an idea's report says and asks |
+| `lib/work` | How far a goal and a task are, what can be done to them, a goal's tasks with their filter, and searching |
 | `lib/alerts` | The push token each Mac gets, what's taken back, the badge, and a tapped notification |
 | `lib/connecting` | Scanning the code and connecting a Mac |
 | `lib/screens` | The tabs, and the pages opened from them |
@@ -157,6 +159,7 @@ That's two Macs that answer. Add any of these words after it:
 | `sideways` | The phone is turned |
 | `closed` | It's outside work hours, so an answer can wait for them |
 | `settled` | Nothing needs the owner |
+| `busy` | The first Mac has a goal of 100 tasks, smaller ones in every state, and a backlog |
 | `unplanned` | The first goal's plan fails, and works when it's tried again |
 | `problem` | The first goal's plan has something in the way of running it |
 | `mute` | The app may not listen |
@@ -182,8 +185,9 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 `start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
-`alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens. The top of each says what to put in
-`STAND_IN`. Open the app again before each run, since what a run sends stays sent.
+`work.slate` goals, tasks, the backlog and search, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a
+tapped one opens. The top of each says what to put in `STAND_IN`. Open the app again before each run, since what a run sends
+stays sent.
 
 ### Naming what Slate finds
 
