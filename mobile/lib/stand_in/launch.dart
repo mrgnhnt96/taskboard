@@ -13,6 +13,7 @@ import '../native/phone.dart';
 import '../start/opened.dart';
 import '../store/macs.dart';
 import 'alerts.dart';
+import 'busy.dart';
 import 'fixtures.dart';
 import 'listener.dart';
 import 'mac.dart';
@@ -26,8 +27,9 @@ const _tapped = 'tapped-';
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
 /// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner),
-/// `unplanned` (the first plan fails), `problem` (the first plan can't run), `mute` (the phone may not listen),
-/// `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the first one of that kind).
+/// `busy` (many goals, tasks and backlog items), `unplanned` (the first plan fails), `problem` (the first plan can't run),
+/// `mute` (the phone may not listen), `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the
+/// first one of that kind).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
@@ -49,6 +51,7 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     );
   }
   NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
+  if (words.contains('busy')) Busy(all.first);
   final tapped = words
       .where((word) => word.startsWith(_tapped))
       .map((word) => StandInAlerts.push(fixtures, word.substring(_tapped.length)))

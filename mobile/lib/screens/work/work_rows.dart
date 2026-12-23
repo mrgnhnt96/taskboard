@@ -232,16 +232,26 @@ class FoldHeading extends StatelessWidget {
       child: Row(
         spacing: Space.item,
         children: [
-          Expanded(child: Words(title, TypeStyle.bold, color: palette.text)),
-          if (count case final count?)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: Space.inside,
+          // With large text the count goes under the title.
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.item,
               children: [
-                if (isDone) GlyphIcon(Glyph.tick, size: 16, color: palette.done.color),
-                Words(count, TypeStyle.meta, color: palette.faint, isTabular: true),
+                Words(title, TypeStyle.bold, color: palette.text),
+                if (count case final count?)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.inside,
+                    children: [
+                      if (isDone) GlyphIcon(Glyph.tick, size: 16, color: palette.done.color),
+                      Flexible(child: Words(count, TypeStyle.meta, color: palette.faint, isTabular: true)),
+                    ],
+                  ),
               ],
             ),
+          ),
           if (onTap != null) Turning(isOpen: isOpen),
         ],
       ),

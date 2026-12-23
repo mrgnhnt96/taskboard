@@ -20,6 +20,7 @@ class Press extends StatefulWidget {
     this.scale = 1,
     this.corner = 0,
     this.ringColor,
+    this.role = SemanticsRole.none,
   });
 
   /// The Semantics identifier. mobile/README.md says how they're named.
@@ -48,6 +49,9 @@ class Press extends StatefulWidget {
   /// The corners of the ring around it when a keyboard is on it.
   final double corner;
   final Color? ringColor;
+
+  /// What it is when it isn't a button, such as a tab.
+  final SemanticsRole role;
 
   @override
   State<Press> createState() => _PressState();
@@ -83,7 +87,8 @@ class _PressState extends State<Press> {
       child: Semantics(
         identifier: widget.id,
         container: true,
-        button: true,
+        button: widget.role == SemanticsRole.none,
+        role: widget.role,
         enabled: isEnabled,
         selected: widget.isChosen,
         label: widget.label,

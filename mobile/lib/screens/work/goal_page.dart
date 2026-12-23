@@ -330,6 +330,7 @@ class _Tab extends StatelessWidget {
       id: id,
       onTap: onTap,
       isChosen: isChosen,
+      role: SemanticsRole.tab,
       corner: Measure.hit / 2,
       builder: (context, isPressed) => Container(
         constraints: const BoxConstraints(minHeight: Measure.hit),

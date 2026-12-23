@@ -806,41 +806,42 @@ class PageHead extends StatelessWidget {
       null => null,
     };
     final icon = glyph == null ? null : GlyphIcon(glyph!, size: 20, color: color);
+    // With large text the count goes under the state.
+    Widget line(Widget state) => SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.related,
+        children: [state, ?count],
+      ),
+    );
     if (onState == null) {
       return MergeSemantics(
         child: Semantics(
           identifier: 'state',
           container: true,
-          child: Row(spacing: Space.related, children: [?icon, Expanded(child: words), ?count]),
+          child: line(Row(mainAxisSize: MainAxisSize.min, spacing: Space.related, children: [?icon, Flexible(child: words)])),
         ),
       );
     }
-    return Row(
-      spacing: Space.related,
-      children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Press(
-              id: 'state',
-              onTap: onState,
-              corner: Corner.tag,
-              builder: (_, isPressed) => Opacity(
-                opacity: isPressed ? .6 : 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: Measure.hit),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: Space.related,
-                    children: [?icon, Flexible(child: words), GlyphIcon(Glyph.go, size: 16, color: color)],
-                  ),
-                ),
-              ),
+    return line(
+      Press(
+        id: 'state',
+        onTap: onState,
+        corner: Corner.tag,
+        builder: (_, isPressed) => Opacity(
+          opacity: isPressed ? .6 : 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Measure.hit),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.related,
+              children: [?icon, Flexible(child: words), GlyphIcon(Glyph.go, size: 16, color: color)],
             ),
           ),
         ),
-        ?count,
-      ],
+      ),
     );
   }
 }

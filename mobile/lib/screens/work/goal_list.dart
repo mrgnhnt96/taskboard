@@ -345,7 +345,7 @@ class WaveJump extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: Space.inside,
               children: [
-                Words(words, TypeStyle.metaStrong, color: color, maxLines: 1, isTabular: true),
+                Flexible(child: Words(words, TypeStyle.metaStrong, color: color, isTabular: true)),
                 GlyphIcon(Glyph.down, size: 16, color: color),
               ],
             ),
