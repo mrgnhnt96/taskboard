@@ -900,10 +900,22 @@
           "planning": false,
           "questions": 1,
           "goal": null,
-          "updated_at": "2026-09-21T12:00:00Z"
+          "updated_at": "2026-09-21T12:00:00Z",
+          "researching_since": null
+        },
+        {
+          "ref": "I6",
+          "title": "Remind people about a balance they forgot",
+          "project": "webapp",
+          "state": "digging",
+          "planning": false,
+          "questions": 0,
+          "goal": null,
+          "updated_at": "2026-09-21T11:58:00Z",
+          "researching_since": "2026-09-21T11:58:00Z"
         }
       ],
-      "total": 1,
+      "total": 2,
       "next": null
     }
   },
@@ -920,6 +932,7 @@
       "questions": 1,
       "goal": null,
       "updated_at": "2026-09-21T12:00:00Z",
+      "researching_since": null,
       "detail": "Two people should be able to spend one card.",
       "report": {
         "id": 9,

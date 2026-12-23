@@ -12,7 +12,8 @@ class IdeaRow extends Row {
       planning = json['planning']! as bool,
       questions = json['questions']! as int,
       goal = json['goal'] as String?,
-      updatedAt = dateOf(json['updated_at']);
+      updatedAt = dateOf(json['updated_at']),
+      researchingSince = maybeDate(json['researching_since']);
 
   final String ref;
   final String title;
@@ -22,6 +23,9 @@ class IdeaRow extends Row {
   final int questions;
   final String? goal;
   final DateTime updatedAt;
+
+  /// When the research that's going on began. Older Macs don't say.
+  final DateTime? researchingSince;
 
   @override
   String get id => ref;

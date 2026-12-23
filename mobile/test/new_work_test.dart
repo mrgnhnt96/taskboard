@@ -7,6 +7,7 @@ import 'package:taskboard_phone/compose/listener.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/new_menu.dart';
 import 'package:taskboard_phone/frame/together.dart';
+import 'package:taskboard_phone/ideas/reading.dart';
 import 'package:taskboard_phone/models/json.dart';
 import 'package:taskboard_phone/models/later.dart';
 import 'package:taskboard_phone/models/work.dart';
@@ -246,6 +247,27 @@ void main() {
       expect(read({'state': 'finished'}).state, 'Done');
       expect(read({'state': 'running', 'active': 1}).stage, PlanStage.running);
     });
+  });
+
+  test('an idea being researched says for how long', () {
+    final now = DateTime.utc(2026, 9, 21, 14);
+    String? said(Duration? ago) => IdeaRow({
+      'ref': 'I4',
+      'title': 'Split a card',
+      'project': 'webapp',
+      'state': 'digging',
+      'planning': false,
+      'questions': 0,
+      'goal': null,
+      'updated_at': '2026-09-21T13:00:00Z',
+      if (ago != null) 'researching_since': now.subtract(ago).toIso8601String(),
+    }).look(now: now).$1;
+    expect(said(const Duration(minutes: 6, seconds: 40)), 'Researching, 6 min');
+    expect(said(Duration.zero), 'Researching, 1 min');
+    // The Mac's clock can be ahead of the phone's.
+    expect(said(const Duration(minutes: -3)), 'Researching, 1 min');
+    // An older Mac doesn't say.
+    expect(said(null), 'Researching');
   });
 
   test('ideas are put by what they wait for', () async {

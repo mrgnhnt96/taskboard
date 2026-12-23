@@ -192,14 +192,6 @@ String nameAfter(String name) {
   return '${match[1]}${'${number + 1}'.padLeft(width, '0')}${match[3]}';
 }
 
-/// `just now`, `4 min`, `2 h 5 min`.
-String spanWords(DateTime since, {required DateTime now}) => switch (now.difference(since).inMinutes) {
-  < 1 => 'just now',
-  final minutes when minutes < 60 => '$minutes min',
-  final minutes when minutes % 60 == 0 => '${minutes ~/ 60} h',
-  final minutes => '${minutes ~/ 60} h ${minutes % 60} min',
-};
-
 /// The time when it's today, else the day: `9:12 PM`, `yesterday`, `Friday`, `Dec 4`, `Dec 4, 2025`.
 String pastWords(DateTime date, {required DateTime now}) {
   final at = date.toLocal(), today = now.toLocal();

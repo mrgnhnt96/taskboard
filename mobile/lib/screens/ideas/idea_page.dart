@@ -8,6 +8,7 @@ import '../../ideas/idea.dart';
 import '../../ideas/reading.dart';
 import '../../models/later.dart' hide Choice;
 import '../../parts/buttons.dart';
+import '../../parts/each_minute.dart';
 import '../../parts/goal_thread.dart';
 import '../../parts/notice.dart';
 import '../../parts/rows.dart';
@@ -125,17 +126,19 @@ class _IdeaPageState extends State<_IdeaPage> {
           ? PageHead(title: 'This idea was deleted', type: TypeStyle.title, state: 'No longer there', glyph: Glyph.ideas, about: mac.name)
           : idea == null || reading == null
           ? null
-          : PageHead(
-              title: idea.title,
-              type: TypeStyle.title,
-              state: reading.state,
-              glyph: reading.glyph,
-              tone: reading.tone,
-              prose: detail.isEmpty ? null : detail,
-              about: [idea.ref, idea.project, ?_frame.nameOf(mac)].join(' · '),
-              under: const {IdeaStage.researching, IdeaStage.planning}.contains(reading.stage)
-                  ? const GoalThread([Segment.running], tone: Tone.working)
-                  : null,
+          : EachMinute(
+              builder: (context, _) => PageHead(
+                title: idea.title,
+                type: TypeStyle.title,
+                state: desk.reading?.state,
+                glyph: reading.glyph,
+                tone: reading.tone,
+                prose: detail.isEmpty ? null : detail,
+                about: [idea.ref, idea.project, ?_frame.nameOf(mac)].join(' · '),
+                under: const {IdeaStage.researching, IdeaStage.planning}.contains(reading.stage)
+                    ? const GoalThread([Segment.running], tone: Tone.working)
+                    : null,
+              ),
             ),
       notice: _notice(desk, reading),
       actions: [

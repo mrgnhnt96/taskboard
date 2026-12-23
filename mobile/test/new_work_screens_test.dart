@@ -289,6 +289,7 @@ void main() {
       await tester.tapOn('tab-ideas');
       await tester.shows('Ready to decide');
       await tester.shows('With Claude');
+      expect(find.textContaining('Researching, 7 min'), findsOneWidget);
       await tester.shows('Not looked into');
       expect(tester.getTopLeft(tester.id('idea-I41').first).dy, lessThan(tester.getTopLeft(tester.id('idea-I38').first).dy));
       await reach(tester, 'shelved');
@@ -346,6 +347,7 @@ void main() {
       final opened = await openIdea(tester, 'I44');
       await tester.tapOn('research');
       await tester.until(() => has(tester, 'stop-research'), 'the research');
+      expect(find.textContaining('Researching, 1 min'), findsOneWidget);
       await tester.tapOn('stop-research');
       await tester.until(() => has(tester, 'research'), 'the idea as it was');
       expect(sent(opened, '/ideas/I44/stop'), hasLength(1));
