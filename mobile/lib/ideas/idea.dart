@@ -17,6 +17,11 @@ import '../store/mac_store.dart';
 import '../theme/motion.dart';
 import 'reading.dart';
 
+extension StopsResearch on MacStore {
+  /// Macs from before it could be done don't say so.
+  bool get canStopResearch => mac?.features.contains('stop_research') ?? false;
+}
+
 /// One idea, with its report and what the owner answers.
 class IdeaDesk extends ChangeNotifier {
   IdeaDesk(this.mac, this._frame, this._place, String ref) : _ref = ref, _idea = mac.idea(ref) {
@@ -51,7 +56,13 @@ class IdeaDesk extends ChangeNotifier {
   bool get isMissing => _isMissing;
 
   IdeaReading? get reading => switch (idea) {
-    final idea? => IdeaReading(idea, goal: _goal?.value, hasDraft: answer.isNotEmpty, now: clock.now()),
+    final idea? => IdeaReading(
+      idea,
+      goal: _goal?.value,
+      hasDraft: answer.isNotEmpty,
+      canStop: mac.canStopResearch,
+      now: clock.now(),
+    ),
     null => null,
   };
 
@@ -139,6 +150,7 @@ class IdeaDesk extends ChangeNotifier {
     }),
     IdeaAct.plan => _plan(),
     IdeaAct.research => _ask(Doing.research, Act.digIdea(_ref), _done),
+    IdeaAct.stop => _ask(Doing.stopResearch, Act.stopIdea(_ref), () => _done(Haptic.press)),
     IdeaAct.shelve => _ask(Doing.shelve, Act.shelveIdea(_ref), () => _leave('shelved')),
     IdeaAct.drop => _ask(Doing.drop, Act.dropIdea(_ref), () => _leave('dropped')),
     IdeaAct.openPlan => Future.value(),
@@ -159,8 +171,8 @@ class IdeaDesk extends ChangeNotifier {
   Future<void> _ask(Doing doing, Act<void> action, VoidCallback then) =>
       deed.ask(doing, action, mac, then: (_) => then());
 
-  void _done() {
-    Haptic.sent.play();
+  void _done([Haptic haptic = Haptic.sent]) {
+    haptic.play();
     if (!_isOver) _idea.refresh().ignore();
   }
 

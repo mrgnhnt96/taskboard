@@ -470,6 +470,7 @@ them; the owner starts one of those instead, or sends the task again with `not_b
 | `POST /ideas` | `{title, detail?, project}` | no | `ref`. To research it first, follow with `dig` |
 | `POST /ideas/:ref/answer` | `{round, question, answer}` | no | none |
 | `POST /ideas/:ref/dig` | `{focus?, web?}` | no | none |
+| `POST /ideas/:ref/stop` | `{}` | no | none. Stops the research: the idea is `reported` again when it has a report, else `new`, with no `error`. 409 when nobody is researching it. Only when `mac.features` has `stop_research` |
 | `POST /ideas/:ref/plan` | `{}` | no | none |
 | `POST /ideas/:ref/shelve` | `{}` | no | none |
 | `POST /ideas/:ref/drop` | `{}` | no | none |
@@ -905,8 +906,8 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
 - **Newer app, older Mac.** The app speaks the highest version both know. `mac.features` names what was added since
   version 1's first release; the app hides what isn't there:
   `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`), `held` (`GET /phone/needs/held`,
-  its event, and `POST /tasks/:id/take-back`) and `goal_filters` (`counts`, `group`, and `group`, `q` and `wave` on
-  `GET /phone/tasks`).
+  its event, and `POST /tasks/:id/take-back`), `goal_filters` (`counts`, `group`, and `group`, `q` and `wave` on
+  `GET /phone/tasks`) and `stop_research` (`POST /ideas/:ref/stop`).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

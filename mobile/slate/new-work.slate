@@ -168,6 +168,10 @@ test "an idea is researched, and one is dropped" {
   wait for count(#research) == 0 within 10s
   wait 600ms
   shot "idea-researching"
+  tap #stop-research
+  wait for #research within 5s
+  wait 600ms
+  shot "idea-research-stopped"
   tap #back
   wait for #page-ideas within 5s
   scroll #list-ideas until #idea-I38 in #mac-mac_5dQ0hZ7rTqWc within 10s

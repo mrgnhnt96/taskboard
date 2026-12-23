@@ -151,6 +151,7 @@ void main() {
     );
     check(Act.answerIdea('I4', round: 9, question: 'who-pays', answer: 'The buyer'));
     check(Act.digIdea('I4', focus: 'How refunds would work', web: false));
+    check(Act.stopIdea('I4'));
     check(Act.planIdea('I4'));
     check(Act.shelveIdea('I4'));
     check(Act.dropIdea('I4'));

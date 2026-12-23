@@ -243,6 +243,8 @@ class Act<T> {
   static Act<void> digIdea(String idea, {String? focus, bool? web}) =>
       Act._(['ideas', idea, 'dig'], _done, body: {'focus': focus, 'web': web});
 
+  /// Stops the research. Only for a Mac whose `features` has `stop_research`.
+  static Act<void> stopIdea(String idea) => Act._(['ideas', idea, 'stop'], _done);
   static Act<void> planIdea(String idea) => Act._(['ideas', idea, 'plan'], _done);
   static Act<void> shelveIdea(String idea) => Act._(['ideas', idea, 'shelve'], _done);
   static Act<void> dropIdea(String idea) => Act._(['ideas', idea, 'drop'], _done);

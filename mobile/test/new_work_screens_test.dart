@@ -342,6 +342,31 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('research is stopped, and its words are kept', (tester) async {
+      final opened = await openIdea(tester, 'I44');
+      await tester.tapOn('research');
+      await tester.until(() => has(tester, 'stop-research'), 'the research');
+      await tester.tapOn('stop-research');
+      await tester.until(() => has(tester, 'research'), 'the idea as it was');
+      expect(sent(opened, '/ideas/I44/stop'), hasLength(1));
+      expect(has(tester, 'stop-research'), isFalse);
+      expect(has(tester, 'verdict'), isFalse);
+      await tester.tapOn('back');
+      await leaves(tester, 'page-idea');
+      await tester.shows('Not looked into');
+      await tester.close();
+    });
+
+    testWidgets('research can’t be stopped on a Mac that doesn’t say it can', (tester) async {
+      final opened = await openIdea(tester, 'I43');
+      expect(has(tester, 'stop-research'), isTrue);
+      mac(opened)
+        ..change('/phone/mac', (mac) => mac['features'] = <String>[])
+        ..drop();
+      await tester.until(() => !has(tester, 'stop-research'), 'the button leaving');
+      await tester.close();
+    });
+
     testWidgets('one is dropped once that’s sure', (tester) async {
       final opened = await openIdea(tester, 'I38');
       await tester.tapOn('more');

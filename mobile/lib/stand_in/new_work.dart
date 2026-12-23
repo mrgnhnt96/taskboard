@@ -296,7 +296,12 @@ class NewWork {
         });
       case 'dig':
         _tell(idea, {'state': 'digging', 'error': null});
-        _soon(() => _tell(idea, {'state': 'reported', 'questions': 0, 'report': _round(90, _quiet, clock.now().toUtc())}));
+        _soon(() {
+          if (idea['state'] != 'digging') return;
+          _tell(idea, {'state': 'reported', 'questions': 0, 'report': _round(90, _quiet, clock.now().toUtc())});
+        });
+      case 'stop':
+        _tell(idea, {'state': idea['report'] == null ? 'new' : 'reported'});
       case 'plan':
         _tell(idea, {'planning': true});
         _soon(() {

@@ -6,20 +6,43 @@ import 'type_style.dart';
 /// What an agent wrote, with its Markdown shown as it was meant: bold, code, bullets, headings and web links. Its lines
 /// stay as they are.
 class Said extends StatelessWidget {
-  const Said(this.text, this.type, {super.key, this.color, this.maxLines});
+  const Said(this.text, this.type, {super.key, this.color, this.maxLines, this.isFirstOnly = false});
 
   final String text;
   final TypeStyle type;
   final Color? color;
   final int? maxLines;
 
+  /// Shows its first paragraph.
+  final bool isFirstOnly;
+
   @override
-  Widget build(BuildContext context) => Words.rich(spanOf(text, type), type, color: color, maxLines: maxLines);
+  Widget build(BuildContext context) =>
+      Words.rich(isFirstOnly ? firstOf(text, type) : spanOf(text, type), type, color: color, maxLines: maxLines);
 
   /// Without its marks, for VoiceOver.
   static String plain(String text) => spanOf(text, TypeStyle.body).toPlainText();
 
   static TextSpan spanOf(String text, TypeStyle type) => TextSpan(children: _read(text, type, const TextStyle(), null));
+
+  /// The text up to its first empty line. The marks are read first, as code can have an empty line in it.
+  static TextSpan firstOf(String text, TypeStyle type) {
+    final whole = spanOf(text, type);
+    var left = whole.toPlainText().indexOf(_emptyLine);
+    if (left < 0) return whole;
+    final pieces = <TextSpan>[];
+    for (final piece in whole.children!.cast<TextSpan>()) {
+      if (left <= 0) break;
+      final all = piece.text!, words = all.length > left ? all.substring(0, left) : all;
+      left -= words.length;
+      pieces.add(
+        piece is WebSpan
+            ? WebSpan(piece.url, text: words, style: piece.style)
+            : TextSpan(text: words, style: piece.style),
+      );
+    }
+    return TextSpan(children: pieces);
+  }
 
   static List<TextSpan> _read(String text, TypeStyle type, TextStyle look, String? link) {
     final pieces = <TextSpan>[];
@@ -62,6 +85,7 @@ class Said extends StatelessWidget {
     return pieces;
   }
 
+  static final _emptyLine = RegExp(r'(?<=\S)[ \t]*\n[ \t]*\n');
   static final _web = RegExp('^https?://', caseSensitive: false);
 
   /// Stricter than Markdown where agents write about code: `src/**/*.rs`, `snake_case` and `__init__` stay as typed.

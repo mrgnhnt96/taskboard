@@ -54,6 +54,15 @@ void main() {
     ]);
   });
 
+  test('the first paragraph ends at the first empty line', () {
+    String first(String text) => Said.firstOf(text, TypeStyle.body).toPlainText();
+    expect(first('One **bold** line\nand two\n\nMore'), 'One bold line\nand two');
+    expect(first('**all\n\nof it**'), first('**all\n\nof it**').trimRight());
+    expect(first('[a page](https://a.b)\n \nMore'), 'a page');
+    expect(first('\n\nLate start\n\nMore').trim(), 'Late start');
+    expect(first('Only one'), 'Only one');
+  });
+
   test('what only looks like a mark stays', () {
     for (final text in [
       'src/**/*.rs and lib/**/*.dart',

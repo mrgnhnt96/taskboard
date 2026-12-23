@@ -799,6 +799,27 @@ fn ideas_and_backlog_items_are_worked_through() {
 }
 
 #[test]
+fn an_ideas_research_is_stopped() {
+    let b = new_board();
+    let i = b.did("/ideas", json!({"title": "Gift wrap", "detail": "At the till.", "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    let (stop, page) = (format!("/ideas/{i}/stop"), format!("/phone/ideas/{i}"));
+    assert_eq!(b.act(&stop, json!({})).unwrap_err().0, 409, "nobody is researching it");
+    let before = b.get(&page);
+    // The test board finishes research as it starts, so this is one that's still going.
+    let id: i64 = i[1..].parse().unwrap();
+    b.app.db.insert("idea_rounds", fields!["idea_id" => id, "started_at" => now_iso()]).unwrap();
+    b.app.db.update("ideas", &json!(id), fields!["state" => "digging"]).unwrap();
+    b.app.shared.lock().digging.insert(id);
+    assert_eq!(b.get(&page)["state"], "digging");
+    b.did(&stop, json!({}));
+    let after = b.get(&page);
+    assert_eq!((&after["state"], &after["error"]), (&json!("new"), &Value::Null), "it isn't said to have failed");
+    assert_eq!((&after["title"], &after["detail"]), (&json!("Gift wrap"), &before["detail"]));
+    assert_eq!(after["detail"], "At the till.");
+    assert_eq!(b.act(&stop, json!({})).unwrap_err().0, 409);
+}
+
+#[test]
 fn a_release_is_cut_or_set_for_later_and_cancelled() {
     let b = new_board();
     b.mac("/projects/webapp", json!({"releases": "on"}));

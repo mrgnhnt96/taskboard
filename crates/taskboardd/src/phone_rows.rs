@@ -38,7 +38,7 @@ pub fn mac(app: &App) -> Result<Value> {
     Ok(json!({
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
-        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held", "goal_filters"], "tz": time_zone(),
+        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held", "goal_filters", "stop_research"], "tz": time_zone(),
         "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
         "hours": hours(app),
         "usage": usage,
