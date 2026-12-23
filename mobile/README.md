@@ -1,12 +1,11 @@
-# Taskboard for iPhone, in Flutter
+# Taskboard for iPhone
 
-The Flutter app that replaces the SwiftUI one in [ios](../ios). It has the same bundle ID, keys and saved list of Macs, so an
-iPhone that updates from the SwiftUI app stays paired. It speaks the contract in [docs/PHONE-API.md](../docs/PHONE-API.md) and
-nothing else. It's iPhone only.
+A Flutter app that shows the boards of one or more Macs and works them from the phone. It speaks the contract in
+[docs/PHONE-API.md](../docs/PHONE-API.md) and nothing else. Its screens follow the design in [design/phone](../design/phone).
+It's iPhone only.
 
-What's here so far is the base (the phone's keys, a Mac's event stream, every read and action, the saved copy) and what every
-screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. Every screen
-is there in full: Needs me, what's written, planned and thought up, the goals, tasks and backlog, search, releases and Macs.
+It replaced an app written in SwiftUI, and has the same bundle ID, keys and saved list of Macs. An iPhone that updates from that
+one stays paired, so don't change how any of the three is kept.
 
 ## Build and test
 
@@ -26,6 +25,22 @@ flutter build ios --simulator --debug
 xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>' \
   -parallel-testing-enabled NO
 ```
+
+A build for a real iPhone is signed by hand with the team's `Taskboard iOS Development` and `Taskboard iOS Alerts Development`
+profiles, and a release with `Taskboard iOS App Store` and `Taskboard iOS Alerts App Store`. The Alerts ones are for the
+notification service extension.
+
+App Store Connect refuses a build with no icon. `packaging/make-icon.py` draws it, as it does the Mac app's. From the top of the
+repository:
+
+```sh
+packaging/make-icon.py --ios mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+```
+
+It also refuses one that uses an API on Apple's
+[required reason list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+without saying why. `ios/Runner/PrivacyInfo.xcprivacy` gives the reasons: settings only the app reads (`CA92.1`), and the dates of
+files in its own container (`C617.1`). The notification extension uses none of them. If it starts to, it needs a manifest of its own.
 
 ## Shape
 
@@ -80,15 +95,18 @@ doesn't list them.
 | `lib/screens` | The tabs, and the pages opened from them |
 | `lib/start` | Opens the app |
 | `lib/stand_in` | A Mac made of the contract's fixtures, for simulators and tests |
-| `ios/Runner` | The app's Swift |
+| `ios/Runner` | The app's Swift: the channels Dart talks to, and answers from the lock screen |
+| `ios/Shared` | The Swift under those: keys and signing, finding a Mac and sending it a request, dictation, and notifications |
+| `ios/AlertExtension` | The notification service extension: puts a question's answers on its buttons before iOS shows it |
+| `ios/RunnerTests` | The Swift's tests |
 | `slate` | The [Slate](https://github.com/mrgnhnt96/slate) project and its tests |
 
 ## What stays Swift
 
 | What | Why | Where |
 | --- | --- | --- |
-| The phone's two keys, Face ID and the Keychain | The Secure Enclave is only reachable from Swift. The private keys never reach Dart, which sends the bytes to sign and gets a signature | `Keys` channel, over `ios/Taskboard/Sign` |
-| Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Taskboard/Connect/Surroundings.swift` |
+| The phone's two keys, Face ID and the Keychain | The Secure Enclave is only reachable from Swift. The private keys never reach Dart, which sends the bytes to sign and gets a signature | `Keys` channel, over `ios/Shared/Sign` |
+| Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Shared/Connect/Surroundings.swift` |
 | The camera that reads the pairing code | It needs AVFoundation | `Camera` channel, and its view |
 | Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
 | The phone's name and model, and how it was launched | | `Phone` channel |
@@ -96,7 +114,7 @@ doesn't list them.
 | Answers from the lock screen | iOS gives the app a few seconds in the background, too short to count on starting Flutter | `ios/Runner/MacSender.swift` and `Alerts.swift`, see below |
 | The push token, what's in Notification Centre, and the badge | They need Apple's UserNotifications framework | `Alerts` channel, over `Alerts.swift` |
 
-The Xcode project compiles the Swift that both apps use from `ios/` itself, so there's one copy of it until the SwiftUI app goes.
+The Xcode project is kept by hand. After adding, moving or removing a Swift file, do the same in `ios/Runner.xcodeproj`.
 
 ### Answers from the lock screen
 
@@ -112,11 +130,11 @@ Mac's push says so, and sets the badge after it. Everything else about notificat
 
 `xcrun simctl push` sends a simulator the contract's pushes (`docs/phone-api/pushes.json`). It never runs the notification
 extension, so a question's options show only as the numbered buttons. It can't deliver a push that takes notifications back
-either: the simulator won't start an app in the background for one, the SwiftUI app included. `AlertsTests` covers that.
+either: the simulator won't start an app in the background for one. `AlertsTests` covers that.
 
-So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, exactly as the SwiftUI app
-writes it, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart test and
-a Swift test both read and write back byte for byte. Change the form and both fail.
+So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, in the same form the
+SwiftUI app wrote, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart
+test and a Swift test both read and write back byte for byte. Change the form and both fail.
 
 The list and the keys can't be read while the phone is locked. The keys were made that way
 (`WhenUnlockedThisDeviceOnly`), and changing it means pairing every Mac again. The answer buttons ask for Face ID or the

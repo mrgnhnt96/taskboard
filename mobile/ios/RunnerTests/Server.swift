@@ -9,7 +9,7 @@ import Testing
 /// A small HTTPS server on this machine.
 final class Server: Sendable {
     enum Reply: Sendable {
-        case answer(String), hangUp
+        case answer(String), hangUp, nothing
     }
 
     let pin: String
@@ -52,6 +52,7 @@ final class Server: Sendable {
             switch reply(text) {
             case let .answer(text): connection.send(content: Data(text.utf8), isComplete: true, completion: .contentProcessed { _ in })
             case .hangUp: connection.cancel()
+            case .nothing: break
             }
         }
     }

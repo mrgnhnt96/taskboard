@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../connect/address.dart';
 import '../connect/surroundings.dart';
 
-/// The network around this phone: `ios/Taskboard/Connect/Surroundings.swift`, by way of
+/// The network around this phone: `ios/Shared/Connect/Surroundings.swift`, by way of
 /// `ios/Runner/NetworkChannel.swift`.
 class PhoneSurroundings implements Surroundings {
   PhoneSurroundings() {

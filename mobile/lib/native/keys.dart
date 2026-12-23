@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 import '../sign/keys.dart';
 
-/// The phone's own keys: `ios/Taskboard/Sign/Keys.swift`, by way of `ios/Runner/KeysChannel.swift`.
+/// The phone's own keys: `ios/Shared/Sign/Keys.swift`, by way of `ios/Runner/KeysChannel.swift`.
 class PhoneKeys implements KeyStore {
   const PhoneKeys();
 
