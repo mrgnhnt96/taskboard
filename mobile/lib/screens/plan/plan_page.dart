@@ -103,11 +103,12 @@ class _PlanPageState extends State<_PlanPage> {
           ? null
           : GlyphButton(Glyph.more, id: 'more', label: 'More', onTap: () => _more(plan, reading)),
       head: plan.isGone
-          ? PageHead(title: 'This plan was dropped', state: 'No longer there', glyph: Glyph.goals, about: mac.name)
+          ? PageHead(title: 'This plan was dropped', type: TypeStyle.title, state: 'No longer there', glyph: Glyph.goals, about: mac.name)
           : plan.isUnread
           ? null
           : PageHead(
               title: goal?.name ?? words,
+              type: goal == null ? TypeStyle.said : TypeStyle.title,
               state: reading.state,
               glyph: reading.glyph,
               tone: reading.tone,

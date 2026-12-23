@@ -219,8 +219,7 @@ class _IdeasTabState extends State<IdeasTab> {
         glyph: Glyph.ideas,
         tone: tone,
         title: idea.title,
-        about: state == null ? null : About(state, tone: tone),
-        where: [idea.project, ?frame.nameOf(mac)].join(' · '),
+        about: About(state, tone: tone, where: [idea.project, ?frame.nameOf(mac)].join(' · ')),
         onTap: () => frame.push(IdeaPlace(mac.id, idea.ref)),
       ),
     );

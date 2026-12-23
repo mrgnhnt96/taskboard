@@ -261,13 +261,9 @@ class NewWork {
             'start_at': at,
             'can': ['run', 'unschedule'],
           },
-          _ => {
-            'state': 'running',
-            'start_at': null,
-            'active': 1,
-            'can': ['pause', 'stop'],
-          },
+          _ => const {},
         });
+        if (fields['at'] == null) _runGoal();
       case '/phone/goals/:id/drop':
         _loseGoal();
         return {'ok': true, 'words': _plan?['words'] ?? 'Email people when an order ships.', 'project': 'webapp'};
@@ -343,7 +339,7 @@ class NewWork {
     }
     const problem = 'Two tasks change the same file at once: “Send the email” and “Write the email’s words”.';
     _makeGoal('Shipping emails', problems: [if (hasProblem) problem]);
-    if (runs && !hasProblem) _tellGoal({'state': 'running', 'active': 1, 'can': ['pause', 'stop']});
+    if (runs && !hasProblem) _runGoal();
     _tellPlan({
       'state': 'planned',
       'step': null,
@@ -354,13 +350,25 @@ class NewWork {
     hasProblem = false;
   }
 
+  void _runGoal() {
+    _keepTasks(_goal!['name']! as String, isRunning: true);
+    _tellGoal({
+      'state': 'running',
+      'start_at': null,
+      'active': 2,
+      'can': ['pause', 'stop'],
+    });
+  }
+
+  static const _tasks = [
+    (1, 'T41', 'Send the email when an order ships'),
+    (1, 'T42', 'Write the email’s words'),
+    (2, 'T43', 'Add the tracking link'),
+    (3, 'T44', 'Let people turn the emails off'),
+  ];
+
   void _makeGoal(String name, {required List<String> problems}) {
-    const tasks = [
-      (1, 'T41', 'Send the email when an order ships'),
-      (1, 'T42', 'Write the email’s words'),
-      (2, 'T43', 'Add the tracking link'),
-      (3, 'T44', 'Let people turn the emails off'),
-    ];
+    _keepTasks(name);
     _tellGoal({
       'ref': 'G9',
       'name': name,
@@ -369,7 +377,7 @@ class NewWork {
       'state': 'ready',
       'paused': false,
       'start_at': null,
-      'total': tasks.length,
+      'total': _tasks.length,
       'done': 0,
       'active': 0,
       'queued': 0,
@@ -390,7 +398,7 @@ class NewWork {
             'total': total,
             'done': 0,
             'failed': 0,
-            'stop_after': false,
+            'stop_after': wave == 1,
           },
       ],
       'plan_check': {'state': 'done', 'problems': problems},
@@ -400,30 +408,39 @@ class NewWork {
       'face_id': ['run'],
       'cut': <Object?>[],
     });
+  }
+
+  void _keepTasks(String name, {bool isRunning = false}) {
+    final tasks = [
+      for (final (wave, ref, title) in _tasks)
+        {
+          'ref': ref,
+          'title': title,
+          'project': 'webapp',
+          'goal': {'ref': 'G9', 'name': name},
+          'wave': wave,
+          'kind': 'agent',
+          'status': isRunning && wave == 1 ? 'working' : 'planned',
+          'failed': false,
+          'lost': false,
+          'stopped': false,
+          'starting': false,
+          'latest': null,
+          'waiting': null,
+          'start_at': null,
+          'pr': null,
+          'updated_at': clock.now().toUtc().toIso8601String(),
+        },
+    ];
     _mac.answers['$_base/tasks?goal=G9'] = {
-      'items': [
-        for (final (wave, ref, title) in tasks)
-          {
-            'ref': ref,
-            'title': title,
-            'project': 'webapp',
-            'goal': {'ref': 'G9', 'name': name},
-            'wave': wave,
-            'kind': 'agent',
-            'status': 'planned',
-            'failed': false,
-            'lost': false,
-            'stopped': false,
-            'starting': false,
-            'latest': null,
-            'waiting': null,
-            'start_at': null,
-            'pr': null,
-            'updated_at': clock.now().toUtc().toIso8601String(),
-          },
-      ],
+      'items': tasks,
       'total': tasks.length,
       'next': null,
     };
+    if (isRunning) {
+      for (final task in tasks) {
+        _mac.say('task', {'task': task});
+      }
+    }
   }
 }

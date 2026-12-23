@@ -145,11 +145,14 @@ class NeededRow extends StatelessWidget {
 
 /// A state in its own colour, and what it's about.
 class About {
-  const About(this.state, {this.tone = Tone.plain, this.rest});
+  const About(this.state, {this.tone = Tone.plain, this.rest, this.where});
 
   final String? state;
   final Tone tone;
   final String? rest;
+
+  /// The project and the Mac, when they fit beside the state.
+  final String? where;
 
   TextSpan span(Palette palette) => TextSpan(
     children: [
@@ -162,6 +165,11 @@ class About {
           ),
         ),
       if (rest case final rest? when rest.isNotEmpty) TextSpan(text: state == null ? rest : ' · $rest'),
+      if (where case final where? when where.isNotEmpty)
+        TextSpan(
+          text: state == null ? where : ' · $where',
+          style: TextStyle(color: palette.faint),
+        ),
     ],
   );
 }

@@ -23,7 +23,7 @@ class Verdict extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Space.item,
       children: [
-        if (gist case final gist?) Words(gist, TypeStyle.title, color: palette.text),
+        if (gist case final gist?) Words(gist, TypeStyle.said, color: palette.text),
         if (facts.isNotEmpty)
           Semantics(
             identifier: 'facts',

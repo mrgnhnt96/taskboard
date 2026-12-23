@@ -15,6 +15,7 @@ import '../../parts/sheet.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/type_style.dart';
 import '../needs/long_text.dart';
 import 'idea_questions.dart';
 import 'idea_report.dart';
@@ -120,11 +121,12 @@ class _IdeaPageState extends State<_IdeaPage> {
               ],
             ),
       head: desk.isGone
-          ? PageHead(title: 'This idea was deleted', state: 'No longer there', glyph: Glyph.ideas, about: mac.name)
+          ? PageHead(title: 'This idea was deleted', type: TypeStyle.title, state: 'No longer there', glyph: Glyph.ideas, about: mac.name)
           : idea == null || reading == null
           ? null
           : PageHead(
               title: idea.title,
+              type: TypeStyle.title,
               state: reading.state,
               glyph: reading.glyph,
               tone: reading.tone,

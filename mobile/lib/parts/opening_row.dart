@@ -52,7 +52,7 @@ class _OpeningRowState extends State<OpeningRow> {
               child: AnimatedRotation(
                 turns: _isOpen ? .5 : 0,
                 duration: Motion.isStill(context) ? Duration.zero : Motion.press.duration,
-                child: GlyphIcon(Glyph.down, size: 16, color: palette.faint),
+                child: Center(widthFactor: 1, child: GlyphIcon(Glyph.down, size: 16, color: palette.faint)),
               ),
             ),
         ],

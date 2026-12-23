@@ -83,7 +83,8 @@ class _Option extends StatelessWidget {
     final chosen = value == null
         ? null
         : Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: room.isLargeText ? MainAxisSize.min : MainAxisSize.max,
+            mainAxisAlignment: room.isLargeText ? MainAxisAlignment.start : MainAxisAlignment.end,
             spacing: Space.inside,
             children: [
               Flexible(

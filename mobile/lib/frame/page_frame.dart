@@ -379,7 +379,7 @@ class _PageFrameState extends State<PageFrame> {
     ),
     Leave.cancel => Transform.translate(
       offset: const Offset(-Space.related, 0),
-      child: LinkWords('Cancel', id: 'cancel', isInBar: true, onTap: _leave),
+      child: LinkWords('Cancel', id: 'cancel', isInBar: true, color: Palette.of(context).text, onTap: _leave),
     ),
   };
 
@@ -667,25 +667,29 @@ class PageHead extends StatelessWidget {
   const PageHead({
     super.key,
     required this.title,
+    this.type = TypeStyle.headline,
     this.state,
     this.glyph,
     this.tone = Tone.plain,
-    this.about,
     this.prose,
+    this.about,
     this.under,
     this.isLive = false,
   });
 
   final String title;
 
+  /// Said, for somebody's own words: they can be long.
+  final TypeStyle type;
+
   /// Never told by the colour alone.
   final String? state;
   final Glyph? glyph;
   final Tone tone;
-  final String? about;
 
   /// What the title means, in full sentences.
   final String? prose;
+  final String? about;
 
   /// VoiceOver says the title when it changes.
   final bool isLive;
@@ -700,7 +704,7 @@ class PageHead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: prose == null ? Space.gutter : Space.group),
+          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Space.related,
@@ -725,19 +729,24 @@ class PageHead extends StatelessWidget {
                 header: true,
                 namesRoute: true,
                 liveRegion: isLive,
-                child: Words(title, TypeStyle.headline, color: palette.text),
+                child: Words(
+                  title,
+                  type,
+                  color: palette.text,
+                  maxLines: type == TypeStyle.said && !Room.of(context).isLargeText ? 6 : null,
+                ),
               ),
+              if (prose case final prose?)
+                Semantics(
+                  identifier: 'prose',
+                  container: true,
+                  child: Words(prose, TypeStyle.body, color: palette.prose),
+                ),
               if (about case final about?)
                 Semantics(
                   identifier: 'about',
                   container: true,
                   child: Words(about, TypeStyle.meta, color: palette.faint),
-                ),
-              if (prose case final prose?)
-                Semantics(
-                  identifier: 'about',
-                  container: true,
-                  child: Words(prose, TypeStyle.body, color: palette.prose),
                 ),
             ],
           ),

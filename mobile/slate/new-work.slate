@@ -26,7 +26,7 @@ test "a goal is planned and run" @smoke {
   wait for #drop-goal within 5s
   wait 600ms
   shot "plan-more"
-  tap #sheet-back
+  tap #sheet-close
   wait for count(#drop-goal) == 0 within 5s
   tap #run
   wait for #open-goal within 10s
@@ -50,7 +50,7 @@ test "speaks a goal" {
   wait 2s
   shot "listening"
   tap #dictate-done
-  wait for #speak within 5s
+  wait for #dictate within 5s
   tap #cancel
   wait for #delete-draft within 5s
   wait 600ms
@@ -67,7 +67,7 @@ test "a task's draft is kept, and becomes an idea" {
   wait 600ms
   tap #new-task
   wait for #page-new-task within 5s
-  type "Warn before a gift card runs out" into #task-title
+  type "Warn before a gift card runs out" into #task-words
   wait 600ms
   shot "new-task"
   tap #cancel
@@ -80,7 +80,9 @@ test "a task's draft is kept, and becomes an idea" {
   wait for #new-task within 5s
   wait 600ms
   tap #new-task
-  wait for "Warn before a gift card runs out" in #page-new-task within 5s
+  wait for #page-new-task within 5s
+  wait 600ms
+  expect #task-words shows "Warn before a gift card runs out"
   tap #kind
   wait for #make-idea within 5s
   wait 600ms
@@ -108,7 +110,7 @@ test "a backlog item has a kind" {
   wait 600ms
   tap #new-backlog
   wait for #page-new-backlog within 5s
-  type "Footer links go to the old help site" into #backlog-title
+  type "Footer links go to the old help site" into #backlog-words
   tap #kind-gap
   wait 600ms
   shot "new-backlog"
@@ -137,9 +139,9 @@ test "an idea's questions are answered, then it's planned" {
   shot "idea-answer"
   tap #send-answer
   wait for #answered-1 within 10s
-  wait for #choice-1 within 10s
+  wait for #own-words within 10s
   wait 600ms
-  tap #choice-1
+  type "Under the total" into #own-words
   tap #send-answer
   wait for #plan within 10s
   wait 600ms
