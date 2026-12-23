@@ -40,7 +40,7 @@ class PhoneAlerts implements AlertCentre {
   @override
   Future<List<Alert>> delivered() async => [
     for (final told in await _channel.invokeListMethod<Map<Object?, Object?>>('delivered') ?? const [])
-      Alert.from(told.cast()),
+      Alert.from(told.cast<String, Object?>()),
   ];
 
   @override
