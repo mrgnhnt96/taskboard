@@ -20,11 +20,11 @@ class IdeaButton {
 
 /// How an idea is said to be, and in which colour. Nothing is said of one that waits for nobody.
 extension IdeaLook on IdeaRow {
-  (String?, Tone) look({bool isPlanReady = false, bool hasDraft = false}) {
+  (String?, Tone) look({bool isPlanReady = false, bool hasDraft = false, required DateTime now}) {
     if (isPlanReady) return ('Plan ready', Tone.needs);
     if (planning) return ('Planning', Tone.working);
     return switch (state) {
-      IdeaState.digging => ('Researching', Tone.working),
+      IdeaState.digging => (['Researching', ?_researched(now)].join(', '), Tone.working),
       IdeaState.reported when questions > 0 => ('${hasDraft ? 'Draft · ' : ''}$_questions', Tone.needs),
       IdeaState.reported => ('Report ready', Tone.done),
       IdeaState.planned => ('Planned', Tone.idle),
@@ -32,6 +32,12 @@ extension IdeaLook on IdeaRow {
       IdeaState.dropped => ('Dropped', Tone.idle),
       _ => (null, Tone.idle),
     };
+  }
+
+  /// How long it's been researched: `1 min` from the start, as the design has it.
+  String? _researched(DateTime now) {
+    final since = researchingSince, latest = now.subtract(const Duration(minutes: 1));
+    return since == null ? null : spanWords(since.isAfter(latest) ? latest : since, now: now);
   }
 
   String get _questions => questions == 1 ? '1 question' : '$questions questions';
@@ -65,7 +71,7 @@ class IdeaReading {
       List<IdeaButton> buttons = const [],
       QuestionBlock? question,
     }) {
-      final (state, tone) = look ?? idea.look();
+      final (state, tone) = look ?? idea.look(now: now);
       return IdeaReading._(
         stage,
         state ?? 'Idea',
@@ -81,7 +87,7 @@ class IdeaReading {
       final isReady = goal?.state == GoalState.ready;
       return reading(
         isReady ? IdeaStage.ready : IdeaStage.planned,
-        look: idea.look(isPlanReady: isReady),
+        look: idea.look(isPlanReady: isReady, now: now),
         buttons: [IdeaButton('Open the plan', 'open-plan', IdeaAct.openPlan, isMain: isReady)],
       );
     }

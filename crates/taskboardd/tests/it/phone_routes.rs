@@ -807,15 +807,19 @@ fn an_ideas_research_is_stopped() {
     let before = b.get(&page);
     // The test board finishes research as it starts, so this is one that's still going.
     let id: i64 = i[1..].parse().unwrap();
-    b.app.db.insert("idea_rounds", fields!["idea_id" => id, "started_at" => now_iso()]).unwrap();
+    let since = "2026-10-19T12:00:00Z";
+    b.app.db.insert("idea_rounds", fields!["idea_id" => id, "started_at" => since]).unwrap();
     b.app.db.update("ideas", &json!(id), fields!["state" => "digging"]).unwrap();
     b.app.shared.lock().digging.insert(id);
-    assert_eq!(b.get(&page)["state"], "digging");
+    let during = b.get(&page);
+    assert_eq!((&during["state"], &during["researching_since"]), (&json!("digging"), &json!(since)));
+    assert_eq!(b.get("/phone/ideas?state=digging")["items"][0]["researching_since"], since);
     b.did(&stop, json!({}));
     let after = b.get(&page);
     assert_eq!((&after["state"], &after["error"]), (&json!("new"), &Value::Null), "it isn't said to have failed");
     assert_eq!((&after["title"], &after["detail"]), (&json!("Gift wrap"), &before["detail"]));
     assert_eq!(after["detail"], "At the till.");
+    assert_eq!((&before["researching_since"], &after["researching_since"]), (&Value::Null, &Value::Null));
     assert_eq!(b.act(&stop, json!({})).unwrap_err().0, 409);
 }
 

@@ -127,6 +127,13 @@ pub fn idea_row(app: &App, i: &Row) -> Result<Value> {
     for k in ["ref", "title", "project", "state", "planning", "questions", "goal", "updated_at"] {
         out[k] = d[k].clone();
     }
+    out["researching_since"] = match i.s("state") {
+        Some("digging") => app.db.val(
+            "SELECT started_at FROM idea_rounds WHERE idea_id = ? AND finished_at IS NULL ORDER BY id DESC LIMIT 1",
+            p![i.id()],
+        )?,
+        _ => Value::Null,
+    };
     Ok(out)
 }
 

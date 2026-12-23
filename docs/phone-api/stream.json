@@ -205,7 +205,7 @@
   {
     "name": "reset after the daemon restarted",
     "last_event_id": "7c1e-1045",
-    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\",\"goal_filters\",\"stop_research\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: reset\ndata: {}\n\nid: 90ab-1\nevent: idea\ndata: {\"idea\":{\"ref\":\"I4\",\"title\":\"Let people split a card between friends\",\"project\":\"webapp\",\"state\":\"reported\",\"planning\":false,\"questions\":1,\"goal\":null,\"updated_at\":\"2026-09-21T12:00:00Z\"}}\n\n",
+    "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\",\"goal_filters\",\"stop_research\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: reset\ndata: {}\n\nid: 90ab-1\nevent: idea\ndata: {\"idea\":{\"ref\":\"I4\",\"title\":\"Let people split a card between friends\",\"project\":\"webapp\",\"state\":\"reported\",\"planning\":false,\"questions\":1,\"goal\":null,\"updated_at\":\"2026-09-21T12:00:00Z\",\"researching_since\":null}}\n\n",
     "events": [
       {
         "event": "hello",
@@ -240,7 +240,8 @@
             "planning": false,
             "questions": 1,
             "goal": null,
-            "updated_at": "2026-09-21T12:00:00Z"
+            "updated_at": "2026-09-21T12:00:00Z",
+            "researching_since": null
           }
         }
       }

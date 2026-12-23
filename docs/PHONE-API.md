@@ -737,7 +737,9 @@ is a path on the phone port (`/tasks/files/12`), fetched with a signed request. 
 
 ### `idea_row`
 
-`{"ref": "I4", "title", "project", "state", "planning": bool, "questions": int, "goal": "G3"|null, "updated_at"}`.
+`{"ref": "I4", "title", "project", "state", "planning": bool, "questions": int, "goal": "G3"|null, "updated_at",
+"researching_since": iso|null}`. `researching_since` is when the research that's going on began, and null when there's
+none. Macs from before it was added leave it out.
 
 ### `idea`
 

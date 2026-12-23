@@ -10,6 +10,7 @@ import '../ideas/reading.dart';
 import '../models/later.dart';
 import '../models/work.dart';
 import '../parts/buttons.dart';
+import '../parts/each_minute.dart';
 import '../parts/press.dart';
 import '../parts/rising.dart';
 import '../parts/rows.dart';
@@ -205,22 +206,27 @@ class _IdeasTabState extends State<IdeasTab> {
   Widget _row(BuildContext context, Placed<IdeaRow> one) {
     final frame = Frame.of(context);
     final Placed(:mac, item: idea) = one;
-    final (state, tone) = idea.look(
-      isPlanReady: idea.state == IdeaState.planned,
-      hasDraft: frame.drafts.hasAnswer(mac.id, idea.ref),
-    );
     return Semantics(
       key: ValueKey(one.id),
       identifier: 'mac-${mac.id}',
       container: true,
       explicitChildNodes: true,
-      child: ItemRow(
-        id: 'idea-${idea.ref}',
-        glyph: Glyph.ideas,
-        tone: tone,
-        title: idea.title,
-        about: About(state, tone: tone, where: [idea.project, ?frame.nameOf(mac)].join(' · ')),
-        onTap: () => frame.push(IdeaPlace(mac.id, idea.ref)),
+      child: EachMinute(
+        builder: (context, now) {
+          final (state, tone) = idea.look(
+            isPlanReady: idea.state == IdeaState.planned,
+            hasDraft: frame.drafts.hasAnswer(mac.id, idea.ref),
+            now: now,
+          );
+          return ItemRow(
+            id: 'idea-${idea.ref}',
+            glyph: Glyph.ideas,
+            tone: tone,
+            title: idea.title,
+            about: About(state, tone: tone, where: [idea.project, ?frame.nameOf(mac)].join(' · ')),
+            onTap: () => frame.push(IdeaPlace(mac.id, idea.ref)),
+          );
+        },
       ),
     );
   }

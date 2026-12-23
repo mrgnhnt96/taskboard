@@ -91,6 +91,7 @@ class NewWork {
       'questions': questions,
       'goal': goal,
       'updated_at': at.toIso8601String(),
+      'researching_since': state == 'digging' ? at.toIso8601String() : null,
       'detail': detail,
       'report': report == null ? null : _round(number, report, at, isStale: isStale),
       'error': error,
@@ -190,7 +191,7 @@ class NewWork {
 
   /// The row an idea has in a list, as an event carries it.
   static Json _row(Json idea) => {
-    for (final name in ['ref', 'title', 'project', 'state', 'planning', 'questions', 'goal', 'updated_at'])
+    for (final name in ['ref', 'title', 'project', 'state', 'planning', 'questions', 'goal', 'updated_at', 'researching_since'])
       name: idea[name],
   };
 
@@ -295,13 +296,18 @@ class NewWork {
           'report': {...round, 'answers': answers},
         });
       case 'dig':
-        _tell(idea, {'state': 'digging', 'error': null});
+        _tell(idea, {'state': 'digging', 'researching_since': clock.now().toUtc().toIso8601String(), 'error': null});
         _soon(() {
           if (idea['state'] != 'digging') return;
-          _tell(idea, {'state': 'reported', 'questions': 0, 'report': _round(90, _quiet, clock.now().toUtc())});
+          _tell(idea, {
+            'state': 'reported',
+            'researching_since': null,
+            'questions': 0,
+            'report': _round(90, _quiet, clock.now().toUtc()),
+          });
         });
       case 'stop':
-        _tell(idea, {'state': idea['report'] == null ? 'new' : 'reported'});
+        _tell(idea, {'state': idea['report'] == null ? 'new' : 'reported', 'researching_since': null});
       case 'plan':
         _tell(idea, {'planning': true});
         _soon(() {
