@@ -138,7 +138,10 @@ class HttpWire implements Wire {
   @override
   Future<OpenAnswer> open(WireRequest request) async {
     final response = await _begin(request);
-    if (response.statusCode == HttpStatus.ok) return OpenAnswer(_answer(response), response.timeout(request.timeout));
+    if (response.statusCode == HttpStatus.ok) {
+      final bytes = response.timeout(request.timeout).handleError((Object _) => throw WireError.lost);
+      return OpenAnswer(_answer(response), bytes);
+    }
     try {
       final body = BytesBuilder(copy: false);
       await for (final piece in response.timeout(request.timeout)) {
@@ -154,9 +157,7 @@ class HttpWire implements Wire {
   Future<HttpClientResponse> _begin(WireRequest request) async {
     final url = Uri.parse('${request.address}${request.target}');
     // What's sent has to be what was signed.
-    if (url.replace(scheme: '', host: '').toString().replaceFirst(RegExp('^//'), '') != request.target) {
-      throw WireError.notSent;
-    }
+    if ((url.hasQuery ? '${url.path}?${url.query}' : url.path) != request.target) throw WireError.notSent;
     final HttpClientRequest sending;
     try {
       final opening = _client.openUrl(request.method, url);

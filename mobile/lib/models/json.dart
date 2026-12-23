@@ -11,7 +11,7 @@ abstract class Model {
   final Json json;
 
   @override
-  bool operator ==(Object other) => other is Model && other.runtimeType == runtimeType && _same(json, other.json);
+  bool operator ==(Object other) => other is Model && other.runtimeType == runtimeType && sameJson(json, other.json);
 
   @override
   int get hashCode => Object.hashAll([for (final value in json.values) if (value is! Map && value is! List) value]);
@@ -27,11 +27,12 @@ abstract class Row extends Model {
   Object get id;
 }
 
-bool _same(Object? one, Object? other) => switch ((one, other)) {
+/// Whether two pieces of JSON say the same.
+bool sameJson(Object? one, Object? other) => switch ((one, other)) {
   (final Map<Object?, Object?> one, final Map<Object?, Object?> other) =>
-    one.length == other.length && one.entries.every((entry) => other.containsKey(entry.key) && _same(entry.value, other[entry.key])),
+    one.length == other.length && one.entries.every((entry) => other.containsKey(entry.key) && sameJson(entry.value, other[entry.key])),
   (final List<Object?> one, final List<Object?> other) =>
-    one.length == other.length && one.indexed.every((item) => _same(item.$2, other[item.$1])),
+    one.length == other.length && one.indexed.every((item) => sameJson(item.$2, other[item.$1])),
   _ => one == other,
 };
 

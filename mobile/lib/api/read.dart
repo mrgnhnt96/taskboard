@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../models/json.dart';
 import '../models/later.dart';
 import '../models/mac.dart';
@@ -28,6 +30,9 @@ class Read<T> {
 
   Call get call => Call(target: target);
   T value(List<int> body) => readBody(body, _value);
+
+  @visibleForTesting
+  T of(Json json) => _value(json);
 
   static final mac = Read(Call.path(['phone', 'mac']), Mac.new);
   static final me = Read(Call.path(['phone', 'me']), Me.new);

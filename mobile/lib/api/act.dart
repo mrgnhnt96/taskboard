@@ -61,6 +61,9 @@ class Act<T> {
 
   T value(List<int> body) => readBody(body, _value);
 
+  @visibleForTesting
+  T of(Json json) => _value(json);
+
   // What waits on the owner. `key` is the item's they saw.
 
   /// Tells when the answer goes out, on the Mac's clock. Null: it went.

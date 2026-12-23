@@ -443,7 +443,7 @@
   },
   {
     "name": "the phone is removed",
-    "last_event_id": "90ab-14",
+    "last_event_id": "90ab-15",
     "raw": "event: hello\ndata: {\"mac\":{\"id\":\"mac_5dQ0hZ7rTqWc\",\"name\":\"Studio\",\"version\":\"1.24.0\",\"local_url\":\"https://192.168.1.20:8443\",\"away_url\":\"https://studio.tail1234.ts.net:8443\",\"api\":1,\"min_api\":1,\"features\":[\"closed\",\"reopen\",\"held\"],\"tz\":\"America/Denver\",\"running\":{\"goals\":1,\"tasks\":2},\"needs\":10,\"hours\":{\"on\":true,\"open\":true,\"span\":\"9:00 AM to 5:00 PM, weekdays\",\"today_until\":null,\"next_open\":null},\"usage\":[{\"key\":\"five_hour\",\"label\":\"5h\",\"pct\":41,\"resets_at\":\"2026-09-21T17:00:00Z\"}]}}\n\nevent: removed\ndata: {}\n\n",
     "events": [
       {
