@@ -67,6 +67,7 @@ doesn't list them.
 | `lib/compose` | Writing something new: its drafts, what's dictated, and sending it |
 | `lib/plan` | What a goal's plan says and can do now |
 | `lib/ideas` | What an idea's report says and asks |
+| `lib/alerts` | The push token each Mac gets, what's taken back, the badge, and a tapped notification |
 | `lib/connecting` | Scanning the code and connecting a Mac |
 | `lib/screens` | The tabs, and the pages opened from them |
 | `lib/start` | Opens the app |
@@ -84,18 +85,26 @@ doesn't list them.
 | Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
 | The phone's name and model, and how it was launched | | `Phone` channel |
 | The notification service extension | iOS runs it without the app | `ios/AlertExtension` |
-| Answers from the lock screen | iOS gives the app a few seconds in the background, too short to count on starting Flutter | Not built yet, see below |
+| Answers from the lock screen | iOS gives the app a few seconds in the background, too short to count on starting Flutter | `ios/Runner/MacSender.swift` and `Alerts.swift`, see below |
+| The push token, what's in Notification Centre, and the badge | They need Apple's UserNotifications framework | `Alerts` channel, over `Alerts.swift` |
 
 The Xcode project compiles the Swift that both apps use from `ios/` itself, so there's one copy of it until the SwiftUI app goes.
 
 ### Answers from the lock screen
 
-A small native sender will post them. For each answer it:
+A small native sender posts them. iOS may start Flutter beside it, but the sender uses none of it and doesn't wait. For each answer it:
 
 1. reads the saved list of Macs,
 2. finds the Mac on Wi-Fi or Tailscale,
 3. checks its pinned certificate,
 4. signs the answer with the request key and posts it.
+
+When the answer doesn't get there, a notification says so and has Try again. Swift also takes a notification back when the
+Mac's push says so, and sets the badge after it. Everything else about notifications is Dart, in `lib/alerts`.
+
+`xcrun simctl push` sends a simulator the contract's pushes (`docs/phone-api/pushes.json`). It never runs the notification
+extension, so a question's options show only as the numbered buttons. It can't deliver a push that takes notifications back
+either: the simulator won't start an app in the background for one, the SwiftUI app included. `AlertsTests` covers that.
 
 So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, exactly as the SwiftUI app
 writes it, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart test and
@@ -151,6 +160,7 @@ That's two Macs that answer. Add any of these words after it:
 | `unplanned` | The first goal's plan fails, and works when it's tried again |
 | `problem` | The first goal's plan has something in the way of running it |
 | `mute` | The app may not listen |
+| `tapped-T12` | The contract's push about T12 was tapped, or `tapped-idle` the one that says agents are idle |
 
 `STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
 
@@ -171,8 +181,9 @@ SIMCTL_CHILD_STAND_IN=" " slate connect --simulator com.mrgnhnt.taskboard.ios --
 slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
-`start.slate` drives the frame, `needs.slate` the Needs me screens and `new-work.slate` what's written, planned and thought up. Open the app again before each run, since what a run sends
-stays sent.
+`start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
+`alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens. The top of each says what to put in
+`STAND_IN`. Open the app again before each run, since what a run sends stays sent.
 
 ### Naming what Slate finds
 

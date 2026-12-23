@@ -29,18 +29,18 @@ import 'thing_page.dart';
 class GoalsTab extends StatelessWidget {
   const GoalsTab({super.key});
 
-  static bool _comesFirst(GoalRow one, GoalRow other) => one.updatedAt.isAfter(other.updatedAt);
+  static bool comesFirst(GoalRow one, GoalRow other) => one.updatedAt.isAfter(other.updatedAt);
 
   @override
   Widget build(BuildContext context) => Following<GoalRow>(
     make: (mac) => mac.goals(GoalState.running),
-    comesFirst: _comesFirst,
+    comesFirst: comesFirst,
     builder: (context, running) => Following<GoalRow>(
       make: (mac) => mac.goals(GoalState.ready),
-      comesFirst: _comesFirst,
+      comesFirst: comesFirst,
       builder: (context, ready) => Following<GoalRow>(
         make: (mac) => mac.goals(GoalState.finished),
-        comesFirst: _comesFirst,
+        comesFirst: comesFirst,
         builder: (context, finished) => _page(context, {'Running': running, 'Ready': ready, 'Finished': finished}),
       ),
     ),
@@ -77,15 +77,16 @@ class GoalsTab extends StatelessWidget {
           for (final MapEntry(key: title, value: list) in groups.entries)
             if (list.rows.isNotEmpty || list.unreadable.isNotEmpty) ...[
               SliverToBoxAdapter(child: GroupHeading(title, count: list.total)),
-              ...rowsOf(list, row: (one) => _GoalLine(one), empty: const SizedBox.shrink()),
+              ...rowsOf(list, row: (one) => GoalLine(one), empty: const SizedBox.shrink()),
             ],
       ],
     );
   }
 }
 
-class _GoalLine extends StatelessWidget {
-  const _GoalLine(this.one);
+/// A goal in a list.
+class GoalLine extends StatelessWidget {
+  const GoalLine(this.one, {super.key});
 
   final Placed<GoalRow> one;
 

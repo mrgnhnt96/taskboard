@@ -12,6 +12,7 @@ import '../models/json.dart';
 import '../native/phone.dart';
 import '../start/opened.dart';
 import '../store/macs.dart';
+import 'alerts.dart';
 import 'fixtures.dart';
 import 'listener.dart';
 import 'mac.dart';
@@ -19,12 +20,14 @@ import 'new_work.dart';
 import 'surroundings.dart';
 
 const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
+const _tapped = 'tapped-';
 
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
 /// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner),
-/// `unplanned` (the first plan fails), `problem` (the first plan can't run), `mute` (the phone may not listen).
+/// `unplanned` (the first plan fails), `problem` (the first plan can't run), `mute` (the phone may not listen),
+/// `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the first one of that kind).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
@@ -37,9 +40,19 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     if (!words.contains('one') && !words.contains('new')) StandInMac(fixtures, id: StandInMac.second, name: 'Laptop'),
   ];
   for (final mac in all) {
-    _setDay(mac, fixtures, isClosed: words.contains('closed'), isSettled: words.contains('settled'));
+    _setDay(
+      mac,
+      fixtures,
+      isClosed: words.contains('closed'),
+      isSettled: words.contains('settled'),
+      isIdle: words.contains('${_tapped}idle'),
+    );
   }
   NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
+  final tapped = words
+      .where((word) => word.startsWith(_tapped))
+      .map((word) => StandInAlerts.push(fixtures, word.substring(_tapped.length)))
+      .firstOrNull;
   final isCut = words.any({'offline', 'away', 'denied'}.contains);
   for (final mac in all) {
     if (isCut || (words.contains('down') && mac == all.last)) mac.answersAt = {};
@@ -91,11 +104,17 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
       }
     });
   }
-  return Opened(macs, phoneName: 'iPhone', model: 'iPhone18,1', link: link);
+  return Opened(macs, phoneName: 'iPhone', model: 'iPhone18,1', link: link, alerts: StandInAlerts(tapped: tapped));
 }
 
 /// The fixtures are from a day long gone. What's held goes out tomorrow, and what was closed was closed today.
-void _setDay(StandInMac mac, Fixtures fixtures, {required bool isClosed, required bool isSettled}) {
+void _setDay(
+  StandInMac mac,
+  Fixtures fixtures, {
+  required bool isClosed,
+  required bool isSettled,
+  required bool isIdle,
+}) {
   final now = clock.now(), next = DateTime(now.year, now.month, now.day + 1);
   final opens = '${next.toIso8601String().substring(0, 10)}T08:00';
   Json read(String route) =>
@@ -120,6 +139,13 @@ void _setDay(StandInMac mac, Fixtures fixtures, {required bool isClosed, require
   if (isSettled) {
     page('/phone/needs', const []);
     page('/handled', const []);
+  }
+  if (isIdle) {
+    page('/phone/goals', [
+      ...items('/phone/goals'),
+      for (final item in items('/phone/goals'))
+        {...item, 'ref': 'G4', 'name': 'Order history', 'state': 'ready', 'done': 0, 'active': 0, 'needs': 0, 'now': <Json>[]},
+    ]);
   }
   if (isClosed) {
     final about = read('/phone/mac');

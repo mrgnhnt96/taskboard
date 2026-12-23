@@ -25,6 +25,23 @@ struct Place: Hashable, Sendable {
     }
 }
 
+extension Pushed {
+    /// What a tap opens.
+    var spot: Place.Spot {
+        switch (what, ref, plan) {
+        case (.idle, _, _): .readyGoals
+        case let (.goal, ref?, _), let (.plan, ref?, _): .goal(ref)
+        case let (.plan, nil, plan?): .goalPlan(plan)
+        case let (.release, ref?, _): .release(ref)
+        default: .needs(key)
+        }
+    }
+}
+
+extension Alert {
+    var place: Place { Place(mac: pushed.mac, spot: pushed.spot, title: title, about: subtitle, text: body) }
+}
+
 /// What a tapped notification opens when that isn't one thing with a page: its own words, and the goals that are ready.
 struct PlaceScreen: View {
     let place: Place

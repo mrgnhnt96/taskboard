@@ -12,6 +12,7 @@ import 'package:taskboard_phone/models/later.dart';
 import 'package:taskboard_phone/models/work.dart';
 import 'package:taskboard_phone/plan/reading.dart';
 import 'package:taskboard_phone/screens/ideas_tab.dart';
+import 'package:taskboard_phone/stand_in/alerts.dart';
 import 'package:taskboard_phone/stand_in/listener.dart';
 import 'package:taskboard_phone/stand_in/new_work.dart';
 import 'package:taskboard_phone/store/files.dart';
@@ -22,7 +23,7 @@ import 'support.dart';
 class _Form {
   late final setup = Setup(listener: listener);
   final listener = StandInListener(says: null);
-  late final frame = Frame(setup.macs, phoneName: 'Alex’s iPhone', model: 'iPhone');
+  late final frame = Frame(setup.macs, phoneName: 'Alex’s iPhone', model: 'iPhone', alerts: StandInAlerts());
   late final Composer composer;
   final sent = <Sent>[];
   var closed = 0;

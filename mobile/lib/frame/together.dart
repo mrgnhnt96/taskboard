@@ -112,7 +112,10 @@ class Together<T extends Row> extends ChangeNotifier {
 
 /// Keeps a list to the Macs that are shown, for as long as it's on the screen.
 class Following<T extends Row> extends StatefulWidget {
-  const Following({super.key, required this.make, required this.comesFirst, required this.builder});
+  const Following({super.key, this.on, required this.make, required this.comesFirst, required this.builder});
+
+  /// The one Mac whose rows these are, whatever Macs are shown.
+  final String? on;
 
   final Listing<T> Function(MacStore) make;
   final bool Function(T, T) comesFirst;
@@ -128,7 +131,8 @@ class _FollowingState<T extends Row> extends State<Following<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _together.follow(Frame.of(context).shown);
+    final frame = Frame.of(context);
+    _together.follow(widget.on == null ? frame.shown : [?frame.macs[widget.on!]]);
   }
 
   @override

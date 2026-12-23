@@ -332,7 +332,6 @@ extension Action where Value == Done {
 
 // MARK: - The Mac and this phone
 
-enum AlertKind: String, Codable, Sendable, CaseIterable { case question, approve, broken, idle, finished }
 /// Which of Apple's push services a token is for. It goes with `aps-environment` in project.yml.
 enum PushEnvironment: String, Sendable {
     case sandbox, production
