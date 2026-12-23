@@ -66,7 +66,7 @@
     var d = draft[kind], saves = kind === 'task' && bare(d.project);
     return listening === kind ? btn('Done', 'mic', { cls: 'main small', icon: 'tick' }) : kind === 'goal' && !d.words.trim() ? btn('Speak', 'mic', { cls: 'main small', icon: 'mic' }) : btn(saves ? 'Save' : sendLabel(kind, d), saves ? 'save' : 'submit', { cls: 'main small', off: isOff(kind) });
   }
-  function composer(kind, cls) {
+  var composer = function (kind, cls) {
     if (picking) return chooser(cls);
     var d = draft[kind], sc = KINDS[kind][2], p = project(d.project), here = listening === kind;
     var h = '<div class="page composer" data-tone="plain"><header class="bar" data-section="Kind and project" data-uh="' + sc + '.head"><button class="barbtn" data-act="cancel" style="justify-self:start">Cancel</button><h1><button class="kindbtn" data-act="kinds" aria-haspopup="dialog" aria-label="New ' + KINDS[kind][0].toLowerCase() + ', change kind"><span>' + KINDS[kind][0] + '</span>' + ic('down', 16) + '</button></h1>' + projLine(kind) + '<span class="barsend">' + barButton(kind) + '</span></header>';
@@ -104,7 +104,7 @@
   canvas.root.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key) && e.target.matches && e.target.matches('.composer [data-field]')) follow(e.target); });
   /* A press anywhere in a field writes in that field, also when the keyboard moves the page under the finger. */
   var pressed = null;
-  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield'); pressed = w && w.querySelector('textarea').id; }, true);
+  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield, .composer .attbox'), T = w && (w.matches('.wfield') ? w : w.parentNode).querySelectorAll('textarea'); pressed = w && T[T.length - 1].id; }, true);
   canvas.root.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.composer .write') || e.target.closest('button') || !pressed) return;
     var t = $('#' + pressed); pressed = null; e.stopImmediatePropagation(); if (t && canvas.root.activeElement !== t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); follow(t); }
@@ -160,13 +160,13 @@
   ACT.toproject = function (b, i) { hap('selection'); if (picking.filter) { filter = i === '' ? null : +i; return unpick(); } draft[picking.kind].project = +i; delete fail[picking.kind]; unpick(); };
   ACT.search = ACT.elsewhere;
   /* Drafts stay in their own project, as many as there are. New opens an empty page for the project on screen, or that project's draft. */
-  function stash() { Object.keys(draft).forEach(function (k) { if (!has(k)) return; var d = draft[k]; kept.unshift({ kind: k, words: d.words, detail: d.detail, project: d.project, bug: d.kind }); d.words = ''; if (d.detail) d.detail = ''; caret[k] = null; }); }
+  function stash() { Object.keys(draft).forEach(function (k) { if (!has(k)) return; var d = draft[k]; kept.unshift({ kind: k, words: d.words, detail: d.detail, project: d.project, bug: d.kind, att: d.att, as: d.as, plan: d.plan }); d.words = ''; d.att = []; if (k === 'goal') d.as = 'auto'; if (k === 'task') d.plan = false; if (d.detail) d.detail = ''; caret[k] = null; }); }
   function keptAt(k, i) { return kept.filter(function (d) { return d.kind === k && d.project === i; })[0]; }
-  function unstash(o) { kept.splice(kept.indexOf(o), 1); var d = draft[o.kind]; d.words = o.words; d.project = o.project; if (o.kind !== 'goal') d.detail = o.detail || ''; if (o.bug) d.kind = o.bug; }
+  function unstash(o) { kept.splice(kept.indexOf(o), 1); var d = draft[o.kind]; d.words = o.words; d.project = o.project; d.att = o.att || []; if (o.as) d.as = o.as; if (o.kind === 'task') d.plan = !!o.plan; if (o.kind !== 'goal') d.detail = o.detail || ''; if (o.bug) d.kind = o.bug; }
   var newMenu = ACT['new'];
   ACT['new'] = function (b) {
     stash(); newMenu(b); var at = here(), first = {};
-    ['task', 'goal', 'idea', 'backlog'].forEach(function (k) { first[k] = keptAt(k, at); if (first[k]) layer.querySelector('[data-act="start"][data-id="' + k + '"]').insertAdjacentHTML('beforeend', '<span class="meta">Draft</span>'); });
+    ['goal', 'task', 'idea', 'backlog'].forEach(function (k) { first[k] = keptAt(k, at); if (first[k]) layer.querySelector('[data-act="start"][data-id="' + k + '"]').insertAdjacentHTML('beforeend', '<span class="meta">Draft</span>'); });
     var rest = kept.map(function (d, i) { return d === first[d.kind] ? '' : '<li role="none"><button class="choice" role="menuitem" data-act="resume" data-id="' + i + '">' + ic(KINDS[d.kind][1]) + '<span>' + KINDS[d.kind][0] + ' draft<br><span class="meta">' + PROJECTS[d.project][0] + '</span></span></button></li>'; }).join('');
     if (rest) layer.querySelector('.newmenu ul').insertAdjacentHTML('beforeend', '<li role="separator" class="sep"></li>' + rest);
   };
@@ -180,10 +180,10 @@
     var d = draft[kind], p = project(d.project), i = d.project, words = d.words.trim(), was = snack;
     if (kind === 'goal') { snack = null; var gone = setInterval(function () {
       if (!d.words) { clearInterval(gone); made.unshift({ plan: plan, project: i }); if (filter != null && filter !== i) snack = { on: 'goals', text: short(words) + ' is being planned in ' + p.project, label: 'Open', act: function () { canvas.navigate('plan'); } }; }
-      else if (fail.goal === 'shown') clearInterval(gone);
+      else if (fail.goal === 'shown' || stopped) clearInterval(gone);
     }, 40); }
     sendOld(kind, how); if (kind !== 'task') return;
-    var wait = setInterval(function () { if (snack && snack !== was) { clearInterval(wait); snack.text = short(words) + (how === 'save' ? ' saved in ' : ' started in ') + p.project; if (canvas.screen === 'goals') goalsPage(); } else if (!d.words && !snack) clearInterval(wait); }, 40);
+    var wait = setInterval(function () { if (snack && snack !== was) { clearInterval(wait); snack.text = short(words) + (how === 'save' ? ' saved in ' : ' started in ') + p.project; if (canvas.screen === 'goals') goalsPage(); } else if ((!d.words && !snack) || stopped) clearInterval(wait); }, 40);
   };
   var stageOld = setStage;
   setStage = function (pl, st) { stageOld(pl, st); if (canvas.screen === 'goals') goalsPage(); };

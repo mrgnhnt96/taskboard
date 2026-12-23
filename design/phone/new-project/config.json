@@ -18,6 +18,10 @@
       "label": "A draft for another project"
     },
     {
+      "id": "attached",
+      "label": "Pictures and files attached"
+    },
+    {
       "id": "one-mac",
       "label": "One Mac, 3 projects"
     },

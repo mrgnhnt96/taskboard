@@ -1,0 +1,362 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 15,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.meta \"Text · 48 KB\"",
+   "by": "button.btn.main \"Start now\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @451,147",
+  "2 button.barbtn.moreb \"More\" @780,147",
+  "3 button.see \"Screenshot 4\" @459,822",
+  "4 button.see \"volume-log.txt\" @519,822",
+  "5 button.btn \"Edit\" @459,850",
+  "6 button.btn.main \"Start now\" @582,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/3/shots/inspect-taskplan.json",
+ "elements": [
+  {
+   "el": "span[role=status] \"Task ready\"",
+   "uh": "plan.head",
+   "text": "Task ready",
+   "font": "15/500",
+   "box": [
+    487,
+    203,
+    72,
+    20
+   ],
+   "fg": "#9a3409",
+   "bg": "#fdece3",
+   "ratio": 6.37,
+   "need": 4.5
+  },
+  {
+   "el": "h1.title \"Fade the music out at goodnight\"",
+   "uh": "plan.head",
+   "text": "Fade the music out at goodnight",
+   "font": "22/700",
+   "box": [
+    459,
+    231,
+    336,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#fdece3",
+   "ratio": 14.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"T4681 · taskboard · Mac Studio\"",
+   "uh": "plan.head",
+   "text": "T4681 · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    459,
+    268,
+    204,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fdece3",
+   "ratio": 4.72,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Details\"",
+   "uh": "plan.detail",
+   "text": "Details",
+   "font": "17/700",
+   "box": [
+    459,
+    329,
+    56,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Listens for the goodnight scene, then lowers every playing r\"",
+   "uh": "plan.detail",
+   "text": "Listens for the goodnight scene, then lowers every",
+   "font": "17/400",
+   "box": [
+    459,
+    359,
+    330,
+    93
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Done when\"",
+   "uh": "plan.outcome",
+   "text": "Done when",
+   "font": "17/700",
+   "box": [
+    459,
+    479,
+    87,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"Saying goodnight fades every playing room to silence in ten \"",
+   "uh": "plan.outcome",
+   "text": "Saying goodnight fades every playing room to silen",
+   "font": "17/400",
+   "box": [
+    459,
+    510,
+    353,
+    70
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Estimate\"",
+   "uh": "plan.estimate",
+   "text": "Estimate",
+   "font": "17/700",
+   "box": [
+    459,
+    605,
+    70,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose \"About 3 hours\"",
+   "uh": "plan.estimate",
+   "text": "About 3 hours",
+   "font": "17/400",
+   "box": [
+    459,
+    636,
+    105,
+    22
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Your words\"",
+   "uh": "plan.words",
+   "text": "Your words",
+   "font": "17/700",
+   "box": [
+    459,
+    684,
+    87,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.prose.words-said \"When I say goodnight to the house, fade the music out over t\"",
+   "uh": "plan.words",
+   "text": "When I say goodnight to the house, fade the music ",
+   "font": "17/400",
+   "box": [
+    459,
+    715,
+    344,
+    93
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"volume-log.txt\"",
+   "uh": "plan.attached",
+   "text": "volume-log.txt",
+   "font": "15/500",
+   "box": [
+    563,
+    827,
+    97,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Text · 48 KB\"",
+   "uh": "plan.attached",
+   "text": "Text · 48 KB",
+   "font": "15/400",
+   "box": [
+    563,
+    848,
+    81,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "covered": "button.btn.main \"Start now\""
+  },
+  {
+   "el": "span \"Edit\"",
+   "uh": "plan.actions",
+   "text": "Edit",
+   "font": "17/500",
+   "box": [
+    501,
+    864,
+    30,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Start now\"",
+   "uh": "plan.actions",
+   "text": "Start now",
+   "font": "17/500",
+   "box": [
+    678,
+    864,
+    73,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "plan",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    451,
+    147,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.moreb \"More\"",
+   "uh": "plan",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    780,
+    147,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.see \"Screenshot 4\"",
+   "uh": "plan.attached",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    459,
+    822,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.see \"volume-log.txt\"",
+   "uh": "plan.attached",
+   "control": true,
+   "size": [
+    153,
+    52
+   ],
+   "box": [
+    519,
+    822,
+    153,
+    52
+   ]
+  },
+  {
+   "el": "button.btn \"Edit\"",
+   "uh": "plan.actions",
+   "control": true,
+   "size": [
+    115,
+    52
+   ],
+   "box": [
+    459,
+    850,
+    115,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Start now\"",
+   "uh": "plan.actions",
+   "control": true,
+   "size": [
+    238,
+    52
+   ],
+   "box": [
+    582,
+    850,
+    238,
+    52
+   ]
+  }
+ ]
+}

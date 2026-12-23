@@ -1,0 +1,90 @@
+{
+  "title": "Taskboard for iPhone · new work in the right project",
+  "platform": "iOS",
+  "device": "mobile",
+  "initialPreset": "medium",
+  "initialScreen": "goals",
+  "states": [
+    {
+      "id": "default",
+      "label": "Goals show one project"
+    },
+    {
+      "id": "all",
+      "label": "Goals show all projects"
+    },
+    {
+      "id": "drafted",
+      "label": "A draft for another project"
+    },
+    {
+      "id": "attached",
+      "label": "Pictures and files attached"
+    },
+    {
+      "id": "one-mac",
+      "label": "One Mac, 3 projects"
+    },
+    {
+      "id": "loading",
+      "label": "Projects still loading"
+    },
+    {
+      "id": "mac-down",
+      "label": "One Mac unreachable"
+    },
+    {
+      "id": "offline",
+      "label": "No Mac reachable"
+    },
+    {
+      "id": "failed",
+      "label": "An action failed"
+    },
+    {
+      "id": "long",
+      "label": "Long names and text"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "label": "Small · 375",
+      "width": 375,
+      "height": 667,
+      "safeArea": {
+        "top": 20,
+        "bottom": 0,
+        "landscapeSide": 0,
+        "landscapeBottom": 0
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "medium",
+      "label": "Medium · 393",
+      "width": 393,
+      "height": 852,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "large",
+      "label": "Large · 430",
+      "width": 430,
+      "height": 932,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    }
+  ]
+}

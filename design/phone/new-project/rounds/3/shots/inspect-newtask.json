@@ -1,0 +1,555 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 13,
+  "controls": 18,
+  "tabStops": 16,
+  "issues": 5,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Title\"",
+   "size": [
+    30,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Details\"",
+   "size": [
+    47,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-words.words.big \"Title\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Let Claude plan it first\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @459,143",
+  "2 button.kindbtn \"New task, change kind\" @604,143",
+  "3 button.projline \"Project: taskboard on Mac Studio\" @459,195",
+  "4 textarea#task-words.words.big \"Title\" @475,304",
+  "5 textarea#task-detail.words.small \"Details\" @475,421",
+  "6 button.see \"Screenshot 1\" @475,630",
+  "7 button.off \"Remove Screenshot 1\" @527,630",
+  "8 button.see \"Photo 2\" @579,630",
+  "9 button.off \"Remove Photo 2\" @631,630",
+  "10 button.see \"Speaker plan.pdf\" @475,690",
+  "11 button.off \"Remove Speaker plan.pdf\" @645,690",
+  "12 button.opt[role=switch] \"Let Claude plan it first\" @443,778",
+  "13 button.btn.round \"Attach, 2 pictures and 1 file attached\" @459,850",
+  "14 button.btn.round \"Dictate\" @519,850",
+  "15 button.btn \"Save\" @579,850",
+  "16 button.btn.main \"Start now\" @666,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/3/shots/inspect-newtask.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    459,
+    153,
+    51,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Task\"",
+   "uh": "newtask.head",
+   "text": "Task",
+   "font": "17/500",
+   "box": [
+    612,
+    153,
+    35,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newtask.project",
+   "text": "taskboard",
+   "font": "17/500",
+   "box": [
+    507,
+    210,
+    76,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newtask.project",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    591,
+    212,
+    74,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "text": "Title",
+   "font": "15/500",
+   "box": [
+    475,
+    271,
+    30,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "text": "Show the album year next to the album na",
+   "font": "22/500",
+   "box": [
+    475,
+    304,
+    329,
+    55
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "text": "Details",
+   "font": "15/500",
+   "box": [
+    475,
+    388,
+    47,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Speaker plan.pdf\"",
+   "uh": "newtask.attached",
+   "text": "Speaker plan.pdf",
+   "font": "15/500",
+   "box": [
+    519,
+    695,
+    114,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"PDF · 2.1 MB\"",
+   "uh": "newtask.attached",
+   "text": "PDF · 2.1 MB",
+   "font": "15/400",
+   "box": [
+    519,
+    716,
+    82,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Let Claude plan it first\"",
+   "uh": "newtask.options",
+   "text": "Let Claude plan it first",
+   "font": "17/400",
+   "box": [
+    495,
+    792,
+    167,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "b \"3\"",
+   "uh": "newtask.actions",
+   "text": "3",
+   "font": "12/700",
+   "box": [
+    501,
+    848,
+    7,
+    16
+   ],
+   "fg": "#f6f7f9",
+   "bg": "#1c2129",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Save\"",
+   "uh": "newtask.actions",
+   "text": "Save",
+   "font": "17/500",
+   "box": [
+    600,
+    864,
+    37,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Start now\"",
+   "uh": "newtask.actions",
+   "text": "Start now",
+   "font": "17/500",
+   "box": [
+    720,
+    864,
+    73,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    459,
+    143,
+    51,
+    44
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New task, change kind\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    71,
+    44
+   ],
+   "box": [
+    604,
+    143,
+    71,
+    44
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newtask.project",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    459,
+    195,
+    361,
+    52
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    30,
+    21
+   ],
+   "box": [
+    475,
+    271,
+    30,
+    21
+   ]
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    329,
+    55
+   ],
+   "box": [
+    475,
+    304,
+    329,
+    55
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    47,
+    21
+   ],
+   "box": [
+    475,
+    388,
+    47,
+    21
+   ]
+  },
+  {
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    329,
+    197
+   ],
+   "box": [
+    475,
+    421,
+    329,
+    197
+   ]
+  },
+  {
+   "el": "button.see \"Screenshot 1\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    475,
+    630,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.off \"Remove Screenshot 1\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    527,
+    630,
+    44,
+    52
+   ]
+  },
+  {
+   "el": "button.see \"Photo 2\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    579,
+    630,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.off \"Remove Photo 2\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    631,
+    630,
+    44,
+    52
+   ]
+  },
+  {
+   "el": "button.see \"Speaker plan.pdf\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    170,
+    52
+   ],
+   "box": [
+    475,
+    690,
+    170,
+    52
+   ]
+  },
+  {
+   "el": "button.off \"Remove Speaker plan.pdf\"",
+   "uh": "newtask.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    645,
+    690,
+    44,
+    52
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Let Claude plan it first\"",
+   "uh": "newtask.options",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    443,
+    778,
+    393,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.round \"Attach, 2 pictures and 1 file attached\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    459,
+    850,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    519,
+    850,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn \"Save\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    79,
+    52
+   ],
+   "box": [
+    579,
+    850,
+    79,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Start now\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    154,
+    52
+   ],
+   "box": [
+    666,
+    850,
+    154,
+    52
+   ]
+  }
+ ]
+}
