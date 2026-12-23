@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/act.dart';
+import 'package:taskboard_phone/api/call.dart';
 import 'package:taskboard_phone/api/mac_client.dart';
 import 'package:taskboard_phone/api/mac_error.dart';
 import 'package:taskboard_phone/api/read.dart';
 import 'package:taskboard_phone/connect/mac_link.dart';
+import 'package:taskboard_phone/models/json.dart';
 import 'package:taskboard_phone/models/work.dart';
+import 'package:taskboard_phone/stand_in/fixtures.dart';
 import 'package:taskboard_phone/stand_in/keys.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/stand_in/surroundings.dart';
@@ -238,6 +242,55 @@ void main() {
       setup.mac.say('needs', {'item': first.json});
       await eventually(() => needs.rows.first == first);
       expect(setup.count('GET', '/phone/needs'), 2);
+    });
+
+    group('what waits is read to its end', () {
+      const path = '${Call.base}/phone/needs';
+
+      /// A Mac where `count` things wait, a page at a time.
+      Setup waiting(int count) {
+        final answer = fixtures.reads.firstWhere((read) => read.route == '/phone/needs').answer!;
+        final one = listOf(answer['items'], (item) => item).first;
+        final all = [
+          for (var n = 0; n < count; n++) {...one, 'key': 'k_$n'},
+        ];
+        final setup = Setup();
+        setup.mac.tells = (route, target) {
+          if (route.path != '/phone/needs') return null;
+          final query = queryOf(target);
+          final from = int.parse(query['cursor']?.substring(2) ?? '0');
+          final end = min(from + int.parse(query['limit'] ?? '30'), count);
+          return {'items': all.sublist(from, end), 'total': count, 'next': end < count ? 'c_$end' : null};
+        };
+        return setup;
+      }
+
+      test('and stays whole when it’s read again', () async {
+        final setup = waiting(230), store = await setup.connect(), needs = store.needs(), seen = <int>{};
+        needs.addListener(() => seen.add(needs.rows.length));
+        await eventually(() => needs.isLoaded && !needs.hasMore);
+        expect(seen, {30, 230}, reason: 'the first page doesn’t wait for the others');
+        expect([for (final row in needs.rows) row.key], [for (var n = 0; n < 230; n++) 'k_$n']);
+
+        seen.clear();
+        await needs.refresh();
+        expect(seen, {230});
+        expect(needs.hasMore, isFalse);
+      });
+
+      test('and keeps what it had when a page doesn’t come', () async {
+        final setup = waiting(130), store = await setup.connect(), needs = store.needs();
+        await eventually(() => needs.isLoaded && !needs.hasMore);
+        final tells = setup.mac.tells!;
+        setup.mac.tells = (route, target) {
+          // Only the first page still comes.
+          queryOf(target).containsKey('cursor') ? setup.mac.refuses[path] = 'not_found' : setup.mac.refuses.remove(path);
+          return tells(route, target);
+        };
+        await needs.refresh();
+        expect(needs.trouble, isNotNull);
+        expect((needs.rows.length, needs.hasMore), (130, false));
+      });
     });
   });
 

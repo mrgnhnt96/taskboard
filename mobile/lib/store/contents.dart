@@ -14,9 +14,11 @@ import 'mac_store.dart';
 extension Contents on MacStore {
   // Lists
 
+  /// What a goal or a task waits for is looked up in it, so it's read to its end.
   Listing<NeedsItem> needs({bool later = false, String? project}) => Listing(
     this,
     ListRead.needs(later: later, project: project),
+    isWhole: !later,
     change: (event) => switch (event) {
       NeedsChanged(:final item) => RowNow(
         item,

@@ -13,7 +13,7 @@ typedef _Wave = ({String name, bool stops});
 /// Many goals and tasks in every state on a stand-in Mac, one goal of a hundred, and a backlog. Lists are filtered and
 /// paged as a real Mac's are, and what's asked for happens a moment later.
 class Busy {
-  Busy(this._mac, {this.pace = const Duration(seconds: 2), this.asksToStop = false}) {
+  Busy(this._mac, {this.pace = const Duration(seconds: 2), this.asksToStop = false, this.isFlooded = false}) {
     final before = _mac.does;
     _mac
       ..busy = this
@@ -29,6 +29,9 @@ class Busy {
 
   /// Midna asks before it closes a working agent's terminal, and the owner says no a while later.
   final bool asksToStop;
+
+  /// More waits on the owner than a page holds, and what its goals wait for comes last.
+  final bool isFlooded;
 
   static const _base = '${Call.base}/phone', _onlyOnItsPage = {
     'detail', 'result', 'started_at', 'finished_at', 'attachments', 'needs_key', 'can', 'face_id', 'cut', //
@@ -180,7 +183,21 @@ class Busy {
       'put_off_id': 'task:${failed['ref']}',
       'at': failed['updated_at'],
     };
-    _mac.answers['$_base/needs'] = {...needs, 'items': [...items, question, trouble], 'total': items.length + 2};
+    final others = [
+      if (isFlooded)
+        for (var n = 1; n <= 35; n++)
+          {
+            ...items.firstWhere((item) => item['ref'] == 'T12'),
+            'key': 'k_other_$n',
+            'ref': 'T${4000 + n}',
+            'title': '${_steps[n % _steps.length]} for page $n',
+            'goal': null,
+            'wave': null,
+            'put_off_id': 'task:T${4000 + n}',
+          },
+    ];
+    final all = [...items, ...others, question, trouble];
+    _mac.answers['$_base/needs'] = {...needs, 'items': all, 'total': all.length};
   }
 
   static String _at(int hour) {
@@ -445,6 +462,8 @@ class Busy {
           final task? => _taskPage(task),
           null => null,
         };
+      case '/phone/needs' when query['later'] == null:
+        return _page(listOf(_mac.answers['$_base/needs']!['items'], (item) => item), query);
       case '/phone/history':
         return _page([...?_history[query['of']]?.reversed], query);
       case '/phone/attachments':
