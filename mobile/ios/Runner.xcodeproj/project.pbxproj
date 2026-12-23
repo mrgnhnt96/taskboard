@@ -49,6 +49,11 @@
 		A3CEA731AA8B4F8A3C400FE4 /* MacSenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA63E7794F0CDB91D2123EF3 /* MacSenderTests.swift */; };
 		225EF7741BF06005907F496C /* AlertsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02265F24D0FCD091B814325C /* AlertsTests.swift */; };
 		68FCE822F4D0701893E3EE1B /* Server.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1543970F5C13ADA3544909 /* Server.swift */; };
+		5A10C0DE0000000000000011 /* SigningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A10C0DE0000000000000001 /* SigningTests.swift */; };
+		5A10C0DE0000000000000012 /* ConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A10C0DE0000000000000002 /* ConnectionTests.swift */; };
+		5A10C0DE0000000000000013 /* WireTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A10C0DE0000000000000003 /* WireTests.swift */; };
+		5A10C0DE0000000000000014 /* PushedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A10C0DE0000000000000004 /* PushedTests.swift */; };
+		5A10C0DE0000000000000015 /* Contract.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A10C0DE0000000000000005 /* Contract.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,7 +98,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		00655ABC1CCCF913A66CE15C /* AlertExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AlertExtension.swift; path = ../AlertExtension/AlertExtension.swift; sourceTree = "<group>"; };
+		00655ABC1CCCF913A66CE15C /* AlertExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertExtension.swift; sourceTree = "<group>"; };
 		076868E6417B426B91B7B102 /* phone-api */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = "phone-api"; path = "../../docs/phone-api"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -145,6 +150,11 @@
 		FA63E7794F0CDB91D2123EF3 /* MacSenderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSenderTests.swift; sourceTree = "<group>"; };
 		02265F24D0FCD091B814325C /* AlertsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertsTests.swift; sourceTree = "<group>"; };
 		3F1543970F5C13ADA3544909 /* Server.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Server.swift; sourceTree = "<group>"; };
+		5A10C0DE0000000000000001 /* SigningTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SigningTests.swift; sourceTree = "<group>"; };
+		5A10C0DE0000000000000002 /* ConnectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConnectionTests.swift; sourceTree = "<group>"; };
+		5A10C0DE0000000000000003 /* WireTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WireTests.swift; sourceTree = "<group>"; };
+		5A10C0DE0000000000000004 /* PushedTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushedTests.swift; sourceTree = "<group>"; };
+		5A10C0DE0000000000000005 /* Contract.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Contract.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +183,11 @@
 				FA63E7794F0CDB91D2123EF3 /* MacSenderTests.swift */,
 				02265F24D0FCD091B814325C /* AlertsTests.swift */,
 				3F1543970F5C13ADA3544909 /* Server.swift */,
+				5A10C0DE0000000000000001 /* SigningTests.swift */,
+				5A10C0DE0000000000000002 /* ConnectionTests.swift */,
+				5A10C0DE0000000000000003 /* WireTests.swift */,
+				5A10C0DE0000000000000004 /* PushedTests.swift */,
+				5A10C0DE0000000000000005 /* Contract.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -194,13 +209,9 @@
 				C5AFB88BF469BDCB2E92EC65 /* Wire.swift */,
 				11996DFE59F2FE26512C57BF /* AlertCentre.swift */,
 				DDDADD56C9E06D5080808B1B /* Pushed.swift */,
-				75102097A973804A0A02D88D /* Assets.xcassets */,
-				E91C87B92E90823C8C6C41D2 /* PrivacyInfo.xcprivacy */,
 				2A60D92FA5210551C2BE945D /* AlertButtons.swift */,
-				00655ABC1CCCF913A66CE15C /* AlertExtension.swift */,
 			);
-			name = Shared;
-			path = ../../ios/Taskboard;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -261,6 +272,8 @@
 				D3335F7B0D96F244DDBEFDD7 /* Alerts.swift */,
 				C445E807B5B5AE310610CCDC /* AlertsChannel.swift */,
 				3ECF729B7BCE1B7B1C479FBE /* Runner.entitlements */,
+				75102097A973804A0A02D88D /* Assets.xcassets */,
+				E91C87B92E90823C8C6C41D2 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -269,6 +282,7 @@
 			isa = PBXGroup;
 			children = (
 				98547180678A5A57B1E5CDD8 /* Info.plist */,
+				00655ABC1CCCF913A66CE15C /* AlertExtension.swift */,
 			);
 			name = AlertExtension;
 			path = AlertExtension;
@@ -489,6 +503,11 @@
 				A3CEA731AA8B4F8A3C400FE4 /* MacSenderTests.swift in Sources */,
 				225EF7741BF06005907F496C /* AlertsTests.swift in Sources */,
 				68FCE822F4D0701893E3EE1B /* Server.swift in Sources */,
+				5A10C0DE0000000000000011 /* SigningTests.swift in Sources */,
+				5A10C0DE0000000000000012 /* ConnectionTests.swift in Sources */,
+				5A10C0DE0000000000000013 /* WireTests.swift in Sources */,
+				5A10C0DE0000000000000014 /* PushedTests.swift in Sources */,
+				5A10C0DE0000000000000015 /* Contract.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

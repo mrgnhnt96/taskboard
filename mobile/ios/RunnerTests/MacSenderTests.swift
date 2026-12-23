@@ -151,6 +151,4 @@ final class StandInWire: Wire {
         }
         return try await answers(request)
     }
-
-    func open(_: URLRequest) async throws(WireError) -> OpenAnswer { throw .notSent }
 }

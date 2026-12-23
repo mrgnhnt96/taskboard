@@ -7,7 +7,7 @@ purple with a yellow "DEV" band across the bottom, so it can't be mistaken for t
 
 Usage: packaging/make-icon.py packaging/assets/Taskboard.icns
        packaging/make-icon.py --dev packaging/assets/TaskboardDev.icns   (Taskboard Dev: purple, "DEV" band)
-       packaging/make-icon.py --ios ios/Taskboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+       packaging/make-icon.py --ios mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
          (the iPhone app: the same board to the edges, one opaque PNG; iOS rounds the corners)
 Writes a 1024px PNG with the stdlib only, then uses sips + iconutil for the .icns sizes.
 The design is on a 100-unit grid (the body is 9..91, the macOS 824px icon body).
