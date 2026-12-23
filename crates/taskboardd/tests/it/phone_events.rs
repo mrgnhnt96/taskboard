@@ -185,6 +185,25 @@ async fn a_wave_that_changes_on_its_own_tells_the_goals_page() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_task_that_changes_group_without_a_write_of_its_own_is_told() {
+    let b = new_board();
+    let g = b.goal("Dark mode");
+    let (broke, asks) = (b.task("Pick colours", Some(g)), b.task("Pick a page", Some(g)));
+    board::update_task(&b.app, broke, fields!["wave" => 1, "status" => "done", "failed" => 1, "finished_at" => "2026-12-22T10:00:00Z"]).unwrap();
+    board::update_task(&b.app, asks, fields!["wave" => 1, "status" => "needs", "needs_reason" => "question"]).unwrap();
+    let mut phone = b.open("a", None).await;
+    phone.until("mac", |_| true).await;
+    let soon = Duration::from_secs(10);
+    b.add("INSERT INTO goal_waves(goal_id, wave, released_at) VALUES(?, 1, '2026-12-22T11:00:00Z')", p![g]);
+    let task = tokio::time::timeout(soon, phone.until("task", |_| true)).await.expect("its goal went on without it");
+    assert_eq!((&task["task"]["ref"], &task["task"]["group"]), (&json!(format!("T{broke}")), &json!("done")));
+
+    taskboardd::held::hold_words(&b.app, asks, "Morgan's answer: Cart", "Cart", "“Cart”", "2999-01-04T09:00").unwrap();
+    let goal = tokio::time::timeout(soon, phone.until("goal", |d| d["goal"]["counts"]["waiting"] == 1)).await.expect("its answer waits for morning");
+    assert_eq!(goal["goal"]["counts"], json!({"needs": 0, "stuck": 0, "working": 0, "waiting": 1, "done": 1}));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_answer_held_for_work_hours_is_told() {
     let b = new_board();
     let t = b.task("Pick a page", None);

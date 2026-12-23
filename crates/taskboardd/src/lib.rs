@@ -105,6 +105,7 @@ pub mod ops;
 pub mod order_cycle;
 pub mod phone_away;
 pub mod phone_events;
+pub mod phone_groups;
 pub mod phone_reads;
 pub mod phone_rows;
 pub mod phone_bonjour;

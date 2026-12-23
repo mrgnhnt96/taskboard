@@ -98,7 +98,7 @@
               "away_url": "https://studio.tail1234.ts.net:8443",
               "api": 1,
               "min_api": 1,
-              "features": ["closed", "reopen", "held"],
+              "features": ["closed", "reopen", "held", "goal_filters"],
               "tz": "America/Denver",
               "running": {"goals": 1, "tasks": 2},
               "needs": 10,

@@ -17,7 +17,7 @@
       "new": true,
       "face": "no",
       "for": false,
-      "query": ["goal", "state", "project", "limit", "cursor"],
+      "query": ["goal", "state", "group", "q", "wave", "project", "limit", "cursor"],
       "required": []
     },
     {"method": "GET", "path": "/phone/tasks/:id", "new": true, "face": "no", "for": false, "query": [], "required": []},

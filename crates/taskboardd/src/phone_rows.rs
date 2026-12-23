@@ -2,6 +2,7 @@
 
 use crate::app::App;
 use crate::board::{self, find_goal, find_task};
+use crate::phone_groups::{self, Group};
 use crate::p;
 use crate::util::*;
 use serde_json::{json, Value};
@@ -37,7 +38,7 @@ pub fn mac(app: &App) -> Result<Value> {
     Ok(json!({
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
-        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held"], "tz": time_zone(),
+        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held", "goal_filters"], "tz": time_zone(),
         "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
         "hours": hours(app),
         "usage": usage,
@@ -95,6 +96,7 @@ pub fn goal_row(app: &App, g: &Row) -> Result<Value> {
         "ref": d["ref"], "name": d["name"], "project": d["project"], "tldr": clip(g.s("tldr").unwrap_or(""), 200),
         "state": state, "paused": d["paused"], "start_at": d["start_at"],
         "total": d["total"], "done": d["done"], "active": d["active"], "queued": d["queued"], "needs": d["needs"], "failed": d["failed"],
+        "counts": phone_groups::counts(app, &crate::shared::counted_tasks(app, g.id())?)?,
         "now": now, "stuck": stuck, "finished_at": d["finished_at"], "updated_at": g.v("updated_at"),
     }))
 }
@@ -110,6 +112,7 @@ pub fn task_row(app: &App, t: &Row) -> Result<Value> {
         "ref": crate::human::task_ref(t), "title": t.v("title"), "project": t.v("project"),
         "goal": goal_of(app, t.i("goal_id"))?, "wave": t.v("wave"), "kind": t.s("kind").filter(|k| !k.is_empty()).unwrap_or("agent"),
         "status": t.v("status"), "failed": t.b("failed"), "lost": t.b("lost"), "stopped": crate::waitsfor::stopped(t), "starting": queued && t.i("start_job").is_some(),
+        "group": Group::of(app, t)?.name(),
         "latest": t.s("latest").map(|s| clip(s, 240)),
         "waiting": if queued { crate::waitsfor::waiting_line(app, t)? } else { Value::Null },
         "start_at": t.v("start_at"), "pr": pr, "updated_at": t.v("updated_at"),
@@ -201,7 +204,7 @@ const PARTS: &[(&str, &str, fn(&Row) -> Option<Thing>)] = &[
     ("plan_reviews", "SELECT x.rowid AS n, x.goal_id AS k FROM plan_reviews x", goal_part),
     ("idea_notes", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_notes x", idea_part),
     ("idea_rounds", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_rounds x", idea_part),
-    ("jobs", "SELECT x.rowid AS n, t.id AS k FROM jobs x JOIN tasks t ON t.id = x.task_id AND t.status = 'queued'", task_part),
+    ("jobs", "SELECT x.rowid AS n, t.id AS k FROM jobs x JOIN tasks t ON t.id = x.task_id AND t.status IN ('queued', 'needs')", task_part),
     ("events", "SELECT x.rowid AS n, t.project AS k FROM events x JOIN tasks t ON t.id = x.task_id AND x.kind = 'handled'", handled_part),
 ];
 const REMEMBERED: usize = 5;
@@ -258,8 +261,9 @@ impl Seen {
                 }
                 "goals" => {
                     out.insert(Thing::Goal(*id));
-                    // Its tasks' rows show its name, and wait while it's paused.
-                    let open = app.db.q("SELECT id FROM tasks WHERE goal_id = ? AND status != 'done'", p![id])?;
+                    // Its tasks' rows show its name, and wait while it's paused. One that failed is done with
+                    // once the goal finishes without it.
+                    let open = app.db.q("SELECT id FROM tasks WHERE goal_id = ? AND (status != 'done' OR failed = 1)", p![id])?;
                     out.extend(open.iter().map(|t| Thing::Task(t.id())));
                 }
                 "ideas" => _ = out.insert(Thing::Idea(*id)),
@@ -308,6 +312,19 @@ impl Seen {
                 Some(t) => self.parts.insert((name, id), t.clone()),
                 None => self.parts.remove(&(name, id)),
             });
+        }
+        match &is {
+            // A failed task is done with once its goal goes on past its wave.
+            Some(Thing::Goal(g)) if name == "goal_waves" => {
+                let failed = app.db.q("SELECT id FROM tasks WHERE goal_id = ? AND status = 'done' AND failed = 1", p![g])?;
+                out.extend(failed.iter().map(|t| Thing::Task(t.id())));
+            }
+            // An answer held for later moves its task to another of its goal's counts.
+            Some(Thing::Task(t)) => {
+                out.extend(crate::shared::goal_ids(app, *t)?.into_iter().map(Thing::Goal));
+                out.extend(find_task(app, Some(*t))?.and_then(|t| t.i("goal_id")).map(Thing::Goal));
+            }
+            _ => {}
         }
         out.extend(is);
         Ok(())
