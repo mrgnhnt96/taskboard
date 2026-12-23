@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/screens/needs/matter_view.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 
 import 'app.dart';
@@ -150,6 +151,25 @@ void main() {
     await tester.until(() => has(tester, 'next'), 'the next one');
     await tester.close();
   });
+
+  testWidgets('pulled down, the gap over the head has the head’s colour', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'todo-H4');
+    await tester.rest();
+    final page = tester.id('page-item'), head = find.byType(MatterHead);
+    final top = tester.getTopLeft(head).dy;
+    final finger = await tester.startGesture(tester.getCenter(head));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 30));
+      await tester.pump();
+    }
+    expect(tester.getTopLeft(head).dy, greaterThan(top + 50));
+    final gap = find.descendant(of: page, matching: find.byKey(const ValueKey('pulled')));
+    expect(tester.getBottomLeft(gap).dy, moreOrLessEquals(tester.getTopLeft(head).dy));
+    await finger.up();
+    await tester.rest();
+    await tester.close();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a to-do that isn’t needed leaves, and Undo brings it back', (tester) async {
     await tester.open({'one'});

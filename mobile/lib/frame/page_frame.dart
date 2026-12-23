@@ -145,6 +145,7 @@ class _PageFrameState extends State<PageFrame> {
   final _nothing = ScrollController();
   final _isTitleGone = ValueNotifier(false);
   final _pulled = ValueNotifier(0.0);
+  final _barHeight = ValueNotifier(0.0);
   var _floating = 0.0;
   var _isReading = false;
 
@@ -180,6 +181,7 @@ class _PageFrameState extends State<PageFrame> {
     _nothing.dispose();
     _isTitleGone.dispose();
     _pulled.dispose();
+    _barHeight.dispose();
     super.dispose();
   }
 
@@ -252,13 +254,21 @@ class _PageFrameState extends State<PageFrame> {
         Expanded(
           child: Stack(
             children: [
-              // Pulled down, the colour goes on above the bar.
-              ValueListenableBuilder(
-                valueListenable: _pulled,
-                builder: (_, height, _) => ColoredBox(
-                  color: tint,
-                  child: SizedBox(height: height, width: double.infinity),
-                ),
+              // Pulled down, the colour goes on above the head: under a pinned bar, which stays, or above one that comes
+              // along.
+              ListenableBuilder(
+                listenable: Listenable.merge([_pulled, _barHeight]),
+                builder: (_, _) {
+                  final pulled = _pulled.value;
+                  return ColoredBox(
+                    key: const ValueKey('pulled'),
+                    color: tint,
+                    child: SizedBox(
+                      height: pulled > 0 && isPinned ? pulled + _barHeight.value : pulled,
+                      width: double.infinity,
+                    ),
+                  );
+                },
               ),
               Positioned.fill(
                 child: _refreshing(
@@ -275,7 +285,11 @@ class _PageFrameState extends State<PageFrame> {
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
-                            isPinned ? PinnedHeaderSliver(child: bar) : SliverToBoxAdapter(child: bar),
+                            isPinned
+                                ? PinnedHeaderSliver(
+                                    child: Measured(onHeight: (height) => _barHeight.value = height, child: bar),
+                                  )
+                                : SliverToBoxAdapter(child: bar),
                             SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
                             ...widget.slivers,
                             if (_hasBar && !actionsAreUnder && !isBeside)
