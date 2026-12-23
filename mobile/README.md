@@ -22,23 +22,28 @@ The Swift that stays has tests of its own:
 
 ```sh
 flutter build ios --simulator --debug
-xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'
+xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>' \
+  -parallel-testing-enabled NO
 ```
 
 ## Shape
 
 **State** is `ChangeNotifier`s, listened to with `ListenableBuilder`. `Macs` has the list of Macs, and a `MacStore` for each. A
-screen asks a store for what it shows, such as `store.goals(GoalState.running)`, and holds on to it while it's visible. That
-fills from the saved copy at once, reads from the Mac, and then follows its events. Nothing asks the Mac on a timer.
-`store.perform(Action.pause('G3'))` does something on the Mac now, or throws a `MacError`. Nothing is kept to send later.
+screen asks a store for what it shows, such as `store.goals(GoalState.running)`, holds on to it while it's visible and disposes
+of it after. That fills from the saved copy at once, reads from the Mac, and then follows its events. Nothing asks the Mac on a
+timer. `store.perform(Act.pause('G3'))` does something on the Mac now, or throws a `MacError`. Nothing is kept to send later.
 `World` is what the app gets from outside: keys, files, the network and how long it waits. Tests and the stand-in Mac bring
 their own.
 
 **Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is state in the app and not
 a URL. A debug build also takes a pairing link through Flutter's deep links.
 
-**Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, and `slate_flutter`.
-Everything else is Flutter's and Dart's own libraries.
+**Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `material_ui`, which is
+where Flutter's own Material widgets live now, and `slate_flutter`, pinned to a commit. Everything else is Flutter's and Dart's
+own libraries.
+
+**Fonts** are the Mac app's own files, through the link `fonts`. Flutter registers them from `pubspec.yaml`, so `Info.plist`
+doesn't list them.
 
 | Folder | What it does |
 | --- | --- |
@@ -112,6 +117,20 @@ Start the app with `--stand-in` to use it without a Mac:
 xcrun simctl launch <simulator> com.mrgnhnt.taskboard.ios --stand-in
 ```
 
+That's two Macs that answer. Add any of these words after it:
+
+| Word | What it shows |
+| --- | --- |
+| `one` | A single Mac |
+| `new` | The first Mac being connected |
+| `down` | The last Mac doesn't answer |
+| `offline` | No Mac answers |
+| `away` | The phone is on another network |
+| `denied` | The app may not use the local network |
+| `lost` | The Macs stop answering after 8 seconds |
+
+`STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
+
 It checks signatures and answers in the same order as the real one. In a test, make a `StandInMac` to also say events, drop the
 stream, move to another network or refuse a request. The fixtures are read from `docs/phone-api`, so a change to the contract
 shows up in these tests.
@@ -120,11 +139,13 @@ shows up in these tests.
 
 [Slate](https://github.com/mrgnhnt96/slate) lets an agent see and drive the app. `main` starts it with one call. In a release
 build it opens no port unless the app is launched with a token in its environment, which only a Mac with the phone attached can
-do. `scripts/no-port.sh` proves it on a release build.
+do. `scripts/no-port.sh <simulator>` proves it on a release build.
 
 ```sh
-slate connect --simulator com.mrgnhnt.taskboard.ios --as phone
-slate drive --to phone --steps slate/start.slate --out target/slate
+flutter build ios --simulator --debug
+xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+SIMCTL_CHILD_STAND_IN=" " slate connect --simulator com.mrgnhnt.taskboard.ios --as phone
+slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 ### Naming what Slate finds
