@@ -1,0 +1,11 @@
+// iOS keeps the app off the local network (`STAND_IN=denied`). Open Settings leaves the app, so it is only looked at.
+
+test "the local network is off" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #lost within 30s
+  wait 600ms
+  expect count([label=/^Local Network is off for Taskboard/] in #lost) == 1
+  wait for #lost-settings within 5s
+  shot "needs-denied"
+}

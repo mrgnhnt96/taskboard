@@ -1,0 +1,50 @@
+// Both stand-in Macs stop answering after 8 seconds (`STAND_IN=lost`): what was read stays readable, each tab says so, and
+// nothing can be sent. Start the app again before running it a second time: they don't come back.
+
+test "both Macs are lost" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #list-needs within 10s
+  tap #tab-goals
+  wait for [id=goal-G3] in #list-goals first within 5s
+  tap [id=goal-G3] in #list-goals first
+  wait for #page-goal within 5s
+  wait 400ms
+  tap #back
+  wait for count(#page-goal) == 0 within 5s
+  tap #tab-ideas
+  wait for #page-ideas within 5s
+  tap #tab-needs
+  wait for #page-needs within 5s
+  wait for #lost within 30s
+  wait 600ms
+  expect count([label=/^Lost connection to both Macs\./] in #lost) == 1
+  wait for #lost-again within 20s
+  shot "needs-lost"
+  tap #tab-goals
+  wait for #page-goals within 5s
+  wait for [id=goal-G3] in #list-goals first within 5s
+  wait for #lost in #page-goals within 5s
+  wait 600ms
+  shot "goals-lost"
+  tap [id=goal-G3] in #list-goals first
+  wait for #page-goal within 5s
+  wait 600ms
+  shot "goal-lost"
+  tap #back
+  wait for count(#page-goal) == 0 within 5s
+  tap #tab-ideas
+  wait for #lost in #page-ideas within 5s
+  wait 600ms
+  shot "ideas-lost"
+  tap #tab-needs
+  wait for #page-needs within 5s
+  scroll #list-needs until [id=question-T13] in #list-needs first within 10s
+  wait 600ms
+  tap [id=question-T13] in #list-needs first
+  wait for #page-item within 5s
+  wait 600ms
+  shot "question-lost"
+  tap #back
+  wait for count(#page-item) == 0 within 5s
+}

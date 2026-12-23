@@ -1,0 +1,21 @@
+// The phone is on another network and neither stand-in Mac has a Tailscale address (`STAND_IN=away`).
+
+test "away offers Tailscale once" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #lost within 30s
+  wait 600ms
+  expect count([label=/^You’re away from your Macs’ network/] in #lost) == 1
+  wait for #lost-tailscale within 5s
+  shot "needs-away"
+  tap #lost-tailscale
+  wait for #sheet-reach within 5s
+  wait 600ms
+  shot "reach"
+  tap #sheet-close
+  wait for count(#sheet-reach) == 0 within 5s
+  expect count(#lost-not-now) == 0
+  wait for #lost-again within 10s
+  wait 600ms
+  shot "needs-away-later"
+}
