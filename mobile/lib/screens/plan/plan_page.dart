@@ -210,7 +210,10 @@ class _PlanPageState extends State<_PlanPage> {
         id: 'failure',
         tone: Tone.failed,
         glyph: Glyph.stop,
-        actions: [LinkWords(failure.act.again, id: 'again', onTap: plan.isBusy ? null : plan.again)],
+        actions: [
+          if (failure.canTryAgain)
+            LinkWords(failure.act.again, id: 'again', onTap: plan.isBusy ? null : plan.again),
+        ],
       );
     }
     if (plan.isUnread) return null;

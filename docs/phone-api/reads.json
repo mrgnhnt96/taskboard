@@ -699,7 +699,7 @@
   },
   {
     "route": "/phone/tasks",
-    "target": "/tasks/api/phone/tasks?goal=G3&group=needs,working&wave=1&q=card",
+    "target": "/tasks/api/phone/tasks?goal=G3&group=needs%2Cworking&q=card&wave=1",
     "status": 200,
     "answer": {
       "items": [

@@ -12,28 +12,40 @@ enum Doing {
   notNeeded('Not saved', 'Save again'),
   cantDo('Not saved', 'Save again'),
   waitOn('Not saved', 'Save again'),
-  carryOn('Not continued', 'Continue again'),
-  tryAgain('Not started again', 'Start again'),
-  skip('Not skipped', 'Skip again'),
-  restart('Not restarted', 'Restart again'),
+  carryOn('Not continued', 'Continue again', 'continued'),
+  tryAgain('Not started again', 'Start again', 'started again'),
+  skip('Not skipped', 'Skip again', 'skipped'),
+  restart('Not restarted', 'Restart again', 'restarted'),
   run('Not run', 'Run again'),
+  runGoal('Not started', 'Run again', 'started'),
+  start('Not started', 'Start again', 'started'),
+  anyway('Not started early', 'Run now again', 'started'),
+  setTime('Start time not set', 'Set it again', 'started'),
+  dropTime('Start time not removed', 'Remove it again', 'started'),
+  pause('Not paused', 'Pause again', 'paused'),
+  resume('Not resumed', 'Resume again', 'resumed'),
+  stop('Not stopped', 'Stop again', 'stopped'),
+  stopAll('Not stopped', 'Stop all again', 'stopped'),
   putOff('Not put off', 'Put off again'),
   bringBack('Not brought back', 'Bring back again'),
-  reopen('Not reopened', 'Reopen again'),
+  reopen('Not reopened', 'Reopen again', 'reopened'),
   pullBack('Not pulled back', 'Pull back again'),
   takeBack('Not changed', 'Change again'),
-  open('Not opened', 'Open again'),
+  open('Not opened', 'Open again', 'opened'),
   stopPlanning('Not stopped', 'Try again'),
   plan('Not planned', 'Plan again'),
   unschedule('It still runs', 'Try again'),
-  drop('Not dropped', 'Try again'),
+  drop('Not dropped', 'Try again', 'dropped'),
   research('Not started', 'Research again'),
   shelve('Not shelved', 'Shelve again');
 
-  const Doing(this.undone, this.again);
+  const Doing(this.undone, this.again, [this.already]);
 
   final String undone;
   final String again;
+
+  /// How it's said of a goal, a task or an issue where it happened before the phone asked.
+  final String? already;
 }
 
 extension Why on MacError {

@@ -174,7 +174,10 @@ class _IdeaPageState extends State<_IdeaPage> {
         id: 'failure',
         tone: Tone.failed,
         glyph: Glyph.stop,
-        actions: [LinkWords(failure.act.again, id: 'again', onTap: desk.isBusy ? null : desk.again)],
+        actions: [
+          if (failure.canTryAgain)
+            LinkWords(failure.act.again, id: 'again', onTap: desk.isBusy ? null : desk.again),
+        ],
       ),
       null => null,
     };

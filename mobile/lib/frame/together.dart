@@ -72,6 +72,12 @@ class Together<T extends Row> extends ChangeNotifier {
     }
   }
 
+  /// All of one Mac's rows. Null while there may be more than what's known.
+  List<T>? wholeOf(MacStore mac) => switch (_lists.where((one) => identical(one.$1, mac)).firstOrNull) {
+    (_, final list) when list.isLoaded && !list.hasMore => list.rows,
+    _ => null,
+  };
+
   int get total => _lists.fold(0, (sum, one) => sum + one.$2.total);
 
   /// A first read is on its way.

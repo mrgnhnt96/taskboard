@@ -8,12 +8,34 @@ import 'doing.dart';
 
 /// Something that didn't happen, and why.
 class Failure {
-  const Failure(this.act, this._why);
+  const Failure(this.act, this.words, {this.canTryAgain = true});
 
   final Doing act;
-  final String _why;
+  final String words;
 
-  String get words => '${act.undone}. $_why';
+  /// False when asking again could only be answered the same.
+  final bool canTryAgain;
+
+  /// Null when the owner knows why.
+  static Failure? of(Doing act, MacError error, MacStore mac) {
+    if (act.already case final already?) {
+      switch (error) {
+        case Refused(code: RefusalCode.alreadyHandled):
+          return Failure(act, 'Already $already on ${mac.name}.', canTryAgain: false);
+        case Refused(code: RefusalCode.conflict, :final text) when text.isNotEmpty:
+          return Failure(act, text, canTryAgain: false);
+        case Refused(code: RefusalCode.notFound || RefusalCode.notListed):
+          return Failure(act, '${act.undone}. It’s no longer on ${mac.name}.', canTryAgain: false);
+        case Trouble.pairAgain:
+          return Failure(act, '${act.undone}. ${error.why(mac)}', canTryAgain: false);
+        case _:
+      }
+    }
+    return switch (error.why(mac)) {
+      final why? => Failure(act, '${act.undone}. $why'),
+      null => null,
+    };
+  }
 }
 
 /// One thing at a time that's asked of a Mac, and what to say when it didn't happen.
@@ -47,10 +69,8 @@ class Deed extends ChangeNotifier {
     } on MacError catch (error) {
       _doing = null;
       if (!(caught?.call(error) ?? false)) {
-        if (error.why(mac) case final why?) {
-          _failure = Failure(act, why);
-          Haptic.refused.play();
-        }
+        _failure = Failure.of(act, error, mac);
+        if (_failure != null) Haptic.refused.play();
       }
     }
     _changed();
