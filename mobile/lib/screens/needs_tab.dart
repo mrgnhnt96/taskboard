@@ -6,42 +6,11 @@ import '../frame/page_frame.dart';
 import '../frame/rows.dart';
 import '../frame/together.dart';
 import '../models/needs.dart';
+import '../needs/look.dart';
 import '../parts/rows.dart';
 import '../store/contents.dart';
-import '../theme/glyph.dart';
 import '../theme/palette.dart';
 import 'thing_page.dart';
-
-/// How each kind of thing that waits is shown.
-extension NeedsLook on NeedsKind {
-  String get words => switch (this) {
-    NeedsKind.question => 'Question',
-    NeedsKind.design => 'Design ready',
-    NeedsKind.todo => 'To-do',
-    NeedsKind.stage => 'Review stop',
-    NeedsKind.failed => 'Failed',
-    NeedsKind.lost => 'Terminal closed',
-    NeedsKind.plan => 'Plan ready',
-    NeedsKind.alert || NeedsKind.unknown => 'Needs you',
-  };
-
-  Glyph get glyph => switch (this) {
-    NeedsKind.question => Glyph.question,
-    NeedsKind.design => Glyph.design,
-    NeedsKind.todo => Glyph.todo,
-    NeedsKind.stage => Glyph.flag,
-    NeedsKind.failed => Glyph.stop,
-    NeedsKind.lost => Glyph.closed,
-    NeedsKind.plan => Glyph.goals,
-    NeedsKind.alert || NeedsKind.unknown => Glyph.needs,
-  };
-
-  Tone get tone => switch (this) {
-    NeedsKind.failed || NeedsKind.lost => Tone.failed,
-    NeedsKind.stage || NeedsKind.plan => Tone.goal,
-    _ => Tone.needs,
-  };
-}
 
 /// What waits on the owner.
 class NeedsTab extends StatelessWidget {

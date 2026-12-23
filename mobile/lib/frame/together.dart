@@ -20,10 +20,13 @@ class Placed<T extends Row> {
 /// One list out of the same list on each Mac that's shown.
 class Together<T extends Row> extends ChangeNotifier {
   /// `comesFirst` is each Mac's own order, so a page that comes later joins at the end.
-  Together(this._make, {required this._comesFirst});
+  Together(this._make, {required this._comesFirst, this._onRead});
 
   final Listing<T> Function(MacStore) _make;
   final bool Function(T, T) _comesFirst;
+
+  /// Told what a Mac lists, each time it was read.
+  final void Function(MacStore, List<T>)? _onRead;
   var _lists = <(MacStore, Listing<T>)>[];
   List<Placed<T>>? _rows;
 
@@ -33,12 +36,18 @@ class Together<T extends Row> extends ChangeNotifier {
     if (before.length == macs.length && macs.indexed.every((one) => identical(before[one.$1].$1, one.$2))) return;
     _lists = [
       for (final mac in macs)
-        before.where((one) => identical(one.$1, mac)).firstOrNull ?? (mac, _make(mac)..addListener(_changed)),
+        before.where((one) => identical(one.$1, mac)).firstOrNull ?? (mac, _listing(mac)),
     ];
     for (final (mac, list) in before) {
       if (!macs.any((shown) => identical(shown, mac))) list.dispose();
     }
     _rows = null;
+  }
+
+  Listing<T> _listing(MacStore mac) {
+    final list = _make(mac)..addListener(_changed);
+    if (_onRead case final onRead?) list.onRead = (rows) => onRead(mac, rows);
+    return list;
   }
 
   void _changed() {

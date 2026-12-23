@@ -84,6 +84,9 @@ class StandInMac implements Wire {
   /// What it has at `/tasks/files`, by path.
   final files = <String, Answer>{};
 
+  /// Until when it holds an answer that may wait for work hours, in place of the fixtures' time.
+  String? heldUntil;
+
   /// Does what's asked and then drops the connection.
   bool losesAnswers = false;
 
@@ -357,6 +360,9 @@ class StandInMac implements Wire {
   Exchange? _act(Route route, Asked asked) {
     final all = fixtures.actions.where((action) => action.route == route.path);
     final body = _withoutId(asked.fields);
+    if (heldUntil case final until? when body['when'] == 'morning') {
+      return Exchange(route: route.path, target: asked.target, answer: {'ok': true, 'held_until': until});
+    }
     return all.where((one) => one.target == asked.target && sameJson(_withoutId(one.body!), body)).firstOrNull ??
         all.where((one) => one.status == 200 && one.face == asked.face).firstOrNull;
   }
