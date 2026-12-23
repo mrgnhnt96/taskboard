@@ -46,6 +46,8 @@ final class PhoneChannel {
 enum Folder: String, CaseIterable {
     /// The list of Macs. Losing it means pairing again.
     case records
+    /// What's been written and not sent. There's no other copy of it.
+    case drafts
     /// What was last shown. iOS may clear it when space runs short.
     case copies
     /// An attached file, while it's shown.
@@ -54,6 +56,7 @@ enum Folder: String, CaseIterable {
     var url: URL {
         switch self {
         case .records: .applicationSupportDirectory.appending(path: "Macs")
+        case .drafts: .applicationSupportDirectory.appending(path: "Drafts")
         case .copies: .cachesDirectory.appending(path: "Macs")
         case .opened: .temporaryDirectory.appending(path: "Opened")
         }

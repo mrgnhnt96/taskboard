@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../api/call.dart';
+import '../compose/listener.dart';
 import '../connect/addresses.dart';
 import '../connect/pace.dart';
 import '../connect/wire.dart';
@@ -16,6 +17,7 @@ import '../store/saved_mac.dart';
 import '../store/world.dart';
 import 'fixtures.dart';
 import 'keys.dart';
+import 'listener.dart';
 import 'p256.dart';
 import 'surroundings.dart';
 
@@ -398,13 +400,16 @@ World standInWorld(
   required Directory folder,
   StandInSurroundings? surroundings,
   KeyStore? keys,
+  Listener? listener,
   Pace pace = const Pace(),
 }) => World(
   keys: keys ?? StandInKeys(macs.first.fixtures),
   surroundings: surroundings ?? StandInSurroundings(),
   wire: (cert) => macs.firstWhere((mac) => mac.cert == cert, orElse: () => macs.first),
   records: Files(Directory('${folder.path}/records')),
+  drafts: Files(Directory('${folder.path}/drafts')),
   copies: Files(Directory('${folder.path}/copies')),
   opened: Files(Directory('${folder.path}/opened')),
+  listener: listener ?? StandInListener(),
   pace: pace,
 );

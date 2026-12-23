@@ -16,6 +16,6 @@ import UIKit
         guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Taskboard") else { return }
         let messenger = registrar.messenger(), camera = CameraChannel(messenger)
         registrar.register(camera, withId: CameraChannel.name)
-        channels = [KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger), camera]
+        channels = [KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger), ListenChannel(messenger), camera]
     }
 }
