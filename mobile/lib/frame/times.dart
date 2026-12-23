@@ -19,6 +19,9 @@ String weekdayWords(DateTime day) => _weekdays[day.weekday - 1];
 /// `Monday, Dec 28`.
 String dayWords(DateTime day) => '${weekdayWords(day)}, ${_months[day.month - 1]} ${day.day}';
 
+/// `Dec 28`.
+String dateWords(DateTime day) => '${_months[day.month - 1]} ${day.day}';
+
 /// How many midnights there are between two times on the same clock.
 int daysTo(DateTime at, {required DateTime from}) =>
     DateTime.utc(at.year, at.month, at.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
@@ -29,4 +32,16 @@ String ageWords(DateTime since, {required DateTime now}) => switch (now.differen
   Duration(:final inHours) when inHours > 0 => '${inHours}h',
   Duration(:final inMinutes) when inMinutes > 0 => '${inMinutes}m',
   _ => 'now',
+};
+
+/// How long something went on: `24m`, `3h`, `2d`. Never less than a minute.
+String lengthWords(DateTime since, {required DateTime now}) => switch (ageWords(since, now: now)) {
+  'now' => '1m',
+  final words => words,
+};
+
+/// `just now`, `24m ago`.
+String agoWords(DateTime since, {required DateTime now}) => switch (ageWords(since, now: now)) {
+  'now' => 'just now',
+  final words => '$words ago',
 };

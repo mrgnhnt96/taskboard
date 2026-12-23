@@ -88,9 +88,23 @@ class ListRead<T extends Row> {
 
   static final goalPlans = ListRead(Call.path(['phone', 'goal-plans']), GoalPlan.new);
 
-  /// `goal` is a goal's ref, or `none` for tasks outside goals.
-  static ListRead<TaskRow> tasks({String? goal, TaskState? state, String? project}) =>
-      ListRead(Call.path(['phone', 'tasks']), TaskRow.new, {'goal': goal, 'state': state?.name, 'project': project});
+  /// `goal` is a goal's ref, or `none` for tasks outside goals. The last three only go with a goal, to a Mac whose
+  /// `features` has `goal_filters`.
+  static ListRead<TaskRow> tasks({
+    String? goal,
+    TaskState? state,
+    String? project,
+    Set<TaskGroup>? groups,
+    String? words,
+    int? wave,
+  }) => ListRead(Call.path(['phone', 'tasks']), TaskRow.new, {
+    'goal': goal,
+    'state': state?.name,
+    'project': project,
+    'group': groups?.map((group) => group.name).join(','),
+    'q': words,
+    'wave': wave?.toString(),
+  });
 
   static ListRead<HistoryEntry> history({required String of}) =>
       ListRead(Call.path(['phone', 'history']), HistoryEntry.new, {'of': of});

@@ -19,6 +19,7 @@ class GoalRow extends Row {
       queued = json['queued']! as int,
       needs = json['needs']! as int,
       failed = json['failed']! as int,
+      counts = maybe(json['counts'], GroupCounts.new),
       now = listOf(json['now'], NowTask.new),
       stuck = json['stuck'] as String?,
       finishedAt = maybeDate(json['finished_at']),
@@ -39,6 +40,9 @@ class GoalRow extends Row {
   final int queued;
   final int needs;
   final int failed;
+
+  /// Its tasks by group. Null on a Mac from before goals could be filtered.
+  final GroupCounts? counts;
   final List<NowTask> now;
   final String? stuck;
   final DateTime? finishedAt;
@@ -92,7 +96,8 @@ class Wave extends Model {
       total = json['total']! as int,
       done = json['done']! as int,
       failed = json['failed']! as int,
-      stopAfter = json['stop_after']! as bool;
+      stopAfter = json['stop_after']! as bool,
+      counts = maybe(json['counts'], GroupCounts.new);
 
   final int wave;
   final String? name;
@@ -101,6 +106,19 @@ class Wave extends Model {
   final int done;
   final int failed;
   final bool stopAfter;
+  final GroupCounts? counts;
+}
+
+/// What a task means to the owner, most pressing first.
+enum TaskGroup { needs, stuck, working, waiting, done }
+
+/// How many tasks each group has.
+class GroupCounts extends Model {
+  GroupCounts(super.json) : _counts = {for (final group in TaskGroup.values) group: json[group.name]! as int};
+
+  final Map<TaskGroup, int> _counts;
+
+  int operator [](TaskGroup group) => _counts[group]!;
 }
 
 class PlanCheck extends Model {
@@ -164,6 +182,10 @@ class TaskRow extends Row {
       latest = json['latest'] as String?,
       waiting = json['waiting'] as String?,
       startAt = json['start_at'] as String?,
+      group = switch (json['group']) {
+        final String word => TaskGroup.values.where((group) => group.name == word).firstOrNull,
+        _ => null,
+      },
       pr = maybe(json['pr'], PullRequest.new),
       updatedAt = dateOf(json['updated_at']);
 
@@ -183,6 +205,9 @@ class TaskRow extends Row {
   final String? latest;
   final String? waiting;
   final String? startAt;
+
+  /// Null on a Mac from before goals could be filtered.
+  final TaskGroup? group;
   final PullRequest? pr;
   final DateTime updatedAt;
 
