@@ -250,8 +250,8 @@ class _SearchPageState extends State<SearchPage> {
     return [
       if (search.silent.isNotEmpty)
         SliverToBoxAdapter(
-          child: Padding(
-            padding: Sides.of(context) + const EdgeInsets.only(top: Space.related),
+          child: InSides(
+            more: const EdgeInsets.only(top: Space.related),
             child: Notice(
               'Not searched: ${search.silent.join(', ')}.',
               id: 'not-searched',
@@ -270,11 +270,18 @@ class _SearchPageState extends State<SearchPage> {
 
   List<Widget> _group(BuildContext context, Frame frame, SearchGroup group, List<Found> all) {
     if (all.isEmpty) return const [];
-    final asked = _more[group] ?? 0;
+    final asked = _more[group] ?? 0, isTight = _isTight(this.context);
+    final isFirst = !SearchGroup.from(widget.place._first)
+        .takeWhile((one) => one != group)
+        .any((one) => _search!.found[one]?.isNotEmpty ?? false);
     final shown = min(all.length, asked == 0 ? _few : min(Searching.most, asked * _step));
     return [
       SliverToBoxAdapter(
-        child: Semantics(identifier: 'search-${group.id}', container: true, child: GroupHeading(group.title)),
+        child: Semantics(
+          identifier: 'search-${group.id}',
+          container: true,
+          child: GroupHeading(group.title, above: isTight && isFirst ? Space.related : Space.group),
+        ),
       ),
       SliverList.builder(
         itemCount: shown,
@@ -285,7 +292,7 @@ class _SearchPageState extends State<SearchPage> {
             identifier: 'mac-${one.mac.id}',
             container: true,
             explicitChildNodes: true,
-            child: _row(frame, one),
+            child: _row(frame, one, isTight: isTight),
           );
         },
       ),
@@ -300,7 +307,13 @@ class _SearchPageState extends State<SearchPage> {
     ];
   }
 
-  Widget _row(Frame frame, Found one) {
+  /// On its side with the keyboard up, there's height for a line or two.
+  bool _isTight(BuildContext context) {
+    final room = Room.of(context);
+    return room.isShort && !room.isLargeText && MediaQuery.viewInsetsOf(context).bottom > 0;
+  }
+
+  Widget _row(Frame frame, Found one, {required bool isTight}) {
     final hit = one.hit, look = one.look, ref = hit.ref ?? '';
     final (id, place) = switch (one.group) {
       SearchGroup.goal => ('goal', GoalPlace(one.mac.id, ref)),
@@ -312,6 +325,7 @@ class _SearchPageState extends State<SearchPage> {
     final goal = one.group == SearchGroup.task ? hit.goal?.name : null;
     return ItemRow(
       id: '$id-$ref',
+      isOneLine: isTight,
       glyph: look.glyph,
       tone: look.tone,
       title: hit.title,
@@ -332,8 +346,8 @@ class _SearchPageState extends State<SearchPage> {
       children: [
         QuietBlock(_none(words), id: 'search-none'),
         if (_one != null && frame.macs.all.length > 1)
-          Padding(
-            padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.gutter),
+          InSides(
+            more: const EdgeInsets.only(bottom: Space.gutter),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Pill('Search every Mac', id: 'search-every-mac', isSmall: true, onTap: () => _on(null)),

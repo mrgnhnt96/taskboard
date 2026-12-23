@@ -145,8 +145,8 @@ class _GoalsTabState extends State<GoalsTab> {
           if (mac.limitEnds case final at?)
             SliverToBoxAdapter(
               child: Builder(
-                builder: (context) => Padding(
-                  padding: Sides.of(context) + const EdgeInsets.only(top: Space.related),
+                builder: (context) => InSides(
+                  more: const EdgeInsets.only(top: Space.related),
                   child: Notice(
                     'Usage limit reached${switch (frame.nameOf(mac)) {
                       null => '',
@@ -217,8 +217,7 @@ class _GoalsTabState extends State<GoalsTab> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const QuietBlock('No goals yet', text: 'Goals group tasks that run in order.'),
-      Padding(
-        padding: Sides.of(context),
+      InSides(
         child: LinkWords('New goal', id: 'new-goal', isFlush: true, onTap: () => Frame.read(context).make(NewThing.goal)),
       ),
     ],

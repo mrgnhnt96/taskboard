@@ -166,8 +166,7 @@ class _GoalFindPageState extends State<_GoalFindPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QuietBlock(_heading ?? '', id: 'goal-find-none'),
-              Padding(
-                padding: Sides.of(context),
+              InSides(
                 child: Pill(
                   'Search everything',
                   id: 'search-everything',

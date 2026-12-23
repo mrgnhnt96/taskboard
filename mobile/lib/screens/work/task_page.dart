@@ -299,8 +299,7 @@ class _BodyState extends State<_Body> {
           for (final one in before.take(5))
             TaskLine(one, desk.mac, onTap: () => frame.push(TaskPlace(desk.mac.id, one.ref))),
           if (before.length > 5)
-            Padding(
-              padding: Sides.of(context),
+            InSides(
               child: Words('And ${before.length - 5} more', TypeStyle.meta, color: Palette.of(context).faint),
             ),
         ],

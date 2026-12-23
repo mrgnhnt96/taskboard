@@ -1,7 +1,10 @@
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/connect/wire.dart';
+import 'package:taskboard_phone/parts/goal_thread.dart';
 import 'package:taskboard_phone/stand_in/busy.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
@@ -175,6 +178,63 @@ void main() {
     });
   });
 
+  group('what’s attached', () {
+    const channel = MethodChannel('com.mrgnhnt.taskboard/phone');
+
+    Future<(StandInMac, List<MethodCall>)> openAttached(WidgetTester tester) async {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return call.method == 'show' ? true : null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+      final opened = await openGoals(tester);
+      await tester.reach('goal-G330');
+      await tester.tapOn('goal-G330');
+      await tester.until(() => tester.has('goal-tab-attachments'), 'the goal');
+      await tester.tapOn('goal-tab-attachments');
+      await tester.shows('Checkout with a card');
+      await tester.rest();
+      return (macOf(opened), calls);
+    }
+
+    testWidgets('opens: a link in the browser, a file over the app', (tester) async {
+      final (mac, calls) = await openAttached(tester);
+      mac.files['/tasks/files/12'] = Answer(200, {'Content-Type': 'image/png'}, [1, 2, 3]);
+      await tester.tap(find.text('Volume dial'));
+      await tester.until(() => calls.any((call) => call.method == 'open'), 'the browser');
+      expect(calls.last.arguments, 'https://claude.ai/artifact/example');
+      await tester.tap(find.text('Checkout with a card'));
+      await tester.until(() => calls.any((call) => call.method == 'show'), 'the file');
+      expect(calls.last.arguments, {
+        'data': [1, 2, 3],
+        'title': 'Checkout with a card',
+        'mime': 'image/png',
+      });
+      await tester.close();
+    });
+
+    testWidgets('that’s too big is left for the Mac, and a file that’s gone can be tried again', (tester) async {
+      final (mac, calls) = await openAttached(tester);
+      mac.refuses['/tasks/files/12'] = 'too_big';
+      await tester.tap(find.text('Checkout with a card'));
+      await tester.until(() => tester.has('file-trouble'), 'why not');
+      expect(find.textContaining('Too big to open here'), findsOneWidget);
+      expect(tester.has('open-again'), isFalse);
+
+      mac.refuses['/tasks/files/12'] = 'not_found';
+      await tester.tap(find.text('Checkout with a card'));
+      await tester.until(() => tester.has('open-again'), 'Open again');
+      mac.refuses.clear();
+      mac.files['/tasks/files/12'] = Answer(200, {'Content-Type': 'image/png'}, [1, 2, 3]);
+      await tester.tapOn('open-again');
+      await tester.until(() => calls.any((call) => call.method == 'show'), 'the file');
+      await tester.rest();
+      expect(tester.has('file-trouble'), isFalse);
+      await tester.close();
+    });
+  });
+
   group('the backlog', () {
     testWidgets('drops an item and takes it back', (tester) async {
       await openGoals(tester);
@@ -304,6 +364,35 @@ void main() {
     await tester.shows('Photos for Eastgate School');
     expect(tester.has('filter'), isFalse);
     await tester.close();
+  });
+
+  group('on its side', () {
+    const size = Size(852, 393);
+
+    testWidgets("a goal's tabs start where its tasks do", (tester) async {
+      tester.view.padding = FakeViewPadding(left: 59 * tester.view.devicePixelRatio, right: 59 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      await openGoal(tester, 'G298', size: size);
+      final heading = tester.getRect(find.textContaining('Wave 1').first).left;
+      expect(tester.getRect(find.text('Tasks')).left, closeTo(heading, 1));
+      expect(tester.getSize(find.byType(GoalThread)).width, size.width);
+      await tester.close();
+    });
+
+    testWidgets('with the keyboard up, what Search finds is a line each', (tester) async {
+      await openGoals(tester, size: size);
+      await tester.tapOn('search');
+      await tester.enterText(find.byType(EditableText), 'hero picture');
+      await tester.until(() => tester.has('task-T3142'), 'the results');
+      await tester.rest();
+      final row = find.bySemanticsIdentifier('task-T3142');
+      expect(tester.getSize(row).height, greaterThan(50));
+      tester.view.viewInsets = FakeViewPadding(bottom: 200 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.rest();
+      expect(tester.getSize(row).height, 44);
+      await tester.close();
+    });
   });
 
   // Nothing overflows, whatever the phone and the text size.

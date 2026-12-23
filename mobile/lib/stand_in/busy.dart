@@ -343,7 +343,7 @@ class Busy {
     final stuck = tasks.where((task) => _groupOf(task) == 'stuck').firstOrNull;
     final state = about['state']! as String, can = switch (state) {
       'ready' => [if (about['start_at'] != null) 'unschedule', 'run', 'run_at', 'drop'],
-      'running' => [about['paused'] == true ? 'unpause' : 'pause', if (stuck != null) 'restart', 'stop'],
+      'running' => [about['paused'] == true ? 'unpause' : 'pause', if (stuck != null) 'restart', if (count('working') + count('needs') > 0) 'stop'],
       _ => const <String>[],
     };
     return {

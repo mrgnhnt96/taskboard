@@ -86,8 +86,7 @@ abstract class DeskedState<W extends StatefulWidget, D extends WorkDesk> extends
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QuietBlock(unreadable, id: 'trouble'),
-              Padding(
-                padding: Sides.of(context),
+              InSides(
                 child: LinkWords('Try again', id: 'read-again', onTap: () => desk.refresh().ignore()),
               ),
             ],

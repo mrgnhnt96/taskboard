@@ -148,8 +148,8 @@ List<Widget> goalTaskSlivers(
           identifier: 'plan-check',
           container: true,
           explicitChildNodes: true,
-          child: Padding(
-            padding: Sides.of(context) + const EdgeInsets.only(top: Space.item),
+          child: InSides(
+            more: const EdgeInsets.only(top: Space.item),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Space.related,
@@ -171,8 +171,7 @@ List<Widget> goalTaskSlivers(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const QuietBlock('Its tasks can’t be read', id: 'tasks-trouble'),
-            Padding(
-              padding: Sides.of(context),
+            InSides(
               child: LinkWords('Try again', id: 'read-tasks-again', onTap: () => tasks.refresh().ignore()),
             ),
           ],
@@ -230,8 +229,8 @@ class _Tools extends StatelessWidget {
       if (tasks.canFilter) FilterPill(tasks, onTap: onFilter),
       if (hasJump) WaveJump(tasks, scroll, isInRow: true),
     ];
-    return Padding(
-      padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
+    return InSides(
+      more: const EdgeInsets.symmetric(vertical: Space.related),
       child: others.isEmpty
           ? field
           : _FieldAnd(field: field, isUnder: room.isLargeText && !room.isShort, others: others),
@@ -463,8 +462,8 @@ class _StopsHere extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Palette.of(context).shades(Tone.goal).color;
-    return Padding(
-      padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
+    return InSides(
+      more: const EdgeInsets.symmetric(vertical: Space.related),
       child: MergeSemantics(
         child: Semantics(
           identifier: 'stops-here',

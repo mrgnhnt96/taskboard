@@ -186,8 +186,8 @@ class _BacklogPageState extends State<_BacklogPage> {
                 ),
               ),
               if (deed.failure case final failure?)
-                Padding(
-                  padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.item),
+                InSides(
+                  more: const EdgeInsets.only(bottom: Space.item),
                   child: Notice(
                     failure.words,
                     id: 'failure',
@@ -258,8 +258,8 @@ class _DroppedRow extends StatelessWidget {
       builder: (context, _) {
         final canReopen = Reading.of(mac).whyNothingCanBeSent == null && one.deed.doing == null;
         final about = [issue.kind.title, issue.project, ?frame.nameOf(mac)].join(' · ');
-        return Padding(
-          padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
+        return InSides(
+          more: const EdgeInsets.symmetric(vertical: Space.related),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -283,15 +283,14 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
   }
 
   Widget _tabs(BuildContext context, GoalDesk desk, Goal goal) {
-    final sides = Sides.of(context);
     final parts = {
       _Part.tasks: 'Tasks',
       _Part.about: 'About',
       if (goal.attachments > 0) _Part.attachments: 'Attachments',
     };
-    return Padding(
+    return InSides(
       // The words start where the page's do.
-      padding: EdgeInsets.fromLTRB(sides.left - Space.item, Space.item, sides.right - Space.item, 0),
+      more: const EdgeInsets.fromLTRB(-Space.item, Space.item, -Space.item, 0),
       child: Semantics(
         identifier: 'goal-tabs',
         container: true,

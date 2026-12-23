@@ -513,30 +513,49 @@ class _PageFrameState extends State<PageFrame> {
   /// On its side there's no room for the title under the bar, nor for the actions under the page: Back, the title and
   /// the actions stand beside each other, and scroll away together.
   Widget _besideBar(Room room, double right) => _tinted(
-    padding: EdgeInsets.only(left: room.left, right: right, top: max(room.edges.top, Space.related)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    padding: EdgeInsets.only(top: max(room.edges.top, Space.related)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?_leaving,
-        Expanded(
-          child: Sides(left: Space.inside, right: Space.group, child: widget.head!),
-        ),
-        if (widget.actions.isEmpty && widget.instead == null && widget.after == null)
-          ?widget.trailing
-        else
-          SizedBox(
-            width: 300,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (widget.trailing case final trailing?)
-                  Padding(padding: const EdgeInsets.only(bottom: Space.item), child: trailing),
-                if (widget.actions.isNotEmpty) ButtonRow(widget.actions) else ?widget.instead,
-                ?widget.after,
-                const SizedBox(height: Space.gutter),
-              ],
-            ),
+        Padding(
+          padding: EdgeInsets.only(left: room.left, right: right),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ?_leaving,
+              Expanded(
+                child: Sides(
+                  left: Space.inside,
+                  right: Space.group,
+                  child: switch (widget.head!) {
+                    PageHead(:final words) => words,
+                    final head => head,
+                  },
+                ),
+              ),
+              if (widget.actions.isEmpty && widget.instead == null && widget.after == null)
+                ?widget.trailing
+              else
+                SizedBox(
+                  width: 300,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (widget.trailing case final trailing?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.item),
+                          child: trailing,
+                        ),
+                      if (widget.actions.isNotEmpty) ButtonRow(widget.actions) else ?widget.instead,
+                      ?widget.after,
+                      const SizedBox(height: Space.gutter),
+                    ],
+                  ),
+                ),
+            ],
           ),
+        ),
+        if (widget.head case PageHead(:final under?)) under,
       ],
     ),
   );
@@ -752,50 +771,50 @@ class PageHead extends StatelessWidget {
   /// Under the words: a goal's thread runs from edge to edge here.
   final Widget? under;
 
+  /// All of it but what runs from edge to edge.
+  Widget get words => Builder(builder: _words);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_words(context), ?under]);
+
+  Widget _words(BuildContext context) {
     final palette = Palette.of(context), shades = palette.shades(tone);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.related,
-            children: [
-              if (state case final state?) _state(state, shades.onTint),
-              Semantics(
-                identifier: 'title',
-                container: true,
-                header: true,
-                namesRoute: true,
-                liveRegion: isLive,
-                child: Words(
-                  title,
-                  type,
-                  color: palette.text,
-                  maxLines: type == TypeStyle.said && !Room.of(context).isLargeText ? 6 : null,
-                ),
-              ),
-              if (prose case final prose?)
-                Semantics(
-                  identifier: 'prose',
-                  container: true,
-                  child: Words(prose, TypeStyle.body, color: palette.prose),
-                ),
-              if (about case final about?)
-                Semantics(
-                  identifier: 'about',
-                  container: true,
-                  child: Words(about, TypeStyle.meta, color: palette.faint),
-                ),
-              ?link,
-            ],
+    return Padding(
+      padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.related,
+        children: [
+          if (state case final state?) _state(state, shades.onTint),
+          Semantics(
+            identifier: 'title',
+            container: true,
+            header: true,
+            namesRoute: true,
+            liveRegion: isLive,
+            child: Words(
+              title,
+              type,
+              color: palette.text,
+              maxLines: type == TypeStyle.said && !Room.of(context).isLargeText ? 6 : null,
+            ),
           ),
-        ),
-        ?under,
-      ],
+          if (prose case final prose?)
+            Semantics(
+              identifier: 'prose',
+              container: true,
+              child: Words(prose, TypeStyle.body, color: palette.prose),
+            ),
+          if (about case final about?)
+            Semantics(
+              identifier: 'about',
+              container: true,
+              child: Words(about, TypeStyle.meta, color: palette.faint),
+            ),
+          ?link,
+        ],
+      ),
     );
   }
 
