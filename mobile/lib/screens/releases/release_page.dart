@@ -30,6 +30,7 @@ class ReleasePlace extends Place {
 
   /// An alert names only the release.
   final String? project;
+  @override
   final String? ref;
   final String? name;
 

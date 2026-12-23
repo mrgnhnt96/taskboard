@@ -12,6 +12,7 @@ import '../theme/palette.dart';
 import 'dock.dart';
 import 'frame.dart';
 import 'new_menu.dart';
+import 'refs.dart';
 
 /// The app: a stack of pages in each tab, the dock over them, and connecting a Mac over everything.
 class Root extends StatefulWidget {
@@ -107,6 +108,17 @@ class _Pages extends StatelessWidget {
   final FrameTab tab;
   final List<Open> open;
 
+  static Widget _page(BuildContext context, Place place) => RefsOn(
+    place.mac ?? _only(context),
+    own: place.ref,
+    child: Builder(builder: place.page),
+  );
+
+  static String? _only(BuildContext context) => switch (Frame.of(context).macs.all) {
+    [final only] => only.id,
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) => Navigator(
     pages: [
@@ -118,7 +130,7 @@ class _Pages extends StatelessWidget {
           FrameTab.ideas => const IdeasTab(),
         },
       ),
-      for (final one in open) _Page(key: ObjectKey(one), open: one, builder: one.place.page),
+      for (final one in open) _Page(key: ObjectKey(one), open: one, builder: (context) => _page(context, one.place)),
     ],
     onDidRemovePage: (page) {
       // Swiped away. One the frame closed is no longer in it.

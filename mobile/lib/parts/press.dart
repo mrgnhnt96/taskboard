@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/motion.dart';
 import '../theme/palette.dart';
+import '../theme/ref_links.dart';
 
 /// Something to press. Everything that can be pressed goes through here, so each one has an identifier, reads as one
 /// button to VoiceOver, and can be reached with a keyboard.
@@ -69,7 +70,7 @@ class _PressState extends State<Press> {
   Widget build(BuildContext context) {
     final isEnabled = widget.onTap != null, isPressed = _isPressed && isEnabled;
     final isStill = Motion.isStill(context);
-    Widget child = widget.builder(context, isPressed);
+    Widget child = RefLinks.none(child: Builder(builder: (context) => widget.builder(context, isPressed)));
     if (widget.scale != 1) {
       child = AnimatedOpacity(
         opacity: isPressed && isStill ? .7 : 1,

@@ -110,7 +110,7 @@ class Busy {
       _task(ref, 1, '${_steps[n]} moved', 'done', latest: 'Merged.', ago: 1500 * (n + 1));
     }
 
-    _task(null, null, 'Fix the footer links', 'planned', ref: 'T3140', project: 'studio-site', detail: 'Two of them go nowhere.');
+    _task(null, null, 'Fix the footer links', 'planned', ref: 'T3140', project: 'studio-site', detail: 'Two of them go nowhere. T3142 came across them, and G393 needs one.');
     _task(null, null, 'Update the price list', 'queued', ref: 'T3141', project: 'studio-site', waiting: 'Starts at 5:00 PM.', at: _at(17));
     _task(null, null, 'Shrink the hero picture', 'done',
       ref: 'T3142', project: 'studio-site', failed: true, latest: 'The picture’s file is missing.', ago: 40);

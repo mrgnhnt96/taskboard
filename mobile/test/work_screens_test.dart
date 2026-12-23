@@ -8,6 +8,7 @@ import 'package:taskboard_phone/parts/goal_thread.dart';
 import 'package:taskboard_phone/stand_in/busy.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
+import 'package:taskboard_phone/theme/ref_links.dart';
 
 import 'app.dart';
 
@@ -57,6 +58,33 @@ void main() {
 
   Finder inside(WidgetTester tester, String id, String words) =>
       find.descendant(of: tester.id(id), matching: find.textContaining(words, findRichText: true));
+
+  group('a number in a text', () {
+    Future<void> openFooter(WidgetTester tester) async {
+      await openGoals(tester);
+      await openFound(tester, 'footer', 'task-T3140');
+      await tester.until(() => tester.has('detail'), 'the task');
+      await tester.rest();
+    }
+
+    testWidgets('opens its task or goal, and Back comes back', (tester) async {
+      await openFooter(tester);
+      await tester.tapWords(inside(tester, 'detail', 'came across'), 'T3142');
+      await tester.shows('Shrink the hero picture');
+      await tester.tapOn('back');
+      await tester.shows('Fix the footer links');
+      await tester.tapWords(inside(tester, 'detail', 'came across'), 'G393');
+      await tester.until(() => tester.has('page-goal'), 'the goal');
+      await tester.shows('Roon remote');
+      await tester.close();
+    });
+
+    testWidgets('has nowhere to go on its own page', (tester) async {
+      await openFooter(tester);
+      expect(find.descendant(of: tester.id('about'), matching: find.byType(LinkedText)), findsNothing);
+      await tester.close();
+    });
+  });
 
   group('the Goals tab', () {
     testWidgets('groups goals by what they do', (tester) async {
