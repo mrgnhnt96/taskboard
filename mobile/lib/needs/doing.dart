@@ -21,7 +21,8 @@ enum Doing {
   bringBack('Not brought back', 'Bring back again'),
   reopen('Not reopened', 'Reopen again'),
   pullBack('Not pulled back', 'Pull back again'),
-  takeBack('Not changed', 'Change again');
+  takeBack('Not changed', 'Change again'),
+  open('Not opened', 'Open again');
 
   const Doing(this.undone, this.again);
 

@@ -28,6 +28,10 @@ class Phone {
   /// Leaves the app for Settings, the App Store or a browser.
   static Future<void> open(String link) => _channel.invokeMethod('open', link);
 
+  /// Shows an attached file over the app, and answers once it's closed. False when it can't be shown.
+  static Future<bool> show(Uint8List data, {required String title, required String mime}) async =>
+      await _channel.invokeMethod<bool>('show', {'data': data, 'title': title, 'mime': mime}) ?? false;
+
   final String name;
 
   /// As in `iPhone18,1`.

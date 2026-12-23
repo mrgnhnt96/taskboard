@@ -5,12 +5,18 @@ import UIKit
 @MainActor
 final class PhoneChannel {
     private let channel: FlutterMethodChannel
+    private let preview = FilePreview()
 
     init(_ messenger: any FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: "com.mrgnhnt.taskboard/phone", binaryMessenger: messenger)
-        channel.setMethodCallHandler { call, answer in
+        channel.setMethodCallHandler { [preview] call, answer in
             if call.method == "open", let link = (call.arguments as? String).flatMap(URL.init(string:)) {
                 return UIApplication.shared.open(link) { _ in answer(nil) }
+            }
+            if call.method == "show", let file = call.arguments as? [String: Any], let data = file["data"] as? FlutterStandardTypedData {
+                let title = file["title"] as? String ?? "", mime = file["mime"] as? String ?? ""
+                if !preview.show(data.data, title: title, mime: mime, closed: { answer(true) }) { answer(false) }
+                return
             }
             guard call.method == "start" else { return answer(FlutterMethodNotImplemented) }
             var started: [String: Any] = ["name": UIDevice.current.name, "model": Self.model]

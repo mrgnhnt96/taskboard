@@ -62,6 +62,8 @@ class ClosedList extends ChangeNotifier {
   ]);
 
   Future<void> refresh() => _list.refresh();
+  bool get hasMore => _list.hasMore;
+  Future<bool> more() => _list.more();
 
   List<ClosedEntry> get rows {
     final listed = [

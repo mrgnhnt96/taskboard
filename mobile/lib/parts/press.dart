@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/motion.dart';
@@ -12,6 +13,9 @@ class Press extends StatefulWidget {
     required this.onTap,
     required this.builder,
     this.label,
+    this.value,
+    this.hint,
+    this.actions,
     this.isChosen,
     this.scale = 1,
     this.corner = 0,
@@ -27,6 +31,13 @@ class Press extends StatefulWidget {
 
   /// What VoiceOver says instead of the words inside.
   final String? label;
+
+  /// What it holds now, and what a press does, for VoiceOver.
+  final String? value;
+  final String? hint;
+
+  /// What else it does, where a finger would swipe.
+  final Map<String, VoidCallback>? actions;
 
   /// Null when it isn't one of a set.
   final bool? isChosen;
@@ -76,6 +87,14 @@ class _PressState extends State<Press> {
         enabled: isEnabled,
         selected: widget.isChosen,
         label: widget.label,
+        value: widget.value,
+        hint: widget.hint,
+        customSemanticsActions: switch (widget.actions) {
+          final actions? => {
+            for (final MapEntry(:key, :value) in actions.entries) CustomSemanticsAction(label: key): value,
+          },
+          null => null,
+        },
         child: FocusableActionDetector(
           enabled: isEnabled,
           onShowFocusHighlight: (hasRing) => setState(() => _hasRing = hasRing),

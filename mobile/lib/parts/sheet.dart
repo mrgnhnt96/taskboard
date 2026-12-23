@@ -105,6 +105,7 @@ class Choice extends StatelessWidget {
     required this.glyph,
     required this.onTap,
     this.about,
+    this.at,
     this.isChosen,
     this.leads = false,
     this.isGrave = false,
@@ -113,8 +114,13 @@ class Choice extends StatelessWidget {
   final String title;
   final String id;
   final Glyph glyph;
-  final VoidCallback onTap;
+
+  /// Null while it can't be done.
+  final VoidCallback? onTap;
   final String? about;
+
+  /// When that is, at the line's end.
+  final String? at;
 
   /// Null when it does something instead of being one of a set.
   final bool? isChosen;
@@ -153,6 +159,7 @@ class Choice extends StatelessWidget {
                 ],
               ),
             ),
+            if (at case final at?) Words(at, TypeStyle.meta, color: palette.faint),
             if (isChosen ?? false) GlyphIcon(Glyph.tick, color: palette.link),
             if (leads) GlyphIcon(Glyph.go, size: 16, color: palette.faint),
           ],

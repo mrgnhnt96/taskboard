@@ -30,8 +30,16 @@ class Pill extends StatelessWidget {
     required this.onTap,
     this.look = PillLook.quiet,
     this.glyph,
+    this.label,
     this.isSmall = false,
-  });
+  }) : isRound = false;
+
+  /// Only an icon, beside the others.
+  const Pill.round(Glyph this.glyph, {super.key, required this.id, required String this.label, required this.onTap})
+    : words = '',
+      look = PillLook.quiet,
+      isSmall = false,
+      isRound = true;
 
   final String words;
   final String id;
@@ -41,8 +49,12 @@ class Pill extends StatelessWidget {
   final PillLook look;
   final Glyph? glyph;
 
+  /// What VoiceOver says instead of the words.
+  final String? label;
+
   /// As wide as its words, and less high.
   final bool isSmall;
+  final bool isRound;
 
   @override
   Widget build(BuildContext context) {
@@ -57,10 +69,14 @@ class Pill extends StatelessWidget {
     return Press(
       id: id,
       onTap: onTap,
+      label: label,
       scale: .97,
       corner: Measure.button / 2,
       builder: (_, isPressed) => Container(
-        constraints: BoxConstraints(minHeight: isSmall ? Measure.hit : Measure.button),
+        constraints: BoxConstraints(
+          minHeight: isSmall ? Measure.hit : Measure.button,
+          minWidth: isRound ? Measure.button : 0,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),
         decoration: BoxDecoration(
           // A pill until the words take a second line.
@@ -80,15 +96,16 @@ class Pill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: Space.related,
           children: [
-            if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: color),
-            Flexible(
-              child: Words(
-                words,
-                isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
-                color: color,
-                align: TextAlign.center,
+            if (glyph case final glyph?) GlyphIcon(glyph, size: isRound ? 24 : 20, color: color),
+            if (!isRound)
+              Flexible(
+                child: Words(
+                  words,
+                  isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
+                  color: color,
+                  align: TextAlign.center,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -98,18 +115,31 @@ class Pill extends StatelessWidget {
 
 /// Picks what a page is about, on the page's own colour.
 class BarPill extends StatelessWidget {
-  const BarPill(this.words, {super.key, required this.id, required this.onTap, this.glyph, this.label});
+  const BarPill(
+    this.words, {
+    super.key,
+    required this.id,
+    required this.onTap,
+    this.glyph,
+    this.label,
+    this.picks = true,
+  });
 
   /// Only the icon shows without them.
   final String? words;
   final String id;
-  final VoidCallback onTap;
+
+  /// Null while it can't be done.
+  final VoidCallback? onTap;
   final Glyph? glyph;
   final String? label;
 
+  /// It opens choices, which an arrow says.
+  final bool picks;
+
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
+    final palette = Palette.of(context), color = onTap == null ? palette.faint : palette.text;
     return Press(
       id: id,
       onTap: onTap,
@@ -128,12 +158,12 @@ class BarPill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: Space.related,
           children: [
-            if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: palette.text),
+            if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: color),
             if (words case final words?)
               Flexible(
-                child: Words(words, TypeStyle.metaStrong, color: palette.text, maxLines: 1, most: _mostInBar),
+                child: Words(words, TypeStyle.metaStrong, color: color, maxLines: 1, most: _mostInBar),
               ),
-            if (words != null) GlyphIcon(Glyph.down, size: 16, color: palette.text),
+            if (words != null && picks) GlyphIcon(Glyph.down, size: 16, color: color),
           ],
         ),
       ),
@@ -146,8 +176,17 @@ const _mostInBar = 22.0;
 
 /// Words that do something, in a notice or under a text.
 class LinkWords extends StatelessWidget {
-  const LinkWords(this.words, {super.key, required this.id, required this.onTap, this.color, this.isInBar = false});
+  const LinkWords(
+    this.words, {
+    super.key,
+    required this.id,
+    required this.onTap,
+    this.color,
+    this.glyph,
+    this.isInBar = false,
+  });
 
+  final Glyph? glyph;
   final String words;
   final String id;
   final VoidCallback? onTap;
@@ -170,11 +209,21 @@ class LinkWords extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Opacity(
             opacity: isPressed ? .6 : 1,
-            child: Words(
-              words,
-              TypeStyle.metaStrong,
-              color: onTap == null ? palette.faint : color ?? palette.link,
-              most: isInBar ? _mostInBar : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.related,
+              children: [
+                if (glyph case final glyph?)
+                  GlyphIcon(glyph, size: 20, color: onTap == null ? palette.faint : color ?? palette.link),
+                Flexible(
+                  child: Words(
+                    words,
+                    TypeStyle.metaStrong,
+                    color: onTap == null ? palette.faint : color ?? palette.link,
+                    most: isInBar ? _mostInBar : null,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -220,7 +269,14 @@ class ButtonRow extends MultiChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (renderObject as _RenderButtonRow).shares = _shares;
 
-  List<int> get _shares => [for (final pill in pills) pill.look == PillLook.main ? 2 : 1];
+  List<int> get _shares => [
+    for (final pill in pills)
+      pill.isRound
+          ? 0
+          : pill.look == PillLook.main
+          ? 2
+          : 1,
+  ];
 }
 
 class _ButtonRowData extends ContainerBoxParentData<RenderBox> {}
@@ -250,7 +306,7 @@ class _RenderButtonRow extends RenderBox
     final left = room - widths.fold(0.0, (sum, width) => sum + width) - _gap * (childCount - 1);
     if (left < 0) return null;
     final shares = _shares.fold(0, (sum, share) => sum + share);
-    return [for (final (place, width) in widths.indexed) width + left * _shares[place] / shares];
+    return [for (final (place, width) in widths.indexed) width + left * _shares[place] / max(1, shares)];
   }
 
   Size _layOut(double room, Size Function(RenderBox, BoxConstraints) layOut, {bool isDry = false}) {
