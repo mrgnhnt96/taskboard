@@ -1,0 +1,311 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 8,
+  "controls": 8,
+  "tabStops": 8,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Title\"",
+   "size": [
+    366,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Details\"",
+   "size": [
+    366,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-words.words.big \"Title\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @454,130",
+  "2 button.kindbtn \"New task, change kind\" @607,130",
+  "3 button.projline \"Project: mac-release. Can’t reach Mac mini\" @454,179",
+  "4 textarea#task-words.words.big \"Title\" @469,280",
+  "5 textarea#task-detail.words.small \"Details\" @469,360",
+  "6 button.btn.round \"Dictate\" @454,865",
+  "7 button.btn \"Save\" @510,865",
+  "8 button.btn.main \"Start now\" @621,865"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/2/shots/inspect-t430-dark-down.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    454,
+    140,
+    48,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Task\"",
+   "uh": "newtask.head",
+   "text": "Task",
+   "font": "17/500",
+   "box": [
+    614,
+    140,
+    32,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"mac-release\"",
+   "uh": "newtask.project",
+   "text": "mac-release",
+   "font": "17/500",
+   "box": [
+    499,
+    192,
+    88,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Can’t reach Mac mini\"",
+   "uh": "newtask.project",
+   "text": "Can’t reach Mac mini",
+   "font": "15/500",
+   "box": [
+    594,
+    194,
+    133,
+    19
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "text": "Title",
+   "font": "15/500",
+   "box": [
+    469,
+    250,
+    28,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "text": "Details",
+   "font": "15/500",
+   "box": [
+    469,
+    329,
+    44,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Save\"",
+   "uh": "newtask.actions",
+   "text": "Save",
+   "font": "17/500",
+   "box": [
+    545,
+    878,
+    34,
+    21
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Start now\"",
+   "uh": "newtask.actions",
+   "text": "Start now",
+   "font": "17/500",
+   "box": [
+    702,
+    878,
+    68,
+    21
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    454,
+    130,
+    48,
+    41
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New task, change kind\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    71,
+    44
+   ],
+   "box": [
+    607,
+    130,
+    66,
+    41
+   ]
+  },
+  {
+   "el": "button.projline \"Project: mac-release. Can’t reach Mac mini\"",
+   "uh": "newtask.project",
+   "control": true,
+   "size": [
+    398,
+    52
+   ],
+   "box": [
+    454,
+    179,
+    371,
+    49
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    21
+   ],
+   "box": [
+    469,
+    250,
+    341,
+    20
+   ]
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    28
+   ],
+   "box": [
+    469,
+    280,
+    341,
+    26
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    21
+   ],
+   "box": [
+    469,
+    329,
+    341,
+    20
+   ]
+  },
+  {
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    501
+   ],
+   "box": [
+    469,
+    360,
+    341,
+    467
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    454,
+    865,
+    49,
+    49
+   ]
+  }
+ ]
+}

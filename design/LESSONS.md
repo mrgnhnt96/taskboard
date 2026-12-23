@@ -56,3 +56,9 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** "Can we drop 11 planned?" and "Do we need \"done\" after 0 of 11?"
 - **Applies to:** desktop, mobile, tablet, review
 - **From:** the owner's notes on the goal page's progress line (design/goal-layout, round 3)
+
+## L10 · forms · 2026-12-23
+- **Rule:** Don't write on ruled lines (a label, an empty gap and an underline per field). Put a page's text fields on one soft card, each label small inside it, and let the last field fill the space down to the buttons.
+- **Why:** "I think that these text inputs look terrible"
+- **Applies to:** mobile, tablet, desktop, review
+- **From:** the owner's note on New task's Title field (design/phone/new-project, round 1)

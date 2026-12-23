@@ -1,0 +1,805 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 37,
+  "controls": 10,
+  "tabStops": 8,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Title\"",
+   "size": [
+    366,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Details\"",
+   "size": [
+    366,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-words.words.big \"Title\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @454,130",
+  "2 button.kindbtn \"New task, change kind\" @607,130",
+  "3 button.projline \"Project: taskboard on Mac Studio\" @454,179",
+  "4 textarea#task-words.words.big \"Title\" @469,280",
+  "5 textarea#task-detail.words.small \"Details\" @469,360",
+  "6 button.btn.round \"Dictate\" @454,659",
+  "7 button.btn \"Save\" @510,659",
+  "8 button.btn.main \"Start now\" @621,659"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/2/shots/inspect-t430-dark-kb.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    454,
+    140,
+    48,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Task\"",
+   "uh": "newtask.head",
+   "text": "Task",
+   "font": "17/500",
+   "box": [
+    614,
+    140,
+    32,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newtask.project",
+   "text": "taskboard",
+   "font": "17/500",
+   "box": [
+    499,
+    192,
+    71,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newtask.project",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    577,
+    194,
+    69,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "text": "Title",
+   "font": "15/500",
+   "box": [
+    469,
+    250,
+    28,
+    19
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "text": "Details",
+   "font": "15/500",
+   "box": [
+    469,
+    329,
+    44,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Save\"",
+   "uh": "newtask.actions",
+   "text": "Save",
+   "font": "17/500",
+   "box": [
+    545,
+    672,
+    34,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Start now\"",
+   "uh": "newtask.actions",
+   "text": "Start now",
+   "font": "17/500",
+   "box": [
+    702,
+    672,
+    68,
+    21
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span \"q\"",
+   "uh": "newtask",
+   "text": "q",
+   "font": "20/400",
+   "box": [
+    455,
+    736,
+    11,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"w\"",
+   "uh": "newtask",
+   "text": "w",
+   "font": "20/400",
+   "box": [
+    493,
+    736,
+    14,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"e\"",
+   "uh": "newtask",
+   "text": "e",
+   "font": "20/400",
+   "box": [
+    535,
+    736,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"r\"",
+   "uh": "newtask",
+   "text": "r",
+   "font": "20/400",
+   "box": [
+    577,
+    736,
+    6,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"t\"",
+   "uh": "newtask",
+   "text": "t",
+   "font": "20/400",
+   "box": [
+    617,
+    736,
+    6,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"y\"",
+   "uh": "newtask",
+   "text": "y",
+   "font": "20/400",
+   "box": [
+    655,
+    736,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"u\"",
+   "uh": "newtask",
+   "text": "u",
+   "font": "20/400",
+   "box": [
+    695,
+    736,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"i\"",
+   "uh": "newtask",
+   "text": "i",
+   "font": "20/400",
+   "box": [
+    738,
+    736,
+    4,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"o\"",
+   "uh": "newtask",
+   "text": "o",
+   "font": "20/400",
+   "box": [
+    774,
+    736,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"p\"",
+   "uh": "newtask",
+   "text": "p",
+   "font": "20/400",
+   "box": [
+    814,
+    736,
+    11,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"a\"",
+   "uh": "newtask",
+   "text": "a",
+   "font": "20/400",
+   "box": [
+    471,
+    784,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"s\"",
+   "uh": "newtask",
+   "text": "s",
+   "font": "20/400",
+   "box": [
+    512,
+    784,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"d\"",
+   "uh": "newtask",
+   "text": "d",
+   "font": "20/400",
+   "box": [
+    552,
+    784,
+    11,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"f\"",
+   "uh": "newtask",
+   "text": "f",
+   "font": "20/400",
+   "box": [
+    596,
+    784,
+    6,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"g\"",
+   "uh": "newtask",
+   "text": "g",
+   "font": "20/400",
+   "box": [
+    634,
+    784,
+    11,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"h\"",
+   "uh": "newtask",
+   "text": "h",
+   "font": "20/400",
+   "box": [
+    676,
+    784,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"j\"",
+   "uh": "newtask",
+   "text": "j",
+   "font": "20/400",
+   "box": [
+    720,
+    784,
+    4,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"k\"",
+   "uh": "newtask",
+   "text": "k",
+   "font": "20/400",
+   "box": [
+    758,
+    784,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"l\"",
+   "uh": "newtask",
+   "text": "l",
+   "font": "20/400",
+   "box": [
+    802,
+    784,
+    4,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"z\"",
+   "uh": "newtask",
+   "text": "z",
+   "font": "20/400",
+   "box": [
+    512,
+    833,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"x\"",
+   "uh": "newtask",
+   "text": "x",
+   "font": "20/400",
+   "box": [
+    553,
+    833,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"c\"",
+   "uh": "newtask",
+   "text": "c",
+   "font": "20/400",
+   "box": [
+    594,
+    833,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"v\"",
+   "uh": "newtask",
+   "text": "v",
+   "font": "20/400",
+   "box": [
+    635,
+    833,
+    9,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"b\"",
+   "uh": "newtask",
+   "text": "b",
+   "font": "20/400",
+   "box": [
+    675,
+    833,
+    11,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"n\"",
+   "uh": "newtask",
+   "text": "n",
+   "font": "20/400",
+   "box": [
+    717,
+    833,
+    10,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"m\"",
+   "uh": "newtask",
+   "text": "m",
+   "font": "20/400",
+   "box": [
+    755,
+    833,
+    16,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.m \"123\"",
+   "uh": "newtask",
+   "text": "123",
+   "font": "15/400",
+   "box": [
+    475,
+    884,
+    23,
+    17
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#2a3039",
+   "ratio": 10.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.w \"space\"",
+   "uh": "newtask",
+   "text": "space",
+   "font": "15/400",
+   "box": [
+    621,
+    884,
+    38,
+    17
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.m \"return\"",
+   "uh": "newtask",
+   "text": "return",
+   "font": "15/400",
+   "box": [
+    774,
+    884,
+    39,
+    17
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#2a3039",
+   "ratio": 10.92,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    454,
+    130,
+    48,
+    41
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New task, change kind\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    71,
+    44
+   ],
+   "box": [
+    607,
+    130,
+    66,
+    41
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newtask.project",
+   "control": true,
+   "size": [
+    398,
+    52
+   ],
+   "box": [
+    454,
+    179,
+    371,
+    49
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    21
+   ],
+   "box": [
+    469,
+    250,
+    341,
+    20
+   ]
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    28
+   ],
+   "box": [
+    469,
+    280,
+    341,
+    26
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    21
+   ],
+   "box": [
+    469,
+    329,
+    341,
+    20
+   ]
+  },
+  {
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    366,
+    281
+   ],
+   "box": [
+    469,
+    360,
+    341,
+    262
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    454,
+    659,
+    49,
+    49
+   ]
+  },
+  {
+   "el": "button.btn \"Save\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    111,
+    52
+   ],
+   "box": [
+    510,
+    659,
+    104,
+    49
+   ]
+  },
+  {
+   "el": "button.btn.main \"Start now\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    219,
+    52
+   ],
+   "box": [
+    621,
+    659,
+    204,
+    49
+   ]
+  }
+ ]
+}

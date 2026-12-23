@@ -1,0 +1,36 @@
+--- rounds/1/screen.html	2026-12-23 16:00:50
++++ screen.html	2026-12-23 16:11:52
+@@ -474,6 +474,33 @@
+ [data-text-scale="2"]:not([data-height-class="compact"]) .composer .dock:has(.actions) { position: sticky; }
+ [data-text-scale="2"] [data-kb] .composer .actions .btn:not(.main), [data-text-scale="2"] [data-kb] .composer .opts { display: none; }
+ [data-height-class="compact"][data-text-scale="2"] .composer .bar { position: static; }
++/* Round 2: the words are written on one card, not over ruled lines. Its last field fills the page down to the buttons. */
++.composer:not(.choosing), .composer:not(.choosing) .bar, .composer .write { background: var(--color-surface); }
++.composer .projline { background: var(--color-surface-raised); box-shadow: 0 0 0 1px var(--color-divider); }
++.composer .projline:active { background: var(--color-surface-sunken); }
++.composer .write { padding-top: var(--space-inside); padding-bottom: var(--space-gutter); gap: 0; }
++.composer .err:not(:empty) { padding-top: var(--space-item); }
++.composer .rule { display: none; }
++.composer .fields { gap: 0; align-content: stretch; border-radius: var(--radius-control); background: var(--color-surface-raised); box-shadow: 0 0 0 1px var(--color-divider); transition: box-shadow var(--motion-fade); }
++.composer .fields.two { grid-template-rows: auto 1fr; }
++.composer .fields:focus-within { box-shadow: 0 0 0 2px var(--color-focus-ring); }
++.composer .fields:has(.hears) { box-shadow: 0 0 0 2px var(--color-working); }
++.composer .wfield, .composer .wfield:focus-within, .composer .wfield.hears { display: flex; flex-direction: column; gap: var(--space-inside); padding: var(--space-item) var(--space-gutter); border: 0; box-shadow: none; }
++.composer .wfield + .wfield { border-top: 1px solid var(--color-divider); }
++.composer .fieldlabel { color: var(--color-on-surface-variant); font-weight: 500; }
++.composer .wfield:focus-within .fieldlabel { color: var(--color-link); }
++.composer .wfield.hears .fieldlabel { color: var(--color-working); }
++.composer .words { flex: 1 0 auto; }
++.composer .words.one { flex: none; min-height: 0; padding: 0; }
++.composer .words.small { min-height: calc(3 * var(--type-body-font-size) * 1.5); }
++[data-height-class="compact"] .composer .words.small { min-height: var(--size-hit); }
++[data-height-class="compact"] .composer .write { padding-block: 0 var(--space-related); }
++@container screen (width >= 640px) {
++  .composer .fields.two { grid-template-rows: 1fr; gap: 0; }
++  .composer .wfield + .wfield { border-top: 0; border-inline-start: 1px solid var(--color-divider); }
++}
++.composer .thread.voice { margin: var(--space-item) 0 0; }
++[data-height-class="compact"] .composer .write, [data-height-class="compact"] [data-kb] .composer .write { padding-block: var(--space-related); }
+ </style>
+ <section data-screen="goals" data-title="Goals" data-uh="goals"></section>
+ <section data-screen="newgoal" data-title="New goal" data-uh="newgoal"></section>
