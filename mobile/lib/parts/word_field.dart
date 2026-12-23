@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/palette.dart';
 import '../theme/type_style.dart';
@@ -17,6 +18,8 @@ class WordField extends StatelessWidget {
     this.lines = 1,
     this.action,
     this.isPlain = false,
+    this.glyph,
+    this.trailing,
   });
 
   final String id;
@@ -34,6 +37,10 @@ class WordField extends StatelessWidget {
 
   /// It takes the words as they're typed: a link, or a name.
   final bool isPlain;
+  final Glyph? glyph;
+
+  /// At its end, as Clear is.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +73,9 @@ class WordField extends StatelessWidget {
           hoverColor: Colors.transparent,
           constraints: const BoxConstraints(minHeight: Measure.button),
           contentPadding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.item),
+          prefixIcon: glyph == null ? null : Center(widthFactor: 1, child: GlyphIcon(glyph!, size: 20, color: palette.faint)),
+          prefixIconConstraints: const BoxConstraints(minWidth: Measure.hit, minHeight: Measure.hit),
+          suffixIcon: trailing,
           enabledBorder: border(palette.outline, 1),
           focusedBorder: border(palette.primary, 2),
         ),

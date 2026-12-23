@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../connect/pair_link.dart';
+import '../frame/frame.dart';
+import '../frame/root.dart';
+import '../theme/palette.dart';
 import 'opened.dart';
-import 'start_page.dart';
 
 /// Opens the Macs, and closes their streams while the app is in the background.
 class PhoneApp extends StatefulWidget {
@@ -18,10 +20,10 @@ class PhoneApp extends StatefulWidget {
 }
 
 class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
-  Opened? _opened;
+  Frame? _frame;
 
-  /// The pairing link to follow. Only a debug build takes one from outside.
-  final _link = ValueNotifier<String?>(null);
+  /// A pairing link that came before the Macs were there.
+  String? _early;
 
   @override
   void initState() {
@@ -34,8 +36,9 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
   Future<void> _open() async {
     final opened = await widget.open();
     if (!mounted) return opened.macs.dispose();
-    _link.value ??= opened.link;
-    setState(() => _opened = opened);
+    final frame = Frame(opened.macs, phoneName: opened.phoneName, model: opened.model);
+    if (_early ?? opened.link case final link?) frame.follow(link);
+    setState(() => _frame = frame);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) opened.macs.foreground();
   }
 
@@ -43,9 +46,9 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
-        _opened?.macs.foreground();
+        _frame?.macs.foreground();
       case AppLifecycleState.paused:
-        _opened?.macs.background();
+        _frame?.macs.background();
       // The Face ID prompt and the app switcher: too short to let the streams go.
       case AppLifecycleState.inactive || AppLifecycleState.hidden || AppLifecycleState.detached:
     }
@@ -58,15 +61,19 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
     return true;
   }
 
+  /// Only a debug build takes a link from outside.
   void _follow(String link) {
-    if (kDebugMode && link.startsWith('${PairLink.scheme}:')) _link.value = link;
+    if (!kDebugMode || !link.startsWith('${PairLink.scheme}:')) return;
+    _frame == null ? _early = link : _frame!.follow(link);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _opened?.macs.dispose();
-    _link.dispose();
+    if (_frame case final frame?) {
+      frame.dispose();
+      frame.macs.dispose();
+    }
     super.dispose();
   }
 
@@ -76,11 +83,12 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     onGenerateRoute: (_) => null,
-    onGenerateInitialRoutes: (_) => [
-      MaterialPageRoute<void>(
-        builder: (_) => _opened == null ? const Scaffold() : StartPage(_opened!, link: _link),
-      ),
-    ],
+    onGenerateInitialRoutes: (_) => [MaterialPageRoute<void>(builder: (_) => const Root())],
+    // Around the navigator, so that the sheets have the frame too.
+    builder: (context, pages) => switch (_frame) {
+      final frame? => FrameScope(frame: frame, child: pages!),
+      null => ColoredBox(color: Palette.of(context).surface),
+    },
   );
 
   static ThemeData _theme(Brightness brightness) =>

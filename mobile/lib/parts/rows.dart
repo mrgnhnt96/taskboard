@@ -100,6 +100,41 @@ class ItemRow extends StatelessWidget {
   }
 }
 
+/// Something that has to be so, or to be done, and how.
+class NeededRow extends StatelessWidget {
+  const NeededRow(this.title, {super.key, required this.glyph, required this.how});
+
+  final String title;
+  final Glyph glyph;
+  final String how;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.item),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.item,
+          children: [
+            GlyphIcon(glyph, color: palette.faint, line: TypeStyle.strong),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Words(title, TypeStyle.strong, color: palette.text),
+                  Words(how, TypeStyle.meta, color: palette.faint),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A state in its own colour, and what it's about.
 class About {
   const About(this.state, {this.tone = Tone.plain, this.rest});

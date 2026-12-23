@@ -11,6 +11,7 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		1D7A5C4569B608385A5BC88F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E91C87B92E90823C8C6C41D2 /* PrivacyInfo.xcprivacy */; };
 		202E8E6E5441F4681EB9F940 /* PhoneChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3320C87BC5EDED66752C1BD8 /* PhoneChannel.swift */; };
+		202E8E6E5441F4681E73F940 /* CameraChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3320C87BC5EDED6675E61BD9 /* CameraChannel.swift */; };
 		331C808B294A63AB00263BE5 /* SavedMacsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* SavedMacsTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		560B5550884108C2987D04B3 /* AlertExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9198F9DA3F9D741B5F570C8 /* AlertExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -84,6 +85,7 @@
 		331C807B294A618700263BE5 /* SavedMacsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedMacsTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3320C87BC5EDED66752C1BD8 /* PhoneChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneChannel.swift; sourceTree = "<group>"; };
+		3320C87BC5EDED6675E61BD9 /* CameraChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraChannel.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		3C766244AA365DA66DA5A160 /* Keys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Keys.swift; path = Sign/Keys.swift; sourceTree = "<group>"; };
 		3ECF729B7BCE1B7B1C479FBE /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
@@ -207,6 +209,7 @@
 				B735337FA9344E0BAF282254 /* KeysChannel.swift */,
 				1CAC5F7E963838DC534344E5 /* NetworkChannel.swift */,
 				3320C87BC5EDED66752C1BD8 /* PhoneChannel.swift */,
+				3320C87BC5EDED6675E61BD9 /* CameraChannel.swift */,
 				746F3B163BB58D5794D08EE6 /* MacList.swift */,
 				3ECF729B7BCE1B7B1C479FBE /* Runner.entitlements */,
 			);
@@ -456,6 +459,7 @@
 				A2F3073FB7567FCD6AA25DC2 /* KeysChannel.swift in Sources */,
 				66110865B8C5FC1FBCD15E22 /* NetworkChannel.swift in Sources */,
 				202E8E6E5441F4681EB9F940 /* PhoneChannel.swift in Sources */,
+				202E8E6E5441F4681E73F940 /* CameraChannel.swift in Sources */,
 				B67C1264D6FA392DB35F106A /* MacList.swift in Sources */,
 				0F9BB3BD0E9BEC929FF6DEC1 /* Coding.swift in Sources */,
 				E9F646487187CBF4CB2F1D78 /* Keys.swift in Sources */,

@@ -69,7 +69,7 @@ class SheetFrame extends StatelessWidget {
                       header: true,
                       identifier: 'sheet-title',
                       container: true,
-                      child: Words(title, TypeStyle.title, color: palette.text),
+                      child: Words(title, TypeStyle.title, color: palette.text, most: 28),
                     ),
                   ),
                   Pill(

@@ -133,7 +133,7 @@ class BarPill extends StatelessWidget {
               Flexible(
                 child: Words(words, TypeStyle.metaStrong, color: palette.text, maxLines: 1, most: _mostInBar),
               ),
-            GlyphIcon(Glyph.down, size: 16, color: palette.text),
+            if (words != null) GlyphIcon(Glyph.down, size: 16, color: palette.text),
           ],
         ),
       ),
@@ -146,12 +146,13 @@ const _mostInBar = 22.0;
 
 /// Words that do something, in a notice or under a text.
 class LinkWords extends StatelessWidget {
-  const LinkWords(this.words, {super.key, required this.id, required this.onTap, this.color});
+  const LinkWords(this.words, {super.key, required this.id, required this.onTap, this.color, this.isInBar = false});
 
   final String words;
   final String id;
   final VoidCallback? onTap;
   final Color? color;
+  final bool isInBar;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +170,12 @@ class LinkWords extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Opacity(
             opacity: isPressed ? .6 : 1,
-            child: Words(words, TypeStyle.metaStrong, color: onTap == null ? palette.faint : color ?? palette.link),
+            child: Words(
+              words,
+              TypeStyle.metaStrong,
+              color: onTap == null ? palette.faint : color ?? palette.link,
+              most: isInBar ? _mostInBar : null,
+            ),
           ),
         ),
       ),
