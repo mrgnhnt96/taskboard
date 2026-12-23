@@ -1,0 +1,15 @@
+# The phone app's Slate project. Its tests drive a debug build on a simulator, on stand-in Macs:
+#
+#   flutter build ios --simulator --debug
+#   xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+#   SIMCTL_CHILD_STAND_IN=" " slate connect --simulator com.mrgnhnt.taskboard.ios --as phone
+#   slate drive --to phone --steps slate/start.slate --out build/slate
+#
+# With more than one simulator running, name it instead of booted, and in --device.
+[timeouts]
+# A simulator on a busy Mac is slow to start the app.
+launch = 60000
+test = 60000
+
+[run]
+shots = "failure"
