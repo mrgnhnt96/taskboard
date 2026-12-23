@@ -1,0 +1,43 @@
+/* This round: one line under the goal's sections finds a task and picks which tasks show. */
+.findrow { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); }
+.findrow > .searchbar { flex: 1 1 148px; grid-template-columns: 24px 1fr; text-align: start; padding-inline-end: var(--space-item); color: var(--color-on-surface-variant); }
+[data-text-scale="2"][data-width-class="compact"] .findrow > .searchbar { flex-basis: 100%; }
+.findrow > .barbtn { flex: none; }
+.findrow > .pill { background: var(--color-surface-sunken); max-width: 100%; }
+.findrow > .pill.chosen { background: var(--tint); font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.findrow > .wavebtn { display: none; color: var(--color-link); }
+.wavehead.plain { display: block; min-height: 0; }
+.fold[data-tone="done"] > svg:first-child { color: var(--tone); }
+.fold { min-height: var(--size-button); }
+.fold > span:nth-of-type(1) { font-weight: 500; }
+.wave .fold { padding-inline-start: calc(var(--in-l) + var(--space-item)); }
+.linkbtn.all { margin: var(--space-item) 0 var(--space-item) calc(var(--in-l) + 36px); }
+.wave ~ .linkbtn.all { margin-inline-start: calc(var(--in-l) + 48px); }
+.quiet .linkbtn.all { margin: 0; }
+.tallies .choice > svg { color: var(--tone); }
+.tallies [data-tone="plain"] .choice > svg, .tallies [data-tone="idle"] .choice > svg { color: var(--color-on-surface-variant); }
+.tallies .right { display: grid; grid-template-columns: auto 24px; }
+#found .group { padding-top: var(--space-related); }
+.leaving, .entering { display: grid; grid-template-rows: 1fr; overflow: hidden; }
+.leaving > *, .entering > * { min-height: 0; }
+.leaving { animation: away var(--motion-move) var(--motion-ease) forwards; }
+.entering { animation: away var(--motion-move) var(--motion-ease) reverse; }
+@keyframes away { to { grid-template-rows: 0fr; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { @keyframes away { to { opacity: 0; } } }
+/* A second question shows in the goal's status while a filter hides it. */
+.kind .more { display: inline-flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); margin-block: calc(-1 * var(--space-item)); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-text-scale="2"] .kind:has(.more) { flex-wrap: wrap; }
+/* The row stays under the top bar, and wave headings stop under the row. */
+[data-screen="goal"] { scroll-padding-top: calc(var(--uh-safe-top) + 104px + var(--stuck, 0px)); }
+.findrow { position: sticky; top: calc(var(--uh-safe-top) + 52px); z-index: 3; background: var(--color-surface); }
+.findrow ~ .wave > h2, .findrow ~ .wave .wave > h2 { top: calc(var(--uh-safe-top) + 52px + var(--stuck, 0px)); }
+.bar .barfilter { display: none; font-weight: 700; padding: 0 var(--space-item); }
+/* At large text the row would take too much of the screen: it scrolls away and the top bar carries the filter. */
+[data-text-scale="2"] .findrow { position: static; }
+[data-text-scale="2"] .findrow > .wavebtn { display: inline-flex; }
+[data-text-scale="2"]:not([data-height-class="compact"]) .past .bar .barfilter { display: inline-flex; }
+[data-text-scale="2"]:not([data-height-class="compact"]) .past .bar .mid:has(.barfilter) > :is(span, .jump) { visibility: hidden; }
+/* Sideways the top bar scrolls off, so the row stays at the top and carries the wave jump. */
+[data-height-class="compact"] .findrow > .wavebtn { display: inline-flex; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .findrow { top: var(--uh-safe-top); }
