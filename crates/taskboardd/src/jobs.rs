@@ -104,7 +104,7 @@ pub fn you_said_no(why: &str) -> bool {
 }
 
 /// Midna's answer when it has no such terminal.
-fn midna_lost(why: &str, sid: &str) -> bool {
+pub(crate) fn midna_lost(why: &str, sid: &str) -> bool {
     !sid.is_empty() && why.contains(&format!("no session {sid}"))
 }
 
@@ -413,6 +413,10 @@ pub fn expire(app: &App) -> Result<()> {
         p![],
     )? {
         let state = j.st("state");
+        // Midna is asking the owner, who answers when they answer.
+        if state == "running" && crate::stop_close::asking(&j) {
+            continue;
+        }
         if state == "pending" && j.s("kind") == Some("agent") && !dispatch::launch_ready(app, &j)? {
             continue;
         }

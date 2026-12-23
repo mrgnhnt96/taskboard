@@ -13,7 +13,7 @@ typedef _Wave = ({String name, bool stops});
 /// Many goals and tasks in every state on a stand-in Mac, one goal of a hundred, and a backlog. Lists are filtered and
 /// paged as a real Mac's are, and what's asked for happens a moment later.
 class Busy {
-  Busy(this._mac, {this.pace = const Duration(seconds: 2)}) {
+  Busy(this._mac, {this.pace = const Duration(seconds: 2), this.asksToStop = false}) {
     final before = _mac.does;
     _mac
       ..busy = this
@@ -26,6 +26,9 @@ class Busy {
 
   /// How long a start takes.
   final Duration pace;
+
+  /// Midna asks before it closes a working agent's terminal, and the owner says no a while later.
+  final bool asksToStop;
 
   static const _base = '${Call.base}/phone', _onlyOnItsPage = {
     'detail', 'result', 'started_at', 'finished_at', 'attachments', 'needs_key', 'can', 'face_id', 'cut', //
@@ -275,6 +278,7 @@ class Busy {
       'failed': failed,
       'lost': lost,
       'stopped': false,
+      'stop': null,
       'starting': false,
       'latest': latest,
       'waiting': waiting,
@@ -360,6 +364,7 @@ class Busy {
           if (const {'needs', 'working'}.contains(_groupOf(task))) {'ref': task['ref'], 'title': task['title'], 'status': task['status']},
       ].take(3).toList(),
       'stuck': stuck?['latest'],
+      'stop': _stopOf(tasks),
       'waves': [
         for (final (place, wave) in waves.indexed)
           if ([for (final task in tasks) if (task['wave'] == place + 1) task] case final mine)
@@ -381,6 +386,21 @@ class Busy {
       'can': can,
       'face_id': [for (final one in can) if (const {'run', 'run_at', 'restart', 'unpause'}.contains(one)) one],
     };
+  }
+
+  static const _asked = {
+    'asking': true,
+    'words': 'Midna is asking on your Mac whether to close its terminal. It keeps working until you approve there.',
+  };
+
+  static const _denied = {'asking': false, 'words': 'Not stopped. You said no in Midna.'};
+
+  static Json? _stopOf(List<Json> tasks) {
+    final all = [for (final task in tasks) ?task['stop'] as Json?], asked = all.where((stop) => stop['asking']! as bool).length;
+    if (all.isEmpty) return null;
+    if (asked == 0) return {'asking': false, 'words': '${all.length == 1 ? '1 task' : '${all.length} tasks'} not stopped. You said no in Midna.'};
+    final (terminals, agents) = asked == 1 ? ('1 terminal', 'Its agent keeps') : ('$asked terminals', 'Their agents keep');
+    return {'asking': true, 'words': 'Midna is asking on your Mac whether to close $terminals. $agents working until you approve there.'};
   }
 
   Json _goalRow(String ref) => _goalPage(ref)
@@ -506,7 +526,7 @@ class Busy {
 
   void _start(String ref) {
     change(ref, {
-      'status': 'queued', 'starting': true, 'failed': false, 'lost': false, 'stopped': false, //
+      'status': 'queued', 'starting': true, 'failed': false, 'lost': false, 'stopped': false, 'stop': null, //
       'waiting': null, 'start_at': null, 'latest': null, 'finished_at': null, 'needs_key': null,
     });
     Timer(pace, () => change(ref, {'status': 'working', 'starting': false, 'started_at': _ago(0), 'latest': 'Reading the code.'}));
@@ -550,7 +570,13 @@ class Busy {
         ];
         if (tasks.isEmpty && goals.isEmpty) return null;
         for (final task in tasks) {
-          change(task, {'status': 'queued', 'stopped': true, 'starting': false, 'latest': 'You stopped it.'});
+          final isAsked = asksToStop && _tasks[task]!['status'] == 'working';
+          change(task, isAsked ? {'stop': _asked} : {'status': 'queued', 'stopped': true, 'starting': false, 'stop': null, 'latest': 'You stopped it.'});
+          if (isAsked) {
+            Timer(pace * 5, () {
+              if (_tasks[task]!['stop'] == _asked) change(task, {'stop': _denied});
+            });
+          }
         }
         for (final goal in goals) {
           _changeGoal(goal, {'paused': true});

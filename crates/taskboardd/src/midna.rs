@@ -36,7 +36,7 @@ impl std::fmt::Display for MidnaError {
     }
 }
 
-type MResult<T> = std::result::Result<T, MidnaError>;
+pub(crate) type MResult<T> = std::result::Result<T, MidnaError>;
 
 impl From<ApiError> for MidnaError {
     fn from(e: ApiError) -> Self {
@@ -124,8 +124,15 @@ fn open_app(app: &App) {
 
 /// Calls Midna's CLI directly (for notifications, which don't touch the board's state).
 pub fn call_exe(exe: &Path, method: &str, params: &Value, timeout: f64) -> MResult<Value> {
-    let args = vec!["call".to_string(), method.to_string(), params.to_string()];
-    match proc::run(exe, &args, None, timeout) {
+    answer(proc::run(exe, &call_args(method, params), None, timeout), exe, method, timeout)
+}
+
+fn call_args(method: &str, params: &Value) -> Vec<String> {
+    vec!["call".to_string(), method.to_string(), params.to_string()]
+}
+
+fn answer(r: std::result::Result<proc::Output, proc::RunError>, exe: &Path, method: &str, timeout: f64) -> MResult<Value> {
+    match r {
         Err(proc::RunError::Spawn(e)) => Err(MidnaError::Down(format!("Couldn't run Midna's CLI at {}: {e}", exe.display()))),
         Err(proc::RunError::TimedOut) => Err(MidnaError::Refused(format!("Midna didn't answer {method} within {} seconds", timeout as i64))),
         Ok(o) if o.code == Some(DOWN_EXIT) => Err(MidnaError::Down("Midna isn't running".into())),
@@ -235,7 +242,36 @@ pub fn call(app: &App, method: &str, params: Value) -> MResult<Value> {
 }
 
 pub fn call_timeout(app: &App, method: &str, params: Value, timeout: f64) -> MResult<Value> {
-    let r = call_exe(&app.cfg.midna, method, &params, timeout);
+    noted(app, call_exe(&app.cfg.midna, method, &params, timeout))
+}
+
+/// What Midna made of a call sent with `--no-wait`.
+pub enum NoWait {
+    Done(Value),
+    /// It asks the owner first: the id of its needs-you item (`needs_you.get`). The call goes through on
+    /// Midna's side once they approve.
+    Asking(String),
+}
+
+const ASKING_EXIT: i32 = 4;
+
+/// Calls Midna without waiting on the owner: `call` hangs up after `CALL_TIMEOUT`, and Midna takes an
+/// approval back once whoever asked for it is gone.
+pub fn call_no_wait(app: &App, method: &str, params: Value) -> MResult<NoWait> {
+    let exe = &app.cfg.midna;
+    let mut args = call_args(method, &params);
+    args.push("--no-wait".into());
+    match proc::run(exe, &args, None, CALL_TIMEOUT) {
+        Ok(o) if o.code == Some(ASKING_EXIT) => {
+            seen(app);
+            Ok(NoWait::Asking(o.stdout.trim().to_string()))
+        }
+        r => noted(app, answer(r, exe, method, CALL_TIMEOUT)).map(NoWait::Done),
+    }
+}
+
+/// Keeps whether Midna is up from how a call to it went.
+fn noted(app: &App, r: MResult<Value>) -> MResult<Value> {
     match &r {
         Err(MidnaError::Down(m)) => {
             app.shared.lock().midna_down = true;
@@ -249,7 +285,7 @@ pub fn call_timeout(app: &App, method: &str, params: Value, timeout: f64) -> MRe
     r
 }
 
-fn set_target(app: &App, jid: i64, k: &str, v: Value) -> Result<()> {
+pub(crate) fn set_target(app: &App, jid: i64, k: &str, v: Value) -> Result<()> {
     app.db.tx(|| {
         let j = app.db.q1("SELECT target FROM jobs WHERE id = ?", p![jid])?;
         let mut t = j.map(|j| jloads_obj(j.s("target"))).unwrap_or_default();
@@ -463,11 +499,20 @@ fn run_agent(app: &App, j: &Row, a: &Row) -> MResult<String> {
 /// Closes a terminal. One in a pool slot skips Midna's close cleanup, which would remove the slot's
 /// worktree and branch from under the pool.
 fn close(app: &App, sid: &str, cwd: Option<&str>, force: bool) -> MResult<Value> {
+    call(app, "session.close", close_params(sid, cwd, force))
+}
+
+pub(crate) fn close_params(sid: &str, cwd: Option<&str>, force: bool) -> Value {
     let mut params = json!({"id": sid, "force": force});
     if cwd.is_some_and(crate::slots::is_slot) {
         params["cleanup"] = json!(false);
     }
-    call(app, "session.close", params)
+    params
+}
+
+/// The folder terminal `sid` is in, from Midna.
+pub(crate) fn cwd_of(app: &App, sid: &str) -> Option<String> {
+    call(app, "session.get", json!({"id": sid})).ok()?["cwd"].as_str().map(str::to_string)
 }
 
 fn run_handler(app: &App, j: &Row) -> MResult<String> {
@@ -486,7 +531,7 @@ fn run_handler(app: &App, j: &Row) -> MResult<String> {
             if !has(a.s("session")) {
                 return Err(MidnaError::Refused("a close job needs a terminal".into()));
             }
-            let cwd = call(app, "session.get", json!({"id": a.st("session")})).ok().and_then(|s| s.get("cwd").and_then(|c| c.as_str()).map(|c| c.to_string()));
+            let cwd = cwd_of(app, &a.st("session"));
             close(app, &a.st("session"), cwd.as_deref(), as_bool(a.get("force"), false))?;
             Ok(format!("Closed {}", a.st("session")))
         }
@@ -502,23 +547,25 @@ fn run_handler(app: &App, j: &Row) -> MResult<String> {
     }
 }
 
+/// Midna is down: the job waits for it again.
+pub(crate) fn put_back(app: &App, j: &Row, why: &str) {
+    let _ = app.db.tx(|| {
+        app.db.x("UPDATE jobs SET state = 'pending', updated_at = ? WHERE id = ? AND state = 'running'", p![now_iso(), j.id()])
+    });
+    app.info(format!("job {} {} waits: {why}", rf("job", j.id()), j.st("kind")));
+}
+
 pub fn run_job(app: &App, j: &Row) {
+    if crate::stop_close::is(j) {
+        return crate::stop_close::run(app, j);
+    }
     let (ok, stdout, stderr, code) = match run_handler(app, j) {
-        Err(MidnaError::Down(e)) => {
-            let _ = app.db.tx(|| {
-                app.db.x("UPDATE jobs SET state = 'pending', updated_at = ? WHERE id = ? AND state = 'running'", p![now_iso(), j.id()])
-            });
-            app.info(format!("job {} {} waits: {e}", rf("job", j.id()), j.st("kind")));
-            return;
-        }
+        Err(MidnaError::Down(e)) => return put_back(app, j, &e),
         Err(MidnaError::Refused(e)) => (false, String::new(), e, 1),
         Ok(out) => (true, out, String::new(), 0),
     };
     if let Err(e) = app.db.tx(|| jobs::result(app, j.id(), ok, &stdout, &stderr, code)) {
         app.info(format!("job {}: recording its result failed: {e}", rf("job", j.id())));
-    }
-    if ok {
-        crate::api::after_stop_close(app, j);
     }
     app.wake_runner();
 }
@@ -1504,6 +1551,7 @@ pub fn sync_once(app: &App) -> MResult<()> {
     let projects = call_timeout(app, "project.list", json!({}), 10.0)?;
     let empty = vec![];
     let (_, to_close) = sync(app, sessions.as_array().unwrap_or(&empty), projects.as_array().unwrap_or(&empty))?;
+    crate::stop_close::poll(app, sessions.as_array().unwrap_or(&empty));
     if app.cfg.runner {
         if let Err(e) = crate::monitor_tab::tick(app) {
             app.info(format!("monitor tab: {}", e.message));

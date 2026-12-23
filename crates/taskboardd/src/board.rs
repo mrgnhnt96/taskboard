@@ -1609,14 +1609,16 @@ pub fn requeue_close(app: &App, sid: &str) -> Result<Option<String>> {
 }
 
 pub fn closing_session(app: &App, sid: &str) -> Result<bool> {
+    // One can wait on the owner's answer in Midna for hours, past the last 50.
+    if crate::jobs::closing(app, sid)? {
+        return Ok(true);
+    }
     for j in app.db.q("SELECT * FROM jobs WHERE kind = 'close' ORDER BY id DESC LIMIT 50", p![])? {
         if job_args(&j).get("session").and_then(|v| v.as_str()) != Some(sid) {
             continue;
         }
-        match j.s("state") {
-            Some("pending") | Some("running") => return Ok(true),
-            Some("done") if age_secs(j.s("updated_at")).unwrap_or(0.0) < 300.0 => return Ok(true),
-            _ => {}
+        if j.s("state") == Some("done") && age_secs(j.s("updated_at")).unwrap_or(0.0) < 300.0 {
+            return Ok(true);
         }
     }
     Ok(false)

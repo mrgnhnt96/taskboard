@@ -21,12 +21,19 @@ void main() {
     return opened;
   }
 
-  Future<void> openGoal(WidgetTester tester, String ref, {Size size = const Size(393, 852), double text = 1}) async {
-    await openGoals(tester, size: size, text: text);
+  Future<Opened> openGoal(
+    WidgetTester tester,
+    String ref, {
+    Set<String> words = const {},
+    Size size = const Size(393, 852),
+    double text = 1,
+  }) async {
+    final opened = await openGoals(tester, words: words, size: size, text: text);
     await tester.reach('goal-$ref');
     await tester.tapOn('goal-$ref');
     await tester.until(() => tester.has('page-goal') && tester.has('state'), 'the goal');
     await tester.rest();
+    return opened;
   }
 
   Future<void> openBacklog(WidgetTester tester) async {
@@ -140,15 +147,30 @@ void main() {
       await tester.until(() => find.textContaining('Stopped').evaluate().isNotEmpty, 'it to stop');
       await tester.close();
     });
+
+    testWidgets('says when its stop hasn’t happened', (tester) async {
+      final busy = macOf(await openGoal(tester, 'G393', words: {'asks'})).busy!;
+      await tester.tapOn('stop-all');
+      await tester.tapOn('stop-now');
+      await tester.until(() => tester.has('stop-asking') && tester.has('resume'), 'Midna to ask');
+      busy.change('T3119', {
+        'stop': {'asking': false, 'words': 'Not stopped. You said no in Midna.'},
+      });
+      await tester.until(() => tester.has('not-stopped'), 'the answer');
+      await tester.tapOn('stop-again');
+      await tester.until(() => tester.has('stop-asking'), 'Midna to ask again');
+      await tester.close();
+    });
   });
 
   group('a task', () {
-    Future<void> openTask(WidgetTester tester) async {
-      await openGoal(tester, 'G393');
+    Future<Opened> openTask(WidgetTester tester, {Set<String> words = const {}}) async {
+      final opened = await openGoal(tester, 'G393', words: words);
       await tester.reach('task-T3119');
       await tester.tapOn('task-T3119');
       await tester.until(() => tester.has('page-task') && find.text('Draw the volume dial').evaluate().isNotEmpty, 'the task');
       await tester.rest();
+      return opened;
     }
 
     testWidgets('says what it does and what happened', (tester) async {
@@ -166,6 +188,25 @@ void main() {
       await tester.until(() => tester.has('resume'), 'Resume');
       await tester.tapOn('resume');
       await tester.until(() => tester.has('stop-task'), 'it to work');
+      await tester.close();
+    });
+
+    testWidgets('says when its stop hasn’t happened, and sends it again', (tester) async {
+      final busy = macOf(await openTask(tester, words: {'asks'})).busy!;
+      await tester.tapOn('stop-task');
+      await tester.tapOn('stop-now');
+      await tester.until(() => tester.has('stop-asking'), 'Midna to ask');
+      expect(tester.has('stop-task'), isTrue, reason: 'its agent still works');
+      await tester.tapOn('stop-task');
+      expect(tester.has('stop-now'), isFalse, reason: 'it’s asked already');
+      busy.change('T3119', {
+        'stop': {'asking': false, 'words': 'Not stopped. You said no in Midna.'},
+      });
+      await tester.shows('Not stopped. You said no in Midna.');
+      await tester.tapOn('stop-again');
+      await tester.until(() => tester.has('stop-asking'), 'Midna to ask again');
+      busy.change('T3119', {'status': 'queued', 'stopped': true, 'stop': null});
+      await tester.until(() => tester.has('resume') && !tester.has('stop-asking'), 'it to stop');
       await tester.close();
     });
 

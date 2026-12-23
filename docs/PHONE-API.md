@@ -448,7 +448,7 @@ a `failed` or `plan` one included, and `restore` ends a put-off as well as a dis
 | `POST /goals/:id/run` | `{now?, at?, past_limit?}` | depends | `limit_hint`: a line to show when the usage limit will hold it, or null. Sending it again with `past_limit: true` runs it anyway. `now: true` runs it outside work hours too. `at: "off"` drops the start time |
 | `POST /goals/:id` | `{paused: bool}` | depends | none |
 | `POST /goals/:id/restart` | `{}` | yes | `restarted_now`: how many tasks |
-| `POST /tasks/stop` | `{refs: ["T4"\|"G3"]}` | no | `tasks`: the refs being stopped. `paused`: the goals paused. A goal's ref stops all its tasks and pauses it |
+| `POST /tasks/stop` | `{refs: ["T4"\|"G3"]}` | no | `tasks`: the refs being stopped. `paused`: the goals paused. A goal's ref stops all its tasks and pauses it. A working one can stay open: [`stop`](#a-stop-that-hasnt-happened) |
 | `POST /tasks` | `{title, detail?, project, goal_id?, status: "planned"}` to save, or `{title, detail?, project, goal_id?, pickup: {mode: "new"}}` to start; `not_backlog?` | depends | `ref` |
 | `POST /tasks/:id/start` | `{mode: "new", at?, past_limit?}` | depends | `limit_hint`, as for a goal |
 | `POST /tasks/:id/resume` | `{mode: "fresh"\|"reopen"}` | yes | none |
@@ -618,6 +618,7 @@ A goal in a list.
  "counts": {"needs": int, "stuck": int, "working": int, "waiting": int, "done": int},   // its tasks by group; they add up to total
  "now": [{"ref", "title", "status"}],                      // running now, 3 at most
  "stuck": str|null,                                        // why nothing moves, in a sentence
+ "stop": {"asking": bool, "words": str}|null,              // a stop that hasn't happened, below
  "finished_at": iso|null, "updated_at": iso}
 ```
 
@@ -666,6 +667,7 @@ A task in a list.
  "kind": "agent"|"design"|"research"|"brainstorm"|"human",
  "status": "planned"|"queued"|"working"|"needs"|"done", "failed": bool, "lost": bool, "starting": bool,
  "stopped": bool,                // the owner closed its terminal; it waits for `resume` or `start`
+ "stop": {"asking": bool, "words": str}|null,   // a stop that hasn't happened, below
  "group": "needs"|"stuck"|"working"|"waiting"|"done",   // which of its goal's groups it's in, below
  "latest": str|null,             // up to 240 characters
  "waiting": str|null,            // why it isn't starting
@@ -678,6 +680,14 @@ A task in a list.
 until the board has looked.
 
 `state` in `GET /phone/tasks` is `status`, with `running` for `working` and for a queued task that's starting.
+
+#### A stop that hasn't happened
+
+`POST /tasks/stop` answers before the terminals close. Midna asks the owner on the Mac before it kills a working agent,
+unless its `agents.may_force_close` is on, and the agent works on until they answer. `stop` says so with `asking: true`.
+It turns null once the terminal closes: they approve it, or the agent ends its turn first. When the terminal stays open
+(they say no, a rule keeps it open, Midna restarts or doesn't answer), `asking` is false and `words` says why, for an
+hour or until the next stop. A goal's `stop` speaks for all its tasks. Show `words` as they are.
 
 #### Finding a goal's tasks
 

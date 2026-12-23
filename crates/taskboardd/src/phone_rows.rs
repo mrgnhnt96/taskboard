@@ -97,7 +97,7 @@ pub fn goal_row(app: &App, g: &Row) -> Result<Value> {
         "state": state, "paused": d["paused"], "start_at": d["start_at"],
         "total": d["total"], "done": d["done"], "active": d["active"], "queued": d["queued"], "needs": d["needs"], "failed": d["failed"],
         "counts": phone_groups::counts(app, &crate::shared::counted_tasks(app, g.id())?)?,
-        "now": now, "stuck": stuck, "finished_at": d["finished_at"], "updated_at": g.v("updated_at"),
+        "now": now, "stuck": stuck, "stop": crate::stop_close::of_goal(app, g.id())?, "finished_at": d["finished_at"], "updated_at": g.v("updated_at"),
     }))
 }
 
@@ -112,6 +112,7 @@ pub fn task_row(app: &App, t: &Row) -> Result<Value> {
         "ref": crate::human::task_ref(t), "title": t.v("title"), "project": t.v("project"),
         "goal": goal_of(app, t.i("goal_id"))?, "wave": t.v("wave"), "kind": t.s("kind").filter(|k| !k.is_empty()).unwrap_or("agent"),
         "status": t.v("status"), "failed": t.b("failed"), "lost": t.b("lost"), "stopped": crate::waitsfor::stopped(t), "starting": queued && t.i("start_job").is_some(),
+        "stop": crate::stop_close::of_task(app, t)?,
         "group": Group::of(app, t)?.name(),
         "latest": t.s("latest").map(|s| clip(s, 240)),
         "waiting": if queued { crate::waitsfor::waiting_line(app, t)? } else { Value::Null },
@@ -204,7 +205,7 @@ const PARTS: &[(&str, &str, fn(&Row) -> Option<Thing>)] = &[
     ("plan_reviews", "SELECT x.rowid AS n, x.goal_id AS k FROM plan_reviews x", goal_part),
     ("idea_notes", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_notes x", idea_part),
     ("idea_rounds", "SELECT x.rowid AS n, x.idea_id AS k FROM idea_rounds x", idea_part),
-    ("jobs", "SELECT x.rowid AS n, t.id AS k FROM jobs x JOIN tasks t ON t.id = x.task_id AND t.status IN ('queued', 'needs')", task_part),
+    ("jobs", "SELECT x.rowid AS n, t.id AS k FROM jobs x JOIN tasks t ON t.id = x.task_id AND (t.status IN ('queued', 'needs') OR x.purpose = 'stop')", task_part),
     ("events", "SELECT x.rowid AS n, t.project AS k FROM events x JOIN tasks t ON t.id = x.task_id AND x.kind = 'handled'", handled_part),
 ];
 const REMEMBERED: usize = 5;

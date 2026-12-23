@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
 import '../../frame/page_frame.dart';
+import '../../models/work.dart';
+import '../../needs/doing.dart';
 import '../../parts/buttons.dart';
 import '../../parts/notice.dart';
 import '../../parts/rows.dart';
@@ -57,9 +59,10 @@ abstract class DeskedState<W extends StatefulWidget, D extends WorkDesk> extends
     ),
   };
 
-  /// Why nothing can be done now, or what couldn't be.
-  Widget? noticeOf(D desk, {required bool canAct}) {
-    if (canAct || desk.deed.failure != null) {
+  /// Why nothing can be done now, or what couldn't be. `stop` is a stop that was sent and hasn't happened, and
+  /// `onStop` sends it again.
+  Widget? noticeOf(D desk, {required bool canAct, Unstopped? stop, (Doing, Future<void> Function())? onStop}) {
+    if (canAct || desk.deed.failure != null || stop != null) {
       if (Reading.of(desk.mac).whyNothingCanBeSent case final why?) {
         return Notice(why, id: 'cannot-send', tone: Tone.idle);
       }
@@ -75,7 +78,20 @@ abstract class DeskedState<W extends StatefulWidget, D extends WorkDesk> extends
             LinkWords(failure.act.again, id: 'again', onTap: desk.isBusy ? null : () => desk.again().ignore()),
         ],
       ),
-      null => null,
+      null => switch (stop) {
+        Unstopped(asking: true, :final words) => Notice(words, id: 'stop-asking', tone: Tone.idle, glyph: Glyph.mac),
+        Unstopped(:final words) => Notice(
+          words,
+          id: 'not-stopped',
+          tone: Tone.failed,
+          glyph: Glyph.stop,
+          actions: [
+            if (onStop case (final doing, final send))
+              LinkWords(doing.again, id: 'stop-again', onTap: desk.isBusy ? null : () => send().ignore()),
+          ],
+        ),
+        null => null,
+      },
     };
   }
 
