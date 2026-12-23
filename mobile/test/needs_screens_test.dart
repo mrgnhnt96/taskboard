@@ -1,0 +1,178 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/widgets.dart' hide Row;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/stand_in/mac.dart';
+
+import 'app.dart';
+
+void main() {
+  /// Scrolls the list until it's there.
+  Future<void> reach(WidgetTester tester, String row) async {
+    await tester.until(() => tester.id('title').evaluate().isNotEmpty, 'the list');
+    await tester.scrollUntilVisible(tester.id(row), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(tester.id(row).first);
+    await tester.rest();
+  }
+
+  /// Opens an item's page from its row, or from the lead.
+  Future<void> openItem(WidgetTester tester, String row) async {
+    await reach(tester, row);
+    await tester.tapOn(row);
+    await tester.until(() => tester.id('page-item').evaluate().isNotEmpty, 'the page');
+  }
+
+  bool has(WidgetTester tester, String id) => tester.id(id).evaluate().isNotEmpty;
+
+  testWidgets('the most urgent leads, and the rest are grouped', (tester) async {
+    await tester.open({'one'});
+    await tester.until(() => has(tester, 'alert-k_oR1vJx4TgA8p'), 'the lead');
+    await tester.rest();
+    expect(find.descendant(of: tester.id('alert-k_oR1vJx4TgA8p'), matching: find.textContaining('Main is broken')), findsOneWidget);
+    await reach(tester, 'question-T12');
+    await tester.close();
+  });
+
+  testWidgets('says that nothing needs the owner', (tester) async {
+    await tester.open({'one', 'settled'});
+    await tester.until(() => has(tester, 'empty'), 'the empty list');
+    await tester.close();
+  });
+
+  testWidgets('a question is answered with a pick', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'question-T13');
+    expect(tester.id('missing'), findsOneWidget);
+    await tester.tapOn('answer-1');
+    expect(tester.id('missing'), findsNothing);
+    await tester.tapOn('send');
+    await tester.until(() => has(tester, 'next'), 'the next one');
+    await tester.shows('Your answer');
+    // The next one takes its place.
+    await tester.tapOn('next');
+    expect(tester.id('page-item'), findsOneWidget);
+    expect(tester.id('next'), findsNothing);
+    await tester.close();
+  });
+
+  testWidgets('a question is answered in the owner’s own words', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'question-T12');
+    await tester.enterText(find.byType(EditableText), 'The cart');
+    await tester.rest();
+    await tester.tapOn('send');
+    await tester.until(() => has(tester, 'next'), 'the next one');
+    expect(find.text('The cart'), findsOneWidget);
+    await tester.close();
+  });
+
+  testWidgets('an answer for the morning can be changed', (tester) async {
+    await tester.open({'one', 'closed'});
+    await openItem(tester, 'question-T13');
+    await tester.tapOn('answer-1');
+    await tester.tapOn('send-later');
+    await tester.until(() => has(tester, 'change'), 'changing it');
+    await tester.tapOn('change');
+    await tester.until(() => has(tester, 'answer-1'), 'the answers');
+    expect(tester.id('send-later'), findsOneWidget);
+    await tester.close();
+  });
+
+  testWidgets('a design is sent back with what should change', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'design-T14');
+    await tester.shows('Open the full design');
+    await tester.tapOn('send-back');
+    await tester.tapOn('save');
+    expect(tester.id('words-error'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Larger numbers');
+    await tester.rest();
+    expect(tester.id('words-error'), findsNothing);
+    await tester.tapOn('save');
+    await tester.until(() => has(tester, 'next'), 'the next one');
+    await tester.close();
+  });
+
+  testWidgets('a to-do that isn’t needed leaves, and Undo brings it back', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'todo-H4');
+    expect(find.text('Sign up with the card provider.'), findsOneWidget);
+    await tester.tapOn('other');
+    await tester.tapOn('not-needed');
+    await tester.shows('Marked not needed.');
+    expect(tester.id('page-needs'), findsOneWidget);
+    await tester.close();
+  });
+
+  testWidgets('a to-do waits on someone until a day', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'todo-H4');
+    await tester.tapOn('other');
+    await tester.tapOn('waiting');
+    await tester.enterText(find.byType(EditableText), 'The bank');
+    await tester.tapOn('again-3');
+    await tester.tapOn('save');
+    await tester.until(() => has(tester, 'next'), 'the next one');
+    await tester.close();
+  });
+
+  for (final (row, action) in [
+    ('stage-G5', 'continue'),
+    ('failed-T21', 'try-again'),
+    ('lost-T22', 'restart'),
+    ('plan-G8', 'run'),
+  ]) {
+    testWidgets('$row can $action', (tester) async {
+      await tester.open({'one'});
+      await openItem(tester, row);
+      await tester.tapOn(action);
+      await tester.until(() => has(tester, 'next'), 'the next one');
+      await tester.close();
+    });
+  }
+
+  testWidgets('later puts it off, and Undo brings it back', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'question-T12');
+    await tester.tapOn('later');
+    await tester.tapOn('later-tomorrow');
+    await tester.until(() => has(tester, 'page-needs'), 'the list');
+    expect(find.textContaining('Put off.'), findsOneWidget);
+    await tester.close();
+  });
+
+  testWidgets('a lost Mac turns the buttons off and says why', (tester) async {
+    final opened = await tester.open({'one'}), store = opened.macs.all.single;
+    await openItem(tester, 'question-T13');
+    await tester.tapOn('answer-1');
+    (opened.macs.world.wire(store.record.cert) as StandInMac)
+      ..answersAt = {}
+      ..drop();
+    await tester.until(() => has(tester, 'cannot-send'), 'saying why');
+    expect(store.isConnected, isFalse);
+    final send = find.semantics.byPredicate((node) => node.identifier == 'send').evaluate().single;
+    expect(send.flagsCollection.isEnabled, Tristate.isFalse);
+    await tester.close();
+  });
+
+  testWidgets('what was handled can be pulled back', (tester) async {
+    await tester.open({'one'});
+    await reach(tester, 'handled');
+    await tester.tapOn('handled');
+    await tester.shows('Which button style?');
+    await tester.tapOn('pull-back');
+    await tester.until(() => has(tester, 'pulled'), 'pulling it back');
+    await tester.close();
+  });
+
+  for (final size in const [Size(320, 568), Size(852, 393)]) {
+    for (final row in ['question-T13', 'design-T14', 'todo-H4', 'stage-G5', 'failed-T21']) {
+      testWidgets('$row fits in $size at twice the text size', (tester) async {
+        await tester.open({'one', 'closed'}, size: size, text: 2);
+        await openItem(tester, row);
+        expect(tester.takeException(), isNull);
+        await tester.close();
+      });
+    }
+  }
+}

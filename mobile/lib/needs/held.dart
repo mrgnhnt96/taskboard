@@ -1,0 +1,64 @@
+import 'package:clock/clock.dart';
+
+import '../models/json.dart';
+import '../models/needs.dart';
+import '../store/mac_store.dart';
+import 'back.dart';
+
+/// An answer that waits for work hours to start.
+class HeldAnswer {
+  const HeldAnswer({required this.mac, required this.item, required this.said, required this.time, required this.ends});
+
+  /// `until` is a minute on the Mac's clock. Null when it can't be read.
+  static HeldAnswer? make(MacStore mac, NeedsItem item, String said, String until) {
+    final minute = minuteOf(until);
+    if (minute == null) return null;
+    return HeldAnswer(
+      mac: mac.id,
+      item: item,
+      said: said,
+      time: nextWords(minute, now: mac.onItsClock(clock.now())),
+      ends: mac.momentOf(minute),
+    );
+  }
+
+  /// As the Mac lists it.
+  static HeldAnswer? listed(MacStore mac, NeedsItem item) => switch (item.held) {
+    final held? => make(mac, item, held.said, held.until),
+    null => null,
+  };
+
+  static HeldAnswer from(Json json) => HeldAnswer(
+    mac: json['mac']! as String,
+    item: NeedsItem(json['item']! as Json),
+    said: json['said']! as String,
+    time: json['time']! as String,
+    ends: dateOf(json['ends']),
+  );
+
+  final String mac;
+  final NeedsItem item;
+  final String said;
+
+  /// `at 8:00 AM`.
+  final String time;
+  final DateTime ends;
+
+  String get id => '$mac ${item.id}';
+
+  Json get json => {
+    'mac': mac,
+    'item': item.json,
+    'said': said,
+    'time': time,
+    'ends': ends.toUtc().toIso8601String(),
+  };
+}
+
+extension Features on MacStore {
+  /// It lists the answers it holds, and gives one back to change it.
+  bool get listsHeld => mac?.features.contains('held') ?? false;
+
+  /// It lists what was closed today, and opens it again.
+  bool get canReopen => mac?.features.contains('closed') ?? false;
+}

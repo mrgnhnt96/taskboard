@@ -1,10 +1,32 @@
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /// `7:12 PM`, with the day before it when that isn't today: `Dec 21, 7:12 PM`.
 String timeWords(DateTime date, {required DateTime now}) {
   final at = date.toLocal(), today = now.toLocal();
-  final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
-  final time = '$hour:${'${at.minute}'.padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
-  final isToday = at.year == today.year && at.month == today.month && at.day == today.day;
-  return isToday ? time : '${_months[at.month - 1]} ${at.day}, $time';
+  return daysTo(at, from: today) == 0 ? clockWords(at) : '${_months[at.month - 1]} ${at.day}, ${clockWords(at)}';
 }
+
+/// `8:00 AM`, on whichever clock the date is.
+String clockWords(DateTime at) {
+  final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+  return '$hour:${'${at.minute}'.padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// `Monday`.
+String weekdayWords(DateTime day) => _weekdays[day.weekday - 1];
+
+/// `Monday, Dec 28`.
+String dayWords(DateTime day) => '${weekdayWords(day)}, ${_months[day.month - 1]} ${day.day}';
+
+/// How many midnights there are between two times on the same clock.
+int daysTo(DateTime at, {required DateTime from}) =>
+    DateTime.utc(at.year, at.month, at.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+/// How long ago it was: `now`, `5m`, `2h`, `3d`.
+String ageWords(DateTime since, {required DateTime now}) => switch (now.difference(since)) {
+  Duration(:final inDays) when inDays > 0 => '${inDays}d',
+  Duration(:final inHours) when inHours > 0 => '${inHours}h',
+  Duration(:final inMinutes) when inMinutes > 0 => '${inMinutes}m',
+  _ => 'now',
+};

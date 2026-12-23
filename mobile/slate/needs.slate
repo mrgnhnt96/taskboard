@@ -1,0 +1,162 @@
+// What waits on the owner, on two stand-in Macs: answering what leads, each kind of item's page,
+// putting one off, and what was handled. Start the app again before running it a second time: what's
+// answered stays answered.
+
+test "answers a question with a pick" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #list-needs within 10s
+  shot "needs"
+  scroll #list-needs until #question-T13 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #question-T13 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-item within 5s
+  wait for #missing within 5s
+  wait 600ms
+  shot "question"
+  tap #answer-1
+  wait for #send within 5s
+  shot "question-picked"
+  tap #send
+  wait for #next within 10s
+  wait 600ms
+  shot "question-answered"
+  tap #back
+  wait for #page-needs within 5s
+}
+
+test "answers in the owner's own words" {
+  settle off
+  wait for #page-needs within 20s
+  scroll #list-needs until #question-T12 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #question-T12 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-item within 5s
+  wait 600ms
+  tap #words
+  type "The cart page" into #words
+  wait for #send within 5s
+  shot "question-words"
+  tap #send
+  wait for #next within 10s
+  tap #back
+  wait for #page-needs within 5s
+}
+
+test "sends a design back" {
+  settle off
+  wait for #page-needs within 20s
+  scroll #list-needs until #design-T14 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #design-T14 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-item within 5s
+  wait for #approve within 5s
+  wait 600ms
+  shot "design"
+  tap #send-back
+  wait for #save within 5s
+  tap #save
+  wait for #words-error within 5s
+  wait 600ms
+  shot "design-send-back"
+  type "Larger numbers" into #words
+  wait for count(#words-error) == 0 within 5s
+  tap #save
+  wait for #next within 10s
+  tap #back
+  wait for #page-needs within 5s
+}
+
+test "closes a to-do and brings it back" {
+  settle off
+  wait for #page-needs within 20s
+  scroll #list-needs until #todo-H4 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #todo-H4 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-item within 5s
+  wait for #done within 5s
+  wait 600ms
+  shot "todo"
+  tap #other
+  wait for #not-needed within 5s
+  wait 600ms
+  shot "todo-other"
+  tap #waiting
+  wait for #again-3 within 5s
+  wait 600ms
+  shot "todo-waiting"
+  tap #sheet-back
+  wait for #not-needed within 5s
+  tap #not-needed
+  wait for #undo within 5s
+  shot "todo-closed"
+  tap #undo-act
+  wait for count(#undo) == 0 within 5s
+}
+
+test "each stopped kind has its page" {
+  settle off
+  wait for #page-needs within 20s
+  scroll #list-needs until #stage-G5 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #stage-G5 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #continue within 5s
+  wait 600ms
+  shot "stage"
+  tap #back
+  wait for #page-needs within 5s
+  scroll #list-needs until #failed-T21 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #failed-T21 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #try-again within 5s
+  wait 600ms
+  shot "failed"
+  tap #back
+  wait for #page-needs within 5s
+  scroll #list-needs until #lost-T22 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #lost-T22 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #restart within 5s
+  wait 600ms
+  shot "lost"
+  tap #back
+  wait for #page-needs within 5s
+  scroll #list-needs until #plan-G8 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #plan-G8 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #run within 5s
+  wait 600ms
+  shot "plan"
+  tap #later
+  wait for #later-tomorrow within 5s
+  wait 600ms
+  shot "later"
+  tap #later-tomorrow
+  wait for #page-needs within 10s
+  wait 600ms
+  shot "put-off"
+}
+
+test "pulls back what was handled" {
+  settle off
+  wait for #page-needs within 20s
+  scroll #list-needs to bottom
+  wait for #put-off within 5s
+  tap #put-off
+  wait 600ms
+  scroll #list-needs to bottom
+  wait for #handled within 5s
+  wait 600ms
+  shot "shelves"
+  tap #handled
+  wait for #page-handled within 5s
+  wait for #pull-back in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  shot "handled"
+  tap #pull-back in #mac-mac_5dQ0hZ7rTqWc
+  wait for #pulled in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  shot "handled-pulled"
+  tap #back
+  wait for #page-needs within 5s
+}

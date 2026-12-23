@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../connecting/connect_flow.dart';
+import '../needs/needs_desk.dart';
 import '../parts/undo_bar.dart';
 import '../screens/new_page.dart';
 import '../screens/search_page.dart';
@@ -61,6 +62,9 @@ class Frame extends ChangeNotifier {
 
   final Macs macs;
   final Settings settings;
+
+  /// What waits on the owner. The list and every item's page show the same.
+  late final needsDesk = NeedsDesk(settings)..didAct = _forgetUndos;
   final String _phoneName;
   final String _model;
 
@@ -249,6 +253,13 @@ class Frame extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Something else was done since.
+  void _forgetUndos() {
+    if (_undos.isEmpty) return;
+    _undos = [];
+    notifyListeners();
+  }
+
   void drop(Undo undo) {
     _undos = [
       for (final one in _undos)
@@ -260,6 +271,7 @@ class Frame extends ChangeNotifier {
   @override
   void dispose() {
     macs.removeListener(_macsChanged);
+    needsDesk.dispose();
     _connecting?.dispose();
     for (final tops in _tops.values) {
       tops.dispose();

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/frame/dock.dart';
@@ -52,6 +53,28 @@ void main() {
     await tester.open({'one'});
     await tester.tapOn('tab-goals');
     await tester.until(() => tester.id('goal-G5').evaluate().isNotEmpty, 'the second page');
+    await tester.close();
+  });
+
+  testWidgets('a page is scrolled by its name, still once its bar is pinned', (tester) async {
+    await tester.open({'one'});
+    await tester.until(() => find.textContaining('Main is broken').evaluate().isNotEmpty);
+    await tester.rest();
+    SemanticsNode list() => find.semantics.byPredicate((node) => node.identifier == 'list-needs').evaluate().single;
+    final position = tester
+        .state<ScrollableState>(find.descendant(of: tester.id('list-needs'), matching: find.byType(Scrollable)).first)
+        .position;
+    expect(list().getSemanticsData().hasAction(SemanticsAction.scrollDown), isFalse);
+    for (final (action, isUp) in [
+      (SemanticsAction.scrollUp, false),
+      (SemanticsAction.scrollUp, false),
+      (SemanticsAction.scrollDown, true),
+    ]) {
+      final before = position.pixels;
+      list().owner!.performAction(list().id, action);
+      await tester.rest();
+      expect(position.pixels, isUp ? lessThan(before) : greaterThan(before));
+    }
     await tester.close();
   });
 

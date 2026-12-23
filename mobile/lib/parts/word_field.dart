@@ -20,6 +20,8 @@ class WordField extends StatelessWidget {
     this.isPlain = false,
     this.glyph,
     this.trailing,
+    this.error,
+    this.showsLabel = false,
   });
 
   final String id;
@@ -42,6 +44,12 @@ class WordField extends StatelessWidget {
   /// At its end, as Clear is.
   final Widget? trailing;
 
+  /// What's wrong with the words, under them.
+  final String? error;
+
+  /// The label is above it too.
+  final bool showsLabel;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
@@ -49,7 +57,7 @@ class WordField extends StatelessWidget {
       borderRadius: BorderRadius.circular(Corner.control),
       borderSide: BorderSide(color: color, width: width),
     );
-    return Semantics(
+    final field = Semantics(
       identifier: id,
       label: label,
       container: true,
@@ -76,10 +84,26 @@ class WordField extends StatelessWidget {
           prefixIcon: glyph == null ? null : Center(widthFactor: 1, child: GlyphIcon(glyph!, size: 20, color: palette.faint)),
           prefixIconConstraints: const BoxConstraints(minWidth: Measure.hit, minHeight: Measure.hit),
           suffixIcon: trailing,
-          enabledBorder: border(palette.outline, 1),
-          focusedBorder: border(palette.primary, 2),
+          enabledBorder: error == null ? border(palette.outline, 1) : border(palette.failed.color, 2),
+          focusedBorder: border(error == null ? palette.primary : palette.failed.color, 2),
         ),
       ),
+    );
+    if (!showsLabel && error == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.related,
+      children: [
+        if (showsLabel) ExcludeSemantics(child: Words(label, TypeStyle.label, color: palette.prose)),
+        field,
+        if (error case final error?)
+          Semantics(
+            identifier: '$id-error',
+            container: true,
+            liveRegion: true,
+            child: Words(error, TypeStyle.meta, color: palette.failed.color),
+          ),
+      ],
     );
   }
 }

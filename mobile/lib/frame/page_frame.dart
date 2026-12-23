@@ -15,6 +15,7 @@ import '../theme/type_style.dart';
 import 'dock.dart';
 import 'frame.dart';
 import 'lost_banner.dart';
+import 'scroll_area.dart';
 
 /// How a page is left.
 enum Leave { back, cancel }
@@ -41,6 +42,8 @@ class PageFrame extends StatefulWidget {
     this.offersTailscale = true,
     this.actions = const [],
     this.notice,
+    this.instead,
+    this.after,
     this.hasSearch = true,
     this.hasUndos = true,
     this.hasTabs = false,
@@ -90,6 +93,12 @@ class PageFrame extends StatefulWidget {
 
   /// Why something can't be done, or wasn't. It's above the actions.
   final Widget? notice;
+
+  /// In the place of the actions while there are none: what they wait for.
+  final Widget? instead;
+
+  /// Under the actions: where to go from here.
+  final Widget? after;
 
   /// Not on a form.
   final bool hasSearch;
@@ -186,6 +195,10 @@ class _PageFrameState extends State<PageFrame> {
     }
   }
 
+  /// There's something to say or do under the page.
+  bool get _hasBar =>
+      widget.actions.isNotEmpty || widget.notice != null || widget.instead != null || widget.after != null;
+
   void _leave() => (widget.onLeave ?? Frame.read(context).pop)();
 
   @override
@@ -198,7 +211,7 @@ class _PageFrameState extends State<PageFrame> {
     final searchIsAside = widget.hasSearch && !widget.hasTabs && isLow;
     final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
     final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
-    final actionsAreUnder = widget.actions.isNotEmpty && !isLow;
+    final actionsAreUnder = _hasBar && !isLow;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // Search is at the end of the actions, above them with large letters, or alone.
     final searchFloats = widget.hasSearch && !widget.hasTabs && (!actionsAreUnder || isLarge) && keyboard == 0;
@@ -225,10 +238,9 @@ class _PageFrameState extends State<PageFrame> {
                     onNotification: (now) => _isNearEnd(now.metrics),
                     child: NotificationListener<ScrollUpdateNotification>(
                       onNotification: (now) => _isNearEnd(now.metrics),
-                      child: Semantics(
-                        identifier: 'list-${widget.id}',
-                        container: true,
-                        explicitChildNodes: true,
+                      child: ScrollArea(
+                        id: 'list-${widget.id}',
+                        controller: _scroll,
                         child: CustomScrollView(
                           controller: _scroll,
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -237,10 +249,8 @@ class _PageFrameState extends State<PageFrame> {
                             isPinned ? PinnedHeaderSliver(child: bar) : SliverToBoxAdapter(child: bar),
                             SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
                             ...widget.slivers,
-                            if (isLow && isLarge && (rest.isNotEmpty || widget.notice != null))
-                              SliverToBoxAdapter(child: _under(rest)),
-                            if (isLow && !isLarge && widget.actions.isNotEmpty && !isBeside)
-                              SliverToBoxAdapter(child: _under(widget.actions)),
+                            if (isLow && !isBeside && _hasBar)
+                              SliverToBoxAdapter(child: _under(isLarge ? rest : widget.actions)),
                             SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
                           ],
                         ),
@@ -288,6 +298,8 @@ class _PageFrameState extends State<PageFrame> {
           _ActionBar(
             widget.actions,
             notice: widget.notice,
+            instead: widget.instead,
+            after: widget.after,
             search: widget.hasSearch && !widget.hasTabs && !isLarge && keyboard == 0,
           ),
       ],
@@ -334,7 +346,7 @@ class _PageFrameState extends State<PageFrame> {
   double _tail(BuildContext context, Room room, Pill? main, bool searchFloats) {
     if (widget.hasTabs) return room.hasRail ? max(Space.group, room.edges.bottom) + _railUndos(context) : DockRoom.of(context);
     if (room.isShort) return max(Space.group, room.edges.bottom) + _floating;
-    if (widget.actions.isNotEmpty) return max(Space.group, _floating);
+    if (_hasBar) return max(Space.group, _floating);
     return max(max(Space.group, room.edges.bottom), _floating);
   }
 
@@ -450,7 +462,7 @@ class _PageFrameState extends State<PageFrame> {
         Expanded(
           child: Sides(left: Space.inside, right: Space.group, child: widget.head!),
         ),
-        if (widget.actions.isEmpty)
+        if (widget.actions.isEmpty && widget.instead == null && widget.after == null)
           ?widget.trailing
         else
           SizedBox(
@@ -460,7 +472,8 @@ class _PageFrameState extends State<PageFrame> {
               children: [
                 if (widget.trailing case final trailing?)
                   Padding(padding: const EdgeInsets.only(bottom: Space.item), child: trailing),
-                ButtonRow(widget.actions),
+                if (widget.actions.isNotEmpty) ButtonRow(widget.actions) else ?widget.instead,
+                ?widget.after,
                 const SizedBox(height: Space.gutter),
               ],
             ),
@@ -510,7 +523,10 @@ class _PageFrameState extends State<PageFrame> {
                 constraints: const BoxConstraints(maxWidth: Measure.bar),
                 child: ButtonRow(actions),
               ),
-            ),
+            )
+          else
+            ?widget.instead,
+          ?widget.after,
         ],
       ),
     ),
@@ -566,10 +582,18 @@ class _Floats extends StatelessWidget {
 
 /// What can be done, under the page and always there.
 class _ActionBar extends StatelessWidget {
-  const _ActionBar(this.actions, {required this.notice, required this.search});
+  const _ActionBar(
+    this.actions, {
+    required this.notice,
+    required this.instead,
+    required this.after,
+    required this.search,
+  });
 
   final List<Pill> actions;
   final Widget? notice;
+  final Widget? instead;
+  final Widget? after;
   final bool search;
 
   @override
@@ -587,14 +611,16 @@ class _ActionBar extends StatelessWidget {
         spacing: Space.item,
         children: [
           ?notice,
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: Space.related,
-            children: [
-              Expanded(child: ButtonRow(actions)),
-              if (search) const SearchButton(size: Measure.button),
-            ],
-          ),
+          if (search || actions.isNotEmpty || instead != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: Space.related,
+              children: [
+                Expanded(child: actions.isNotEmpty ? ButtonRow(actions) : instead ?? const SizedBox.shrink()),
+                if (search) const SearchButton(size: Measure.button),
+              ],
+            ),
+          ?after,
         ],
       ),
     );
@@ -689,27 +715,33 @@ class PageHead extends StatelessWidget {
 
 /// A part of a page, under its own title.
 class PageSection extends StatelessWidget {
-  const PageSection({super.key, this.title, required this.child});
+  const PageSection({super.key, this.id, this.title, required this.child});
 
+  /// For its Semantics identifier.
+  final String? id;
   final String? title;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: Sides.of(context) + const EdgeInsets.only(top: Space.group),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (title case final title?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.related),
-            child: Semantics(
-              header: true,
-              child: Words(title, TypeStyle.bold, color: Palette.of(context).text),
+  Widget build(BuildContext context) {
+    final section = Padding(
+      padding: Sides.of(context) + const EdgeInsets.only(top: Space.group),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title case final title?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.related),
+              child: Semantics(
+                header: true,
+                child: Words(title, TypeStyle.bold, color: Palette.of(context).text),
+              ),
             ),
-          ),
-        child,
-      ],
-    ),
-  );
+          child,
+        ],
+      ),
+    );
+    if (id == null) return section;
+    return Semantics(identifier: id, container: true, explicitChildNodes: true, child: section);
+  }
 }

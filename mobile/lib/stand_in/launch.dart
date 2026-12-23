@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 
+import '../api/call.dart';
 import '../connect/addresses.dart';
 import '../connect/surroundings.dart';
+import '../models/json.dart';
 import '../native/phone.dart';
 import '../start/opened.dart';
 import '../store/macs.dart';
@@ -18,7 +20,7 @@ const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
-/// `sideways` (the phone is turned).
+/// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
@@ -30,6 +32,9 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     StandInMac(fixtures),
     if (!words.contains('one') && !words.contains('new')) StandInMac(fixtures, id: StandInMac.second, name: 'Laptop'),
   ];
+  for (final mac in all) {
+    _setDay(mac, fixtures, isClosed: words.contains('closed'), isSettled: words.contains('settled'));
+  }
   final isCut = words.any({'offline', 'away', 'denied'}.contains);
   for (final mac in all) {
     if (isCut || (words.contains('down') && mac == all.last)) mac.answersAt = {};
@@ -81,4 +86,40 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     });
   }
   return Opened(macs, phoneName: 'iPhone', model: 'iPhone18,1', link: link);
+}
+
+/// The fixtures are from a day long gone. What's held goes out tomorrow, and what was closed was closed today.
+void _setDay(StandInMac mac, Fixtures fixtures, {required bool isClosed, required bool isSettled}) {
+  final now = clock.now(), next = DateTime(now.year, now.month, now.day + 1);
+  final opens = '${next.toIso8601String().substring(0, 10)}T08:00';
+  Json read(String route) =>
+      fixtures.reads.firstWhere((read) => read.route == pathOf(route) && read.answer != null).answer!;
+  void page(String route, List<Json> items) =>
+      mac.answers['${Call.base}$route'] = {...read(route), 'items': items, 'total': items.length, 'next': null};
+  List<Json> items(String route) => listOf(read(route)['items'], (item) => item);
+
+  mac.heldUntil = opens;
+  page('/phone/needs/held', [
+    if (!isSettled)
+      for (final item in items('/phone/needs/held')) {...item, 'held': {...item['held']! as Json, 'until': opens}},
+  ]);
+  page('/phone/needs/closed', [
+    if (!isSettled)
+      for (final item in items('/phone/needs/closed')) {...item, 'at': now.toUtc().toIso8601String()},
+  ]);
+  page('/phone/attachments?of=T14', [
+    for (final item in items('/phone/attachments'))
+      if (item['ref'] == 'T14') item,
+  ]);
+  if (isSettled) {
+    page('/phone/needs', const []);
+    page('/handled', const []);
+  }
+  if (isClosed) {
+    final about = read('/phone/mac');
+    mac.answers['${Call.base}/phone/mac'] = {
+      ...about,
+      'hours': {'on': true, 'open': false, 'span': '8:00 AM to 8:00 PM, every day', 'next_open': opens},
+    };
+  }
 }

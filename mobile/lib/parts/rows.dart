@@ -35,6 +35,8 @@ class ItemRow extends StatelessWidget {
     this.where,
     this.under,
     this.onTap,
+    this.hint,
+    this.actions,
   });
 
   /// Its kind and its reference on the board, as in `goal-G3`.
@@ -50,6 +52,10 @@ class ItemRow extends StatelessWidget {
   final String? where;
   final Widget? under;
   final VoidCallback? onTap;
+
+  /// For VoiceOver: what opening it does, and what a swipe does.
+  final String? hint;
+  final Map<String, VoidCallback>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +91,8 @@ class ItemRow extends StatelessWidget {
     return Press(
       id: id,
       onTap: onTap,
+      hint: hint,
+      actions: actions,
       builder: (_, isPressed) => Stack(
         children: [
           row(isPressed),
