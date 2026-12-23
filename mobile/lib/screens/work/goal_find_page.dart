@@ -149,6 +149,7 @@ class _GoalFindPageState extends State<_GoalFindPage> {
           ),
         ),
         trailing: LinkWords('Cancel', id: 'find-cancel', isInBar: true, color: Palette.of(context).text, onTap: frame.pop),
+        refresh: () => Future.wait([find.refresh(), goal.refresh()]),
         more: find.list.hasMore ? find.list.more : null,
         slivers: _slivers(context, find, goal.value),
       ),

@@ -97,6 +97,7 @@ class _MatterViewState extends State<MatterView> {
                 )
               : null,
           head: MatterHead(_matter),
+          refresh: _matter.refresh,
           actions: sendsBeside ? const [] : _actions(context, task),
           notice: sendsBeside ? null : _notice,
           instead: sendsBeside ? null : _missing(context),

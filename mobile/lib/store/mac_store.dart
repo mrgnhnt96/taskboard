@@ -180,6 +180,9 @@ class MacStore extends ChangeNotifier {
 
   void drop(Shown one) => _shown.remove(one);
 
+  /// Reads everything of a kind again that's on a page now.
+  Future<void> refresh<T extends Shown>() => Future.wait([for (final one in _shown.whereType<T>()) one.refresh()]);
+
   void _take(MacEvent event) {
     switch (event) {
       case Hello(:final mac) || MacChanged(:final mac):

@@ -76,6 +76,17 @@ extension App on WidgetTester {
     await rest();
   }
 
+  /// Pulls the page down to read it again.
+  Future<void> pullDown() async {
+    final finger = await startGesture(getCenter(find.byType(CustomScrollView).hitTestable().first));
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, 15));
+      await pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await rest();
+  }
+
   /// Until what moves has moved.
   Future<void> rest() async {
     for (var i = 0; i < 8; i++) {

@@ -104,6 +104,40 @@ void main() {
     });
   });
 
+  group('pulled down, it is read again:', () {
+    Future<void> rereads(WidgetTester tester, Opened opened, String path) async {
+      final mac = macOf(opened), before = mac.askedFor('GET', path).length;
+      await tester.pullDown();
+      await tester.until(() => mac.askedFor('GET', path).length > before, 'reading $path');
+    }
+
+    testWidgets('a goal, on each of its tabs', (tester) async {
+      final opened = await openGoal(tester, 'G330');
+      for (final tab in ['tasks', 'about', 'attachments']) {
+        await tester.tapOn('goal-tab-$tab');
+        await rereads(tester, opened, '/phone/goals/330');
+      }
+      await tester.close();
+    });
+
+    testWidgets('a task', (tester) async {
+      final opened = await openGoals(tester);
+      await openFound(tester, 'footer', 'task-T3140');
+      await tester.until(() => tester.has('detail'), 'the task');
+      await tester.rest();
+      await rereads(tester, opened, '/phone/tasks/3140');
+      await tester.close();
+    });
+
+    testWidgets('finding a goal’s tasks', (tester) async {
+      final opened = await openGoal(tester, 'G330');
+      await tester.tapOn('find');
+      await tester.shows('100 tasks');
+      await rereads(tester, opened, '/phone/tasks');
+      await tester.close();
+    });
+  });
+
   group('a goal', () {
     testWidgets('opens to its waves, with the done ones folded', (tester) async {
       await openGoal(tester, 'G298');
