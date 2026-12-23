@@ -32,6 +32,10 @@ class NewWork {
 
   Json? _plan;
   Json? _goal;
+
+  /// A goal that's planned again is another plan and another goal.
+  var _planId = 7, _goalNumber = 9;
+  String get _goalRef => 'G$_goalNumber';
   Timer? _work;
 
   late final List<Json> _ideas = [
@@ -214,14 +218,14 @@ class NewWork {
 
   void _tellGoal(Json changes) {
     final goal = _goal = {...?_goal, ...changes};
-    _mac.answers['$_base/goals/9'] = goal;
-    _mac.refuses.remove('$_base/goals/9');
+    _mac.answers['$_base/goals/$_goalNumber'] = goal;
+    _mac.refuses.remove('$_base/goals/$_goalNumber');
     _mac.say('goal', {'goal': goal});
   }
 
   void _loseGoal() {
-    _mac.refuses['$_base/goals/9'] = 'not_found';
-    _mac.say('goal_gone', {'ref': 'G9'});
+    _mac.refuses['$_base/goals/$_goalNumber'] = 'not_found';
+    _mac.say('goal_gone', {'ref': _goalRef});
   }
 
   // What it does
@@ -248,9 +252,9 @@ class NewWork {
         return {'ok': true, 'plan': _plan};
       case '/phone/goal-plans/:id/drop':
         _work?.cancel();
-        _mac.answers.remove('$_base/goal-plans/7');
-        _mac.say('goal_plan_gone', {'id': 7});
-      case '/goals/:id/run' when parts[1] == '9':
+        _mac.answers.remove('$_base/goal-plans/$_planId');
+        _mac.say('goal_plan_gone', {'id': _planId});
+      case '/goals/:id/run' when parts[1] == '$_goalNumber':
         _tellGoal(switch (fields['at']) {
           'off' => {
             'state': 'ready',
@@ -266,12 +270,20 @@ class NewWork {
         if (fields['at'] == null) _runGoal();
       case '/phone/goals/:id/drop':
         _loseGoal();
-        return {'ok': true, 'words': _plan?['words'] ?? 'Email people when an order ships.', 'project': 'webapp'};
+        return {'ok': true, 'words': _words, 'project': 'webapp'};
+      case '/phone/goals/:id/replan':
+        _loseGoal();
+        _planId++;
+        _goalNumber++;
+        _start(_words, 'webapp', runs: false);
+        return {'ok': true, 'plan': _plan};
       case '/phone/goals/:id/restore':
         _tellGoal(const {});
     }
     return null;
   }
+
+  String get _words => _plan?['words'] as String? ?? 'Email people when an order ships.';
 
   void _doWithIdea(Json idea, String act, Json fields) {
     switch (act) {
@@ -289,7 +301,7 @@ class NewWork {
         _tell(idea, {'planning': true});
         _soon(() {
           _makeGoal(idea['title']! as String, problems: const []);
-          _tell(idea, {'planning': false, 'state': 'planned', 'goal': 'G9'});
+          _tell(idea, {'planning': false, 'state': 'planned', 'goal': _goalRef});
         });
       case 'shelve':
         _tell(idea, {'state': 'shelved'});
@@ -306,7 +318,7 @@ class NewWork {
   void _start(String words, String project, {required bool runs}) {
     _work?.cancel();
     _tellPlan({
-      'id': 7,
+      'id': _planId,
       'words': words,
       'project': project,
       'created_at': clock.now().toUtc().toIso8601String(),
@@ -343,7 +355,7 @@ class NewWork {
     _tellPlan({
       'state': 'planned',
       'step': null,
-      'goal': 'G9',
+      'goal': _goalRef,
       'run': runs && !hasProblem,
       'run_dropped': runs && hasProblem ? 'The plan check found a problem.' : null,
     });
@@ -370,7 +382,7 @@ class NewWork {
   void _makeGoal(String name, {required List<String> problems}) {
     _keepTasks(name);
     _tellGoal({
-      'ref': 'G9',
+      'ref': _goalRef,
       'name': name,
       'project': 'webapp',
       'tldr': 'An email goes out when an order ships, with a link to follow it.',
@@ -405,7 +417,7 @@ class NewWork {
       'plan_check': {'state': 'done', 'problems': problems},
       'attachments': 0,
       'needs_key': null,
-      'can': [if (problems.isEmpty) ...['run', 'run_at'], 'drop'],
+      'can': [if (problems.isEmpty) ...['run', 'run_at'], 'drop', if (problems.isNotEmpty) 'replan'],
       'face_id': ['run'],
       'cut': <Object?>[],
     });
@@ -418,7 +430,7 @@ class NewWork {
           'ref': ref,
           'title': title,
           'project': 'webapp',
-          'goal': {'ref': 'G9', 'name': name},
+          'goal': {'ref': _goalRef, 'name': name},
           'wave': wave,
           'kind': 'agent',
           'status': isRunning && wave == 1 ? 'working' : 'planned',
@@ -434,7 +446,7 @@ class NewWork {
           'updated_at': clock.now().toUtc().toIso8601String(),
         },
     ];
-    _mac.answers['$_base/tasks?goal=G9'] = {
+    _mac.answers['$_base/tasks?goal=$_goalRef'] = {
       'items': tasks,
       'total': tasks.length,
       'next': null,

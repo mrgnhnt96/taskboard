@@ -13,6 +13,7 @@ import '../../parts/word_field.dart';
 import '../../store/contents.dart';
 import '../../store/detail.dart';
 import '../../theme/glyph.dart';
+import '../../theme/palette.dart';
 import '../../work/goal_find.dart';
 import '../../work/goal_tasks.dart';
 import 'task_page.dart';
@@ -147,7 +148,7 @@ class _GoalFindPageState extends State<_GoalFindPage> {
                   ),
           ),
         ),
-        trailing: BarPill('Cancel', id: 'find-cancel', picks: false, onTap: frame.pop),
+        trailing: LinkWords('Cancel', id: 'find-cancel', isInBar: true, color: Palette.of(context).text, onTap: frame.pop),
         more: find.list.hasMore ? find.list.more : null,
         slivers: _slivers(context, find, goal.value),
       ),

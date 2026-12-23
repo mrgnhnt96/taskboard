@@ -353,7 +353,7 @@ class _Tab extends StatelessWidget {
             Flexible(
               child: Words(
                 words,
-                isChosen ? TypeStyle.metaBold : TypeStyle.metaStrong,
+                isChosen ? TypeStyle.bold : TypeStyle.strong,
                 color: isChosen ? palette.text : palette.faint,
               ),
             ),

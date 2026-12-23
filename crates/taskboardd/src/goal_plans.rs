@@ -27,10 +27,13 @@ CREATE TABLE IF NOT EXISTS goal_plans (
   run         INTEGER NOT NULL DEFAULT 0, -- the owner wants it run as soon as it's planned
   ran         INTEGER NOT NULL DEFAULT 0, -- and it was
   run_dropped TEXT,                       -- why it wasn't after all
+  replaces    INTEGER,                    -- the dropped goal it plans again, whose check found problems
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
 ";
+
+pub const ADDED: &[(&str, &str, &str)] = &[("goal_plans", "replaces", "INTEGER")];
 
 const WORDS_MAX: usize = 20_000;
 const LOST: &str = "The Mac's board stopped while Claude was planning this.";
@@ -76,6 +79,25 @@ pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
         dispatch::clear_alert_key(a, &alert_key(id))?;
         Ok(id)
     })
+}
+
+/// Drops a goal whose plan check found problems, and plans it again from the same words without them.
+pub fn replan(app: &App, goal: i64) -> Result<Row> {
+    let project = untouched(app, goal)?.st("project");
+    launch(app, &project, false, |a| {
+        let from = drop_goal(a, goal)?;
+        if problems(a, goal)?.is_empty() {
+            return err(409, "Its plan check found nothing to put right.");
+        }
+        let now = now_iso();
+        a.db.insert("goal_plans", fields!["words" => body_str(&from, "words"), "project" => project.as_str(), "state" => "planning", "replaces" => goal, "created_at" => now, "updated_at" => now])
+    })
+}
+
+/// What the check of a goal's plan found.
+fn problems(app: &App, goal: i64) -> Result<Vec<Value>> {
+    let card = plan_review::card(app, goal)?;
+    Ok(card["findings"].as_array().filter(|_| card["state"] == "done").cloned().unwrap_or_default())
 }
 
 /// Stops planning it, and takes it off the list. A goal that's planned already stays.
@@ -172,13 +194,14 @@ fn launch(app: &App, project: &str, run: bool, save: impl FnOnce(&App) -> Result
         Ok(id)
     })?;
     let row = get(app, id)?;
-    let (words, project) = (row.st("words"), project.to_string());
+    let shown = row.clone();
+    let project = project.to_string();
     app.queue_slow(Box::new(move |a: &App| {
         a.db.settle();
         let stopped = || !a.shared.lock().goal_planning.contains(&id);
         let models = a.cfg.models.enabled;
         let answer = step(a, id, &format!("Reading {project}'s code"))
-            .and_then(|_| prompt(a, &project, &words, &repo))
+            .and_then(|_| prompt(a, &project, &row, &repo))
             .map_err(|e| e.message)
             .and_then(|prompt| triage::ask_in_until(a, prompt, idea_plan::schema(models), Some(&repo), &[], idea_plan::TIMEOUT_SECS, &stopped))
             .and_then(|v| idea_plan::checked(&v, models));
@@ -187,21 +210,36 @@ fn launch(app: &App, project: &str, run: bool, save: impl FnOnce(&App) -> Result
         }
         a.shared.lock().goal_planning.remove(&id);
     }));
-    Ok(row)
+    Ok(shown)
 }
 
 fn step(app: &App, id: i64, what: &str) -> Result<()> {
     app.db.x("UPDATE goal_plans SET step = ?, updated_at = ? WHERE id = ? AND state = 'planning'", p![what, now_iso(), id]).map(|_| ())
 }
 
-fn prompt(app: &App, project: &str, words: &str, repo: &std::path::Path) -> Result<String> {
-    let owner = &app.cfg.owner;
-    Ok([
+fn prompt(app: &App, project: &str, plan: &Row, repo: &std::path::Path) -> Result<String> {
+    let (owner, words) = (&app.cfg.owner, plan.st("words"));
+    let mut parts = vec![
         idea_plan::brief(app, repo, &format!("{owner} described something to build in {project}.")),
         format!("In {owner}'s words:\n{words}"),
-        planning::block(app, Some(project), words),
-    ]
-    .join("\n\n"))
+    ];
+    if let Some(goal) = plan.i("replaces") {
+        parts.push(earlier(app, goal)?);
+    }
+    parts.push(planning::block(app, Some(project), &words));
+    Ok(parts.join("\n\n"))
+}
+
+/// The plan of a goal that's planned again, and what its check found.
+fn earlier(app: &App, goal: i64) -> Result<String> {
+    let line = |title: &str, detail: &str| format!("- {}: {}", one_line(title, 300), clip(&one_line(detail, 4_000), 1_500));
+    let tasks: Vec<String> = board::goal_tasks(app, goal)?.iter().map(|t| line(&t.st("title"), &t.st("detail"))).collect();
+    let found: Vec<String> = problems(app, goal)?.iter().map(|f| line(&body_str(f, "short"), &body_str(f, "detail"))).collect();
+    Ok(format!(
+        "It was planned before, and a check of that plan found problems. Plan it again without them, and keep what was right.\n\nThe tasks of that plan:\n{}\n\nThe problems:\n{}",
+        tasks.join("\n"),
+        found.join("\n")
+    ))
 }
 
 /// Makes Claude's plan, or keeps why there's none. Nothing when the owner dropped it meanwhile.
@@ -212,6 +250,9 @@ fn finish(app: &App, id: i64, answer: std::result::Result<Value, String>) -> Res
             let gid = idea_plan::make_goal(app, &r.st("project"), &plan, "Planned from the owner's words")?;
             let note = format!("Planned from {}'s words: {}", app.cfg.owner, clip(&r.st("words"), 4_000));
             board::add_goal_note(app, gid, "decision", &note, Some(idea_plan::WHO), true, None)?;
+            if let Some(old) = r.i("replaces") {
+                crate::ideas::goal_replaced(app, old, gid)?;
+            }
             let step = if r.i0("run") != 0 { json!("Checking the plan") } else { Value::Null };
             app.db.update("goal_plans", &json!(id), fields!["state" => "planned", "goal_id" => gid, "step" => step, "updated_at" => now_iso()])?;
             // In the same commit, so the goal is never seen planned with no review of it.

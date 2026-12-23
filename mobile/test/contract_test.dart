@@ -141,6 +141,7 @@ void main() {
     check(Act.dropPlan(7));
     check(Act.dropGoal('G9'));
     check(Act.restoreGoal('G9'));
+    check(Act.replanGoal('G9'));
     check(
       Act.newIdea(
         'Let people split a card between friends',

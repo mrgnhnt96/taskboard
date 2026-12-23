@@ -44,6 +44,7 @@ enum Can {
   putOff,
   bringBack,
   drop,
+  replan,
   unknown;
 
   static List<Can> all(Object? json) => [for (final word in textsOf(json)) wordOf(values, word, unknown)];

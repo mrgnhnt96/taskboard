@@ -1,0 +1,27 @@
+// A plan that something keeps from running, and planning it again, on one stand-in Mac
+// (`STAND_IN="problem one"`). Start the app again before running it a second time: only the first plan
+// has the problem.
+
+test "a plan with a problem is planned again" {
+  settle off
+  wait for #new within 30s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  wait 600ms
+  type "Email people when their order ships" into #goal-words
+  wait 600ms
+  tap #send
+  wait for #problems within 30s
+  wait 600ms
+  shot "plan-problem"
+  tap #plan-again
+  wait for #steps within 10s
+  wait 600ms
+  shot "plan-again"
+  wait for #run within 30s
+  wait 600ms
+  shot "plan-again-ready"
+}

@@ -464,6 +464,29 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/phone/goals/:id/replan",
+    "target": "/tasks/api/phone/goals/9/replan",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000057"},
+    "status": 200,
+    "answer": {
+      "ok": true,
+      "plan": {
+        "id": 8,
+        "words": "Follow the phone's light or dark look.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Waiting for Claude",
+        "error": null,
+        "goal": null,
+        "run": false,
+        "run_dropped": null,
+        "cut": []
+      }
+    }
+  },
+  {
     "route": "/ideas",
     "target": "/tasks/api/ideas",
     "face": false,

@@ -232,6 +232,9 @@ class Act<T> {
     (json) => (words: json['words']! as String, project: json['project']! as String),
   );
 
+  /// Drops the goal and plans it again from the same words, without what its plan check found.
+  static Act<GoalPlan> replanGoal(String goal) => Act._(['phone', 'goals', Call.number(goal), 'replan'], _plan);
+
   static Act<void> restoreGoal(String goal) => Act._(['phone', 'goals', Call.number(goal), 'restore'], _done);
 
   static Act<void> answerIdea(String idea, {required int round, required String question, required String answer}) =>

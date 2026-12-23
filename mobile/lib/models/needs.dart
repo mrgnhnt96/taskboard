@@ -24,6 +24,7 @@ class NeedsItem extends Row {
       steps = maybeTexts(json['steps']),
       finished = maybeTexts(json['finished']),
       next = maybeTexts(json['next']),
+      waiting = maybeTexts(json['waiting']),
       ask = maybe(json['ask'], Ask.new),
       can = Can.all(json['can']),
       faceId = Can.all(json['face_id']),
@@ -51,7 +52,7 @@ class NeedsItem extends Row {
   /// What a long background comes down to. Empty for a short one, and until its Mac has it.
   final List<String> gist;
 
-  /// How many tasks can't go on until it's settled. This and the next four are missing from an older Mac's.
+  /// How many tasks can't go on until it's settled. This and the next five are missing from an older Mac's.
   final int? holds;
 
   /// What a design changes.
@@ -63,6 +64,9 @@ class NeedsItem extends Row {
   /// The tasks a review stop comes after, and those that start when it goes on.
   final List<String>? finished;
   final List<String>? next;
+
+  /// The tasks a failed one holds up.
+  final List<String>? waiting;
   final Ask? ask;
   final List<Can> can;
 

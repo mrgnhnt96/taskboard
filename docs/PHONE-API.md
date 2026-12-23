@@ -458,6 +458,7 @@ a `failed` or `plan` one included, and `restore` ends a put-off as well as a dis
 | `POST /phone/goal-plans/:id/drop` | `{}` | no | Stops it if it's being planned, and takes it off the list. 409 once it's a goal |
 | `POST /phone/goals/:id/drop` | `{}` | no | `words`, `project`: what it was planned from, to plan it again. The goal is archived, and the idea it came from is open again. Only when its `can` has `drop`: a goal that's `ready` and isn't set to run later, else 409 |
 | `POST /phone/goals/:id/restore` | `{}` | no | Takes that back. 409 when it wasn't dropped |
+| `POST /phone/goals/:id/replan` | `{}` | no | `plan`: a new [`goal_plan`](#goal_plan) from the same words, which Claude writes knowing what the check found. The goal is dropped, as above, and an idea it came from goes to the new goal. The new one doesn't run by itself. Only when its `can` has `replan`: a goal that can be dropped and whose plan check found problems, else 409 |
 
 A new task whose title matches open backlog work is 409 `backlog_match`, with `matches: [{ref, title}]`. The app shows
 them; the owner starts one of those instead, or sends the task again with `not_backlog: true`.
@@ -576,6 +577,7 @@ One thing that waits for the owner.
  "changes": str|null,         // design: what it changes
  "steps": [str],              // todo: its steps, when it's written as a list. background is then what came before them
  "finished": [str], "next": [str],   // stage: the tasks that finished, and the ones that start when it continues, up to 50
+ "waiting": [str],            // failed: the tasks that can't go on until it's settled, up to 50
  "ask": ask|null,             // API.md's ask: {picker, questions: [{question, header, multi, options: [{label, description}]}]}
  "can": [str], "face_id": [str],
  "put_off_id": str|null,      // for /alerts/:id/snooze
@@ -637,7 +639,7 @@ A goal in a list.
 ```
 
 Its tasks come from `GET /phone/tasks?goal=`. `can` here also has `run_at`, `unschedule`, `pause`, `unpause`,
-`restart`, `stop` and `drop`.
+`restart`, `stop`, `drop` and `replan`.
 
 ### `goal_plan`
 

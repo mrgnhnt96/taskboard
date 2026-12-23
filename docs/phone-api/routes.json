@@ -180,6 +180,7 @@
     {"method": "POST", "path": "/phone/goal-plans/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/phone/goals/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/phone/goals/:id/restore", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {"method": "POST", "path": "/phone/goals/:id/replan", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {
       "method": "POST",
       "path": "/ideas",

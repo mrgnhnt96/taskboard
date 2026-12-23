@@ -189,6 +189,14 @@ void main() {
     });
   }
 
+  testWidgets('a failed task says what waits on it', (tester) async {
+    await tester.open({'one'});
+    await openItem(tester, 'failed-T21');
+    expect(has(tester, 'waiting'), isTrue);
+    expect(find.text('Show the images on the product page'), findsOneWidget);
+    await tester.close();
+  });
+
   testWidgets('later puts it off, and Undo brings it back', (tester) async {
     await tester.open({'one'});
     await openItem(tester, 'question-T12');

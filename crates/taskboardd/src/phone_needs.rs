@@ -301,11 +301,18 @@ struct Item<'a> {
     steps: Vec<String>,
     finished: Vec<String>,
     next: Vec<String>,
+    waiting: Vec<String>,
 }
 
 /// How many tasks an item on the Mac's own list holds up.
 fn holds(item: &Value) -> usize {
     item["holds"]["tasks"].as_array().map_or(0, Vec::len)
+}
+
+/// The names of the first tasks in `refs`.
+fn titles<'a>(app: &App, refs: impl IntoIterator<Item = &'a str>) -> Result<Vec<String>> {
+    let tasks = refs.into_iter().take(LISTED).map(|r| board::find_task(app, home::number(r)));
+    Ok(tasks.collect::<Result<Vec<_>>>()?.iter().flatten().map(|t| t.st("title")).collect())
 }
 
 impl Needs<'_> {
@@ -321,7 +328,7 @@ impl Needs<'_> {
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
             "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave, "plan": i.plan,
             "title": i.title, "background": null, "gist": gist,
-            "holds": i.holds, "changes": null, "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next),
+            "holds": i.holds, "changes": null, "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next), "waiting": list(i.waiting),
             "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "held": i.answer, "cut": [],
         });
         let text = no_commands(&i.text);
@@ -404,6 +411,10 @@ impl Needs<'_> {
             Some(l) => Some(unshortened(self.app, t, l)?),
             None => before,
         };
+        let waiting = match kind {
+            "failed" => titles(self.app, item["holds"]["tasks"].as_array().into_iter().flatten().filter_map(Value::as_str))?,
+            _ => vec![],
+        };
         self.add(Item {
             key: task_key(self.app, &self.mac, t)?,
             kind,
@@ -424,6 +435,7 @@ impl Needs<'_> {
             changes: if kind == "design" { changes(self.app, t)? } else { None },
             answer: answer.as_ref().map(held::shown),
             steps,
+            waiting,
             ..Default::default()
         });
         Ok(())
@@ -490,6 +502,7 @@ impl Needs<'_> {
         for t in failed_tasks(self.app)? {
             let goal = board::find_goal(self.app, t.i("goal_id"))?;
             let why = t.st("summary");
+            let holds = home::failed_holds(self.app, &t)?;
             // The number alone: an H task's put-off is kept with the rest.
             let put_off_id = format!("{}T{}", home::TASK_ID, t.id());
             self.add(Item {
@@ -503,7 +516,8 @@ impl Needs<'_> {
                 text: if why.trim().is_empty() { "It failed.".to_string() } else { format!("It failed: {}", why.trim()) },
                 can: &["try_again"],
                 face: &["try_again"],
-                holds: home::failed_holds(self.app, &t)?,
+                holds: holds.len(),
+                waiting: titles(self.app, holds.iter().map(String::as_str))?,
                 later: home::put_off_until(self.app, &put_off_id).unwrap_or(Value::Null),
                 put_off_id,
                 ..Default::default()

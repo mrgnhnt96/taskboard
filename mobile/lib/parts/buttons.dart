@@ -7,6 +7,7 @@ import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/palette.dart';
 import '../theme/type_style.dart';
+import 'notice.dart';
 import 'press.dart';
 
 enum PillLook {
@@ -180,7 +181,7 @@ class BarPill extends StatelessWidget {
 /// The largest the words in a bar get: at twice the usual size there's no room for more.
 const _mostInBar = 22.0;
 
-/// Words that do something, in a notice or under a text.
+/// Words that do something, in a notice or under a text. They're the size of the text they stand with.
 class LinkWords extends StatelessWidget {
   const LinkWords(
     this.words, {
@@ -205,7 +206,7 @@ class LinkWords extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
+    final palette = Palette.of(context), isInNotice = context.findAncestorWidgetOfExactType<Notice>() != null;
     return Press(
       id: id,
       onTap: onTap,
@@ -228,7 +229,7 @@ class LinkWords extends StatelessWidget {
                 Flexible(
                   child: Words(
                     words,
-                    TypeStyle.metaStrong,
+                    isInNotice ? TypeStyle.metaStrong : TypeStyle.strong,
                     color: onTap == null ? palette.faint : color ?? palette.link,
                     most: isInBar ? _mostInBar : null,
                   ),

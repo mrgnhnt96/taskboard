@@ -136,6 +136,7 @@ pub static ROUTES: &[Route] = &[
     act("/phone/goal-plans/:id/drop", "", Face::No, To::Phone),
     act("/phone/goals/:id/drop", "", Face::No, To::Phone),
     act("/phone/goals/:id/restore", "", Face::No, To::Phone),
+    act("/phone/goals/:id/replan", "", Face::No, To::Phone),
     act("/ideas", "title! detail project!", Face::No, To::Board),
     act("/ideas/:ref/answer", "round:any! question:any! answer!", Face::No, To::Board),
     act("/ideas/:ref/dig", "focus web:bool", Face::No, To::Board),
