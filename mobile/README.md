@@ -45,9 +45,9 @@ taken back, `Frame` keeps the Undo.
 **Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is a list of places in
 `Frame`, and not a URL. A debug build also takes a pairing link through Flutter's deep links.
 
-**Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `material_ui`, which is
-where Flutter's own Material widgets live now, `cupertino_ui` for iOS's own slide between pages, and `slate_flutter`, pinned to a
-commit. Everything else is Flutter's and Dart's
+**Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `timezone` for a Mac's own
+hours when the phone is in another zone, `material_ui`, which is where Flutter's own Material widgets live now, `cupertino_ui` for
+iOS's own slide between pages, and `slate_flutter`, pinned to a commit. Everything else is Flutter's and Dart's
 own libraries.
 
 **Fonts** are the Mac app's own files, through the link `fonts`. Flutter registers them from `pubspec.yaml`, so `Info.plist`
@@ -164,6 +164,9 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 SIMCTL_CHILD_STAND_IN=" " slate connect --simulator com.mrgnhnt.taskboard.ios --as phone
 slate drive --to phone --steps slate/start.slate --out build/slate
 ```
+
+`start.slate` drives the frame and `needs.slate` the Needs me screens. Open the app again before each run, since what a run sends
+stays sent.
 
 ### Naming what Slate finds
 
