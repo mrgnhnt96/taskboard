@@ -94,6 +94,16 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('says what a goal waits for, however much else waits', (tester) async {
+      await openGoals(tester, words: {'flooded'});
+      await tester.until(
+        () => inside(tester, 'goal-G330', 'Photos for Riverside Library').evaluate().isNotEmpty,
+        'what G330 waits for',
+      );
+      expect(inside(tester, 'goal-G298', 'Link each release to its real tag'), findsWidgets);
+      await tester.close();
+    });
+
     testWidgets('shows one project', (tester) async {
       await openGoals(tester);
       await tester.tapOn('filter-project');
@@ -148,6 +158,12 @@ void main() {
       expect(tester.has('filter'), isFalse, reason: 'seven tasks need no filter');
       await tester.tapOn('wave-1');
       await tester.shows('Read the tags of a project');
+      await tester.close();
+    });
+
+    testWidgets('says what it waits for, however much else waits', (tester) async {
+      await openGoal(tester, 'G330', words: {'flooded'});
+      await tester.shows('Which photo should lead the Riverside Library page?');
       await tester.close();
     });
 

@@ -30,10 +30,10 @@ class Unclear<T extends Row> extends Change<T> {
   const Unclear();
 }
 
-/// A list of rows that fills a page at a time. Events change its rows without another read, except where only the Mac
-/// knows a new row's place.
+/// A list of rows that fills a page at a time, or to its end by itself when it `isWhole`. Events change its rows
+/// without another read, except where only the Mac knows a new row's place.
 class Listing<T extends Row> extends Shown {
-  Listing(super.store, this._list, {this._comesFirst, required this._change}) {
+  Listing(super.store, this._list, {this._comesFirst, this._isWhole = false, required this._change}) {
     if (store.saved.read(_list.page().target) case final body?) {
       try {
         _fill(_list.page().value(body));
@@ -49,6 +49,9 @@ class Listing<T extends Row> extends Shown {
 
   /// The list's order, when the rows tell it. Else rows stay where they are, and a new one means another read.
   final bool Function(T, T)? _comesFirst;
+
+  /// What's said of it has to be true of every row, so all its pages are read.
+  final bool _isWhole;
 
   /// Told what the Mac lists, each time it was read.
   void Function(List<T>) onRead = (_) {};
@@ -98,6 +101,7 @@ class Listing<T extends Row> extends Shown {
     final cursor = _next;
     if (cursor == null || _isLoadingMore || isGone) return false;
     _isLoadingMore = true;
+    _reads += 1;
     changed();
     final page = await _fetch(_list.page(cursor: cursor));
     // When the list was read afresh meanwhile, this page may not follow on it.
@@ -125,12 +129,17 @@ class Listing<T extends Row> extends Shown {
   Future<bool> load() async {
     // As many as are shown, so scrolling isn't undone.
     final limit = _rows.length > 30 ? min(_rows.length, 100) : null;
-    final page = await _fetch(_list.page(limit: limit));
-    if (page != null) {
-      _fill(page);
-      _catchUpRows();
-      save();
+    _reads += 1;
+    var page = await _fetch(_list.page(limit: limit));
+    if (_isWhole && page?.next != null) {
+      // With nothing on the screen yet, the first rows don't wait for the rest.
+      if (!_isLoaded) {
+        _keep(page!);
+        changed();
+      }
+      page = await _readOn(page!);
     }
+    if (page != null) _keep(page);
     _readEnded();
     changed();
     if (page == null) return Shown.isFinal(trouble);
@@ -138,8 +147,29 @@ class Listing<T extends Row> extends Shown {
     return true;
   }
 
+  /// The page with all that come after it, or null when one didn't come: what was known before is better than a part.
+  Future<Paged<T>?> _readOn(Paged<T> first) async {
+    final rows = {for (final row in first.items) row.id: row};
+    var last = first;
+    while (last.next != null) {
+      if (isGone) return null;
+      final page = await _fetch(_list.page(limit: 100, cursor: last.next));
+      if (page == null) return null;
+      for (final row in page.items) {
+        rows.putIfAbsent(row.id, () => row);
+      }
+      last = page;
+    }
+    return Paged(items: [...rows.values], total: last.total, next: null);
+  }
+
+  void _keep(Paged<T> page) {
+    _fill(page);
+    _catchUpRows();
+    save();
+  }
+
   Future<Paged<T>?> _fetch(Read<Paged<T>> read) async {
-    _reads += 1;
     try {
       final page = await store.read(read);
       failed(null);

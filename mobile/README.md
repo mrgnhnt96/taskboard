@@ -164,6 +164,7 @@ That's two Macs that answer. Add any of these words after it:
 | `settled` | Nothing needs the owner |
 | `busy` | The first Mac has a goal of 100 tasks, smaller ones in every state, a backlog, and releases of three projects |
 | `asks` | With `busy`: Midna asks on the Mac before it closes a working agent's terminal, and the answer is no 10 seconds later |
+| `flooded` | With `busy`: more waits on the owner than a page holds, and what the goals wait for comes last |
 | `unplanned` | The first goal's plan fails, and works when it's tried again |
 | `problem` | The first goal's plan has something in the way of running it |
 | `mute` | The app may not listen |
