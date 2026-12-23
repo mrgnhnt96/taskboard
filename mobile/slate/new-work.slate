@@ -1,0 +1,187 @@
+// Something new, a goal's plan and the Ideas tab, on two stand-in Macs. The first one plans a goal in
+// three steps and looks into ideas. Start the app again before running it a second time: what's sent
+// stays sent.
+
+test "a goal is planned and run" @smoke {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  wait 600ms
+  shot "new-goal"
+  type "People get an email when their order ships, with a link that tracks it." into #goal-words
+  wait 600ms
+  shot "new-goal-written"
+  tap #send
+  wait for #page-plan within 10s
+  wait for #steps within 10s
+  shot "planning"
+  wait for #run within 20s
+  wait 1s
+  shot "plan"
+  tap #more
+  wait for #drop-goal within 5s
+  wait 600ms
+  shot "plan-more"
+  tap #sheet-back
+  wait for count(#drop-goal) == 0 within 5s
+  tap #run
+  wait for #open-goal within 10s
+  wait 600ms
+  shot "running"
+  tap #back
+  wait for #tab-needs within 5s
+}
+
+test "speaks a goal" {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  tap #new-goal
+  wait for #speak within 5s
+  wait 600ms
+  tap #speak
+  wait for #dictate-done within 5s
+  wait 2s
+  shot "listening"
+  tap #dictate-done
+  wait for #speak within 5s
+  tap #cancel
+  wait for #delete-draft within 5s
+  wait 600ms
+  shot "keep-draft"
+  tap #delete-draft
+  wait for #tab-needs within 5s
+}
+
+test "a task's draft is kept, and becomes an idea" {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-task within 5s
+  wait 600ms
+  tap #new-task
+  wait for #page-new-task within 5s
+  type "Warn before a gift card runs out" into #task-title
+  wait 600ms
+  shot "new-task"
+  tap #cancel
+  wait for #keep-draft within 5s
+  wait 600ms
+  tap #keep-draft
+  wait for #new within 5s
+  wait 600ms
+  tap #new
+  wait for #new-task within 5s
+  wait 600ms
+  tap #new-task
+  wait for "Warn before a gift card runs out" in #page-new-task within 5s
+  tap #kind
+  wait for #make-idea within 5s
+  wait 600ms
+  shot "kinds"
+  tap #make-idea
+  wait for #page-new-idea within 5s
+  wait 600ms
+  shot "new-idea"
+  tap #send
+  wait for #undo-act within 10s
+  shot "idea-saved"
+  tap #undo-act
+  wait for #page-idea within 5s
+  wait 600ms
+  shot "idea-new"
+  tap #back
+  wait for #tab-needs within 5s
+}
+
+test "a backlog item has a kind" {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-backlog within 5s
+  wait 600ms
+  tap #new-backlog
+  wait for #page-new-backlog within 5s
+  type "Footer links go to the old help site" into #backlog-title
+  tap #kind-gap
+  wait 600ms
+  shot "new-backlog"
+  tap #cancel
+  wait for #delete-draft within 5s
+  wait 600ms
+  tap #delete-draft
+  wait for #tab-needs within 5s
+}
+
+test "an idea's questions are answered, then it's planned" {
+  settle off
+  wait for #tab-ideas within 20s
+  tap #tab-ideas
+  wait for #idea-I41 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  shot "ideas"
+  tap #idea-I41 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-idea within 5s
+  wait 600ms
+  shot "idea"
+  scroll #list-idea until #choice-1 within 10s
+  wait 600ms
+  tap #choice-1
+  wait 600ms
+  shot "idea-answer"
+  tap #send-answer
+  wait for #answered-1 within 10s
+  wait for #choice-1 within 10s
+  wait 600ms
+  tap #choice-1
+  tap #send-answer
+  wait for #plan within 10s
+  wait 600ms
+  shot "idea-answered"
+  tap #plan
+  wait for #open-plan within 30s
+  wait 600ms
+  shot "idea-planned"
+  tap #back
+  wait for #page-ideas within 5s
+}
+
+test "an idea is researched, and one is dropped" {
+  settle off
+  wait for #tab-ideas within 20s
+  tap #tab-ideas
+  scroll #list-ideas until #idea-I45 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #idea-I45 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #research within 5s
+  wait 600ms
+  shot "idea-stopped"
+  tap #research
+  wait for count(#research) == 0 within 10s
+  wait 600ms
+  shot "idea-researching"
+  tap #back
+  wait for #page-ideas within 5s
+  scroll #list-ideas until #idea-I38 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait 600ms
+  tap #idea-I38 in #mac-mac_5dQ0hZ7rTqWc
+  wait for #page-idea within 5s
+  wait 600ms
+  shot "idea-stale"
+  tap #more
+  wait for #drop-idea within 5s
+  wait 600ms
+  shot "idea-more"
+  tap #drop-idea
+  wait for #drop-it within 5s
+  wait 600ms
+  shot "idea-drop"
+  tap #drop-it
+  wait for #page-ideas within 10s
+}

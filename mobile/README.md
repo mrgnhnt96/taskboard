@@ -64,6 +64,9 @@ doesn't list them.
 | `lib/theme` | Colours, type, sizes, motion and glyphs |
 | `lib/parts` | Buttons, rows, notices, sheets, Undo and a goal's thread |
 | `lib/frame` | The page frame, the tabs, which Macs show, and what's said when one is lost |
+| `lib/compose` | Writing something new: its drafts, what's dictated, and sending it |
+| `lib/plan` | What a goal's plan says and can do now |
+| `lib/ideas` | What an idea's report says and asks |
 | `lib/connecting` | Scanning the code and connecting a Mac |
 | `lib/screens` | The tabs, and the pages opened from them |
 | `lib/start` | Opens the app |
@@ -145,6 +148,9 @@ That's two Macs that answer. Add any of these words after it:
 | `sideways` | The phone is turned |
 | `closed` | It's outside work hours, so an answer can wait for them |
 | `settled` | Nothing needs the owner |
+| `unplanned` | The first goal's plan fails, and works when it's tried again |
+| `problem` | The first goal's plan has something in the way of running it |
+| `mute` | The app may not listen |
 
 `STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
 
@@ -165,7 +171,7 @@ SIMCTL_CHILD_STAND_IN=" " slate connect --simulator com.mrgnhnt.taskboard.ios --
 slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
-`start.slate` drives the frame and `needs.slate` the Needs me screens. Open the app again before each run, since what a run sends
+`start.slate` drives the frame, `needs.slate` the Needs me screens and `new-work.slate` what's written, planned and thought up. Open the app again before each run, since what a run sends
 stays sent.
 
 ### Naming what Slate finds
