@@ -45,6 +45,10 @@ taken back, `Frame` keeps the Undo.
 **Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is a list of places in
 `Frame`, and not a URL. A debug build also takes a pairing link through Flutter's deep links.
 
+**Numbers in text**, as `T12`, `G3` or `B7`, are links to what they stand for. `Words` makes them, on the Mac that the page is on
+(`Place.mac`). Text that can be about more than one Mac goes in a `RefsOn` for its own. A number in a button or a row does what
+the button does.
+
 **Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `timezone` for a Mac's own
 hours when the phone is in another zone, `material_ui`, which is where Flutter's own Material widgets live now, `cupertino_ui` for
 iOS's own slide between pages, and `slate_flutter`, pinned to a commit. Everything else is Flutter's and Dart's

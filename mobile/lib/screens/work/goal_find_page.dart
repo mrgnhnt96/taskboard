@@ -24,6 +24,7 @@ class GoalFindPlace extends Place {
 
   @override
   final String mac;
+  @override
   final String ref;
 
   /// The goal's.

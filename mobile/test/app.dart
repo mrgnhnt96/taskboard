@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/stand_in/launch.dart';
@@ -49,6 +50,15 @@ extension App on WidgetTester {
     final there = id(identifier).hitTestable();
     await until(() => there.evaluate().isNotEmpty, identifier);
     await tap(there.first);
+    await rest();
+  }
+
+  /// Taps some of the words in a text.
+  Future<void> tapWords(Finder text, String words) async {
+    final paragraph = renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText), matchRoot: true).first);
+    final start = paragraph.text.toPlainText().indexOf(words);
+    final box = paragraph.getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + words.length)).first;
+    await tapAt(paragraph.localToGlobal(box.toRect().center));
     await rest();
   }
 

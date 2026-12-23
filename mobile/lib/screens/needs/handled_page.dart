@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' as widgets show Row;
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
 import '../../frame/page_frame.dart';
+import '../../frame/refs.dart';
 import '../../frame/times.dart';
 import '../../needs/handled_list.dart';
 import '../../needs/matter.dart';
@@ -84,53 +85,56 @@ class _HandledRow extends StatelessWidget {
         identifier: 'mac-${entry.mac.id}',
         container: true,
         explicitChildNodes: true,
-        child: Padding(
-          padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.related,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Words(title, TypeStyle.strong, color: palette.text),
-                  Words(
-                    [timeWords(item.at, now: clock.now()), ?item.project, entry.mac.name].join(' · '),
-                    TypeStyle.meta,
-                    color: palette.faint,
-                  ),
-                ],
-              ),
-              _Marked(
-                glyph: Glyph.tick,
-                color: palette.shades(Tone.done).color,
-                children: [
-                  Words(item.title == null ? item.why ?? '' : item.text, TypeStyle.strong, color: palette.text),
-                  if (item.why case final why? when item.title != null && !why.isBlank)
-                    Words(why, TypeStyle.meta, color: palette.prose),
-                ],
-              ),
-              if (entry.isPulled)
-                Semantics(
-                  identifier: 'pulled',
-                  container: true,
-                  liveRegion: true,
-                  child: _Marked(
-                    glyph: Glyph.again,
-                    color: needs,
-                    children: [Words('Asked again, now in Needs me', TypeStyle.strong, color: needs)],
-                  ),
-                )
-              else if (item.canPull)
-                Pill(
-                  'Pull back',
-                  id: 'pull-back',
-                  label: 'Pull back the answer to: $title',
-                  isSmall: true,
-                  onTap: isOff ? null : entry.pullBack,
+        child: RefsOn(
+          entry.mac.id,
+          child: Padding(
+            padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.related,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Words(title, TypeStyle.strong, color: palette.text),
+                    Words(
+                      [timeWords(item.at, now: clock.now()), ?item.project, entry.mac.name].join(' · '),
+                      TypeStyle.meta,
+                      color: palette.faint,
+                    ),
+                  ],
                 ),
-              if (entry.deed.failure != null) DeedNotice(entry.deed, isOff: entry.mac.isGone),
-            ],
+                _Marked(
+                  glyph: Glyph.tick,
+                  color: palette.shades(Tone.done).color,
+                  children: [
+                    Words(item.title == null ? item.why ?? '' : item.text, TypeStyle.strong, color: palette.text),
+                    if (item.why case final why? when item.title != null && !why.isBlank)
+                      Words(why, TypeStyle.meta, color: palette.prose),
+                  ],
+                ),
+                if (entry.isPulled)
+                  Semantics(
+                    identifier: 'pulled',
+                    container: true,
+                    liveRegion: true,
+                    child: _Marked(
+                      glyph: Glyph.again,
+                      color: needs,
+                      children: [Words('Asked again, now in Needs me', TypeStyle.strong, color: needs)],
+                    ),
+                  )
+                else if (item.canPull)
+                  Pill(
+                    'Pull back',
+                    id: 'pull-back',
+                    label: 'Pull back the answer to: $title',
+                    isSmall: true,
+                    onTap: isOff ? null : entry.pullBack,
+                  ),
+                if (entry.deed.failure != null) DeedNotice(entry.deed, isOff: entry.mac.isGone),
+              ],
+            ),
           ),
         ),
       );

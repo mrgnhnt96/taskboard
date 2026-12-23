@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'ref_links.dart';
+
 /// The sizes of text. All of them grow with the size the owner chose in Settings.
 enum TypeStyle {
   headline(28, FontWeight.w700, 1.2, growth: .42),
@@ -91,13 +93,16 @@ class Words extends StatelessWidget {
       color: color ?? DefaultTextStyle.of(context).style.color,
       fontFeatures: isTabular ? const [FontFeature.tabularFigures()] : null,
     );
-    return Text.rich(
-      span ?? TextSpan(text: text),
+    Widget show(InlineSpan span) => Text.rich(
+      span,
       style: style,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
       textAlign: align,
       textScaler: type.scaler(context, most: most),
     );
+    final span = this.span ?? TextSpan(text: text), links = RefLinks.maybeOf(context);
+    if (links == null || links.placesIn(span.toPlainText(includeSemanticsLabels: false)).isEmpty) return show(span);
+    return LinkedText(span, links: links, builder: show);
   }
 }

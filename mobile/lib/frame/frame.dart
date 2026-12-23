@@ -39,6 +39,9 @@ abstract class Place {
   /// The one Mac it's on, by its id.
   String? get mac => null;
 
+  /// The number of what it's about, as in `T12`.
+  String? get ref => null;
+
   /// It's a list like a tab's own, so the tabs stay.
   bool get keepsTabs => false;
 

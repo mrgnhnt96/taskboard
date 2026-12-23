@@ -26,6 +26,7 @@ class IdeaPlace extends Place {
 
   @override
   final String mac;
+  @override
   final String ref;
 
   @override
