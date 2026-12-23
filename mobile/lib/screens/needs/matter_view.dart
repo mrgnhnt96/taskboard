@@ -18,6 +18,8 @@ import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 import '../plan/plan_page.dart';
+import '../work/goal_page.dart';
+import '../work/work_rows.dart';
 import 'bits.dart';
 import 'later_sheet.dart';
 import 'matter_body.dart';
@@ -258,12 +260,11 @@ class MatterHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context), item = matter.item, goal = item.goal?.name;
+    final palette = Palette.of(context), item = matter.item;
     final about = [
       ?item.ref,
       ?item.project,
       matter.mac.name,
-      if (goal != null && goal != item.title) goal,
       if (matter.outcome == null) ?holdsWords(matter),
     ].join(' · ');
     return Column(
@@ -288,6 +289,8 @@ class MatterHead extends StatelessWidget {
                 container: true,
                 child: Words(about, TypeStyle.meta, color: palette.prose),
               ),
+              if (item.goal case final goal? when goal.name != item.title)
+                GoalButton(goal, onTap: () => Frame.read(context).push(GoalPlace(matter.mac.id, goal.ref))),
             ],
           ),
         ),

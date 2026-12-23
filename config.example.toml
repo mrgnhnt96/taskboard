@@ -70,7 +70,8 @@ snooze_mins = [15, 30, 60]
 digest_mins = 5
 # Alerts raised as free text (`tb alert raise`, an agent's question) get a short title and up to three
 # suggested fixes from a headless `claude -p` ([checkin]'s model, budget and timeout). Each fix is a
-# request typed into a Claude terminal for the owner to send; nothing it suggests runs by itself.
+# request typed into a Claude terminal for the owner to send; nothing it suggests runs by itself. With
+# phones on, a long background in Needs you is also summed up in a few points for them.
 suggest = true
 
 # Screen agents' questions with a headless `claude -p` first: when the rules already answer a

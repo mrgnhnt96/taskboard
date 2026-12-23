@@ -697,7 +697,12 @@ fn on_stop(r: &mut Report) -> Result<Value> {
         sentence = "Turn finished".into();
     }
     let ctx = r.update_where(&t, true)?;
-    let eid = r.log(t.id(), "turn", &sentence, Some(json!({"turn": ctx.get("turns")})))?;
+    let mut data = json!({"turn": ctx.get("turns")});
+    let said = first_sentence(&msg, usize::MAX);
+    if said.chars().count() > 200 {
+        data["said"] = json!(said);
+    }
+    let eid = r.log(t.id(), "turn", &sentence, Some(data))?;
     back_to_work(r, &board::get_task(app, t.id())?, None)?;
     let t = board::get_task(app, t.id())?;
     if matches!(t.s("status"), Some("working") | Some("queued")) && sentence != "Turn finished" {

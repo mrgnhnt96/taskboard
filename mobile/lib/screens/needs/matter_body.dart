@@ -100,7 +100,7 @@ class MatterBody extends StatelessWidget {
     final text? when !text.isBlank => PageSection(
       id: 'background',
       title: title,
-      child: LongText(matter, field: 'background', text: text),
+      child: LongText.background(matter, text: text),
     ),
     _ => null,
   };
@@ -115,7 +115,11 @@ class MatterBody extends StatelessWidget {
   };
 
   Widget? get _changes => switch (_item.changes ?? task?.result ?? _item.background) {
-    final text? when !text.isBlank => PageSection(id: 'changes', title: 'What it changes', child: Prose(text)),
+    final text? when !text.isBlank => PageSection(
+      id: 'changes',
+      title: 'What it changes',
+      child: text == _item.changes ? LongText(matter, field: 'changes', text: text) : Passage(text),
+    ),
     _ => null,
   };
 
@@ -156,7 +160,7 @@ class MatterBody extends StatelessWidget {
     return PageSection(
       id: 'last-update',
       title: ['Last update', ?when].join(', '),
-      child: isLatest ? Prose(latest!) : LongText(matter, field: 'background', text: background),
+      child: isLatest ? Passage(latest!) : LongText.background(matter, text: background),
     );
   }
 

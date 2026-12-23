@@ -9,9 +9,10 @@ use crate::app::App;
 use crate::phone_push::{ask_key, failed_key, plan_key, stage_key, task_key, BREAK};
 use crate::phone_text::{cut, no_commands};
 use crate::util::*;
-use crate::{ask, board, design, goal_plans, held, home, human, p, waves};
+use crate::{ask, board, design, goal_plans, held, home, human, p, phone_gist, waves};
 
-const BACKGROUND: usize = 1_000;
+/// A to-do's step, or what comes before its steps, that's longer isn't part of a list.
+const STEP: usize = 1_000;
 /// The most steps, or tasks of a stage, an item lists.
 const LISTED: usize = 50;
 
@@ -26,10 +27,13 @@ pub fn held(app: &App) -> Result<Vec<Value>> {
     Ok(read(app, Shown::Held, None)?.0)
 }
 
-/// The text of the item named `key`, all of it.
-pub fn whole_text(app: &App, key: &str) -> Result<Option<String>> {
+/// The fields of an item that may be cut.
+pub const LONG: &[&str] = &["text", "background", "changes"];
+
+/// The `field` (one of [`LONG`]) of the item named `key`, all of it.
+pub fn whole_text(app: &App, key: &str, field: &str) -> Result<Option<String>> {
     for shown in [Shown::Up, Shown::Later, Shown::Held] {
-        if let Some(text) = read(app, shown, Some(key))?.1 {
+        if let Some(text) = read(app, shown, Some((key, field)))?.1 {
             return Ok(Some(text));
         }
     }
@@ -44,9 +48,9 @@ enum Shown {
     Held,
 }
 
-fn read(app: &App, shown: Shown, whole: Option<&str>) -> Result<(Vec<Value>, Option<String>)> {
+fn read(app: &App, shown: Shown, whole: Option<(&str, &str)>) -> Result<(Vec<Value>, Option<String>)> {
     let later = shown == Shown::Later;
-    let mut all = Needs { app, mac: app.phone_access.mac_id().unwrap_or_default(), held: shown == Shown::Held, out: vec![], whole: (whole, None) };
+    let mut all = Needs { app, mac: app.phone_access.mac_id().unwrap_or_default(), held: shown == Shown::Held, out: vec![], whole: (whole, None), gists: phone_gist::kept(app)? };
     let (up, off) = home::needs(app)?;
     let mut asked = HashSet::new();
     if shown == Shown::Held {
@@ -230,10 +234,31 @@ fn steps(detail: &str) -> (Vec<String>, Option<String>) {
         after = false;
     }
     let before = before.join("\n").trim().to_string();
-    if steps.is_empty() || steps.len() > LISTED || steps.iter().any(|s| s.chars().count() > BACKGROUND) || before.chars().count() > BACKGROUND {
+    if steps.is_empty() || steps.len() > LISTED || steps.iter().any(|s| s.chars().count() > STEP) || before.chars().count() > STEP {
         return (vec![], None);
     }
     (steps, Some(before).filter(|b| !b.is_empty()))
+}
+
+/// What a task last said in full, when `latest` is only the start of it: a card on the Mac has room for a
+/// line, and its log has the rest.
+fn unshortened(app: &App, t: &Row, latest: &str) -> Result<String> {
+    let Some(start) = latest.strip_suffix('…') else { return Ok(latest.to_string()) };
+    let events = app.db.q("SELECT kind, text, data FROM events WHERE task_id = ? ORDER BY id DESC LIMIT 100", p![t.id()])?;
+    let whole = events.iter().find_map(|e| {
+        let data: Value = e.s("data").and_then(|d| serde_json::from_str(d).ok()).unwrap_or_default();
+        let full = match e.s("kind") {
+            Some("checkpoint") => {
+                let sentence = |v: &Value| v.as_str().map(|s| format!("{}.", s.trim().trim_end_matches('.')));
+                let done = data["done"].as_array().and_then(|d| d.last()).and_then(sentence);
+                let next = data["next"].as_array().and_then(|n| n.first()).and_then(sentence).map(|n| format!("Next: {n}"));
+                done.into_iter().chain(next).collect::<Vec<_>>().join("\n\n")
+            }
+            _ => data["said"].as_str().map_or_else(|| e.st("text"), str::to_string),
+        };
+        one_line(&full, usize::MAX).starts_with(start).then_some(full)
+    });
+    Ok(whole.unwrap_or_else(|| latest.to_string()))
 }
 
 struct Needs<'a> {
@@ -242,8 +267,10 @@ struct Needs<'a> {
     /// Only the questions with an answer that waits are wanted.
     held: bool,
     out: Vec<Value>,
-    /// The item whose text is wanted whole, and that text.
-    whole: (Option<&'a str>, Option<String>),
+    /// The item and its field wanted whole, and that text.
+    whole: (Option<(&'a str, &'a str)>, Option<String>),
+    /// What long backgrounds come down to.
+    gists: Value,
 }
 
 /// What differs between items; the rest follows from it.
@@ -287,18 +314,23 @@ impl Needs<'_> {
         let can: Vec<&str> = i.can.iter().copied().chain([last]).collect();
         let later = if i.later.is_null() { Value::Null } else { json!({"until": i.later["until"], "after_goal": i.later["after_goal"], "back": i.later["back"] == true}) };
         let list = |texts: Vec<String>| texts.iter().map(|t| no_commands(t)).collect::<Vec<_>>();
-        let short = |text: Option<String>| text.map(|t| clip(&no_commands(&t), BACKGROUND)).filter(|t| !t.is_empty());
+        let told = |text: Option<String>| text.map(|t| no_commands(&t)).filter(|t| !t.trim().is_empty());
+        let (background, changes) = (told(i.background), told(i.changes));
+        let gist = background.as_deref().map(|b| phone_gist::of(&self.gists, b)).unwrap_or_default();
         let mut row = json!({
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
             "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave, "plan": i.plan,
-            "title": i.title, "background": short(i.background),
-            "holds": i.holds, "changes": short(i.changes), "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next),
+            "title": i.title, "background": null, "gist": gist,
+            "holds": i.holds, "changes": null, "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next),
             "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "held": i.answer, "cut": [],
         });
         let text = no_commands(&i.text);
-        cut(&mut row, "text", &text);
-        if row["key"].as_str() == self.whole.0 {
-            self.whole.1 = Some(text);
+        for (field, text) in LONG.iter().zip([Some(text), background, changes]) {
+            let Some(text) = text else { continue };
+            cut(&mut row, field, &text);
+            if self.whole.0.is_some_and(|w| row["key"].as_str() == Some(w.0) && *field == w.1) {
+                self.whole.1 = Some(text);
+            }
         }
         self.out.push(row);
     }
@@ -368,7 +400,10 @@ impl Needs<'_> {
             return Ok(());
         }
         let (steps, before) = if kind == "todo" { steps(&t.st("detail")) } else { (vec![], None) };
-        let background = latest.filter(|l| matches!(kind, "question" | "lost") && *l != text).map(str::to_string).or(before);
+        let background = match latest.filter(|l| matches!(kind, "question" | "lost") && *l != text) {
+            Some(l) => Some(unshortened(self.app, t, l)?),
+            None => before,
+        };
         self.add(Item {
             key: task_key(self.app, &self.mac, t)?,
             kind,

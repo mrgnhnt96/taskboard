@@ -398,7 +398,7 @@ None of these needs Face ID.
 | Task | `T12`, `H4` | `detail`, `result` |
 | Goal | `G3` | `outcome`, `result` |
 | Goal plan | `plan:7` | `words` |
-| Needs item | its `key` | `text` |
+| Needs item | its `key` | `text`, `background`, `changes` |
 | Idea | `I4` | `detail` |
 | Backlog item | `B7` | `detail`, `said`, `how` |
 | Release | `R9` | `notes` |
@@ -570,9 +570,10 @@ One thing that waits for the owner.
  "plan": int|null,            // alert: the goal plan that couldn't be planned
  "title": str,                // the task's or goal's name
  "text": str,                 // the question, or what's needed
- "background": str|null,      // what the work is and why it asks, up to 1,000 characters
+ "background": str|null,      // what the work is and why it asks
+ "gist": [str],               // what a long background comes down to, up to 5 points. Empty for a short one, and until the Mac has it
  "holds": int,                // how many tasks can't go on until it's settled
- "changes": str|null,         // design: what it changes, up to 1,000 characters
+ "changes": str|null,         // design: what it changes
  "steps": [str],              // todo: its steps, when it's written as a list. background is then what came before them
  "finished": [str], "next": [str],   // stage: the tasks that finished, and the ones that start when it continues, up to 50
  "ask": ask|null,             // API.md's ask: {picker, questions: [{question, header, multi, options: [{label, description}]}]}
