@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../alerts/alert.dart';
+import '../alerts/notifications.dart';
 import '../frame/frame.dart';
 import '../frame/page_frame.dart';
 import '../native/phone.dart';
@@ -26,6 +28,7 @@ class ConnectPage extends StatefulWidget {
 class _ConnectPageState extends State<ConnectPage> {
   late var _step = widget.flow.step;
   late var _problem = widget.flow.scanProblem;
+  Notifications? _alerts;
 
   @override
   void initState() {
@@ -34,8 +37,17 @@ class _ConnectPageState extends State<ConnectPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _alerts ??= Frame.of(context).notifications..addListener(_alertsChanged);
+  }
+
+  void _alertsChanged() => setState(() {});
+
+  @override
   void dispose() {
     widget.flow.removeListener(_moved);
+    _alerts?.removeListener(_alertsChanged);
     super.dispose();
   }
 
@@ -49,9 +61,22 @@ class _ConnectPageState extends State<ConnectPage> {
     });
   }
 
+  /// The first Mac is when alerts start to mean something.
+  bool get _offersAlerts {
+    final alerts = _alerts!;
+    return !widget.flow.isAnother && (alerts.isAsking || alerts.permission == AlertPermission.unasked);
+  }
+
+  Future<void> _turnOnAlerts() async {
+    final frame = Frame.read(context);
+    await frame.notifications.turnOn();
+    // Whatever they chose, there's nothing left to do here.
+    if (mounted) frame.endConnecting();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final flow = widget.flow, step = _step, says = _says(step);
+    final flow = widget.flow, step = _step, alerts = Frame.of(context).notifications, says = _says(step);
     return PageFrame(
       id: 'connect',
       title: says.title,
@@ -72,6 +97,15 @@ class _ConnectPageState extends State<ConnectPage> {
           ToStart() => [Pill('Scan the code', id: 'scan', look: PillLook.main, onTap: flow.scan)],
           ToScan() => const [],
           Finding() || Confirming() => [Pill('Scan again', id: 'scan', onTap: flow.scan)],
+          Done() when _offersAlerts => [
+            Pill('Not now', id: 'alerts-not-now', onTap: alerts.isAsking ? null : Frame.read(context).endConnecting),
+            Pill(
+              'Turn on alerts',
+              id: 'alerts-on',
+              look: PillLook.main,
+              onTap: alerts.isAsking ? null : _turnOnAlerts,
+            ),
+          ],
           Done() => [Pill('Done', id: 'connected', look: PillLook.main, onTap: Frame.read(context).endConnecting)],
           Failed(:final ways) => [
             for (final way in ways.reversed) _way(way, look: way == ways.first ? PillLook.main : PillLook.quiet),
@@ -131,6 +165,29 @@ class _ConnectPageState extends State<ConnectPage> {
               TypeStyle.headline,
               color: Palette.of(context).text,
               isTabular: true,
+            ),
+          ],
+        ),
+      ),
+    ],
+    Done() when _offersAlerts => [
+      Semantics(
+        identifier: 'alerts',
+        container: true,
+        explicitChildNodes: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.related,
+          children: [
+            Semantics(
+              header: true,
+              child: Words('Hear when an agent is stuck', TypeStyle.title, color: Palette.of(context).text),
+            ),
+            Words(
+              'An alert comes when a question, a failure or a finished goal needs you. On the Mac’s network, short '
+              'questions can be answered from the lock screen.',
+              TypeStyle.body,
+              color: Palette.of(context).prose,
             ),
           ],
         ),

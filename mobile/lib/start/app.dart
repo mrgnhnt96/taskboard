@@ -36,10 +36,11 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
   Future<void> _open() async {
     final opened = await widget.open();
     if (!mounted) return opened.macs.dispose();
-    final frame = Frame(opened.macs, phoneName: opened.phoneName, model: opened.model);
+    final frame = Frame(opened.macs, phoneName: opened.phoneName, model: opened.model, alerts: opened.alerts);
     if (_early ?? opened.link case final link?) frame.follow(link);
     setState(() => _frame = frame);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) opened.macs.foreground();
+    unawaited(frame.notifications.check());
   }
 
   @override
@@ -47,6 +48,7 @@ class _PhoneAppState extends State<PhoneApp> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _frame?.macs.foreground();
+        _frame?.notifications.check().ignore();
       case AppLifecycleState.paused:
         _frame?.macs.background();
       // The Face ID prompt and the app switcher: too short to let the streams go.

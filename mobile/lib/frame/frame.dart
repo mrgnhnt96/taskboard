@@ -1,10 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+import '../alerts/alert.dart';
+import '../alerts/notifications.dart';
 import '../compose/drafts.dart';
 import '../connecting/connect_flow.dart';
 import '../needs/needs_desk.dart';
 import '../parts/undo_bar.dart';
 import '../screens/compose/compose_page.dart';
+import '../screens/notice_page.dart';
 import '../screens/search_page.dart';
 import '../store/mac_store.dart';
 import '../store/macs.dart';
@@ -48,11 +51,20 @@ class Open {
 
 /// Where the owner is in the app, and what's open over it.
 class Frame extends ChangeNotifier {
-  Frame(this.macs, {required this._phoneName, required this._model})
+  Frame(this.macs, {required this._phoneName, required this._model, required AlertCentre alerts})
     : settings = Settings(macs.world.records),
       drafts = Drafts(macs.world.drafts) {
     macs.addListener(_macsChanged);
     _macsChanged();
+    notifications = Notifications(
+      macs,
+      settings,
+      alerts,
+      open: (alert) {
+        final (:place, :over) = placeOf(alert);
+        open(place, over: over);
+      },
+    )..start();
   }
 
   static const _tailscale = 'tailscale-offered';
@@ -71,6 +83,7 @@ class Frame extends ChangeNotifier {
 
   /// What waits on the owner. The list and every item's page show the same.
   late final needsDesk = NeedsDesk(settings)..didAct = _forgetUndos;
+  late final Notifications notifications;
   final String _phoneName;
   final String _model;
 
@@ -286,6 +299,7 @@ class Frame extends ChangeNotifier {
   void dispose() {
     macs.removeListener(_macsChanged);
     needsDesk.dispose();
+    notifications.dispose();
     _connecting?.dispose();
     for (final tops in _tops.values) {
       tops.dispose();

@@ -184,7 +184,9 @@ class _PageFrameState extends State<PageFrame> {
   void _fill() {
     if (widget.more == null || _isStuck) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_isStuck && _scroll.hasClients) _isNearEnd(_scroll.position);
+      if (!mounted || _isStuck || !_scroll.hasClients) return;
+      // A tab's page under one that a notification opened isn't laid out before it's shown.
+      if (_scroll.position.hasContentDimensions) _isNearEnd(_scroll.position);
     });
   }
 
