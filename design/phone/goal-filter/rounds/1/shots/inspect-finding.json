@@ -1,0 +1,314 @@
+{
+ "viewport": [
+  1280,
+  1050
+ ],
+ "scale": 0.96,
+ "counts": {
+  "text": 9,
+  "controls": 7,
+  "tabStops": 7,
+  "issues": 5,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "h1.hush \"Search\"",
+   "by": "itself",
+   "px": 107
+  },
+  {
+   "kind": "covered",
+   "el": "h1.hush \"Search\"",
+   "by": "span \"All Macs\""
+  },
+  {
+   "kind": "cut",
+   "el": "p.hush[role=status] \"22 of 42 tasks\"",
+   "by": "itself",
+   "px": 89
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Search\"",
+   "with": "span \"All Macs\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @458,132",
+  "2 input#q \"Search goals, tasks, backlog and ideas\" @550,132",
+  "3 button.barbtn.pill \"All Macs\" @466,182",
+  "4 button.choice \"release\" @451,281",
+  "5 button.choice \"quiet hour\" @451,331",
+  "6 button.choice \"volume\" @451,381",
+  "7 button.choice \"T3098\" @451,431"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/goal-filter/rounds/1/shots/inspect-finding.json",
+ "elements": [
+  {
+   "el": "h1.hush \"Search\"",
+   "uh": "search.bar",
+   "text": "Search",
+   "font": "34/700",
+   "box": [
+    466,
+    179,
+    104,
+    42
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 107
+   },
+   "covered": "span \"All Macs\""
+  },
+  {
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "uh": "search.bar",
+   "text": "Goals, tasks, backlog, ideas",
+   "font": "17/400",
+   "box": [
+    550,
+    132,
+    212,
+    42
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    504,
+    193,
+    56,
+    19
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Recent\"",
+   "uh": "search.recent",
+   "text": "Recent",
+   "font": "17/700",
+   "box": [
+    466,
+    255,
+    52,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"release\"",
+   "uh": "search.recent",
+   "text": "release",
+   "font": "17/400",
+   "box": [
+    501,
+    295,
+    52,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"quiet hour\"",
+   "uh": "search.recent",
+   "text": "quiet hour",
+   "font": "17/400",
+   "box": [
+    501,
+    345,
+    73,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"volume\"",
+   "uh": "search.recent",
+   "text": "volume",
+   "font": "17/400",
+   "box": [
+    501,
+    395,
+    52,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"T3098\"",
+   "uh": "search.recent",
+   "text": "T3098",
+   "font": "17/400",
+   "box": [
+    501,
+    445,
+    49,
+    21
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.hush[role=status] \"22 of 42 tasks\"",
+   "text": "22 of 42 tasks",
+   "font": "16/400",
+   "box": [
+    451,
+    896,
+    37,
+    82
+   ],
+   "fg": "#000000",
+   "bg": "#ffffff",
+   "ratio": 21,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 89
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "search.bar",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    458,
+    132,
+    42,
+    42
+   ]
+  },
+  {
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "uh": "search.bar",
+   "control": true,
+   "size": [
+    221,
+    44
+   ],
+   "box": [
+    550,
+    132,
+    212,
+    42
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    466,
+    182,
+    129,
+    42
+   ]
+  },
+  {
+   "el": "button.choice \"release\"",
+   "uh": "search.recent",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    451,
+    281,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.choice \"quiet hour\"",
+   "uh": "search.recent",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    451,
+    331,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.choice \"volume\"",
+   "uh": "search.recent",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    451,
+    381,
+    378,
+    50
+   ]
+  },
+  {
+   "el": "button.choice \"T3098\"",
+   "uh": "search.recent",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    451,
+    431,
+    378,
+    50
+   ]
+  }
+ ]
+}

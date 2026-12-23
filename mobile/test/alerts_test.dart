@@ -159,7 +159,7 @@ void main() {
       await tester.until(() => tester.id('list-needs').evaluate().isNotEmpty);
       centre.tap(push('G2'));
       await tester.until(() => tester.id('page-goal').evaluate().isNotEmpty, 'the goal');
-      expect(find.text(push('G2').text), findsOne);
+      expect(tester.id('page-goal').hitTestable(), findsOne);
       centre.tap(push('R9'));
       await tester.until(() => tester.id('page-release').evaluate().isNotEmpty, 'the release');
       await tester.tapOn('back');

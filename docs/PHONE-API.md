@@ -376,7 +376,7 @@ None of these needs Face ID.
 | `GET /phone/goals/:id` | none | [`goal`](#goal) |
 | `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't a goal yet, newest first |
 | `GET /phone/goal-plans/:id` | none | A `goal_plan`, also after it became a goal |
-| `GET /phone/tasks` | `goal=<G3>\|none`, `state=running\|needs\|queued\|planned\|done`, `project`; paged | [`task_row`](#task_row)s. With a goal, in the goal's order; else last changed first |
+| `GET /phone/tasks` | `goal=<G3>\|none`, `state=running\|needs\|queued\|planned\|done`, `project`; with a goal also `group`, `q`, `wave`; paged | [`task_row`](#task_row)s. With a goal, in the goal's order; else last changed first. [Finding a goal's tasks](#finding-a-goals-tasks) says what the last three do |
 | `GET /phone/tasks/:id` | none | [`task`](#task) |
 | `GET /phone/history` | `of=<T12\|B7>`; paged | `{id, at, who, text}`, newest first. No terminal output, paths or handoff |
 | `GET /phone/attachments` | `of=<T12\|G3>`; paged | [`attachment`](#attachment)s, newest first. A goal's include its tasks' |
@@ -413,7 +413,7 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 |---|---|---|
 | `GET /handled` | `project`, `limit`, `before` | Questions the board answered itself |
 | `GET /releases` | `project`, `limit`, `before` | How much is unreleased, the waiting or running cut, and releases |
-| `GET /search` | `q`, `kind`, `project`, `open`, `limit` | Finding a goal or anything else by name |
+| `GET /search` | `q`, `kind`, `project`, `open`, `limit` | Finding a goal, task, backlog item or idea by name. `kind` is `goal`, `task`, `issue` or `idea` |
 | `GET /tasks/files/:id` | none | An attached file. Over 25 MiB is 413 `too_big` |
 
 ## Actions
@@ -614,6 +614,7 @@ A goal in a list.
  "state": "running"|"ready"|"finished",
  "paused": bool, "start_at": local minute|null,
  "total": int, "done": int, "active": int, "queued": int, "needs": int, "failed": int,
+ "counts": {"needs": int, "stuck": int, "working": int, "waiting": int, "done": int},   // its tasks by group; they add up to total
  "now": [{"ref", "title", "status"}],                      // running now, 3 at most
  "stuck": str|null,                                        // why nothing moves, in a sentence
  "finished_at": iso|null, "updated_at": iso}
@@ -627,7 +628,7 @@ A goal in a list.
 
 ```jsonc
 {"outcome": str, "result": str|null,        // result: what a finished goal did
- "waves": [{"wave", "name", "state", "total", "done", "failed", "stop_after"}],   // API.md's states; 100 at most
+ "waves": [{"wave", "name", "state", "total", "done", "failed", "stop_after", "counts"}],   // API.md's states; 100 at most
  "plan_check": {"state": "running"|"done"|"failed"|"skipped", "problems": [str]}|null,   // 20 problems at most
  "attachments": int, "needs_key": str|null,
  "can": [str], "face_id": [str], "cut": [str]}
@@ -664,6 +665,7 @@ A task in a list.
  "kind": "agent"|"design"|"research"|"brainstorm"|"human",
  "status": "planned"|"queued"|"working"|"needs"|"done", "failed": bool, "lost": bool, "starting": bool,
  "stopped": bool,                // the owner closed its terminal; it waits for `resume` or `start`
+ "group": "needs"|"stuck"|"working"|"waiting"|"done",   // which of its goal's groups it's in, below
  "latest": str|null,             // up to 240 characters
  "waiting": str|null,            // why it isn't starting
  "start_at": local minute|null,
@@ -675,6 +677,28 @@ A task in a list.
 until the board has looked.
 
 `state` in `GET /phone/tasks` is `status`, with `running` for `working` and for a queued task that's starting.
+
+#### Finding a goal's tasks
+
+Each task is in one group, by what it means to the owner:
+
+| `group` | The task |
+|---|---|
+| `needs` | Waits for the owner: an answer, a look at its design, or a step only they can do |
+| `stuck` | Failed, lost its terminal, or was stopped |
+| `working` | Works, or is starting. Also one that waits for something but goes on by itself |
+| `waiting` | Is planned, queued, set for a time, or held |
+| `done` | Is done, or was left undone on the owner's word |
+
+`counts` in `goal_row` and in each wave says how many tasks each group has, so the `goal` event brings new counts.
+`GET /phone/tasks` with a `goal` takes three more parameters. A task has to match all that are given, and `total` is how
+many do. Without a `goal` they are a 400.
+
+- `group`: one group or more, with commas between them.
+- `wave`: a wave's number.
+- `q`: words to find in the title and ref. Each word has to start a word there, or, from three letters on, be inside
+  one. Capitals, apostrophes and hyphens make no difference, and words with no letter or number find nothing. Tasks where
+  every word starts one come first, then by group in the order above, then in the goal's order.
 
 ### `task`
 
@@ -864,8 +888,9 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   and the Mac goes on speaking the old one until an app with the new one has been out for 90 days.
 - **Newer app, older Mac.** The app speaks the highest version both know. `mac.features` names what was added since
   version 1's first release; the app hides what isn't there:
-  `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`) and `held` (`GET /phone/needs/held`,
-  its event, and `POST /tasks/:id/take-back`).
+  `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`), `held` (`GET /phone/needs/held`,
+  its event, and `POST /tasks/:id/take-back`) and `goal_filters` (`counts`, `group`, and `group`, `q` and `wave` on
+  `GET /phone/tasks`).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

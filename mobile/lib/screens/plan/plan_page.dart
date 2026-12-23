@@ -21,7 +21,7 @@ import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 import '../needs/long_text.dart';
 import '../needs/watched.dart';
-import '../thing_page.dart';
+import '../work/goal_page.dart';
 
 /// Where a goal's plan is read and run: one Claude is making, or the goal it became.
 class PlanPlace extends Place {
@@ -210,7 +210,10 @@ class _PlanPageState extends State<_PlanPage> {
         id: 'failure',
         tone: Tone.failed,
         glyph: Glyph.stop,
-        actions: [LinkWords(failure.act.again, id: 'again', onTap: plan.isBusy ? null : plan.again)],
+        actions: [
+          if (failure.canTryAgain)
+            LinkWords(failure.act.again, id: 'again', onTap: plan.isBusy ? null : plan.again),
+        ],
       );
     }
     if (plan.isUnread) return null;
@@ -240,7 +243,7 @@ class _PlanPageState extends State<_PlanPage> {
     final isOff = plan.mac.isGone || plan.isBusy, goal = plan.goal;
     return [
       if (goal != null && const [PlanStage.running, PlanStage.past, PlanStage.blocked].contains(reading.stage))
-        Pill('Open the goal', id: 'open-goal', onTap: () => _open(plan, goal, reading)),
+        Pill('Open the goal', id: 'open-goal', onTap: () => _open(plan, goal)),
       for (final PlanButton(:words, :id, :act, :isMain, :needsFace) in reading.buttons)
         Pill(
           words,
@@ -252,19 +255,7 @@ class _PlanPageState extends State<_PlanPage> {
     ];
   }
 
-  void _open(Plan plan, Goal goal, PlanReading reading) => _frame.push(
-    ThingPlace(
-      plan.mac,
-      tab: FrameTab.goals,
-      id: 'goal',
-      title: goal.name,
-      state: reading.state,
-      glyph: reading.glyph,
-      tone: reading.tone,
-      ref: goal.ref,
-      project: goal.project,
-    ),
-  );
+  void _open(Plan plan, Goal goal) => _frame.push(GoalPlace(plan.mac.id, goal.ref));
 
   /// Turning the plan down.
   void _more(Plan plan, PlanReading reading) => openSheet<void>(

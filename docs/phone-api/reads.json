@@ -11,7 +11,7 @@
       "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
-      "features": ["closed", "reopen", "held"],
+      "features": ["closed", "reopen", "held", "goal_filters"],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
@@ -509,6 +509,7 @@
           "queued": 0,
           "needs": 2,
           "failed": 0,
+          "counts": {"needs": 2, "stuck": 0, "working": 2, "waiting": 0, "done": 2},
           "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
           "stuck": null,
           "finished_at": null,
@@ -539,6 +540,7 @@
           "queued": 0,
           "needs": 1,
           "failed": 0,
+          "counts": {"needs": 1, "stuck": 0, "working": 0, "waiting": 39, "done": 20},
           "now": [],
           "stuck": "Stage 1 is done and waits for you.",
           "finished_at": null,
@@ -567,6 +569,7 @@
       "queued": 0,
       "needs": 2,
       "failed": 0,
+      "counts": {"needs": 2, "stuck": 0, "working": 2, "waiting": 0, "done": 2},
       "now": [{"ref": "T15", "title": "Take a card at checkout", "status": "working"}],
       "stuck": null,
       "finished_at": null,
@@ -574,8 +577,26 @@
       "outcome": "A gift card can be bought, emailed and spent in part or whole.",
       "result": null,
       "waves": [
-        {"wave": 1, "name": "Model and pages", "state": "running", "total": 4, "done": 2, "failed": 0, "stop_after": true},
-        {"wave": 2, "name": "Checkout", "state": "waiting", "total": 2, "done": 0, "failed": 0, "stop_after": false}
+        {
+          "wave": 1,
+          "name": "Model and pages",
+          "state": "running",
+          "total": 4,
+          "done": 2,
+          "failed": 0,
+          "stop_after": true,
+          "counts": {"needs": 1, "stuck": 0, "working": 1, "waiting": 0, "done": 2}
+        },
+        {
+          "wave": 2,
+          "name": "Checkout",
+          "state": "waiting",
+          "total": 2,
+          "done": 0,
+          "failed": 0,
+          "stop_after": false,
+          "counts": {"needs": 1, "stuck": 0, "working": 1, "waiting": 0, "done": 0}
+        }
       ],
       "plan_check": {"state": "done", "problems": []},
       "attachments": 2,
@@ -645,6 +666,7 @@
           "lost": false,
           "stopped": false,
           "starting": false,
+          "group": "working",
           "latest": "Checkout takes a card; writing the tests.",
           "waiting": null,
           "start_at": null,
@@ -663,6 +685,7 @@
           "lost": false,
           "stopped": false,
           "starting": false,
+          "group": "waiting",
           "latest": null,
           "waiting": "Waits for stage 1 to finish.",
           "start_at": null,
@@ -671,6 +694,36 @@
         }
       ],
       "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/tasks",
+    "target": "/tasks/api/phone/tasks?goal=G3&group=needs%2Cworking&q=card&wave=1",
+    "status": 200,
+    "answer": {
+      "items": [
+        {
+          "ref": "T15",
+          "title": "Take a card at checkout",
+          "project": "webapp",
+          "goal": {"ref": "G3", "name": "Gift cards"},
+          "wave": 1,
+          "kind": "agent",
+          "status": "working",
+          "failed": false,
+          "lost": false,
+          "stopped": false,
+          "starting": false,
+          "group": "working",
+          "latest": "Checkout takes a card; writing the tests.",
+          "waiting": null,
+          "start_at": null,
+          "pr": null,
+          "updated_at": "2026-09-21T14:12:40Z"
+        }
+      ],
+      "total": 1,
       "next": null
     }
   },
@@ -692,6 +745,7 @@
           "lost": false,
           "stopped": false,
           "starting": false,
+          "group": "waiting",
           "latest": null,
           "waiting": "Starts at 5:00 PM.",
           "start_at": "2026-09-21T17:00",
@@ -719,6 +773,7 @@
       "lost": false,
       "stopped": false,
       "starting": false,
+      "group": "done",
       "latest": "Merged.",
       "waiting": null,
       "start_at": null,
@@ -1014,7 +1069,17 @@
     "answer": {
       "project": null,
       "hits": [
-        {"kind": "task", "id": 12, "ref": "T12", "human": false, "title": "Gift card balance", "state": "running", "project": "webapp", "goal": {"id": 3, "ref": "G3", "name": "Gift cards"}, "score": 1}
+        {
+          "kind": "task",
+          "id": 12,
+          "ref": "T12",
+          "human": false,
+          "title": "Gift card balance",
+          "state": "running",
+          "project": "webapp",
+          "goal": {"id": 3, "ref": "G3", "name": "Gift cards"},
+          "score": 1
+        }
       ]
     }
   },
@@ -1025,7 +1090,37 @@
     "answer": {
       "project": null,
       "hits": [
-        {"kind": "issue", "id": 7, "ref": "B7", "title": "Gift card code can be used twice", "state": "open", "issue_kind": "bug", "project": "webapp", "goal": null, "score": 1}
+        {
+          "kind": "issue",
+          "id": 7,
+          "ref": "B7",
+          "title": "Gift card code can be used twice",
+          "state": "open",
+          "issue_kind": "bug",
+          "project": "webapp",
+          "goal": null,
+          "score": 1
+        }
+      ]
+    }
+  },
+  {
+    "route": "/search",
+    "target": "/tasks/api/search?q=gift%20card&kind=idea&limit=30",
+    "status": 200,
+    "answer": {
+      "project": null,
+      "hits": [
+        {
+          "kind": "idea",
+          "id": 4,
+          "ref": "I4",
+          "title": "Let people split a gift card between friends",
+          "state": "reported",
+          "project": "webapp",
+          "goal": null,
+          "score": 0.82
+        }
       ]
     }
   },

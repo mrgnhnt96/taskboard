@@ -13,6 +13,7 @@ import '../store/mac_store.dart';
 import '../store/macs.dart';
 import '../store/settings.dart';
 import '../theme/glyph.dart';
+import '../work/dropped.dart';
 import 'lost.dart';
 import 'new_menu.dart';
 
@@ -80,6 +81,9 @@ class Frame extends ChangeNotifier {
 
   /// What's written and not sent.
   final Drafts drafts;
+
+  /// What was dropped from the backlogs here.
+  late final droppedIssues = DroppedList(settings);
 
   /// What waits on the owner. The list and every item's page show the same.
   late final needsDesk = NeedsDesk(settings)..didAct = _forgetUndos;
@@ -215,7 +219,8 @@ class Frame extends ChangeNotifier {
   }
 
   /// Opens Search over the page. It starts on the Macs the app shows, and what's chosen there stays there.
-  void search() => push(SearchPlace(only: only));
+  /// `words` are looked for at once.
+  void search({String words = ''}) => push(SearchPlace(only: only, over: openIn(tab).lastOrNull?.place, on: tab, words: words));
 
   void make(NewThing thing) => push(NewPlace(thing));
 
@@ -300,6 +305,7 @@ class Frame extends ChangeNotifier {
     macs.removeListener(_macsChanged);
     needsDesk.dispose();
     notifications.dispose();
+    droppedIssues.dispose();
     _connecting?.dispose();
     for (final tops in _tops.values) {
       tops.dispose();

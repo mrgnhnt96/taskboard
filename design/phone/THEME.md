@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.3.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.4.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -41,7 +41,7 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | Landscape | tabs, Search and New become a rail at the right; a page without tabs keeps Search in the rail's place, in a column of its own; with the keyboard up, one Send sits beside the field | open | nothing floats over the list at a short height |
 | Focus | goes to the row that takes the place of one that left, or to the new screen's title | open | VoiceOver never starts again from the top |
 | Landscape, on an item's page | the buttons sit beside the title and scroll with it; portrait and 200% text keep them at the bottom | open | a bar at a short height hid the content |
-| Goal page | three fixed tabs: Tasks, About, Attachments; waves are headings that fold, finished ones start folded; past four waves "Wave 8 of 12" opens a list to jump by, and moves into the top bar once the list has scrolled | open | works the same for 5 tasks and 64 |
+| Goal page | three fixed tabs: Tasks, About, Attachments; waves are headings that fold, finished ones start folded; past 12 tasks a row to find one and to filter them, with counts in the menu; past four waves "Wave 8 of 12" moves into the top bar once the list has scrolled and opens a list to jump by | open | works the same for 3 tasks and 100 |
 | Stopping work | top right, away from the thumb, and asks first, for a goal and for one task; a stopped task offers Resume, then Start again | open | hard to do by accident |
 | Paused with a problem | paused is a second fact beside the problem ("Failed · Paused"); starting one task never clears a pause or a review stop | open | a pause must not hide what is wrong |
 | Goals list | Stuck, Running, Ready to start, Finished; a goal with one task started by hand sits in Running as "1 task working" | open | what needs a person comes first |
@@ -98,7 +98,8 @@ segment.
 ## Components
 
 Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new-work/screen.html, and the ones marked ★ in
-design/phone/goals (`parts.css` and `app.js`); the ones marked ◆ in design/phone/search (`parts.css` and `app.js`).
+design/phone/goals (`parts.css` and `app.js`); the ones marked ◆ in design/phone/search (`parts.css` and `app.js`);
+the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
 
 | Component | Variants | Tokens |
 | --- | --- | --- |
@@ -129,9 +130,15 @@ design/phone/goals (`parts.css` and `app.js`); the ones marked ◆ in design/pho
 | Pull request ★ | checks, reviews, conflicts, merged, link to GitHub | `color.<state>`, `type.body` |
 | History (`.events`) ★ | newest three, then "Show older" | `type.body`, `type.meta` |
 | Search field (`.searchbar`) ★, revised in ◆ | empty with recent searches (they stay until the second letter), results by kind, no match, a Mac that can't be reached; the placeholder is `color.on-surface-variant` | `size.hit`, `color.surface-sunken` |
+| Find and filter row (`.findrow`) ▲ | All tasks, a group on in its state colour with its count (`.pill.chosen`), field alone, kept under the top bar; at large text it stacks and scrolls away, and the bar carries the filter | `size.hit`, `<state>-container`, `color.surface-sunken` |
+| Filter menu (`.tallies`) ▲ | a radio row per group with its count, the one that's on has a tick | `type.body`, `type.meta` |
+| More to answer (`.kind .more`) ▲ | "Needs you · 2" in the goal's status while a filter hides it; opens Needs me | `size.hit`, `type.meta` |
+| Fold line (`.fold`) ▲ | "39 done", "28 more waiting" | `size.hit`, `type.body` |
+| Row leaving (`.leaving`, `.entering`) ▲ | closes up two seconds after the change; fades with Reduce Motion | `motion.*` |
 
 ## Changelog
 
+- 1.4.0 (2026-12-23): goals past 12 tasks can be filtered and searched by name. Where this differs from the goals design, design/phone/goal-filter wins. No new token values.
 - 1.3.0 (2026-12-22): Search on every page, at the bottom right; Releases moved from the tabs to the Goals page. Where this differs from the frame, goals or new-work designs, design/phone/search wins. No new token values.
 - 1.2.0 (2026-12-22): goal, task, search and backlog parts added. No new token values.
 - 1.1.0 (2026-12-22): new work, ideas, releases and Macs. No new tokens. Access from other networks moved from the Macs sheet to One Mac.

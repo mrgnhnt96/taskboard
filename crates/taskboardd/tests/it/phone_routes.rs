@@ -240,6 +240,78 @@ fn a_search_finds_a_word_that_is_still_being_typed() {
     }
 }
 
+/// Each task's ref in the answer to `target`, and the answer's total.
+fn listed(b: &Board, target: &str) -> (Vec<String>, i64) {
+    let v = b.get(target);
+    (v["items"].as_array().unwrap().iter().map(|t| t["ref"].as_str().unwrap().to_string()).collect(), v["total"].as_i64().unwrap())
+}
+
+#[test]
+fn a_goals_tasks_are_counted_and_found_by_what_they_mean_to_the_owner() {
+    let b = new_board();
+    let g = b.goal("Gift cards");
+    let in_wave = |title: &str, wave: i64, f: Vec<(&str, Value)>| {
+        let id = b.task(title, json!({"goal_id": g, "wave": wave, "status": "planned"}));
+        if !f.is_empty() {
+            b.set(id, f);
+        }
+        id
+    };
+    let done = || fields!["status" => "done", "finished_at" => now_iso()];
+    let failed = || fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()];
+    b.sessions(&["s1", "s2"]);
+    let finished = in_wave("Store a card", 1, done());
+    let skipped = in_wave("Import old cards", 1, failed());
+    let asks = in_wave("Pick a page", 2, vec![]);
+    b.asks(asks, "s1", json!({"text": "Which page?"}));
+    let design = in_wave("Design the card", 2, fields!["status" => "needs", "kind" => "design", "design_approval" => r#"{"state":"waiting"}"#]);
+    let owner = b.task("Order a reader", json!({"goal_id": g, "wave": 2, "kind": "human"}));
+    b.set(owner, fields!["status" => "needs"]);
+    let broke = in_wave("Email the card", 2, failed());
+    let lost = in_wave("Print the card", 2, fields!["status" => "needs", "needs_reason" => "lost", "lost" => 1]);
+    let unstarted = in_wave("Show the balance", 2, fields!["status" => "needs", "needs_reason" => "start_failed"]);
+    let alone = in_wave("Check the network", 2, fields!["status" => "needs", "needs_reason" => "api_error"]);
+    let works = in_wave("Take a card", 2, vec![]);
+    b.report("s2", "tb.take", json!({"task": format!("T{works}")}));
+    let queued = in_wave("Refund a card", 3, fields!["status" => "queued"]);
+    let planned = in_wave("Re-check the cart’s codes", 3, vec![]);
+    b.app.db.x("UPDATE goals SET ran_at = ? WHERE id = ?", p![now_iso(), g]).unwrap();
+    b.app.db.x("INSERT OR REPLACE INTO goal_waves(goal_id, wave, released_at) VALUES(?, 1, ?)", p![g, now_iso()]).unwrap();
+
+    let r = |id: i64| taskboardd::human::task_ref(&board::get_task(&b.app, id).unwrap());
+    let find = |q: &str| listed(&b, &format!("/phone/tasks?goal=G{g}{q}"));
+    let refs = |ids: &[i64]| (ids.iter().map(|i| r(*i)).collect::<Vec<_>>(), ids.len() as i64);
+    assert_eq!(find("&group=needs"), refs(&[asks, design, owner]));
+    assert_eq!(find("&group=stuck"), refs(&[broke, lost, unstarted]));
+    assert_eq!(find("&group=working"), refs(&[alone, works]));
+    assert_eq!(find("&group=waiting"), refs(&[queued, planned]));
+    assert_eq!(find("&group=done"), refs(&[finished, skipped]));
+    assert_eq!(find("&group=waiting,done"), refs(&[finished, skipped, queued, planned]));
+    assert_eq!(find("&group=waiting%2Cdone&wave=1"), refs(&[finished, skipped]));
+    assert_eq!(find("&group=done&limit=1"), (vec![r(finished)], 2), "the total is every match");
+
+    let goal = b.get(&format!("/phone/goals/{g}"));
+    assert_eq!(goal["counts"], json!({"needs": 3, "stuck": 3, "working": 2, "waiting": 2, "done": 2}));
+    assert_eq!(goal["waves"][0]["counts"], json!({"needs": 0, "stuck": 0, "working": 0, "waiting": 0, "done": 2}));
+    assert_eq!(goal["waves"][1]["counts"], json!({"needs": 3, "stuck": 3, "working": 2, "waiting": 0, "done": 0}));
+    assert_eq!(b.get(&format!("/phone/tasks/{asks}"))["group"], "needs");
+
+    assert_eq!(find("&q=card"), refs(&[design, broke, lost, works, queued, finished, skipped]), "what needs the owner first");
+    assert_eq!(find("&q=card&group=stuck"), refs(&[broke, lost]));
+    assert_eq!(find("&q=recheck"), refs(&[planned]));
+    assert_eq!(find("&q=re-check%20carts"), refs(&[planned]));
+    assert_eq!(find(&format!("&q=t{works}")).0[0], r(works));
+    assert_eq!(find("&q=--"), refs(&[]));
+
+    // An answer kept for the morning leaves nothing for the owner to do.
+    b.outside_hours();
+    b.did(&format!("/tasks/{asks}/answer"), json!({"for": b.key(&r(asks)), "text": "Cart", "when": "morning"}));
+    assert_eq!(find("&group=waiting"), refs(&[asks, queued, planned]));
+    for bad in ["goal=G1&group=nope", "goal=G1&wave=two", "group=needs", "goal=none&q=card", "wave=1"] {
+        assert_eq!(code(b.ask("GET", &format!("/tasks/api/phone/tasks?{bad}"), b"")), (400, "bad_request".into()), "{bad}");
+    }
+}
+
 #[test]
 fn a_list_comes_in_pages_that_miss_and_repeat_nothing() {
     let b = new_board();

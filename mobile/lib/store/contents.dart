@@ -70,18 +70,30 @@ extension Contents on MacStore {
     },
   );
 
-  /// `goal` is a goal's ref, or `none` for tasks outside goals.
-  Listing<TaskRow> tasks({String? goal, TaskState? state, String? project}) => Listing(
+  /// `goal` is a goal's ref, or `none` for tasks outside goals. The last three only go with a goal, to a Mac whose
+  /// `features` has `goal_filters`.
+  Listing<TaskRow> tasks({
+    String? goal,
+    TaskState? state,
+    String? project,
+    Set<TaskGroup>? groups,
+    String? words,
+    int? wave,
+  }) => Listing(
     this,
-    ListRead.tasks(goal: goal, state: state, project: project),
+    ListRead.tasks(goal: goal, state: state, project: project, groups: groups, words: words, wave: wave),
     // A goal's tasks come in its own order.
     comesFirst: goal != null && goal != 'none' ? null : (one, other) => one.updatedAt.isAfter(other.updatedAt),
     change: (event) => switch (event) {
+      // Only the Mac knows which tasks words find.
+      TaskChanged(:final task) when words != null => goal == task.goal?.ref ? const Unclear() : null,
       TaskChanged(:final task) => RowNow(
         task,
         belongs:
             (goal == null || goal == (task.goal?.ref ?? 'none')) &&
             (state == null || state == task.listedAs) &&
+            (groups == null || groups.contains(task.group)) &&
+            (wave == null || wave == task.wave) &&
             _fits(task.project, project),
       ),
       TaskGone(:final ref) => RowGone(ref),

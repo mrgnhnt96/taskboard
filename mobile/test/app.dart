@@ -38,7 +38,7 @@ extension App on WidgetTester {
       // A stream that's cancelled says so in the real event loop.
       await runAsync(() => Future<void>.delayed(Duration.zero));
     }
-    expect(happened(), isTrue, reason: '$what never happened');
+    expect(happened(), isTrue, reason: '$what never happened. On screen: ${[for (final text in widgetList<RichText>(find.byType(RichText).hitTestable())) text.text.toPlainText()].join(' | ')}');
   }
 
   Future<void> shows(String text) => until(() => find.text(text).hitTestable().evaluate().isNotEmpty, '“$text”');
@@ -49,6 +49,20 @@ extension App on WidgetTester {
     final there = id(identifier).hitTestable();
     await until(() => there.evaluate().isNotEmpty, identifier);
     await tap(there.first);
+    await rest();
+  }
+
+  bool has(String identifier) => id(identifier).evaluate().isNotEmpty;
+
+  /// Scrolls the page until it's there, clear of the bars.
+  Future<void> reach(String identifier, {double by = 200}) async {
+    for (var i = 0; i < 60 && !has(identifier); i++) {
+      await drag(find.byType(Scrollable).hitTestable().first, Offset(0, -by), warnIfMissed: false);
+      await pump(const Duration(milliseconds: 50));
+      await runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(has(identifier), isTrue, reason: '$identifier isn’t on the page');
+    await Scrollable.ensureVisible(element(id(identifier).first), alignment: 0.5);
     await rest();
   }
 

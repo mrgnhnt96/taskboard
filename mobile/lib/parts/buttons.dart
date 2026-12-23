@@ -31,6 +31,7 @@ class Pill extends StatelessWidget {
     this.look = PillLook.quiet,
     this.glyph,
     this.label,
+    this.hint,
     this.isSmall = false,
   }) : isRound = false;
 
@@ -38,6 +39,7 @@ class Pill extends StatelessWidget {
   const Pill.round(Glyph this.glyph, {super.key, required this.id, required String this.label, required this.onTap})
     : words = '',
       look = PillLook.quiet,
+      hint = null,
       isSmall = false,
       isRound = true;
 
@@ -51,6 +53,9 @@ class Pill extends StatelessWidget {
 
   /// What VoiceOver says instead of the words.
   final String? label;
+
+  /// For VoiceOver: what a press does, or asks for.
+  final String? hint;
 
   /// As wide as its words, and less high.
   final bool isSmall;
@@ -70,6 +75,7 @@ class Pill extends StatelessWidget {
       id: id,
       onTap: onTap,
       label: label,
+      hint: hint,
       scale: .97,
       corner: Measure.button / 2,
       builder: (_, isPressed) => Container(
@@ -184,6 +190,7 @@ class LinkWords extends StatelessWidget {
     this.color,
     this.glyph,
     this.isInBar = false,
+    this.isFlush = false,
   });
 
   final Glyph? glyph;
@@ -192,6 +199,9 @@ class LinkWords extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final bool isInBar;
+
+  /// Whether its first letter stands under the words above it.
+  final bool isFlush;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +212,7 @@ class LinkWords extends StatelessWidget {
       corner: Corner.tag,
       builder: (_, isPressed) => Container(
         constraints: const BoxConstraints(minHeight: Measure.hit),
-        padding: const EdgeInsets.symmetric(horizontal: Space.related),
+        padding: EdgeInsets.only(left: isFlush ? 0 : Space.related, right: Space.related),
         child: Align(
           widthFactor: 1,
           heightFactor: 1,

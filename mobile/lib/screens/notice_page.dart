@@ -7,17 +7,20 @@ import '../frame/rows.dart';
 import '../frame/together.dart';
 import '../models/work.dart';
 import '../store/contents.dart';
+import '../work/goal_standing.dart';
 import 'goals_tab.dart';
 import 'needs/matter_page.dart';
 import 'plan/plan_page.dart';
 import 'releases_page.dart';
+import 'work/goal_page.dart';
+import 'work/work_rows.dart';
 
 /// What a tapped notification opens, and the pages Back goes to.
 ({Place place, List<Place> over}) placeOf(Alert alert) => switch (alert) {
   Alert(what: 'idle') => (place: NoticePlace(alert, id: 'ready-goals'), over: const []),
   Alert(what: 'plan', :final plan?) => (place: PlanPlace(alert.mac, plan), over: const []),
   Alert(what: 'plan', :final ref?) => (place: PlanPlace.ofGoal(alert.mac, ref), over: const []),
-  Alert(what: 'goal', ref: _?) => (place: NoticePlace(alert, id: 'goal'), over: const []),
+  Alert(what: 'goal', :final ref?) => (place: GoalPlace(alert.mac, ref), over: const []),
   Alert(what: 'release', ref: _?) => (place: NoticePlace(alert, id: 'release'), over: const [ReleasesPlace()]),
   _ => (place: MatterPlace(alert.mac, alert.key), over: const []),
 };
@@ -47,7 +50,16 @@ class NoticePlace extends Place {
       comesFirst: GoalsTab.comesFirst,
       builder: (context, ready) => _page(
         context,
-        rowsOf(ready, row: GoalLine.new, empty: const SizedBox.shrink()),
+        rowsOf(
+          ready,
+          row: (one) => GoalLine(
+            GoalStanding(one.item),
+            one.mac,
+            where: [one.item.project],
+            onTap: () => Frame.read(context).push(GoalPlace(one.mac.id, one.item.ref)),
+          ),
+          empty: const SizedBox.shrink(),
+        ),
         more: ready.hasMore ? ready.more : null,
       ),
     );

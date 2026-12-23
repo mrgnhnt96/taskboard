@@ -35,6 +35,17 @@ class Sides extends InheritedWidget {
   bool updateShouldNotify(Sides old) => old.left != left || old.right != right;
 }
 
+/// Keeps [child] off the page's sides, however far inside the page they're set.
+class InSides extends StatelessWidget {
+  const InSides({super.key, this.more = EdgeInsets.zero, required this.child});
+
+  final EdgeInsets more;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(padding: Sides.of(context) + more, child: child);
+}
+
 /// One thing in a list: what kind it is, its title, and what's known of it. Rows are set apart by space, never boxed.
 class ItemRow extends StatelessWidget {
   const ItemRow({
@@ -49,6 +60,7 @@ class ItemRow extends StatelessWidget {
     this.onTap,
     this.hint,
     this.actions,
+    this.isOneLine = false,
   });
 
   /// Its kind and its reference on the board, as in `goal-G3`.
@@ -69,30 +81,46 @@ class ItemRow extends StatelessWidget {
   final String? hint;
   final Map<String, VoidCallback>? actions;
 
+  /// Only the title and its state beside it, where the keyboard leaves little height.
+  final bool isOneLine;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), isLarge = Room.of(context).isLargeText;
     Widget row(bool isPressed) => Container(
       color: isPressed ? palette.sunken : null,
-      padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
+      constraints: isOneLine ? const BoxConstraints(minHeight: Measure.hit) : null,
+      padding: Sides.of(context) + EdgeInsets.symmetric(vertical: isOneLine ? Space.inside : Space.item),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: isOneLine ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           GlyphIcon(glyph, color: palette.shades(tone).color, line: TypeStyle.strong),
           const SizedBox(width: Space.item),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Words(title, TypeStyle.strong, color: palette.text, maxLines: isLarge ? null : 3),
-                if (about case final about?)
-                  Words.rich(about.span(palette), TypeStyle.meta, color: palette.prose, maxLines: isLarge ? null : 2),
-                if (where case final where? when where.isNotEmpty)
-                  Words(where, TypeStyle.meta, color: palette.faint),
-                ?under,
-              ],
+          if (isOneLine) ...[
+            Expanded(flex: 3, child: Words(title, TypeStyle.strong, color: palette.text, maxLines: 1)),
+            if (about case final about?) ...[
+              const SizedBox(width: Space.item),
+              Expanded(
+                flex: 2,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Words.rich(about.span(palette), TypeStyle.meta, color: palette.prose, maxLines: 1),
+                ),
+              ),
+            ],
+          ] else
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Words(title, TypeStyle.strong, color: palette.text, maxLines: isLarge ? null : 3),
+                  if (about case final about?)
+                    Words.rich(about.span(palette), TypeStyle.meta, color: palette.prose, maxLines: isLarge ? null : 2),
+                  if (where case final where? when where.isNotEmpty) Words(where, TypeStyle.meta, color: palette.faint),
+                  ?under,
+                ],
+              ),
             ),
-          ),
           if (onTap != null) const SizedBox(width: Space.item + 16),
         ],
       ),
@@ -187,16 +215,17 @@ class About {
 }
 
 class GroupHeading extends StatelessWidget {
-  const GroupHeading(this.title, {super.key, this.count});
+  const GroupHeading(this.title, {super.key, this.count, this.above = Space.group});
 
   final String title;
   final int? count;
+  final double above;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     return Padding(
-      padding: Sides.of(context) + const EdgeInsets.only(top: Space.group, bottom: Space.inside),
+      padding: Sides.of(context) + EdgeInsets.only(top: above, bottom: Space.inside),
       child: MergeSemantics(
         child: Semantics(
           header: true,

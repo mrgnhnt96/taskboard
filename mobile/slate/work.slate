@@ -1,0 +1,208 @@
+// Goals, a goal of 100 tasks, a task, the backlog and search, on a stand-in Mac with plenty of each
+// (`STAND_IN=busy one`). Start the app again before running it a second time: what's stopped, dropped
+// and run stays so. The bars of running work never hold still, so nothing waits for them to.
+
+test "goals of one project" @smoke {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #goal-G330 within 10s
+  wait 600ms
+  shot "goals"
+  tap #filter-project
+  wait for #project-taskboard within 5s
+  wait 600ms
+  shot "goals-projects"
+  tap #project-taskboard
+  wait for count(#goal-G330) == 0 within 5s
+  wait 600ms
+  shot "goals-taskboard"
+  tap #filter-project
+  wait for #project-all within 5s
+  wait 600ms
+  tap #project-all
+  wait for #goal-G330 within 5s
+}
+
+test "filters a goal's tasks and finds one by name" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #goal-G330 within 10s
+  wait 600ms
+  tap #goal-G330
+  wait for #filter within 10s
+  wait 600ms
+  shot "goal"
+  tap #filter
+  wait for #filter-stuck within 5s
+  wait 600ms
+  shot "goal-filter"
+  tap #filter-stuck
+  wait for count(#filter-stuck) == 0 within 5s
+  wait 800ms
+  shot "goal-stuck"
+  tap #find
+  wait for #page-goal-find within 5s
+  type "library" into #find-words
+  wait 1500ms
+  shot "goal-find"
+  tap #find-cancel
+  wait for #page-goal within 5s
+  wait 600ms
+  tap #goal-tab-about
+  wait for #about-what within 5s
+  wait 600ms
+  shot "goal-about"
+  tap #goal-tab-attachments
+  wait 800ms
+  shot "goal-attachments"
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "a goal pauses, and a ready one is planned for later" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #goal-G330 within 10s
+  wait 600ms
+  tap #goal-G330
+  wait for #pause within 10s
+  wait 600ms
+  tap #pause
+  wait for #resume within 10s
+  wait 600ms
+  shot "goal-paused"
+  tap #back
+  wait for #page-goals within 5s
+  scroll #list-goals until #goal-G401 within 10s
+  wait 600ms
+  tap #goal-G401
+  wait for #run-later within 10s
+  wait 600ms
+  shot "goal-ready"
+  tap #run-later
+  wait for #start-pick within 5s
+  wait 600ms
+  shot "goal-later"
+  tap #start-pick
+  wait for #wheel-hour within 5s
+  wait 600ms
+  shot "goal-pick-time"
+  tap #start-set
+  wait for count(#wheel-hour) == 0 within 5s
+  wait 1s
+  shot "goal-later-set"
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "a task is stopped" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  scroll #list-goals until #goal-G393 within 10s
+  wait 600ms
+  tap #goal-G393
+  wait for #task-T3119 within 10s
+  wait 600ms
+  shot "goal-small"
+  tap #task-T3119
+  wait for #stop-task within 10s
+  wait 600ms
+  shot "task"
+  tap #stop-task
+  wait for #stop-now within 5s
+  wait 600ms
+  shot "task-stop"
+  tap #stop-now
+  wait for count(#stop-now) == 0 within 5s
+  wait 1500ms
+  shot "task-stopped"
+  tap #back
+  wait for #page-goal within 5s
+  wait 600ms
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "a failed goal leads to what failed" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #goal-G298 within 10s
+  wait 600ms
+  tap #goal-G298
+  wait for #failed-task within 10s
+  wait 600ms
+  shot "goal-failed"
+  tap #failed-task
+  wait for #try-again within 10s
+  wait 600ms
+  shot "task-failed"
+  tap #back
+  wait for #page-goal within 5s
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "drops a backlog item, and takes it back" {
+  settle off
+  wait for #tab-ideas within 20s
+  tap #tab-ideas
+  wait for #backlog within 10s
+  wait 600ms
+  tap #backlog
+  wait for #issue-B3150 within 10s
+  wait 600ms
+  shot "backlog"
+  tap #issue-B3150
+  wait for #drop within 10s
+  wait 600ms
+  shot "item"
+  tap #drop
+  wait for #undo within 10s
+  wait 600ms
+  shot "item-dropped"
+  tap #undo-act
+  wait for #page-backlog within 5s
+  wait for #issue-B3150 within 10s
+  wait 600ms
+  tap #back
+  wait for #page-ideas within 5s
+}
+
+test "search finds a task and opens it" {
+  settle off
+  wait for #search within 20s
+  tap #search
+  wait for #page-search within 5s
+  wait 600ms
+  shot "search"
+  type "photos" into #search-words
+  wait for #search-tasks within 10s
+  wait 600ms
+  shot "search-found"
+  tap #more-tasks
+  wait 800ms
+  shot "search-more"
+  tap #search-clear
+  wait 600ms
+  type "zebra" into #search-words
+  wait for #search-none within 10s
+  wait 600ms
+  shot "search-none"
+  tap #search-clear
+  wait 600ms
+  type "volume dial" into #search-words
+  wait for #task-T3119 within 10s
+  wait 600ms
+  tap #task-T3119
+  wait for #page-task within 5s
+  wait 600ms
+  tap #back
+  wait for #page-search within 5s
+  tap #back
+  wait for #tab-needs within 5s
+}

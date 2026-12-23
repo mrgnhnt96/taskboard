@@ -8,6 +8,7 @@ use serde_json::{json, Map, Value};
 
 use crate::app::App;
 use crate::board::{self, find_goal};
+use crate::phone_groups::{self, Group};
 use crate::phone_guard::Match;
 use crate::phone_rows::{goal_row, idea_row, issue_row, task_row};
 use crate::phone_text::{cut, no_commands, no_paths, page};
@@ -207,9 +208,10 @@ pub fn goal(app: &App, g: &Row) -> Result<Value> {
         .take(100)
         .map(|w| {
             let failed = w["failed"].as_array().map_or(0, Vec::len);
-            json!({"wave": w["wave"], "name": w["name"], "state": w["state"], "total": w["total"], "done": w["done"], "failed": failed, "stop_after": w["stop_after"]})
+            Ok(json!({"wave": w["wave"], "name": w["name"], "state": w["state"], "total": w["total"], "done": w["done"], "failed": failed, "stop_after": w["stop_after"],
+                "counts": phone_groups::counts(app, tasks.iter().filter(|t| t.i("wave") == w["wave"].as_i64()))?}))
         })
-        .collect();
+        .collect::<Result<_>>()?;
     let review = plan_review::card(app, g.id())?;
     let problems = review["findings"].as_array().into_iter().flatten().take(20).map(|p| p["short"].clone()).collect::<Vec<_>>();
     let checked = if review.is_null() { Value::Null } else { json!({"state": review["state"], "problems": problems}) };
@@ -289,12 +291,22 @@ fn tasks(app: &App, f: &Asked) -> Result<Value> {
         Some(_) => return err(400, "`state` is running, needs, queued, planned or done."),
     };
     let newest = "updated_at DESC, id DESC";
+    if ["group", "q", "wave"].iter().any(|k| asked(f, k).is_some()) && matches!(asked(f, "goal"), None | Some("none")) {
+        return err(400, "`group`, `q` and `wave` find tasks of one `goal`.");
+    }
     let rows = match asked(f, "goal") {
         None => of_project(app, &format!("SELECT * FROM tasks WHERE {state}"), newest, f)?,
         Some("none") => of_project(app, &format!("SELECT * FROM tasks WHERE {state} AND goal_id IS NULL"), newest, f)?,
         Some(r) => {
             let id = live_goal(app, r)?.id();
-            of_project(app, &format!("SELECT * FROM tasks WHERE {state} AND goal_id = {id}"), "position, id", f)?
+            let wave = match asked(f, "wave").map(str::parse::<i64>) {
+                None => String::new(),
+                Some(Ok(n)) => format!(" AND wave = {n}"),
+                Some(Err(_)) => return err(400, "`wave` is a wave's number."),
+            };
+            let rows = of_project(app, &format!("SELECT * FROM tasks WHERE {state} AND goal_id = {id}{wave}"), "position, id", f)?;
+            let groups = asked(f, "group").map(Group::read).transpose()?;
+            phone_groups::find(app, rows, groups.as_deref(), asked(f, "q"))?
         }
     };
     paged(named(rows), f, |t| task_row(app, t))

@@ -95,7 +95,7 @@ pub static ROUTES: &[Route] = &[
     get("/phone/goals/:id", "", To::Phone),
     get("/phone/goal-plans", "limit cursor", To::Phone),
     get("/phone/goal-plans/:id", "", To::Phone),
-    get("/phone/tasks", "goal state project limit cursor", To::Phone),
+    get("/phone/tasks", "goal state group q wave project limit cursor", To::Phone),
     get("/phone/tasks/:id", "", To::Phone),
     get("/phone/history", "of! limit cursor", To::Phone),
     get("/phone/attachments", "of! limit cursor", To::Phone),

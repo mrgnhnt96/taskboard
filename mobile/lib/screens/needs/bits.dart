@@ -113,7 +113,10 @@ class DeedNotice extends StatelessWidget {
         failure.words,
         id: 'failure',
         tone: Tone.failed,
-        actions: [LinkWords(failure.act.again, id: 'again', onTap: isOff || deed.doing != null ? null : deed.again)],
+        actions: [
+          if (failure.canTryAgain)
+            LinkWords(failure.act.again, id: 'again', onTap: isOff || deed.doing != null ? null : deed.again),
+        ],
       ),
       null => const SizedBox.shrink(),
     },

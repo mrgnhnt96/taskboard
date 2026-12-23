@@ -41,6 +41,14 @@ void main() {
     check(ListRead.goalPlans.page());
     check(Read.goalPlan(6));
     check(ListRead.tasks(goal: 'G3').page());
+    check(
+      ListRead.tasks(
+        goal: 'G3',
+        groups: {TaskGroup.needs, TaskGroup.working},
+        wave: 1,
+        words: 'card',
+      ).page(),
+    );
     check(ListRead.tasks(goal: 'none', state: TaskState.queued, project: 'webapp').page());
     check(Read.task('T11'));
     check(ListRead.history(of: 'T11').page());
@@ -61,6 +69,7 @@ void main() {
     check(Read.search('gift card', kind: 'goal'));
     check(Read.search('gift card', kind: 'task'), whole: false);
     check(Read.search('gift card', kind: 'issue'));
+    check(Read.search('gift card', kind: 'idea'));
     // These two aren't JSON to read. The stream has its own tests.
     expect(all.values.map((read) => read.route), unorderedEquals(['/phone/events', '/tasks/files/:id']));
   });

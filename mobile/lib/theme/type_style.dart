@@ -12,6 +12,7 @@ enum TypeStyle {
   strong(17, FontWeight.w500, 1.35),
   meta(15, FontWeight.w400, 1.4),
   metaStrong(15, FontWeight.w500, 1.4),
+  metaBold(15, FontWeight.w700, 1.4),
   label(13, FontWeight.w500, 1.4),
   tab(11, FontWeight.w500, 1.2),
   tabCurrent(11, FontWeight.w700, 1.2),

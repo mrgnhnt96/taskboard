@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../parts/buttons.dart';
 import '../parts/measured.dart';
+import '../parts/press.dart';
 import '../parts/rows.dart';
 import '../store/mac_store.dart';
 import '../theme/glyph.dart';
@@ -51,6 +52,8 @@ class PageFrame extends StatefulWidget {
     this.refresh,
     this.more,
     this.top,
+    this.scroll,
+    this.middle,
   });
 
   /// As in `goals`, for `page-goals` and `list-goals`.
@@ -118,12 +121,25 @@ class PageFrame extends StatefulWidget {
   /// Brings the page back to its top each time it changes.
   final ValueNotifier<int>? top;
 
+  /// Its own, for a page that goes to a part of itself.
+  final ScrollController? scroll;
+
+  /// In the bar, once the title scrolled away, instead of it.
+  final Widget? middle;
+
+  /// Under the clock and the bar, where the contents start once they scrolled.
+  static double lidOf(BuildContext context) => switch (Room.of(context)) {
+    Room(isShort: true, :final edges) => edges.top,
+    Room(:final edges) => edges.top + 52,
+  };
+
   @override
   State<PageFrame> createState() => _PageFrameState();
 }
 
 class _PageFrameState extends State<PageFrame> {
-  final _scroll = ScrollController();
+  final _own = ScrollController();
+  late ScrollController _scroll = widget.scroll ?? _own;
 
   /// For a tab that isn't shown, so that a tap on the clock only moves the page that is.
   final _nothing = ScrollController();
@@ -146,6 +162,10 @@ class _PageFrameState extends State<PageFrame> {
   @override
   void didUpdateWidget(PageFrame old) {
     super.didUpdateWidget(old);
+    if (old.scroll != widget.scroll) {
+      _scroll.removeListener(_scrolled);
+      _scroll = (widget.scroll ?? _own)..addListener(_scrolled);
+    }
     _fill();
     if (old.top == widget.top) return;
     old.top?.removeListener(_toTop);
@@ -155,7 +175,8 @@ class _PageFrameState extends State<PageFrame> {
   @override
   void dispose() {
     widget.top?.removeListener(_toTop);
-    _scroll.dispose();
+    _scroll.removeListener(_scrolled);
+    _own.dispose();
     _nothing.dispose();
     _isTitleGone.dispose();
     _pulled.dispose();
@@ -468,14 +489,18 @@ class _PageFrameState extends State<PageFrame> {
           children: [
             ?_leaving,
             Expanded(
-              // It's read out in the head already.
-              child: ExcludeSemantics(
-                child: ValueListenableBuilder(
-                  valueListenable: _isTitleGone,
-                  builder: (_, isGone, title) =>
-                      AnimatedOpacity(opacity: isGone ? 1 : 0, duration: Motion.fade.duration, child: title),
-                  child: Words(widget.title, TypeStyle.strong, color: palette.text, maxLines: 1, most: 22),
+              child: ValueListenableBuilder(
+                valueListenable: _isTitleGone,
+                builder: (_, isGone, middle) => ExcludeSemantics(
+                  // The title is read out in the head already.
+                  excluding: !isGone || widget.middle == null,
+                  child: IgnorePointer(
+                    ignoring: !isGone,
+                    child: AnimatedOpacity(opacity: isGone ? 1 : 0, duration: Motion.fade.duration, child: middle),
+                  ),
                 ),
+                child:
+                    widget.middle ?? Words(widget.title, TypeStyle.strong, color: palette.text, maxLines: 1, most: 22),
               ),
             ),
             ?widget.trailing,
@@ -488,30 +513,49 @@ class _PageFrameState extends State<PageFrame> {
   /// On its side there's no room for the title under the bar, nor for the actions under the page: Back, the title and
   /// the actions stand beside each other, and scroll away together.
   Widget _besideBar(Room room, double right) => _tinted(
-    padding: EdgeInsets.only(left: room.left, right: right, top: max(room.edges.top, Space.related)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    padding: EdgeInsets.only(top: max(room.edges.top, Space.related)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?_leaving,
-        Expanded(
-          child: Sides(left: Space.inside, right: Space.group, child: widget.head!),
-        ),
-        if (widget.actions.isEmpty && widget.instead == null && widget.after == null)
-          ?widget.trailing
-        else
-          SizedBox(
-            width: 300,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (widget.trailing case final trailing?)
-                  Padding(padding: const EdgeInsets.only(bottom: Space.item), child: trailing),
-                if (widget.actions.isNotEmpty) ButtonRow(widget.actions) else ?widget.instead,
-                ?widget.after,
-                const SizedBox(height: Space.gutter),
-              ],
-            ),
+        Padding(
+          padding: EdgeInsets.only(left: room.left, right: right),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ?_leaving,
+              Expanded(
+                child: Sides(
+                  left: Space.inside,
+                  right: Space.group,
+                  child: switch (widget.head!) {
+                    PageHead(:final words) => words,
+                    final head => head,
+                  },
+                ),
+              ),
+              if (widget.actions.isEmpty && widget.instead == null && widget.after == null)
+                ?widget.trailing
+              else
+                SizedBox(
+                  width: 300,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (widget.trailing case final trailing?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.item),
+                          child: trailing,
+                        ),
+                      if (widget.actions.isNotEmpty) ButtonRow(widget.actions) else ?widget.instead,
+                      ?widget.after,
+                      const SizedBox(height: Space.gutter),
+                    ],
+                  ),
+                ),
+            ],
           ),
+        ),
+        if (widget.head case PageHead(:final under?)) under,
       ],
     ),
   );
@@ -693,6 +737,9 @@ class PageHead extends StatelessWidget {
     this.about,
     this.under,
     this.isLive = false,
+    this.count,
+    this.onState,
+    this.link,
   });
 
   final String title;
@@ -712,65 +759,108 @@ class PageHead extends StatelessWidget {
   /// VoiceOver says the title when it changes.
   final bool isLive;
 
+  /// How far it is, at the end of its state.
+  final String? count;
+
+  /// Goes to what the state is about.
+  final VoidCallback? onState;
+
+  /// What it's a part of, under the line about it.
+  final Widget? link;
+
   /// Under the words: a goal's thread runs from edge to edge here.
   final Widget? under;
 
+  /// All of it but what runs from edge to edge.
+  Widget get words => Builder(builder: _words);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_words(context), ?under]);
+
+  Widget _words(BuildContext context) {
     final palette = Palette.of(context), shades = palette.shades(tone);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.related,
-            children: [
-              if (state case final state?)
-                MergeSemantics(
-                  child: Semantics(
-                    identifier: 'state',
-                    container: true,
-                    child: Row(
-                      spacing: Space.related,
-                      children: [
-                        if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: shades.onTint),
-                        Expanded(child: Words(state, TypeStyle.metaStrong, color: shades.onTint)),
-                      ],
-                    ),
-                  ),
-                ),
-              Semantics(
-                identifier: 'title',
-                container: true,
-                header: true,
-                namesRoute: true,
-                liveRegion: isLive,
-                child: Words(
-                  title,
-                  type,
-                  color: palette.text,
-                  maxLines: type == TypeStyle.said && !Room.of(context).isLargeText ? 6 : null,
-                ),
-              ),
-              if (prose case final prose?)
-                Semantics(
-                  identifier: 'prose',
-                  container: true,
-                  child: Words(prose, TypeStyle.body, color: palette.prose),
-                ),
-              if (about case final about?)
-                Semantics(
-                  identifier: 'about',
-                  container: true,
-                  child: Words(about, TypeStyle.meta, color: palette.faint),
-                ),
-            ],
+    return Padding(
+      padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.related,
+        children: [
+          if (state case final state?) _state(state, shades.onTint),
+          Semantics(
+            identifier: 'title',
+            container: true,
+            header: true,
+            namesRoute: true,
+            liveRegion: isLive,
+            child: Words(
+              title,
+              type,
+              color: palette.text,
+              maxLines: type == TypeStyle.said && !Room.of(context).isLargeText ? 6 : null,
+            ),
+          ),
+          if (prose case final prose?)
+            Semantics(
+              identifier: 'prose',
+              container: true,
+              child: Words(prose, TypeStyle.body, color: palette.prose),
+            ),
+          if (about case final about?)
+            Semantics(
+              identifier: 'about',
+              container: true,
+              child: Words(about, TypeStyle.meta, color: palette.faint),
+            ),
+          ?link,
+        ],
+      ),
+    );
+  }
+
+  Widget _state(String state, Color color) {
+    final words = Words(state, TypeStyle.metaStrong, color: color);
+    final count = switch (this.count) {
+      final count? => Words(count, TypeStyle.metaStrong, color: color, isTabular: true),
+      null => null,
+    };
+    final icon = glyph == null ? null : GlyphIcon(glyph!, size: 20, color: color);
+    // With large text the count goes under the state.
+    Widget line(Widget state) => SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.related,
+        children: [state, ?count],
+      ),
+    );
+    if (onState == null) {
+      return MergeSemantics(
+        child: Semantics(
+          identifier: 'state',
+          container: true,
+          child: line(Row(mainAxisSize: MainAxisSize.min, spacing: Space.related, children: [?icon, Flexible(child: words)])),
+        ),
+      );
+    }
+    return line(
+      Press(
+        id: 'state',
+        onTap: onState,
+        corner: Corner.tag,
+        builder: (_, isPressed) => Opacity(
+          opacity: isPressed ? .6 : 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Measure.hit),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.related,
+              children: [?icon, Flexible(child: words), GlyphIcon(Glyph.go, size: 16, color: color)],
+            ),
           ),
         ),
-        ?under,
-      ],
+      ),
     );
   }
 }
