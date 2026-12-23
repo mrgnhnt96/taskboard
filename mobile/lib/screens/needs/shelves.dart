@@ -58,7 +58,7 @@ class _ShelvesState extends State<Shelves> {
     final isOpen = isStuck || _open.contains(id);
     return [
       SliverToBoxAdapter(
-        child: _ShelfRow(
+        child: ShelfRow(
           title,
           id: id,
           count: count,
@@ -120,7 +120,7 @@ class _ShelvesState extends State<Shelves> {
             ),
           if (desk.handled.total > 0)
             SliverToBoxAdapter(
-              child: _ShelfRow(
+              child: ShelfRow(
                 'Handled for you',
                 id: 'handled',
                 count: desk.handled.total,
@@ -135,7 +135,7 @@ class _ShelvesState extends State<Shelves> {
 
   Widget _held(Frame frame, HeldAnswer held) {
     final matter = widget.desk.known(held.mac, held.item.key);
-    return _KeptRow(
+    return KeptRow(
       key: ValueKey(held.id),
       id: 'held-${held.item.ref ?? held.item.key}',
       mac: held.mac,
@@ -147,7 +147,7 @@ class _ShelvesState extends State<Shelves> {
     );
   }
 
-  Widget _closed(ClosedEntry entry) => _KeptRow(
+  Widget _closed(ClosedEntry entry) => KeptRow(
     key: ValueKey(entry.id),
     id: 'closed-${entry.item.ref}',
     mac: entry.mac.id,
@@ -192,9 +192,10 @@ class _ShelvesState extends State<Shelves> {
 }
 
 /// A line that unfolds, or opens a page.
-class _ShelfRow extends StatelessWidget {
-  const _ShelfRow(
+class ShelfRow extends StatelessWidget {
+  const ShelfRow(
     this.title, {
+    super.key,
     required this.id,
     required this.count,
     required this.onTap,
@@ -249,8 +250,8 @@ class _ShelfRow extends StatelessWidget {
 }
 
 /// One of what's on a shelf: a page to open, or a button to take it off.
-class _KeptRow extends StatelessWidget {
-  const _KeptRow({
+class KeptRow extends StatelessWidget {
+  const KeptRow({
     super.key,
     required this.id,
     required this.mac,
@@ -344,7 +345,7 @@ class _PutOffRow extends StatelessWidget {
       matter.mac,
       matter.item.later?.afterGoal,
       read: (mac, ref) => mac.goal(ref),
-      builder: (context, goal) => _KeptRow(
+      builder: (context, goal) => KeptRow(
         id: 'put-off-${matter.item.ref ?? matter.key}',
         mac: matter.mac.id,
         title: matter.item.headline,

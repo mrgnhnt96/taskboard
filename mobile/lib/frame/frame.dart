@@ -4,7 +4,7 @@ import '../compose/drafts.dart';
 import '../connecting/connect_flow.dart';
 import '../needs/needs_desk.dart';
 import '../parts/undo_bar.dart';
-import '../screens/new_page.dart';
+import '../screens/compose/compose_page.dart';
 import '../screens/search_page.dart';
 import '../store/mac_store.dart';
 import '../store/macs.dart';
