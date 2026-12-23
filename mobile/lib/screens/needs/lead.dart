@@ -14,6 +14,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
 import 'matter_page.dart';
@@ -160,7 +161,8 @@ class _What extends StatelessWidget {
                 Words.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: '${matter.item.headline}\u00a0'),
+                      Said.spanOf(matter.item.headline, style),
+                      const TextSpan(text: '\u00a0'),
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: GlyphIcon(Glyph.go, size: 20, color: onTint),

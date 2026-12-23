@@ -102,7 +102,7 @@ class Words extends StatelessWidget {
       textScaler: type.scaler(context, most: most),
     );
     final span = this.span ?? TextSpan(text: text), links = RefLinks.maybeOf(context);
-    if (links == null || links.placesIn(span.toPlainText(includeSemanticsLabels: false)).isEmpty) return show(span);
+    if (links == null || links.placesIn(span).isEmpty) return show(span);
     return LinkedText(span, links: links, builder: show);
   }
 }

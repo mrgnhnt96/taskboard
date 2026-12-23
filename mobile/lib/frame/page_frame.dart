@@ -12,6 +12,7 @@ import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/motion.dart';
 import '../theme/palette.dart';
+import '../theme/said.dart';
 import '../theme/type_style.dart';
 import 'dock.dart';
 import 'frame.dart';
@@ -818,7 +819,7 @@ class PageHead extends StatelessWidget {
             Semantics(
               identifier: 'prose',
               container: true,
-              child: Words(prose, TypeStyle.body, color: palette.prose),
+              child: Said(prose, TypeStyle.body, color: palette.prose),
             ),
           if (about case final about?)
             Semantics(

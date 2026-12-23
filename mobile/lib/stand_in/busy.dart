@@ -92,7 +92,7 @@ class Busy {
       _task('G393', 1, title, 'done', latest: 'Merged.', ago: 200);
     }
     _task('G393', 1, 'Draw the volume dial', 'working',
-      ref: 'T3119', latest: 'The dial turns with one finger. Checking it with VoiceOver now.', ago: 24,
+      ref: 'T3119', latest: 'The dial turns with **one finger**. Checking it with VoiceOver now.', ago: 24,
       detail: _dial, pr: _pr(88, 'Volume dial for each room', 'pending'), attachments: 1);
     for (final title in ['Show what’s playing', 'Skip and pause', 'Pick a room']) {
       _task('G393', 2, title, 'planned', waiting: 'Waits for wave 1.');
@@ -109,7 +109,7 @@ class Busy {
     for (var n = 0; n < 9; n++) {
       final ref = 'G${280 - n}';
       _goal(ref, '${_steps[n]} in one place', n.isEven ? 'taskboard' : 'studio-site', const [('One wave', false)],
-        state: 'finished', result: 'It’s in one place now, and the old ones are gone.', ago: 1500 * (n + 1));
+        state: 'finished', result: '**It’s in one place now**, and the old ones are gone:\n- `old/list.dart`\n- `old/row.dart`', ago: 1500 * (n + 1));
       _task(ref, 1, '${_steps[n]} moved', 'done', latest: 'Merged.', ago: 1500 * (n + 1));
     }
 
@@ -312,12 +312,16 @@ class Busy {
     };
     _attach(id, attachments);
     _history[id] = [
-      for (var n = ref == 'T3119' ? 14 : 1; n >= 0; n--)
+      for (var n = 0; n <= (ref == 'T3119' ? 14 : 1); n++)
         {
           'id': 9000 + _next * 20 + n,
           'at': _ago(ago + 30 - n),
           'who': n == 0 ? 'You' : 'Claude',
-          'text': n == 0 ? 'Started it.' : 'Step $n: read the code and changed one more part of it.',
+          'text': switch (n) {
+            0 => 'Started it.',
+            14 => _marked,
+            _ => 'Step $n: read the code and changed one more part of it.',
+          },
         },
     ];
   }
@@ -644,8 +648,14 @@ class Busy {
       'it. The old site’s addresses all lead to the new pages, and each page loads in under a second on a phone.\n\n'
       'The people at the studio can add a project themselves, with no help, in under ten minutes.\n\n'
       'A project prints on one sheet of paper, with its first photo and its facts.';
+  /// As agents write it.
+  static const _marked =
+      '**The check with VoiceOver hasn’t been run yet**, so it isn’t finished.\n'
+      '- `flutter test` passes\n'
+      '- the dial follows [the slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)\n'
+      '- the room’s limit came from T2001';
   static const _dial =
-      'Draw a round dial that sets the volume of one room. It turns with one finger, clicks lightly at every tenth '
+      'Draw a **round dial** that sets the volume of one room. It turns with one finger, clicks lightly at every tenth '
       'step, and shows the number in the middle.\n\nVoiceOver reads the room and the number, and a swipe up or down '
       'changes it by five. The dial never goes past the room’s own limit.\n\nWhen the room is muted, the dial is grey '
       'and keeps its place, so turning it on again brings back the volume it had before.';

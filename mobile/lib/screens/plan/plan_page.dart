@@ -18,6 +18,7 @@ import '../../store/mac_store.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../needs/long_text.dart';
 import '../needs/watched.dart';
@@ -473,7 +474,7 @@ class _TaskWords extends StatelessWidget {
     mac,
     ref,
     read: (mac, ref) => mac.task(ref),
-    builder: (context, task) => Words(
+    builder: (context, task) => Said(
       task == null
           ? mac.isGone
                 ? 'Can’t be read right now.'

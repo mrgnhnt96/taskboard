@@ -20,6 +20,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
 import 'handled_page.dart';
@@ -139,7 +140,7 @@ class _ShelvesState extends State<Shelves> {
       key: ValueKey(held.id),
       id: 'held-${held.item.ref ?? held.item.key}',
       mac: held.mac,
-      title: held.item.headline,
+      title: Said.plain(held.item.headline),
       about: held.said,
       deed: matter?.deed,
       isOff: matter?.isOff ?? false,
@@ -172,7 +173,7 @@ class _ShelvesState extends State<Shelves> {
             widget.sought.value = matter.id;
             if (later == null) return;
             frame.offer(
-              Undo('“${matter.item.headline}” is back in your list', act: () => matter.putOff(later.again).ignore()),
+              Undo('“${Said.plain(matter.item.headline)}” is back in your list', act: () => matter.putOff(later.again).ignore()),
             );
           },
         )
@@ -348,14 +349,14 @@ class _PutOffRow extends StatelessWidget {
       builder: (context, goal) => KeptRow(
         id: 'put-off-${matter.item.ref ?? matter.key}',
         mac: matter.mac.id,
-        title: matter.item.headline,
+        title: Said.plain(matter.item.headline),
         about: matter.item.later?.line(goal?.name) ?? 'Back later',
         deed: matter.deed,
         isOff: matter.isOff,
         action: Pill(
           'Bring back',
           id: 'bring-back',
-          label: 'Bring back: ${matter.item.headline}',
+          label: 'Bring back: ${Said.plain(matter.item.headline)}',
           isSmall: true,
           onTap: matter.isOff ? null : () => onBack(matter),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 
 /// Text to read in full.
@@ -11,7 +12,7 @@ class Prose extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Words(text, TypeStyle.body, color: Palette.of(context).prose);
+  Widget build(BuildContext context) => Said(text, TypeStyle.body, color: Palette.of(context).prose);
 }
 
 /// Text to read in full, however an agent wrote it: a paragraph too long to take in is a point for each thing it says.
@@ -67,13 +68,26 @@ typedef Paragraph = ({String? title, List<String> says, bool isList});
 
 /// More characters than this is more than about five lines on a phone.
 const _long = 200;
-final _bullet = RegExp(r'^\s*[-*•]\s+');
+final _bullet = RegExp(r'^\s*[-*+•]\s+');
+final _fence = RegExp(r'^\s*```');
 final _next = RegExp(r'^Next:\s+(?=\S)');
 
 List<Paragraph> paragraphsOf(String text) {
   final paragraphs = <Paragraph>[];
   var wasBullet = false;
-  for (final line in text.split('\n')) {
+  final lines = text.split('\n');
+  for (var at = 0; at < lines.length; at++) {
+    final line = lines[at];
+    // A block of code is one thing, with its lines as they are.
+    if (_fence.hasMatch(line)) {
+      final end = lines.indexWhere(_fence.hasMatch, at + 1);
+      if (end > 0) {
+        paragraphs.add((title: null, says: [lines.sublist(at, end + 1).join('\n')], isList: false));
+        wasBullet = false;
+        at = end;
+        continue;
+      }
+    }
     if (line.trim().isEmpty) {
       wasBullet = false;
       continue;
@@ -111,20 +125,25 @@ bool _endsSentence(String text, int at) {
   return !_short.contains(text.substring(text.lastIndexOf(' ', at) + 1, at + 1).toLowerCase());
 }
 
-/// Cut after each character that ends a part and has a space after it, but never inside brackets or code.
+/// Cut after each character that ends a part and has a space after it, but never inside brackets, code or bold.
 List<String> _split(String text, bool Function(String text, int at) ends) {
   final parts = <String>[];
-  var from = 0, depth = 0, isCode = false;
+  var from = 0, depth = 0, isCode = false, isBold = false;
   for (var at = 0; at < text.length - 1; at++) {
     switch (text[at]) {
       case '`':
         isCode = !isCode;
-      case '(' when !isCode:
+      case '*' when !isCode && text[at + 1] == '*':
+        // One that's never closed isn't bold.
+        isBold = !isBold && text.contains('**', at + 2);
+        at++;
+        continue;
+      case '(' || '[' when !isCode:
         depth++;
-      case ')' when !isCode && depth > 0:
+      case ')' || ']' when !isCode && depth > 0:
         depth--;
     }
-    if (isCode || depth > 0 || text[at + 1] != ' ' || !ends(text, at)) continue;
+    if (isCode || isBold || depth > 0 || text[at + 1] != ' ' || !ends(text, at)) continue;
     parts.add(text.substring(from, at + 1).trim());
     from = at + 1;
   }

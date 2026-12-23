@@ -57,7 +57,7 @@ class StandInReleases {
     _made(taskboard, 'taskboard', 'v2.3.2', days: 19, tasks: 5);
     _made(taskboard, 'taskboard', 'v2.4.0', days: 11, tasks: 31);
     _made(taskboard, 'taskboard', 'v2.4.1', days: 4, tasks: 12,
-      notes: 'A quieter start page: what needs you first, everything else folded away.');
+      notes: '## A quieter start page\n- What needs you comes first\n- **Everything else** is folded away');
     final bridge = _projects['roon-bridge'] = _Shelf([_work(4230, 'Rooms come back after a power cut', pr: 88)]);
     _made(bridge, 'roon-bridge', 'v1.2.4', days: 23, tasks: 4);
     _made(bridge, 'roon-bridge', 'v1.3.0', tasks: 3, notes: 'Rooms can be grouped.', failed: 'The upload step timed out.');

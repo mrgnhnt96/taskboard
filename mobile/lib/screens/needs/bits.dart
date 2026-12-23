@@ -17,6 +17,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'watched.dart';
 
@@ -201,8 +202,8 @@ class AnswerRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Words(label, TypeStyle.body, color: isOff ? palette.faint : palette.text),
-                  if (about case final about? when !about.isBlank) Words(about, TypeStyle.meta, color: palette.prose),
+                  Said(label, TypeStyle.body, color: isOff ? palette.faint : palette.text),
+                  if (about case final about? when !about.isBlank) Said(about, TypeStyle.meta, color: palette.prose),
                 ],
               ),
             ),

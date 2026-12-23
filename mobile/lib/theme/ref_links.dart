@@ -4,13 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'metrics.dart';
 import 'palette.dart';
 
-/// Makes the numbers of tasks, goals and backlog items in the [Words] under it links, as `T12` and `G3` are.
+/// Makes the numbers of tasks, goals and backlog items in the [Words] under it links, as `T12` and `G3` are, and its
+/// [WebSpan]s.
 class RefLinks extends InheritedWidget {
   const RefLinks({super.key, required this.open, this.own, required super.child});
 
   /// For what does something of its own when it's pressed.
   const RefLinks.none({super.key, required super.child}) : open = null, own = null;
 
+  /// Gets the number, or the address of a web page.
   final ValueChanged<String>? open;
 
   /// What the page is about, which has nowhere to go.
@@ -18,18 +20,52 @@ class RefLinks extends InheritedWidget {
 
   static RefLinks? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<RefLinks>();
 
-  /// Where the links in `text` are.
-  List<({int start, String ref})> placesIn(String text) => [
-    if (open != null)
+  /// Where the links in `span` are, in their order.
+  List<LinkPlace> placesIn(InlineSpan span) {
+    if (open == null) return const [];
+    final webs = <LinkPlace>[];
+    var at = 0;
+    span.visitChildren((piece) {
+      final words = piece is TextSpan ? piece.text ?? '' : '\uFFFC', end = at + words.length;
+      if (piece is WebSpan) {
+        // The words of one link can be in more than one style.
+        final isSame = webs.isNotEmpty && webs.last.end == at && webs.last.opens == piece.url;
+        final before = isSame ? webs.removeLast() : (start: at, end: at, opens: piece.url, says: '');
+        webs.add((start: before.start, end: end, opens: piece.url, says: before.says + words));
+      }
+      at = end;
+      return true;
+    });
+    final text = span.toPlainText(includeSemanticsLabels: false);
+    return [
+      ...webs,
       for (final match in _ref.allMatches(text))
-        if (match[0] != own) (start: match.start, ref: match[0]!),
-  ];
+        if (match[0] != own && !webs.any((web) => match.start < web.end && match.end > web.start))
+          (start: match.start, end: match.end, opens: match[0]!, says: match[0]!),
+    ]..sort((a, b) => a.start - b.start);
+  }
 
   // Not in the middle of a branch or a version: `fix-T12`, `T4-beta`, `B2.1`. `T4-T6` is two.
   static final _ref = RegExp(r'(?<![A-Za-z0-9_]|[A-Za-z]-)[TGHB][1-9]\d*(?![A-Za-z0-9_]|-[a-z]|\.\d)');
 
   @override
   bool updateShouldNotify(RefLinks old) => own != old.own || (open == null) != (old.open == null);
+}
+
+/// A link in a text: what it opens, and its words.
+typedef LinkPlace = ({int start, int end, String opens, String says});
+
+/// Words that open a web page.
+class WebSpan extends TextSpan {
+  const WebSpan(this.url, {super.text, super.style});
+
+  final String url;
+
+  @override
+  bool operator ==(Object other) => super == other && other is WebSpan && other.url == url;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, url);
 }
 
 /// Text with links in it. VoiceOver reads it as one, and has an action for each link.
@@ -48,16 +84,23 @@ class LinkedText extends StatefulWidget {
 
 class _LinkedTextState extends State<LinkedText> {
   final _text = GlobalKey();
-  String? _pressed;
+  LinkPlace? _pressed;
 
-  void _press(String? ref) {
-    if (mounted && ref != _pressed) setState(() => _pressed = ref);
+  /// Found once for a text, not for each touch.
+  late var _places = widget.links.placesIn(widget.span);
+
+  @override
+  void didUpdateWidget(LinkedText old) {
+    super.didUpdateWidget(old);
+    _places = widget.links.placesIn(widget.span);
   }
 
-  String get _plain => widget.span.toPlainText(includeSemanticsLabels: false);
+  void _press(LinkPlace? place) {
+    if (mounted && place != _pressed) setState(() => _pressed = place);
+  }
 
   /// The link nearest to a finger, which needs more room than the letters have.
-  String? _at(Offset finger) {
+  LinkPlace? _at(Offset finger) {
     RenderObject? found = _text.currentContext?.findRenderObject();
     while (found != null && found is! RenderParagraph) {
       RenderObject? inner;
@@ -65,10 +108,10 @@ class _LinkedTextState extends State<LinkedText> {
       found = inner;
     }
     if (found is! RenderParagraph) return null;
-    String? nearest;
+    LinkPlace? nearest;
     var least = double.infinity;
-    for (final (:start, :ref) in widget.links.placesIn(_plain)) {
-      final letters = TextSelection(baseOffset: start, extentOffset: start + ref.length);
+    for (final place in _places) {
+      final letters = TextSelection(baseOffset: place.start, extentOffset: place.end);
       for (final box in found.getBoxesForSelection(letters)) {
         final rect = box.toRect();
         final room = Rect.fromCenter(
@@ -76,60 +119,76 @@ class _LinkedTextState extends State<LinkedText> {
           width: rect.width < Measure.hit ? Measure.hit : rect.width,
           height: rect.height < Measure.hit ? Measure.hit : rect.height,
         );
-        final far = (rect.center - finger).distanceSquared;
+        // From its edge: the middle of a long link can be further than another link beside it.
+        final edge = Offset(finger.dx.clamp(rect.left, rect.right), finger.dy.clamp(rect.top, rect.bottom));
+        final far = (edge - finger).distanceSquared;
         if (room.contains(finger) && far < least) {
           least = far;
-          nearest = ref;
+          nearest = place;
         }
       }
     }
     return nearest;
   }
 
-  InlineSpan _coloured(InlineSpan span, Color color) {
-    if (span is! TextSpan) return span;
-    final text = span.text ?? '', pieces = <InlineSpan>[];
-    var from = 0;
-    for (final (:start, :ref) in widget.links.placesIn(text)) {
-      if (start > from) pieces.add(TextSpan(text: text.substring(from, start)));
-      pieces.add(
-        TextSpan(
-          text: ref,
-          style: TextStyle(color: ref == _pressed ? color.withValues(alpha: .6) : color, fontWeight: FontWeight.w500),
-        ),
+  InlineSpan _coloured(Color color) {
+    var at = 0;
+    InlineSpan colour(InlineSpan span) {
+      if (span is! TextSpan) {
+        at++;
+        return span;
+      }
+      final text = span.text ?? '', start = at, end = at + text.length, pieces = <InlineSpan>[];
+      for (final place in _places) {
+        if (place.end <= at || place.start >= end) continue;
+        if (place.start > at) pieces.add(TextSpan(text: text.substring(at - start, place.start - start)));
+        final from = place.start > at ? place.start : at;
+        at = place.end < end ? place.end : end;
+        pieces.add(
+          TextSpan(
+            text: text.substring(from - start, at - start),
+            style: TextStyle(
+              color: place == _pressed ? color.withValues(alpha: .6) : color,
+              fontWeight: span.style?.fontWeight ?? FontWeight.w500,
+            ),
+          ),
+        );
+      }
+      if (at < end) pieces.add(TextSpan(text: text.substring(at - start)));
+      at = end;
+      return TextSpan(
+        style: span.style,
+        children: [...pieces, for (final child in span.children ?? const <InlineSpan>[]) colour(child)],
       );
-      from = start + ref.length;
     }
-    if (from < text.length) pieces.add(TextSpan(text: text.substring(from)));
-    return TextSpan(
-      style: span.style,
-      children: [...pieces, for (final child in span.children ?? const <InlineSpan>[]) _coloured(child, color)],
-    );
+
+    return colour(widget.span);
   }
 
   @override
   Widget build(BuildContext context) {
     final open = widget.links.open!;
-    final refs = {for (final place in widget.links.placesIn(_plain)) place.ref};
+    final links = {for (final place in _places) place.opens: place.says};
     return Semantics(
       label: widget.span.toPlainText(includePlaceholders: false),
-      onTap: refs.length == 1 ? () => open(refs.single) : null,
-      onTapHint: refs.length == 1 ? 'open ${refs.single}' : null,
+      onTap: links.length == 1 ? () => open(links.keys.single) : null,
+      onTapHint: links.length == 1 ? 'open ${links.values.single}' : null,
       customSemanticsActions: {
-        for (final ref in refs) CustomSemanticsAction(label: 'Open $ref'): () => open(ref),
+        for (final MapEntry(key: opens, value: says) in links.entries)
+          CustomSemanticsAction(label: 'Open $says'): () => open(opens),
       },
       child: ExcludeSemantics(
         child: GestureDetector(
           onTapDown: (tap) => _press(_at(tap.localPosition)),
           onTapCancel: () => _press(null),
           onTapUp: (tap) {
-            final ref = _pressed ?? _at(tap.localPosition);
+            final place = _pressed ?? _at(tap.localPosition);
             _press(null);
-            if (ref != null) open(ref);
+            if (place != null) open(place.opens);
           },
           child: _OnlyLinks(
             isLink: (finger) => _at(finger) != null,
-            child: KeyedSubtree(key: _text, child: widget.builder(_coloured(widget.span, Palette.of(context).link))),
+            child: KeyedSubtree(key: _text, child: widget.builder(_coloured(Palette.of(context).link))),
           ),
         ),
       ),

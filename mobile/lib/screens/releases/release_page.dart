@@ -15,6 +15,7 @@ import '../../releases/release_desk.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../work/folded_text.dart';
 import '../work/two_columns.dart';
@@ -251,7 +252,7 @@ class _Body extends StatelessWidget {
         PageSection(
           id: 'why',
           title: 'Why it failed',
-          child: Words(why, TypeStyle.body, color: prose),
+          child: Said(why, TypeStyle.body, color: prose),
         ),
       if (cut.log.isNotEmpty)
         PageSection(id: 'log', title: 'Build output', child: _Log(cut)),
@@ -259,7 +260,7 @@ class _Body extends StatelessWidget {
         PageSection(
           id: 'notes',
           title: 'Notes',
-          child: Words(notes, TypeStyle.body, color: prose),
+          child: Said(notes, TypeStyle.body, color: prose),
         ),
     ];
     return TwoColumns(

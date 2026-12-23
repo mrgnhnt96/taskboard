@@ -49,6 +49,9 @@ taken back, `Frame` keeps the Undo.
 (`Place.mac`). Text that can be about more than one Mac goes in a `RefsOn` for its own. A number in a button or a row does what
 the button does.
 
+**What an agent wrote** goes in a `Said`, not a `Words`: it shows the Markdown marks as they were meant (bold, code, bullets,
+headings and web links). What was printed stays as it was printed.
+
 **Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `timezone` for a Mac's own
 hours when the phone is in another zone, `material_ui`, which is where Flutter's own Material widgets live now, `cupertino_ui` for
 iOS's own slide between pages, and `slate_flutter`, pinned to a commit. Everything else is Flutter's and Dart's

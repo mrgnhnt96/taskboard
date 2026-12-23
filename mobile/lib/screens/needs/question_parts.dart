@@ -7,6 +7,7 @@ import '../../parts/buttons.dart';
 import '../../parts/word_field.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
 
@@ -44,7 +45,7 @@ class QuestionParts extends StatelessWidget {
                         Words(header, TypeStyle.label, color: palette.faint),
                       Semantics(
                         header: true,
-                        child: Words(question.question, TypeStyle.bold, color: palette.text),
+                        child: Said(question.question, TypeStyle.bold, color: palette.text),
                       ),
                     ],
                   ),
