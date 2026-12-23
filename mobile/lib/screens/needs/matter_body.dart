@@ -128,7 +128,7 @@ class MatterBody extends StatelessWidget {
         title: 'Steps',
         child: _Rows([
           for (final (at, step) in steps.indexed)
-            (mark: (color) => Words('${at + 1}', TypeStyle.strong, color: color), width: 24, text: step),
+            (mark: (color) => Words('${at + 1}', TypeStyle.bold, color: color), width: 24, text: step),
         ]),
       );
     }

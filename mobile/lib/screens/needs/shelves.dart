@@ -51,7 +51,7 @@ class _ShelvesState extends State<Shelves> {
     required int count,
     required int rows,
     required IndexedWidgetBuilder row,
-    Glyph? glyph,
+    required Glyph glyph,
     bool isStuck = false,
     Future<bool> Function()? more,
   }) {
@@ -111,6 +111,7 @@ class _ShelvesState extends State<Shelves> {
             ..._shelf(
               'closed',
               'Closed today',
+              glyph: Glyph.no,
               count: closed.length,
               rows: closed.length,
               isStuck: closed.any((entry) => entry.deed.failure != null),

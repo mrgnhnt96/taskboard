@@ -95,7 +95,7 @@ class _LaterSheetState extends State<_LaterSheet> {
         Choice(
           'Until I’m back',
           id: 'later-back',
-          glyph: Glyph.face,
+          glyph: Glyph.clock,
           onTap: () => _putOff(PutOff.back, 'when you are'),
         ),
         if (hasGoals)
