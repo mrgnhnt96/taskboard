@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.2.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.3.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -20,9 +20,15 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | Type | Atkinson Hyperlegible Next; JetBrains Mono for output only | locked | the Mac app's faces |
 | Body size | 17 pt, scales with Dynamic Type | locked | iOS reading size |
 | Corners | 16 controls, 24 sheets, pill for buttons and tabs | open | soft enough for a phone, still one family |
-| Depth | flat; a shadow only under the floating tab bar and New | open | the only things above the content |
-| Tabs | Needs me, Goals, Ideas (Backlog inside), Releases | open | four places, each with a name |
-| New | round button beside the tab bar; above it at the largest text sizes | open | reachable with a thumb on every tab |
+| Depth | flat; a shadow only under the floating tab bar, Search and New | open | the only things above the content |
+| Tabs | Needs me, Goals, Ideas (Backlog inside) | open | three places, each with a name; Releases gave up its tab |
+| Search | a round quiet button at the bottom right of every page: between the tab bar and New where the tab bar shows, at the end of the action bar on a page that has one (above the bar at the largest text sizes), on its own on a page with neither. Not on forms, sheets, connecting a Mac or the lock screen | open | one tap, always within the thumb's reach and away from Stop |
+| New | round button at the end of the dock; above the tabs, with Search, at the largest text sizes | open | reachable with a thumb on every tab |
+| Way back from Search | Search opens over the page, empty with recent searches; Back returns to that page, its scroll and the button that opened it. A search opened from a result stacks on the first | open | looking something up never loses your place |
+| What Search covers | goals, tasks, backlog and ideas, one group each; the group you came from first. Show more adds 24 at a time, up to 100. A Mac that can't be reached is searched in what the phone last saved, and one short line with one action says so | open | the kinds the Macs can search |
+| Search's own Mac | the Macs filter in Search starts as the app's and changes only that search | open | the page underneath stays as it was |
+| Search and releases | releases can't be searched yet. When nothing matches a version number, or Search was opened from a release, one row under the message reads Look in Releases | open | a dead end gets a way on |
+| Where Releases lives | the right end of the Goals filter line, which says when one is building or failed. A release alert opens that release; Back goes to Releases, then Goals | open | rarely needed, still two taps away |
 | Several Macs | top-right control filters every tab; Mac names show in rows | open | with one Mac it's an icon and the names go away |
 | Connection | the same local network first; Tailscale is an extra for other networks | locked | Morgan, Dec 22, 2026. Connecting a Mac never mentions Tailscale |
 | Offering Tailscale | once, in the banner, the first time the phone is away from its Macs; after "Not now" or opening it, only One Mac's Connection section | open | offered without nagging |
@@ -32,7 +38,7 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | Unsent text | kept per item until it's sent, also when a sheet is closed | open | nothing typed is lost |
 | An answer for 8:00 AM | waits on the Mac, never on the phone; listed under "Going out at 8:00 AM", where it can be changed or sent now | open | a promise you can't see or cancel isn't safe |
 | Undo | stays until used or dismissed, or you change tab; several can be undone in turn; shows on pushed pages too, and covers a dropped goal and a cancelled cut | open | no time limit to race |
-| Landscape | tabs and New become a rail at the right; with the keyboard up, one Send sits beside the field | open | nothing floats over the list at a short height |
+| Landscape | tabs, Search and New become a rail at the right; a page without tabs keeps Search in the rail's place, in a column of its own; with the keyboard up, one Send sits beside the field | open | nothing floats over the list at a short height |
 | Focus | goes to the row that takes the place of one that left, or to the new screen's title | open | VoiceOver never starts again from the top |
 | Landscape, on an item's page | the buttons sit beside the title and scroll with it; portrait and 200% text keep them at the bottom | open | a bar at a short height hid the content |
 | Goal page | three fixed tabs: Tasks, About, Attachments; waves are headings that fold, finished ones start folded; past four waves "Wave 8 of 12" opens a list to jump by, and moves into the top bar once the list has scrolled | open | works the same for 5 tasks and 64 |
@@ -92,13 +98,13 @@ segment.
 ## Components
 
 Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new-work/screen.html, and the ones marked ★ in
-design/phone/goals (`parts.css` and `app.js`).
+design/phone/goals (`parts.css` and `app.js`); the ones marked ◆ in design/phone/search (`parts.css` and `app.js`).
 
 | Component | Variants | Tokens |
 | --- | --- | --- |
 | Header (`.bar`, `.field`) | tab, item, sent | `<state>-container`, `type.headline`, `type.title` |
 | Goal thread | header, row, link step | `color.<state>`, `pip.*` |
-| Tab bar (`.tabs`) and New (`.new`) | badge, side rail in landscape, large text | `size.new`, `radius.pill`, `type.tab` |
+| Tab bar (`.tabs`), Search (`.find`, alone in `.finddock`) ◆ and New (`.new`) | badge, side rail in landscape, large text; Search at the end of an action bar | `size.new`, `radius.pill`, `type.tab` |
 | Macs control (`.barbtn.pill`) | several Macs, one Mac | `size.hit`, `type.meta` |
 | Row (`.row`) | item, goal (state word first, in the state's colour), count, swipe for Later | `size.row`, `type.body-strong`, `type.meta` |
 | Answer (`.option`) | plain, with detail, chosen, off | `option.*`, `radius.control` |
@@ -122,10 +128,11 @@ design/phone/goals (`parts.css` and `app.js`).
 | Time wheel (`.wheel`) ★ | day, hour, minute, AM or PM | drawn by iOS (`UIDatePicker`) |
 | Pull request ★ | checks, reviews, conflicts, merged, link to GitHub | `color.<state>`, `type.body` |
 | History (`.events`) ★ | newest three, then "Show older" | `type.body`, `type.meta` |
-| Search field (`.searchbar`) ★ | empty with recent searches, results by kind, no match | `size.hit`, `color.surface-sunken` |
+| Search field (`.searchbar`) ★, revised in ◆ | empty with recent searches (they stay until the second letter), results by kind, no match, a Mac that can't be reached; the placeholder is `color.on-surface-variant` | `size.hit`, `color.surface-sunken` |
 
 ## Changelog
 
+- 1.3.0 (2026-12-22): Search on every page, at the bottom right; Releases moved from the tabs to the Goals page. Where this differs from the frame, goals or new-work designs, design/phone/search wins. No new token values.
 - 1.2.0 (2026-12-22): goal, task, search and backlog parts added. No new token values.
 - 1.1.0 (2026-12-22): new work, ideas, releases and Macs. No new tokens. Access from other networks moved from the Macs sheet to One Mac.
 - 1.0.0 (2026-12-22): first version, from the Mac app's palette and faces.
