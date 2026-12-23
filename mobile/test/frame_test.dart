@@ -135,7 +135,8 @@ void main() {
       });
       testWidgets('connecting fits $name with ${text}x text', (tester) async {
         await tester.open({'new'}, size: size, text: text, isStill: true);
-        await tester.shows('Done');
+        await tester.shows('Studio is connected');
+        await tester.scrollUntilVisible(tester.id('alerts-on'), 100, scrollable: find.byType(Scrollable).first);
         expect(tester.takeException(), isNull);
         await tester.close();
       });
