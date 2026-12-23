@@ -1,0 +1,21 @@
+// The start screen on two stand-in Macs: each connects and shows its goals, and a link that
+// isn't one says so.
+
+test "each Mac connects and shows its goals" @smoke {
+  wait for #page-macs within 10s
+  wait for text(#state in #mac-mac_5dQ0hZ7rTqWc) == "Connected" within 10s
+  wait for text(#state in #mac-mac_Jt4kVb2NxE8s) == "Connected" within 10s
+  expect text(#name in #mac-mac_5dQ0hZ7rTqWc) == "Studio"
+  expect text(#goal-G3 in #mac-mac_5dQ0hZ7rTqWc) == "Gift cards, 2 of 6"
+  shot "macs"
+}
+
+test "a link that isn't a pairing link says so" {
+  wait for #pair-link within 10s
+  type "https://example.com" into #pair-link
+  tap #pair-start
+  wait for #pair-problem within 5s
+  expect text(#pair-problem) == "That isn't a pairing link."
+  shot "not-a-link"
+  clear #pair-link
+}

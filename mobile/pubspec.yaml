@@ -1,0 +1,44 @@
+name: taskboard_phone
+description: Taskboard for iPhone.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: 3.50.0
+
+dependencies:
+  clock: ^1.1.2
+  crypto: ^3.0.6
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  slate_flutter:
+    git:
+      url: https://github.com/mrgnhnt96/slate
+      path: packages/slate_flutter
+      ref: 976e239ca4ce33e75a435ffa583186ae4f7fbc93
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+  # The Mac app's own fonts, and their licences.
+  assets:
+    - fonts/OFL-Atkinson.txt
+    - fonts/OFL-JetBrainsMono.txt
+  fonts:
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: fonts/AtkinsonHyperlegibleNext-Medium.ttf
+          weight: 500
+        - asset: fonts/AtkinsonHyperlegibleNext-Bold.ttf
+          weight: 700
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-Regular.ttf
