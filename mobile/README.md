@@ -103,7 +103,8 @@ When the answer doesn't get there, a notification says so and has Try again. Swi
 Mac's push says so, and sets the badge after it. Everything else about notifications is Dart, in `lib/alerts`.
 
 `xcrun simctl push` sends a simulator the contract's pushes (`docs/phone-api/pushes.json`). It never runs the notification
-extension, so a question's options show only as the numbered buttons.
+extension, so a question's options show only as the numbered buttons. It can't deliver a push that takes notifications back
+either: the simulator won't start an app in the background for one, the SwiftUI app included. `AlertsTests` covers that.
 
 So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, exactly as the SwiftUI app
 writes it, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart test and
