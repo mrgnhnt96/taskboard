@@ -54,6 +54,13 @@ void main() {
     await tester.tapOn(id);
   }
 
+  /// Shows one kind in Search, whose chip may be off the side of the screen.
+  Future<void> show(WidgetTester tester, String id) async {
+    await Scrollable.ensureVisible(tester.element(tester.id(id)), alignment: .5);
+    await tester.rest();
+    await tester.tapOn(id);
+  }
+
   StandInMac macOf(Opened opened) => opened.macs.world.wire(opened.macs.all.single.record.cert) as StandInMac;
 
   Finder inside(WidgetTester tester, String id, String words) =>
@@ -255,7 +262,7 @@ void main() {
       await openTask(tester);
       await tester.reach('pr-link');
       await tester.reach('show-older');
-      await tester.tapOn('show-older');
+      await show(tester, 'show-older');
       await tester.close();
     });
 
@@ -418,6 +425,45 @@ void main() {
       expect(find.text('photo'), findsOne);
       await tester.tapOn('search-clear');
       await tester.until(() => tester.has('recent-0'), 'what was searched before');
+      await tester.close();
+    });
+
+    testWidgets('shows one kind when its chip is on, and all of them again', (tester) async {
+      await openGoals(tester);
+      await tester.tapOn('search');
+      await tester.enterText(find.byType(EditableText), 'photo');
+      await tester.until(() => tester.has('search-tasks'), 'the results');
+      await tester.rest();
+      expect(tester.has('more-tasks'), isTrue);
+      await show(tester, 'show-tasks');
+      expect(find.textContaining('Photos for'), findsAtLeast(4));
+      expect(tester.has('more-tasks'), isFalse);
+      expect(tester.has('issue-B3149'), isFalse);
+      await show(tester, 'show-backlog');
+      expect(tester.has('issue-B3149'), isTrue);
+      expect(tester.has('search-tasks'), isFalse);
+      await tester.tapOn('issue-B3149');
+      await tester.until(() => tester.has('page-issue'), 'the item');
+      await tester.tapOn('back');
+      expect(tester.has('search-tasks'), isFalse);
+      await tester.enterText(find.byType(EditableText), 'hero picture');
+      await tester.until(() => tester.has('search-none'), 'no match');
+      expect(find.text('Nothing in Backlog matches “hero picture”'), findsOne);
+      await show(tester, 'show-all');
+      expect(tester.has('task-T3142'), isTrue);
+      await tester.close();
+    });
+
+    testWidgets('a sideways swipe over the chips leaves the keyboard up', (tester) async {
+      await openGoals(tester, size: const Size(320, 568));
+      await tester.tapOn('search');
+      final words = tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+      expect(words.hasFocus, isTrue);
+      await tester.drag(tester.id('show-tasks'), const Offset(-200, 0));
+      await tester.rest();
+      expect(words.hasFocus, isTrue);
+      await show(tester, 'show-ideas');
+      expect(words.hasFocus, isTrue);
       await tester.close();
     });
 
