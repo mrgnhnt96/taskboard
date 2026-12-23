@@ -13,7 +13,9 @@ import UIKit
 
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-        guard let messenger = engineBridge.pluginRegistry.registrar(forPlugin: "Taskboard")?.messenger() else { return }
-        channels = [KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger)]
+        guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Taskboard") else { return }
+        let messenger = registrar.messenger(), camera = CameraChannel(messenger)
+        registrar.register(camera, withId: CameraChannel.name)
+        channels = [KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger), camera]
     }
 }

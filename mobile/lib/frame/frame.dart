@@ -1,0 +1,274 @@
+import 'package:flutter/widgets.dart';
+
+import '../connecting/connect_flow.dart';
+import '../parts/undo_bar.dart';
+import '../screens/new_page.dart';
+import '../screens/search_page.dart';
+import '../store/mac_store.dart';
+import '../store/macs.dart';
+import '../store/settings.dart';
+import '../theme/glyph.dart';
+import 'lost.dart';
+import 'new_menu.dart';
+
+enum FrameTab {
+  needs('Needs me', Glyph.needs),
+  goals('Goals', Glyph.goals),
+  ideas('Ideas', Glyph.ideas);
+
+  const FrameTab(this.title, this.glyph);
+
+  final String title;
+  final Glyph glyph;
+}
+
+/// Something that can be open: a goal, the backlog, a search. Each screen brings its own.
+abstract class Place {
+  const Place();
+
+  /// The tab it opens in when it comes from outside, as from a notification.
+  FrameTab get tab;
+
+  /// The one Mac it's on, by its id.
+  String? get mac => null;
+
+  /// It's a list like a tab's own, so the tabs stay.
+  bool get keepsTabs => false;
+
+  Widget page(BuildContext context);
+}
+
+/// A [Place] that's open. The same one can be open twice.
+class Open {
+  Open(this.place);
+  final Place place;
+}
+
+/// Where the owner is in the app, and what's open over it.
+class Frame extends ChangeNotifier {
+  Frame(this.macs, {required this._phoneName, required this._model}) : settings = Settings(macs.world.records) {
+    macs.addListener(_macsChanged);
+    _macsChanged();
+  }
+
+  static const _tailscale = 'tailscale-offered';
+
+  static Frame of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FrameScope>()!.notifier!;
+
+  /// For what's done when something is pressed.
+  static Frame read(BuildContext context) => context.getInheritedWidgetOfExactType<FrameScope>()!.notifier!;
+
+  final Macs macs;
+  final Settings settings;
+  final String _phoneName;
+  final String _model;
+
+  /// Closes the sheets, which are the navigator's.
+  VoidCallback closeSheets = () {};
+
+  var _tab = FrameTab.needs;
+  final _open = {for (final tab in FrameTab.values) tab: <Open>[]};
+  final _tops = {for (final tab in FrameTab.values) tab: ValueNotifier(0)};
+  var _undos = <Undo>[];
+  var _isMenuOpen = false;
+  ConnectFlow? _connecting;
+  String? _chosen;
+
+  // Macs
+
+  void _macsChanged() {
+    // The last one may have been removed. Without a Mac there's nothing else to show.
+    if (macs.all.isEmpty && !macs.isLocked && _connecting == null) return connect();
+    if (!macs.isLocked) {
+      for (final open in _open.values) {
+        open.removeWhere((page) => switch (page.place.mac) {
+          final mac? => macs[mac] == null,
+          null => false,
+        });
+      }
+    }
+    notifyListeners();
+  }
+
+  /// The one Mac every tab is about. Null for all of them.
+  MacStore? get only => switch (_chosen) {
+    final chosen? when macs.all.length > 1 => macs[chosen],
+    _ => null,
+  };
+
+  /// The Macs whose work is on the screen.
+  List<MacStore> get shown => switch (only) {
+    final only? => [only],
+    null => macs.all,
+  };
+
+  /// What waits on the owner, on the Macs that are shown.
+  int get needs => shown.fold(0, (sum, mac) => sum + (mac.mac?.needs ?? 0));
+
+  /// Which Mac a row is on, when there's more than one it could be.
+  String? nameOf(MacStore mac) => shown.length > 1 ? mac.name : null;
+
+  void showOnly(MacStore? mac) {
+    _chosen = mac?.id;
+    notifyListeners();
+  }
+
+  // Lost connections
+
+  bool get offersTailscale => settings[_tailscale] != true;
+
+  List<Lost> lostOf(List<MacStore> macs, {bool? offersTailscale}) =>
+      Lost.about([for (final mac in macs) Reading.of(mac)], offersTailscale: offersTailscale ?? this.offersTailscale);
+
+  /// It's offered once, whichever way the owner answers.
+  void tailscaleWasOffered() {
+    if (!offersTailscale) return;
+    settings[_tailscale] = true;
+    notifyListeners();
+  }
+
+  void tryAgain(List<String> ids) {
+    for (final id in ids) {
+      macs[id]?.tryNow();
+    }
+  }
+
+  // Connecting
+
+  /// A Mac is being connected, over everything else. Always there while there's no Mac.
+  ConnectFlow? get connecting => _connecting;
+
+  /// `again` is the name of the Mac that no longer knows this iPhone, when it's for that one.
+  void connect({String? again}) {
+    closeSheets();
+    _isMenuOpen = false;
+    _connecting?.dispose();
+    _connecting = ConnectFlow(macs, phoneName: _phoneName, model: _model, lapsed: again);
+    notifyListeners();
+  }
+
+  /// Done, or not after all.
+  void endConnecting() {
+    _connecting?.dispose();
+    _connecting = null;
+    macs.all.isEmpty && !macs.isLocked ? connect() : notifyListeners();
+  }
+
+  /// A pairing link from outside, since a simulator has no camera.
+  void follow(String link) {
+    connect();
+    _connecting!.found(link);
+  }
+
+  // Tabs and pages
+
+  FrameTab get tab => _tab;
+
+  /// What's open in a tab, on top of its list.
+  List<Open> openIn(FrameTab tab) => List.unmodifiable(_open[tab]!);
+
+  /// Counts the taps on the tab that's already open, which bring its list back to the top.
+  ValueNotifier<int> topsOf(FrameTab tab) => _tops[tab]!;
+
+  bool get showsTabs => _open[_tab]!.lastOrNull?.place.keepsTabs ?? true;
+
+  void go(FrameTab tab) {
+    if (tab == _tab) {
+      if (_open[tab]!.isEmpty) _tops[tab]!.value += 1;
+      _open[tab]!.clear();
+    } else {
+      _tab = tab;
+      // What can be undone is about the list that was just left.
+      _undos = [];
+    }
+    notifyListeners();
+  }
+
+  /// Opens a page on top of what's open in this tab.
+  void push(Place place) {
+    _open[_tab]!.add(Open(place));
+    notifyListeners();
+  }
+
+  /// Opens Search over the page. It starts on the Macs the app shows, and what's chosen there stays there.
+  void search() => push(SearchPlace(only: only));
+
+  void make(NewThing thing) => push(NewPlace(thing));
+
+  /// Opens a page where the last one was.
+  void replace(Place place) {
+    if (_open[_tab]! case final open when open.isNotEmpty) open.removeLast();
+    push(place);
+  }
+
+  void pop() {
+    if (_open[_tab]! case final open when open.isNotEmpty) {
+      open.removeLast();
+      notifyListeners();
+    }
+  }
+
+  /// It was swiped away.
+  void wentAway(FrameTab tab, Open page) {
+    if (_open[tab]!.remove(page)) notifyListeners();
+  }
+
+  /// Opens what a notification is about, over whatever was open. `over` are the pages Back goes to.
+  void open(Place place, {List<Place> over = const []}) {
+    macs.unlock();
+    if (place.mac case final mac?) {
+      if (macs[mac] == null) return;
+      if (_chosen != null) _chosen = mac;
+    }
+    closeSheets();
+    _isMenuOpen = false;
+    _connecting?.dispose();
+    _connecting = null;
+    if (place.tab != _tab) _undos = [];
+    _tab = place.tab;
+    _open[_tab] = [for (final under in over) Open(under), Open(place)];
+    notifyListeners();
+  }
+
+  // New
+
+  bool get isMenuOpen => _isMenuOpen;
+  set isMenuOpen(bool isOpen) {
+    if (isOpen == _isMenuOpen) return;
+    _isMenuOpen = isOpen;
+    notifyListeners();
+  }
+
+  // Undo
+
+  List<Undo> get undos => List.unmodifiable(_undos);
+
+  void offer(Undo undo) {
+    _undos = [..._undos, undo];
+    notifyListeners();
+  }
+
+  void drop(Undo undo) {
+    _undos = [
+      for (final one in _undos)
+        if (!identical(one, undo)) one,
+    ];
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    macs.removeListener(_macsChanged);
+    _connecting?.dispose();
+    for (final tops in _tops.values) {
+      tops.dispose();
+    }
+    super.dispose();
+  }
+}
+
+/// Brings the [Frame] to every page and sheet.
+class FrameScope extends InheritedNotifier<Frame> {
+  const FrameScope({super.key, required Frame frame, required super.child}) : super(notifier: frame);
+}

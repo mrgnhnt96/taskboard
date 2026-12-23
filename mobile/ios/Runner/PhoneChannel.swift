@@ -9,6 +9,9 @@ final class PhoneChannel {
     init(_ messenger: any FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: "com.mrgnhnt.taskboard/phone", binaryMessenger: messenger)
         channel.setMethodCallHandler { call, answer in
+            if call.method == "open", let link = (call.arguments as? String).flatMap(URL.init(string:)) {
+                return UIApplication.shared.open(link) { _ in answer(nil) }
+            }
             guard call.method == "start" else { return answer(FlutterMethodNotImplemented) }
             var started: [String: Any] = ["name": UIDevice.current.name, "model": Self.model]
             for folder in Folder.allCases { started[folder.rawValue] = folder.ready().path }

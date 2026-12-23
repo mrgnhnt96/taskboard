@@ -4,6 +4,11 @@ import 'package:flutter/services.dart';
 
 /// What Swift says of the phone when the app starts.
 class Phone {
+  static const _channel = MethodChannel('com.mrgnhnt.taskboard/phone');
+
+  /// This app's own page in Settings.
+  static const settings = 'app-settings:';
+
   Phone._(Map<String, Object?> started)
     : name = started['name']! as String,
       model = started['model']! as String,
@@ -17,8 +22,11 @@ class Phone {
       };
 
   static Future<Phone> start() async => Phone._(
-    (await const MethodChannel('com.mrgnhnt.taskboard/phone').invokeMapMethod<String, Object?>('start'))!,
+    (await _channel.invokeMapMethod<String, Object?>('start'))!,
   );
+
+  /// Leaves the app for Settings, the App Store or a browser.
+  static Future<void> open(String link) => _channel.invokeMethod('open', link);
 
   final String name;
 

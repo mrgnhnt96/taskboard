@@ -1,0 +1,48 @@
+/* This round: Search beside New, the Macs filter under the search field, and Releases at the end of Goals' filter line. */
+.find { flex: none; width: 60px; height: 60px; border-radius: var(--radius-pill); display: grid; place-items: center; color: var(--color-on-surface); background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 0 0 1px var(--color-divider), 0 8px 24px color-mix(in srgb, var(--color-media) 18%, transparent); transition: transform var(--motion-press); }
+.find:active { transform: scale(.94); }
+[data-text-scale="2"][data-width-class="compact"] .find { order: -1; }
+[data-height-class="compact"] :is(.find, .new) { width: 52px; height: 52px; }
+.filters { justify-content: space-between; }
+.rel { font-size: var(--type-meta-font-size); font-weight: 500; gap: var(--space-related); }
+.rel > svg:first-child { color: var(--tone); }
+.rel > svg:last-child { color: var(--color-on-surface-variant); }
+.rel:is([data-tone="idle"]) > svg:first-child { color: var(--color-on-surface-variant); }
+.hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.findbar { flex-wrap: wrap; padding-bottom: var(--space-related); row-gap: var(--space-related); }
+.macline { flex: 1 0 100%; display: flex; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .findbar { flex-wrap: nowrap; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .macline { flex: none; }
+#results .group > .linkbtn { margin-inline-start: calc(var(--in-l) + 36px); }
+[data-screen="releases"] .group + .field { margin-top: var(--space-item); }
+[data-height-class="compact"]:not([data-text-scale="2"]) [data-kb] #results > .group:first-child { padding-top: var(--space-related); }
+[data-height-class="compact"]:not([data-text-scale="2"]) [data-kb] #results .row { align-items: center; }
+.dock .tab { white-space: nowrap; }
+@container screen (width < 350px) { [data-screen] :is(.find, .new) { width: 52px; height: 52px; } }
+/* On a page inside, Search ends the action bar, or floats in the dock's place when there is no bar. */
+.actions:has(> .find) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-related); align-items: end; }
+.actions:has(> .find):has(> .buttons) > .notice { grid-column: 1 / -1; }
+.actions > .find { width: 52px; height: 52px; }
+.finddock { position: sticky; bottom: 0; z-index: 4; flex: none; display: flex; justify-content: flex-end; padding: var(--space-related) var(--in-r) max(var(--space-item), calc(var(--uh-safe-bottom) - 8px)) var(--in-l); pointer-events: none; }
+.finddock > .find { pointer-events: auto; }
+.finddock.side { display: none; }
+/* Sideways it keeps the place it has in the rail, with a column of its own, so it never covers a row. */
+[data-height-class="compact"] [data-screen]:has(.finddock) { --in-r: calc(max(var(--space-gutter), var(--uh-safe-right)) + 68px); }
+[data-height-class="compact"] .finddock { --in-r: max(var(--space-gutter), var(--uh-safe-right)); display: block; order: 9; height: 0; padding: 0; }
+[data-height-class="compact"] .finddock > .find { position: absolute; right: var(--in-r); bottom: max(var(--space-item), var(--uh-safe-bottom)); }
+[data-height-class="compact"] .actions > .find { display: none; }
+.searchbar input::placeholder { color: var(--color-on-surface-variant); opacity: 1; }
+/* A short screen shows results first; what the phone couldn't reach comes after them at the largest text. */
+[data-height-class="compact"][data-text-scale="2"] [data-screen="search"] .bannerwrap { order: 1; }
+[data-height-class="compact"][data-text-scale="2"] [data-screen="search"] .kbdock { order: 2; }
+[data-height-class="compact"]:not([data-text-scale="2"]) [data-screen="search"] .banner { min-height: var(--size-hit); padding-block: 0; }
+[data-screen="search"] .bannerwrap .notice .linkbtn { white-space: nowrap; }
+/* The home bar's space goes above the Search holder, so Search stands at the same height on a short page and at a page's end. */
+[data-height-class="compact"]:not([data-text-scale="2"]) .page:has(> .finddock):has(> .dock > .actions) { padding-bottom: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .page:has(> .dock > .actions) > .finddock { margin-top: var(--uh-safe-bottom); }
+.cols > .stack { align-content: start; }
+[data-height-class="compact"][data-text-scale="2"] [data-screen="search"] #results > :first-child { padding-top: var(--space-inside); margin-top: 0; }
+/* At the largest text the bar's own buttons need its whole width, so Search stands above it, as it does above the tabs. */
+[data-text-scale="2"]:not([data-height-class="compact"]) .actions:has(> .find) { grid-template-columns: minmax(0, 1fr); }
+[data-text-scale="2"]:not([data-height-class="compact"]) .actions > .find { position: absolute; right: var(--in-r); bottom: calc(100% + var(--space-item)); width: 60px; height: 60px; }
+[data-text-scale="2"]:not([data-height-class="compact"]) .page:has(> .dock > .actions > .find) > .grow { min-height: 76px; }

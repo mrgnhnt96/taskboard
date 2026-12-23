@@ -4,8 +4,9 @@ The Flutter app that replaces the SwiftUI one in [ios](../ios). It has the same 
 iPhone that updates from the SwiftUI app stays paired. It speaks the contract in [docs/PHONE-API.md](../docs/PHONE-API.md) and
 nothing else. It's iPhone only.
 
-What's here so far is the base: the phone's keys, connecting to a Mac, its event stream, every read and action, and the saved
-copy. The one screen is a plain list of Macs to try it with.
+What's here so far is the base (the phone's keys, a Mac's event stream, every read and action, the saved copy) and what every
+screen is built on: the theme, the shared parts, the page frame with its tabs, and connecting a Mac. The pages an item or a form
+opens are still empty.
 
 ## Build and test
 
@@ -35,11 +36,18 @@ timer. `store.perform(Act.pause('G3'))` does something on the Mac now, or throws
 `World` is what the app gets from outside: keys, files, the network and how long it waits. Tests and the stand-in Mac bring
 their own.
 
-**Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is state in the app and not
-a URL. A debug build also takes a pairing link through Flutter's deep links.
+**Screens** are all a `PageFrame`. It has the bar, the coloured head, the actions, Search and the notice of a lost Mac, and lays
+them out for an iPhone on its side and for the largest text. Give it slivers, so that long lists are made as they scroll.
+`Together` makes one list out of the same list on each Mac that's shown, and `rowsOf` its rows. Colours, sizes, type and motion
+come from `lib/theme`, which has the values of [theme.tokens.json](../design/phone/theme.tokens.json). For an action that can be
+taken back, `Frame` keeps the Undo.
+
+**Routing** is Flutter's own `Navigator`, one for each tab, so each tab keeps its place. What's open is a list of places in
+`Frame`, and not a URL. A debug build also takes a pairing link through Flutter's deep links.
 
 **Packages** are few on purpose: `crypto` for SHA-256, `clock` so Slate can set the time that's shown, `material_ui`, which is
-where Flutter's own Material widgets live now, and `slate_flutter`, pinned to a commit. Everything else is Flutter's and Dart's
+where Flutter's own Material widgets live now, `cupertino_ui` for iOS's own slide between pages, and `slate_flutter`, pinned to a
+commit. Everything else is Flutter's and Dart's
 own libraries.
 
 **Fonts** are the Mac app's own files, through the link `fonts`. Flutter registers them from `pubspec.yaml`, so `Info.plist`
@@ -53,7 +61,12 @@ doesn't list them.
 | `lib/api` | Every read and action the contract has, and its errors |
 | `lib/models` | What the Mac answers |
 | `lib/store` | The Macs side by side, what a screen shows of each, and the copy saved for next time |
-| `lib/start` | The plain first screen |
+| `lib/theme` | Colours, type, sizes, motion and glyphs |
+| `lib/parts` | Buttons, rows, notices, sheets, Undo and a goal's thread |
+| `lib/frame` | The page frame, the tabs, which Macs show, and what's said when one is lost |
+| `lib/connecting` | Scanning the code and connecting a Mac |
+| `lib/screens` | The tabs, and the pages opened from them |
+| `lib/start` | Opens the app |
 | `lib/stand_in` | A Mac made of the contract's fixtures, for simulators and tests |
 | `ios/Runner` | The app's Swift |
 | `slate` | The [Slate](https://github.com/mrgnhnt96/slate) project and its tests |
@@ -64,6 +77,7 @@ doesn't list them.
 | --- | --- | --- |
 | The phone's two keys, Face ID and the Keychain | The Secure Enclave is only reachable from Swift. The private keys never reach Dart, which sends the bytes to sign and gets a signature | `Keys` channel, over `ios/Taskboard/Sign` |
 | Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Taskboard/Connect/Surroundings.swift` |
+| The camera that reads the pairing code | It needs AVFoundation | `Camera` channel, and its view |
 | Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
 | The phone's name and model, and how it was launched | | `Phone` channel |
 | The notification service extension | iOS runs it without the app | `ios/AlertExtension` |
@@ -128,6 +142,7 @@ That's two Macs that answer. Add any of these words after it:
 | `away` | The phone is on another network |
 | `denied` | The app may not use the local network |
 | `lost` | The Macs stop answering after 8 seconds |
+| `sideways` | The phone is turned |
 
 `STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
 
@@ -157,6 +172,7 @@ Everything a person can tap, type in, scroll or read a state from has a `Semanti
 - Start with the kind of thing for the ones that come in a set: `tab-goals`, `filter-running`, `sheet-new`.
 - End a row's with the board's own reference as it's written there: `goal-G3`, `task-T12`, `question-N7`, `mac-<the Mac's id>`.
 - Two Macs can both have a `G3`. Wrap what belongs to a Mac in `mac-<id>`, and find it with `#goal-G3 in #mac-<id>`.
-- A part inside a row has the part's name alone: `#state in #goal-G3`.
+- A part of a page has the part's name alone: `#title in #page-goal`.
+- A row that's one button is one node, as VoiceOver reads it. Its text has every line of the row.
 - The page that's open is `page-<name>`, and its list `list-<name>`, so a test can wait for the one and scroll the other.
 - Keep an identifier once a `.slate` test uses it. It isn't text, so it's never translated or reworded.

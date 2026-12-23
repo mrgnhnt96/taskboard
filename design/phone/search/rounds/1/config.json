@@ -1,0 +1,98 @@
+{
+  "title": "Taskboard for iPhone · search everywhere, and releases",
+  "platform": "iOS",
+  "device": "mobile",
+  "initialPreset": "medium",
+  "initialScreen": "goals",
+  "states": [
+    {
+      "id": "default",
+      "label": "Two Macs"
+    },
+    {
+      "id": "one-mac",
+      "label": "One Mac"
+    },
+    {
+      "id": "found",
+      "label": "“release” typed"
+    },
+    {
+      "id": "none",
+      "label": "Nothing found"
+    },
+    {
+      "id": "loading",
+      "label": "Still loading"
+    },
+    {
+      "id": "empty",
+      "label": "Nothing to show"
+    },
+    {
+      "id": "mac-down",
+      "label": "One Mac unreachable"
+    },
+    {
+      "id": "offline",
+      "label": "No Mac reachable"
+    },
+    {
+      "id": "away",
+      "label": "Away, no Tailscale"
+    },
+    {
+      "id": "no-permission",
+      "label": "Local Network off"
+    },
+    {
+      "id": "calm",
+      "label": "No release running"
+    },
+    {
+      "id": "long",
+      "label": "Long text"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "label": "Small · 375",
+      "width": 375,
+      "height": 667,
+      "safeArea": {
+        "top": 20,
+        "bottom": 0,
+        "landscapeSide": 0,
+        "landscapeBottom": 0
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "medium",
+      "label": "Medium · 393",
+      "width": 393,
+      "height": 852,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "large",
+      "label": "Large · 430",
+      "width": 430,
+      "height": 932,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    }
+  ]
+}

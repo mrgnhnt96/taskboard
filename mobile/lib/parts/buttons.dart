@@ -1,0 +1,314 @@
+import 'dart:math';
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+import '../theme/glyph.dart';
+import '../theme/metrics.dart';
+import '../theme/palette.dart';
+import '../theme/type_style.dart';
+import 'press.dart';
+
+enum PillLook {
+  /// The one main action of a section.
+  main,
+  quiet,
+
+  /// On a header's or a page's own colour, where the usual grey wouldn't show.
+  raised,
+
+  /// What can't be taken back.
+  danger,
+}
+
+/// A button. One [PillLook.main] in each section of a screen; the rest are quiet.
+class Pill extends StatelessWidget {
+  const Pill(
+    this.words, {
+    super.key,
+    required this.id,
+    required this.onTap,
+    this.look = PillLook.quiet,
+    this.glyph,
+    this.isSmall = false,
+  });
+
+  final String words;
+  final String id;
+
+  /// Null while it can't be done.
+  final VoidCallback? onTap;
+  final PillLook look;
+  final Glyph? glyph;
+
+  /// As wide as its words, and less high.
+  final bool isSmall;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), isEnabled = onTap != null, isMain = look == PillLook.main;
+    final color = !isEnabled
+        ? palette.faint
+        : isMain
+        ? Palette.onPrimary
+        : look == PillLook.danger
+        ? palette.failed.onTint
+        : palette.text;
+    return Press(
+      id: id,
+      onTap: onTap,
+      scale: .97,
+      corner: Measure.button / 2,
+      builder: (_, isPressed) => Container(
+        constraints: BoxConstraints(minHeight: isSmall ? Measure.hit : Measure.button),
+        padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),
+        decoration: BoxDecoration(
+          // A pill until the words take a second line.
+          borderRadius: BorderRadius.circular(Measure.button / 2),
+          border: isEnabled ? null : Border.all(color: palette.outline),
+          color: !isEnabled
+              ? null
+              : switch (look) {
+                  PillLook.main => isPressed ? palette.primaryPressed : palette.primary,
+                  PillLook.quiet => palette.sunken,
+                  PillLook.raised => palette.raised,
+                  PillLook.danger => palette.failed.tint,
+                },
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: Space.related,
+          children: [
+            if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: color),
+            Flexible(
+              child: Words(
+                words,
+                isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
+                color: color,
+                align: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Picks what a page is about, on the page's own colour.
+class BarPill extends StatelessWidget {
+  const BarPill(this.words, {super.key, required this.id, required this.onTap, this.glyph, this.label});
+
+  /// Only the icon shows without them.
+  final String? words;
+  final String id;
+  final VoidCallback onTap;
+  final Glyph? glyph;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Press(
+      id: id,
+      onTap: onTap,
+      label: label,
+      scale: .97,
+      corner: Measure.hit / 2,
+      builder: (_, _) => Container(
+        constraints: const BoxConstraints(minWidth: Measure.hit, minHeight: Measure.hit),
+        padding: const EdgeInsets.symmetric(horizontal: Space.item),
+        decoration: BoxDecoration(
+          color: palette.raised.withValues(alpha: .72),
+          borderRadius: BorderRadius.circular(Measure.hit / 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: Space.related,
+          children: [
+            if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: palette.text),
+            if (words case final words?)
+              Flexible(
+                child: Words(words, TypeStyle.metaStrong, color: palette.text, maxLines: 1, most: _mostInBar),
+              ),
+            if (words != null) GlyphIcon(Glyph.down, size: 16, color: palette.text),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The largest the words in a bar get: at twice the usual size there's no room for more.
+const _mostInBar = 22.0;
+
+/// Words that do something, in a notice or under a text.
+class LinkWords extends StatelessWidget {
+  const LinkWords(this.words, {super.key, required this.id, required this.onTap, this.color, this.isInBar = false});
+
+  final String words;
+  final String id;
+  final VoidCallback? onTap;
+  final Color? color;
+  final bool isInBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Press(
+      id: id,
+      onTap: onTap,
+      corner: Corner.tag,
+      builder: (_, isPressed) => Container(
+        constraints: const BoxConstraints(minHeight: Measure.hit),
+        padding: const EdgeInsets.symmetric(horizontal: Space.related),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          alignment: Alignment.centerLeft,
+          child: Opacity(
+            opacity: isPressed ? .6 : 1,
+            child: Words(
+              words,
+              TypeStyle.metaStrong,
+              color: onTap == null ? palette.faint : color ?? palette.link,
+              most: isInBar ? _mostInBar : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Only an icon, with a name for VoiceOver.
+class GlyphButton extends StatelessWidget {
+  const GlyphButton(this.glyph, {super.key, required this.id, required this.label, required this.onTap, this.size = 24});
+
+  final Glyph glyph;
+  final String id;
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    id: id,
+    label: label,
+    onTap: onTap,
+    scale: .94,
+    corner: Measure.hit / 2,
+    builder: (_, _) => SizedBox.square(
+      dimension: Measure.hit,
+      child: Center(child: GlyphIcon(glyph, size: size)),
+    ),
+  );
+}
+
+/// Buttons side by side over the whole width, the main one widest, or under each other when they don't fit.
+class ButtonRow extends MultiChildRenderObjectWidget {
+  const ButtonRow(this.pills, {super.key}) : super(children: pills);
+
+  final List<Pill> pills;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderButtonRow(_shares);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderButtonRow).shares = _shares;
+
+  List<int> get _shares => [for (final pill in pills) pill.look == PillLook.main ? 2 : 1];
+}
+
+class _ButtonRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderButtonRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _ButtonRowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _ButtonRowData> {
+  _RenderButtonRow(this._shares);
+
+  static const _gap = Space.related;
+
+  List<int> _shares;
+  set shares(List<int> shares) {
+    _shares = shares;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ButtonRowData) child.parentData = _ButtonRowData();
+  }
+
+  /// Null when they go under each other.
+  List<double>? _widths(double room) {
+    final widths = [for (final child in getChildrenAsList()) child.getMaxIntrinsicWidth(double.infinity).ceilToDouble()];
+    final left = room - widths.fold(0.0, (sum, width) => sum + width) - _gap * (childCount - 1);
+    if (left < 0) return null;
+    final shares = _shares.fold(0, (sum, share) => sum + share);
+    return [for (final (place, width) in widths.indexed) width + left * _shares[place] / shares];
+  }
+
+  Size _layOut(double room, Size Function(RenderBox, BoxConstraints) layOut, {bool isDry = false}) {
+    final children = getChildrenAsList(), widths = _widths(room);
+    if (widths == null) {
+      var y = 0.0;
+      for (final child in children) {
+        final size = layOut(child, BoxConstraints.tightFor(width: room));
+        if (!isDry) (child.parentData! as _ButtonRowData).offset = Offset(0, y);
+        y += size.height + _gap;
+      }
+      return Size(room, max(0, y - _gap));
+    }
+    var x = 0.0, height = 0.0;
+    for (final (place, child) in children.indexed) {
+      height = max(height, child.getMinIntrinsicHeight(widths[place]));
+    }
+    for (final (place, child) in children.indexed) {
+      layOut(child, BoxConstraints.tightFor(width: widths[place], height: height));
+      if (!isDry) (child.parentData! as _ButtonRowData).offset = Offset(x, 0);
+      x += widths[place] + _gap;
+    }
+    return Size(room, height);
+  }
+
+  @override
+  void performLayout() => size = constraints.constrain(
+    _layOut(constraints.maxWidth, (child, constraints) {
+      child.layout(constraints, parentUsesSize: true);
+      return child.size;
+    }),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    _layOut(constraints.maxWidth, (child, constraints) => child.getDryLayout(constraints), isDry: true),
+  );
+
+  @override
+  double computeMinIntrinsicHeight(double width) => getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => computeMinIntrinsicHeight(width);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      getChildrenAsList().fold(0, (most, child) => max(most, child.getMinIntrinsicWidth(double.infinity)));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => getChildrenAsList().fold(
+    _gap * max(0, childCount - 1),
+    (sum, child) => sum + child.getMaxIntrinsicWidth(double.infinity),
+  );
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+}

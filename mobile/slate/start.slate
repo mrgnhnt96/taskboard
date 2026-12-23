@@ -1,21 +1,95 @@
-// The start screen on two stand-in Macs: each connects and shows its goals, and a link that
-// isn't one says so.
+// The frame on two stand-in Macs: the tabs, Releases, Search and New from the dock, choosing which
+// Macs show, and connecting one more. The bars of running work never hold still, so nothing waits
+// for them to.
 
-test "each Mac connects and shows its goals" @smoke {
-  wait for #page-macs within 10s
-  wait for text(#state in #mac-mac_5dQ0hZ7rTqWc) == "Connected" within 10s
-  wait for text(#state in #mac-mac_Jt4kVb2NxE8s) == "Connected" within 10s
-  expect text(#name in #mac-mac_5dQ0hZ7rTqWc) == "Studio"
-  expect text(#goal-G3 in #mac-mac_5dQ0hZ7rTqWc) == "Gift cards, 2 of 6"
+test "each tab lists what both Macs have" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #list-needs within 10s
+  shot "needs"
+  tap #tab-goals
+  wait for #page-goals within 5s
+  wait for #goal-G3 in #mac-mac_5dQ0hZ7rTqWc within 10s
+  wait for #goal-G3 in #mac-mac_Jt4kVb2NxE8s within 10s
+  shot "goals"
+  tap #tab-ideas
+  wait for #page-ideas within 5s
+  shot "ideas"
+  tap #backlog
+  wait for #page-backlog within 5s
+  shot "backlog"
+  tap #back
+  wait for #page-ideas within 5s
+}
+
+test "Releases opens from Goals, and Search over it" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  tap #releases
+  wait for #page-releases within 5s
+  wait 600ms
+  shot "releases"
+  tap #search
+  wait for #page-search within 5s
+  type "gift" into #search-words
+  shot "search"
+  tap #back
+  wait for #page-releases within 5s
+  wait 600ms
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "New makes one of four things" {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  shot "new"
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  wait 600ms
+  shot "new-goal"
+  tap #cancel
+  wait for #tab-needs within 5s
+}
+
+test "one Mac at a time, and back to all of them" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  tap #macs
+  wait for #mac-all within 5s
+  wait 600ms
   shot "macs"
+  tap #mac-mac_5dQ0hZ7rTqWc
+  wait 600ms
+  wait for count(#mac-mac_Jt4kVb2NxE8s) == 0 within 5s
+  shot "one-mac"
+  tap #macs
+  wait for #mac-all within 5s
+  tap #mac-all
+  wait for #goal-G3 in #mac-mac_Jt4kVb2NxE8s within 10s
 }
 
 test "a link that isn't a pairing link says so" {
-  wait for #pair-link within 10s
+  settle off
+  wait for #macs within 20s
+  tap #macs
+  wait for #connect within 5s
+  tap #connect
+  wait for #page-connect within 5s
+  wait 600ms
+  shot "connect"
+  tap #scan
+  wait for #pair-link within 5s
   type "https://example.com" into #pair-link
   tap #pair-start
-  wait for #pair-problem within 5s
-  expect text(#pair-problem) == "That isn't a pairing link."
-  shot "not-a-link"
-  clear #pair-link
+  wait for #scan-problem within 5s
+  expect text(#scan-problem) == "That isn’t the code from Taskboard on your Mac."
+  shot "not-the-code"
+  tap #cancel
+  wait for #tab-needs within 5s
 }

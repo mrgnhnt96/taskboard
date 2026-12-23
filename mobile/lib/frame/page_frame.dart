@@ -1,0 +1,715 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../parts/buttons.dart';
+import '../parts/measured.dart';
+import '../parts/rows.dart';
+import '../store/mac_store.dart';
+import '../theme/glyph.dart';
+import '../theme/metrics.dart';
+import '../theme/motion.dart';
+import '../theme/palette.dart';
+import '../theme/type_style.dart';
+import 'dock.dart';
+import 'frame.dart';
+import 'lost_banner.dart';
+
+/// How a page is left.
+enum Leave { back, cancel }
+
+/// Every page of the app: a bar, what it's about on the colour of its state, its contents, and what can be done.
+///
+/// It lays itself out for an iPhone on its side and for the largest text, keeps Search in its place, and says it when a
+/// Mac is lost. What differs between pages is given to it, so a new screen never needs a frame of its own.
+class PageFrame extends StatefulWidget {
+  const PageFrame({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.slivers,
+    this.tone = Tone.plain,
+    this.isMain = false,
+    this.leave,
+    this.leaveLabel,
+    this.onLeave,
+    this.lead,
+    this.trailing,
+    this.head,
+    this.macs = const [],
+    this.offersTailscale = true,
+    this.actions = const [],
+    this.notice,
+    this.hasSearch = true,
+    this.hasUndos = true,
+    this.hasTabs = false,
+    this.refresh,
+    this.more,
+    this.top,
+  });
+
+  /// As in `goals`, for `page-goals` and `list-goals`.
+  final String id;
+  final String title;
+
+  /// The contents, which are made as they come on the screen.
+  final List<Widget> slivers;
+
+  /// The state of what it's about. The bar and the head take its colour.
+  final Tone tone;
+
+  /// Its bar has the title in large letters, as a tab's does. Otherwise the title is in the head, and moves into the
+  /// bar once that scrolled away.
+  final bool isMain;
+
+  /// Null on a tab's own page.
+  final Leave? leave;
+
+  /// Where Back goes, for VoiceOver.
+  final String? leaveLabel;
+
+  /// Instead of closing the page.
+  final VoidCallback? onLeave;
+
+  /// Takes the place of the title in a main bar: where the owner types what to search for.
+  final Widget? lead;
+
+  /// At the end of the bar.
+  final Widget? trailing;
+
+  /// Under the bar, on the same colour: a [PageHead], or a line of filters.
+  final Widget? head;
+
+  /// The Macs it shows. When one of them is lost, that's said under the head.
+  final List<MacStore> macs;
+  final bool offersTailscale;
+
+  /// What can be done, the main one first.
+  final List<Pill> actions;
+
+  /// Why something can't be done, or wasn't. It's above the actions.
+  final Widget? notice;
+
+  /// Not on a form.
+  final bool hasSearch;
+  final bool hasUndos;
+
+  /// The tabs are over it, with Search between them and New.
+  final bool hasTabs;
+  final Future<void> Function()? refresh;
+
+  /// Reads the next rows, when there are any, and says whether they came.
+  final Future<bool> Function()? more;
+
+  /// Brings the page back to its top each time it changes.
+  final ValueNotifier<int>? top;
+
+  @override
+  State<PageFrame> createState() => _PageFrameState();
+}
+
+class _PageFrameState extends State<PageFrame> {
+  final _scroll = ScrollController();
+
+  /// For a tab that isn't shown, so that a tap on the clock only moves the page that is.
+  final _nothing = ScrollController();
+  final _isTitleGone = ValueNotifier(false);
+  final _pulled = ValueNotifier(0.0);
+  var _floating = 0.0;
+  var _isReading = false;
+
+  /// The next rows didn't come. Scrolling asks again.
+  var _isStuck = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_scrolled);
+    widget.top?.addListener(_toTop);
+    _fill();
+  }
+
+  @override
+  void didUpdateWidget(PageFrame old) {
+    super.didUpdateWidget(old);
+    _fill();
+    if (old.top == widget.top) return;
+    old.top?.removeListener(_toTop);
+    widget.top?.addListener(_toTop);
+  }
+
+  @override
+  void dispose() {
+    widget.top?.removeListener(_toTop);
+    _scroll.dispose();
+    _nothing.dispose();
+    _isTitleGone.dispose();
+    _pulled.dispose();
+    super.dispose();
+  }
+
+  void _scrolled() {
+    _isTitleGone.value = _scroll.offset > 40;
+    _pulled.value = max(0, -_scroll.offset);
+  }
+
+  void _toTop() {
+    if (!_scroll.hasClients) return;
+    Motion.isStill(context)
+        ? _scroll.jumpTo(0)
+        : _scroll.animateTo(0, duration: Motion.move.duration, curve: Motion.move.curve).ignore();
+  }
+
+  /// Reads on before the end is on the screen.
+  bool _isNearEnd(ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical && metrics.extentAfter < 600) _readMore().ignore();
+    return false;
+  }
+
+  /// Rows that end before the screen does leave nothing to scroll, so the next ones are read at once.
+  void _fill() {
+    if (widget.more == null || _isStuck) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isStuck && _scroll.hasClients) _isNearEnd(_scroll.position);
+    });
+  }
+
+  Future<void> _readMore() async {
+    final more = widget.more;
+    if (more == null || _isReading) return;
+    _isReading = true;
+    try {
+      _isStuck = !await more();
+    } finally {
+      _isReading = false;
+    }
+  }
+
+  void _leave() => (widget.onLeave ?? Frame.read(context).pop)();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), room = Room.of(context), frame = Frame.of(context);
+    final tint = palette.shades(widget.tone).tint;
+    final isLow = room.isShort, isLarge = room.isLargeText;
+    // In a low screen a bar would leave little of the page, and so would large letters.
+    final isPinned = !isLow && !(widget.isMain && isLarge);
+    final searchIsAside = widget.hasSearch && !widget.hasTabs && isLow;
+    final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
+    final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
+    final actionsAreUnder = widget.actions.isNotEmpty && !isLow;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // Search is at the end of the actions, above them with large letters, or alone.
+    final searchFloats = widget.hasSearch && !widget.hasTabs && (!actionsAreUnder || isLarge) && keyboard == 0;
+    final (:main, :rest) = _split(widget.actions);
+
+    final bar = isBeside ? _besideBar(room, right) : _bar(room, right);
+    final page = Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              // Pulled down, the colour goes on above the bar.
+              ValueListenableBuilder(
+                valueListenable: _pulled,
+                builder: (_, height, _) => ColoredBox(
+                  color: tint,
+                  child: SizedBox(height: height, width: double.infinity),
+                ),
+              ),
+              Positioned.fill(
+                child: _refreshing(
+                  isPinned ? room.edges.top + 52 : room.edges.top,
+                  NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (now) => _isNearEnd(now.metrics),
+                    child: NotificationListener<ScrollUpdateNotification>(
+                      onNotification: (now) => _isNearEnd(now.metrics),
+                      child: Semantics(
+                        identifier: 'list-${widget.id}',
+                        container: true,
+                        explicitChildNodes: true,
+                        child: CustomScrollView(
+                          controller: _scroll,
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            isPinned ? PinnedHeaderSliver(child: bar) : SliverToBoxAdapter(child: bar),
+                            SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
+                            ...widget.slivers,
+                            if (isLow && isLarge && (rest.isNotEmpty || widget.notice != null))
+                              SliverToBoxAdapter(child: _under(rest)),
+                            if (isLow && !isLarge && widget.actions.isNotEmpty && !isBeside)
+                              SliverToBoxAdapter(child: _under(widget.actions)),
+                            SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Without a bar the page would run on behind the clock.
+              if (!isPinned)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: room.edges.top,
+                  child: ColoredBox(color: tint),
+                ),
+              if (!widget.hasTabs)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Measured(
+                    onHeight: (height) => setState(() => _floating = height),
+                    child: _Floats(
+                      undos: widget.hasUndos ? UndoBars(frame) : const SizedBox.shrink(),
+                      isEmpty: !widget.hasUndos || frame.undos.isEmpty,
+                      right: right,
+                      isOverActions: actionsAreUnder,
+                      search: searchFloats && !isLow ? const SearchButton() : null,
+                      main: isLow && isLarge ? main : null,
+                    ),
+                  ),
+                ),
+              if (searchIsAside && keyboard == 0)
+                Positioned(
+                  right: room.right,
+                  bottom: max(Space.item, room.edges.bottom),
+                  child: const SearchButton(),
+                ),
+            ],
+          ),
+        ),
+        if (actionsAreUnder)
+          _ActionBar(
+            widget.actions,
+            notice: widget.notice,
+            search: widget.hasSearch && !widget.hasTabs && !isLarge && keyboard == 0,
+          ),
+      ],
+    );
+
+    final isShown = TickerMode.valuesOf(context).enabled;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: MediaQuery.platformBrightnessOf(context) == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Semantics(
+        identifier: 'page-${widget.id}',
+        container: true,
+        explicitChildNodes: true,
+        // The scrub gesture of VoiceOver.
+        onDismiss: widget.leave == null ? null : _leave,
+        child: PrimaryScrollController(
+          controller: isShown ? _scroll : _nothing,
+          child: Scaffold(
+            backgroundColor: palette.surface,
+            body: DefaultTextStyle(
+              style: TypeStyle.body.on(palette.text),
+              child: Sides(left: room.left, right: right, child: page),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _refreshing(double from, Widget list) => switch (widget.refresh) {
+    null => list,
+    final refresh => RefreshIndicator.adaptive(
+      onRefresh: refresh,
+      edgeOffset: from,
+      elevation: 0,
+      color: Palette.of(context).text,
+      backgroundColor: Palette.of(context).raised,
+      child: list,
+    ),
+  };
+
+  /// What the last row has to clear.
+  double _tail(BuildContext context, Room room, Pill? main, bool searchFloats) {
+    if (widget.hasTabs) return room.hasRail ? max(Space.group, room.edges.bottom) + _railUndos(context) : DockRoom.of(context);
+    if (room.isShort) return max(Space.group, room.edges.bottom) + _floating;
+    if (widget.actions.isNotEmpty) return max(Space.group, _floating);
+    return max(max(Space.group, room.edges.bottom), _floating);
+  }
+
+  double _railUndos(BuildContext context) => DockRoom.of(context);
+
+  static ({Pill? main, List<Pill> rest}) _split(List<Pill> actions) {
+    final main = actions.where((pill) => pill.look == PillLook.main).firstOrNull;
+    return (
+      main: main,
+      rest: [
+        for (final pill in actions)
+          if (pill != main) pill,
+      ],
+    );
+  }
+
+  Widget? get _leaving => switch (widget.leave) {
+    null => null,
+    Leave.back => Transform.translate(
+      offset: const Offset(-Space.related, 0),
+      child: GlyphButton(Glyph.back, id: 'back', label: widget.leaveLabel ?? 'Back', onTap: _leave),
+    ),
+    Leave.cancel => Transform.translate(
+      offset: const Offset(-Space.related, 0),
+      child: LinkWords('Cancel', id: 'cancel', isInBar: true, onTap: _leave),
+    ),
+  };
+
+  /// VoiceOver goes to the title when the page opens.
+  Widget _title(Widget words) => Semantics(
+    identifier: 'title',
+    container: true,
+    header: true,
+    namesRoute: true,
+    child: words,
+  );
+
+  Widget _tinted({required EdgeInsets padding, required Widget child, double least = 0}) => AnimatedContainer(
+    duration: Motion.recolour.duration,
+    curve: Motion.recolour.curve,
+    color: Palette.of(context).shades(widget.tone).tint,
+    constraints: BoxConstraints(minHeight: least, minWidth: double.infinity),
+    padding: padding,
+    child: child,
+  );
+
+  Widget _bar(Room room, double right) {
+    final palette = Palette.of(context);
+    final top = room.isShort ? max(room.edges.top, Space.related) : room.edges.top;
+    if (widget.isMain) {
+      final title = _title(Words(widget.title, TypeStyle.headline, color: palette.text));
+      return _tinted(
+        least: top + 52,
+        padding: EdgeInsets.only(left: room.left, right: right, top: top, bottom: Space.inside),
+        child: Row(
+          children: [
+            ?_leaving,
+            Expanded(
+              child: switch ((widget.lead, widget.trailing)) {
+                (final lead?, final trailing?) => Row(
+                  spacing: Space.related,
+                  children: [Expanded(child: lead), trailing],
+                ),
+                (final lead?, null) => lead,
+                (null, final trailing?) => Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Space.related,
+                  children: [title, trailing],
+                ),
+                (null, null) => title,
+              },
+            ),
+          ],
+        ),
+      );
+    }
+    return _tinted(
+      least: top + 52,
+      padding: EdgeInsets.only(left: room.left, right: right, top: top),
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          spacing: Space.related,
+          children: [
+            ?_leaving,
+            Expanded(
+              // It's read out in the head already.
+              child: ExcludeSemantics(
+                child: ValueListenableBuilder(
+                  valueListenable: _isTitleGone,
+                  builder: (_, isGone, title) =>
+                      AnimatedOpacity(opacity: isGone ? 1 : 0, duration: Motion.fade.duration, child: title),
+                  child: Words(widget.title, TypeStyle.strong, color: palette.text, maxLines: 1, most: 22),
+                ),
+              ),
+            ),
+            ?widget.trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// On its side there's no room for the title under the bar, nor for the actions under the page: Back, the title and
+  /// the actions stand beside each other, and scroll away together.
+  Widget _besideBar(Room room, double right) => _tinted(
+    padding: EdgeInsets.only(left: room.left, right: right, top: max(room.edges.top, Space.related)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ?_leaving,
+        Expanded(
+          child: Sides(left: Space.inside, right: Space.group, child: widget.head!),
+        ),
+        if (widget.actions.isEmpty)
+          ?widget.trailing
+        else
+          SizedBox(
+            width: 300,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (widget.trailing case final trailing?)
+                  Padding(padding: const EdgeInsets.only(bottom: Space.item), child: trailing),
+                ButtonRow(widget.actions),
+                const SizedBox(height: Space.gutter),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  /// What goes on the colour under the bar.
+  Widget _head(Color tint, {required bool isBeside}) {
+    final notice = isBeside ? widget.notice : null;
+    final lost = LostBanner(widget.macs, on: widget.tone, offersTailscale: widget.offersTailscale);
+    return _tinted(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.isMain) lost,
+          if (!isBeside) ?widget.head,
+          if (notice != null)
+            Builder(
+              builder: (context) => Padding(
+                padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.related),
+                child: notice,
+              ),
+            ),
+          // A main page's head is its filters.
+          if (!widget.isMain) lost,
+        ],
+      ),
+    );
+  }
+
+  /// The actions after the contents.
+  Widget _under(List<Pill> actions) => Builder(
+    builder: (context) => Padding(
+      padding: Sides.of(context) + const EdgeInsets.only(top: Space.group),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.item,
+        children: [
+          ?widget.notice,
+          if (actions.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: Measure.bar),
+                child: ButtonRow(actions),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// What floats over the end of a page: what can be undone, and Search or the main action.
+class _Floats extends StatelessWidget {
+  const _Floats({
+    required this.undos,
+    required this.isEmpty,
+    required this.right,
+    required this.isOverActions,
+    required this.search,
+    required this.main,
+  });
+
+  final Widget undos;
+
+  /// There's nothing to undo.
+  final bool isEmpty;
+  final double right;
+  final bool isOverActions;
+  final Widget? search;
+  final Pill? main;
+
+  @override
+  Widget build(BuildContext context) {
+    final room = Room.of(context), end = search ?? main;
+    if (isEmpty && end == null) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        room.left,
+        Space.related,
+        right,
+        isOverActions
+            ? (end == null ? 0 : Space.item)
+            : room.isShort
+            ? max(Space.item, room.edges.bottom)
+            : room.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          undos,
+          if (end != null) Align(alignment: Alignment.centerRight, child: end),
+        ],
+      ),
+    );
+  }
+}
+
+/// What can be done, under the page and always there.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar(this.actions, {required this.notice, required this.search});
+
+  final List<Pill> actions;
+  final Widget? notice;
+  final bool search;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), room = Room.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.divider)),
+      ),
+      padding: EdgeInsets.fromLTRB(room.left, Space.item, room.right, max(Space.item, room.edges.bottom)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.item,
+        children: [
+          ?notice,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: Space.related,
+            children: [
+              Expanded(child: ButtonRow(actions)),
+              if (search) const SearchButton(size: Measure.button),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What a page is about: its state in words, its title, and the one line under it.
+class PageHead extends StatelessWidget {
+  const PageHead({
+    super.key,
+    required this.title,
+    this.state,
+    this.glyph,
+    this.tone = Tone.plain,
+    this.about,
+    this.prose,
+    this.under,
+    this.isLive = false,
+  });
+
+  final String title;
+
+  /// Never told by the colour alone.
+  final String? state;
+  final Glyph? glyph;
+  final Tone tone;
+  final String? about;
+
+  /// What the title means, in full sentences.
+  final String? prose;
+
+  /// VoiceOver says the title when it changes.
+  final bool isLive;
+
+  /// Under the words: a goal's thread runs from edge to edge here.
+  final Widget? under;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), shades = palette.shades(tone);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: prose == null ? Space.gutter : Space.group),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.related,
+            children: [
+              if (state case final state?)
+                MergeSemantics(
+                  child: Semantics(
+                    identifier: 'state',
+                    container: true,
+                    child: Row(
+                      spacing: Space.related,
+                      children: [
+                        if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: shades.onTint),
+                        Expanded(child: Words(state, TypeStyle.metaStrong, color: shades.onTint)),
+                      ],
+                    ),
+                  ),
+                ),
+              Semantics(
+                identifier: 'title',
+                container: true,
+                header: true,
+                namesRoute: true,
+                liveRegion: isLive,
+                child: Words(title, TypeStyle.headline, color: palette.text),
+              ),
+              if (about case final about?)
+                Semantics(
+                  identifier: 'about',
+                  container: true,
+                  child: Words(about, TypeStyle.meta, color: palette.faint),
+                ),
+              if (prose case final prose?)
+                Semantics(
+                  identifier: 'about',
+                  container: true,
+                  child: Words(prose, TypeStyle.body, color: palette.prose),
+                ),
+            ],
+          ),
+        ),
+        ?under,
+      ],
+    );
+  }
+}
+
+/// A part of a page, under its own title.
+class PageSection extends StatelessWidget {
+  const PageSection({super.key, this.title, required this.child});
+
+  final String? title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: Sides.of(context) + const EdgeInsets.only(top: Space.group),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title case final title?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.related),
+            child: Semantics(
+              header: true,
+              child: Words(title, TypeStyle.bold, color: Palette.of(context).text),
+            ),
+          ),
+        child,
+      ],
+    ),
+  );
+}

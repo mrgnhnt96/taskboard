@@ -1,0 +1,85 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/glyph.dart';
+import '../theme/metrics.dart';
+import '../theme/palette.dart';
+import '../theme/type_style.dart';
+
+/// Where the owner types.
+class WordField extends StatelessWidget {
+  const WordField({
+    super.key,
+    required this.id,
+    required this.label,
+    required this.words,
+    this.hint,
+    this.focus,
+    this.onDone,
+    this.lines = 1,
+    this.action,
+    this.isPlain = false,
+    this.glyph,
+    this.trailing,
+  });
+
+  final String id;
+
+  /// What VoiceOver calls it.
+  final String label;
+  final TextEditingController words;
+  final String? hint;
+  final FocusNode? focus;
+  final ValueChanged<String>? onDone;
+
+  /// How many lines it grows to.
+  final int lines;
+  final TextInputAction? action;
+
+  /// It takes the words as they're typed: a link, or a name.
+  final bool isPlain;
+  final Glyph? glyph;
+
+  /// At its end, as Clear is.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Corner.control),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    return Semantics(
+      identifier: id,
+      label: label,
+      container: true,
+      child: TextField(
+        controller: words,
+        focusNode: focus,
+        minLines: 1,
+        maxLines: lines,
+        textInputAction: action,
+        autocorrect: !isPlain,
+        enableSuggestions: !isPlain,
+        textCapitalization: isPlain ? TextCapitalization.none : TextCapitalization.sentences,
+        onSubmitted: onDone,
+        cursorColor: palette.primary,
+        style: TypeStyle.body.on(palette.text),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TypeStyle.body.on(palette.faint),
+          filled: true,
+          fillColor: palette.raised,
+          hoverColor: Colors.transparent,
+          constraints: const BoxConstraints(minHeight: Measure.button),
+          contentPadding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.item),
+          prefixIcon: glyph == null ? null : Center(widthFactor: 1, child: GlyphIcon(glyph!, size: 20, color: palette.faint)),
+          prefixIconConstraints: const BoxConstraints(minWidth: Measure.hit, minHeight: Measure.hit),
+          suffixIcon: trailing,
+          enabledBorder: border(palette.outline, 1),
+          focusedBorder: border(palette.primary, 2),
+        ),
+      ),
+    );
+  }
+}
