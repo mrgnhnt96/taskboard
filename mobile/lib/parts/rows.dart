@@ -1,0 +1,257 @@
+import 'package:flutter/widgets.dart';
+
+import '../theme/glyph.dart';
+import '../theme/metrics.dart';
+import '../theme/motion.dart';
+import '../theme/palette.dart';
+import '../theme/type_style.dart';
+import 'press.dart';
+
+/// The room at the sides of a row: the page's gutter, and the rail when there is one.
+class Sides extends InheritedWidget {
+  const Sides({super.key, required this.left, required this.right, required super.child});
+
+  final double left;
+  final double right;
+
+  static EdgeInsets of(BuildContext context) {
+    final sides = context.dependOnInheritedWidgetOfExactType<Sides>();
+    return EdgeInsets.only(left: sides?.left ?? Space.gutter, right: sides?.right ?? Space.gutter);
+  }
+
+  @override
+  bool updateShouldNotify(Sides old) => old.left != left || old.right != right;
+}
+
+/// One thing in a list: what kind it is, its title, and what's known of it. Rows are set apart by space, never boxed.
+class ItemRow extends StatelessWidget {
+  const ItemRow({
+    super.key,
+    required this.id,
+    required this.glyph,
+    required this.tone,
+    required this.title,
+    this.about,
+    this.where,
+    this.under,
+    this.onTap,
+  });
+
+  /// Its kind and its reference on the board, as in `goal-G3`.
+  final String id;
+  final Glyph glyph;
+  final Tone tone;
+  final String title;
+
+  /// Its state, and what it's about.
+  final About? about;
+
+  /// The project, and the Mac when there are several.
+  final String? where;
+  final Widget? under;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), isLarge = Room.of(context).isLargeText;
+    Widget row(bool isPressed) => Container(
+      color: isPressed ? palette.sunken : null,
+      padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GlyphIcon(glyph, color: palette.shades(tone).color, line: TypeStyle.strong),
+          const SizedBox(width: Space.item),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Words(title, TypeStyle.strong, color: palette.text, maxLines: isLarge ? null : 3),
+                if (about case final about?)
+                  Words.rich(about.span(palette), TypeStyle.meta, color: palette.prose, maxLines: isLarge ? null : 2),
+                if (where case final where? when where.isNotEmpty)
+                  Words(where, TypeStyle.meta, color: palette.faint),
+                ?under,
+              ],
+            ),
+          ),
+          if (onTap != null) const SizedBox(width: Space.item + 16),
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return MergeSemantics(child: Semantics(identifier: id, container: true, child: row(false)));
+    }
+    return Press(
+      id: id,
+      onTap: onTap,
+      builder: (_, isPressed) => Stack(
+        children: [
+          row(isPressed),
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: Sides.of(context).right,
+            child: Center(child: GlyphIcon(Glyph.go, size: 16, color: palette.faint)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A state in its own colour, and what it's about.
+class About {
+  const About(this.state, {this.tone = Tone.plain, this.rest});
+
+  final String? state;
+  final Tone tone;
+  final String? rest;
+
+  TextSpan span(Palette palette) => TextSpan(
+    children: [
+      if (state case final state?)
+        TextSpan(
+          text: state,
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: tone == Tone.plain || tone == Tone.idle ? palette.faint : palette.shades(tone).color,
+          ),
+        ),
+      if (rest case final rest? when rest.isNotEmpty) TextSpan(text: state == null ? rest : ' · $rest'),
+    ],
+  );
+}
+
+class GroupHeading extends StatelessWidget {
+  const GroupHeading(this.title, {super.key, this.count});
+
+  final String title;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Padding(
+      padding: Sides.of(context) + const EdgeInsets.only(top: Space.group, bottom: Space.inside),
+      child: MergeSemantics(
+        child: Semantics(
+          header: true,
+          child: Words.rich(
+            TextSpan(
+              text: title,
+              children: [
+                if (count case final count?)
+                  TextSpan(
+                    text: '  $count',
+                    style: TextStyle(fontWeight: FontWeight.w400, color: palette.faint),
+                  ),
+              ],
+            ),
+            TypeStyle.bold,
+            color: palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a list says when there's nothing in it.
+class QuietBlock extends StatelessWidget {
+  const QuietBlock(this.title, {super.key, this.text, this.id = 'empty'});
+
+  final String title;
+  final String? text;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Padding(
+      padding: Sides.of(context) + const EdgeInsets.only(top: Space.section, bottom: Space.group),
+      child: MergeSemantics(
+        child: Semantics(
+          identifier: id,
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.related,
+            children: [
+              Words(title, TypeStyle.title, color: palette.text),
+              if (text case final text?) Words(text, TypeStyle.body, color: palette.prose),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where rows will be, while the first read is on.
+class SkeletonRows extends StatefulWidget {
+  const SkeletonRows({super.key, this.count = 5});
+
+  final int count;
+
+  @override
+  State<SkeletonRows> createState() => _SkeletonRowsState();
+}
+
+class _SkeletonRowsState extends State<SkeletonRows> with SingleTickerProviderStateMixin {
+  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Motion.isStill(context) ? _breath.stop() : _breath.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    Widget bar(double height, double share) => FractionallySizedBox(
+      widthFactor: share,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(color: palette.sunken, borderRadius: BorderRadius.circular(Corner.tag)),
+      ),
+    );
+    return Semantics(
+      identifier: 'loading',
+      label: 'Loading',
+      container: true,
+      child: FadeTransition(
+        opacity: _breath.drive(Tween(begin: 1.0, end: .5).chain(CurveTween(curve: Curves.easeInOut))),
+        child: Column(
+          children: [
+            for (var place = 0; place < widget.count; place++)
+              Padding(
+                padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: Measure.icon, child: bar(Measure.icon, 1)),
+                    const SizedBox(width: Space.item),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.related,
+                        children: [bar(20, place.isEven ? .8 : .62), bar(16, .42)],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
