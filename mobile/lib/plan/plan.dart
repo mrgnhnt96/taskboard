@@ -11,6 +11,7 @@ import '../needs/deed.dart';
 import '../needs/doing.dart';
 import '../parts/undo_bar.dart';
 import '../screens/compose/compose_page.dart';
+import '../screens/plan/plan_page.dart';
 import '../store/contents.dart';
 import '../store/detail.dart';
 import '../store/listing.dart';
@@ -58,10 +59,13 @@ class Plan extends ChangeNotifier {
   bool get isUnread => goal == null && (_goal != null || plan == null);
 
   /// The Mac doesn't have it any more.
-  bool get isGone => isUnread && _trouble is Refused && (_trouble! as Refused).status == 404;
+  bool get isGone => isUnread && !_isMovingOn && _trouble is Refused && (_trouble! as Refused).status == 404;
+
+  /// Its goal goes before the Mac says which plan is next.
+  bool get _isMovingOn => isBusy && _last is Replan;
 
   /// Why there's nothing to show.
-  String? get trouble => isUnread && !isGone ? _trouble?.why(mac) : null;
+  String? get trouble => isUnread && !isGone && !_isMovingOn ? _trouble?.why(mac) : null;
   MacError? get _trouble => _goal == null ? _plan?.trouble : _goal!.trouble;
 
   /// The plan is read again as it goes: it takes another step, and then it's a goal.
@@ -119,6 +123,7 @@ class Plan extends ChangeNotifier {
         },
       ),
       DontRun() => _ask(Doing.unschedule, Act.unscheduleGoal(ref), (_) => _reread()),
+      Replan() => _replan(ref),
       DropGoal() => _drop(ref),
       ChangeWords() => null,
     };
@@ -151,11 +156,14 @@ class Plan extends ChangeNotifier {
         _offerBack(Act.restoreGoal(ref), '${quoted(name)} dropped', 'Undo');
       }
     });
-    // It may have been run or dropped from somewhere else.
-    if (deed.failure != null) {
-      await _goal?.refresh();
-      if (isGone) deed.forget();
-    }
+    await _forgetIfGone();
+  }
+
+  /// It may have been run or dropped from somewhere else.
+  Future<void> _forgetIfGone() async {
+    if (deed.failure == null || _isOver) return;
+    await _goal?.refresh();
+    if (!_isOver && isGone) deed.forget();
   }
 
   void _offerBack(Act<void> action, String words, String verb) {
@@ -193,6 +201,12 @@ class Plan extends ChangeNotifier {
     if (!_isOver) return _frame.push(NewPlace(NewThing.goal, bringing: Bringing(NewThing.goal, writing)));
     // Its page was left meanwhile. The words are kept for the next goal.
     if (!_frame.drafts[NewThing.goal].hasWords) _frame.drafts[NewThing.goal] = writing;
+  }
+
+  /// It's another plan from here on, which becomes another goal.
+  Future<void> _replan(String ref) async {
+    await _ask(Doing.plan, Act.replanGoal(ref), (next) => _frame.turn(_place, PlanPlace(mac.id, next.id)));
+    await _forgetIfGone();
   }
 
   void _reread() {

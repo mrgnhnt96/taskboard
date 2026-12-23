@@ -27,6 +27,11 @@ class PlanAgain extends PlanAct {
   const PlanAgain();
 }
 
+/// Plans the goal again from the same words, to mend what its check found.
+class Replan extends PlanAct {
+  const Replan();
+}
+
 class RunPlan extends PlanAct {
   const RunPlan({this.now, this.at, this.pastLimit});
 
@@ -179,6 +184,7 @@ class PlanReading {
         canDrop: canDrop,
         buttons: [
           if (canDrop) const PlanButton('Change the words', 'change-words', DropGoal(startsOver: true)),
+          if (goal.can.contains(Can.replan)) const PlanButton('Plan it again', 'plan-again', Replan(), isMain: true),
         ],
       );
     }

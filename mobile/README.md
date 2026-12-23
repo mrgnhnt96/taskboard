@@ -189,9 +189,9 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 `start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
-`work.slate` goals, tasks, the backlog and search, `releases-macs.slate` releases and each Mac's page, `alerts.slate` turning
-notifications on, and `alerts-tapped.slate` what a tapped one opens. The top of each says what to put in `STAND_IN`. Open the app again before each run, since what a run sends
-stays sent.
+`plan-again.slate` a plan that can't run yet, `work.slate` goals, tasks, the backlog and search, `releases-macs.slate`
+releases and each Mac's page, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens. The
+top of each says what to put in `STAND_IN`. Open the app again before each run, since what a run sends stays sent.
 
 ### Naming what Slate finds
 

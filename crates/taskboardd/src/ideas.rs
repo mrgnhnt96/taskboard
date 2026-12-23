@@ -354,13 +354,23 @@ pub(crate) fn goal_dropped(app: &App, i: &Row, goal: i64) -> Result<()> {
 
 /// That goal is back. An idea that has moved on since stays as it is.
 pub(crate) fn goal_restored(app: &App, goal: i64) -> Result<()> {
-    let Some(i) = app.db.q1("SELECT * FROM ideas WHERE dropped_goal = ? AND goal_id IS NULL AND state IN ('new', 'reported')", p![goal])? else {
+    back_to_goal(app, goal, goal, "was brought back")
+}
+
+/// Goal `new` was planned in place of `old`, which was dropped.
+pub(crate) fn goal_replaced(app: &App, old: i64, new: i64) -> Result<()> {
+    back_to_goal(app, old, new, &format!("takes the place of {}", rf("goal", old)))
+}
+
+/// The idea that lost its goal `dropped` becomes `goal`, unless it has moved on since.
+fn back_to_goal(app: &App, dropped: i64, goal: i64, how: &str) -> Result<()> {
+    let Some(i) = app.db.q1("SELECT * FROM ideas WHERE dropped_goal = ? AND goal_id IS NULL AND state IN ('new', 'reported')", p![dropped])? else {
         return Ok(());
     };
     if app.shared.lock().idea_planning.contains(&i.id()) {
         return Ok(());
     }
-    add_note(app, &i, &format!("Planned again: {} was brought back.", rf("goal", goal)), &json!({}))?;
+    add_note(app, &i, &format!("Planned again: {} {how}.", rf("goal", goal)), &json!({}))?;
     app.db.update("ideas", &json!(i.id()), fields!["state" => "planned", "goal_id" => goal, "dropped_goal" => null])
 }
 

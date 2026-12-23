@@ -250,6 +250,24 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('that can’t run is planned again on the same page', (tester) async {
+      final opened = await compose(tester, 'goal', words: {'one', 'problem'});
+      await planned(tester, 'Email people when an order ships.');
+      await appears(tester, 'problems');
+      expect(has(tester, 'open-goal'), isFalse);
+      await tester.tapOn('plan-again');
+      await tester.shows('Planning');
+      await tester.shows('Plan ready');
+      expect(has(tester, 'problems'), isFalse);
+      expect(sent(opened, '/phone/goals/9/replan'), hasLength(1));
+      await tester.tapOn('more');
+      await tester.tapOn('drop-goal');
+      await leaves(tester, 'page-plan');
+      await tester.tapOn('undo-act');
+      await tester.shows('Plan ready');
+      await tester.close();
+    });
+
     testWidgets('is dropped, and Undo brings it back', (tester) async {
       final opened = await compose(tester, 'goal');
       await planned(tester, 'Email people when an order ships.');

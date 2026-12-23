@@ -11,7 +11,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::phone_guard::{self, Checked};
 use taskboardd::util::{iso, now_iso, now_ts, RowExt};
-use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, phone_gist, reports, runner};
+use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, phone_gist, plan_review, reports, runner};
 
 const PHONE: &str = "ph_1";
 
@@ -24,7 +24,7 @@ fn new_board() -> Board {
     let dir = tempfile::tempdir().unwrap();
     let mut cfg = Config::for_tests(dir.path());
     let claude = dir.path().join("fake-claude");
-    std::fs::write(&claude, "#!/bin/sh\ncat \"$(dirname \"$0\")/answer.json\"\n").unwrap();
+    std::fs::write(&claude, "#!/bin/sh\nhere=\"$(dirname \"$0\")\"\nprintf '%s\\n' \"$2\" >> \"$here/asked.txt\"\ncat \"$here/answer.json\"\n").unwrap();
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
     cfg.claude = claude.to_string_lossy().to_string();
@@ -618,7 +618,8 @@ fn an_item_says_what_it_holds_and_what_there_is_to_look_at() {
     let failed = b.task("Send the card", json!({}));
     b.set(failed, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()]);
     b.set(b.task("Say it was sent", json!({})), fields!["waits_for" => json!([failed]).to_string()]);
-    assert_eq!(b.item(&format!("T{failed}"))["holds"], 1);
+    let item = b.item(&format!("T{failed}"));
+    assert_eq!((&item["holds"], &item["waiting"]), (&json!(1), &json!(["Say it was sent"])));
 }
 
 #[test]
@@ -922,6 +923,37 @@ fn dropping_a_goal_opens_the_idea_it_came_from() {
     assert_ne!(next, planned);
     b.did(&format!("/phone/goals/{g}/restore"), json!({}));
     assert_eq!(idea(), next, "it has another goal by now");
+}
+
+#[test]
+fn a_goal_whose_check_found_problems_is_planned_again() {
+    let b = new_board();
+    b.plan_answer(json!([{"kind": "owner_prereq", "short": "Nothing says who gets the email", "detail": "No task picks the people."}]));
+    let i = b.did("/ideas", json!({"title": "Shipping emails", "detail": "With a link to track it.", "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    b.did(&format!("/ideas/{i}/plan"), json!({}));
+    let goal = || b.get(&format!("/phone/ideas/{i}"))["goal"].as_str().unwrap()[1..].to_string();
+    let offers = |g: &str| b.get(&format!("/phone/goals/{g}"))["can"].as_array().unwrap().contains(&json!("replan"));
+    let old = goal();
+    assert!(!offers(&old), "nothing has checked it");
+    plan_review::queue(&b.app, old.parse().unwrap(), "new plan", "test", None);
+    assert!(offers(&old));
+
+    b.plan_answer(json!([]));
+    let asked = b.dir.path().join("asked.txt");
+    std::fs::remove_file(&asked).unwrap();
+    let plan = b.did(&format!("/phone/goals/{old}/replan"), json!({}))["plan"].clone();
+    let told = std::fs::read_to_string(asked).unwrap();
+    assert!(told.contains("- Send the email: ") && told.contains("- Nothing says who gets the email: No task picks the people."), "{told}");
+    assert_eq!((&plan["words"], &plan["run"]), (&json!("Shipping emails\n\nWith a link to track it."), &json!(false)));
+    assert_eq!(b.ask("GET", &format!("/tasks/api/phone/goals/{old}"), b"").unwrap_err().0, 404);
+    let new = goal();
+    assert_ne!(new, old);
+    assert_eq!(b.get(&format!("/phone/goal-plans/{}", plan["id"]))["goal"], format!("G{new}"));
+    assert!(!offers(&new), "its check found nothing");
+
+    assert_eq!(b.act(&format!("/phone/goals/{new}/replan"), json!({})).unwrap_err().0, 409);
+    assert_eq!(b.get(&format!("/phone/goals/{new}"))["ref"], format!("G{new}"), "it's still there");
+    assert_eq!(b.act(&format!("/phone/goals/{old}/replan"), json!({})).unwrap_err().0, 404, "it was dropped");
 }
 
 #[test]

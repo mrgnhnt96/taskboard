@@ -227,10 +227,18 @@ void main() {
     test('blocked while its check finds a problem', () {
       final it = read({
         'plan_check': {'state': 'done', 'problems': ['Two tasks change one file.']},
-        'can': ['drop'],
+        'can': ['drop', 'replan'],
       });
       expect(it.stage, PlanStage.blocked);
-      expect(it.buttons.map((one) => one.id), isNot(contains('run')));
+      expect(it.buttons.map((one) => (one.id, one.isMain)), [('change-words', false), ('plan-again', true)]);
+    });
+
+    test('blocked on a Mac that can’t plan it again', () {
+      final it = read({
+        'plan_check': {'state': 'done', 'problems': ['Two tasks change one file.']},
+        'can': ['drop'],
+      });
+      expect(it.buttons.map((one) => one.id), ['change-words']);
     });
 
     test('past its plan once something needs the owner', () {

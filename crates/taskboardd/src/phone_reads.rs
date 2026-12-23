@@ -214,6 +214,7 @@ pub fn goal(app: &App, g: &Row) -> Result<Value> {
         .collect::<Result<_>>()?;
     let review = plan_review::card(app, g.id())?;
     let problems = review["findings"].as_array().into_iter().flatten().take(20).map(|p| p["short"].clone()).collect::<Vec<_>>();
+    let has_problems = review["state"] == "done" && !problems.is_empty();
     let checked = if review.is_null() { Value::Null } else { json!({"state": review["state"], "problems": problems}) };
     add(&mut row, json!({"cut": [], "waves": stages, "plan_check": checked, "attachments": attached(app, None, Some(g.id()))?.len()}));
     cut(&mut row, "outcome", g.s("outcome").unwrap_or(""));
@@ -234,6 +235,9 @@ pub fn goal(app: &App, g: &Row) -> Result<Value> {
                 can.push(("pause", false));
             } else if !has(g.s("start_at")) {
                 can.push(("drop", false));
+                if has_problems {
+                    can.push(("replan", false));
+                }
             }
         }
     }

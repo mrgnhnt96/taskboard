@@ -59,9 +59,19 @@ class _PlanPageState extends State<_PlanPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _frame = Frame.of(context);
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(_PlanPage before) {
+    super.didUpdateWidget(before);
+    if (!identical(before.place, widget.place)) _follow(isAnother: true);
+  }
+
+  void _follow({bool isAnother = false}) {
     final PlanPlace(:plan, :goal) = widget.place;
     final mac = _frame.macs[widget.place.mac];
-    if (mac != null && !identical(mac, _plan?.mac)) {
+    if (mac != null && (isAnother || !identical(mac, _plan?.mac))) {
       _plan?.dispose();
       _plan = Plan(mac, _frame, widget.place, id: plan, goal: goal);
     }
@@ -242,7 +252,7 @@ class _PlanPageState extends State<_PlanPage> {
     if (plan.isUnread) return const [];
     final isOff = plan.mac.isGone || plan.isBusy, goal = plan.goal;
     return [
-      if (goal != null && const [PlanStage.running, PlanStage.past, PlanStage.blocked].contains(reading.stage))
+      if (goal != null && const [PlanStage.running, PlanStage.past].contains(reading.stage))
         Pill('Open the goal', id: 'open-goal', onTap: () => _open(plan, goal)),
       for (final PlanButton(:words, :id, :act, :isMain, :needsFace) in reading.buttons)
         Pill(

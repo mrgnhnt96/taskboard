@@ -109,6 +109,7 @@ test "each stopped kind has its page" {
   wait 600ms
   tap #failed-T21 in #mac-mac_5dQ0hZ7rTqWc
   wait for #try-again within 5s
+  wait for #waiting within 5s
   wait 600ms
   shot "failed"
   tap #back

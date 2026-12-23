@@ -273,6 +273,7 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
         "/phone/goal-plans/:id/drop" => return goal_plans::drop(app, id()?).map(|_| json!({})),
         "/phone/goals/:id/drop" => return goal_plans::drop_goal(app, id()?),
         "/phone/goals/:id/restore" => return goal_plans::restore_goal(app, id()?).map(|_| json!({})),
+        "/phone/goals/:id/replan" => return Ok(json!({"plan": plan(&goal_plans::replan(app, id()?)?)})),
         "/phone/push" => return Ok(json!({"push": phone_push::register(app, phone, body)?})),
         "/phone/alerts" => return Ok(json!({"alerts": phone_push::choose(app, phone, body)?})),
         "/alerts/:id/restore" => return restore(app, &m.parts[3]).map(|_| json!({})),

@@ -51,7 +51,7 @@ abstract class Place {
 /// A [Place] that's open. The same one can be open twice.
 class Open {
   Open(this.place);
-  final Place place;
+  Place place;
 }
 
 /// Where the owner is in the app, and what's open over it.
@@ -234,6 +234,16 @@ class Frame extends ChangeNotifier {
   void replace(Place place) {
     if (_open[_tab]! case final open when open.isNotEmpty) open.removeLast();
     push(place);
+  }
+
+  /// Shows another place on the page of `from`, wherever that is. The page itself stays.
+  void turn(Place from, Place to) {
+    for (final open in _open.values) {
+      for (final page in open) {
+        if (identical(page.place, from)) page.place = to;
+      }
+    }
+    notifyListeners();
   }
 
   void pop() {

@@ -202,9 +202,9 @@ fn waiting_for(app: &App, goals: &mut Goals, t: &Row) -> Result<Vec<String>> {
     Ok(tasks)
 }
 
-/// How many tasks can't go on past `t`, which failed.
-pub(crate) fn failed_holds(app: &App, t: &Row) -> Result<usize> {
-    Ok(waiting_for(app, &mut Goals::default(), t)?.len())
+/// The tasks that can't go on past `t`, which failed.
+pub(crate) fn failed_holds(app: &App, t: &Row) -> Result<Vec<String>> {
+    waiting_for(app, &mut Goals::default(), t)
 }
 
 fn no_holds() -> Value {

@@ -54,13 +54,17 @@ class MatterBody extends StatelessWidget {
       NeedsKind.design => _columns([PageSection(child: AttachedLinks.design(matter))], [?_changes]),
       NeedsKind.todo => _columns([?_steps, _links], [?_background('Why it’s yours')]),
       NeedsKind.stage => _columns(
-        [..._text, if (_item.finished case final finished? when finished.isNotEmpty) _list('Finished', finished)],
-        [if (_item.next case final next? when next.isNotEmpty) _list('Next', next, isAhead: true)],
+        [..._text, if (_item.finished case final finished? when finished.isNotEmpty) _list('finished', 'Finished', finished)],
+        [if (_item.next case final next? when next.isNotEmpty) _list('ahead', 'Next', next, isAhead: true)],
       ),
       NeedsKind.failed => _columns([
         if (!_item.text.isBlank)
           PageSection(id: 'what-failed', title: 'What failed', child: LongText.output(matter)),
-      ], [?_background()]),
+      ], [
+        ?_background(),
+        if (_item.waiting case final waiting? when waiting.isNotEmpty)
+          _list('waiting', 'Waiting on it', waiting, isAhead: true),
+      ]),
       NeedsKind.lost => _columns(_text, [?_lastUpdate]),
       _ => _columns(_text, [?_background()]),
     };
@@ -143,8 +147,8 @@ class MatterBody extends StatelessWidget {
     return PageSection(id: 'steps', title: 'Steps', child: LongText(matter, field: 'text', text: _item.text));
   }
 
-  Widget _list(String title, List<String> tasks, {bool isAhead = false}) => PageSection(
-    id: isAhead ? 'ahead' : 'finished',
+  Widget _list(String id, String title, List<String> tasks, {bool isAhead = false}) => PageSection(
+    id: id,
     title: title,
     child: _Rows([
       for (final task in tasks) (mark: (_) => isAhead ? const _Pip() : const _Tick(), width: 20, text: task),
