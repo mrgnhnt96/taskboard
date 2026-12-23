@@ -18,7 +18,8 @@ import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 import '../ideas/idea_page.dart';
 import '../plan/plan_page.dart';
-import '../thing_page.dart';
+import '../work/issue_page.dart';
+import '../work/task_page.dart';
 import 'compose_field.dart';
 import 'compose_options.dart';
 import 'compose_sheets.dart';
@@ -117,7 +118,7 @@ class _ComposePageState extends State<_ComposePage> {
 
   /// Where the owner is taken once it's sent.
   void _open(Sent sent) {
-    final Home(:mac, :project) = sent.home;
+    final mac = sent.home.mac;
     switch (sent) {
       case SentGoal(:final plan):
         final place = PlanPlace(mac.id, plan);
@@ -125,34 +126,10 @@ class _ComposePageState extends State<_ComposePage> {
         if (!place.isSameAs(_frame.openIn(_frame.tab).lastOrNull?.place)) _frame.push(place);
       case SentIdea(:final ref):
         _frame.push(IdeaPlace(mac.id, ref));
-      case SentTask(:final ref, :final title, :final isStarted):
-        _frame.push(
-          ThingPlace(
-            mac,
-            tab: FrameTab.goals,
-            id: 'task',
-            title: title,
-            state: isStarted ? 'Started' : 'Saved',
-            glyph: Glyph.task,
-            tone: isStarted ? Tone.working : Tone.idle,
-            ref: ref,
-            project: project,
-          ),
-        );
-      case SentIssue(:final ref, :final title):
-        _frame.push(
-          ThingPlace(
-            mac,
-            tab: FrameTab.ideas,
-            id: 'issue',
-            title: title,
-            state: 'Backlog',
-            glyph: Glyph.backlog,
-            tone: Tone.idle,
-            ref: ref,
-            project: project,
-          ),
-        );
+      case SentTask(:final ref):
+        _frame.push(TaskPlace(mac.id, ref));
+      case SentIssue(:final ref):
+        _frame.push(IssuePlace(mac.id, ref));
     }
   }
 

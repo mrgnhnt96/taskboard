@@ -219,7 +219,8 @@ class Frame extends ChangeNotifier {
   }
 
   /// Opens Search over the page. It starts on the Macs the app shows, and what's chosen there stays there.
-  void search() => push(SearchPlace(only: only));
+  /// `words` are looked for at once.
+  void search({String words = ''}) => push(SearchPlace(only: only, over: openIn(tab).lastOrNull?.place, on: tab, words: words));
 
   void make(NewThing thing) => push(NewPlace(thing));
 

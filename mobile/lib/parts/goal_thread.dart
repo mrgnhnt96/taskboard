@@ -6,7 +6,7 @@ import '../models/work.dart';
 import '../theme/motion.dart';
 import '../theme/palette.dart';
 
-enum Segment { done, running, current, waiting }
+enum Segment { done, running, current, failed, waiting }
 
 /// A goal as a line of its tasks: one segment each, and the one that matters now is taller. What's around it says how
 /// far the goal is, so VoiceOver skips it.
@@ -26,7 +26,8 @@ class GoalThread extends StatefulWidget {
       for (final (segment, count) in [
         (Segment.done, goal.done),
         (Segment.running, goal.active),
-        (Segment.current, goal.needs + goal.failed),
+        (Segment.current, goal.needs),
+        (Segment.failed, goal.failed),
         (Segment.waiting, total),
       ])
         for (var i = 0; i < min(max(count, 0), total); i++) segment,
@@ -115,7 +116,7 @@ class _ThreadPainter extends CustomPainter {
 
   double _height(Segment segment, double most) => switch (segment) {
     Segment.current => most,
-    Segment.running => min(8, most),
+    Segment.running || Segment.failed => min(8, most),
     _ => 4,
   };
 
@@ -152,6 +153,7 @@ class _ThreadPainter extends CustomPainter {
           ..color = switch (segment) {
             Segment.done => palette.done.color,
             Segment.running => palette.working.color,
+            Segment.failed => palette.failed.color,
             _ => palette.shades(tone).color,
           },
       );

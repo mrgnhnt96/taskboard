@@ -20,7 +20,7 @@ import '../theme/palette.dart';
 import '../theme/type_style.dart';
 import 'ideas/idea_page.dart';
 import 'needs/shelves.dart';
-import 'thing_page.dart';
+import 'work/backlog_page.dart';
 
 /// Which group each idea is in.
 class IdeaGroups {
@@ -305,76 +305,6 @@ class _BacklogLink extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      );
-    },
-  );
-}
-
-/// What was found and waits to be done. It's in Ideas, so the tabs stay.
-class BacklogPlace extends Place {
-  const BacklogPlace();
-
-  @override
-  FrameTab get tab => FrameTab.ideas;
-  @override
-  bool get keepsTabs => true;
-
-  static bool comesFirst(IssueRow one, IssueRow other) => one.createdAt.isAfter(other.createdAt);
-
-  static const _looks = {
-    IssueKind.bug: ('Bug', Glyph.bug, Tone.failed),
-    IssueKind.gap: ('Gap', Glyph.gap, Tone.needs),
-    IssueKind.follow: ('Follow-up', Glyph.follow, Tone.working),
-    IssueKind.clean: ('Cleanup', Glyph.clean, Tone.idle),
-    IssueKind.unknown: ('Backlog item', Glyph.backlog, Tone.idle),
-  };
-
-  @override
-  Widget page(BuildContext context) => Following<IssueRow>(
-    make: (mac) => mac.backlog(),
-    comesFirst: comesFirst,
-    builder: (context, issues) {
-      final frame = Frame.of(context);
-      return PageFrame(
-        id: 'backlog',
-        title: 'Backlog',
-        isMain: true,
-        hasTabs: true,
-        leave: Leave.back,
-        leaveLabel: 'Back to Ideas',
-        trailing: const MacsButton(),
-        macs: frame.shown,
-        refresh: issues.refresh,
-        more: issues.hasMore ? issues.more : null,
-        slivers: rowsOf(
-          issues,
-          empty: const QuietBlock('Nothing in the backlog'),
-          row: (one) {
-            final issue = one.item;
-            final (state, glyph, tone) = _looks[issue.kind]!;
-            return ItemRow(
-              id: 'issue-${issue.ref}',
-              glyph: glyph,
-              tone: tone,
-              title: issue.title,
-              about: About(state, tone: tone, rest: issue.goal?.name),
-              where: [issue.project, ?frame.nameOf(one.mac)].join(' · '),
-              onTap: () => frame.push(
-                ThingPlace(
-                  one.mac,
-                  tab: FrameTab.ideas,
-                  id: 'issue',
-                  title: issue.title,
-                  state: state,
-                  glyph: glyph,
-                  tone: tone,
-                  ref: issue.ref,
-                  project: issue.project,
-                ),
-              ),
-            );
-          },
         ),
       );
     },

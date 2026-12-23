@@ -102,18 +102,19 @@ class Choice extends StatelessWidget {
     this.title, {
     super.key,
     required this.id,
-    required this.glyph,
+    this.glyph,
     required this.onTap,
     this.about,
     this.at,
     this.isChosen,
     this.leads = false,
     this.isGrave = false,
+    this.tone,
   });
 
   final String title;
   final String id;
-  final Glyph glyph;
+  final Glyph? glyph;
 
   /// Null while it can't be done.
   final VoidCallback? onTap;
@@ -131,9 +132,13 @@ class Choice extends StatelessWidget {
   /// It loses something for good.
   final bool isGrave;
 
+  /// The icon's, when it stands for a state.
+  final Tone? tone;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), grave = isGrave ? palette.failed.color : null;
+    final icon = tone == null || tone == Tone.idle ? palette.faint : palette.shades(tone!).color;
     return Press(
       id: id,
       onTap: onTap,
@@ -145,7 +150,7 @@ class Choice extends StatelessWidget {
         child: Row(
           spacing: Space.item,
           children: [
-            GlyphIcon(glyph, color: grave ?? palette.faint),
+            if (glyph case final glyph?) GlyphIcon(glyph, color: grave ?? icon),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,8 +164,12 @@ class Choice extends StatelessWidget {
                 ],
               ),
             ),
-            if (at case final at?) Words(at, TypeStyle.meta, color: palette.faint),
-            if (isChosen ?? false) GlyphIcon(Glyph.tick, color: palette.link),
+            if (at case final at?) Words(at, TypeStyle.meta, color: palette.faint, isTabular: true),
+            if (isChosen ?? false)
+              GlyphIcon(Glyph.tick, color: palette.link)
+            // The ends of a set line up.
+            else if (isChosen != null && at != null)
+              const SizedBox(width: Measure.icon),
             if (leads) GlyphIcon(Glyph.go, size: 16, color: palette.faint),
           ],
         ),

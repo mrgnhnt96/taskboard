@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../parts/buttons.dart';
 import '../parts/measured.dart';
+import '../parts/press.dart';
 import '../parts/rows.dart';
 import '../store/mac_store.dart';
 import '../theme/glyph.dart';
@@ -51,6 +52,8 @@ class PageFrame extends StatefulWidget {
     this.refresh,
     this.more,
     this.top,
+    this.scroll,
+    this.middle,
   });
 
   /// As in `goals`, for `page-goals` and `list-goals`.
@@ -118,12 +121,25 @@ class PageFrame extends StatefulWidget {
   /// Brings the page back to its top each time it changes.
   final ValueNotifier<int>? top;
 
+  /// Its own, for a page that goes to a part of itself.
+  final ScrollController? scroll;
+
+  /// In the bar, once the title scrolled away, instead of it.
+  final Widget? middle;
+
+  /// Under the clock and the bar, where the contents start once they scrolled.
+  static double lidOf(BuildContext context) => switch (Room.of(context)) {
+    Room(isShort: true, :final edges) => edges.top,
+    Room(:final edges) => edges.top + 52,
+  };
+
   @override
   State<PageFrame> createState() => _PageFrameState();
 }
 
 class _PageFrameState extends State<PageFrame> {
-  final _scroll = ScrollController();
+  final _own = ScrollController();
+  late ScrollController _scroll = widget.scroll ?? _own;
 
   /// For a tab that isn't shown, so that a tap on the clock only moves the page that is.
   final _nothing = ScrollController();
@@ -146,6 +162,10 @@ class _PageFrameState extends State<PageFrame> {
   @override
   void didUpdateWidget(PageFrame old) {
     super.didUpdateWidget(old);
+    if (old.scroll != widget.scroll) {
+      _scroll.removeListener(_scrolled);
+      _scroll = (widget.scroll ?? _own)..addListener(_scrolled);
+    }
     _fill();
     if (old.top == widget.top) return;
     old.top?.removeListener(_toTop);
@@ -155,7 +175,8 @@ class _PageFrameState extends State<PageFrame> {
   @override
   void dispose() {
     widget.top?.removeListener(_toTop);
-    _scroll.dispose();
+    _scroll.removeListener(_scrolled);
+    _own.dispose();
     _nothing.dispose();
     _isTitleGone.dispose();
     _pulled.dispose();
@@ -468,14 +489,18 @@ class _PageFrameState extends State<PageFrame> {
           children: [
             ?_leaving,
             Expanded(
-              // It's read out in the head already.
-              child: ExcludeSemantics(
-                child: ValueListenableBuilder(
-                  valueListenable: _isTitleGone,
-                  builder: (_, isGone, title) =>
-                      AnimatedOpacity(opacity: isGone ? 1 : 0, duration: Motion.fade.duration, child: title),
-                  child: Words(widget.title, TypeStyle.strong, color: palette.text, maxLines: 1, most: 22),
+              child: ValueListenableBuilder(
+                valueListenable: _isTitleGone,
+                builder: (_, isGone, middle) => ExcludeSemantics(
+                  // The title is read out in the head already.
+                  excluding: !isGone || widget.middle == null,
+                  child: IgnorePointer(
+                    ignoring: !isGone,
+                    child: AnimatedOpacity(opacity: isGone ? 1 : 0, duration: Motion.fade.duration, child: middle),
+                  ),
                 ),
+                child:
+                    widget.middle ?? Words(widget.title, TypeStyle.strong, color: palette.text, maxLines: 1, most: 22),
               ),
             ),
             ?widget.trailing,
@@ -693,6 +718,9 @@ class PageHead extends StatelessWidget {
     this.about,
     this.under,
     this.isLive = false,
+    this.count,
+    this.onState,
+    this.link,
   });
 
   final String title;
@@ -712,6 +740,15 @@ class PageHead extends StatelessWidget {
   /// VoiceOver says the title when it changes.
   final bool isLive;
 
+  /// How far it is, at the end of its state.
+  final String? count;
+
+  /// Goes to what the state is about.
+  final VoidCallback? onState;
+
+  /// What it's a part of, under the line about it.
+  final Widget? link;
+
   /// Under the words: a goal's thread runs from edge to edge here.
   final Widget? under;
 
@@ -727,20 +764,7 @@ class PageHead extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Space.related,
             children: [
-              if (state case final state?)
-                MergeSemantics(
-                  child: Semantics(
-                    identifier: 'state',
-                    container: true,
-                    child: Row(
-                      spacing: Space.related,
-                      children: [
-                        if (glyph case final glyph?) GlyphIcon(glyph, size: 20, color: shades.onTint),
-                        Expanded(child: Words(state, TypeStyle.metaStrong, color: shades.onTint)),
-                      ],
-                    ),
-                  ),
-                ),
+              if (state case final state?) _state(state, shades.onTint),
               Semantics(
                 identifier: 'title',
                 container: true,
@@ -766,10 +790,56 @@ class PageHead extends StatelessWidget {
                   container: true,
                   child: Words(about, TypeStyle.meta, color: palette.faint),
                 ),
+              ?link,
             ],
           ),
         ),
         ?under,
+      ],
+    );
+  }
+
+  Widget _state(String state, Color color) {
+    final words = Words(state, TypeStyle.metaStrong, color: color);
+    final count = switch (this.count) {
+      final count? => Words(count, TypeStyle.metaStrong, color: color, isTabular: true),
+      null => null,
+    };
+    final icon = glyph == null ? null : GlyphIcon(glyph!, size: 20, color: color);
+    if (onState == null) {
+      return MergeSemantics(
+        child: Semantics(
+          identifier: 'state',
+          container: true,
+          child: Row(spacing: Space.related, children: [?icon, Expanded(child: words), ?count]),
+        ),
+      );
+    }
+    return Row(
+      spacing: Space.related,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Press(
+              id: 'state',
+              onTap: onState,
+              corner: Corner.tag,
+              builder: (_, isPressed) => Opacity(
+                opacity: isPressed ? .6 : 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Measure.hit),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.related,
+                    children: [?icon, Flexible(child: words), GlyphIcon(Glyph.go, size: 16, color: color)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        ?count,
       ],
     );
   }
