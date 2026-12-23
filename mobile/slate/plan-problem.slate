@@ -1,0 +1,20 @@
+// The first goal's plan has something in the way of running it (`STAND_IN=problem`).
+
+test "a plan that can't run says what's in the way" @smoke {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-goal within 5s
+  wait 600ms
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  wait 600ms
+  type "Saying goodnight fades every playing room to silence." into #goal-words
+  wait 600ms
+  tap #send
+  wait for #page-plan within 10s
+  wait for #problems within 30s
+  wait 1s
+  shot "plan-problem"
+  expect count(#run) == 0
+}

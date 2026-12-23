@@ -1,0 +1,114 @@
+// Search from every kind of screen, on a stand-in Mac with plenty of work (`STAND_IN=busy one`). Back from Search is
+// where it was opened. A form, a sheet's page and Find a task have no Search: they're left first.
+
+fn searches_from(page) {
+  wait for #page-${page} within 10s
+  wait for #search within 5s
+  wait 600ms
+  tap #search
+  wait for #page-search within 5s
+  wait for #search-words within 5s
+  wait 400ms
+  tap #back
+  wait for #page-${page} within 5s
+  wait 600ms
+}
+
+test "from each tab" @smoke {
+  settle off
+  wait for #tab-needs within 20s
+  searches_from("needs")
+  tap #tab-goals
+  searches_from("goals")
+  tap #tab-ideas
+  searches_from("ideas")
+  tap #tab-needs
+}
+
+test "from an item that waits, and from what was handled" {
+  settle off
+  wait for #tab-needs within 20s
+  tap #tab-needs
+  scroll #list-needs until #question-T13 within 10s
+  wait 600ms
+  tap #question-T13
+  searches_from("item")
+  tap #back
+  wait for #page-needs within 5s
+  scroll #list-needs until #handled within 10s
+  wait 600ms
+  tap #handled
+  searches_from("handled")
+  tap #back
+  wait for #page-needs within 5s
+}
+
+test "from a goal and one of its tasks" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  scroll #list-goals until #goal-G393 within 10s
+  wait 600ms
+  tap #goal-G393
+  searches_from("goal")
+  tap #task-T3119
+  searches_from("task")
+  tap #back
+  wait for #page-goal within 5s
+  wait 600ms
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "from the backlog, one of its items and an idea" {
+  settle off
+  wait for #tab-ideas within 20s
+  tap #tab-ideas
+  wait for #page-ideas within 5s
+  scroll #list-ideas until #idea-I41 within 10s
+  wait 600ms
+  tap #idea-I41
+  searches_from("idea")
+  tap #back
+  wait for #page-ideas within 5s
+  scroll #list-ideas until #backlog within 10s
+  wait 600ms
+  tap #backlog
+  searches_from("backlog")
+  tap #issue-B3150
+  searches_from("issue")
+  tap #back
+  wait for #page-backlog within 5s
+  wait 600ms
+  tap #back
+  wait for #page-ideas within 5s
+}
+
+test "from the releases and one of them" {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #releases within 10s
+  wait 600ms
+  tap #releases
+  searches_from("releases")
+  tap #release-v1.3.0
+  searches_from("release")
+  tap #back
+  wait for #page-releases within 5s
+  wait 600ms
+  tap #back
+  wait for #page-goals within 5s
+}
+
+test "from the Macs and one of them" {
+  settle off
+  wait for #macs within 20s
+  tap #macs
+  wait for #macs-page within 5s
+  wait 600ms
+  tap #macs-page
+  searches_from("mac")
+  tap #back
+  wait for #tab-needs within 5s
+}

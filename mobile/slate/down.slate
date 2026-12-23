@@ -1,0 +1,30 @@
+// The second of two stand-in Macs doesn't answer (`STAND_IN=down`): the first one's work shows as usual, and one line names
+// the Mac that's missing.
+
+test "one Mac can't be reached" @smoke {
+  settle off
+  wait for #page-needs within 20s
+  wait for #list-needs within 10s
+  wait for #lost within 30s
+  expect count([label=/^Can’t reach Laptop\./] in #lost) == 1
+  wait 600ms
+  shot "needs-down"
+  tap #tab-goals
+  wait for #goal-G3 in #mac-mac_5dQ0hZ7rTqWc within 5s
+  wait 600ms
+  shot "goals-down"
+  tap #macs
+  wait for #macs-page within 5s
+  wait 600ms
+  shot "macs-sheet-down"
+  tap #macs-page
+  wait for #page-macs within 5s
+  wait 600ms
+  shot "macs-down"
+  tap #mac-mac_Jt4kVb2NxE8s in #page-macs
+  wait for #page-mac within 5s
+  wait 600ms
+  shot "mac-down"
+  tap #back
+  wait for count(#page-mac) == 0 within 5s
+}
