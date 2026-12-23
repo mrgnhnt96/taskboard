@@ -7,6 +7,7 @@ import '../../frame/page_frame.dart';
 import '../../models/needs.dart';
 import '../../models/shared.dart';
 import '../../models/work.dart';
+import '../../native/phone.dart';
 import '../../needs/draft.dart';
 import '../../needs/matter.dart';
 import '../../parts/buttons.dart';
@@ -96,7 +97,7 @@ class _MatterViewState extends State<MatterView> {
                 )
               : null,
           head: MatterHead(_matter),
-          actions: sendsBeside ? const [] : _actions(context),
+          actions: sendsBeside ? const [] : _actions(context, task),
           notice: sendsBeside ? null : _notice,
           instead: sendsBeside ? null : _missing(context),
           after: _matter.canTakeBack && !sendsBeside ? _nextLink(context) : null,
@@ -172,7 +173,7 @@ class _MatterViewState extends State<MatterView> {
     );
   }
 
-  List<Pill> _actions(BuildContext context) {
+  List<Pill> _actions(BuildContext context, Task? task) {
     final item = _matter.item, isOff = _matter.isOff, frame = Frame.of(context);
     VoidCallback? unlessOff(VoidCallback act) => isOff ? null : act;
     if (_matter.canTakeBack) {
@@ -236,6 +237,8 @@ class _MatterViewState extends State<MatterView> {
         return [
           if (item.plan case final plan?)
             Pill('Open the plan', id: 'open-plan', onTap: () => frame.open(PlanPlace(_matter.mac.id, plan))),
+          if (task?.pr?.url case final url? when item.kind == NeedsKind.alert && url.startsWith('https://'))
+            Pill('Open pull request', id: 'open-pr', onTap: () => Phone.open(url).ignore()),
         ];
     }
   }

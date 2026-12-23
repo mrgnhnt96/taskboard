@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
@@ -68,6 +69,31 @@ void main() {
     await tester.rest();
     await tester.tapOn('close-background');
     expect(find.text('Build 5 (0.1.0) is on TestFlight.'), findsOneWidget);
+    await tester.close();
+  });
+
+  testWidgets('an alert about a task opens its pull request', (tester) async {
+    const channel = MethodChannel('com.mrgnhnt.taskboard/phone');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final opened = await tester.open({'one'});
+    (opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac).change('/phone/needs', (fields) {
+      final first = (fields['items']! as List<Object?>).first! as Map<String, Object?>;
+      fields['items'] = [
+        {...first, 'kind': 'alert', 'ref': 'T11', 'title': 'Store gift cards', 'text': 'PR #482 is stuck.', 'background': null},
+      ];
+    });
+    await tester.until(() => find.textContaining('Store gift cards').evaluate().isNotEmpty, 'the alert');
+    await tester.rest();
+    await tester.tap(find.textContaining('Store gift cards').first);
+    await tester.until(() => has(tester, 'open-pr'), 'the way to the pull request');
+    await tester.tapOn('open-pr');
+    await tester.until(() => calls.any((call) => call.method == 'open'), 'the browser');
+    expect(calls.last.arguments, 'https://github.com/example/webapp/pull/482');
     await tester.close();
   });
 

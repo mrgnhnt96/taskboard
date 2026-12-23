@@ -499,6 +499,12 @@ pub fn owner_act(f: &Row, rec: &Value) -> Option<Value> {
     f.get("owner_act").filter(|o| o["head"] == head).cloned()
 }
 
+/// Whether the PR's failed checks still wait on the owner (`tb pr needs-owner`, on this push).
+pub fn owner_must_fix(t: &Row) -> bool {
+    let f = flow(t);
+    t.s("pr_phase") == Some("fix") && board::pr_still_open(t) && f.get("rec").is_some_and(|rec| owner_act(&f, rec).is_some())
+}
+
 /// A green PR nobody has reviewed yet: the owner may want to look before peers do.
 pub fn awaiting_owner(t: &Row) -> bool {
     t.s("pr_phase") == Some("review") && !flow(t).contains_key("reviewed")

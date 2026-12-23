@@ -230,6 +230,19 @@ fn every_read_has_the_contracts_shape() {
 }
 
 #[test]
+fn work_gone_quiet_says_why_once() {
+    let b = new_board();
+    let t = b.task("Take card payments", json!({}));
+    b.app.db.update("tasks", &json!(t), fields!["status" => "done", "pr_num" => 7, "pr_state" => "OPEN"]).unwrap();
+    let said = json!({"title": "Take card payments", "detail": "PR #7 is open with no update since Dec 17"});
+    let text = format!("T{t}: Take card payments. PR #7 is open with no update since Dec 17.");
+    taskboardd::dispatch::add_alert_keyed_with(&b.app, &text, Some(t), None, &format!("quiet:T{t}"), said).unwrap();
+    let item = b.get("/phone/needs")["items"][0].clone();
+    assert_eq!((&item["kind"], &item["ref"]), (&json!("alert"), &json!(format!("T{t}"))));
+    assert_eq!((&item["text"], &item["background"]), (&json!("PR #7 is open with no update since Dec 17."), &Value::Null));
+}
+
+#[test]
 fn a_search_finds_a_word_that_is_still_being_typed() {
     let b = new_board();
     let t = b.task("Send notifications", json!({}));
