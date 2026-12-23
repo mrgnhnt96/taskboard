@@ -1,0 +1,2006 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 80,
+  "controls": 24,
+  "tabStops": 24,
+  "issues": 48,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "span.strong \"One header on every page\"",
+   "by": "button.tab \"Goals\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Review stop · Wave 2 is done. Look it over before wave 3 sta\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 11
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 32
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"5 of 9\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 58
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Running\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 114
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Search that finds old work\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 153
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Working · Rank titles above notes, and 2 more\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 194
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Working\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 173
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 215
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"4 of 8\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 241
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"A smaller download\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 285
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Working · Drop fonts nobody uses\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 306
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Working\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 306
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"mac-release · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 327
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"1 of 4\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 353
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Gallery photos load in order\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 397
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Paused · No new tasks start\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 418
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Paused\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 418
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 439
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"2 of 6\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 465
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Ready to start\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 521
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"One header on every page\"",
+   "with": "span \"Needs me\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"One header on every page\"",
+   "with": "span \"Goals\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"One header on every page\"",
+   "with": "span \"Ideas\""
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.linkbtn \"Show 4 older\"",
+   "to": "button.tab \"Needs me, 7 items\""
+  },
+  {
+   "kind": "cut",
+   "more": 23
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.pill \"All Macs\" @766,145",
+  "2 button.barbtn.pill \"Project: All projects\" @539,195",
+  "3 button.barbtn.rel \"Releases · 1 failed\" @726,195",
+  "4 button.row \"Roon remote Needs you · Pass album art to the phone roon-bri\" @523,290",
+  "5 button.row \"Jira both ways Needs you · Show the two new statuses taskboa\" @523,402",
+  "6 button.row \"Widgets on Today Design ready · Days cards in any size taskb\" @523,514",
+  "7 button.row \"Releases you can trace Failed · Link each release to its rea\" @523,626",
+  "8 button.row \"Hands-off releases Terminal closed · Retry a failed notarisa\" @523,738",
+  "9 button.row \"One header on every page Review stop · Wave 2 is done. Look \" @523,871",
+  "10 button.row \"Search that finds old work Working · Rank titles above notes\" @523,1055",
+  "11 button.row \"A smaller download Working · Drop fonts nobody uses mac-rele\" @523,1187",
+  "12 button.row \"Gallery photos load in order Paused · No new tasks start stu\" @523,1299",
+  "13 button.row \"Lights follow the music Starts 11:00 PM · 5 tasks in 2 waves\" @523,1462",
+  "14 button.row \"Taskboard in Spanish and German Ready · 12 tasks in 4 waves \" @523,1551",
+  "15 button.row \"A contact form that reaches someone Ready · 4 tasks studio-s\" @523,1640",
+  "16 button.row \"A quieter start page The start page opens with only what nee\" @523,1780",
+  "17 button.row \"Sign the Mac app by itself Each build is signed on the build\" @523,1890",
+  "18 button.row \"Room names from Roon Rooms show the names set in Roon. Dec 1\" @523,1979",
+  "19 button.linkbtn \"Show 4 older\" @575,2068",
+  "20 button.tab \"Needs me, 7 items\" @543,854",
+  "21 button.tab \"Goals\" @615,854",
+  "22 button.tab \"Ideas\" @688,854",
+  "23 button.find \"Search\" @772,850",
+  "24 button.new \"New\" @840,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/search/rounds/1/shots/inspect-goals-393.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "28/700",
+   "box": [
+    539,
+    148,
+    75,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    806,
+    157,
+    58,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "span \"All projects\"",
+   "uh": "goals.filter",
+   "text": "All projects",
+   "font": "15/500",
+   "box": [
+    551,
+    207,
+    77,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Releases · 1 failed\"",
+   "uh": "goals.releases",
+   "text": "Releases · 1 failed",
+   "font": "15/500",
+   "box": [
+    754,
+    207,
+    73,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"1 failed\"",
+   "uh": "goals.releases",
+   "text": "1 failed",
+   "font": "15/500",
+   "box": [
+    827,
+    207,
+    49,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Stuck\"",
+   "uh": "goals.stuck",
+   "text": "Stuck",
+   "font": "17/700",
+   "box": [
+    539,
+    263,
+    45,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Roon remote\"",
+   "uh": "goals.row-goal",
+   "text": "Roon remote",
+   "font": "17/500",
+   "box": [
+    575,
+    302,
+    98,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Needs you · Pass album art to the phone\"",
+   "uh": "goals.row-goal",
+   "text": "Needs you · Pass album art to the phone",
+   "font": "15/400",
+   "box": [
+    646,
+    325,
+    199,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goals.row-goal",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    575,
+    325,
+    71,
+    20
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"roon-bridge · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    346,
+    164,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"3 of 11\"",
+   "uh": "goals.row-goal",
+   "text": "3 of 11",
+   "font": "15/400",
+   "box": [
+    822,
+    372,
+    50,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Jira both ways\"",
+   "uh": "goals.row-goal",
+   "text": "Jira both ways",
+   "font": "17/500",
+   "box": [
+    575,
+    414,
+    110,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Needs you · Show the two new statuses\"",
+   "uh": "goals.row-goal",
+   "text": "Needs you · Show the two new statuses",
+   "font": "15/400",
+   "box": [
+    646,
+    437,
+    190,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Needs you\"",
+   "uh": "goals.row-goal",
+   "text": "Needs you",
+   "font": "15/500",
+   "box": [
+    575,
+    437,
+    71,
+    20
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"taskboard · Mac mini\"",
+   "uh": "goals.row-goal",
+   "text": "taskboard · Mac mini",
+   "font": "15/400",
+   "box": [
+    575,
+    458,
+    137,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"2 of 6\"",
+   "uh": "goals.row-goal",
+   "text": "2 of 6",
+   "font": "15/400",
+   "box": [
+    832,
+    484,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Widgets on Today\"",
+   "uh": "goals.row-goal",
+   "text": "Widgets on Today",
+   "font": "17/500",
+   "box": [
+    575,
+    526,
+    136,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Design ready · Days cards in any size\"",
+   "uh": "goals.row-goal",
+   "text": "Design ready · Days cards in any size",
+   "font": "15/400",
+   "box": [
+    663,
+    549,
+    156,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Design ready\"",
+   "uh": "goals.row-goal",
+   "text": "Design ready",
+   "font": "15/500",
+   "box": [
+    575,
+    549,
+    88,
+    20
+   ],
+   "fg": "#c2410c",
+   "bg": "#f6f7f9",
+   "ratio": 4.83,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    570,
+    151,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"1 of 8\"",
+   "uh": "goals.row-goal",
+   "text": "1 of 8",
+   "font": "15/400",
+   "box": [
+    832,
+    596,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Releases you can trace\"",
+   "uh": "goals.row-goal",
+   "text": "Releases you can trace",
+   "font": "17/500",
+   "box": [
+    575,
+    638,
+    176,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Failed · Link each release to its real tag\"",
+   "uh": "goals.row-goal",
+   "text": "Failed · Link each release to its real tag",
+   "font": "15/400",
+   "box": [
+    616,
+    661,
+    219,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Failed\"",
+   "uh": "goals.row-goal",
+   "text": "Failed",
+   "font": "15/500",
+   "box": [
+    575,
+    661,
+    41,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    682,
+    151,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"3 of 7\"",
+   "uh": "goals.row-goal",
+   "text": "3 of 7",
+   "font": "15/400",
+   "box": [
+    832,
+    708,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Hands-off releases\"",
+   "uh": "goals.row-goal",
+   "text": "Hands-off releases",
+   "font": "17/500",
+   "box": [
+    575,
+    750,
+    145,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.line \"Terminal closed · Retry a failed notarisation once\"",
+   "uh": "goals.row-goal",
+   "text": "Terminal closed · Retry a failed notarisation once",
+   "font": "15/400",
+   "box": [
+    575,
+    773,
+    289,
+    41
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Terminal closed\"",
+   "uh": "goals.row-goal",
+   "text": "Terminal closed",
+   "font": "15/500",
+   "box": [
+    575,
+    773,
+    108,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"mac-release · Mac mini\"",
+   "uh": "goals.row-goal",
+   "text": "mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    575,
+    815,
+    153,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"0 of 5\"",
+   "uh": "goals.row-goal",
+   "text": "0 of 5",
+   "font": "15/400",
+   "box": [
+    832,
+    841,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"One header on every page\"",
+   "uh": "goals.row-goal",
+   "text": "One header on every page",
+   "font": "17/500",
+   "box": [
+    575,
+    883,
+    202,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button.tab \"Goals\""
+  },
+  {
+   "el": "span.line \"Review stop · Wave 2 is done. Look it over before wave 3 sta\"",
+   "uh": "goals.row-goal",
+   "text": "Review stop · Wave 2 is done. Look it over before ",
+   "font": "15/400",
+   "box": [
+    575,
+    906,
+    277,
+    41
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 11
+   }
+  },
+  {
+   "el": "span.state \"Review stop\"",
+   "uh": "goals.row-goal",
+   "text": "Review stop",
+   "font": "15/500",
+   "box": [
+    575,
+    906,
+    81,
+    20
+   ],
+   "fg": "#5b3fc4",
+   "bg": "#f6f7f9",
+   "ratio": 6.63,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    948,
+    155,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 32
+   }
+  },
+  {
+   "el": "span.meta \"5 of 9\"",
+   "uh": "goals.row-goal",
+   "text": "5 of 9",
+   "font": "15/400",
+   "box": [
+    832,
+    974,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 58
+   }
+  },
+  {
+   "el": "h2 \"Running\"",
+   "uh": "goals.running",
+   "text": "Running",
+   "font": "17/700",
+   "box": [
+    539,
+    1028,
+    65,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 114
+   }
+  },
+  {
+   "el": "span.strong \"Search that finds old work\"",
+   "uh": "goals.row-goal",
+   "text": "Search that finds old work",
+   "font": "17/500",
+   "box": [
+    575,
+    1067,
+    201,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 153
+   }
+  },
+  {
+   "el": "span.line \"Working · Rank titles above notes, and 2 more\"",
+   "uh": "goals.row-goal",
+   "text": "Working · Rank titles above notes, and 2 more",
+   "font": "15/400",
+   "box": [
+    575,
+    1089,
+    265,
+    41
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 194
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goals.row-goal",
+   "text": "Working",
+   "font": "15/500",
+   "box": [
+    575,
+    1089,
+    55,
+    20
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 173
+   }
+  },
+  {
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1131,
+    151,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 215
+   }
+  },
+  {
+   "el": "span.meta \"4 of 8\"",
+   "uh": "goals.row-goal",
+   "text": "4 of 8",
+   "font": "15/400",
+   "box": [
+    832,
+    1157,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 241
+   }
+  },
+  {
+   "el": "span.strong \"A smaller download\"",
+   "uh": "goals.row-goal",
+   "text": "A smaller download",
+   "font": "17/500",
+   "box": [
+    575,
+    1199,
+    151,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 285
+   }
+  },
+  {
+   "el": "span.line \"Working · Drop fonts nobody uses\"",
+   "uh": "goals.row-goal",
+   "text": "Working · Drop fonts nobody uses",
+   "font": "15/400",
+   "box": [
+    630,
+    1222,
+    167,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 306
+   }
+  },
+  {
+   "el": "span.state \"Working\"",
+   "uh": "goals.row-goal",
+   "text": "Working",
+   "font": "15/500",
+   "box": [
+    575,
+    1222,
+    55,
+    20
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 306
+   }
+  },
+  {
+   "el": "span.meta \"mac-release · Mac mini\"",
+   "uh": "goals.row-goal",
+   "text": "mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    575,
+    1243,
+    153,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 327
+   }
+  },
+  {
+   "el": "span.meta \"1 of 4\"",
+   "uh": "goals.row-goal",
+   "text": "1 of 4",
+   "font": "15/400",
+   "box": [
+    832,
+    1269,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 353
+   }
+  },
+  {
+   "el": "span.strong \"Gallery photos load in order\"",
+   "uh": "goals.row-goal",
+   "text": "Gallery photos load in order",
+   "font": "17/500",
+   "box": [
+    575,
+    1311,
+    214,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 397
+   }
+  },
+  {
+   "el": "span.line \"Paused · No new tasks start\"",
+   "uh": "goals.row-goal",
+   "text": "Paused · No new tasks start",
+   "font": "15/400",
+   "box": [
+    624,
+    1334,
+    134,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 418
+   }
+  },
+  {
+   "el": "span.state \"Paused\"",
+   "uh": "goals.row-goal",
+   "text": "Paused",
+   "font": "15/500",
+   "box": [
+    575,
+    1334,
+    49,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 418
+   }
+  },
+  {
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1355,
+    155,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 439
+   }
+  },
+  {
+   "el": "span.meta \"2 of 6\"",
+   "uh": "goals.row-goal",
+   "text": "2 of 6",
+   "font": "15/400",
+   "box": [
+    832,
+    1381,
+    40,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 465
+   }
+  },
+  {
+   "el": "h2 \"Ready to start\"",
+   "uh": "goals.ready",
+   "text": "Ready to start",
+   "font": "17/700",
+   "box": [
+    539,
+    1435,
+    113,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 521
+   }
+  },
+  {
+   "el": "span.strong \"Lights follow the music\"",
+   "uh": "goals.row-goal",
+   "text": "Lights follow the music",
+   "font": "17/500",
+   "box": [
+    575,
+    1474,
+    177,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 560
+   }
+  },
+  {
+   "el": "span.line \"Starts 11:00 PM · 5 tasks in 2 waves\"",
+   "uh": "goals.row-goal",
+   "text": "Starts 11:00 PM · 5 tasks in 2 waves",
+   "font": "15/400",
+   "box": [
+    681,
+    1497,
+    132,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 581
+   }
+  },
+  {
+   "el": "span.state \"Starts 11:00 PM\"",
+   "uh": "goals.row-goal",
+   "text": "Starts 11:00 PM",
+   "font": "15/500",
+   "box": [
+    575,
+    1497,
+    106,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 581
+   }
+  },
+  {
+   "el": "span.meta \"roon-bridge · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1518,
+    164,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 602
+   }
+  },
+  {
+   "el": "span.strong \"Taskboard in Spanish and German\"",
+   "uh": "goals.row-goal",
+   "text": "Taskboard in Spanish and German",
+   "font": "17/500",
+   "box": [
+    575,
+    1563,
+    263,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 649
+   }
+  },
+  {
+   "el": "span.line \"Ready · 12 tasks in 4 waves\"",
+   "uh": "goals.row-goal",
+   "text": "Ready · 12 tasks in 4 waves",
+   "font": "15/400",
+   "box": [
+    616,
+    1586,
+    138,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 670
+   }
+  },
+  {
+   "el": "span.state \"Ready\"",
+   "uh": "goals.row-goal",
+   "text": "Ready",
+   "font": "15/500",
+   "box": [
+    575,
+    1586,
+    41,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 670
+   }
+  },
+  {
+   "el": "span.meta \"taskboard · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1607,
+    151,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 691
+   }
+  },
+  {
+   "el": "span.strong \"A contact form that reaches someone\"",
+   "uh": "goals.row-goal",
+   "text": "A contact form that reaches someone",
+   "font": "17/500",
+   "box": [
+    575,
+    1652,
+    288,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 738
+   }
+  },
+  {
+   "el": "span.line \"Ready · 4 tasks\"",
+   "uh": "goals.row-goal",
+   "text": "Ready · 4 tasks",
+   "font": "15/400",
+   "box": [
+    616,
+    1675,
+    60,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 759
+   }
+  },
+  {
+   "el": "span.state \"Ready\"",
+   "uh": "goals.row-goal",
+   "text": "Ready",
+   "font": "15/500",
+   "box": [
+    575,
+    1675,
+    41,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 759
+   }
+  },
+  {
+   "el": "span.meta \"studio-site · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "studio-site · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1696,
+    155,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 780
+   }
+  },
+  {
+   "el": "h2 \"Finished\"",
+   "uh": "goals.finished",
+   "text": "Finished",
+   "font": "17/700",
+   "box": [
+    539,
+    1753,
+    67,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 839
+   }
+  },
+  {
+   "el": "span.strong \"A quieter start page\"",
+   "uh": "goals.row-goal",
+   "text": "A quieter start page",
+   "font": "17/500",
+   "box": [
+    575,
+    1792,
+    153,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 878
+   }
+  },
+  {
+   "el": "span.line \"The start page opens with only what needs you. It went out i\"",
+   "uh": "goals.row-goal",
+   "text": "The start page opens with only what needs you. It ",
+   "font": "15/400",
+   "box": [
+    575,
+    1815,
+    282,
+    41
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 920
+   }
+  },
+  {
+   "el": "span.meta \"Dec 20 · taskboard · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "Dec 20 · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    1857,
+    210,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 941
+   }
+  },
+  {
+   "el": "span.strong \"Sign the Mac app by itself\"",
+   "uh": "goals.row-goal",
+   "text": "Sign the Mac app by itself",
+   "font": "17/500",
+   "box": [
+    575,
+    1902,
+    200,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 988
+   }
+  },
+  {
+   "el": "span.line \"Each build is signed on the build machine.\"",
+   "uh": "goals.row-goal",
+   "text": "Each build is signed on the build machine.",
+   "font": "15/400",
+   "box": [
+    575,
+    1925,
+    279,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1009
+   }
+  },
+  {
+   "el": "span.meta \"Dec 19 · mac-release · Mac mini\"",
+   "uh": "goals.row-goal",
+   "text": "Dec 19 · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    575,
+    1946,
+    210,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1030
+   }
+  },
+  {
+   "el": "span.strong \"Room names from Roon\"",
+   "uh": "goals.row-goal",
+   "text": "Room names from Roon",
+   "font": "17/500",
+   "box": [
+    575,
+    1991,
+    185,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1077
+   }
+  },
+  {
+   "el": "span.line \"Rooms show the names set in Roon.\"",
+   "uh": "goals.row-goal",
+   "text": "Rooms show the names set in Roon.",
+   "font": "15/400",
+   "box": [
+    575,
+    2014,
+    238,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1098
+   }
+  },
+  {
+   "el": "span.meta \"Dec 17 · roon-bridge · Mac Studio\"",
+   "uh": "goals.row-goal",
+   "text": "Dec 17 · roon-bridge · Mac Studio",
+   "font": "15/400",
+   "box": [
+    575,
+    2035,
+    219,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1119
+   }
+  },
+  {
+   "el": "button.linkbtn \"Show 4 older\"",
+   "uh": "goals.finished",
+   "text": "Show 4 older",
+   "font": "17/500",
+   "box": [
+    575,
+    2078,
+    101,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1164
+   }
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "frame.tabs",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    554,
+    885,
+    50,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "b \"7\"",
+   "uh": "frame.tabs",
+   "text": "7",
+   "font": "11/700",
+   "box": [
+    589,
+    858,
+    6,
+    14
+   ],
+   "fg": "#ffffff",
+   "bg": "#c2410c",
+   "ratio": 5.18,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "frame.tabs",
+   "text": "Goals",
+   "font": "11/700",
+   "box": [
+    637,
+    885,
+    29,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "frame.tabs",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    710,
+    885,
+    28,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    766,
+    145,
+    134,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Project: All projects\"",
+   "uh": "goals.filter",
+   "control": true,
+   "size": [
+    125,
+    44
+   ],
+   "box": [
+    539,
+    195,
+    125,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.rel \"Releases · 1 failed\"",
+   "uh": "goals.releases",
+   "control": true,
+   "size": [
+    174,
+    44
+   ],
+   "box": [
+    726,
+    195,
+    174,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Roon remote Needs you · Pass album art to the phone roon-bri\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    290,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Jira both ways Needs you · Show the two new statuses taskboa\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    402,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Widgets on Today Design ready · Days cards in any size taskb\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    514,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Releases you can trace Failed · Link each release to its rea\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    626,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Hands-off releases Terminal closed · Retry a failed notarisa\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    133
+   ],
+   "box": [
+    523,
+    738,
+    393,
+    133
+   ]
+  },
+  {
+   "el": "button.row \"One header on every page Review stop · Wave 2 is done. Look \"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    133
+   ],
+   "box": [
+    523,
+    871,
+    393,
+    133
+   ]
+  },
+  {
+   "el": "button.row \"Search that finds old work Working · Rank titles above notes\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    133
+   ],
+   "box": [
+    523,
+    1055,
+    393,
+    133
+   ]
+  },
+  {
+   "el": "button.row \"A smaller download Working · Drop fonts nobody uses mac-rele\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    1187,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Gallery photos load in order Paused · No new tasks start stu\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    112
+   ],
+   "box": [
+    523,
+    1299,
+    393,
+    112
+   ]
+  },
+  {
+   "el": "button.row \"Lights follow the music Starts 11:00 PM · 5 tasks in 2 waves\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    523,
+    1462,
+    393,
+    89
+   ]
+  },
+  {
+   "el": "button.row \"Taskboard in Spanish and German Ready · 12 tasks in 4 waves \"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    523,
+    1551,
+    393,
+    89
+   ]
+  },
+  {
+   "el": "button.row \"A contact form that reaches someone Ready · 4 tasks studio-s\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    523,
+    1640,
+    393,
+    89
+   ]
+  },
+  {
+   "el": "button.row \"A quieter start page The start page opens with only what nee\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    110
+   ],
+   "box": [
+    523,
+    1780,
+    393,
+    110
+   ]
+  },
+  {
+   "el": "button.row \"Sign the Mac app by itself Each build is signed on the build\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    523,
+    1890,
+    393,
+    89
+   ]
+  },
+  {
+   "el": "button.row \"Room names from Roon Rooms show the names set in Roon. Dec 1\"",
+   "uh": "goals.row-goal",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    523,
+    1979,
+    393,
+    89
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show 4 older\"",
+   "uh": "goals.finished",
+   "control": true,
+   "size": [
+    101,
+    44
+   ],
+   "box": [
+    575,
+    2068,
+    101,
+    44
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me, 7 items\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    543,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    615,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "frame.tabs",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    688,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "frame.search",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    772,
+    850,
+    60,
+    60
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "frame.new",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    840,
+    850,
+    60,
+    60
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1450 @@
+{
+ "viewport": [
+  1440,
+  1100
+ ],
+ "counts": {
+  "text": 60,
+  "controls": 13,
+  "tabStops": 13,
+  "issues": 38,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "h1.hush \"Search\"",
+   "by": "itself",
+   "px": 107
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Tasks\"",
+   "by": "span \"q\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Link each release to its real tag\"",
+   "by": "span \"s\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.line \"Failed · Releases you can trace\"",
+   "by": "div \"a s d f g h j k l\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.state \"Failed\"",
+   "by": "span \"h\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"List the pull requests in a release\"",
+   "by": "span \"z\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "by": "span \"m\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.state \"Planned\"",
+   "by": "span \"b\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Say when a release has no tag\"",
+   "by": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "by": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.state \"Planned\"",
+   "by": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Check every past release\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 24
+  },
+  {
+   "kind": "cut",
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 24
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 24
+  },
+  {
+   "kind": "cut",
+   "el": "button.linkbtn \"Show more\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 68
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Backlog\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 102
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Release notes list a pull request twice\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 135
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Bug · taskboard · Mac Studio\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 135
+  },
+  {
+   "kind": "cut",
+   "el": "h2 \"Ideas\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 169
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"Read release notes aloud in the kitchen\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 202
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Researching · mac-release · Mac mini\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 202
+  },
+  {
+   "kind": "cut",
+   "el": "span.state \"Researching\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 202
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Search\"",
+   "with": "input#q \"Search goals, tasks, backlog and ideas\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1.hush \"Search\"",
+   "with": "h2 \"Goals\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h2 \"Tasks\"",
+   "with": "span \"q\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Link each release to its real tag\"",
+   "with": "span \"a\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Link each release to its real tag\"",
+   "with": "span \"s\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Link each release to its real tag\"",
+   "with": "span \"d\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Failed · Releases you can trace\"",
+   "with": "span \"j\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Failed · Releases you can trace\"",
+   "with": "span \"k\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.state \"Failed\"",
+   "with": "span \"h\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"List the pull requests in a release\"",
+   "with": "span \"z\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"List the pull requests in a release\"",
+   "with": "span \"x\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "with": "span \"n\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "with": "span \"m\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.state \"Planned\"",
+   "with": "span \"b\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Say when a release has no tag\"",
+   "with": "span.m \"123\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#e9ecf0"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @302,372",
+  "2 input#q \"Search goals, tasks, backlog and ideas\" @398,372",
+  "3 button \"Clear\" @944,372",
+  "4 button.barbtn.pill \"All Macs\" @996,372",
+  "5 button.row \"Releases you can trace Failed · taskboard · Mac Studio\" @294,455",
+  "6 button.row \"Hands-off releases Terminal closed · mac-release · Mac mini\" @294,499",
+  "7 button.row \"Link each release to its real tag Failed · Releases you can \" @294,566",
+  "8 button.row \"List the pull requests in a release Planned · Releases you c\" @294,610",
+  "9 button.row \"Say when a release has no tag Planned · Releases you can tra\" @294,654",
+  "10 button.row \"Check every past release Planned · Releases you can trace ta\" @294,698",
+  "11 button.linkbtn \"Show more\" @346,742",
+  "12 button.row \"Release notes list a pull request twice Bug · taskboard · Ma\" @294,809",
+  "13 button.row \"Read release notes aloud in the kitchen Researching · mac-re\" @294,876"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-2/design/phone/search/rounds/1/shots/inspect-search-land.json",
+ "elements": [
+  {
+   "el": "h1.hush \"Search\"",
+   "uh": "search.bar",
+   "text": "Search",
+   "font": "34/700",
+   "box": [
+    310,
+    395,
+    108,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "itself",
+    "px": 107
+   }
+  },
+  {
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "uh": "search.bar",
+   "text": "release",
+   "font": "17/400",
+   "box": [
+    398,
+    372,
+    538,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    1036,
+    384,
+    58,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Goals\"",
+   "uh": "search.goals",
+   "text": "Goals",
+   "font": "17/700",
+   "box": [
+    310,
+    432,
+    45,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Releases you can trace\"",
+   "uh": "search.row-goal",
+   "text": "Releases you can trace",
+   "font": "17/500",
+   "box": [
+    346,
+    465,
+    176,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Failed · taskboard · Mac Studio\"",
+   "uh": "search.row-goal",
+   "text": "Failed · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    939,
+    467,
+    163,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Failed\"",
+   "uh": "search.row-goal",
+   "text": "Failed",
+   "font": "15/500",
+   "box": [
+    898,
+    467,
+    41,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Hands-off releases\"",
+   "uh": "search.row-goal",
+   "text": "Hands-off releases",
+   "font": "17/500",
+   "box": [
+    346,
+    509,
+    145,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Terminal closed · mac-release · Mac mini\"",
+   "uh": "search.row-goal",
+   "text": "Terminal closed · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    937,
+    511,
+    165,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.state \"Terminal closed\"",
+   "uh": "search.row-goal",
+   "text": "Terminal closed",
+   "font": "15/500",
+   "box": [
+    829,
+    511,
+    108,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Tasks\"",
+   "uh": "search.tasks",
+   "text": "Tasks",
+   "font": "17/700",
+   "box": [
+    310,
+    543,
+    45,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "span \"q\""
+  },
+  {
+   "el": "span.strong \"Link each release to its real tag\"",
+   "uh": "search.row-task",
+   "text": "Link each release to its real tag",
+   "font": "17/500",
+   "box": [
+    346,
+    576,
+    242,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "span \"s\""
+  },
+  {
+   "el": "span.line \"Failed · Releases you can trace\"",
+   "uh": "search.row-task",
+   "text": "Failed · Releases you can trace",
+   "font": "15/400",
+   "box": [
+    841,
+    578,
+    163,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "div \"a s d f g h j k l\""
+  },
+  {
+   "el": "span.state \"Failed\"",
+   "uh": "search.row-task",
+   "text": "Failed",
+   "font": "15/500",
+   "box": [
+    800,
+    578,
+    41,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5,
+   "covered": "span \"h\""
+  },
+  {
+   "el": "span.strong \"List the pull requests in a release\"",
+   "uh": "search.row-task",
+   "text": "List the pull requests in a release",
+   "font": "17/500",
+   "box": [
+    346,
+    620,
+    256,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "span \"z\""
+  },
+  {
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "uh": "search.row-task",
+   "text": "Planned · Releases you can trace",
+   "font": "15/400",
+   "box": [
+    855,
+    622,
+    163,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "span \"m\""
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "search.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    800,
+    622,
+    55,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "span \"b\""
+  },
+  {
+   "el": "span.strong \"Say when a release has no tag\"",
+   "uh": "search.row-task",
+   "text": "Say when a release has no tag",
+   "font": "17/500",
+   "box": [
+    346,
+    664,
+    232,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "uh": "search.row-task",
+   "text": "Planned · Releases you can trace",
+   "font": "15/400",
+   "box": [
+    855,
+    666,
+    163,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "covered": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "search.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    800,
+    666,
+    55,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.kb \"q w e r t y u i o p a s d f g h j k l z x c v b n m 123 spac\""
+  },
+  {
+   "el": "span.strong \"Check every past release\"",
+   "uh": "search.row-task",
+   "text": "Check every past release",
+   "font": "17/500",
+   "box": [
+    346,
+    708,
+    192,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 24
+   }
+  },
+  {
+   "el": "span.line \"Planned · Releases you can trace\"",
+   "uh": "search.row-task",
+   "text": "Planned · Releases you can trace",
+   "font": "15/400",
+   "box": [
+    855,
+    710,
+    163,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 24
+   }
+  },
+  {
+   "el": "span.state \"Planned\"",
+   "uh": "search.row-task",
+   "text": "Planned",
+   "font": "15/500",
+   "box": [
+    800,
+    710,
+    55,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 24
+   }
+  },
+  {
+   "el": "button.linkbtn \"Show more\"",
+   "uh": "search.tasks",
+   "text": "Show more",
+   "font": "17/500",
+   "box": [
+    346,
+    752,
+    85,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 68
+   }
+  },
+  {
+   "el": "h2 \"Backlog\"",
+   "uh": "search.backlog",
+   "text": "Backlog",
+   "font": "17/700",
+   "box": [
+    310,
+    786,
+    64,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 102
+   }
+  },
+  {
+   "el": "span.strong \"Release notes list a pull request twice\"",
+   "uh": "search.row-item",
+   "text": "Release notes list a pull request twice",
+   "font": "17/500",
+   "box": [
+    346,
+    819,
+    292,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 135
+   }
+  },
+  {
+   "el": "span.meta \"Bug · taskboard · Mac Studio\"",
+   "uh": "search.row-item",
+   "text": "Bug · taskboard · Mac Studio",
+   "font": "15/400",
+   "box": [
+    914,
+    821,
+    188,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 135
+   }
+  },
+  {
+   "el": "h2 \"Ideas\"",
+   "uh": "search.ideas",
+   "text": "Ideas",
+   "font": "17/700",
+   "box": [
+    310,
+    853,
+    44,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 169
+   }
+  },
+  {
+   "el": "span.strong \"Read release notes aloud in the kitchen\"",
+   "uh": "search.row-idea",
+   "text": "Read release notes aloud in the kitchen",
+   "font": "17/500",
+   "box": [
+    346,
+    886,
+    304,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 202
+   }
+  },
+  {
+   "el": "span.meta \"Researching · mac-release · Mac mini\"",
+   "uh": "search.row-idea",
+   "text": "Researching · mac-release · Mac mini",
+   "font": "15/400",
+   "box": [
+    937,
+    888,
+    165,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 202
+   }
+  },
+  {
+   "el": "span.state \"Researching\"",
+   "uh": "search.row-idea",
+   "text": "Researching",
+   "font": "15/500",
+   "box": [
+    854,
+    888,
+    83,
+    20
+   ],
+   "fg": "#3563e9",
+   "bg": "#f6f7f9",
+   "ratio": 4.76,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 202
+   }
+  },
+  {
+   "el": "span \"q\"",
+   "uh": "search",
+   "text": "q",
+   "font": "20/400",
+   "box": [
+    345,
+    552,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"w\"",
+   "uh": "search",
+   "text": "w",
+   "font": "20/400",
+   "box": [
+    426,
+    552,
+    15,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"e\"",
+   "uh": "search",
+   "text": "e",
+   "font": "20/400",
+   "box": [
+    510,
+    552,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"r\"",
+   "uh": "search",
+   "text": "r",
+   "font": "20/400",
+   "box": [
+    594,
+    552,
+    7,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"t\"",
+   "uh": "search",
+   "text": "t",
+   "font": "20/400",
+   "box": [
+    676,
+    552,
+    7,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"y\"",
+   "uh": "search",
+   "text": "y",
+   "font": "20/400",
+   "box": [
+    756,
+    552,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"u\"",
+   "uh": "search",
+   "text": "u",
+   "font": "20/400",
+   "box": [
+    837,
+    552,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"i\"",
+   "uh": "search",
+   "text": "i",
+   "font": "20/400",
+   "box": [
+    923,
+    552,
+    4,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"o\"",
+   "uh": "search",
+   "text": "o",
+   "font": "20/400",
+   "box": [
+    1001,
+    552,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"p\"",
+   "uh": "search",
+   "text": "p",
+   "font": "20/400",
+   "box": [
+    1083,
+    552,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"a\"",
+   "uh": "search",
+   "text": "a",
+   "font": "20/400",
+   "box": [
+    387,
+    584,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"s\"",
+   "uh": "search",
+   "text": "s",
+   "font": "20/400",
+   "box": [
+    469,
+    584,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"d\"",
+   "uh": "search",
+   "text": "d",
+   "font": "20/400",
+   "box": [
+    550,
+    584,
+    12,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"f\"",
+   "uh": "search",
+   "text": "f",
+   "font": "20/400",
+   "box": [
+    635,
+    584,
+    7,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"g\"",
+   "uh": "search",
+   "text": "g",
+   "font": "20/400",
+   "box": [
+    714,
+    584,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"h\"",
+   "uh": "search",
+   "text": "h",
+   "font": "20/400",
+   "box": [
+    796,
+    584,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"j\"",
+   "uh": "search",
+   "text": "j",
+   "font": "20/400",
+   "box": [
+    882,
+    584,
+    4,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"k\"",
+   "uh": "search",
+   "text": "k",
+   "font": "20/400",
+   "box": [
+    961,
+    584,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"l\"",
+   "uh": "search",
+   "text": "l",
+   "font": "20/400",
+   "box": [
+    1046,
+    584,
+    4,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"z\"",
+   "uh": "search",
+   "text": "z",
+   "font": "20/400",
+   "box": [
+    469,
+    616,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"x\"",
+   "uh": "search",
+   "text": "x",
+   "font": "20/400",
+   "box": [
+    551,
+    616,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"c\"",
+   "uh": "search",
+   "text": "c",
+   "font": "20/400",
+   "box": [
+    633,
+    616,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"v\"",
+   "uh": "search",
+   "text": "v",
+   "font": "20/400",
+   "box": [
+    715,
+    616,
+    10,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"b\"",
+   "uh": "search",
+   "text": "b",
+   "font": "20/400",
+   "box": [
+    796,
+    616,
+    12,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"n\"",
+   "uh": "search",
+   "text": "n",
+   "font": "20/400",
+   "box": [
+    878,
+    616,
+    11,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"m\"",
+   "uh": "search",
+   "text": "m",
+   "font": "20/400",
+   "box": [
+    958,
+    616,
+    17,
+    23
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.m \"123\"",
+   "uh": "search",
+   "text": "123",
+   "font": "15/400",
+   "box": [
+    378,
+    651,
+    25,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#e2e6eb",
+   "ratio": 12.9,
+   "need": 4.5
+  },
+  {
+   "el": "span.w \"space\"",
+   "uh": "search",
+   "text": "space",
+   "font": "15/400",
+   "box": [
+    699,
+    651,
+    41,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.m \"search\"",
+   "uh": "search",
+   "text": "search",
+   "font": "15/400",
+   "box": [
+    1026,
+    651,
+    46,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#e2e6eb",
+   "ratio": 12.9,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "search.bar",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    302,
+    372,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "input#q \"Search goals, tasks, backlog and ideas\"",
+   "uh": "search.bar",
+   "control": true,
+   "size": [
+    538,
+    44
+   ],
+   "box": [
+    398,
+    372,
+    538,
+    44
+   ]
+  },
+  {
+   "el": "button \"Clear\"",
+   "uh": "search.bar",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    944,
+    372,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    996,
+    372,
+    134,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Releases you can trace Failed · taskboard · Mac Studio\"",
+   "uh": "search.row-goal",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    455,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Hands-off releases Terminal closed · mac-release · Mac mini\"",
+   "uh": "search.row-goal",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    499,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Link each release to its real tag Failed · Releases you can \"",
+   "uh": "search.row-task",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    566,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"List the pull requests in a release Planned · Releases you c\"",
+   "uh": "search.row-task",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    610,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Say when a release has no tag Planned · Releases you can tra\"",
+   "uh": "search.row-task",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    654,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Check every past release Planned · Releases you can trace ta\"",
+   "uh": "search.row-task",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    698,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Show more\"",
+   "uh": "search.tasks",
+   "control": true,
+   "size": [
+    85,
+    44
+   ],
+   "box": [
+    346,
+    742,
+    85,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Release notes list a pull request twice Bug · taskboard · Ma\"",
+   "uh": "search.row-item",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    809,
+    852,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Read release notes aloud in the kitchen Researching · mac-re\"",
+   "uh": "search.row-idea",
+   "control": true,
+   "size": [
+    852,
+    44
+   ],
+   "box": [
+    294,
+    876,
+    852,
+    44
+   ]
+  }
+ ]
+}
