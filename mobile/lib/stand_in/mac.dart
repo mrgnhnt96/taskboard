@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../api/call.dart';
+import '../compose/listener.dart';
 import '../connect/addresses.dart';
 import '../connect/pace.dart';
 import '../connect/wire.dart';
@@ -16,6 +17,7 @@ import '../store/saved_mac.dart';
 import '../store/world.dart';
 import 'fixtures.dart';
 import 'keys.dart';
+import 'listener.dart';
 import 'p256.dart';
 import 'surroundings.dart';
 
@@ -80,6 +82,9 @@ class StandInMac implements Wire {
 
   /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
   final answers = <String, Json>{};
+
+  /// Does what was asked for. What it returns is the answer, in place of the fixtures'.
+  Json? Function(Route route, Asked asked)? does;
 
   /// What it has at `/tasks/files`, by path.
   final files = <String, Answer>{};
@@ -281,6 +286,9 @@ class StandInMac implements Wire {
     if (refuses[path] case final code?) return _refusal(code);
     if (route.path == '/phone/events') return Answer(200, _stream200);
     if (files[path] case final file?) return file;
+    if (route.method != 'GET') {
+      if (does?.call(route, asked) case final answer?) return _json(200, answer);
+    }
     return exchange?.answer == null ? _refusal('not_found') : _json(exchange!.status, exchange.answer!);
   }
 
@@ -398,13 +406,16 @@ World standInWorld(
   required Directory folder,
   StandInSurroundings? surroundings,
   KeyStore? keys,
+  Listener? listener,
   Pace pace = const Pace(),
 }) => World(
   keys: keys ?? StandInKeys(macs.first.fixtures),
   surroundings: surroundings ?? StandInSurroundings(),
   wire: (cert) => macs.firstWhere((mac) => mac.cert == cert, orElse: () => macs.first),
   records: Files(Directory('${folder.path}/records')),
+  drafts: Files(Directory('${folder.path}/drafts')),
   copies: Files(Directory('${folder.path}/copies')),
   opened: Files(Directory('${folder.path}/opened')),
+  listener: listener ?? StandInListener(),
   pace: pace,
 );

@@ -1,7 +1,9 @@
+import '../compose/listener.dart';
 import '../connect/pace.dart';
 import '../connect/surroundings.dart';
 import '../connect/wire.dart';
 import '../native/keys.dart';
+import '../native/listen.dart';
 import '../native/network.dart';
 import '../native/phone.dart';
 import '../sign/keys.dart';
@@ -14,8 +16,10 @@ class World {
     required this.surroundings,
     required this.wire,
     required this.records,
+    required this.drafts,
     required this.copies,
     required this.opened,
+    required this.listener,
     this.pace = const Pace(),
   });
 
@@ -24,8 +28,10 @@ class World {
       surroundings = PhoneSurroundings(),
       wire = HttpWire.new,
       records = Files(phone.records),
+      drafts = Files(phone.drafts),
       copies = Files(phone.copies),
       opened = Files(phone.opened),
+      listener = PhoneListener(),
       pace = const Pace();
 
   final KeyStore keys;
@@ -37,10 +43,16 @@ class World {
   /// The list of Macs. Losing it means pairing again.
   final Files records;
 
+  /// What's been written and not sent. There's no other copy of it.
+  final Files drafts;
+
   /// What was last shown. iOS may clear it when space runs short.
   final Files copies;
 
   /// An attached file, while it's shown.
   final Files opened;
+
+  /// Turns speech into words, for one form at a time.
+  final Listener listener;
   final Pace pace;
 }

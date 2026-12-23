@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import '../compose/drafts.dart';
 import '../connecting/connect_flow.dart';
 import '../needs/needs_desk.dart';
 import '../parts/undo_bar.dart';
-import '../screens/new_page.dart';
+import '../screens/compose/compose_page.dart';
 import '../screens/search_page.dart';
 import '../store/mac_store.dart';
 import '../store/macs.dart';
@@ -47,7 +48,9 @@ class Open {
 
 /// Where the owner is in the app, and what's open over it.
 class Frame extends ChangeNotifier {
-  Frame(this.macs, {required this._phoneName, required this._model}) : settings = Settings(macs.world.records) {
+  Frame(this.macs, {required this._phoneName, required this._model})
+    : settings = Settings(macs.world.records),
+      drafts = Drafts(macs.world.drafts) {
     macs.addListener(_macsChanged);
     _macsChanged();
   }
@@ -62,6 +65,9 @@ class Frame extends ChangeNotifier {
 
   final Macs macs;
   final Settings settings;
+
+  /// What's written and not sent.
+  final Drafts drafts;
 
   /// What waits on the owner. The list and every item's page show the same.
   late final needsDesk = NeedsDesk(settings)..didAct = _forgetUndos;
@@ -211,6 +217,14 @@ class Frame extends ChangeNotifier {
       open.removeLast();
       notifyListeners();
     }
+  }
+
+  /// Closes a page that's done, whatever has been opened over it since.
+  void close(Place place) {
+    for (final open in _open.values) {
+      open.removeWhere((page) => identical(page.place, place));
+    }
+    notifyListeners();
   }
 
   /// It was swiped away.

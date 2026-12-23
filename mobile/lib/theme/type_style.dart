@@ -4,6 +4,9 @@ import 'package:flutter/widgets.dart';
 enum TypeStyle {
   headline(28, FontWeight.w700, 1.2, growth: .42),
   title(22, FontWeight.w700, 1.25, growth: .73),
+
+  /// What somebody said, as a title.
+  said(22, FontWeight.w500, 1.25, growth: .73),
   bold(17, FontWeight.w700, 1.35),
   body(17, FontWeight.w400, 1.4),
   strong(17, FontWeight.w500, 1.35),

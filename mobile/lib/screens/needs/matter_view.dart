@@ -8,7 +8,6 @@ import '../../models/needs.dart';
 import '../../models/shared.dart';
 import '../../models/work.dart';
 import '../../needs/draft.dart';
-import '../../needs/look.dart';
 import '../../needs/matter.dart';
 import '../../parts/buttons.dart';
 import '../../parts/notice.dart';
@@ -18,7 +17,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
-import '../thing_page.dart';
+import '../plan/plan_page.dart';
 import 'bits.dart';
 import 'later_sheet.dart';
 import 'matter_body.dart';
@@ -234,7 +233,7 @@ class _MatterViewState extends State<MatterView> {
       case _:
         return [
           if (item.plan case final plan?)
-            Pill('Open the plan', id: 'open-plan', onTap: () => frame.open(_planPlace(plan))),
+            Pill('Open the plan', id: 'open-plan', onTap: () => frame.open(PlanPlace(_matter.mac.id, plan))),
         ];
     }
   }
@@ -249,18 +248,6 @@ class _MatterViewState extends State<MatterView> {
     }
     return null;
   }
-
-  Place _planPlace(int plan) => ThingPlace(
-    _matter.mac,
-    tab: FrameTab.goals,
-    id: 'plan',
-    title: _matter.item.headline,
-    state: _matter.item.kind.words,
-    glyph: Glyph.goals,
-    tone: Tone.goal,
-    ref: _matter.goalRef,
-    project: _matter.item.project,
-  );
 }
 
 /// What it is, on its state's own colour.

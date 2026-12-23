@@ -5,6 +5,7 @@ import 'package:taskboard_phone/connect/addresses.dart';
 import 'package:taskboard_phone/connect/pace.dart';
 import 'package:taskboard_phone/models/json.dart';
 import 'package:taskboard_phone/stand_in/fixtures.dart';
+import 'package:taskboard_phone/stand_in/listener.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/stand_in/surroundings.dart';
 import 'package:taskboard_phone/store/mac_store.dart';
@@ -44,10 +45,10 @@ Directory temporaryFolder() {
 
 /// A phone paired with one stand-in Mac.
 class Setup {
-  Setup({StandInMac? mac, StandInSurroundings? around, this.addresses})
+  Setup({StandInMac? mac, StandInSurroundings? around, this.addresses, StandInListener? listener})
     : mac = mac ?? StandInMac(fixtures),
       around = around ?? StandInSurroundings() {
-    world = standInWorld([this.mac], folder: folder, surroundings: this.around, pace: quick);
+    world = standInWorld([this.mac], folder: folder, surroundings: this.around, pace: quick, listener: listener);
     macs = Macs(world);
     addTearDown(macs.background);
   }

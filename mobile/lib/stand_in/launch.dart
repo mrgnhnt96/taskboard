@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 
 import '../api/call.dart';
+import '../compose/listener.dart';
 import '../connect/addresses.dart';
 import '../connect/surroundings.dart';
 import '../models/json.dart';
@@ -12,7 +13,9 @@ import '../native/phone.dart';
 import '../start/opened.dart';
 import '../store/macs.dart';
 import 'fixtures.dart';
+import 'listener.dart';
 import 'mac.dart';
+import 'new_work.dart';
 import 'surroundings.dart';
 
 const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
@@ -20,7 +23,8 @@ const _code = 'tmwHR7PqZkq--hn5K4KCQi8dzlUv9UGbIKYpSo0vLWE';
 /// Opens the app on stand-in Macs, to look at a screen without a real one: `--stand-in`, then any of `one` (a single
 /// Mac), `new` (the first one is being connected), `down` (the last Mac doesn't answer), `offline` (none do), `away`
 /// (another network), `denied` (no local network permission), `lost` (they stop answering after 8 seconds),
-/// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner).
+/// `sideways` (the phone is turned), `closed` (it's outside work hours), `settled` (nothing needs the owner),
+/// `unplanned` (the first plan fails), `problem` (the first plan can't run), `mute` (the phone may not listen).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
@@ -35,6 +39,7 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
   for (final mac in all) {
     _setDay(mac, fixtures, isClosed: words.contains('closed'), isSettled: words.contains('settled'));
   }
+  NewWork(all.first, failsToPlan: words.contains('unplanned'), hasProblem: words.contains('problem'));
   final isCut = words.any({'offline', 'away', 'denied'}.contains);
   for (final mac in all) {
     if (isCut || (words.contains('down') && mac == all.last)) mac.answersAt = {};
@@ -47,7 +52,8 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
     },
   );
   final folder = Directory.systemTemp.createTempSync('stand-in');
-  final world = standInWorld(all, folder: folder, surroundings: surroundings), macs = Macs(world);
+  final listener = StandInListener(trouble: words.contains('mute') ? ListenTrouble.denied : null);
+  final world = standInWorld(all, folder: folder, surroundings: surroundings, listener: listener), macs = Macs(world);
   String? link;
   if (words.contains('new')) {
     final mac = all.single

@@ -13,6 +13,7 @@ class Phone {
     : name = started['name']! as String,
       model = started['model']! as String,
       records = Directory(started['records']! as String),
+      drafts = Directory(started['drafts']! as String),
       copies = Directory(started['copies']! as String),
       opened = Directory(started['opened']! as String),
       arguments = [...?(started['arguments'] as List<Object?>?)?.cast<String>()],
@@ -39,6 +40,9 @@ class Phone {
 
   /// The list of Macs. Losing it means pairing again.
   final Directory records;
+
+  /// What's been written and not sent. There's no other copy of it.
+  final Directory drafts;
 
   /// What was last shown. iOS may clear it when space runs short.
   final Directory copies;
