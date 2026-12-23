@@ -37,6 +37,7 @@ enum Doing {
   unschedule('It still runs', 'Try again'),
   drop('Not dropped', 'Try again', 'dropped'),
   research('Not started', 'Research again'),
+  stopResearch('Not stopped', 'Stop again', 'stopped'),
   shelve('Not shelved', 'Shelve again'),
   cut('Not cut', 'Cut again'),
   cutLater('Not set', 'Set it again'),

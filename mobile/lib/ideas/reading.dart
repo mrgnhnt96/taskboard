@@ -5,7 +5,7 @@ import '../theme/glyph.dart';
 import '../theme/palette.dart';
 
 /// Something the owner can do with an idea.
-enum IdeaAct { answer, plan, research, shelve, drop, openPlan }
+enum IdeaAct { answer, plan, research, stop, shelve, drop, openPlan }
 
 enum IdeaStage { fresh, researching, stopped, asking, reported, planning, ready, planned, shelved, dropped }
 
@@ -49,8 +49,9 @@ class IdeaReading {
     this.question,
   });
 
-  /// `hasDraft` when an answer to the open question is chosen or written but not sent.
-  factory IdeaReading(Idea idea, {Goal? goal, bool hasDraft = false, required DateTime now}) {
+  /// `hasDraft` when an answer to the open question is chosen or written but not sent, `canStop` when its Mac can stop
+  /// research.
+  factory IdeaReading(Idea idea, {Goal? goal, bool hasDraft = false, bool canStop = false, required DateTime now}) {
     final round = idea.report, answers = round?.answers ?? const <String, String>{};
     final asked = [...?round?.report?.blocks?.whereType<QuestionBlock>()];
     final answered = [
@@ -87,7 +88,10 @@ class IdeaReading {
     if (idea.planning) return reading(IdeaStage.planning);
     switch (idea.state) {
       case IdeaState.digging:
-        return reading(IdeaStage.researching);
+        return reading(
+          IdeaStage.researching,
+          buttons: [if (canStop) const IdeaButton('Stop researching', 'stop-research', IdeaAct.stop)],
+        );
       case IdeaState.shelved:
         return reading(IdeaStage.shelved);
       case IdeaState.dropped:

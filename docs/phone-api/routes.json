@@ -200,6 +200,7 @@
       "required": ["request_id", "round", "question", "answer"]
     },
     {"method": "POST", "path": "/ideas/:ref/dig", "new": false, "face": "no", "for": false, "body": ["request_id", "focus", "web"], "required": ["request_id"]},
+    {"method": "POST", "path": "/ideas/:ref/stop", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/ideas/:ref/plan", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/ideas/:ref/shelve", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/ideas/:ref/drop", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},

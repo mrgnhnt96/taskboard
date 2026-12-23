@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -535,6 +536,22 @@ void main() {
       expect(tester.has('pause'), isTrue);
       await tester.close();
     });
+  });
+
+  testWidgets('folded text is its first paragraph, with the button straight under it', (tester) async {
+    await openGoals(tester);
+    await openFound(tester, 'dial', 'task-T3119');
+    await tester.until(() => tester.has('read-detail'), 'the task');
+    await tester.rest();
+    final words = inside(tester, 'detail', 'round dial'), rest = inside(tester, 'detail', 'VoiceOver reads');
+    expect(rest, findsNothing);
+    final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: words, matching: find.byType(RichText), matchRoot: true));
+    expect(paragraph.text.toPlainText(), endsWith('in the middle.'));
+    expect(tester.getTopLeft(tester.id('read-detail')).dy, closeTo(tester.getBottomLeft(words).dy, 1));
+    await tester.tapOn('read-detail');
+    await tester.until(() => rest.evaluate().isNotEmpty, 'the rest');
+    expect(tester.has('read-detail'), isFalse);
+    await tester.close();
   });
 
   testWidgets('a Mac that can’t count a goal’s tasks has no filter', (tester) async {

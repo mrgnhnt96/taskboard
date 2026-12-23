@@ -9,7 +9,7 @@ import '../../theme/palette.dart';
 import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 
-/// Text that shows its first lines until the rest is asked for, which may still be on its Mac.
+/// Text that shows the first lines of its first paragraph until the rest is asked for, which may still be on its Mac.
 class FoldedText extends StatefulWidget {
   const FoldedText(this.text, {super.key, required this.mac, required this.of, required this.field, this.isCut = false});
 
@@ -96,7 +96,7 @@ class _FoldedTextState extends State<FoldedText> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Said(text, TypeStyle.body, color: Palette.of(context).prose, maxLines: isFolded ? _lines : null),
+        Said(text, TypeStyle.body, color: Palette.of(context).prose, maxLines: isFolded ? _lines : null, isFirstOnly: isFolded),
         if (link != null)
           LinkWords(link, id: 'read-${widget.field}', isFlush: true, onTap: _isReading ? null : () => _read().ignore()),
       ],

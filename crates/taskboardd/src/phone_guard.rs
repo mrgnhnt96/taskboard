@@ -140,6 +140,7 @@ pub static ROUTES: &[Route] = &[
     act("/ideas", "title! detail project!", Face::No, To::Board),
     act("/ideas/:ref/answer", "round:any! question:any! answer!", Face::No, To::Board),
     act("/ideas/:ref/dig", "focus web:bool", Face::No, To::Board),
+    act("/ideas/:ref/stop", "", Face::No, To::Board),
     act("/ideas/:ref/plan", "", Face::No, To::Board),
     act("/ideas/:ref/shelve", "", Face::No, To::Board),
     act("/ideas/:ref/drop", "", Face::No, To::Board),

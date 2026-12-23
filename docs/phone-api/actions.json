@@ -516,6 +516,14 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/ideas/:ref/stop",
+    "target": "/tasks/api/ideas/I4/stop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000058"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
     "route": "/ideas/:ref/plan",
     "target": "/tasks/api/ideas/I4/plan",
     "face": false,
