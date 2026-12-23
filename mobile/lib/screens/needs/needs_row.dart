@@ -10,6 +10,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
 import 'later_sheet.dart';
@@ -102,7 +103,7 @@ class _NeedsRowState extends State<NeedsRow> with SingleTickerProviderStateMixin
         id: rowId(item),
         glyph: _matter.glyph,
         tone: _matter.tone,
-        title: item.headline,
+        title: Said.plain(item.headline),
         about: isWaiting
             ? About(
                 null,

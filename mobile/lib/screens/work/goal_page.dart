@@ -17,6 +17,7 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../../work/goal_desk.dart';
 import '../../work/goal_standing.dart';
@@ -381,7 +382,7 @@ class _About extends StatelessWidget {
           PageSection(
             id: 'about-what',
             title: 'What it’s for',
-            child: Words(what, TypeStyle.body, color: palette.prose),
+            child: Said(what, TypeStyle.body, color: palette.prose),
           ),
         if (outcome != null && outcome.isNotEmpty)
           PageSection(

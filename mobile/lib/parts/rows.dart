@@ -4,6 +4,7 @@ import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/motion.dart';
 import '../theme/palette.dart';
+import '../theme/said.dart';
 import '../theme/type_style.dart';
 import 'press.dart';
 
@@ -204,7 +205,10 @@ class About {
             color: tone == Tone.plain || tone == Tone.idle ? palette.faint : palette.shades(tone).color,
           ),
         ),
-      if (rest case final rest? when rest.isNotEmpty) TextSpan(text: state == null ? rest : ' · $rest'),
+      if (rest case final rest? when rest.isNotEmpty) ...[
+        if (state != null) const TextSpan(text: ' · '),
+        Said.spanOf(rest, TypeStyle.meta),
+      ],
       if (where case final where? when where.isNotEmpty)
         TextSpan(
           text: state == null ? where : ' · $where',

@@ -10,7 +10,7 @@ import 'app.dart';
 
 void main() {
   List<String> refsIn(String text, {String? own}) => [
-    for (final place in RefLinks(open: (_) {}, own: own, child: const SizedBox()).placesIn(text)) place.ref,
+    for (final place in RefLinks(open: (_) {}, own: own, child: const SizedBox()).placesIn(TextSpan(text: text))) place.opens,
   ];
 
   test('numbers of tasks, goals and backlog items are links', () {

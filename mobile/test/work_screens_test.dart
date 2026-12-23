@@ -259,6 +259,16 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('shows what an agent wrote without its marks', (tester) async {
+      await openTask(tester);
+      await tester.reach('show-older');
+      Finder words(String text) => find.textContaining(text, findRichText: true);
+      expect(words('The check with VoiceOver hasn’t been run yet, so it isn’t finished.\n• flutter test passes'), findsWidgets);
+      expect(words('**'), findsNothing);
+      expect(words('`'), findsNothing);
+      await tester.close();
+    });
+
     testWidgets('is stopped and goes on', (tester) async {
       await openTask(tester);
       await tester.tapOn('stop-task');

@@ -6,6 +6,7 @@ import '../../parts/opening_row.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../needs/long_text.dart';
 
@@ -23,7 +24,7 @@ class Verdict extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Space.item,
       children: [
-        if (gist case final gist?) Words(gist, TypeStyle.said, color: palette.text),
+        if (gist case final gist?) Said(gist, TypeStyle.said, color: palette.text),
         if (facts.isNotEmpty)
           Semantics(
             identifier: 'facts',
@@ -81,14 +82,14 @@ class WaysSection extends StatelessWidget {
                 spacing: Space.inside,
                 children: [
                   if (isLarge) ...[
-                    Words(name, TypeStyle.strong, color: palette.text),
+                    Said(name, TypeStyle.strong, color: palette.text),
                     if (name == block.lean) suggested,
                   ] else
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: Space.item,
                       children: [
-                        Expanded(child: Words(name, TypeStyle.strong, color: palette.text)),
+                        Expanded(child: Said(name, TypeStyle.strong, color: palette.text)),
                         if (name == block.lean) suggested,
                       ],
                     ),
@@ -114,7 +115,7 @@ class _Side extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     return Semantics(
-      label: '$says: $words',
+      label: '$says: ${Said.plain(words)}',
       excludeSemantics: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +125,7 @@ class _Side extends StatelessWidget {
             width: Measure.icon,
             child: Center(child: GlyphIcon(glyph, size: 20, color: palette.prose, line: TypeStyle.meta)),
           ),
-          Expanded(child: Words(words, TypeStyle.meta, color: palette.prose)),
+          Expanded(child: Said(words, TypeStyle.meta, color: palette.prose)),
         ],
       ),
     );
@@ -213,7 +214,7 @@ class PointsSection extends StatelessWidget {
               id: '$id-${place + 1}',
               more: switch (detail?.trim() ?? '') {
                 '' => null,
-                final detail => (context) => Words(detail, TypeStyle.meta, color: Palette.of(context).faint),
+                final detail => (context) => Said(detail, TypeStyle.meta, color: Palette.of(context).faint),
               },
             ),
         ],

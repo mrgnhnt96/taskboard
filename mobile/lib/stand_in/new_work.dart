@@ -114,7 +114,7 @@ class NewWork {
   };
 
   static const _week = <Json>[
-    {'type': 'gist', 'text': 'The counts are already saved for each day. This is one new strip and no new data.'},
+    {'type': 'gist', 'text': 'The counts are already saved for each day. This is **one new strip** in `header.rs` and no new data.'},
     {'type': 'scorecard', 'fit': 'fits', 'size': 'm', 'risk': 'low'},
     {
       'type': 'question',

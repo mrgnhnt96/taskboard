@@ -7,6 +7,7 @@ import '../../parts/word_field.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../needs/bits.dart';
 
@@ -50,8 +51,8 @@ class IdeaQuestions extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Words(one.question, TypeStyle.meta, color: palette.faint),
-                          Words(one.answer, TypeStyle.strong, color: palette.text),
+                          Said(one.question, TypeStyle.meta, color: palette.faint),
+                          Said(one.answer, TypeStyle.strong, color: palette.text),
                         ],
                       ),
                     ),
@@ -114,7 +115,7 @@ class _OpenState extends State<_Open> {
           identifier: 'question',
           header: true,
           container: true,
-          child: Words(question.text, TypeStyle.bold, color: palette.text),
+          child: Said(question.text, TypeStyle.bold, color: palette.text),
         ),
         if (hasChoices)
           Column(

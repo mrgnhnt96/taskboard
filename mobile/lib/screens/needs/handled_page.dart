@@ -15,6 +15,7 @@ import '../../parts/rows.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
 import 'more_rows.dart';
@@ -108,9 +109,9 @@ class _HandledRow extends StatelessWidget {
                   glyph: Glyph.tick,
                   color: palette.shades(Tone.done).color,
                   children: [
-                    Words(item.title == null ? item.why ?? '' : item.text, TypeStyle.strong, color: palette.text),
+                    Said(item.title == null ? item.why ?? '' : item.text, TypeStyle.strong, color: palette.text),
                     if (item.why case final why? when item.title != null && !why.isBlank)
-                      Words(why, TypeStyle.meta, color: palette.prose),
+                      Said(why, TypeStyle.meta, color: palette.prose),
                   ],
                 ),
                 if (entry.isPulled)

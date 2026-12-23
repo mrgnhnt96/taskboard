@@ -6,6 +6,7 @@ import '../../parts/buttons.dart';
 import '../../store/mac_store.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 
 /// Text that shows its first lines until the rest is asked for, which may still be on its Mac.
@@ -95,7 +96,7 @@ class _FoldedTextState extends State<FoldedText> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Words(text, TypeStyle.body, color: Palette.of(context).prose, maxLines: isFolded ? _lines : null),
+        Said(text, TypeStyle.body, color: Palette.of(context).prose, maxLines: isFolded ? _lines : null),
         if (link != null)
           LinkWords(link, id: 'read-${widget.field}', isFlush: true, onTap: _isReading ? null : () => _read().ignore()),
       ],
@@ -103,7 +104,7 @@ class _FoldedTextState extends State<FoldedText> {
   }
 }
 
-/// What was printed, as it was printed.
+/// What was said, or what was printed as it was printed.
 class SunkenText extends StatelessWidget {
   const SunkenText(this.text, {super.key, this.isCode = false});
 
@@ -117,7 +118,7 @@ class SunkenText extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Space.item),
       decoration: BoxDecoration(color: palette.sunken, borderRadius: BorderRadius.circular(Corner.media)),
-      child: Words(text, isCode ? TypeStyle.code : TypeStyle.meta, color: palette.text),
+      child: isCode ? Words(text, TypeStyle.code, color: palette.text) : Said(text, TypeStyle.meta, color: palette.text),
     );
   }
 }

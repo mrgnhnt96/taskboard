@@ -17,6 +17,7 @@ import '../../store/contents.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../plan/plan_page.dart';
 import '../work/goal_page.dart';
@@ -83,7 +84,7 @@ class _MatterViewState extends State<MatterView> {
         read: (mac, ref) => mac.task(ref),
         builder: (context, task) => PageFrame(
           id: 'item',
-          title: item.headline,
+          title: Said.plain(item.headline),
           tone: _matter.tone,
           leave: Leave.back,
           leaveLabel: FrameTab.needs.title,
@@ -158,7 +159,7 @@ class _MatterViewState extends State<MatterView> {
   }
 
   Matter? _next(BuildContext context) => Frame.of(context).needsDesk.next(after: _matter);
-  String _nextWords(Matter? next) => next == null ? 'Back to Needs me' : 'Next: ${next.item.headline}';
+  String _nextWords(Matter? next) => next == null ? 'Back to Needs me' : 'Next: ${Said.plain(next.item.headline)}';
   void _open(Matter? next) => next == null ? _leave() : Frame.read(context).replace(MatterPlace.of(next));
 
   Widget _nextLink(BuildContext context) {
@@ -285,7 +286,7 @@ class MatterHead extends StatelessWidget {
                 identifier: 'title',
                 container: true,
                 header: true,
-                child: Words(item.headline, TypeStyle.title, color: palette.text),
+                child: Said(item.headline, TypeStyle.title, color: palette.text),
               ),
               const SizedBox(height: Space.inside),
               Semantics(

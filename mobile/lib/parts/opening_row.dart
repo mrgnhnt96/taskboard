@@ -4,6 +4,7 @@ import '../theme/glyph.dart';
 import '../theme/metrics.dart';
 import '../theme/motion.dart';
 import '../theme/palette.dart';
+import '../theme/said.dart';
 import '../theme/type_style.dart';
 import 'press.dart';
 
@@ -45,7 +46,7 @@ class _OpeningRowState extends State<OpeningRow> {
               height: TypeStyle.body.lineHeight(context),
               child: Center(child: lead),
             ),
-          Expanded(child: Words(widget.title, TypeStyle.body, color: palette.text)),
+          Expanded(child: Said(widget.title, TypeStyle.body, color: palette.text)),
           if (more != null)
             SizedBox(
               height: TypeStyle.body.lineHeight(context),
@@ -64,7 +65,7 @@ class _OpeningRowState extends State<OpeningRow> {
       children: [
         Press(
           id: widget.id,
-          label: widget.title,
+          label: Said.plain(widget.title),
           value: [?widget.value, _isOpen ? 'open' : 'closed'].join(', '),
           onTap: () => setState(() => _isOpen = !_isOpen),
           builder: (_, _) => line,

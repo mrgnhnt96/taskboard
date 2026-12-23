@@ -18,6 +18,7 @@ import '../../store/mac_store.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
+import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../../work/task_desk.dart';
 import '../../work/task_standing.dart';
@@ -335,7 +336,7 @@ class _BodyState extends State<_Body> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Words(one.text, TypeStyle.body, color: palette.text),
+                      Said(one.text, TypeStyle.body, color: palette.text),
                       Words('${one.who} · ${timeWords(one.at, now: now)}', TypeStyle.meta, color: palette.faint),
                     ],
                   ),
