@@ -1,0 +1,67 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/stand_in/launch.dart';
+import 'package:taskboard_phone/start/app.dart';
+import 'package:taskboard_phone/start/opened.dart';
+
+import 'support.dart';
+
+/// The whole app in a widget test, on stand-in Macs.
+extension App on WidgetTester {
+  void goTo(List<AppLifecycleState> states) => states.forEach(binding.handleAppLifecycleStateChanged);
+
+  Future<Opened> open(
+    Set<String> words, {
+    Size size = const Size(393, 852),
+    double text = 1,
+    bool isStill = false,
+  }) async {
+    view
+      ..physicalSize = size * 3
+      ..devicePixelRatio = 3;
+    platformDispatcher
+      ..textScaleFactorTestValue = text
+      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(reduceMotion: isStill, disableAnimations: isStill);
+    addTearDown(view.reset);
+    addTearDown(platformDispatcher.clearAllTestValues);
+    final opened = await standIn(words, fixtures);
+    goTo([AppLifecycleState.resumed]);
+    await pumpWidget(PhoneApp(open: () async => opened));
+    addTearDown(opened.macs.background);
+    return opened;
+  }
+
+  /// Lets time pass until it's true.
+  Future<void> until(bool Function() happened, [String what = 'it']) async {
+    for (var i = 0; i < 100 && !happened(); i++) {
+      await pump(const Duration(milliseconds: 100));
+      // A stream that's cancelled says so in the real event loop.
+      await runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(happened(), isTrue, reason: '$what never happened');
+  }
+
+  Future<void> shows(String text) => until(() => find.text(text).hitTestable().evaluate().isNotEmpty, '“$text”');
+
+  Finder id(String id) => find.bySemanticsIdentifier(id);
+
+  Future<void> tapOn(String identifier) async {
+    final there = id(identifier).hitTestable();
+    await until(() => there.evaluate().isNotEmpty, identifier);
+    await tap(there.first);
+    await rest();
+  }
+
+  /// Until what moves has moved.
+  Future<void> rest() async {
+    for (var i = 0; i < 8; i++) {
+      await pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Closes the streams, so no timer is left.
+  Future<void> close() async {
+    await pumpWidget(const SizedBox());
+    await pump(const Duration(minutes: 2));
+  }
+}
