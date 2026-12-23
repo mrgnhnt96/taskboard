@@ -210,7 +210,7 @@ class _Kinds extends StatelessWidget {
           spacing: Space.inside,
           children: [
             if (isChosen) GlyphIcon(Glyph.tick, size: 16, color: palette.primary),
-            Words(name, TypeStyle.metaStrong, color: palette.text),
+            Flexible(child: Words(name, TypeStyle.metaStrong, color: palette.text)),
           ],
         ),
       ),

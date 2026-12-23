@@ -239,7 +239,7 @@ class _ComposePageState extends State<_ComposePage> {
           mainAxisSize: MainAxisSize.min,
           spacing: Space.inside,
           children: [
-            Words(title, TypeStyle.strong, color: text, maxLines: 1, most: 28),
+            Flexible(child: Words(title, TypeStyle.strong, color: text, maxLines: 1, most: 28)),
             GlyphIcon(Glyph.down, size: 16, color: text),
           ],
         ),

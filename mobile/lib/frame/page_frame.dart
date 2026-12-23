@@ -216,8 +216,8 @@ class _PageFrameState extends State<PageFrame> {
     final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
     final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
     // A form keeps its actions in a low screen too, unless they'd fill it.
-    final staysForm = widget.isForm && !(isLow && isLarge);
-    final actionsAreUnder = _hasBar && (!isLow || staysForm);
+    final isFull = room.isFull, staysForm = widget.isForm && !isFull;
+    final actionsAreUnder = _hasBar && !isFull && (!isLow || staysForm);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // Search is at the end of the actions, above them with large letters, or alone.
     final searchFloats = widget.hasSearch && !widget.hasTabs && (!actionsAreUnder || isLarge) && keyboard == 0;
@@ -255,7 +255,7 @@ class _PageFrameState extends State<PageFrame> {
                             isPinned ? PinnedHeaderSliver(child: bar) : SliverToBoxAdapter(child: bar),
                             SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
                             ...widget.slivers,
-                            if (isLow && !isBeside && !staysForm && _hasBar)
+                            if (_hasBar && !actionsAreUnder && !isBeside)
                               SliverToBoxAdapter(child: _under(isLarge ? rest : widget.actions)),
                             if (!staysForm)
                               SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
@@ -288,7 +288,7 @@ class _PageFrameState extends State<PageFrame> {
                       right: right,
                       isOverActions: actionsAreUnder,
                       search: searchFloats && !isLow ? const SearchButton() : null,
-                      main: isLow && isLarge ? main : null,
+                      main: isFull ? main : null,
                     ),
                   ),
                 ),
@@ -353,7 +353,7 @@ class _PageFrameState extends State<PageFrame> {
   /// What the last row has to clear.
   double _tail(BuildContext context, Room room, Pill? main, bool searchFloats) {
     if (widget.hasTabs) return room.hasRail ? max(Space.group, room.edges.bottom) + _railUndos(context) : DockRoom.of(context);
-    if (room.isShort) return max(Space.group, room.edges.bottom) + _floating;
+    if (room.isShort || room.isFull) return max(Space.group, room.edges.bottom) + _floating;
     if (_hasBar) return max(Space.group, _floating);
     return max(max(Space.group, room.edges.bottom), _floating);
   }

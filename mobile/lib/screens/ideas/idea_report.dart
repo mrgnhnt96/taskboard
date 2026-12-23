@@ -58,7 +58,15 @@ class WaysSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
+    final palette = Palette.of(context), isLarge = Room.of(context).isLargeText;
+    final suggested = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Space.inside,
+      children: [
+        GlyphIcon(Glyph.tick, size: 16, color: palette.faint, line: TypeStyle.strong),
+        Flexible(child: Words('Suggested', TypeStyle.metaStrong, color: palette.faint)),
+      ],
+    );
     return PageSection(
       id: 'ways',
       title: 'Ways to do it',
@@ -72,22 +80,18 @@ class WaysSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Space.inside,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Space.item,
-                    children: [
-                      Expanded(child: Words(name, TypeStyle.strong, color: palette.text)),
-                      if (name == block.lean)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: Space.inside,
-                          children: [
-                            GlyphIcon(Glyph.tick, size: 16, color: palette.faint, line: TypeStyle.strong),
-                            Words('Suggested', TypeStyle.metaStrong, color: palette.faint),
-                          ],
-                        ),
-                    ],
-                  ),
+                  if (isLarge) ...[
+                    Words(name, TypeStyle.strong, color: palette.text),
+                    if (name == block.lean) suggested,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Space.item,
+                      children: [
+                        Expanded(child: Words(name, TypeStyle.strong, color: palette.text)),
+                        if (name == block.lean) suggested,
+                      ],
+                    ),
                   for (final pro in pros) _Side(Glyph.plus, 'For', pro),
                   for (final con in cons) _Side(Glyph.minus, 'Against', con),
                 ],

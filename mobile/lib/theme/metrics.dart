@@ -31,14 +31,15 @@ abstract final class Corner {
 
 /// How much room the phone gives, for the few places that lay themselves out in another way.
 class Room {
-  const Room._({required this.isShort, required this.isLargeText, required this.isNarrow, required this.edges});
+  const Room._({required this.isShort, required this.isLargeText, required this.isNarrow, required this.isFull, required this.edges});
 
   factory Room.of(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final size = MediaQuery.sizeOf(context), letters = MediaQuery.textScalerOf(context).scale(100) / 100;
     return Room._(
       isShort: size.height < 480,
       isNarrow: size.width < 350,
-      isLargeText: MediaQuery.textScalerOf(context).scale(100) >= 150,
+      isLargeText: letters >= 1.5,
+      isFull: letters >= 1.5 && (size.height < 480 || size.height / letters < 220),
       edges: MediaQuery.viewPaddingOf(context),
     );
   }
@@ -51,6 +52,9 @@ class Room {
 
   /// One of the accessibility sizes.
   final bool isLargeText;
+
+  /// So few lines fit that the buttons would leave none of the page.
+  final bool isFull;
 
   final EdgeInsets edges;
 

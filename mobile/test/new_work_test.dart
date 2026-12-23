@@ -1,0 +1,271 @@
+import 'package:flutter/widgets.dart' show TextRange;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/api/call.dart';
+import 'package:taskboard_phone/compose/composer.dart';
+import 'package:taskboard_phone/compose/drafts.dart';
+import 'package:taskboard_phone/compose/listener.dart';
+import 'package:taskboard_phone/frame/frame.dart';
+import 'package:taskboard_phone/frame/new_menu.dart';
+import 'package:taskboard_phone/frame/together.dart';
+import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/models/later.dart';
+import 'package:taskboard_phone/models/work.dart';
+import 'package:taskboard_phone/plan/reading.dart';
+import 'package:taskboard_phone/screens/ideas_tab.dart';
+import 'package:taskboard_phone/stand_in/listener.dart';
+import 'package:taskboard_phone/stand_in/new_work.dart';
+import 'package:taskboard_phone/store/files.dart';
+
+import 'support.dart';
+
+/// The form for something new, over one stand-in Mac.
+class _Form {
+  late final setup = Setup(listener: listener);
+  final listener = StandInListener(says: null);
+  late final frame = Frame(setup.macs, phoneName: 'Alex’s iPhone', model: 'iPhone');
+  late final Composer composer;
+  final sent = <Sent>[];
+  var closed = 0;
+
+  Drafts get drafts => frame.drafts;
+
+  Future<void> open(NewThing thing) async {
+    await setup.connect();
+    composer = Composer(thing, frame, close: () => closed++, open: sent.add)..projects.follow(setup.macs.all);
+    addTearDown(composer.dispose);
+    await eventually(() => composer.home != null, 'reading the projects');
+  }
+
+  List<Json> asked(String path) => [for (final one in setup.mac.askedFor('POST', path)) one.fields];
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<_Form> opened(NewThing thing) async {
+    final it = _Form();
+    await it.open(thing);
+    return it;
+  }
+
+  group('drafts', () {
+    test('are there the next time the app opens, one of each kind', () {
+      final folder = temporaryFolder();
+      Drafts(Files(folder))
+        ..[NewThing.goal] = const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp')
+        ..[NewThing.backlog] = const Writing(words: 'A bug', kind: IssueKind.gap)
+        ..setAnswer('m', 'I4', 9, 'who', 'The buyer');
+      final again = Drafts(Files(folder));
+      expect(again[NewThing.goal], const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp'));
+      expect(again[NewThing.backlog].kind, IssueKind.gap);
+      expect(again[NewThing.task].hasWords, isFalse);
+      expect(again.place, (mac: 'm', project: 'webapp'));
+      expect(again.answer('m', 'I4', 9, 'who'), 'The buyer');
+      expect(again.answer('m', 'I4', 10, 'who'), isEmpty, reason: 'a new report asks anew');
+      again.dropAnswers('m', 'I4');
+      expect(Drafts(Files(folder)).hasAnswer('m', 'I4'), isFalse);
+    });
+
+    test('that can’t be read count as none', () {
+      final folder = temporaryFolder();
+      Files(folder).write('task.json', 'not json'.codeUnits);
+      expect(Drafts(Files(folder))[NewThing.task], const Writing());
+    });
+
+    test('change shape with the kind', () {
+      const task = Writing(words: 'Fix the footer', detail: 'The links are old.');
+      final goal = task.carried(NewThing.task, NewThing.goal);
+      expect(goal.words, 'Fix the footer\n\nThe links are old.');
+      expect(goal.detail, isEmpty);
+      expect(goal.carried(NewThing.goal, NewThing.idea), task);
+      expect(task.carried(NewThing.task, NewThing.backlog), task);
+    });
+  });
+
+  group('the form', () {
+    test('asks before it puts words over a draft', () async {
+      final it = await opened(NewThing.task);
+      it.drafts[NewThing.idea] = const Writing(words: 'A strip', detail: 'Of days.');
+      it.composer
+        ..type('Undo everywhere', Field.words)
+        ..change(NewThing.idea);
+      expect(it.composer.thing, NewThing.task);
+      final words = (it.composer.asking! as AskClash).words;
+      it.composer.settle(words, adding: true);
+      expect(it.composer.thing, NewThing.idea);
+      expect(it.composer.writing.words, 'A strip');
+      expect(it.composer.writing.detail, 'Of days.\n\nUndo everywhere');
+      expect(it.drafts[NewThing.task].hasWords, isFalse);
+    });
+
+    test('asks on Cancel only when something is written', () async {
+      final it = await opened(NewThing.goal);
+      it.composer
+        ..type('Ship it', Field.words)
+        ..leave();
+      expect(it.closed, 0);
+      expect(it.composer.asking, isA<AskKeep>());
+      it.composer.deleteDraft();
+      expect(it.closed, 1);
+      expect(it.drafts[NewThing.goal].hasWords, isFalse);
+      final other = await opened(NewThing.goal);
+      other.composer.leave();
+      expect(other.closed, 1);
+    });
+
+    test('a goal goes where agents can run, and the draft goes once it’s sent', () async {
+      final it = await opened(NewThing.goal);
+      expect([for (final home in it.composer.homes) home.project], ['webapp']);
+      it.composer
+        ..type('Email people when an order ships.', Field.words)
+        ..setRuns(true);
+      expect(it.composer.needsFace, isTrue);
+      await it.composer.send();
+      expect(it.sent.single, isA<SentGoal>());
+      expect(it.asked('/phone/goal-plans').single, containsPair('run', true));
+      expect(it.drafts[NewThing.goal].hasWords, isFalse);
+    });
+
+    test('a refused send keeps the words', () async {
+      final it = await opened(NewThing.idea);
+      it.setup.mac.refuses['${Call.base}/ideas'] = 'bad_request';
+      it.composer.type('A strip', Field.words);
+      await it.composer.send();
+      expect(it.composer.failure!.words, startsWith('Not saved.'));
+      expect(it.composer.writing.words, 'A strip');
+      expect(it.sent, isEmpty);
+      expect(it.closed, 0);
+    });
+
+    test('a plan that can’t be tried again is sent as a new one', () async {
+      final it = await opened(NewThing.goal);
+      it.drafts[NewThing.goal] = const Writing(words: 'Ship it', retries: 6);
+      it.setup.mac.refuses['${Call.base}/phone/goal-plans/6/retry'] = 'not_found';
+      await it.composer.send();
+      expect(it.composer.writing.retries, isNull);
+      it.setup.mac.refuses.clear();
+      await it.composer.send();
+      expect(it.asked('/phone/goal-plans'), hasLength(1));
+    });
+  });
+
+  group('dictation', () {
+    test('goes in where the cursor is', () async {
+      final it = await opened(NewThing.task);
+      it.composer
+        ..type('Fix the footer', Field.words)
+        ..moved(const TextRange.collapsed(3), Field.words);
+      await it.composer.listen();
+      it.listener
+        ..say(const HeardWords('all'))
+        ..say(const HeardWords('all of'));
+      expect(it.composer.writing.words, 'Fix all of the footer');
+      it.listener
+        ..say(const HeardAll())
+        ..say(const HeardWords('it in'));
+      expect(it.composer.writing.words, 'Fix all of it in the footer');
+      it.composer.stopListening();
+      expect(it.listener.isListening, isFalse);
+      expect(it.composer.cursor, const TextRange.collapsed(16));
+      await it.composer.listen();
+      it.listener.say(const HeardWords('today'));
+      expect(it.composer.writing.words, 'Fix all of it in today the footer', reason: 'it goes on after what was said');
+    });
+
+    test('goes on after what’s typed meanwhile, and in the other field', () async {
+      final it = await opened(NewThing.task);
+      await it.composer.listen();
+      it.listener.say(const HeardWords('Fix the header'));
+      it.composer.type('Fix the header,', Field.words);
+      it.listener.say(const HeardWords('now'));
+      expect(it.composer.writing.words, 'Fix the header, now');
+      it.composer.moved(null, Field.detail);
+      it.listener.say(const HeardWords('The links are old.'));
+      expect(it.composer.writing.detail, 'The links are old.');
+    });
+
+    test('says why it can’t', () async {
+      final it = await opened(NewThing.goal);
+      it.listener.trouble = ListenTrouble.denied;
+      await it.composer.listen();
+      expect(it.composer.isListening, isFalse);
+      expect(it.composer.listenTrouble, ListenTrouble.denied);
+    });
+  });
+
+  group('a plan reads', () {
+    late Setup setup;
+    setUp(() async {
+      setup = Setup();
+      NewWork(setup.mac, pace: const Duration(milliseconds: 1));
+      await setup.connect();
+    });
+
+    Goal goal(Json changes) => Goal({
+      ...fixtures.reads.firstWhere((read) => read.route == '/phone/goals/:id').answer!,
+      'state': 'ready',
+      'paused': false,
+      'failed': 0,
+      'needs': 0,
+      'active': 0,
+      'done': 0,
+      'start_at': null,
+      'plan_check': {'state': 'done', 'problems': <Object?>[]},
+      'can': ['run', 'run_at', 'drop'],
+      ...changes,
+    });
+    PlanReading read(Json changes) => PlanReading(null, goal(changes), setup.store);
+
+    test('ready, and can be run or turned down', () {
+      final it = read({});
+      expect(it.stage, PlanStage.ready);
+      expect(it.buttons.map((one) => one.id), contains('run'));
+      expect(it.canDrop, isTrue);
+    });
+
+    test('blocked while its check finds a problem', () {
+      final it = read({
+        'plan_check': {'state': 'done', 'problems': ['Two tasks change one file.']},
+        'can': ['drop'],
+      });
+      expect(it.stage, PlanStage.blocked);
+      expect(it.buttons.map((one) => one.id), isNot(contains('run')));
+    });
+
+    test('past its plan once something needs the owner', () {
+      expect(read({'state': 'running', 'needs': 1}).stage, PlanStage.past);
+      expect(read({'state': 'finished'}).state, 'Done');
+      expect(read({'state': 'running', 'active': 1}).stage, PlanStage.running);
+    });
+  });
+
+  test('ideas are put by what they wait for', () async {
+    final setup = Setup();
+    await setup.connect();
+    Placed<IdeaRow> idea(int number, {int questions = 0, bool planning = false, String? goal}) => Placed(
+      setup.store,
+      IdeaRow({
+        'ref': 'I$number',
+        'title': 'Idea $number',
+        'project': 'webapp',
+        'state': 'reported',
+        'planning': planning,
+        'questions': questions,
+        'goal': goal,
+        'updated_at': '2026-09-21T14:0$number:00Z',
+      }),
+    );
+    List<String> refs(List<Placed<IdeaRow>> ideas) => [for (final one in ideas) one.item.ref];
+    final groups = IdeaGroups(
+      reported: [idea(1), idea(2, questions: 2), idea(3, planning: true)],
+      researching: [idea(4)],
+      fresh: [idea(5), idea(6, planning: true)],
+      planned: [idea(7, goal: 'G7'), idea(8, goal: 'G8')],
+      readyGoals: {'${setup.store.id} G7'},
+    );
+    expect(refs(groups.toDecide), ['I2', 'I7', 'I1']);
+    expect(refs(groups.withClaude), ['I6', 'I4', 'I3']);
+    expect(refs(groups.fresh), ['I5']);
+    expect(refs(groups.planned), ['I8']);
+  });
+}

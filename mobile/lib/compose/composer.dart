@@ -363,7 +363,6 @@ class Composer extends ChangeNotifier {
     if (!_isListening) return;
     _isListening = false;
     _listener.stop();
-    if (_hearing case final hearing?) _cursor = TextRange.collapsed(hearing.before.length);
     _hearing = null;
     _levels = silence;
     _changed();
@@ -395,9 +394,7 @@ class Composer extends ChangeNotifier {
         _hearing = _Hearing(now.field, now.wrote.substring(0, place), now.wrote.substring(place), now.wrote);
         return;
       case HeardEnd():
-        final place = _cursor;
-        stopListening();
-        _cursor = place;
+        return stopListening();
     }
     _changed();
   }
