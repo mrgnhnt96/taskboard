@@ -81,6 +81,35 @@
     put(sc, h, cls);
   }
 
+  function area(kind, key, label, cls, rows) {
+    var d = draft[kind], id = kind + '-' + key, on = listening === kind && heard && heard.key === key;
+    return '<div class="wfield' + (kind === 'goal' ? ' solo' : '') + (on ? ' hears' : '') + '"><div class="labelrow"><label class="fieldlabel" for="' + id + '">' + label + '</label><span class="hearing">' + ic('mic', 16) + 'Listening</span></div><textarea class="words ' + cls + '" id="' + id + '" rows="' + rows + '" data-field="' + key + '" autocapitalize="sentences" data-member="' + key + '">' + esc(d[key]) + '</textarea>' + (key === 'words' ? '<div class="err" id="' + id + '-err"></div>' : '') + '</div>';
+  }
+  /* What's missing is said in the field it's missing from. */
+  function inlineErr(t, act, label) {
+    var all = $$('[data-screen="' + canvas.screen + '"] .err'), e = all[act && all.length > 1 ? 1 : 0]; if (!e) return;
+    e.innerHTML = notice('failed', 'stop', t, act, label); hap('error');
+    var w = !act && e.closest('.wfield'), f = w && w.querySelector('textarea'); if (f) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', e.id); }
+  }
+  /* The line being written stays above the buttons and the keyboard. */
+  function follow(t) {
+    var s = $('[data-screen="' + canvas.screen + '"]'), dock = s.querySelector('.dock'), bar = s.querySelector('.bar'), g = getComputedStyle(t), m = document.createElement('div');
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'].forEach(function (k) { m.style[k] = g[k]; });
+    m.style.cssText += ';position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:anywhere;width:' + t.clientWidth + 'px'; m.textContent = t.value.slice(0, t.selectionEnd) + '\u200b'; t.parentNode.appendChild(m); var h = m.offsetHeight; m.remove();
+    var b = s.getBoundingClientRect(), z = b.width / s.offsetWidth, low = b.top + (t.getBoundingClientRect().top - b.top) + h * z, top = low - parseFloat(g.lineHeight) * z;
+    var floor = Math.min(b.bottom, dock.getBoundingClientRect().top) - 12 * z, roof = bar.getBoundingClientRect().bottom + 12 * z;
+    if (low > floor) s.scrollTop += (low - floor) / z; else if (top < roof) s.scrollTop -= (roof - top) / z;
+  }
+  canvas.root.addEventListener('input', function (e) { var t = e.target; if (t.matches && t.matches('.composer [data-field]')) { t.removeAttribute('aria-invalid'); setTimeout(function () { follow(t); }, 0); } });
+  canvas.root.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key) && e.target.matches && e.target.matches('.composer [data-field]')) follow(e.target); });
+  /* A press anywhere in a field writes in that field, also when the keyboard moves the page under the finger. */
+  var pressed = null;
+  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield'); pressed = w && w.querySelector('textarea').id; }, true);
+  canvas.root.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.composer .write') || e.target.closest('button') || !pressed) return;
+    var t = $('#' + pressed); pressed = null; e.stopImmediatePropagation(); if (t && canvas.root.activeElement !== t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); follow(t); }
+  });
+
   /* ---- Choosing a project, in the page's own place ---- */
   function finds() { return openProjects().length > FEW; }
   function hit(name, q) { var i = name.indexOf(q); return !q ? name : name.slice(0, i) + '<mark>' + name.slice(i, i + q.length) + '</mark>' + name.slice(i + q.length); }

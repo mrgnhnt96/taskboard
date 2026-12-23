@@ -1,0 +1,436 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 11,
+  "controls": 13,
+  "tabStops": 11,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Title\"",
+   "size": [
+    286,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "target",
+   "el": "label.fieldlabel \"Details\"",
+   "size": [
+    285,
+    21
+   ],
+   "min": 24,
+   "wcag": "pass by spacing"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#backlog-words.words.big \"Title\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#backlog-detail.words.small \"Details\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @322,330",
+  "2 button.kindbtn \"New backlog item, change kind\" @381,330",
+  "3 button.projline \"Project: taskboard on Mac Studio\" @525,330",
+  "4 textarea#backlog-words.words.big \"Title\" @338,427",
+  "5 textarea#backlog-detail.words.small \"Details\" @657,427",
+  "6 button.pillopt[role=radio] \"Bug\" @322,573",
+  "7 button.pillopt[role=radio] \"Gap\" @479,573",
+  "8 button.pillopt[role=radio] \"Follow-up\" @617,573",
+  "9 button.pillopt[role=radio] \"Clean-up\" @793,573",
+  "10 button.btn.round \"Dictate\" @437,633",
+  "11 button.btn.main \"Add\" @497,633"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/2/shots/inspect-small-land-backlog.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newbacklog.head",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    322,
+    340,
+    51,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Backlog item\"",
+   "uh": "newbacklog.head",
+   "text": "Backlog item",
+   "font": "17/500",
+   "box": [
+    389,
+    340,
+    100,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newbacklog.project",
+   "text": "taskboard",
+   "font": "17/500",
+   "box": [
+    573,
+    341,
+    76,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newbacklog.project",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    657,
+    343,
+    74,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newbacklog.words",
+   "text": "Title",
+   "font": "15/500",
+   "box": [
+    338,
+    394,
+    30,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newbacklog.words",
+   "text": "Details",
+   "font": "15/500",
+   "box": [
+    657,
+    394,
+    47,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Bug\"",
+   "uh": "newbacklog.options",
+   "text": "Bug",
+   "font": "15/500",
+   "box": [
+    393,
+    585,
+    26,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Gap\"",
+   "uh": "newbacklog.options",
+   "text": "Gap",
+   "font": "15/500",
+   "box": [
+    530,
+    585,
+    27,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Follow-up\"",
+   "uh": "newbacklog.options",
+   "text": "Follow-up",
+   "font": "15/500",
+   "box": [
+    668,
+    585,
+    66,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Clean-up\"",
+   "uh": "newbacklog.options",
+   "text": "Clean-up",
+   "font": "15/500",
+   "box": [
+    845,
+    585,
+    61,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Add\"",
+   "uh": "newbacklog.actions",
+   "text": "Add",
+   "font": "17/500",
+   "box": [
+    712,
+    647,
+    30,
+    22
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newbacklog.head",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    322,
+    330,
+    51,
+    44
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New backlog item, change kind\"",
+   "uh": "newbacklog.head",
+   "control": true,
+   "size": [
+    136,
+    44
+   ],
+   "box": [
+    381,
+    330,
+    136,
+    44
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newbacklog.project",
+   "control": true,
+   "size": [
+    424,
+    44
+   ],
+   "box": [
+    525,
+    330,
+    424,
+    44
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newbacklog.words",
+   "control": true,
+   "size": [
+    286,
+    21
+   ],
+   "box": [
+    338,
+    394,
+    286,
+    21
+   ]
+  },
+  {
+   "el": "textarea#backlog-words.words.big \"Title\"",
+   "uh": "newbacklog.words",
+   "control": true,
+   "size": [
+    286,
+    28
+   ],
+   "box": [
+    338,
+    427,
+    286,
+    28
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newbacklog.words",
+   "control": true,
+   "size": [
+    285,
+    21
+   ],
+   "box": [
+    657,
+    394,
+    285,
+    21
+   ]
+  },
+  {
+   "el": "textarea#backlog-detail.words.small \"Details\"",
+   "uh": "newbacklog.words",
+   "control": true,
+   "size": [
+    285,
+    110
+   ],
+   "box": [
+    657,
+    427,
+    285,
+    110
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Bug\"",
+   "uh": "newbacklog.options",
+   "control": true,
+   "size": [
+    149,
+    44
+   ],
+   "box": [
+    322,
+    573,
+    149,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Gap\"",
+   "uh": "newbacklog.options",
+   "control": true,
+   "size": [
+    130,
+    44
+   ],
+   "box": [
+    479,
+    573,
+    130,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Follow-up\"",
+   "uh": "newbacklog.options",
+   "control": true,
+   "size": [
+    169,
+    44
+   ],
+   "box": [
+    617,
+    573,
+    169,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Clean-up\"",
+   "uh": "newbacklog.options",
+   "control": true,
+   "size": [
+    164,
+    44
+   ],
+   "box": [
+    793,
+    573,
+    164,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newbacklog.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    437,
+    633,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Add\"",
+   "uh": "newbacklog.actions",
+   "control": true,
+   "size": [
+    460,
+    52
+   ],
+   "box": [
+    497,
+    633,
+    460,
+    52
+   ]
+  }
+ ]
+}

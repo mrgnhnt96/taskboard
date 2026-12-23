@@ -438,7 +438,7 @@ button.putrow { width: 100%; }
 .projline .strong { min-width: 0; }
 .projline[data-tone="failed"] > svg:first-child { color: var(--color-failed); }
 [data-text-scale="2"] .composer .bar > .projline { flex: 1 0 100%; margin-inline-start: 0; }
-[data-height-class="compact"]:not([data-text-scale="2"]) .composer:not(.choosing) .bar { grid-template-columns: auto auto minmax(0, 1fr) auto; padding-bottom: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .composer:not(.choosing) .bar { grid-template-columns: auto auto minmax(0, 1fr); padding-bottom: 0; }
 [data-height-class="compact"]:not([data-text-scale="2"]) .composer .projline { grid-column: auto; min-height: var(--size-hit); }
 .composer .write { padding-top: var(--space-item); }
 
@@ -474,6 +474,37 @@ button.putrow { width: 100%; }
 [data-text-scale="2"]:not([data-height-class="compact"]) .composer .dock:has(.actions) { position: sticky; }
 [data-text-scale="2"] [data-kb] .composer .actions .btn:not(.main), [data-text-scale="2"] [data-kb] .composer .opts { display: none; }
 [data-height-class="compact"][data-text-scale="2"] .composer .bar { position: static; }
+/* Round 2: the words are written on one card, not over ruled lines. Its last field fills the page down to the buttons. */
+.composer:not(.choosing), .composer:not(.choosing) .bar, .composer .write { background: var(--color-surface); }
+.composer .write { padding-top: var(--space-inside); padding-bottom: var(--space-gutter); gap: 0; }
+.composer .err:not(:empty) { padding-top: var(--space-item); }
+.composer .rule { display: none; }
+.composer .fields { gap: 0; align-content: stretch; border-radius: var(--radius-control); background: var(--color-surface-raised); box-shadow: 0 0 0 1px var(--color-outline); }
+.composer .fields.two { grid-template-rows: auto 1fr; }
+.composer .wfield, .composer .wfield:focus-within, .composer .wfield.hears { display: flex; flex-direction: column; gap: var(--space-inside); padding: var(--space-item) var(--space-gutter); border: 0; }
+.composer .wfield + .wfield { border-top: 1px solid var(--color-divider); }
+.composer .wfield:is(:focus-within, .hears) { border-radius: var(--radius-control); }
+.composer .wfield:focus-within { box-shadow: inset 0 0 0 2px var(--color-focus-ring); }
+.composer .wfield.hears { box-shadow: inset 0 0 0 2px var(--color-working); }
+.composer .labelrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-item); }
+.composer .hearing { display: none; align-items: center; gap: var(--space-inside); color: var(--color-working); font-size: var(--type-meta-font-size); font-weight: 500; }
+.composer .wfield.hears .hearing { display: inline-flex; }
+.composer .words[aria-invalid] ~ .err .notice { color: var(--color-failed); }
+.composer .fieldlabel { color: var(--color-on-surface-variant); font-weight: 500; }
+.composer .wfield:focus-within .fieldlabel { color: var(--color-link); }
+.composer .wfield.hears .fieldlabel { color: var(--color-working); }
+.composer .words { flex: 1 0 auto; }
+.composer .words.one { flex: none; min-height: 0; padding: 0; }
+.composer .words.small { min-height: calc(3 * var(--type-body-font-size) * 1.5); }
+[data-height-class="compact"] .composer .words.small { min-height: var(--size-hit); }
+[data-height-class="compact"] .composer .write { padding-block: 0 var(--space-related); }
+@container screen (width >= 640px) {
+  .composer .fields.two { grid-template-rows: 1fr; gap: 0; }
+  .composer .wfield + .wfield { border-top: 0; border-inline-start: 1px solid var(--color-divider); }
+}
+.composer .thread.voice { margin: var(--space-item) 0 0; }
+[data-height-class="compact"] .composer .write, [data-height-class="compact"] [data-kb] .composer .write { padding-block: var(--space-related); }
+[data-height-class="compact"]:not([data-text-scale="2"]) [data-kb] .composer:not(.choosing) .bar { grid-template-columns: auto auto minmax(0, 1fr) auto; }
 </style>
 <section data-screen="goals" data-title="Goals" data-uh="goals"></section>
 <section data-screen="newgoal" data-title="New goal" data-uh="newgoal"></section>
@@ -1142,6 +1173,35 @@ window.ultrahandSetup = function (canvas) {
     h += '<div class="dock"><div class="actions" data-section="Actions" data-uh="' + sc + '.actions">' + N + '<div class="buttons">' + sendButtons(kind) + '</div></div>' + KB + '</div></div>';
     put(sc, h, cls);
   }
+
+  function area(kind, key, label, cls, rows) {
+    var d = draft[kind], id = kind + '-' + key, on = listening === kind && heard && heard.key === key;
+    return '<div class="wfield' + (kind === 'goal' ? ' solo' : '') + (on ? ' hears' : '') + '"><div class="labelrow"><label class="fieldlabel" for="' + id + '">' + label + '</label><span class="hearing">' + ic('mic', 16) + 'Listening</span></div><textarea class="words ' + cls + '" id="' + id + '" rows="' + rows + '" data-field="' + key + '" autocapitalize="sentences" data-member="' + key + '">' + esc(d[key]) + '</textarea>' + (key === 'words' ? '<div class="err" id="' + id + '-err"></div>' : '') + '</div>';
+  }
+  /* What's missing is said in the field it's missing from. */
+  function inlineErr(t, act, label) {
+    var all = $$('[data-screen="' + canvas.screen + '"] .err'), e = all[act && all.length > 1 ? 1 : 0]; if (!e) return;
+    e.innerHTML = notice('failed', 'stop', t, act, label); hap('error');
+    var w = !act && e.closest('.wfield'), f = w && w.querySelector('textarea'); if (f) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', e.id); }
+  }
+  /* The line being written stays above the buttons and the keyboard. */
+  function follow(t) {
+    var s = $('[data-screen="' + canvas.screen + '"]'), dock = s.querySelector('.dock'), bar = s.querySelector('.bar'), g = getComputedStyle(t), m = document.createElement('div');
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'].forEach(function (k) { m.style[k] = g[k]; });
+    m.style.cssText += ';position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:anywhere;width:' + t.clientWidth + 'px'; m.textContent = t.value.slice(0, t.selectionEnd) + '\u200b'; t.parentNode.appendChild(m); var h = m.offsetHeight; m.remove();
+    var b = s.getBoundingClientRect(), z = b.width / s.offsetWidth, low = b.top + (t.getBoundingClientRect().top - b.top) + h * z, top = low - parseFloat(g.lineHeight) * z;
+    var floor = Math.min(b.bottom, dock.getBoundingClientRect().top) - 12 * z, roof = bar.getBoundingClientRect().bottom + 12 * z;
+    if (low > floor) s.scrollTop += (low - floor) / z; else if (top < roof) s.scrollTop -= (roof - top) / z;
+  }
+  canvas.root.addEventListener('input', function (e) { var t = e.target; if (t.matches && t.matches('.composer [data-field]')) { t.removeAttribute('aria-invalid'); setTimeout(function () { follow(t); }, 0); } });
+  canvas.root.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key) && e.target.matches && e.target.matches('.composer [data-field]')) follow(e.target); });
+  /* A press anywhere in a field writes in that field, also when the keyboard moves the page under the finger. */
+  var pressed = null;
+  canvas.root.addEventListener('pointerdown', function (e) { var w = e.target.closest && e.target.closest('.composer .wfield'); pressed = w && w.querySelector('textarea').id; }, true);
+  canvas.root.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.composer .write') || e.target.closest('button') || !pressed) return;
+    var t = $('#' + pressed); pressed = null; e.stopImmediatePropagation(); if (t && canvas.root.activeElement !== t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); follow(t); }
+  });
 
   /* ---- Choosing a project, in the page's own place ---- */
   function finds() { return openProjects().length > FEW; }
