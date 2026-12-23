@@ -1,3 +1,6 @@
+import 'package:clock/clock.dart';
+
+import '../connect/turn.dart';
 import '../connect/wire.dart';
 import '../sign/keys.dart';
 import '../sign/signer.dart';
@@ -24,17 +27,19 @@ class MacClient {
   /// The Mac asked to be left alone until then, and what it said.
   ({Stopwatch since, Duration wait, Refused refusal})? _quiet;
 
-  /// `face` is asked for a face when the call needs one. One that already passed isn't asked for again.
-  Future<Answer> send(Call call, {required Uri to, FacePrompt? face}) =>
-      _exchange(call, to, face, wire.send, (answer) => answer);
+  /// `face` is asked for a face when the call needs one. One that already passed isn't asked for again. The answer
+  /// isn't waited for once `until` is over.
+  Future<Answer> send(Call call, {required Uri to, FacePrompt? face, Turn? until}) =>
+      _exchange(call, to, face, until, wire.send, (answer) => answer);
 
-  Future<OpenAnswer> open(Call call, {required Uri at, FacePrompt? face}) =>
-      _exchange(call, at, face, wire.open, (open) => open.head);
+  Future<OpenAnswer> open(Call call, {required Uri at, FacePrompt? face, Turn? until}) =>
+      _exchange(call, at, face, until, wire.open, (open) => open.head);
 
   Future<Got> _exchange<Got>(
     Call call,
     Uri address,
     FacePrompt? face,
+    Turn? until,
     Future<Got> Function(WireRequest) send,
     Answer Function(Got) head,
   ) async {
@@ -43,7 +48,7 @@ class MacClient {
     var (fixedClock, needsFace) = (false, call.face);
     try {
       while (true) {
-        final request = await _signed(call, address, needsFace ? prompt : null);
+        final request = await _signed(call, address, needsFace ? prompt : null, until);
         final Got got;
         try {
           got = await send(request);
@@ -62,7 +67,7 @@ class MacClient {
         switch (refusal.code) {
           case RefusalCode.clock when !fixedClock && refusal.now != null:
             fixedClock = true;
-            _ahead = refusal.now! - DateTime.now().millisecondsSinceEpoch;
+            _ahead = refusal.now! - clock.now().millisecondsSinceEpoch;
           case RefusalCode.needsFaceId when !needsFace:
             needsFace = true;
           case RefusalCode.slowDown:
@@ -77,7 +82,7 @@ class MacClient {
     }
   }
 
-  Future<WireRequest> _signed(Call call, Uri address, FacePrompt? face) async {
+  Future<WireRequest> _signed(Call call, Uri address, FacePrompt? face, Turn? until) async {
     try {
       final check = await face?.pass(_signer.keys);
       // Taken once the prompt is gone: it can stay up for longer than the Mac lets a request take.
@@ -96,6 +101,7 @@ class MacClient {
         headers: {...call.headers, ...signed},
         body: call.body,
         timeout: call.timeout,
+        until: until,
       );
     } on KeyError catch (error) {
       throw switch (error) {

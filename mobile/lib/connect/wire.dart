@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../sign/coding.dart';
 import 'address.dart';
+import 'turn.dart';
 
 /// One signed request, and the address it goes to.
 class WireRequest {
@@ -14,6 +15,7 @@ class WireRequest {
     this.headers = const {},
     this.body,
     this.timeout = const Duration(seconds: 30),
+    this.until,
   });
 
   final Uri address;
@@ -26,6 +28,9 @@ class WireRequest {
 
   /// How long nothing may come before it counts as lost.
   final Duration timeout;
+
+  /// Nobody waits for the answer once this is over, so it isn't sent any more.
+  final Turn? until;
 }
 
 class Answer {
@@ -166,7 +171,12 @@ class HttpWire implements Wire {
     } on Exception {
       throw WireError.notSent;
     }
+    if (request.until?.isOver ?? false) {
+      sending.abort();
+      throw WireError.notSent;
+    }
     try {
+      request.until?.onEnd(sending.abort);
       sending.followRedirects = false;
       request.headers.forEach((name, value) => sending.headers.set(name, value));
       if (request.body case final body?) {

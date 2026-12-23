@@ -8,10 +8,10 @@ import 'turn.dart';
 enum Way { saved, bonjour, away }
 
 /// How a Mac is reached now.
-typedef Route = ({Way way, Uri url});
+typedef WayIn = ({Way way, Uri url});
 
-/// Where a search ended: a route, or why there's none. Neither when it was stopped.
-typedef Reached = ({Route? route, WhyNot? why});
+/// Where a search ended: a way in, or why there's none. Neither when it was stopped.
+typedef Reached = ({WayIn? wayIn, WhyNot? why});
 
 /// Finds a way to a Mac: the saved local address and Bonjour at once, and Tailscale once those had their chance.
 class Reach {
@@ -35,7 +35,8 @@ class Reach {
   final Pace pace;
 
   /// Whether the Mac answers at an address. On the local network that includes its certificate.
-  final Future<bool> Function(Uri) answers;
+  /// The question is dropped when the turn ends.
+  final Future<bool> Function(Uri, Turn) answers;
 
   /// The first to answer wins, even a local address that took longer than Tailscale was held back for.
   Future<Reached> find(Turn outer) async {
@@ -43,7 +44,7 @@ class Reach {
     final turn = Turn();
     outer.onEnd(turn.end);
     turn.onEnd(() {
-      if (!done.isCompleted) done.complete((route: null, why: null));
+      if (!done.isCompleted) done.complete((wayIn: null, why: null));
     });
     var (localTries, denied, awayAsked, awayLeft) = (0, false, false, away != null);
 
@@ -56,7 +57,7 @@ class Reach {
       if (localTries > 0 || awayLeft || turn.isOver) return;
       final isNear = local == null || await surroundings.isNear(local!);
       await finish((
-        route: null,
+        wayIn: null,
         why: reason(onLocalNetwork: onLocalNetwork, isNear: isNear, hasAway: away != null, permission: !denied),
       ));
     }
@@ -64,7 +65,7 @@ class Reach {
     Future<void> askAway() async {
       if (away == null || awayAsked || turn.isOver) return;
       awayAsked = true;
-      if (await answers(away!)) return finish((route: (way: Way.away, url: away!), why: null));
+      if (await answers(away!, turn)) return finish((wayIn: (way: Way.away, url: away!), why: null));
       awayLeft = false;
       await settle();
     }
@@ -78,7 +79,7 @@ class Reach {
     if (local != null) {
       localTries += 1;
       unawaited(() async {
-        if (await answers(local!)) return finish((route: (way: Way.saved, url: local!), why: null));
+        if (await answers(local!, turn)) return finish((wayIn: (way: Way.saved, url: local!), why: null));
         await localFailed();
       }());
     }
@@ -86,7 +87,7 @@ class Reach {
       localTries += 1;
       unawaited(() async {
         final (:url, denied: wasDenied) = await _look(cert!, turn);
-        if (url != null) return finish((route: (way: Way.bonjour, url: url), why: null));
+        if (url != null) return finish((wayIn: (way: Way.bonjour, url: url), why: null));
         denied = denied || wasDenied;
         await localFailed();
       }());
@@ -115,7 +116,7 @@ class Reach {
         case Denied():
           finish(null, denied: true);
         case Found(:final address):
-          if (await answers(address)) finish(address);
+          if (await answers(address, turn)) finish(address);
       }
     });
     outer.onEnd(() => finish(null));
