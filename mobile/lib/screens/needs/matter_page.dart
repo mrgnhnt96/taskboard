@@ -71,6 +71,13 @@ class _FindingState extends State<_Finding> {
     _wasConnected = isConnected;
   }
 
+  Future<void> _again() async {
+    _mac?.tryNow();
+    await _find();
+    // The list may have had it by now.
+    if (mounted) setState(() {});
+  }
+
   Future<void> _find() async {
     final mac = _mac, key = widget.place.key, desk = _frame.needsDesk;
     if (mac == null || _matter != null || _isAsking) return;
@@ -107,6 +114,7 @@ class _FindingState extends State<_Finding> {
       leave: Leave.back,
       leaveLabel: FrameTab.needs.title,
       macs: [?mac],
+      refresh: mac == null ? null : _again,
       actions: [
         if (isGone) Pill('Back to Needs me', id: 'back-to-needs', onTap: () => _frame.go(FrameTab.needs)),
       ],

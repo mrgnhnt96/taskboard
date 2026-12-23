@@ -10,6 +10,8 @@ import '../models/json.dart';
 import '../models/mac_event.dart';
 import '../models/needs.dart';
 import '../models/shared.dart';
+import '../models/work.dart';
+import '../store/detail.dart';
 import '../store/mac_store.dart';
 import '../store/shown.dart';
 import '../theme/glyph.dart';
@@ -96,6 +98,18 @@ class Matter extends Shown {
 
   @override
   Future<bool> load() async => true;
+
+  /// Reads the lists, then what's left to know of this one, and the goals and tasks its page shows.
+  @override
+  Future<void> refresh() async {
+    mac.tryNow();
+    if (!mac.isConnected) return;
+    await Future.wait([
+      _desk.refresh().then((_) => check()),
+      mac.refresh<Detail<Goal>>(),
+      mac.refresh<Detail<Task>>(),
+    ]);
+  }
 
   /// The lists read it again.
   @override

@@ -56,6 +56,8 @@ class GoalFind extends ChangeNotifier {
     took();
   }
 
+  Future<void> refresh() => _list.refresh();
+
   Listing<TaskRow> _read(String words) =>
       mac.tasks(goal: ref, words: words.isEmpty ? null : words)..addListener(notifyListeners);
 

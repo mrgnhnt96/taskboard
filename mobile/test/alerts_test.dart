@@ -176,10 +176,15 @@ void main() {
     });
 
     testWidgets('that says agents are idle lists that Mac’s ready goals', (tester) async {
-      await tester.open({'tapped-idle'});
+      final opened = await tester.open({'tapped-idle'});
       await tester.until(() => tester.id('page-ready-goals').evaluate().isNotEmpty, 'the page');
       await tester.until(() => tester.id('mac-${StandInMac.first}').hitTestable().evaluate().isNotEmpty, 'the goals');
       expect(tester.id('mac-${StandInMac.second}').hitTestable(), findsNothing);
+      await tester.rest();
+      final mac = opened.macs.world.wire(opened.macs[StandInMac.first]!.record.cert) as StandInMac;
+      final before = mac.askedFor('GET', '/phone/goals').length;
+      await tester.pullDown();
+      await tester.until(() => mac.askedFor('GET', '/phone/goals').length > before, 'reading them again');
       await tester.close();
     });
 

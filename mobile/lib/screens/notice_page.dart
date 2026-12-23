@@ -61,12 +61,13 @@ class NoticePlace extends Place {
           ),
           empty: const SizedBox.shrink(),
         ),
+        refresh: ready.refresh,
         more: ready.hasMore ? ready.more : null,
       ),
     );
   }
 
-  Widget _page(BuildContext context, List<Widget> slivers, {Future<bool> Function()? more}) {
+  Widget _page(BuildContext context, List<Widget> slivers, {Future<void> Function()? refresh, Future<bool> Function()? more}) {
     final frame = Frame.of(context), on = frame.macs[mac];
     final name = frame.macs.all.length > 1 && !alert.text.contains(on?.name ?? '') ? on?.name : null;
     return PageFrame(
@@ -82,6 +83,7 @@ class NoticePlace extends Place {
         ].join(' · '),
         prose: alert.text,
       ),
+      refresh: refresh,
       more: more,
       slivers: slivers,
     );

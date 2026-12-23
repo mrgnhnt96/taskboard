@@ -98,6 +98,20 @@ void main() {
     await tester.close();
   });
 
+  testWidgets('an item is read again when it’s pulled down, and keeps what was picked', (tester) async {
+    final opened = await tester.open({'one'});
+    final mac = opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;
+    await openItem(tester, 'question-T13');
+    await tester.tapOn('answer-1');
+    int reads(String path) => mac.askedFor('GET', path).length;
+    final needs = reads('/phone/needs'), task = reads('/phone/tasks/13');
+    await tester.pullDown();
+    await tester.until(() => reads('/phone/needs') > needs && reads('/phone/tasks/13') > task, 'reading it');
+    expect(tester.id('missing'), findsNothing);
+    expect(has(tester, 'send'), isTrue);
+    await tester.close();
+  });
+
   testWidgets('a question is answered with a pick', (tester) async {
     await tester.open({'one'});
     await openItem(tester, 'question-T13');
