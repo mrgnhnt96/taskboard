@@ -54,7 +54,14 @@ enum Glyph {
   search('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21'),
   bin('M5 7h14M10 4h4M7 7l1 13h8l1-13'),
   add('M5 5h14v14H5zM12 8.5v7M8.5 12h7'),
-  minus('M6 12h12');
+  minus('M6 12h12'),
+  clip(
+    'M19.5 11.5l-7.6 7.6a4.7 4.7 0 0 1-6.7-6.7l8-8a3.2 3.2 0 0 1 4.5 4.5l-7.9 7.9a1.6 1.6 0 0 1-2.3-2.3l7.2-7.2',
+  ),
+  camera('M4 7h4l1.5-2.5h5L16 7h4v12H4zM12 9.5a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z'),
+  photos('M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15.5 8.8v.1'),
+  file('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'),
+  paste('M8 5H5v16h14V5h-3M9 3h6v4H9z');
 
   const Glyph(this._outline);
 

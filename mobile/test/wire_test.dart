@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/mac_error.dart';
@@ -62,6 +63,45 @@ void main() {
     await aWhile();
     expect(server.heard.join(), endsWith('\r\n\r\n{}'));
     expect('POST '.allMatches(server.heard.join()), hasLength(1));
+  });
+
+  group('a big file', () {
+    final file = Uint8List(3 * 1024 * 1024)..fillRange(0, 3 * 1024 * 1024, 0x61);
+
+    WireRequest upload(HttpsServer server, {Turn? until}) => WireRequest(
+      address: server.url,
+      target: '/tasks/api/phone/files',
+      method: 'POST',
+      body: file,
+      timeout: const Duration(seconds: 5),
+      until: until,
+    );
+
+    test('gets there whole', () async {
+      var got = 0;
+      final server = await serve((part) {
+        got += 'a'.allMatches(part.split('\r\n\r\n').last).length;
+        return got < file.length ? SaysNothing() : Says('HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}');
+      });
+      expect((await wireTo(HttpsServer.pin).send(upload(server))).status, 200);
+      expect(got, file.length);
+    });
+
+    test('stops going once nobody wants it there', () async {
+      final turn = Turn();
+      var got = 0;
+      final server = await serve((part) {
+        got += part.length;
+        if (got > 256 * 1024) turn.end();
+        return SaysNothing();
+      });
+      await expectLater(wireTo(HttpsServer.pin).send(upload(server, until: turn)), throwsA(anything));
+      await aWhile();
+      final then = got;
+      await aWhile();
+      expect(got, then);
+      expect(got, lessThan(file.length));
+    });
   });
 
   test('no answer', () async {

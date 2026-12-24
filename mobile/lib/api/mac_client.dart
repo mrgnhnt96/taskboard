@@ -32,6 +32,9 @@ class MacClient {
   Future<Answer> send(Call call, {required Uri to, FacePrompt? face, Turn? until}) =>
       _exchange(call, to, face, until, wire.send, (answer) => answer);
 
+  /// Asks for the owner's face now, for calls that come later.
+  Future<void> unlock(FacePrompt face) => _keyed(() => face.pass(_signer.keys));
+
   Future<OpenAnswer> open(Call call, {required Uri at, FacePrompt? face, Turn? until}) =>
       _exchange(call, at, face, until, wire.open, (open) => open.head);
 
@@ -82,27 +85,32 @@ class MacClient {
     }
   }
 
-  Future<WireRequest> _signed(Call call, Uri address, FacePrompt? face, Turn? until) async {
+  Future<WireRequest> _signed(Call call, Uri address, FacePrompt? face, Turn? until) => _keyed(() async {
+    final check = await face?.pass(_signer.keys);
+    // Taken once the prompt is gone: it can stay up for longer than the Mac lets a request take.
+    final stamp = Stamp.now(ahead: _ahead);
+    final signed = await _signer.headers(
+      method: call.method,
+      target: call.target,
+      body: call.body,
+      sha256: call.sha256,
+      stamp: stamp,
+      face: check,
+    );
+    return WireRequest(
+      address: address,
+      target: call.target,
+      method: call.method,
+      headers: {...call.headers, ...signed},
+      body: call.body,
+      timeout: call.timeout,
+      until: until,
+    );
+  });
+
+  static Future<T> _keyed<T>(Future<T> Function() use) async {
     try {
-      final check = await face?.pass(_signer.keys);
-      // Taken once the prompt is gone: it can stay up for longer than the Mac lets a request take.
-      final stamp = Stamp.now(ahead: _ahead);
-      final signed = await _signer.headers(
-        method: call.method,
-        target: call.target,
-        body: call.body,
-        stamp: stamp,
-        face: check,
-      );
-      return WireRequest(
-        address: address,
-        target: call.target,
-        method: call.method,
-        headers: {...call.headers, ...signed},
-        body: call.body,
-        timeout: call.timeout,
-        until: until,
-      );
+      return await use();
     } on KeyError catch (error) {
       throw switch (error) {
         KeyError.cancelled => Trouble.faceCancelled,

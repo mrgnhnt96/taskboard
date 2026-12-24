@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.7.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.8.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -130,6 +130,9 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`); t
 | Writing page (`.composer`) *, revised in ■ | prompt, title and details on one card (`.fields`), a planned task being changed, two columns in landscape | `type.title`, `type.body`, `size.hit`, `radius.control`, `color.outline` |
 | Project line (`.projline`) ■ | chosen, with the reason it can't be used, in the bar in landscape | `size.hit`, `type.strong`, `type.meta`, `color.failed` |
 | Project chooser (`.choosing`) ■ | recent and other projects, finding with the match underlined, none found, one that's off with its reason; also the filter of Goals and Backlog | `size.hit`, `type.body`, `type.meta`, `color.surface-sunken` |
+| Attachments ■ | tiles under the words, a picture or a file with its name and size; open, remove, Undo; too big; the camera is off | `radius.control`, `size.hit`, `type.meta` |
+| Attach button ■ | beside the microphone, with a count once something is attached | `size.button`, `color.primary` |
+| Sending line ■ | in the place of the buttons: which one is going, and Stop | `type.strong`, `color.working` |
 | Option row (`.opt`) * | pop-up value, switch | `size.button`, `pip.*` |
 | Kind chips * | bug, gap, follow-up, clean-up; in Search: All, Goals, Tasks, Backlog, Ideas | `radius.pill`, `size.hit` |
 | Plan wave * | tasks that open to their detail, a review stop | `type.body`, `color.goal` |
@@ -152,6 +155,7 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`); t
 
 ## Changelog
 
+- 1.8.0 (2026-12-24): pictures and files go with new work. The pickers, the camera and the paste menu are drawn by iOS. No new token values.
 - 1.7.0 (2026-12-24): Prompt takes Goal's place; Claude plans it as one task or a goal. Where this differs from the new-work design, design/phone/new-project wins. No new token values.
 - 1.6.0 (2026-12-24): new work starts in a project and changes it in place; its fields are one card. Where this differs from the new-work design, design/phone/new-project wins. No new token values.
 - 1.5.0 (2026-12-23): Search can show one kind, from a line of chips. No new token values.

@@ -7,8 +7,9 @@ class Call {
     this.method = 'GET',
     required this.target,
     this.body,
+    this.sha256,
     this.face = false,
-    this.reason = 'Allow this on your Mac',
+    this.reason = allow,
     this.headers = const {},
     this.timeout = const Duration(seconds: 30),
   });
@@ -19,13 +20,21 @@ class Call {
   final String target;
   final Uint8List? body;
 
+  /// The body's, in lowercase hex, when it's known already.
+  final String? sha256;
+
   /// It needs the Face ID key's signature too.
   final bool face;
 
   /// What the Face ID prompt says it's for.
   final String reason;
   final Map<String, String> headers;
+
+  /// How long nothing may move before it counts as lost.
   final Duration timeout;
+
+  /// What the Face ID prompt says when nothing better is known.
+  static const allow = 'Allow this on your Mac';
 
   static const base = '/tasks/api';
 

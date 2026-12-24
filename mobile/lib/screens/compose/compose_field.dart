@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../compose/composer.dart';
+import '../../compose/picker.dart';
 import '../../frame/new_menu.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
@@ -18,6 +19,7 @@ class ComposeField extends StatefulWidget {
     required this.label,
     required this.focus,
     required this.next,
+    required this.onPaste,
   });
 
   final Composer composer;
@@ -27,6 +29,9 @@ class ComposeField extends StatefulWidget {
 
   /// Where Return goes from a title.
   final FocusNode next;
+
+  /// Attaches the picture or file that was copied.
+  final VoidCallback onPaste;
 
   @override
   State<ComposeField> createState() => _ComposeFieldState();
@@ -68,6 +73,7 @@ class _ComposeFieldState extends State<ComposeField> {
 
   void _focused() {
     setState(() {});
+    if (widget.focus.hasFocus) _composer.lookAtCopied().ignore();
     if (widget.focus.hasFocus) _composer.moved(_range, widget.field);
   }
 
@@ -94,6 +100,36 @@ class _ComposeFieldState extends State<ComposeField> {
       selection: TextSelection.collapsed(offset: (cursor ?? text.length).clamp(0, text.length)),
     );
     _isFollowing = false;
+  }
+
+  bool get _canPaste => _composer.copied != null && _composer.canAttach && !_composer.isSending;
+
+  /// iOS's own menu, with a line for a picture or file that was copied: a field takes only words by itself.
+  Widget _menu(BuildContext context, EditableTextState field) {
+    final paste = _composer.copied == Copied.picture ? 'Paste picture' : 'Paste file';
+    if (SystemContextMenu.isSupportedByField(field)) {
+      return SystemContextMenu.editableText(
+        editableTextState: field,
+        items: [
+          ...SystemContextMenu.getDefaultItems(field),
+          if (_canPaste) IOSSystemContextMenuItemCustom(title: paste, onPressed: widget.onPaste),
+        ],
+      );
+    }
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: field.contextMenuAnchors,
+      buttonItems: [
+        ...field.contextMenuButtonItems,
+        if (_canPaste)
+          ContextMenuButtonItem(
+            label: paste,
+            onPressed: () {
+              field.hideToolbar();
+              widget.onPaste();
+            },
+          ),
+      ],
+    );
   }
 
   @override
@@ -157,20 +193,24 @@ class _ComposeFieldState extends State<ComposeField> {
               container: true,
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: scaler),
-                child: TextField(
-                  controller: _words,
-                  focusNode: widget.focus,
-                  minLines: _isTitle || room.isShort ? 1 : 3,
-                  maxLines: null,
-                  keyboardType: _isTitle ? TextInputType.text : TextInputType.multiline,
-                  textInputAction: _isTitle ? TextInputAction.next : TextInputAction.newline,
-                  onEditingComplete: _isTitle ? widget.next.requestFocus : null,
-                  inputFormatters: [if (_isTitle) const _OneLine()],
-                  textCapitalization: TextCapitalization.sentences,
-                  cursorColor: palette.link,
-                  scrollPadding: const EdgeInsets.symmetric(vertical: Space.section),
-                  style: style,
-                  decoration: null,
+                child: Actions(
+                  actions: {PasteTextIntent: _PasteAny(() => _canPaste ? widget.onPaste : null)},
+                  child: TextField(
+                    controller: _words,
+                    focusNode: widget.focus,
+                    minLines: _isTitle || room.isShort ? 1 : 3,
+                    maxLines: null,
+                    keyboardType: _isTitle ? TextInputType.text : TextInputType.multiline,
+                    textInputAction: _isTitle ? TextInputAction.next : TextInputAction.newline,
+                    onEditingComplete: _isTitle ? widget.next.requestFocus : null,
+                    inputFormatters: [if (_isTitle) const _OneLine()],
+                    textCapitalization: TextCapitalization.sentences,
+                    cursorColor: palette.link,
+                    scrollPadding: const EdgeInsets.symmetric(vertical: Space.section),
+                    style: style,
+                    decoration: null,
+                    contextMenuBuilder: _menu,
+                  ),
                 ),
               ),
             ),
@@ -185,6 +225,22 @@ class _ComposeFieldState extends State<ComposeField> {
         ),
       ),
     );
+  }
+}
+
+/// Paste from a keyboard: words go in the field as usual, and a picture or file is attached.
+class _PasteAny extends Action<PasteTextIntent> {
+  _PasteAny(this.attach);
+
+  final VoidCallback? Function() attach;
+
+  @override
+  Object? invoke(PasteTextIntent intent) {
+    if (attach() case final attach?) {
+      attach();
+      return null;
+    }
+    return callingAction?.invoke(intent);
   }
 }
 

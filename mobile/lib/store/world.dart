@@ -1,4 +1,5 @@
 import '../compose/listener.dart';
+import '../compose/picker.dart';
 import '../connect/pace.dart';
 import '../connect/surroundings.dart';
 import '../connect/wire.dart';
@@ -6,6 +7,7 @@ import '../native/keys.dart';
 import '../native/listen.dart';
 import '../native/network.dart';
 import '../native/phone.dart';
+import '../native/pick.dart';
 import '../sign/keys.dart';
 import 'files.dart';
 
@@ -20,6 +22,7 @@ class World {
     required this.copies,
     required this.opened,
     required this.listener,
+    required this.picker,
     this.pace = const Pace(),
   });
 
@@ -32,6 +35,7 @@ class World {
       copies = Files(phone.copies),
       opened = Files(phone.opened),
       listener = PhoneListener(),
+      picker = const PhonePicker(),
       pace = const Pace();
 
   final KeyStore keys;
@@ -54,5 +58,8 @@ class World {
 
   /// Turns speech into words, for one form at a time.
   final Listener listener;
+
+  /// Asks for pictures and files. It puts them among the drafts.
+  final Picker picker;
   final Pace pace;
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../sign/coding.dart';
@@ -26,7 +27,7 @@ class WireRequest {
   final Map<String, String> headers;
   final Uint8List? body;
 
-  /// How long nothing may come before it counts as lost.
+  /// How long nothing may come, or go, before it counts as lost.
   final Duration timeout;
 
   /// Nobody waits for the answer once this is over, so it isn't sent any more.
@@ -182,7 +183,7 @@ class HttpWire implements Wire {
       request.headers.forEach((name, value) => sending.headers.set(name, value));
       if (request.body case final body?) {
         sending.contentLength = body.length;
-        sending.add(body);
+        await _put(body, sending, request.timeout);
       }
       return await sending.close().timeout(request.timeout);
     } on Exception {
@@ -190,6 +191,20 @@ class HttpWire implements Wire {
       throw WireError.lost;
     }
   }
+
+  /// Hands a big body over piece by piece, so only one that stands still counts as lost, not one that takes long.
+  static Future<void> _put(Uint8List body, HttpClientRequest sending, Duration timeout) async {
+    if (body.length <= _piece) return sending.add(body);
+    var isAnswered = false;
+    // The Mac may turn it down before it has it all.
+    final answer = sending.done.then((_) => isAnswered = true);
+    for (var at = 0; at < body.length && !isAnswered; at += _piece) {
+      sending.add(Uint8List.sublistView(body, at, min(at + _piece, body.length)));
+      await Future.any([sending.flush(), answer]).timeout(timeout);
+    }
+  }
+
+  static const _piece = 64 * 1024;
 
   static Answer _answer(HttpClientResponse response, [List<int> body = const []]) {
     final headers = <String, String>{};

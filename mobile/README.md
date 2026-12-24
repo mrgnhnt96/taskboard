@@ -108,6 +108,7 @@ doesn't list them.
 | The phone's two keys, Face ID and the Keychain | The Secure Enclave is only reachable from Swift. The private keys never reach Dart, which sends the bytes to sign and gets a signature | `Keys` channel, over `ios/Shared/Sign` |
 | Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Shared/Connect/Surroundings.swift` |
 | The camera that reads the pairing code | It needs AVFoundation | `Camera` channel, and its view |
+| Pictures and files for new work, and what's copied | iOS's pickers, the camera and the clipboard are only reachable from Swift. It writes a copy among the drafts and hands Dart the path, never the bytes | `Pick` channel |
 | Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
 | The phone's name and model, and how it was launched | | `Phone` channel |
 | The notification service extension | iOS runs it without the app | `ios/AlertExtension` |
@@ -190,6 +191,9 @@ That's two Macs that answer. Add any of these words after it:
 | `unplanned` | The first plan fails, and works when it's tried again |
 | `problem` | The first plan has something in the way of running it |
 | `mute` | The app may not listen |
+| `unseen` | The app may not use the camera |
+| `copied` | A picture was copied, so it can be pasted |
+| `picks` | iOS's own pickers, camera and clipboard are asked. Without it, attaching gives made-up pictures and files |
 | `tapped-T12` | The contract's push about T12 was tapped, or `tapped-idle` the one that says agents are idle |
 
 `STAND_IN="one down"` in the app's environment does the same, for tools that can't pass arguments.
@@ -212,7 +216,8 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 `start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
-`new-project.slate` which project it's for (with `many`), `planned-task.slate` a prompt that becomes one task,
+`new-project.slate` which project it's for (with `many`), `attach.slate` its pictures and files (with `copied`),
+`planned-task.slate` a prompt that becomes one task,
 `plan-again.slate` a plan that can't run yet, `work.slate` goals, tasks, the backlog and search, `releases-macs.slate`
 releases and each Mac's page, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
 `search.slate` opens Search from every kind of screen, `goal-filter.slate` filters a goal of 100 tasks, and `plan-failed.slate`

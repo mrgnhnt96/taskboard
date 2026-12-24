@@ -6,10 +6,12 @@ import 'package:flutter/services.dart';
 
 import '../api/call.dart';
 import '../compose/listener.dart';
+import '../compose/picker.dart';
 import '../connect/addresses.dart';
 import '../connect/surroundings.dart';
 import '../models/json.dart';
 import '../native/phone.dart';
+import '../native/pick.dart';
 import '../start/opened.dart';
 import '../store/macs.dart';
 import 'alerts.dart';
@@ -18,6 +20,7 @@ import 'fixtures.dart';
 import 'listener.dart';
 import 'mac.dart';
 import 'new_work.dart';
+import 'picker.dart';
 import 'releases.dart';
 import 'surroundings.dart';
 
@@ -37,15 +40,18 @@ const _projects = [
 /// first plan can't run),
 /// `many` (more projects on both Macs than are seen at a glance, one of them without a checkout),
 /// `long` (T12's background is as an agent writes it, and T13's comes down to a few points),
-/// `mute` (the phone may not listen), `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the
+/// `mute` (the phone may not listen), `unseen` (nor use the camera), `copied` (a picture was copied), `picks` (iOS's own
+/// pickers and clipboard are asked), `tapped-T12` (the contract's push about T12 was tapped, or `tapped-idle` for the
 /// first one of that kind).
 Future<Opened?> standInLaunch(Phone phone) async {
   final place = phone.arguments.indexOf('--stand-in'), folder = phone.fixtures;
   if (place < 0 || folder == null) return null;
-  return standIn(phone.arguments.skip(place + 1).toSet(), Fixtures(folder));
+  final words = phone.arguments.skip(place + 1).toSet();
+  return standIn(words, Fixtures(folder), drafts: words.contains('picks') ? phone.drafts : null);
 }
 
-Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
+/// `drafts` is where iOS's own pickers put what's picked, when they're asked.
+Future<Opened> standIn(Set<String> words, Fixtures fixtures, {Directory? drafts}) async {
   final all = [
     StandInMac(fixtures),
     if (!words.contains('one') && !words.contains('new')) StandInMac(fixtures, id: StandInMac.second, name: 'Laptop'),
@@ -94,7 +100,18 @@ Future<Opened> standIn(Set<String> words, Fixtures fixtures) async {
   );
   final folder = Directory.systemTemp.createTempSync('stand-in');
   final listener = StandInListener(trouble: words.contains('mute') ? ListenTrouble.denied : null);
-  final world = standInWorld(all, folder: folder, surroundings: surroundings, listener: listener), macs = Macs(world);
+  final picker = drafts != null
+      ? const PhonePicker()
+      : StandInPicker(has: words.contains('copied') ? Copied.picture : null, cameraIsOff: words.contains('unseen'));
+  final world = standInWorld(
+    all,
+    folder: folder,
+    surroundings: surroundings,
+    listener: listener,
+    picker: picker,
+    drafts: drafts,
+  );
+  final macs = Macs(world);
   String? link;
   if (words.contains('new')) {
     final mac = all.single

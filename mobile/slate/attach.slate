@@ -1,0 +1,43 @@
+// Pictures and files that go with something new: start the app with STAND_IN="one copied". Start it again before running
+// it a second time: what's sent stays sent.
+
+test "pictures and files go with new work" @smoke {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-task within 5s
+  wait 600ms
+  tap #new-task
+  wait for #page-new-task within 5s
+  type "Match the footer to the mockup" into #task-words
+  wait 600ms
+  tap #attach
+  wait for #attach-photos within 5s
+  wait 600ms
+  shot "attach"
+  tap #attach-paste
+  wait for #attached-1 within 5s
+  wait 600ms
+  tap #attach
+  wait for #attach-files within 5s
+  wait 600ms
+  tap #attach-files
+  wait for #attached-2 within 5s
+  wait 600ms
+  shot "attached"
+  tap #attached-1
+  wait for #attached-remove within 5s
+  wait 600ms
+  shot "opened"
+  tap #attached-remove
+  wait for #undo-remove within 5s
+  wait 600ms
+  shot "removed"
+  tap #undo-remove
+  wait for #attached-2 within 5s
+  wait 600ms
+  tap #save
+  wait for count(#page-new-task) == 0 within 10s
+  wait 600ms
+  shot "sent"
+}

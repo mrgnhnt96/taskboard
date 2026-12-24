@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/act.dart';
@@ -176,15 +177,26 @@ void main() {
     check(Act.push('0' * 64, PushEnvironment.sandbox));
     check(Act.alerts({AlertKind.finished: false}));
     check(Act.leave());
-    // The rest are looked up, as those between them are about files, which the app doesn't send yet.
-    void checkAt(String target, Act<Object?> act) {
-      all.insert(0, all.removeAt(all.indexWhere((fixture) => fixture.target.endsWith(target))));
-      check(act);
-    }
-
-    checkAt('/goal-plans/9/plan-as', Act.planAs(9, PlanKind.goal));
-    checkAt(
-      '/tasks/32/edit',
+    // Its body is the file itself. The contract says what that is in words.
+    final picture = all.removeAt(0), told = queryOf(picture.target);
+    final sending = Act.sendFile(told['name']!, Uint8List(24), sha256: told['sha256']!, id: told['request_id']!);
+    expect((sending.call.method, sending.call.target), ('POST', picture.target));
+    expect(sending.call.face, picture.face);
+    expect(sending.call.body, Uint8List(24));
+    expect(sending.of(picture.answer!), 5);
+    check(Act.dropFile(5));
+    check(
+      Act.planWork(
+        'Email people when their order ships, with a link to track it.',
+        project: 'webapp',
+        run: false,
+        kind: PlanKind.auto,
+        files: [5],
+      ),
+    );
+    check(Act.planAs(9, PlanKind.goal));
+    check(Act.newTask('Match the mockup', project: 'webapp', start: false, files: [6, 7]));
+    check(
       Act.editTask(
         'T32',
         title: 'Email a tracking link',
@@ -195,13 +207,8 @@ void main() {
         remove: const [22],
       ),
     );
-    checkAt('/tasks/32/drop', Act.dropTask('T32'));
-    expect(all.map((action) => action.route), [
-      '/phone/files',
-      '/phone/files/:id/drop',
-      '/phone/goal-plans',
-      '/tasks',
-    ]);
+    check(Act.dropTask('T32'));
+    expect(all, isEmpty);
   });
 
   test('every request is one the contract lists', () {

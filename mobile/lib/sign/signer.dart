@@ -41,11 +41,12 @@ class Signer {
     required String method,
     required String target,
     required Uint8List? body,
+    String? sha256,
     required Stamp stamp,
     FaceCheck? face,
   }) async {
     Uint8List signed(bool face) =>
-        utf8.encode(lines(method: method, target: target, body: body, stamp: stamp, face: face));
+        utf8.encode(lines(method: method, target: target, body: body, sha256: sha256, stamp: stamp, face: face));
     return {
       'X-Phone-Api': '$api',
       'X-Phone-Id': phone,
@@ -56,11 +57,13 @@ class Signer {
     };
   }
 
-  /// The eight lines a key signs. `target` is the path and query exactly as sent.
+  /// The eight lines a key signs. `target` is the path and query exactly as sent. A big body comes with its `sha256`, so
+  /// it isn't worked out again.
   String lines({
     required String method,
     required String target,
     required Uint8List? body,
+    String? sha256,
     required Stamp stamp,
     bool face = false,
   }) => [
@@ -69,7 +72,7 @@ class Signer {
     phone,
     method,
     target,
-    digest(body ?? const []),
+    sha256 ?? digest(body ?? const []),
     '${stamp.time}',
     stamp.nonce,
   ].join('\n');

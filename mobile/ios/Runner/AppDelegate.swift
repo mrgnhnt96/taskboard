@@ -40,6 +40,9 @@ import UserNotifications
         let messenger = registrar.messenger(), camera = CameraChannel(messenger)
         registrar.register(camera, withId: CameraChannel.name)
         alertsChannel = AlertsChannel(messenger, alerts)
-        channels = [KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger), ListenChannel(messenger), camera]
+        channels = [
+            KeysChannel(messenger), NetworkChannel(messenger), PhoneChannel(messenger), ListenChannel(messenger),
+            PickChannel(messenger), camera,
+        ]
     }
 }

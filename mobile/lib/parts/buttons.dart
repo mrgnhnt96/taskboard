@@ -36,16 +36,23 @@ class Pill extends StatelessWidget {
     this.hint,
     this.isSmall = false,
     this.isInBar = false,
-  }) : isRound = false;
+  }) : isRound = false,
+       count = 0;
 
   /// Only an icon, beside the others.
-  const Pill.round(Glyph this.glyph, {super.key, required this.id, required String this.label, required this.onTap})
-    : words = '',
-      look = PillLook.quiet,
-      hint = null,
-      isSmall = false,
-      isInBar = false,
-      isRound = true;
+  const Pill.round(
+    Glyph this.glyph, {
+    super.key,
+    required this.id,
+    required String this.label,
+    required this.onTap,
+    this.count = 0,
+  }) : words = '',
+       look = PillLook.quiet,
+       hint = null,
+       isSmall = false,
+       isInBar = false,
+       isRound = true;
 
   final String words;
   final String id;
@@ -68,6 +75,9 @@ class Pill extends StatelessWidget {
   final bool isInBar;
   final bool isRound;
 
+  /// How many there are of what it adds, on its corner.
+  final int count;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), isEnabled = onTap != null, isMain = look == PillLook.main;
@@ -85,44 +95,83 @@ class Pill extends StatelessWidget {
       hint: hint,
       scale: .97,
       corner: Measure.button / 2,
-      builder: (_, isPressed) => Container(
-        constraints: BoxConstraints(
-          minHeight: isSmall ? Measure.hit : Measure.button,
-          minWidth: isRound ? Measure.button : 0,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),
-        decoration: BoxDecoration(
-          // A pill until the words take a second line.
-          borderRadius: BorderRadius.circular(Measure.button / 2),
-          border: isEnabled ? null : Border.all(color: palette.outline),
-          color: !isEnabled
-              ? null
-              : switch (look) {
-                  PillLook.main => isPressed ? palette.primaryPressed : palette.primary,
-                  PillLook.quiet => palette.sunken,
-                  PillLook.raised => palette.raised,
-                  PillLook.danger => palette.failed.tint,
-                },
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: Space.related,
-          children: [
-            if (glyph case final glyph?) GlyphIcon(glyph, size: isRound ? 24 : 20, color: color),
-            if (!isRound)
-              Flexible(
-                child: Words(
-                  words,
-                  isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
-                  color: color,
-                  align: TextAlign.center,
-                  most: isInBar ? _mostInBar : null,
+      builder: (_, isPressed) => _Counted(
+        count,
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: isSmall ? Measure.hit : Measure.button,
+            minWidth: isRound ? Measure.button : 0,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),
+          decoration: BoxDecoration(
+            // A pill until the words take a second line.
+            borderRadius: BorderRadius.circular(Measure.button / 2),
+            border: isEnabled ? null : Border.all(color: palette.outline),
+            color: !isEnabled
+                ? null
+                : switch (look) {
+                    PillLook.main => isPressed ? palette.primaryPressed : palette.primary,
+                    PillLook.quiet => palette.sunken,
+                    PillLook.raised => palette.raised,
+                    PillLook.danger => palette.failed.tint,
+                  },
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: Space.related,
+            children: [
+              if (glyph case final glyph?) GlyphIcon(glyph, size: isRound ? 24 : 20, color: color),
+              if (!isRound)
+                Flexible(
+                  child: Words(
+                    words,
+                    isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
+                    color: color,
+                    align: TextAlign.center,
+                    most: isInBar ? _mostInBar : null,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// A number on a button's corner, when there is one.
+class _Counted extends StatelessWidget {
+  const _Counted(this.count, {required this.child});
+
+  static const _high = 20.0;
+
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) return child;
+    final palette = Palette.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          top: -4,
+          right: -4,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: _high, minHeight: _high),
+            padding: const EdgeInsets.symmetric(horizontal: Space.inside),
+            decoration: BoxDecoration(color: palette.text, borderRadius: BorderRadius.circular(_high)),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Words('$count', TypeStyle.metaStrong, color: palette.surface, most: 12),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -294,7 +343,14 @@ class LinkWords extends StatelessWidget {
 
 /// Only an icon, with a name for VoiceOver.
 class GlyphButton extends StatelessWidget {
-  const GlyphButton(this.glyph, {super.key, required this.id, required this.label, required this.onTap, this.size = 24});
+  const GlyphButton(
+    this.glyph, {
+    super.key,
+    required this.id,
+    required this.label,
+    required this.onTap,
+    this.size = 24,
+  });
 
   final Glyph glyph;
   final String id;

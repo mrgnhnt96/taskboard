@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../frame/new_menu.dart';
 import '../models/json.dart';
 import '../models/later.dart';
 import '../models/work.dart';
 import '../store/files.dart';
+import 'attached.dart';
 
 /// A project on one Mac. Two Macs can have projects of the same name.
 typedef Spot = ({String mac, String project});
@@ -22,7 +24,8 @@ class Writing {
     this.digs = false,
     this.kind = IssueKind.bug,
     this.retries,
-    this.copies = const [],
+    this.hadAttached = 0,
+    this.attached = const [],
   });
 
   factory Writing.of(Json json) => Writing(
@@ -36,7 +39,8 @@ class Writing {
     digs: json['dig'] as bool? ?? false,
     kind: IssueKind.values.asNameMap()[json['kind']] ?? IssueKind.bug,
     retries: json['retries'] as int?,
-    copies: [...?(json['copies'] as List?)?.cast<int>()],
+    hadAttached: json['had_attached'] as int? ?? 0,
+    attached: json['attached'] == null ? const [] : listOf(json['attached'], Attached.of),
   );
 
   /// A prompt's words, or the title of anything else.
@@ -59,8 +63,11 @@ class Writing {
   /// The plan that's planned again with these words, on its Mac.
   final int? retries;
 
-  /// Attachments on its Mac that were sent with these words before, and go along again.
-  final List<int> copies;
+  /// How many pictures and files went with that plan.
+  final int hadAttached;
+
+  /// The pictures and files that go with it, in the order they came.
+  final List<Attached> attached;
 
   /// Where it goes. Null when it was written before any project was known.
   Spot? get spot => switch ((mac, project)) {
@@ -69,6 +76,12 @@ class Writing {
   };
 
   bool get hasWords => words.trim().isNotEmpty || detail.trim().isNotEmpty;
+
+  /// The plan it was tried with had the same with it, so that one can be tried again.
+  bool get hasSameAttached => attached.length == hadAttached && attached.every((one) => one.there != null);
+
+  /// There's nothing to lose.
+  bool get isEmpty => !hasWords && attached.isEmpty;
 
   Writing copyWith({
     String? words,
@@ -81,7 +94,7 @@ class Writing {
     bool? digs,
     IssueKind? kind,
     int? Function()? retries,
-    List<int>? copies,
+    List<Attached>? attached,
   }) => Writing(
     words: words ?? this.words,
     detail: detail ?? this.detail,
@@ -93,7 +106,8 @@ class Writing {
     digs: digs ?? this.digs,
     kind: kind ?? this.kind,
     retries: retries == null ? this.retries : retries(),
-    copies: copies ?? this.copies,
+    hadAttached: hadAttached,
+    attached: attached ?? this.attached,
   );
 
   /// These words in the shape of another kind: a prompt is one text, and the others have a title.
@@ -127,7 +141,8 @@ class Writing {
     'dig': digs,
     'kind': kind.name,
     'retries': ?retries,
-    if (copies.isNotEmpty) 'copies': copies,
+    if (hadAttached > 0) 'had_attached': hadAttached,
+    if (attached.isNotEmpty) 'attached': [for (final one in attached) one.json],
   };
 
   @override
@@ -192,7 +207,7 @@ class Drafts {
     return draft.._writing = draft.writing.at(spot);
   }
 
-  /// A draft without words isn't kept.
+  /// A draft with nothing in it isn't kept.
   void keep(Draft draft, Writing writing) {
     if (draft._writing == writing) return;
     draft._writing = writing;
@@ -201,12 +216,29 @@ class Drafts {
     if (kept == null) return;
     final (:all, :used, :kind) = kept;
     all.remove(draft);
-    if (writing.hasWords) all.insert(0, draft);
+    if (!writing.isEmpty) all.insert(0, draft);
     _save((all: all, used: used, kind: draft.thing == NewThing.backlog ? writing.kind : kind));
   }
 
   void drop(Draft draft) {
     if (_load() case final kept? when kept.all.remove(draft)) _save(kept);
+  }
+
+  /// The bytes of one that's attached. Null when they're gone, or while the phone is locked.
+  Uint8List? read(Attached one) => _files.read(one.file);
+
+  String pathOf(Attached one) => _files.path(one.file);
+
+  /// Forgets the pictures and files that no draft has any more.
+  void sweep() {
+    final kept = _load();
+    if (kept == null) return;
+    final used = {
+      for (final draft in kept.all)
+        for (final one in draft.writing.attached)
+          if (one.there == null) one.file,
+    };
+    _files.names(Attached.folder).where((name) => !used.contains(name)).forEach(_files.delete);
   }
 
   /// Something new went there.
