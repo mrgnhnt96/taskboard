@@ -8,7 +8,7 @@ import '../theme/type_style.dart';
 import 'press.dart';
 import 'rows.dart';
 
-/// A line of choices from edge to edge: something to pick, or a switch.
+/// A switch on a line from edge to edge.
 class OptionRow extends StatelessWidget {
   const OptionRow({
     super.key,
@@ -16,8 +16,7 @@ class OptionRow extends StatelessWidget {
     required this.label,
     required this.id,
     required this.onTap,
-    this.value,
-    this.isOn,
+    required this.isOn,
   });
 
   final Glyph glyph;
@@ -26,37 +25,19 @@ class OptionRow extends StatelessWidget {
 
   /// Null while it can't be changed.
   final VoidCallback? onTap;
-  final String? value;
-
-  /// Null when it isn't a switch.
-  final bool? isOn;
+  final bool isOn;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), room = Room.of(context), canTap = onTap != null;
-    final name = Words(label, TypeStyle.body, color: canTap ? palette.text : palette.faint);
-    final chosen = value == null
-        ? null
-        : Row(
-            mainAxisSize: room.isLargeText ? MainAxisSize.min : MainAxisSize.max,
-            mainAxisAlignment: room.isLargeText ? MainAxisAlignment.start : MainAxisAlignment.end,
-            spacing: Space.inside,
-            children: [
-              Flexible(
-                child: Words(value!, TypeStyle.strong, color: palette.text, maxLines: room.isLargeText ? null : 1),
-              ),
-              GlyphIcon(Glyph.down, size: 16, color: palette.faint),
-            ],
-          );
     return MergeSemantics(
       child: Semantics(
         toggled: isOn,
         child: Press(
           id: id,
           label: label,
-          value: value,
-          onTap: isOn == null || !canTap
-              ? onTap
+          onTap: !canTap
+              ? null
               : () {
                   Haptic.choose.play();
                   onTap!();
@@ -69,15 +50,8 @@ class OptionRow extends StatelessWidget {
               spacing: Space.item,
               children: [
                 GlyphIcon(glyph, color: palette.faint),
-                if (room.isLargeText && chosen != null)
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, chosen]),
-                  )
-                else ...[
-                  Expanded(child: name),
-                  if (chosen != null) Flexible(child: chosen),
-                ],
-                if (isOn case final isOn?) Opacity(opacity: canTap ? 1 : .5, child: _Switch(isOn: isOn)),
+                Expanded(child: Words(label, TypeStyle.body, color: canTap ? palette.text : palette.faint)),
+                Opacity(opacity: canTap ? 1 : .5, child: _Switch(isOn: isOn)),
               ],
             ),
           ),

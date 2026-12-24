@@ -214,8 +214,12 @@ class NewWork {
   void _tellPlan(Json changes) {
     final plan = _plan = {...?_plan, ...changes};
     _mac.answers['$_base/goal-plans/${plan['id']}'] = plan;
+    _listPlan(plan['goal'] == null ? plan : null);
     _mac.say('goal_plan', {'plan': plan});
   }
+
+  void _listPlan(Json? plan) =>
+      _mac.answers['$_base/goal-plans'] = {'items': [?plan], 'total': plan == null ? 0 : 1, 'next': null};
 
   void _tellGoal(Json changes) {
     final goal = _goal = {...?_goal, ...changes};
@@ -254,6 +258,7 @@ class NewWork {
       case '/phone/goal-plans/:id/drop':
         _work?.cancel();
         _mac.answers.remove('$_base/goal-plans/$_planId');
+        _listPlan(null);
         _mac.say('goal_plan_gone', {'id': _planId});
       case '/goals/:id/run' when parts[1] == '$_goalNumber':
         _tellGoal(switch (fields['at']) {
@@ -395,7 +400,7 @@ class NewWork {
     _tellGoal({
       'ref': _goalRef,
       'name': name,
-      'project': 'webapp',
+      'project': _plan?['project'] ?? 'webapp',
       'tldr': 'An email goes out when an order ships, with a link to follow it.',
       'state': 'ready',
       'paused': false,

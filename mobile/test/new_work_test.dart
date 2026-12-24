@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart' show TextRange;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/call.dart';
@@ -31,9 +33,16 @@ class _Form {
 
   Drafts get drafts => frame.drafts;
 
+  /// What's kept of a kind, in the project of the form.
+  Writing? kept(NewThing thing) => drafts.find(thing, webapp)?.writing;
+  Spot get webapp => (mac: setup.store.id, project: 'webapp');
+  Spot get notes => (mac: setup.store.id, project: 'notes');
+  void keep(NewThing thing, Writing writing) =>
+      drafts.keep(drafts.at(thing, writing.spot ?? webapp), writing.at(writing.spot ?? webapp));
+
   Future<void> open(NewThing thing) async {
     await setup.connect();
-    composer = Composer(thing, frame, close: () => closed++, open: sent.add)..projects.follow(setup.macs.all);
+    composer = Composer(frame.drafts.at(thing, frame.here), frame, close: () => closed++, open: sent.add)..projects.follow(setup.macs.all);
     addTearDown(composer.dispose);
     await eventually(() => composer.home != null, 'reading the projects');
   }
@@ -51,27 +60,75 @@ void main() {
   }
 
   group('drafts', () {
-    test('are there the next time the app opens, one of each kind', () {
+    const webapp = (mac: 'm', project: 'webapp'), notes = (mac: 'm', project: 'notes');
+    void keep(Drafts drafts, NewThing thing, Spot spot, String words) {
+      final draft = drafts.at(thing, spot);
+      drafts.keep(draft, draft.writing.copyWith(words: words));
+    }
+
+    test('are there the next time the app opens, one of each kind in each project', () {
       final folder = temporaryFolder();
-      Drafts(Files(folder))
-        ..[NewThing.goal] = const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp')
-        ..[NewThing.backlog] = const Writing(words: 'A bug', kind: IssueKind.gap)
+      final drafts = Drafts(Files(folder));
+      keep(drafts, NewThing.goal, webapp, 'Ship it');
+      keep(drafts, NewThing.goal, notes, 'Tag them');
+      keep(drafts, NewThing.task, webapp, 'Fix the footer');
+      drafts
+        ..use(webapp)
+        ..use(notes)
         ..setAnswer('m', 'I4', 9, 'who', 'The buyer');
       final again = Drafts(Files(folder));
-      expect(again[NewThing.goal], const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp'));
-      expect(again[NewThing.backlog].kind, IssueKind.gap);
-      expect(again[NewThing.task].hasWords, isFalse);
-      expect(again.place, (mac: 'm', project: 'webapp'));
+      expect(again.find(NewThing.goal, webapp)!.writing.words, 'Ship it');
+      expect(again.find(NewThing.goal, notes)!.writing.words, 'Tag them');
+      expect(again.find(NewThing.task, notes), isNull);
+      expect([for (final one in again.all) one.writing.words], ['Fix the footer', 'Tag them', 'Ship it']);
+      expect(again.used, [notes, webapp]);
       expect(again.answer('m', 'I4', 9, 'who'), 'The buyer');
       expect(again.answer('m', 'I4', 10, 'who'), isEmpty, reason: 'a new report asks anew');
       again.dropAnswers('m', 'I4');
       expect(Drafts(Files(folder)).hasAnswer('m', 'I4'), isFalse);
     });
 
+    test('without words aren’t kept', () {
+      final folder = temporaryFolder(), drafts = Drafts(Files(folder));
+      keep(drafts, NewThing.task, webapp, 'Fix the footer');
+      keep(drafts, NewThing.task, webapp, ' ');
+      expect(Drafts(Files(folder)).all, isEmpty);
+    });
+
+    test('a backlog item starts with the kind of the last one', () {
+      final folder = temporaryFolder(), drafts = Drafts(Files(folder)), draft = drafts.at(NewThing.backlog, webapp);
+      drafts
+        ..keep(draft, draft.writing.copyWith(words: 'No undo', kind: IssueKind.gap))
+        ..drop(draft);
+      expect(Drafts(Files(folder)).at(NewThing.backlog, notes).writing.kind, IssueKind.gap);
+    });
+
+    test('of the old version are read once, into the new file', () {
+      final folder = temporaryFolder(), files = Files(folder);
+      void old(String name, Writing writing) => files.write(name, utf8.encode(jsonEncode(writing.json)));
+      old('goal.json', const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp'));
+      old('issue.json', const Writing(kind: IssueKind.gap, mac: 'm', project: 'notes'));
+      old('task.json', const Writing(words: 'Fix the footer'));
+      final drafts = Drafts(files);
+      expect(
+        drafts.find(NewThing.goal, webapp)!.writing,
+        const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp'),
+      );
+      expect(drafts.all, hasLength(2));
+      expect(drafts.used, containsAll([webapp, notes]));
+      expect([for (final name in ['goal.json', 'issue.json', 'task.json']) files.has(name)], everyElement(isFalse));
+      final again = Drafts(Files(folder));
+      expect(again.all, hasLength(2));
+      expect(again.at(NewThing.backlog, notes).writing.kind, IssueKind.gap);
+      expect(again.at(NewThing.task, notes).writing.words, 'Fix the footer', reason: 'it had no project yet');
+    });
+
     test('that can’t be read count as none', () {
       final folder = temporaryFolder();
-      Files(folder).write('task.json', 'not json'.codeUnits);
-      expect(Drafts(Files(folder))[NewThing.task], const Writing());
+      Files(folder)
+        ..write('task.json', 'not json'.codeUnits)
+        ..write('new.json', 'not json'.codeUnits);
+      expect(Drafts(Files(folder)).all, isEmpty);
     });
 
     test('change shape with the kind', () {
@@ -87,7 +144,7 @@ void main() {
   group('the form', () {
     test('asks before it puts words over a draft', () async {
       final it = await opened(NewThing.task);
-      it.drafts[NewThing.idea] = const Writing(words: 'A strip', detail: 'Of days.');
+      it.keep(NewThing.idea, const Writing(words: 'A strip', detail: 'Of days.'));
       it.composer
         ..type('Undo everywhere', Field.words)
         ..change(NewThing.idea);
@@ -97,7 +154,7 @@ void main() {
       expect(it.composer.thing, NewThing.idea);
       expect(it.composer.writing.words, 'A strip');
       expect(it.composer.writing.detail, 'Of days.\n\nUndo everywhere');
-      expect(it.drafts[NewThing.task].hasWords, isFalse);
+      expect(it.kept(NewThing.task), isNull);
     });
 
     test('asks on Cancel only when something is written', () async {
@@ -109,7 +166,7 @@ void main() {
       expect(it.composer.asking, isA<AskKeep>());
       it.composer.deleteDraft();
       expect(it.closed, 1);
-      expect(it.drafts[NewThing.goal].hasWords, isFalse);
+      expect(it.kept(NewThing.goal), isNull);
       final other = await opened(NewThing.goal);
       other.composer.leave();
       expect(other.closed, 1);
@@ -117,7 +174,7 @@ void main() {
 
     test('a goal goes where agents can run, and the draft goes once it’s sent', () async {
       final it = await opened(NewThing.goal);
-      expect([for (final home in it.composer.homes) home.project], ['webapp']);
+      expect(it.composer.home!.spot, it.webapp);
       it.composer
         ..type('Email people when an order ships.', Field.words)
         ..setRuns(true);
@@ -125,7 +182,47 @@ void main() {
       await it.composer.send();
       expect(it.sent.single, isA<SentGoal>());
       expect(it.asked('/phone/goal-plans').single, containsPair('run', true));
-      expect(it.drafts[NewThing.goal].hasWords, isFalse);
+      expect(it.kept(NewThing.goal), isNull);
+    });
+
+    test('starts in the project of the list, else in the one used last', () async {
+      final it = await opened(NewThing.task);
+      expect(it.frame.here, isNull);
+      it.drafts.use(it.notes);
+      expect(it.frame.here, it.notes);
+      it.frame.keepTo(FrameTab.goals, it.webapp);
+      expect(it.frame.here, it.webapp);
+      it.frame.keepTo(FrameTab.goals, (mac: 'another', project: 'webapp'));
+      expect(it.frame.here, it.notes, reason: 'its Mac isn’t shown');
+    });
+
+    test('a goal’s project without a checkout stays, with the reason', () async {
+      final it = await opened(NewThing.goal);
+      final notes = it.composer.homes.firstWhere((one) => one.project == 'notes');
+      it.composer
+        ..type('Tag them', Field.words)
+        ..choose(notes);
+      expect(it.composer.home!.spot, it.notes);
+      expect(it.composer.whyNot(notes), 'No checkout on Studio');
+      expect(it.composer.isOff, isTrue);
+      it.composer.change(NewThing.idea);
+      expect(it.composer.home!.spot, it.notes);
+      expect(it.composer.isOff, isFalse);
+    });
+
+    test('another project takes the words along', () async {
+      final it = await opened(NewThing.task);
+      it.composer
+        ..type('Fix the footer', Field.words)
+        ..moved(const TextRange.collapsed(3), Field.words)
+        ..choose(it.composer.homes.firstWhere((one) => one.project == 'notes'));
+      expect(it.composer.writing.words, 'Fix the footer');
+      expect(it.composer.cursor, const TextRange.collapsed(3));
+      expect(it.kept(NewThing.task), isNull);
+      expect(it.drafts.find(NewThing.task, it.notes)!.writing.words, 'Fix the footer');
+      await it.composer.send();
+      expect(it.asked('/tasks').single['project'], 'notes');
+      expect(it.frame.here, it.notes);
     });
 
     test('a refused send keeps the words', () async {
@@ -141,7 +238,7 @@ void main() {
 
     test('a plan that can’t be tried again is sent as a new one', () async {
       final it = await opened(NewThing.goal);
-      it.drafts[NewThing.goal] = const Writing(words: 'Ship it', retries: 6);
+      it.composer.bring(const Bringing(NewThing.goal, Writing(words: 'Ship it', retries: 6)));
       it.setup.mac.refuses['${Call.base}/phone/goal-plans/6/retry'] = 'not_found';
       await it.composer.send();
       expect(it.composer.writing.retries, isNull);

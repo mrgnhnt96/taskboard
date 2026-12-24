@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../compose/composer.dart';
 import '../../compose/drafts.dart';
-import '../../frame/frame.dart';
 import '../../frame/new_menu.dart';
 import '../../parts/buttons.dart';
 import '../../parts/rows.dart';
@@ -42,46 +41,6 @@ class KindsSheet extends StatelessWidget {
   );
 }
 
-class ProjectsSheet extends StatelessWidget {
-  const ProjectsSheet(this.composer, {super.key});
-
-  final Composer composer;
-
-  @override
-  Widget build(BuildContext context) {
-    final frame = Frame.of(context);
-    return ListenableBuilder(
-      listenable: composer.projects,
-      builder: (context, _) {
-        final homes = composer.homes, chosen = composer.home?.id, projects = composer.projects;
-        // The rest is read while the first of them are on the screen.
-        if (projects.hasMore) WidgetsBinding.instance.addPostFrameCallback((_) => projects.more().ignore());
-        return SheetFrame(
-          'Project',
-          id: 'projects',
-          children: [
-            for (final home in homes)
-              Choice(
-                home.project,
-                id: 'project-${home.project}',
-                glyph: Glyph.folder,
-                about: frame.nameOf(home.mac),
-                isChosen: home.id == chosen,
-                onTap: _then(context, () => composer.choose(home), isChoice: true),
-              ),
-            if (projects.hasMore)
-              const SkeletonRows(count: 1)
-            else if (homes.isEmpty)
-              projects.isLoading
-                  ? const SkeletonRows(count: 3)
-                  : const QuietBlock('No projects yet', id: 'no-projects'),
-          ],
-        );
-      },
-    );
-  }
-}
-
 class KeepSheet extends StatelessWidget {
   const KeepSheet(this.composer, {super.key});
 
@@ -106,14 +65,15 @@ class KeepSheet extends StatelessWidget {
 
 /// There's a draft of that kind already.
 class ClashSheet extends StatelessWidget {
-  const ClashSheet(this.composer, this.words, {super.key});
+  const ClashSheet(this.composer, this.words, this.draft, {super.key});
 
   final Composer composer;
   final Bringing words;
+  final Writing draft;
 
   @override
   Widget build(BuildContext context) {
-    final thing = words.thing, draft = Frame.of(context).drafts[thing];
+    final thing = words.thing;
     return SheetFrame(
       'You have ${thing == NewThing.idea ? 'an' : 'a'} ${thing.title.toLowerCase()} draft',
       id: 'clash',

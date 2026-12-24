@@ -1,6 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../compose/composer.dart';
+import '../../compose/drafts.dart';
 import '../../compose/listener.dart';
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
@@ -19,24 +20,26 @@ import '../../theme/type_style.dart';
 import '../ideas/idea_page.dart';
 import '../plan/plan_page.dart';
 import '../work/issue_page.dart';
+import '../work/project_chooser.dart';
 import '../work/task_page.dart';
 import 'compose_field.dart';
 import 'compose_options.dart';
 import 'compose_sheets.dart';
+import 'project_line.dart';
 
 /// Where something new is written.
 class NewPlace extends Place {
   /// Not a constant: the frame closes the page by which one it is.
   // ignore: prefer_const_constructors_in_immutables
-  NewPlace(this.thing, {this.bringing});
+  NewPlace(this.draft, {this.bringing});
 
-  final NewThing thing;
+  final Draft draft;
 
   /// Words that are written already, to begin with.
   final Bringing? bringing;
 
   @override
-  FrameTab get tab => switch (thing) {
+  FrameTab get tab => switch (draft.thing) {
     NewThing.task || NewThing.goal => FrameTab.goals,
     NewThing.idea || NewThing.backlog => FrameTab.ideas,
   };
@@ -57,12 +60,18 @@ class _ComposePage extends StatefulWidget {
 class _ComposePageState extends State<_ComposePage> {
   late final Frame _frame = Frame.read(context);
   late final _composer = Composer(
-    widget.place.thing,
+    widget.place.draft,
     _frame,
     close: () => _frame.close(widget.place),
     open: _open,
   );
   final _focuses = {for (final field in Field.values) field: FocusNode(debugLabel: field.name)};
+
+  /// The chooser is in the place of the form. The form stays under it, so its words keep their cursor.
+  var _isChoosing = false;
+
+  /// The field that had the keyboard before.
+  Field? _wrote;
 
   /// The question that has its sheet open.
   Asking? _asked;
@@ -75,7 +84,7 @@ class _ComposePageState extends State<_ComposePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (widget.place.bringing case final words?) _composer.bring(words);
-      if (widget.place.thing != NewThing.goal && _composer.asking == null) _focuses[Field.words]!.requestFocus();
+      if (widget.place.draft.thing != NewThing.goal && _composer.asking == null) _focuses[Field.words]!.requestFocus();
     });
   }
 
@@ -108,7 +117,7 @@ class _ComposePageState extends State<_ComposePage> {
       context,
       (_) => switch (asking) {
         AskKeep() => KeepSheet(_composer),
-        AskClash(:final words) => ClashSheet(_composer, words),
+        AskClash(:final words, :final draft) => ClashSheet(_composer, words, draft),
         AskMatch(:final matches) => MatchSheet(_composer, matches),
       },
     );
@@ -141,23 +150,66 @@ class _ComposePageState extends State<_ComposePage> {
     _composer.listen().ignore();
   }
 
+  void _pick() {
+    Haptic.press.play();
+    _composer.stopListening();
+    _wrote = _focuses.entries.where((one) => one.value.hasFocus).firstOrNull?.key;
+    // Few projects have no field to keep the keyboard for.
+    if (_composer.projects.rows.length <= ProjectChooser.few) _rest();
+    setState(() => _isChoosing = true);
+  }
+
+  void _picked([Home? home]) {
+    if (home != null) _composer.choose(home);
+    setState(() => _isChoosing = false);
+    if (_wrote case final field?) {
+      _focuses[field]!.requestFocus();
+    } else {
+      _rest();
+    }
+  }
+
   void _leave() {
     _rest();
     _composer.leave();
   }
 
-  bool get _isOff => _composer.isSending || (_composer.home?.mac.isGone ?? true);
+  bool get _isOff => _composer.isSending || _composer.isOff;
 
   /// A goal starts with speaking it.
   bool get _isSpoken => _composer.thing == NewThing.goal && _composer.writing.words.trim().isEmpty;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    // Back from the chooser goes to the words.
+    canPop: !_isChoosing,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(offstage: _isChoosing, child: _form(context)),
+        if (_isChoosing)
+          ProjectChooser(
+            _composer.projects,
+            chosen: _composer.home?.spot,
+            whyNot: _composer.whyNot,
+            backTo: 'the ${_composer.thing.title.toLowerCase()}',
+            keepsKeyboard: _wrote != null,
+            onBack: _picked,
+            onPick: _picked,
+          ),
+      ],
+    ),
+  );
+
+  Widget _form(BuildContext context) {
     // Whether its Mac can be reached.
     Frame.of(context);
     final room = Room.of(context), thing = _composer.thing;
     // In a low screen the keyboard leaves room for the words alone.
-    final isTight = room.isShort && MediaQuery.viewInsetsOf(context).bottom > 0;
+    final hasKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final isTight = (room.isShort || room.isFull) && hasKeyboard;
+    // So does a high one when the letters are large, but for the buttons.
+    final isCrowded = room.isLargeText && hasKeyboard;
     return PageFrame(
       id: 'new-${thing.name}',
       title: 'New ${thing.title.toLowerCase()}',
@@ -165,6 +217,7 @@ class _ComposePageState extends State<_ComposePage> {
       leave: Leave.cancel,
       onLeave: _leave,
       lead: _kind(),
+      line: ProjectLine(_composer, onTap: _pick),
       trailing: isTight ? _main(isSmall: true) : null,
       hasSearch: false,
       hasUndos: false,
@@ -172,10 +225,10 @@ class _ComposePageState extends State<_ComposePage> {
       actions: isTight
           ? const []
           : [
-              if (!_composer.isListening && !_isSpoken) ...[
+              if (!_composer.isListening && !_isSpoken && !isCrowded) ...[
                 Pill.round(Glyph.mic, id: 'dictate', label: 'Dictate', onTap: _listen),
                 if (thing == NewThing.task && _composer.canStart)
-                  Pill('Save', id: 'save', onTap: _isOff ? null : () => _composer.send(How.save)),
+                  Pill('Save', id: 'save', isInBar: true, onTap: _isOff ? null : () => _composer.send(How.save)),
               ],
               _main(),
             ],
@@ -186,7 +239,7 @@ class _ComposePageState extends State<_ComposePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: _writing(room)),
-              if (!isTight) ComposeOptions(_composer, onProject: () => _sheet(ProjectsSheet(_composer))),
+              if (!isTight && !isCrowded) ComposeOptions(_composer),
             ],
           ),
         ),
@@ -215,7 +268,7 @@ class _ComposePageState extends State<_ComposePage> {
           mainAxisSize: MainAxisSize.min,
           spacing: Space.inside,
           children: [
-            Flexible(child: Words(title, TypeStyle.strong, color: text, maxLines: 1, most: 28)),
+            Flexible(child: Words(title, TypeStyle.strong, color: text, maxLines: 1, most: 22)),
             GlyphIcon(Glyph.down, size: 16, color: text),
           ],
         ),
@@ -225,61 +278,65 @@ class _ComposePageState extends State<_ComposePage> {
 
   Widget _writing(Room room) {
     final palette = Palette.of(context), isGoal = _composer.thing == NewThing.goal;
-    final isBeside = room.isShort && !room.isLargeText;
+    final isBeside = room.isShort;
     ComposeField field(Field field, String label) =>
         ComposeField(_composer, field, label: label, focus: _focuses[field]!, next: _focuses[Field.detail]!);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: () => _focuses[isGoal ? Field.words : _composer.field]!.requestFocus(),
-      child: ColoredBox(
-        color: palette.raised,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(room.left, isBeside ? 0 : Space.related, room.right, Space.gutter),
-                child: isGoal
-                    ? field(Field.words, 'What should be true when it’s done?')
-                    : Flex(
-                        direction: isBeside ? Axis.horizontal : Axis.vertical,
-                        crossAxisAlignment: isBeside ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
-                        spacing: isBeside ? Space.section : Space.group,
-                        children: [
-                          for (final one in [field(Field.words, 'Title'), field(Field.detail, 'Details')])
-                            isBeside ? Expanded(child: one) : one,
-                        ],
-                      ),
+    final line = isBeside
+        ? VerticalDivider(width: 1, thickness: 1, color: palette.divider)
+        : Divider(height: 1, thickness: 1, color: palette.divider);
+    final fields = isGoal
+        ? [Expanded(child: field(Field.words, 'What should be true when it’s done?'))]
+        : [
+            if (isBeside) Expanded(child: field(Field.words, 'Title')) else field(Field.words, 'Title'),
+            line,
+            Expanded(child: field(Field.detail, 'Details')),
+          ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        room.left,
+        room.isShort ? Space.related : Space.inside,
+        room.right,
+        room.isShort ? Space.related : Space.gutter,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.raised,
+                borderRadius: BorderRadius.circular(Corner.control),
+                border: Border.all(color: palette.outline, strokeAlign: BorderSide.strokeAlignOutside),
+              ),
+              child: Flex(
+                direction: isBeside ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: fields,
               ),
             ),
-            ?_trouble(room),
-            if (_composer.isListening)
-              VoiceBars(_composer.levels)
-            else if (isGoal)
-              ListenableBuilder(
-                listenable: _focuses[Field.words]!,
-                builder: (_, _) => FieldRule(isOn: _focuses[Field.words]!.hasFocus),
-              ),
-          ],
-        ),
+          ),
+          ?_trouble(),
+          if (_composer.isListening)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.item),
+              child: VoiceBars(_composer.levels),
+            ),
+        ],
       ),
     );
   }
 
   /// What's wrong with what was asked of the form itself.
-  Widget? _trouble(Room room) {
-    final isDenied = !_composer.isMissing && _composer.listenTrouble == ListenTrouble.denied;
+  Widget? _trouble() {
+    final isDenied = _composer.listenTrouble == ListenTrouble.denied;
     final words = switch (_composer.listenTrouble) {
-      _ when _composer.isMissing =>
-        _composer.thing == NewThing.goal ? 'Say or write what you want first.' : 'Give it a title first.',
       ListenTrouble.denied => 'The microphone is off for Taskboard.',
       ListenTrouble.unavailable => 'Dictation isn’t available right now.',
       null => null,
     };
     if (words == null) return null;
     return Padding(
-      padding: EdgeInsets.fromLTRB(room.left, 0, room.right, Space.related),
+      padding: const EdgeInsets.only(top: Space.item),
       child: Notice(
         words,
         id: 'trouble',
@@ -293,8 +350,9 @@ class _ComposePageState extends State<_ComposePage> {
   }
 
   Widget? _notice() {
-    if (_composer.home case Home(:final mac)) {
-      if (Reading.of(mac).whyNothingCanBeSent case final why?) return Notice(why, id: 'cannot-send', tone: Tone.failed);
+    // The project's own line says it when it's only about that one.
+    if (_composer.home case final home? when _composer.whyNot(home) == null) {
+      if (Reading.of(home.mac).whyNothingCanBeSent case final why?) return Notice(why, id: 'cannot-send', tone: Tone.failed);
     }
     if (_composer.failure case final failure?) {
       return Notice(
@@ -316,6 +374,7 @@ class _ComposePageState extends State<_ComposePage> {
         look: PillLook.main,
         glyph: Glyph.tick,
         isSmall: isSmall,
+        isInBar: true,
         onTap: _composer.stopListening,
       );
     }
@@ -326,6 +385,7 @@ class _ComposePageState extends State<_ComposePage> {
         look: PillLook.main,
         glyph: Glyph.mic,
         isSmall: isSmall,
+        isInBar: true,
         onTap: _listen,
       );
     }
@@ -335,6 +395,7 @@ class _ComposePageState extends State<_ComposePage> {
       look: PillLook.main,
       glyph: _composer.needsFace && !isSmall ? Glyph.face : null,
       isSmall: isSmall,
+      isInBar: true,
       onTap: _isOff ? null : _composer.send,
     );
   }

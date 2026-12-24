@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../compose/composer.dart';
 import '../../frame/new_menu.dart';
+import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
 import '../../theme/palette.dart';
@@ -70,6 +71,13 @@ class _ComposeFieldState extends State<ComposeField> {
     if (widget.focus.hasFocus) _composer.moved(_range, widget.field);
   }
 
+  /// Pressed beside its words: it goes on after them.
+  void _enter() {
+    if (widget.focus.hasFocus) return;
+    _words.selection = TextSelection.collapsed(offset: _words.text.length);
+    widget.focus.requestFocus();
+  }
+
   TextRange? get _range => switch (_words.selection) {
     final range when range.isValid => TextRange(start: range.start, end: range.end),
     _ => null,
@@ -95,38 +103,87 @@ class _ComposeFieldState extends State<ComposeField> {
     final type = isBig ? TypeStyle.title : TypeStyle.body, scaler = type.scaler(context);
     final style = type.on(palette.text).copyWith(fontWeight: isBig ? FontWeight.w500 : null);
     final isHearing = _composer.isListening && _composer.field == widget.field;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(child: Words(widget.label, TypeStyle.metaStrong, color: palette.text)),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.related),
-          child: Semantics(
-            identifier: '${_composer.thing.name}-${widget.field.name}',
-            label: widget.label,
-            container: true,
-            child: MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: scaler),
-              child: TextField(
-                controller: _words,
-                focusNode: widget.focus,
-                minLines: _isTitle || room.isShort ? 1 : _isGoal ? 3 : 2,
-                maxLines: null,
-                keyboardType: _isTitle ? TextInputType.text : TextInputType.multiline,
-                textInputAction: _isTitle ? TextInputAction.next : TextInputAction.newline,
-                onEditingComplete: _isTitle ? widget.next.requestFocus : null,
-                inputFormatters: [if (_isTitle) const _OneLine()],
-                textCapitalization: TextCapitalization.sentences,
-                cursorColor: palette.link,
-                scrollPadding: const EdgeInsets.symmetric(vertical: Space.section),
-                style: style,
-                decoration: null,
+    final ring = isHearing
+        ? palette.working.color
+        : widget.focus.hasFocus
+        ? palette.primary
+        : null;
+    final label = isHearing
+        ? palette.working.color
+        : widget.focus.hasFocus
+        ? palette.link
+        : palette.faint;
+    final missing = isBig && _composer.isMissing
+        ? _isGoal
+              ? 'Say or write what you want first.'
+              : 'Give it a title first.'
+        : null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: _enter,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.item),
+        // Always there: the field would be made anew, and lose the keyboard, if this came and went.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Corner.control),
+          border: ring == null ? null : Border.all(color: ring, width: 2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.inside,
+          children: [
+            ExcludeSemantics(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: Space.item,
+                children: [
+                  Words(widget.label, TypeStyle.metaStrong, color: label),
+                  if (isHearing)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.inside,
+                      children: [
+                        GlyphIcon(Glyph.mic, size: 16, color: label),
+                        Words('Listening', TypeStyle.metaStrong, color: label),
+                      ],
+                    ),
+                ],
               ),
             ),
-          ),
+            Semantics(
+              identifier: '${_composer.thing.name}-${widget.field.name}',
+              label: widget.label,
+              container: true,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: scaler),
+                child: TextField(
+                  controller: _words,
+                  focusNode: widget.focus,
+                  minLines: _isTitle || room.isShort ? 1 : 3,
+                  maxLines: null,
+                  keyboardType: _isTitle ? TextInputType.text : TextInputType.multiline,
+                  textInputAction: _isTitle ? TextInputAction.next : TextInputAction.newline,
+                  onEditingComplete: _isTitle ? widget.next.requestFocus : null,
+                  inputFormatters: [if (_isTitle) const _OneLine()],
+                  textCapitalization: TextCapitalization.sentences,
+                  cursorColor: palette.link,
+                  scrollPadding: const EdgeInsets.symmetric(vertical: Space.section),
+                  style: style,
+                  decoration: null,
+                ),
+              ),
+            ),
+            if (missing != null)
+              Semantics(
+                identifier: 'trouble',
+                container: true,
+                liveRegion: true,
+                child: Words(missing, TypeStyle.metaStrong, color: palette.failed.color),
+              ),
+          ],
         ),
-        if (!_isGoal) FieldRule(isOn: widget.focus.hasFocus, isHearing: isHearing),
-      ],
+      ),
     );
   }
 }
@@ -145,36 +202,6 @@ class _OneLine extends TextInputFormatter {
     return TextEditingValue(
       text: '$before${now.text.substring(place).replaceAll(_breaks, ' ')}',
       selection: TextSelection.collapsed(offset: before.length),
-    );
-  }
-}
-
-/// The line under what's written, in the colour of who's writing.
-class FieldRule extends StatelessWidget {
-  const FieldRule({super.key, required this.isOn, this.isHearing = false});
-
-  final bool isOn;
-
-  /// Dictation puts its words here.
-  final bool isHearing;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    // Always as high as the thicker one, so nothing moves when it's focused.
-    return SizedBox(
-      height: 2,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: Container(
-          height: isOn || isHearing ? 2 : 1,
-          color: isHearing
-              ? palette.working.color
-              : isOn
-              ? palette.link
-              : palette.outline,
-        ),
-      ),
     );
   }
 }

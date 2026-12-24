@@ -55,19 +55,20 @@ class _BacklogPageState extends State<_BacklogPage> {
   final _deeds = <String, Deed>{};
   final _swiped = ValueNotifier<String?>(null);
   Listenable? _changes;
-  String? _project;
+  late Frame _frame;
   var _showsDropped = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final frame = Frame.of(context);
+    final frame = _frame = Frame.of(context);
     _items.follow(frame.shown);
     _changes ??= Listenable.merge([_items, frame.droppedIssues]);
   }
 
   @override
   void dispose() {
+    _frame.forgetFilter(FrameTab.ideas);
     _items.dispose();
     _swiped.dispose();
     for (final deed in _deeds.values) {
@@ -87,20 +88,20 @@ class _BacklogPageState extends State<_BacklogPage> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: _changes!, builder: (context, _) => _page(context));
 
   Widget _page(BuildContext context) {
-    final frame = Frame.of(context);
+    final frame = Frame.of(context), kept = frame.filterOf(FrameTab.ideas);
     final rows = [
       for (final one in _items.rows)
-        if (_project == null || one.item.project == _project) one,
+        if (kept == null || kept == (mac: one.mac.id, project: one.item.project)) one,
     ];
     final dropped = [
       for (final one in frame.droppedIssues.today)
-        if (_project == null || one.issue.project == _project)
+        if (kept == null || kept == (mac: one.mac, project: one.issue.project))
           if (frame.shown.where((mac) => mac.id == one.mac).firstOrNull case final mac?)
             if (mac.canReopenIssues) (one, mac),
     ];
     // A row, or the project the next ones are about.
     final lines = <Object>[];
-    if (_project == null) {
+    if (kept == null) {
       final projects = <String, List<Placed<IssueRow>>>{};
       for (final one in rows) {
         (projects[one.item.project] ??= []).add(one);
@@ -122,7 +123,7 @@ class _BacklogPageState extends State<_BacklogPage> {
       leaveLabel: 'Back to Ideas',
       trailing: const MacsButton(),
       macs: frame.shown,
-      head: ProjectFilter(_project, onPick: (project) => setState(() => _project = project)),
+      head: const ProjectFilter(FrameTab.ideas),
       refresh: _items.refresh,
       more: _items.hasMore ? _items.more : null,
       slivers: [
@@ -133,10 +134,10 @@ class _BacklogPageState extends State<_BacklogPage> {
               builder: (context) => nothingIn(
                 context,
                 [_items],
-                project: _project,
+                project: kept,
                 none: 'No open items',
                 onShowAll: () {
-                  setState(() => _project = null);
+                  frame.keepTo(FrameTab.ideas, null);
                   frame.showOnly(null);
                 },
                 empty: const QuietBlock(

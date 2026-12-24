@@ -18,6 +18,7 @@ class WordField extends StatelessWidget {
     this.lines = 1,
     this.action,
     this.isPlain = false,
+    this.keepsKeyboard = false,
     this.glyph,
     this.trailing,
     this.error,
@@ -39,6 +40,9 @@ class WordField extends StatelessWidget {
 
   /// It takes the words as they're typed: a link, or a name.
   final bool isPlain;
+
+  /// Return doesn't close the keyboard.
+  final bool keepsKeyboard;
   final Glyph? glyph;
 
   /// At its end, as Clear is.
@@ -70,6 +74,7 @@ class WordField extends StatelessWidget {
         autocorrect: !isPlain,
         enableSuggestions: !isPlain,
         textCapitalization: isPlain ? TextCapitalization.none : TextCapitalization.sentences,
+        onEditingComplete: keepsKeyboard ? words.clearComposing : null,
         onSubmitted: onDone,
         cursorColor: palette.primary,
         style: TypeStyle.body.on(palette.text),

@@ -189,9 +189,133 @@ void main() {
       await compose(tester, 'task', size: const Size(852, 393));
       tester.view.viewPadding = const FakeViewPadding(left: 59 * 3, right: 59 * 3, bottom: 21 * 3);
       await write(tester, 'Fix the footer');
-      expect(tester.getTopLeft(find.byType(EditableText).first).dx, 59);
+      // A card holds them, with its own space inside.
+      expect(tester.getTopLeft(find.byType(EditableText).first).dx, 59 + 16);
       expect(tester.getTopRight(find.byType(ButtonRow)).dx, 852 - 59);
       expect(tester.getSize(find.byType(ButtonRow)).width, 520);
+      await tester.close();
+    });
+
+    testWidgets('with large letters, the microphone shares a row with Save, and its title is beside Cancel', (tester) async {
+      await compose(tester, 'task', text: 2);
+      final mic = tester.getRect(tester.id('dictate')), start = tester.getRect(tester.id('send'));
+      expect(tester.getRect(tester.id('save')).center.dy, mic.center.dy);
+      expect(mic.width, 56);
+      expect(start.width, 393 - 32);
+      expect(tester.getTopLeft(tester.id('kind')).dx - tester.getTopRight(tester.id('cancel')).dx, lessThan(16));
+      await tester.close();
+    });
+
+    testWidgets('sideways with large letters, its button is after the words, or right above them', (tester) async {
+      await compose(tester, 'task', size: const Size(852, 393), text: 2);
+      final title = find.byType(EditableText).first, details = find.byType(EditableText).last;
+      expect(tester.getTopLeft(title).dy, tester.getTopLeft(details).dy);
+      await reach(tester, 'send');
+      expect(tester.getTopLeft(tester.id('send')).dy, greaterThan(tester.getBottomLeft(title).dy));
+      await tester.tap(title);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 200 * 3);
+      await tester.rest();
+      expect(tester.getBottomLeft(tester.id('send')).dy, lessThanOrEqualTo(tester.getTopLeft(title).dy));
+      expect(tester.getTopLeft(tester.id('send')).dy, greaterThan(tester.getTopLeft(tester.id('project')).dy));
+      await tester.close();
+    });
+
+    testWidgets('starts in the project of the list, and says where it went', (tester) async {
+      final opened = await tester.open({'one'});
+      await tester.until(() => opened.macs.all.first.isConnected, 'connecting');
+      await tester.tapOn('tab-goals');
+      await tester.tapOn('filter-project');
+      await tester.tapOn('project-notes');
+      await leaves(tester, 'page-projects');
+      await tester.tapOn('new');
+      await tester.tapOn('new-task');
+      await appears(tester, 'page-new-task');
+      expect(find.descendant(of: tester.id('project'), matching: find.text('notes')), findsOne);
+      await write(tester, 'Fix the footer');
+      await tester.tapOn('send');
+      await leaves(tester, 'page-new-task');
+      expect(sent(opened, '/tasks').single['project'], 'notes');
+      expect(find.textContaining('notes'), findsWidgets);
+      await tester.close();
+    });
+
+    testWidgets('its project changes in two taps, with the words, the cursor and the keyboard', (tester) async {
+      final opened = await compose(tester, 'task', words: {'many'});
+      await tester.until(() => opened.macs.all.every((mac) => mac.isConnected), 'connecting');
+      await write(tester, 'Fix the footer');
+      final words = tester.widget<EditableText>(find.byType(EditableText).first).controller;
+      words.selection = const TextSelection.collapsed(offset: 3);
+      await tester.rest();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.tapOn('project');
+      await appears(tester, 'page-projects');
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.enterText(find.byType(EditableText).last, 'design sy');
+      await tester.rest();
+      expect(tester.id('project-atlas-search'), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await leaves(tester, 'page-projects');
+      expect(find.descendant(of: tester.id('project'), matching: find.text('design-system')), findsOne);
+      expect(words.text, 'Fix the footer');
+      expect(words.selection, const TextSelection.collapsed(offset: 3));
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.close();
+    });
+
+    testWidgets('Back leaves the project as it was', (tester) async {
+      await compose(tester, 'task');
+      await tester.tapOn('project');
+      await appears(tester, 'page-projects');
+      expect(has(tester, 'find-project'), isFalse, reason: 'two are seen at a glance');
+      await tester.tapOn('back');
+      await leaves(tester, 'page-projects');
+      expect(has(tester, 'page-new-task'), isTrue);
+      await tester.close();
+    });
+
+    testWidgets('a project without a checkout can’t be chosen for a goal', (tester) async {
+      await compose(tester, 'goal', words: {'many'});
+      await tester.tapOn('project');
+      await appears(tester, 'project-field-notes');
+      expect(find.text('No checkout on Studio'), findsOne);
+      await tester.tapOn('project-field-notes');
+      expect(has(tester, 'page-projects'), isTrue);
+      await tester.close();
+    });
+
+    testWidgets('a draft of another project is under New, and opens in it', (tester) async {
+      await compose(tester, 'task');
+      await write(tester, 'Fix the footer');
+      await tester.tapOn('project');
+      await tester.tapOn('project-notes');
+      await leaves(tester, 'page-projects');
+      await tester.tapOn('cancel');
+      await tester.tapOn('keep-draft');
+      await leaves(tester, 'page-new-task');
+      await tester.tapOn('tab-goals');
+      await tester.tapOn('filter-project');
+      await tester.tapOn('project-webapp');
+      await leaves(tester, 'page-projects');
+      await tester.tapOn('new');
+      expect(find.descendant(of: tester.id('draft-0'), matching: find.text('notes')), findsOne);
+      await tester.tapOn('draft-0');
+      await appears(tester, 'page-new-task');
+      expect(find.text('Fix the footer'), findsOne);
+      expect(find.descendant(of: tester.id('project'), matching: find.text('notes')), findsOne);
+      await tester.close();
+    });
+
+    testWidgets('a sent goal is on Goals while it’s planned, and opens its plan', (tester) async {
+      await compose(tester, 'goal', words: {'one', 'unplanned'});
+      await planned(tester, 'Email people when an order ships');
+      await tester.tapOn('back');
+      await leaves(tester, 'page-plan');
+      await tester.tapOn('tab-goals');
+      final row = find.byWidgetPredicate((one) => one is ItemRow && one.id.startsWith('plan-'));
+      await tester.until(() => row.evaluate().isNotEmpty, 'the plan’s row');
+      expect(find.descendant(of: row, matching: find.text('Email people when an order ships')), findsOne);
+      await tester.tap(row);
+      await appears(tester, 'page-plan');
       await tester.close();
     });
 
@@ -436,6 +560,7 @@ void main() {
         await write(tester, 'Goals finish on time even when a wave runs long, on every Mac in the house');
         expect(tester.takeException(), isNull);
         if (thing == 'goal') {
+          if (!has(tester, 'send')) await reach(tester, 'send');
           await tester.tapOn('send');
           await tester.shows('Plan ready');
           expect(tester.takeException(), isNull);

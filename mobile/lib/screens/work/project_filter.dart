@@ -1,43 +1,36 @@
 import 'package:flutter/widgets.dart';
 
+import '../../compose/drafts.dart';
 import '../../frame/frame.dart';
 import '../../frame/together.dart';
 import '../../models/mac.dart';
 import '../../parts/buttons.dart';
 import '../../parts/rows.dart';
-import '../../parts/sheet.dart';
 import '../../store/contents.dart';
 import '../../theme/metrics.dart';
 import '../../theme/motion.dart';
+import 'project_chooser.dart';
 
-/// Which project a list is about, when there's more than one.
+/// Which project a tab's list is about, when there's more than one.
 class ProjectFilter extends StatelessWidget {
-  const ProjectFilter(this.project, {super.key, required this.onPick, this.beside});
+  const ProjectFilter(this.tab, {super.key, this.onPicked, this.beside});
 
-  /// Null for all of them.
-  final String? project;
-  final ValueSetter<String?> onPick;
+  final FrameTab tab;
+  final VoidCallback? onPicked;
 
   /// At the other end of its line.
   final Widget? beside;
 
-  static bool _comesFirst(Project one, Project other) => one.name.compareTo(other.name) < 0;
-
   @override
   Widget build(BuildContext context) => Following<Project>(
     make: (mac) => mac.projects(),
-    comesFirst: _comesFirst,
+    comesFirst: ProjectChooser.comesFirst,
     builder: (context, projects) {
       if (projects.hasMore) projects.more().ignore();
-      final names = {for (final one in projects.rows) one.item.name, ?project}.toList()..sort();
-      final filter = names.length < 2
+      final frame = Frame.of(context), chosen = frame.filterOf(tab), name = chosen?.project ?? 'All projects';
+      final filter = projects.rows.length < 2 && chosen == null
           ? null
-          : BarPill(
-              project ?? 'All projects',
-              id: 'filter-project',
-              label: 'Project: ${project ?? 'All projects'}',
-              onTap: () => _open(context, names),
-            );
+          : BarPill(name, id: 'filter-project', label: 'Project: $name', onTap: () => _open(frame, chosen));
       if (filter == null && beside == null) return const SizedBox.shrink();
       return Padding(
         padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.related),
@@ -53,28 +46,18 @@ class ProjectFilter extends StatelessWidget {
     },
   );
 
-  void _open(BuildContext context, List<String> names) {
+  void _open(Frame frame, Spot? chosen) {
     Haptic.press.play();
-    openSheet<void>(
-      context,
-      (context) => SheetFrame(
-        'Show project',
-        id: 'project',
-        children: [
-          for (final name in [null, ...names])
-            Choice(
-              name ?? 'All projects',
-              id: name == null ? 'project-all' : 'project-$name',
-              isChosen: name == project,
-              onTap: () {
-                Haptic.choose.play();
-                Navigator.pop(context);
-                onPick(name);
-              },
-            ),
-        ],
+    frame.push(
+      ProjectsPlace(
+        tab,
+        chosen: chosen,
+        onPick: (spot) {
+          frame.keepTo(tab, spot);
+          onPicked?.call();
+        },
       ),
-    ).ignore();
+    );
   }
 }
 
@@ -82,7 +65,7 @@ class ProjectFilter extends StatelessWidget {
 Widget nothingIn(
   BuildContext context,
   List<Together> lists, {
-  required String? project,
+  required Spot? project,
 
   /// What's missing, as in `No goals`.
   required String none,
@@ -97,7 +80,7 @@ Widget nothingIn(
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      QuietBlock('$none in $project${only == null ? '' : ' on ${only.name}'}'),
+      QuietBlock('$none in ${project.project}${only == null ? '' : ' on ${only.name}'}'),
       Padding(
         padding: Sides.of(context),
         child: Pill('Show all', id: 'show-all', look: PillLook.raised, isSmall: true, onTap: onShowAll),

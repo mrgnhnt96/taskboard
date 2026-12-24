@@ -142,7 +142,7 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 mainAxisSize: MainAxisSize.min,
-                                children: [for (final thing in NewThing.values) _line(thing, palette)],
+                                children: _lines(palette),
                               ),
                             ),
                           ),
@@ -160,14 +160,66 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _line(NewThing thing, Palette palette) => Semantics(
-    // VoiceOver starts at the first of them.
-    namesRoute: thing == NewThing.values.first,
+  /// What can be made, and then what's written for other projects than the one on the screen.
+  List<Widget> _lines(Palette palette) {
+    final frame = widget.frame, drafts = frame.drafts, here = frame.here;
+    final own = {
+      for (final thing in NewThing.values)
+        thing: ?drafts.find(thing, here),
+    };
+    final others = [
+      for (final draft in drafts.all)
+        if (draft != own[draft.thing])
+          if (draft.writing.spot case final spot? when frame.shown.any((mac) => mac.id == spot.mac)) (draft, spot),
+    ];
+    return [
+      for (final thing in NewThing.values)
+        _line(
+          palette,
+          id: 'new-${thing.name}',
+          glyph: thing.glyph,
+          title: thing.title,
+          beside: own.containsKey(thing) ? 'Draft' : null,
+          // VoiceOver starts at the first of them.
+          isFirst: thing == NewThing.values.first,
+          onTap: () => widget.make(thing),
+        ),
+      if (others.isNotEmpty)
+        Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),
+          color: palette.divider,
+        ),
+      for (final (place, (draft, spot)) in others.indexed)
+        _line(
+          palette,
+          id: 'draft-$place',
+          glyph: draft.thing.glyph,
+          title: '${draft.thing.title} draft',
+          about: spot.project,
+          onTap: () => frame.write(draft),
+        ),
+    ];
+  }
+
+  static const _widest = 176.0;
+
+  Widget _line(
+    Palette palette, {
+    required String id,
+    required Glyph glyph,
+    required String title,
+    required VoidCallback onTap,
+    String? about,
+    String? beside,
+    bool isFirst = false,
+  }) => Semantics(
+    namesRoute: isFirst,
     child: Press(
-      id: 'new-${thing.name}',
+      id: id,
       onTap: () {
         _close();
-        widget.make(thing);
+        onTap();
       },
       builder: (_, isPressed) => Container(
         color: isPressed ? palette.sunken : null,
@@ -176,8 +228,21 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
         child: Row(
           spacing: Space.item,
           children: [
-            GlyphIcon(thing.glyph, color: palette.faint),
-            Expanded(child: Words(thing.title, TypeStyle.strong, color: palette.text)),
+            GlyphIcon(glyph, color: palette.faint),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Words(title, TypeStyle.strong, color: palette.text),
+                  if (about != null)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _widest),
+                      child: Words(about, TypeStyle.meta, color: palette.faint),
+                    ),
+                ],
+              ),
+            ),
+            if (beside != null) Words(beside, TypeStyle.meta, color: palette.faint),
           ],
         ),
       ),
