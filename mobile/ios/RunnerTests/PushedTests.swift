@@ -17,7 +17,7 @@ struct PushedTests {
             ask["options"] = options
             tb["ask"] = ask
             payload["tb"] = tb
-            content.body = "Which?\nwebapp" + options.enumerated().map { "\n\($0 + 1). \($1)" }.joined()
+            content.body = "Which?" + options.enumerated().map { "\n\($0 + 1). \($1)" }.joined()
         }
         content.userInfo = payload
         return content
@@ -55,7 +55,7 @@ struct PushedTests {
         #expect(asked.category.actions.map(\.title) == ["Cart", "Account", "Reply…"])
         #expect(asked.category.actions.map(\.identifier) == ["tb.option.0", "tb.option.1", "tb.reply"])
         #expect(asked.category.actions.allSatisfy { $0.options.contains(.authenticationRequired) })
-        #expect(asked.content.body == "Which page should it link from?\nwebapp" && asked.content.title == "Question")
+        #expect(asked.content.body == "Which page should it link from?" && asked.content.title == "Question")
         #expect(asked.content.categoryIdentifier == asked.category.identifier && Pushed(asked.content.userInfo) != nil)
 
         let pick = try #require(WordedAlert(Self.content("pick: three options")))

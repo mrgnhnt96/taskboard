@@ -387,6 +387,9 @@ fn pushes_fit_and_can_be_taken_back() {
             continue;
         }
         assert_eq!(p["headers"]["apns-collapse-id"], tb["key"], "{name}");
+        let aps = &p["payload"]["aps"];
+        assert_eq!(aps["mutable-content"], 1, "{name}");
+        assert_eq!(aps["alert"].get("subtitle").unwrap_or(&Value::Null), &tb["project"], "{name}");
         assert_eq!(tb["what"] == "plan", tb.get("plan").is_some(), "{name}");
         assert!((1..=64).contains(&text(tb, "key").len()), "{name}");
         let category = text(&p["payload"]["aps"], "category");
