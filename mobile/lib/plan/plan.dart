@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../api/act.dart';
 import '../api/mac_error.dart';
 import '../api/read.dart';
+import '../compose/attached.dart';
 import '../compose/composer.dart';
 import '../compose/drafts.dart';
 import '../frame/frame.dart';
@@ -343,14 +344,19 @@ class Plan extends ChangeNotifier {
       PlanKind.unknown || null => PlanKind.auto,
       final kind => kind,
     },
-    copies: [for (final one in _sent?.rows ?? const <Attachment>[]) one.id],
+    hadAttached: _sent?.rows.length ?? 0,
+    attached: _there(_sent),
   );
+
+  List<Attached> _there(Listing<Attachment>? list) => [
+    for (final one in list?.rows ?? const <Attachment>[]) Attached.there(one, mac.id),
+  ];
 
   void _compose(Writing writing) {
     if (!_isOver) return _writeIn(_frame, writing);
     // Its page was left meanwhile. The words are kept for the project's next prompt.
     final draft = _frame.drafts.at(NewThing.prompt, writing.spot);
-    if (!draft.writing.hasWords) _frame.drafts.keep(draft, writing);
+    if (draft.writing.isEmpty) _frame.drafts.keep(draft, writing);
   }
 
   static void _writeIn(Frame frame, Writing writing) => frame.push(
@@ -366,7 +372,10 @@ class Plan extends ChangeNotifier {
       if (starts && !_isOver) act(const StartTask()).ignore();
     }
 
-    _frame.push(NewPlace.edit(Editing(mac, task, detail: detail, doneWhen: doneWhen, saved: saved)));
+    final attached = _there(_attached);
+    _frame.push(
+      NewPlace.edit(Editing(mac, task, detail: detail, doneWhen: doneWhen, attached: attached, saved: saved)),
+    );
   }
 
   // Both ways

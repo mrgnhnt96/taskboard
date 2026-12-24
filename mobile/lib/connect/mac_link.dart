@@ -460,17 +460,19 @@ class MacLink extends ChangeNotifier {
 
   /// Sends to the address the stream is on. When that doesn't connect, nothing was sent, so the Mac is looked for once
   /// more. Nothing is kept to send later. Throws a [MacError].
-  Future<Answer> send(Call call, {FacePrompt? face}) async {
+  Future<Answer> send(Call call, {FacePrompt? face, Turn? until}) async {
     // One prompt for both tries.
     final prompt = face ?? FacePrompt(call.reason);
     var tries = 0;
     try {
       while (true) {
         final address = await _address();
+        if (until?.isOver ?? false) throw Trouble.lost;
         tries += 1;
         try {
-          return await _client.send(call, to: address, face: prompt);
+          return await _client.send(call, to: address, face: prompt, until: until);
         } on WireError {
+          if (until?.isOver ?? false) throw Trouble.lost;
           if (tries > 1) throw Unreachable(await _reason());
           if (_wayIn?.url == address) _wayIn = null;
         } on Refused catch (refusal) {
@@ -508,5 +510,9 @@ class MacLink extends ChangeNotifier {
 
   Future<T> read<T>(Read<T> read) async => read.value((await send(read.call)).body);
 
-  Future<T> perform<T>(Act<T> act, {FacePrompt? face}) async => act.value((await send(act.call, face: face)).body);
+  Future<T> perform<T>(Act<T> act, {FacePrompt? face, Turn? until}) async =>
+      act.value((await send(act.call, face: face, until: until)).body);
+
+  /// Asks for the owner's face now, for what's sent with it later.
+  Future<void> unlock(FacePrompt face) => _client.unlock(face);
 }

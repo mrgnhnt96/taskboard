@@ -66,7 +66,7 @@
 	<key>NSCalendarsUsageDescription</key>
 	<string>Taskboard doesn't use your calendars. Only a test of the app would ask for them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Taskboard scans the code your Mac shows to connect to it.</string>
+	<string>Taskboard scans the code your Mac shows to connect to it, and takes pictures to go with new work.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Taskboard doesn't use your contacts. Only a test of the app would ask for them.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 
 import '../api/call.dart';
+import '../connect/wire.dart';
 import '../models/json.dart';
 import 'fixtures.dart';
 import 'mac.dart';
@@ -323,6 +324,7 @@ class NewWork {
           fields['project']! as String,
           runs: fields['run']! as bool,
           kind: fields['as'] as String? ?? 'goal',
+          attached: [..._copies(fields['copy']), ..._received(fields['files'])],
         );
         return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goal-plans/:id/plan-as':
@@ -335,6 +337,7 @@ class NewWork {
           runs: false,
           kind: fields['as']! as String,
           other: first,
+          attached: _attached['plan:$first'],
         );
         return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goal-plans/:id/retry':
@@ -344,13 +347,21 @@ class NewWork {
           plan['project']! as String,
           runs: fields['run']! as bool,
           kind: plan['as']! as String,
+          attached: _attached['plan:$_planId'],
         );
         return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goal-plans/:id/drop':
         _work?.cancel();
         _losePlan(int.parse(parts[2]));
       case '/phone/tasks/:id/edit' when parts[2] == '$_taskNumber':
+        final removed = [...?fields['remove'] as List?];
+        final attached = [
+          for (final one in _attached['T$_taskNumber']!)
+            if (!removed.contains(one['id'])) one,
+          ..._received(fields['files']),
+        ];
         _tellTask({
+          'attachments': _attach('T$_taskNumber', attached),
           for (final name in ['title', 'detail', 'done_when', 'project'])
             if (fields[name] case final String text) name: text,
         });
@@ -441,7 +452,46 @@ class NewWork {
 
   void _soon(void Function() then) => Timer(pace * 2, then);
 
-  void _start(String words, String project, {required bool runs, required String kind, int? other}) {
+  /// What goes with a plan or a task, by `plan:7` or its ref.
+  final _attached = <String, List<Json>>{};
+  var _attachments = 900;
+
+  /// Tells how many it has now.
+  int _attach(String of, List<Json> all) {
+    _attached[of] = all;
+    _mac.answers['$_base/attachments?of=$of'] = {'items': all, 'total': all.length, 'next': null};
+    return all.length;
+  }
+
+  Json _attachment(String name, Answer? file) {
+    final id = ++_attachments, path = '/tasks/files/$id';
+    if (file != null) _mac.files[path] = file;
+    final at = clock.now().toUtc().toIso8601String();
+    return {'id': id, 'kind': 'other', 'title': name, 'at': at, 'ref': null, 'url': null, 'file': path};
+  }
+
+  List<Json> _received(Object? files) => [
+    for (final id in [...?files as List?])
+      if (_mac.received[id] case (:final name, :final answer)?) _attachment(name, answer),
+  ];
+
+  List<Json> _again(Iterable<Json> all) => [
+    for (final one in all) _attachment(one['title']! as String, _mac.files[one['file']]),
+  ];
+
+  List<Json> _copies(Object? copy) => _again([
+    for (final id in [...?copy as List?])
+      ?_attached.values.expand((all) => all).where((one) => one['id'] == id).firstOrNull,
+  ]);
+
+  void _start(
+    String words,
+    String project, {
+    required bool runs,
+    required String kind,
+    int? other,
+    List<Json>? attached,
+  }) {
     _work?.cancel();
     final id = _planId;
     _mac.refuses.remove('$_base/goal-plans/$id');
@@ -459,7 +509,7 @@ class NewWork {
       'as': kind,
       'task': null,
       'row': null,
-      'attachments': 0,
+      'attachments': _attach('plan:$id', attached ?? const []),
       'other': switch (other) {
         final other? => {'id': other},
         null => _plans[id]?['other'],
@@ -523,7 +573,7 @@ class NewWork {
       'result': null,
       'started_at': null,
       'finished_at': null,
-      'attachments': 0,
+      'attachments': _attach('T$_taskNumber', _again(_attached['plan:$id']!)),
       'plan': _madeFrom(id),
       'est_min': 40,
       'needs_key': null,

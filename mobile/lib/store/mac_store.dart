@@ -11,6 +11,7 @@ import '../api/mac_error.dart';
 import '../api/read.dart';
 import '../connect/mac_link.dart';
 import '../connect/pace.dart';
+import '../connect/turn.dart';
 import '../connect/wire.dart';
 import '../models/mac.dart';
 import '../models/mac_event.dart';
@@ -153,12 +154,18 @@ class MacStore extends ChangeNotifier {
 
   // Asking. These throw a [MacError].
 
-  Future<Answer> send(Call call, {FacePrompt? face}) async => (await _connection()).send(call, face: face);
+  /// Stopped by `until`, it's `lost`.
+  Future<Answer> send(Call call, {FacePrompt? face, Turn? until}) async =>
+      (await _connection()).send(call, face: face, until: until);
 
   Future<T> read<T>(Read<T> read) async => read.value((await send(read.call)).body);
 
   /// Does it now or fails. It's never kept to send later; after `lost`, the same act can be performed again.
-  Future<T> perform<T>(Act<T> act, {FacePrompt? face}) async => act.value((await send(act.call, face: face)).body);
+  Future<T> perform<T>(Act<T> act, {FacePrompt? face, Turn? until}) async =>
+      act.value((await send(act.call, face: face, until: until)).body);
+
+  /// Asks for the owner's face now, for what's performed with it later.
+  Future<void> unlock(FacePrompt face) async => (await _connection()).unlock(face);
 
   /// Asks the Mac how it is, for when there's no stream to say so.
   Future<void> look() async {

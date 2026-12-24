@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart' show TextRange;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/call.dart';
+import 'package:taskboard_phone/compose/attached.dart';
 import 'package:taskboard_phone/compose/composer.dart';
 import 'package:taskboard_phone/compose/drafts.dart';
 import 'package:taskboard_phone/compose/listener.dart';
+import 'package:taskboard_phone/compose/picker.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/new_menu.dart';
 import 'package:taskboard_phone/frame/together.dart';
@@ -16,8 +20,10 @@ import 'package:taskboard_phone/models/work.dart';
 import 'package:taskboard_phone/plan/reading.dart';
 import 'package:taskboard_phone/screens/ideas_tab.dart';
 import 'package:taskboard_phone/stand_in/alerts.dart';
+import 'package:taskboard_phone/stand_in/fixtures.dart';
 import 'package:taskboard_phone/stand_in/listener.dart';
 import 'package:taskboard_phone/stand_in/new_work.dart';
+import 'package:taskboard_phone/stand_in/picker.dart';
 import 'package:taskboard_phone/store/files.dart';
 import 'package:taskboard_phone/theme/palette.dart';
 
@@ -25,7 +31,8 @@ import 'support.dart';
 
 /// The form for something new, over one stand-in Mac.
 class _Form {
-  late final setup = Setup(listener: listener);
+  late final setup = Setup(listener: listener, picker: picker);
+  final picker = StandInPicker();
   final listener = StandInListener(says: null);
   late final frame = Frame(setup.macs, phoneName: 'Alex’s iPhone', model: 'iPhone', alerts: StandInAlerts());
   late final Composer composer;
@@ -46,6 +53,19 @@ class _Form {
     composer = Composer(frame.drafts.at(thing, frame.here), frame, close: () => closed++, open: sent.add)..projects.follow(setup.macs.all);
     addTearDown(composer.dispose);
     await eventually(() => composer.home != null, 'reading the projects');
+  }
+
+  List<String> get attached => [for (final one in composer.writing.attached) one.title];
+
+  /// The names of what went to the Mac, in turn.
+  List<String?> get uploaded => [
+    for (final one in setup.mac.askedFor('POST', '/phone/files')) queryOf(one.target)['name'],
+  ];
+
+  /// How many pictures and files the phone has the bytes of.
+  int get held {
+    final folder = Directory('${setup.folder.path}/drafts/${Attached.folder}');
+    return folder.existsSync() ? folder.listSync().length : 0;
   }
 
   List<Json> asked(String path) => [for (final one in setup.mac.askedFor('POST', path)) one.fields];
@@ -247,6 +267,212 @@ void main() {
       it.setup.mac.refuses.clear();
       await it.composer.send();
       expect(it.asked('/phone/goal-plans'), hasLength(1));
+    });
+  });
+
+  group('pictures and files', () {
+    test('stay with their draft, also when the app is opened again', () async {
+      final it = await opened(NewThing.task);
+      await it.composer.attach(PickFrom.photos);
+      await it.composer.attach(PickFrom.files);
+      expect(it.attached, ['Photo 1', 'Photo 2', 'Speaker plan.pdf']);
+      final drafts = Drafts(Files(Directory('${it.setup.folder.path}/drafts')));
+      final kept = drafts.find(NewThing.task, it.webapp)!.writing;
+      expect([for (final one in kept.attached) one.name], ['Photo 1.png', 'Photo 2.png', 'Speaker plan.pdf']);
+      expect(drafts.read(kept.attached.first), StandInPicker.picture);
+    });
+
+    test('without words are a draft too, and Cancel asks', () async {
+      final it = await opened(NewThing.idea);
+      await it.composer.attach(PickFrom.camera);
+      it.composer.leave();
+      expect(it.composer.asking, isA<AskKeep>());
+      it.composer.deleteDraft();
+      expect(it.kept(NewThing.idea), isNull);
+      expect(it.held, 0);
+    });
+
+    test('go along when the kind changes, and join the ones of a draft that’s there', () async {
+      final it = await opened(NewThing.task);
+      it.composer.type('Fix the footer', Field.words);
+      await it.composer.attach(PickFrom.camera);
+      it.composer.change(NewThing.idea);
+      expect(it.attached, ['Photo 1']);
+      expect(it.kept(NewThing.task), isNull);
+      it.composer.change(NewThing.prompt);
+      expect(it.attached, ['Photo 1']);
+      it.keep(NewThing.backlog, Writing(words: 'The menu', attached: [Attached.picked(it.picker.file('notes.md'), PickFrom.files, const [])]));
+      it.composer.change(NewThing.backlog);
+      final asking = it.composer.asking! as AskClash;
+      it.composer.settle(asking.words, adding: true);
+      expect(it.attached, ['notes.md', 'Photo 1']);
+    });
+
+    test('come back in turn once they’re taken off', () async {
+      final it = await opened(NewThing.task);
+      await it.composer.attach(PickFrom.photos);
+      await it.composer.attach(PickFrom.files);
+      final [one, _, file] = it.composer.writing.attached;
+      it.composer
+        ..takeOff(one)
+        ..takeOff(file);
+      expect(it.attached, ['Photo 2']);
+      expect((it.composer.attachNote! as TookOff).one, file);
+      it.composer.putBack();
+      expect((it.composer.attachNote! as TookOff).one, one);
+      it.composer.putBack();
+      expect(it.attached, ['Photo 1', 'Photo 2', 'Speaker plan.pdf']);
+      expect(it.composer.attachNote, isNull);
+    });
+
+    test('that are too big, or that iOS won’t give, are said', () async {
+      final it = await opened(NewThing.task);
+      it.picker.next[PickFrom.files] = Picks(
+        [it.picker.file('notes.md')],
+        tooBig: const [(name: 'Walkthrough.mov', bytes: 212 * 1024 * 1024)],
+      );
+      await it.composer.attach(PickFrom.files);
+      expect(it.attached, ['notes.md']);
+      expect((it.composer.attachNote! as TooBigNote).all.single.name, 'Walkthrough.mov');
+      it.picker.cameraIsOff = true;
+      await it.composer.attach(PickFrom.camera);
+      expect((it.composer.attachNote! as PickNote).trouble, PickTrouble.cameraOff);
+    });
+
+    test('are ten at most', () async {
+      final it = await opened(NewThing.task);
+      for (var i = 0; i < 5; i++) {
+        await it.composer.attach(PickFrom.photos);
+      }
+      expect(it.composer.writing.attached, hasLength(Attached.most));
+      expect(await it.composer.attach(PickFrom.photos), 0);
+      expect(it.composer.attachNote, isA<FullNote>());
+      expect(it.picker.asked, hasLength(5));
+    });
+
+    test('go one by one, and then what they’re for names them', () async {
+      final it = await opened(NewThing.task);
+      it.composer.type('Fix the footer', Field.words);
+      await it.composer.attach(PickFrom.photos);
+      final going = <int?>{};
+      it.composer.addListener(() => going.add(it.composer.sendingAt));
+      await it.composer.send(How.save);
+      expect(it.uploaded, ['Photo 1.png', 'Photo 2.png']);
+      expect(going, containsAll([0, 1]));
+      expect(it.asked('/tasks').single['files'], [1, 2]);
+      expect(it.setup.mac.askedFor('POST', '/phone/files').first.body, StandInPicker.picture);
+      expect(it.closed, 1);
+      expect(it.held, 0);
+    });
+
+    for (final (thing, path) in [
+      (NewThing.prompt, '/phone/goal-plans'),
+      (NewThing.idea, '/ideas'),
+      (NewThing.backlog, '/backlog'),
+    ]) {
+      test('go with a new ${thing.name}', () async {
+        final it = await opened(thing);
+        it.composer.type('Show the week', Field.words);
+        await it.composer.attach(PickFrom.files);
+        await it.composer.send();
+        expect(it.asked(path).single['files'], [1]);
+      });
+    }
+
+    test('that are stopped go nowhere, and the form is as it was', () async {
+      final it = await opened(NewThing.task);
+      it.composer.type('Fix the footer', Field.words);
+      await it.composer.attach(PickFrom.photos);
+      final held = it.setup.mac.holdsFiles = Completer();
+      final sending = it.composer.send(How.save);
+      await eventually(() => it.uploaded.isNotEmpty && it.composer.isUploading, 'the first one going');
+      it.composer.stopSending();
+      expect(it.composer.isSending, isFalse);
+      held.complete();
+      await sending;
+      expect(it.uploaded, ['Photo 1.png']);
+      expect(it.asked('/tasks'), isEmpty);
+      expect(it.composer.failure, isNull);
+      expect(it.attached, ['Photo 1', 'Photo 2']);
+      it.setup.mac.holdsFiles = null;
+      await it.composer.send(How.save);
+      expect(it.asked('/tasks'), hasLength(1));
+    });
+
+    test('that got there are taken back when the rest is stopped', () async {
+      final it = await opened(NewThing.task);
+      it.composer.type('Fix the footer', Field.words);
+      await it.composer.attach(PickFrom.photos);
+      it.composer.addListener(() {
+        if (it.composer.sendingAt == 1) it.setup.mac.holdsFiles ??= Completer();
+      });
+      final sending = it.composer.send(How.save);
+      await eventually(() => it.uploaded.length == 2, 'the second one going');
+      it.composer.leave();
+      expect(it.composer.asking, isA<AskKeep>());
+      await sending;
+      await eventually(() => it.setup.count('POST', '/phone/files/1/drop') == 1, 'taking the first one back');
+      expect(it.asked('/tasks'), isEmpty);
+    });
+
+    test('aren’t sent twice when what they’re for didn’t get there', () async {
+      final it = await opened(NewThing.idea);
+      it.composer.type('Show the week', Field.words);
+      await it.composer.attach(PickFrom.files);
+      it.setup.mac.refuses['${Call.base}/ideas'] = 'bad_request';
+      await it.composer.send();
+      expect(it.composer.failure, isNotNull);
+      it.setup.mac.refuses.clear();
+      await it.composer.send();
+      expect(it.uploaded, ['Speaker plan.pdf']);
+      expect(it.asked('/ideas').last['files'], [1]);
+      expect(it.closed, 1);
+    });
+
+    test('that the Mac has go along by number, but only for a plan there', () async {
+      final it = await opened(NewThing.prompt);
+      final there = Attached.there(
+        Attachment({'id': 21, 'kind': 'other', 'title': 'Mockup.jpg', 'at': '2026-09-21T14:10:00Z', 'file': '/tasks/files/21'}),
+        it.setup.store.id,
+      );
+      it.composer.bring(
+        Bringing(NewThing.prompt, Writing(words: 'Ship it', retries: 6, hadAttached: 1, attached: [there])),
+      );
+      expect(it.composer.writing.hasSameAttached, isTrue);
+      expect(Writing.of(jsonDecode(jsonEncode(it.composer.writing.json)) as Json), it.composer.writing);
+      it.composer.change(NewThing.idea);
+      await it.composer.send();
+      expect(it.composer.failure!.words, contains('“Mockup.jpg” can’t go along'));
+      expect(it.asked('/ideas'), isEmpty);
+      it.composer.change(NewThing.prompt);
+      await it.composer.send();
+      final asked = it.asked('/phone/goal-plans').single;
+      expect([asked['copy'], asked['files']], [[21], null]);
+      expect(it.uploaded, isEmpty);
+    });
+
+    test('that are the same as before leave the plan to be tried again', () async {
+      final it = await opened(NewThing.prompt);
+      final there = Attached.there(
+        Attachment({'id': 21, 'kind': 'other', 'title': 'Mockup.jpg', 'at': '2026-09-21T14:10:00Z'}),
+        it.setup.store.id,
+      );
+      it.composer.bring(
+        Bringing(NewThing.prompt, Writing(words: 'Ship it', retries: 6, hadAttached: 1, attached: [there])),
+      );
+      await it.composer.send();
+      expect(it.asked('/phone/goal-plans/6/retry'), hasLength(1));
+      expect(it.asked('/phone/goal-plans'), isEmpty);
+    });
+
+    test('whose bytes are gone are named', () async {
+      final it = await opened(NewThing.idea);
+      it.composer.type('Show the week', Field.words);
+      await it.composer.attach(PickFrom.files);
+      File(it.composer.pathOf(it.composer.writing.attached.single)).deleteSync();
+      await it.composer.send();
+      expect(it.composer.failure!.words, contains('“Speaker plan.pdf” can’t be read'));
+      expect(it.uploaded, isEmpty);
     });
   });
 

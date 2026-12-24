@@ -7,8 +7,10 @@ import 'package:clock/clock.dart';
 
 import '../api/call.dart';
 import '../compose/listener.dart';
+import '../compose/picker.dart';
 import '../connect/addresses.dart';
 import '../connect/pace.dart';
+import '../connect/turn.dart';
 import '../connect/wire.dart';
 import '../models/json.dart';
 import '../needs/back.dart';
@@ -23,6 +25,7 @@ import 'fixtures.dart';
 import 'keys.dart';
 import 'listener.dart';
 import 'p256.dart';
+import 'picker.dart';
 import 'surroundings.dart';
 
 /// What a stand-in Mac got asked.
@@ -37,7 +40,9 @@ class Asked {
 
   String get path => pathOf(target);
   bool get face => headers.containsKey('X-Phone-Face-Signature');
-  Json get fields => body == null ? const {} : jsonDecode(utf8.decode(body!)) as Json;
+  /// A file is nothing but its bytes.
+  bool get isFile => path == '${Call.base}/phone/files';
+  Json get fields => body == null || isFile ? const {} : jsonDecode(utf8.decode(body!)) as Json;
 
   Stamp? get _stamp {
     final (time, nonce) = (int.tryParse(headers['X-Phone-Time'] ?? ''), headers['X-Phone-Nonce']);
@@ -120,6 +125,13 @@ class StandInMac implements Wire {
 
   /// Its owner says yes to any phone, a second later.
   bool saysYes = false;
+
+  /// Files take until this is done to get there. Null: no time.
+  Completer<void>? holdsFiles;
+  var _files = 0;
+
+  /// The pictures and files that got to it, by the number it gave them.
+  final received = <int, ({String name, Answer answer})>{};
 
   /// Every request that got to it.
   final asked = <Asked>[];
@@ -255,11 +267,21 @@ class StandInMac implements Wire {
     final asked = Asked(request.method, request.target, request.address, request.headers, request.body);
     this.asked.add(asked);
     final answer = _handle(asked);
+    if (asked.isFile && answer.status == 200) await _arrive(request.until);
     if (losesAnswers) throw WireError.lost;
     return Answer(answer.status, {
       'X-Taskboard-Mac': id,
       ...answer.headers,
     }, files.containsKey(asked.path) ? answer.body : utf8.encode(_mine(utf8.decode(answer.body))));
+  }
+
+  Future<void> _arrive(Turn? until) async {
+    if (holdsFiles case final held?) {
+      final stopped = Completer<void>();
+      until?.onEnd(stopped.complete);
+      await Future.any([held.future, stopped.future]);
+    }
+    if (until?.isOver ?? false) throw WireError.lost;
   }
 
   /// Says yes or no in the order docs/PHONE-API.md's "How the daemon checks a request" has.
@@ -299,6 +321,12 @@ class StandInMac implements Wire {
     if (refuses[path] case final code?) return _refusal(code);
     if (route.path == '/phone/events') return Answer(200, _stream200);
     if (files[path] case final file?) return file;
+    if (asked.isFile) {
+      final name = queryOf(asked.target)['name']!, bytes = asked.body!;
+      final file = {'id': ++_files, 'name': name, 'bytes': bytes.length};
+      received[_files] = (name: name, answer: Answer(200, {'Content-Type': 'application/octet-stream'}, bytes));
+      return _json(200, {'ok': true, 'file': file});
+    }
     if (route.method != 'GET') {
       if (does?.call(route, asked) case final answer?) return _json(200, answer);
     }
@@ -385,7 +413,7 @@ class StandInMac implements Wire {
     if (heldUntil case final until? when body['when'] == 'morning') {
       return Exchange(route: route.path, target: asked.target, answer: {'ok': true, 'held_until': until});
     }
-    return all.where((one) => one.target == asked.target && sameJson(_withoutId(one.body!), body)).firstOrNull ??
+    return all.where((one) => one.target == asked.target && one.body != null && sameJson(_withoutId(one.body!), body)).firstOrNull ??
         all.where((one) => one.status == 200 && one.face == asked.face).firstOrNull;
   }
 
@@ -421,15 +449,22 @@ World standInWorld(
   StandInSurroundings? surroundings,
   KeyStore? keys,
   Listener? listener,
+  Picker? picker,
+  Directory? drafts,
   Pace pace = const Pace(),
-}) => World(
-  keys: keys ?? StandInKeys(macs.first.fixtures),
-  surroundings: surroundings ?? StandInSurroundings(),
-  wire: (cert) => macs.firstWhere((mac) => mac.cert == cert, orElse: () => macs.first),
-  records: Files(Directory('${folder.path}/records')),
-  drafts: Files(Directory('${folder.path}/drafts')),
-  copies: Files(Directory('${folder.path}/copies')),
-  opened: Files(Directory('${folder.path}/opened')),
-  listener: listener ?? StandInListener(),
-  pace: pace,
-);
+}) {
+  final kept = Files(drafts ?? Directory('${folder.path}/drafts')), picks = picker ?? StandInPicker();
+  if (picks is StandInPicker) picks.folder = kept;
+  return World(
+    keys: keys ?? StandInKeys(macs.first.fixtures),
+    surroundings: surroundings ?? StandInSurroundings(),
+    wire: (cert) => macs.firstWhere((mac) => mac.cert == cert, orElse: () => macs.first),
+    records: Files(Directory('${folder.path}/records')),
+    drafts: kept,
+    copies: Files(Directory('${folder.path}/copies')),
+    opened: Files(Directory('${folder.path}/opened')),
+    listener: listener ?? StandInListener(),
+    picker: picks,
+    pace: pace,
+  );
+}

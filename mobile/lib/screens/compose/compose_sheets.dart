@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../compose/attached.dart';
 import '../../compose/composer.dart';
 import '../../compose/drafts.dart';
 import '../../frame/new_menu.dart';
@@ -104,14 +105,14 @@ class ClashSheet extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.item),
           child: Words(
-            Writing.mix([draft.words, draft.detail]),
+            draft.hasWords ? Writing.mix([draft.words, draft.detail]) : Attached.count(draft.attached),
             TypeStyle.body,
             color: Palette.of(context).prose,
             maxLines: 4,
           ),
         ),
         Choice(
-          'Add these words to it',
+          words.writing.attached.isEmpty ? 'Add these words to it' : 'Add this to it',
           id: 'add-words',
           glyph: Glyph.plus,
           onTap: _then(context, () => composer.settle(words, adding: true)),

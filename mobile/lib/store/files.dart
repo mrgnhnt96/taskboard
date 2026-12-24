@@ -10,6 +10,8 @@ class Files {
 
   File _file(String name) => File('${_folder.path}/$name');
 
+  String path(String name) => _file(name).path;
+
   /// Whether a file is there, even while it can't be read.
   bool has(String name) => _file(name).existsSync();
 

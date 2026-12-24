@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/call.dart';
+import 'package:taskboard_phone/compose/picker.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/frame/scroll_area.dart';
@@ -11,6 +14,7 @@ import 'package:taskboard_phone/screens/ideas/idea_page.dart';
 import 'package:taskboard_phone/screens/plan/plan_page.dart';
 import 'package:taskboard_phone/screens/releases/release_page.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
+import 'package:taskboard_phone/stand_in/picker.dart';
 import 'package:taskboard_phone/start/opened.dart';
 
 import 'app.dart';
@@ -369,6 +373,168 @@ void main() {
     });
   });
 
+  group('pictures and files', () {
+    StandInPicker picker(Opened opened) => opened.macs.world.picker as StandInPicker;
+
+    /// Attaches from one of the places the sheet has.
+    Future<void> attach(WidgetTester tester, String from) async {
+      await tester.tapOn('attach');
+      await tester.tapOn('attach-$from');
+      await leaves(tester, 'sheet-attaching');
+    }
+
+    testWidgets('are under the words, with their number on the button', (tester) async {
+      await compose(tester, 'task');
+      await write(tester, 'Fix the footer');
+      await tester.tapOn('attach');
+      expect(find.text('Up to 50 MB'), findsOne);
+      expect(has(tester, 'attach-paste'), isFalse);
+      await tester.tapOn('attach-photos');
+      await attach(tester, 'files');
+      expect([for (final n in [1, 2, 3, 4]) has(tester, 'attached-$n')], [true, true, true, false]);
+      expect(find.text('Speaker plan.pdf'), findsOne);
+      expect(find.bySemanticsLabel('Attach, 2 pictures and 1 file attached'), findsOne);
+      expect(tester.takeException(), isNull);
+      await tester.close();
+    });
+
+    testWidgets('leave the words, the cursor and the keyboard as they were', (tester) async {
+      await compose(tester, 'task');
+      final field = find.byType(EditableText).first;
+      await tester.showKeyboard(field);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(text: 'Fix the footer', selection: TextSelection.collapsed(offset: 3)),
+      );
+      await tester.rest();
+      await attach(tester, 'photos');
+      final editor = tester.widget<EditableText>(field);
+      expect(editor.focusNode.hasFocus, isTrue);
+      expect(editor.controller.value.text, 'Fix the footer');
+      expect(editor.controller.selection, const TextSelection.collapsed(offset: 3));
+      await tester.close();
+    });
+
+    testWidgets('are pasted when something is copied', (tester) async {
+      await compose(tester, 'idea', words: {'one', 'copied'});
+      await attach(tester, 'paste');
+      expect(has(tester, 'attached-1'), isTrue);
+      await tester.close();
+    });
+
+    testWidgets('come off, and Undo puts them back in turn', (tester) async {
+      await compose(tester, 'backlog');
+      await attach(tester, 'photos');
+      await tester.tapOn('remove-1');
+      await tester.tapOn('remove-1');
+      expect(has(tester, 'attached-1'), isFalse);
+      await tester.tapOn('undo-remove');
+      expect(has(tester, 'attached-1'), isTrue);
+      expect(has(tester, 'attached-2'), isFalse);
+      await tester.tapOn('undo-remove');
+      expect(has(tester, 'attached-2'), isTrue);
+      expect(has(tester, 'attach-note'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('open, and are removed from there too', (tester) async {
+      await compose(tester, 'task');
+      await attach(tester, 'camera');
+      await tester.tapOn('attached-1');
+      await appears(tester, 'sheet-attached');
+      await tester.tapOn('attached-remove');
+      await leaves(tester, 'sheet-attached');
+      expect(has(tester, 'attached-1'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('that are too big say so, and another is picked', (tester) async {
+      final opened = await compose(tester, 'task');
+      picker(opened).next[PickFrom.files] = const Picks([], tooBig: [(name: 'Walkthrough.mov', bytes: 212 * 1024 * 1024)]);
+      await attach(tester, 'files');
+      expect(find.textContaining('Walkthrough.mov').hitTestable(), findsOne);
+      await tester.tapOn('pick-another');
+      await tester.until(() => has(tester, 'attached-1'), 'the other file');
+      expect(has(tester, 'attach-note'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('say when the camera is off, with the way to Settings', (tester) async {
+      await compose(tester, 'task', words: {'one', 'unseen'});
+      await attach(tester, 'camera');
+      expect(has(tester, 'attach-note'), isTrue);
+      expect(tester.id('camera-settings').hitTestable(), findsOne);
+      await tester.close();
+    });
+
+    testWidgets('say which one is going, and Stop leaves everything as it was', (tester) async {
+      final opened = await compose(tester, 'task');
+      await write(tester, 'Fix the footer');
+      await attach(tester, 'photos');
+      final held = mac(opened).holdsFiles = Completer();
+      await tester.tapOn('save');
+      await tester.shows('Sending 1 of 2');
+      expect(has(tester, 'save'), isFalse);
+      await tester.tapOn('stop-sending');
+      await tester.until(() => has(tester, 'save'), 'the buttons');
+      held.complete();
+      await tester.rest();
+      expect(sent(opened, '/tasks'), isEmpty);
+      expect(find.text('Fix the footer'), findsOne);
+      expect(has(tester, 'attached-2'), isTrue);
+      mac(opened).holdsFiles = null;
+      await tester.tapOn('save');
+      await leaves(tester, 'page-new-task');
+      expect(sent(opened, '/tasks').single['files'], hasLength(2));
+      await tester.close();
+    });
+
+    testWidgets('stop going when Cancel is tapped', (tester) async {
+      final opened = await compose(tester, 'idea');
+      await write(tester, 'Show the week');
+      await attach(tester, 'photos');
+      mac(opened).holdsFiles = Completer();
+      await tester.tapOn('send');
+      await appears(tester, 'sending');
+      await tester.tapOn('cancel');
+      await appears(tester, 'sheet-keep');
+      expect(has(tester, 'sending'), isFalse);
+      await tester.tapOn('keep-draft');
+      await leaves(tester, 'page-new-idea');
+      expect(sent(opened, '/ideas'), isEmpty);
+      await tester.close();
+    });
+
+    testWidgets('can’t be added on a Mac that doesn’t take them', (tester) async {
+      final opened = await compose(tester, 'task');
+      expect(has(tester, 'attach'), isTrue);
+      mac(opened)
+        ..change('/phone/mac', (mac) => mac['features'] = <String>[])
+        ..drop();
+      await leaves(tester, 'attach');
+      await tester.close();
+    });
+
+    for (final (size, text) in const [(Size(320, 568), 1.0), (Size(320, 568), 2.0), (Size(320, 568), 3.1), (Size(852, 393), 1.0), (Size(852, 393), 2.0)]) {
+      testWidgets('fit in $size at $text', (tester) async {
+        await compose(tester, 'task', size: size, text: text);
+        await write(tester, 'Goals finish on time even when a wave runs long');
+        Future<void> reach(String id) async {
+          await Scrollable.ensureVisible(tester.element(tester.id(id).first), alignment: .5);
+          await tester.rest();
+        }
+
+        if (tester.id('attach').hitTestable().evaluate().isEmpty) await tester.reach('attach');
+        await attach(tester, 'photos');
+        await reach('attached-2');
+        expect(tester.takeException(), isNull);
+        await tester.tapOn('remove-2');
+        expect(has(tester, 'attach-note'), isTrue);
+        expect(tester.takeException(), isNull);
+        await tester.close();
+      });
+    }
+  });
+
   group('a plan', () {
     testWidgets('that’s stopped gives the words back', (tester) async {
       final opened = await compose(tester, 'prompt');
@@ -401,6 +567,35 @@ void main() {
       await leaves(tester, 'page-new-prompt');
       expect(sent(opened, '/phone/goal-plans/7/retry').single['words'], 'Email people when an order ships.');
       await tester.shows('Plan ready');
+      await tester.close();
+    });
+
+    testWidgets('that failed keeps its pictures and files when the words change', (tester) async {
+      final opened = await compose(tester, 'prompt', words: {'one', 'unplanned'});
+      await write(tester, 'Email people.');
+      await tester.tapOn('attach');
+      await tester.tapOn('attach-files');
+      await leaves(tester, 'sheet-attaching');
+      await tester.tapOn('send');
+      await appears(tester, 'why-stopped');
+      await tester.tapOn('change-words');
+      await appears(tester, 'attached-1');
+      await tester.tapOn('attached-1');
+      await appears(tester, 'attached-open');
+      await tester.tapOn('attached-open');
+      await tester.until(() => mac(opened).asked.any((one) => one.path == '/tasks/files/901'), 'fetching it');
+      await tester.tapOn('attached-remove');
+      await tester.until(() => has(tester, 'undo-remove'), 'the way back');
+      await tester.tapOn('undo-remove');
+      await tester.tapOn('attach');
+      await tester.tapOn('attach-camera');
+      await leaves(tester, 'sheet-attaching');
+      await tester.tapOn('send');
+      await leaves(tester, 'page-new-prompt');
+      final again = sent(opened, '/phone/goal-plans').last;
+      expect([again['copy'], again['files']], [[901], [2]]);
+      expect(sent(opened, '/phone/goal-plans/7/retry'), isEmpty);
+      await tester.until(() => sent(opened, '/phone/goal-plans/7/drop').isNotEmpty, 'the first plan going');
       await tester.close();
     });
 
@@ -493,6 +688,36 @@ void main() {
         ['Email a link', 'From the shipping job.', 'One email goes out.'],
       );
       expect(sent(opened, '/tasks/46/start'), isEmpty);
+      await tester.close();
+    });
+
+    testWidgets('keeps its pictures and files, and changes them', (tester) async {
+      final opened = await compose(tester, 'prompt');
+      await tester.tapOn('as-task');
+      await write(tester, words);
+      for (final from in ['camera', 'files']) {
+        await tester.tapOn('attach');
+        await tester.tapOn('attach-$from');
+        await leaves(tester, 'sheet-attaching');
+      }
+      await tester.tapOn('send');
+      await tester.shows('Task ready');
+      expect(sent(opened, '/phone/goal-plans').single['files'], [1, 2]);
+      await tester.tapOn('edit');
+      await appears(tester, 'attached-2');
+      expect(find.text('Speaker plan.pdf'), findsOne);
+      await tester.tapOn('remove-1');
+      await tester.tapOn('attach');
+      await tester.tapOn('attach-camera');
+      await leaves(tester, 'sheet-attaching');
+      await tester.tapOn('save');
+      await leaves(tester, 'page-edit-task');
+      final edit = sent(opened, '/phone/tasks/46/edit').single;
+      expect(edit['files'], [3]);
+      expect(edit['remove'], hasLength(1));
+      await tester.tapOn('edit');
+      await appears(tester, 'attached-2');
+      expect(has(tester, 'attached-3'), isFalse);
       await tester.close();
     });
 

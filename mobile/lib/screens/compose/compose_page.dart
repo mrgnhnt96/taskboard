@@ -1,8 +1,11 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../compose/attached.dart';
 import '../../compose/composer.dart';
 import '../../compose/drafts.dart';
 import '../../compose/listener.dart';
+import '../../compose/picker.dart';
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
 import '../../frame/new_menu.dart';
@@ -22,6 +25,7 @@ import '../plan/plan_page.dart';
 import '../work/issue_page.dart';
 import '../work/project_chooser.dart';
 import '../work/task_page.dart';
+import 'attachments.dart';
 import 'compose_field.dart';
 import 'compose_options.dart';
 import 'compose_sheets.dart';
@@ -72,6 +76,11 @@ class _ComposePageState extends State<_ComposePage> {
   );
   final _focuses = {for (final field in Field.values) field: FocusNode(debugLabel: field.name)};
 
+  final _attachments = GlobalKey();
+
+  /// Something may have been copied in another app.
+  late final AppLifecycleListener _life;
+
   /// The chooser is in the place of the form. The form stays under it, so its words keep their cursor.
   var _isChoosing = false;
 
@@ -85,6 +94,8 @@ class _ComposePageState extends State<_ComposePage> {
   void initState() {
     super.initState();
     _composer.addListener(_changed);
+    _life = AppLifecycleListener(onResume: () => _composer.lookAtCopied().ignore());
+    _composer.lookAtCopied().ignore();
     // Once the page is there, so the keyboard doesn't come up under it. A prompt starts with speaking.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -101,6 +112,7 @@ class _ComposePageState extends State<_ComposePage> {
 
   @override
   void dispose() {
+    _life.dispose();
     _composer
       ..removeListener(_changed)
       ..dispose();
@@ -159,7 +171,7 @@ class _ComposePageState extends State<_ComposePage> {
   void _pick() {
     Haptic.press.play();
     _composer.stopListening();
-    _wrote = _focuses.entries.where((one) => one.value.hasFocus).firstOrNull?.key;
+    _wrote = _writes;
     // Few projects have no field to keep the keyboard for.
     if (_composer.projects.rows.length <= ProjectChooser.few) _rest();
     setState(() => _isChoosing = true);
@@ -168,6 +180,14 @@ class _ComposePageState extends State<_ComposePage> {
   void _picked([Home? home]) {
     if (home != null) _composer.choose(home);
     setState(() => _isChoosing = false);
+    _writeOn();
+  }
+
+  /// The field that has the keyboard.
+  Field? get _writes => _focuses.entries.where((one) => one.value.hasFocus).firstOrNull?.key;
+
+  /// Goes on where the owner was writing.
+  void _writeOn() {
     if (_wrote case final field?) {
       _focuses[field]!.requestFocus();
     } else {
@@ -175,15 +195,55 @@ class _ComposePageState extends State<_ComposePage> {
     }
   }
 
+  Future<void> _attach() async {
+    _composer.stopListening();
+    if (!_composer.checkRoom()) return;
+    _wrote = _writes;
+    await _composer.lookAtCopied();
+    if (!mounted) return;
+    _rest();
+    final from = await openSheet<PickFrom>(context, (_) => AttachSheet(_composer));
+    if (!mounted) return;
+    from == null ? _writeOn() : await _pickFrom(from);
+  }
+
+  Future<void> _pickAnother(PickFrom from) {
+    _wrote = _writes;
+    return _pickFrom(from);
+  }
+
+  Future<void> _pickFrom(PickFrom from) async {
+    final before = _composer.writing.attached.length;
+    await _composer.attach(from);
+    if (!mounted) return;
+    _writeOn();
+    final came = _composer.writing.attached.skip(before);
+    if (came.isNotEmpty) {
+      final words = '${Attached.count(came)} attached';
+      SemanticsService.sendAnnouncement(View.of(context), words, Directionality.of(context)).ignore();
+    }
+    // Under the words they'd be out of sight in a full page.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shown = _attachments.currentContext;
+      if (shown == null || !shown.mounted || _wrote != null) return;
+      Scrollable.ensureVisible(shown, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd).ignore();
+    });
+  }
+
+  void _send([How how = How.main]) {
+    if (_composer.writing.attached.isNotEmpty) _rest();
+    _composer.send(how).ignore();
+  }
+
   void _leave() {
     _rest();
     _composer.leave();
   }
 
-  bool get _isOff => _composer.isSending || _composer.isOff;
+  bool get _isOff => _composer.isSending || _composer.isAttaching || _composer.isOff;
 
   /// A prompt starts with speaking it.
-  bool get _isSpoken => _composer.thing == NewThing.prompt && _composer.writing.words.trim().isEmpty;
+  bool get _isSpoken => _composer.thing == NewThing.prompt && _composer.writing.isEmpty;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -222,19 +282,21 @@ class _ComposePageState extends State<_ComposePage> {
       isForm: true,
       leave: Leave.cancel,
       onLeave: _leave,
-      lead: isEditing ? null : _kind(),
-      line: ProjectLine(_composer, onTap: _pick),
+      lead: isEditing ? null : _held(_kind()),
+      line: _held(ProjectLine(_composer, onTap: _pick)),
       trailing: isTight ? _main(isSmall: true) : null,
       hasSearch: false,
       hasUndos: false,
       notice: isTight ? null : _notice(),
-      actions: isTight
+      instead: _composer.isUploading ? _sending() : null,
+      actions: isTight || _composer.isUploading
           ? const []
           : [
+              if (!_composer.isListening && !isCrowded && _composer.canAttach) _clip(),
               if (!_composer.isListening && !_isSpoken && !isCrowded) ...[
                 Pill.round(Glyph.mic, id: 'dictate', label: 'Dictate', onTap: _listen),
                 if (_composer.canSave)
-                  Pill('Save', id: 'save', isInBar: true, onTap: _isOff ? null : () => _composer.send(How.save)),
+                  Pill('Save', id: 'save', isInBar: true, onTap: _isOff ? null : () => _send(How.save)),
               ],
               _main(),
             ],
@@ -245,10 +307,50 @@ class _ComposePageState extends State<_ComposePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: _writing(room)),
-              if (!isTight && !isCrowded) ComposeOptions(_composer),
+              if (!isTight && !isCrowded) _held(ComposeOptions(_composer)),
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  /// Nothing of it changes while its pictures and files are going.
+  Widget _held(Widget child) => IgnorePointer(
+    ignoring: _composer.isUploading,
+    child: Opacity(opacity: _composer.isUploading ? .5 : 1, child: child),
+  );
+
+  Pill _clip() {
+    final all = _composer.writing.attached;
+    return Pill.round(
+      Glyph.clip,
+      id: 'attach',
+      label: all.isEmpty ? 'Attach' : 'Attach, ${Attached.count(all)} attached',
+      count: all.length,
+      onTap: _composer.isSending || _composer.isAttaching ? null : () => _attach().ignore(),
+    );
+  }
+
+  /// Which one is going, and Stop.
+  Widget _sending() {
+    final all = _composer.writing.attached, place = _composer.sendingAt ?? 0;
+    return Row(
+      spacing: Space.item,
+      children: [
+        Expanded(
+          child: Semantics(
+            identifier: 'sending',
+            container: true,
+            liveRegion: true,
+            child: Words(
+              all.length == 1 ? 'Sending ${Attached.count(all)}' : 'Sending ${place + 1} of ${all.length}',
+              TypeStyle.strong,
+              color: Palette.of(context).working.color,
+            ),
+          ),
+        ),
+        Pill('Stop', id: 'stop-sending', isInBar: true, onTap: _composer.stopSending),
       ],
     );
   }
@@ -286,7 +388,14 @@ class _ComposePageState extends State<_ComposePage> {
     final palette = Palette.of(context), isPrompt = _composer.thing == NewThing.prompt;
     final isBeside = room.isShort;
     ComposeField field(Field field, String label) =>
-        ComposeField(_composer, field, label: label, focus: _focuses[field]!, next: _focuses[Field.detail]!);
+        ComposeField(
+          _composer,
+          field,
+          label: label,
+          focus: _focuses[field]!,
+          next: _focuses[Field.detail]!,
+          onPaste: () => _pickAnother(PickFrom.paste).ignore(),
+        );
     final line = isBeside
         ? VerticalDivider(width: 1, thickness: 1, color: palette.divider)
         : Divider(height: 1, thickness: 1, color: palette.divider);
@@ -314,10 +423,21 @@ class _ComposePageState extends State<_ComposePage> {
                 borderRadius: BorderRadius.circular(Corner.control),
                 border: Border.all(color: palette.outline, strokeAlign: BorderSide.strokeAlignOutside),
               ),
-              child: Flex(
-                direction: isBeside ? Axis.horizontal : Axis.vertical,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: fields,
+                children: [
+                  Expanded(
+                    child: _held(
+                      Flex(
+                        direction: isBeside ? Axis.horizontal : Axis.vertical,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: fields,
+                      ),
+                    ),
+                  ),
+                  if (_composer.writing.attached.isNotEmpty || _composer.attachNote != null)
+                    Attachments(_composer, key: _attachments, onPick: (from) => _pickAnother(from).ignore()),
+                ],
               ),
             ),
           ),
@@ -366,7 +486,7 @@ class _ComposePageState extends State<_ComposePage> {
         id: 'not-sent',
         tone: Tone.failed,
         glyph: Glyph.stop,
-        actions: [LinkWords(failure.again, id: 'again', onTap: () => _composer.send(failure.how))],
+        actions: [LinkWords(failure.again, id: 'again', onTap: () => _send(failure.how))],
       );
     }
     return null;
@@ -402,7 +522,7 @@ class _ComposePageState extends State<_ComposePage> {
       glyph: _composer.needsFace && !isSmall ? Glyph.face : null,
       isSmall: isSmall,
       isInBar: true,
-      onTap: _isOff ? null : _composer.send,
+      onTap: _isOff ? null : _send,
     );
   }
 }

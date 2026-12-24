@@ -43,7 +43,7 @@ class Act<T> {
     Json body = const {},
     bool face = false,
     Duration timeout = const Duration(seconds: 30),
-  }) : id = _newId() {
+  }) : id = newId() {
     call = Call(
       method: 'POST',
       target: Call.path(path),
@@ -52,6 +52,17 @@ class Act<T> {
       face: face,
       headers: const {'Content-Type': 'application/json'},
       timeout: timeout,
+    );
+  }
+
+  /// A file as its bytes. Nothing fits around them, so the rest goes in the query.
+  Act._file(this.id, this._value, {required String name, required Uint8List bytes, required String sha256}) {
+    call = Call(
+      method: 'POST',
+      target: Call.query(Call.path(['phone', 'files']), {'request_id': id, 'name': name, 'sha256': sha256}),
+      body: bytes,
+      sha256: sha256,
+      headers: const {'Content-Type': 'application/octet-stream'},
     );
   }
 
@@ -182,6 +193,14 @@ class Act<T> {
   // Making things.
 
   /// `start` runs it, which asks for Face ID. `notBacklog` says it's new although the backlog has something like it.
+  /// Tells the number that new work names it by. It goes after an hour when nothing does. The same `id` can't send a
+  /// file twice. Only for a Mac whose `features` has `files`, as are the `files` of new work.
+  static Act<int> sendFile(String name, Uint8List bytes, {required String sha256, required String id}) =>
+      Act._file(id, (json) => (json['file']! as Json)['id']! as int, name: name, bytes: bytes, sha256: sha256);
+
+  /// Takes back a file that nothing names.
+  static Act<void> dropFile(int file) => Act._(['phone', 'files', '$file', 'drop'], _done);
+
   static Act<Made> newTask(
     String title, {
     String? detail,
@@ -189,6 +208,7 @@ class Act<T> {
     String? goal,
     required bool start,
     bool? notBacklog,
+    List<int>? files,
   }) => Act._(
     ['tasks'],
     _made,
@@ -200,15 +220,25 @@ class Act<T> {
       'status': start ? null : 'planned',
       'pickup': start ? {'mode': 'new'} : null,
       'not_backlog': notBacklog,
+      'files': files,
     },
     face: start,
   );
 
-  static Act<Made> newIdea(String title, {String? detail, required String project}) =>
-      Act._(['ideas'], _made, body: {'title': title, 'detail': detail, 'project': project});
+  static Act<Made> newIdea(String title, {String? detail, required String project, List<int>? files}) =>
+      Act._(['ideas'], _made, body: {'title': title, 'detail': detail, 'project': project, 'files': files});
 
-  static Act<Made> newIssue(String title, IssueKind kind, {required String project, String? detail}) =>
-      Act._(['backlog'], _made, body: {'title': title, 'kind': kind.name, 'project': project, 'detail': detail});
+  static Act<Made> newIssue(
+    String title,
+    IssueKind kind, {
+    required String project,
+    String? detail,
+    List<int>? files,
+  }) => Act._(
+    ['backlog'],
+    _made,
+    body: {'title': title, 'kind': kind.name, 'project': project, 'detail': detail, 'files': files},
+  );
 
   /// Makes a backlog item a task, which may start at once.
   static Act<Made> promote(String issue) =>
@@ -222,10 +252,18 @@ class Act<T> {
     required bool run,
     PlanKind? kind,
     List<int> copy = const [],
+    List<int>? files,
   }) => Act._(
     ['phone', 'goal-plans'],
     _plan,
-    body: {'words': words, 'project': project, 'run': run, 'as': kind?.name, 'copy': copy.isEmpty ? null : copy},
+    body: {
+      'words': words,
+      'project': project,
+      'run': run,
+      'as': kind?.name,
+      'copy': copy.isEmpty ? null : copy,
+      'files': files,
+    },
     face: run,
   );
 
@@ -332,7 +370,7 @@ class Act<T> {
   static final _random = Random.secure();
 
   /// A random UUID.
-  static String _newId() {
+  static String newId() {
     final bytes = [for (var i = 0; i < 16; i++) _random.nextInt(256)];
     bytes[6] = bytes[6] & 0x0f | 0x40;
     bytes[8] = bytes[8] & 0x3f | 0x80;
