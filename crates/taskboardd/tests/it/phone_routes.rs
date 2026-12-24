@@ -243,6 +243,20 @@ fn work_gone_quiet_says_why_once() {
 }
 
 #[test]
+fn an_alert_that_names_a_command_still_has_words() {
+    let b = new_board();
+    let t = b.task("Take card payments", json!({}));
+    for (raised, shown) in [
+        (" couldn't be handed in after its design was approved: feat isn't pushed: git push -u origin feat, then run tb submit again.", format!("T{t} couldn't be handed in after its design was approved: feat isn't pushed.")),
+        (": tb submit was turned back after its design was approved", "It needs a look on your Mac.".into()),
+    ] {
+        taskboardd::dispatch::add_alert(&b.app, &format!("T{t}{raised}"), Some(t), None, None, None).unwrap();
+        let items = b.get("/phone/needs")["items"].clone();
+        assert!(items.as_array().unwrap().iter().any(|i| i["kind"] == "alert" && i["text"] == shown), "{items}");
+    }
+}
+
+#[test]
 fn a_search_finds_a_word_that_is_still_being_typed() {
     let b = new_board();
     let t = b.task("Send notifications", json!({}));

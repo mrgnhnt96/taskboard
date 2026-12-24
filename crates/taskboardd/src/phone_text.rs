@@ -43,6 +43,21 @@ pub fn no_commands(text: &str) -> String {
     lines.collect::<Vec<_>>().join("\n").trim().to_string()
 }
 
+/// `text` as `no_commands` leaves it. When that takes every word, what it says before the command, so the
+/// phone never opens a blank page.
+pub fn told(text: &str) -> String {
+    let kept = no_commands(text);
+    if !kept.trim().is_empty() || text.trim().is_empty() {
+        return kept;
+    }
+    let before = COMMAND.find(text).map_or("", |c| &text[..c.start()]);
+    let said = [": ", "; "].iter().filter_map(|end| before.rfind(end)).max().map_or("", |i| before[..i].trim());
+    // "T4: tb …" says nothing before its command but which task it's about.
+    if said.contains(' ') { format!("{said}.") } else { ON_THE_MAC.to_string() }
+}
+
+const ON_THE_MAC: &str = "It needs a look on your Mac.";
+
 static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(^|[\s`'"(])(?:~|/(?:Users|home|private|tmp|var|opt|Applications|Volumes|Library))/[^\s`'"),;:]*"#).unwrap());
 
 /// `text` with each path on this Mac's disk cut to its last part.
@@ -99,5 +114,19 @@ mod tests {
         assert_eq!(no_commands("It's done already. Reopen it with `tb task set T4 --status queued`. Then wait."), "It's done already. Then wait.");
         assert_eq!(no_commands("Run tb start T4 first."), "");
         assert_eq!(no_commands("Uses 3 tb of disk. Fine."), "Uses 3 tb of disk. Fine.");
+    }
+
+    #[test]
+    fn words_that_all_name_a_command_still_say_what_happened() {
+        assert_eq!(
+            told("T4 couldn't be handed in after its design was approved: feat isn't pushed: git push -u origin feat, then run tb submit again."),
+            "T4 couldn't be handed in after its design was approved: feat isn't pushed."
+        );
+        assert_eq!(told("It failed: `tb submit` was refused"), "It failed.");
+        for nothing_before in ["T4: tb submit was turned back after its design was approved: feat isn't pushed", "Run tb start T4 first."] {
+            assert_eq!(told(nothing_before), "It needs a look on your Mac.");
+        }
+        assert_eq!(told("It's done already. Reopen it with `tb task set T4 --status queued`."), "It's done already.");
+        assert_eq!((told("Main is broken."), told("")), ("Main is broken.".into(), String::new()));
     }
 }

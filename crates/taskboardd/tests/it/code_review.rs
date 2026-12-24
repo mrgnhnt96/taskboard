@@ -255,7 +255,7 @@ fn a_submit_turned_back_after_its_review_tells_the_agent_and_skips_review_when_u
     let t = b.row(id);
     assert_ne!(t.st("status"), "done");
     assert!(!code_review::in_review(&t));
-    assert!(b.alerts().iter().any(|a| a.contains(&format!("T{id}: tb submit was turned back")) && a.contains("isn't pushed")), "{:?}", b.alerts());
+    assert!(b.alerts().iter().any(|a| a.contains(&format!("T{id} couldn't be handed in after its code review")) && a.contains("isn't pushed")), "{:?}", b.alerts());
     let job = b.app.db.q1("SELECT args FROM jobs WHERE task_id = ? AND purpose = 'code_review'", p![id]).unwrap().expect("a message for the agent");
     assert!(job.st("args").contains("isn't pushed"), "{}", job.st("args"));
 

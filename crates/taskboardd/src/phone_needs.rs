@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::phone_push::{ask_key, failed_key, plan_key, stage_key, task_key, BREAK};
-use crate::phone_text::{cut, no_commands};
+use crate::phone_text::{cut, no_commands, told};
 use crate::util::*;
 use crate::{ask, board, design, goal_plans, held, home, human, p, phone_gist, quiet, waves};
 
@@ -321,8 +321,8 @@ impl Needs<'_> {
         let can: Vec<&str> = i.can.iter().copied().chain([last]).collect();
         let later = if i.later.is_null() { Value::Null } else { json!({"until": i.later["until"], "after_goal": i.later["after_goal"], "back": i.later["back"] == true}) };
         let list = |texts: Vec<String>| texts.iter().map(|t| no_commands(t)).collect::<Vec<_>>();
-        let told = |text: Option<String>| text.map(|t| no_commands(&t)).filter(|t| !t.trim().is_empty());
-        let (background, changes) = (told(i.background), told(i.changes));
+        let more = |text: Option<String>| text.map(|t| no_commands(&t)).filter(|t| !t.trim().is_empty());
+        let (background, changes) = (more(i.background), more(i.changes));
         let gist = background.as_deref().map(|b| phone_gist::of(&self.gists, b)).unwrap_or_default();
         let mut row = json!({
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
@@ -331,7 +331,7 @@ impl Needs<'_> {
             "holds": i.holds, "changes": null, "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next), "waiting": list(i.waiting),
             "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "held": i.answer, "cut": [],
         });
-        let text = no_commands(&i.text);
+        let text = told(&i.text);
         for (field, text) in LONG.iter().zip([Some(text), background, changes]) {
             let Some(text) = text else { continue };
             cut(&mut row, field, &text);
