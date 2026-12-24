@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Where a picture or file comes from.
 enum PickFrom { paste, photos, camera, files }
 
@@ -49,4 +51,11 @@ abstract interface class Picker {
 
   /// Pictures come as JPEG, PNG or GIF, whatever the phone keeps them as.
   Future<Picks> pick(PickFrom from, {required int atMost, required int limit});
+
+  /// One photo that the owner cut to a square, as a small JPEG. Null when they changed their mind.
+  Future<Uint8List?> square();
+
+  /// One emoji, from iOS's keyboard. Null when the owner changed their mind, or [closeEmoji] put the keyboard away.
+  Future<String?> emoji();
+  void closeEmoji();
 }

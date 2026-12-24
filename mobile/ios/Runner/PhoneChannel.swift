@@ -41,8 +41,8 @@ final class PhoneChannel {
     }()
 }
 
-/// Where the app keeps its files. A new file has its folder's protection, so none can be read while the phone is locked,
-/// and what's in a folder that isn't backed up isn't either.
+/// Where the app keeps its files. A new file has its folder's protection, so only what's shared can be read while the
+/// phone is locked, and what's in a folder that isn't backed up isn't either.
 enum Folder: String, CaseIterable {
     /// The list of Macs. Losing it means pairing again.
     case records
@@ -52,6 +52,8 @@ enum Folder: String, CaseIterable {
     case copies
     /// An attached file, while it's shown.
     case opened
+    /// What notifications show of each Mac. The extension reads it, also while the phone is locked.
+    case shared
 
     var url: URL {
         switch self {
@@ -59,6 +61,7 @@ enum Folder: String, CaseIterable {
         case .drafts: .applicationSupportDirectory.appending(path: "Drafts")
         case .copies: .cachesDirectory.appending(path: "Macs")
         case .opened: .temporaryDirectory.appending(path: "Opened")
+        case .shared: SharedFolder.url
         }
     }
 
@@ -66,7 +69,8 @@ enum Folder: String, CaseIterable {
         var url = url
         let files = FileManager.default
         try? files.createDirectory(at: url, withIntermediateDirectories: true)
-        try? files.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
+        let protection = self == .shared ? FileProtectionType.completeUntilFirstUserAuthentication : .complete
+        try? files.setAttributes([.protectionKey: protection], ofItemAtPath: url.path)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)

@@ -1,8 +1,10 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../api/mac_error.dart';
 import '../connect/mac_link.dart';
 import '../sign/keys.dart';
+import 'mac_face.dart';
 import 'mac_store.dart';
 import 'saved_mac.dart';
 import 'world.dart';
@@ -14,12 +16,15 @@ class Macs extends ChangeNotifier {
     unlock();
   }
 
-  static const _file = 'macs.json';
+  static const _file = 'macs.json', _faces = 'faces.json', _photos = 'photos';
 
   final World world;
   var _all = <MacStore>[];
   var _isLocked = true;
   var _isInForeground = false;
+
+  /// The faces as last written.
+  List<int>? _shared;
 
   List<MacStore> get all => List.unmodifiable(_all);
 
@@ -33,6 +38,7 @@ class Macs extends ChangeNotifier {
     if (data == null && world.records.has(_file)) return;
     _isLocked = false;
     _all = [for (final record in data == null ? const <SavedMac>[] : SavedMac.decode(data)) _store(record)];
+    _share();
     if (_isInForeground) _open();
     notifyListeners();
   }
@@ -77,8 +83,8 @@ class Macs extends ChangeNotifier {
     }
   }
 
-  /// Keeps a Mac that was just paired. One that was here before starts over with its new keys. Throws
-  /// [Trouble.locked] when they can't be kept now.
+  /// Keeps a Mac that was just paired. One that was here before starts over with its new keys, and keeps
+  /// its nickname and picture. Throws [Trouble.locked] when they can't be kept now.
   Future<MacStore> add(SavedMac record, KeyPair keys) async {
     unlock();
     if (_isLocked) throw Trouble.locked;
@@ -88,8 +94,8 @@ class Macs extends ChangeNotifier {
       throw Trouble.locked;
     }
     keys.release();
-    final new_ = _store(record);
-    final place = _all.indexWhere((store) => store.id == record.id);
+    final place = _all.indexWhere((store) => store.id == record.id), old = place < 0 ? null : _all[place].record;
+    final new_ = _store(old == null ? record : record.withFace(old.nickname, old.picture));
     if (place < 0) {
       _all.add(new_);
     } else {
@@ -129,5 +135,47 @@ class Macs extends ChangeNotifier {
   MacStore _store(SavedMac record) =>
       MacStore(record, world: world, onRecord: _write)..addListener(notifyListeners);
 
-  void _write() => world.records.write(_file, SavedMac.encode([for (final store in _all) store.record]));
+  /// Keeps a photo for a Mac. It's gone at the next change unless a Mac has it by then.
+  PhotoPicture keepPhoto(List<int> jpeg) {
+    // A new name each time: what's shown of a file is kept by its name.
+    final file = '$_photos/${clock.now().microsecondsSinceEpoch}.jpg';
+    world.shared.write(file, jpeg);
+    return PhotoPicture(file);
+  }
+
+  /// What the other Macs are called in the app.
+  List<String> namesBeside(MacStore store) => [
+    for (final other in _all)
+      if (other != store) other.name,
+  ];
+
+  void _write() {
+    world.records.write(_file, SavedMac.encode([for (final store in _all) store.record]));
+    _share();
+  }
+
+  /// Tells the notification extension how each Mac is shown, and drops the photos no Mac has any more.
+  void _share() {
+    final faces = MacFace.encode([
+      for (final store in _all)
+        MacFace(
+          id: store.id,
+          name: MacFace.nameFor(
+            nickname: store.record.nickname,
+            own: store.ownName,
+            hasPicture: store.picture != null,
+            others: namesBeside(store),
+          ),
+          picture: store.picture,
+        ),
+    ]);
+    if (listEquals(faces, _shared)) return;
+    world.shared.write(_faces, faces);
+    _shared = faces;
+    final used = {
+      for (final store in _all)
+        if (store.picture case PhotoPicture(:final file)) file,
+    };
+    world.shared.names(_photos).where((file) => !used.contains(file)).forEach(world.shared.delete);
+  }
 }

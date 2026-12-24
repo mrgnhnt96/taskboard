@@ -6,8 +6,9 @@ final class AlertExtension: UNNotificationServiceExtension {
     private var showing: Showing?
 
     override func didReceive(_ request: UNNotificationRequest, withContentHandler show: @escaping (UNNotificationContent) -> Void) {
-        guard let worded = WordedAlert(request.content) else { return show(request.content) }
-        let showing = Showing(request.content, show)
+        let content = request.content.from()
+        guard let worded = WordedAlert(content) else { return show(content) }
+        let showing = Showing(content, show)
         self.showing = showing
         Task {
             await Categories.shared.add(worded)
@@ -19,7 +20,7 @@ final class AlertExtension: UNNotificationServiceExtension {
     override func serviceExtensionTimeWillExpire() { showing?.show() }
 }
 
-/// Shows a notification once, as it came or with its words. The lock is what makes it safe to hand over.
+/// Shows a notification once, with its answers' words or without. The lock is what makes it safe to hand over.
 private final class Showing: @unchecked Sendable {
     private let first: UNNotificationContent
     private let handler: (UNNotificationContent) -> Void

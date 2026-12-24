@@ -54,6 +54,7 @@ class ItemRow extends StatelessWidget {
     required this.id,
     required this.glyph,
     required this.tone,
+    this.picture,
     required this.title,
     this.about,
     this.where,
@@ -68,6 +69,9 @@ class ItemRow extends StatelessWidget {
   final String id;
   final Glyph glyph;
   final Tone tone;
+
+  /// In the place of the glyph.
+  final Widget? picture;
   final String title;
 
   /// Its state, and what it's about.
@@ -95,7 +99,7 @@ class ItemRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: isOneLine ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          GlyphIcon(glyph, color: palette.shades(tone).color, line: TypeStyle.strong),
+          picture ?? GlyphIcon(glyph, color: palette.shades(tone).color, line: TypeStyle.strong),
           const SizedBox(width: Space.item),
           if (isOneLine) ...[
             Expanded(flex: 3, child: Words(title, TypeStyle.strong, color: palette.text, maxLines: 1)),

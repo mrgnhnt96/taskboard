@@ -46,4 +46,22 @@ class PhonePicker implements Picker {
       return const Picks([], trouble: PickTrouble.unreadable);
     }
   }
+
+  @override
+  Future<Uint8List?> square() => _one('square');
+
+  @override
+  Future<String?> emoji() => _one('emoji');
+
+  /// One that can't be read is as good as none.
+  Future<T?> _one<T>(String method) async {
+    try {
+      return await _channel.invokeMethod<T>(method);
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  void closeEmoji() => _channel.invokeMethod<void>('emoji_done').ignore();
 }

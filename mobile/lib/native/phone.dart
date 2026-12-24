@@ -19,6 +19,7 @@ class Phone {
       drafts = Directory(started['drafts']! as String),
       copies = Directory(started['copies']! as String),
       opened = Directory(started['opened']! as String),
+      shared = Directory(started['shared']! as String),
       arguments = [...?(started['arguments'] as List<Object?>?)?.cast<String>()],
       fixtures = switch (started['fixtures']) {
         final String path => Directory(path),
@@ -52,6 +53,9 @@ class Phone {
 
   /// An attached file, while it's shown.
   final Directory opened;
+
+  /// What notifications show of each Mac. It can be read while the phone is locked.
+  final Directory shared;
 
   /// How it was launched, and the contract's fixtures: a debug build on a simulator only.
   final List<String> arguments;

@@ -36,6 +36,7 @@ class PageFrame extends StatefulWidget {
     this.isMain = false,
     this.isForm = false,
     this.isRaised = false,
+    this.keepsBar = false,
     this.leave,
     this.leaveLabel,
     this.onLeave,
@@ -79,6 +80,10 @@ class PageFrame extends StatefulWidget {
 
   /// A form that lies over the one that opened it.
   final bool isRaised;
+
+  /// A form's bar stays on one line and in reach whatever the size of the letters. On a narrow screen its title is only
+  /// read out then.
+  final bool keepsBar;
 
   /// Null on a tab's own page.
   final Leave? leave;
@@ -249,7 +254,7 @@ class _PageFrameState extends State<PageFrame> {
     final tint = _ground(palette);
     final isLow = room.isShort, isLarge = room.isLargeText;
     // In a low screen a bar would leave little of the page, and so would large letters.
-    final isPinned = widget.isForm ? !(isLow && isLarge) : !isLow && !(widget.isMain && isLarge);
+    final isPinned = widget.isForm ? widget.keepsBar || !(isLow && isLarge) : !isLow && !(widget.isMain && isLarge);
     final searchIsAside = widget.hasSearch && !widget.hasTabs && isLow;
     final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
     final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
@@ -488,7 +493,7 @@ class _PageFrameState extends State<PageFrame> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Large letters take a second line.
-            if (room.isLargeText)
+            if (room.isLargeText && !widget.keepsBar)
               Wrap(
                 alignment: hasTrailing ? WrapAlignment.spaceBetween : WrapAlignment.start,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -501,7 +506,17 @@ class _PageFrameState extends State<PageFrame> {
                 child: Row(
                   children: [
                     Expanded(child: Align(alignment: Alignment.centerLeft, child: _leaving)),
-                    lead,
+                    if (room.isLargeText && MediaQuery.sizeOf(context).width < 600)
+                      Semantics(
+                        identifier: 'title',
+                        container: true,
+                        header: true,
+                        namesRoute: true,
+                        label: widget.title,
+                        child: const SizedBox.square(dimension: 1),
+                      )
+                    else
+                      lead,
                     Expanded(child: Align(alignment: Alignment.centerRight, child: widget.trailing)),
                   ],
                 ),

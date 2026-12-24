@@ -35,7 +35,7 @@ Future<T?> openSheet<T>(BuildContext context, WidgetBuilder builder) {
 
 /// What's in a sheet: a title, a way out, and as much room as it needs.
 class SheetFrame extends StatelessWidget {
-  const SheetFrame(this.title, {super.key, required this.id, this.back, required this.children});
+  const SheetFrame(this.title, {super.key, required this.id, this.back, this.isQuestion = false, required this.children});
 
   final String title;
 
@@ -44,6 +44,9 @@ class SheetFrame extends StatelessWidget {
 
   /// Where Back goes. Without it the button closes the sheet.
   final VoidCallback? back;
+
+  /// One of its answers closes it, so it has no button for that.
+  final bool isQuestion;
   final List<Widget> children;
 
   @override
@@ -72,12 +75,13 @@ class SheetFrame extends StatelessWidget {
                       child: Words(title, TypeStyle.title, color: palette.text, most: 28),
                     ),
                   ),
-                  Pill(
-                    back == null ? 'Close' : 'Back',
-                    id: back == null ? 'sheet-close' : 'sheet-back',
-                    isSmall: true,
-                    onTap: back ?? () => Navigator.of(context).pop(),
-                  ),
+                  if (!isQuestion)
+                    Pill(
+                      back == null ? 'Close' : 'Back',
+                      id: back == null ? 'sheet-close' : 'sheet-back',
+                      isSmall: true,
+                      onTap: back ?? () => Navigator.of(context).pop(),
+                    ),
                 ],
               ),
             ),

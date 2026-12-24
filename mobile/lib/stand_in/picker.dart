@@ -55,4 +55,16 @@ class StandInPicker implements Picker {
       _ => Picks([keep(picture)]),
     };
   }
+
+  /// The emoji that's picked next.
+  String? nextEmoji = '🦊';
+
+  @override
+  Future<Uint8List?> square() async => picture;
+
+  @override
+  Future<String?> emoji() async => nextEmoji;
+
+  @override
+  void closeEmoji() {}
 }

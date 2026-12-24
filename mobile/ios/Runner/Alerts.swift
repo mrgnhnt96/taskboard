@@ -57,7 +57,7 @@ final class Alerts: NSObject {
         defer { done() }
         for await trouble in first {
             if let trouble {
-                await centre.post(Alert(alert, unsent: reply, to: try? sender.mac(pushed.mac).name, trouble))
+                await centre.post(Alert(alert, unsent: reply, to: try? sender.mac(pushed.mac).shown, trouble))
             } else {
                 await takeBack([pushed.key], of: pushed.mac)
                 await recount(pushed.mac)

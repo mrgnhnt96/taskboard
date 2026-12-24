@@ -5,9 +5,12 @@ import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/lost.dart';
 import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/screens/macs/face_page.dart';
 import 'package:taskboard_phone/stand_in/launch.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
+import 'package:taskboard_phone/stand_in/picker.dart';
 import 'package:taskboard_phone/start/opened.dart';
+import 'package:taskboard_phone/store/mac_face.dart';
 
 import 'app.dart';
 import 'support.dart';
@@ -112,6 +115,118 @@ void main() {
     expect(tester.has('failure'), isFalse);
     await tester.close();
   });
+
+  testWidgets('a Mac gets a nickname and a picture, and loses them', (tester) async {
+    final opened = await macs(tester);
+    final store = opened.macs.all.single, own = store.ownName;
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    expect(find.bySemanticsLabel(RegExp('Preview: Question, now, webapp, ')), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Work computer upstairs');
+    await tester.shows('20 of 20');
+    await tester.tapOn('picture-briefcase');
+    expect(find.bySemanticsLabel(RegExp('Preview: Question, now, Work computer upstai · webapp, ')), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Work ');
+    await tester.tapOn('save');
+    await appears(tester, 'page-mac');
+    expect((store.name, store.ownName, store.picture), ('Work', own, const EmojiPicture('💼')));
+    await tester.shows('Edit');
+    await tester.shows(own);
+    await tester.tapOn('picture');
+    await appears(tester, 'page-face');
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.tapOn('picture-none');
+    await tester.tapOn('save');
+    await appears(tester, 'page-mac');
+    expect((store.name, store.picture), (own, null));
+    await tester.shows('Name this Mac');
+    await tester.close();
+  });
+
+  testWidgets('a photo and an emoji of the owner’s own stay to choose from', (tester) async {
+    final opened = await macs(tester);
+    final store = opened.macs.all.single;
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    await tester.reach('another-emoji');
+    await tester.tapOn('another-emoji');
+    await tester.tapOn('choose-photo');
+    expect(tester.has('picture-emoji'), isTrue);
+    expect(opened.macs.world.shared.names('photos'), isEmpty);
+    await tester.tapOn('save');
+    await appears(tester, 'page-mac');
+    final photo = store.picture! as PhotoPicture;
+    expect(opened.macs.world.shared.read(photo.file), StandInPicker.picture);
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    await tester.reach('picture-rocket');
+    await tester.tapOn('picture-rocket');
+    expect(tester.has('picture-photo'), isTrue);
+    await tester.tapOn('save');
+    expect(opened.macs.world.shared.names('photos'), isEmpty);
+    await tester.close();
+  });
+
+  testWidgets('changes are thrown away only when the owner says so', (tester) async {
+    final opened = await macs(tester);
+    final own = opened.macs.all.single.name;
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    await tester.tapOn('cancel');
+    await appears(tester, 'page-mac');
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    await tester.enterText(find.byType(EditableText), 'Work');
+    await tester.tapOn('cancel');
+    await appears(tester, 'sheet-discard');
+    expect(tester.has('sheet-close'), isFalse);
+    await tester.tapOn('keep-editing');
+    await tester.shows('Work');
+    await tester.tapOn('cancel');
+    await tester.tapOn('discard-now');
+    await appears(tester, 'page-mac');
+    expect(opened.macs.all.single.name, own);
+    await tester.close();
+  });
+
+  testWidgets('Macs with the same nickname show their own names too', (tester) async {
+    final opened = await macs(tester, words: {});
+    final [first, last] = opened.macs.all.toList();
+    first.setFace('Work', null);
+    await tester.rest();
+    await tester.shows('Work');
+    expect(find.text(first.ownName), findsNothing);
+    await tester.tapOn('mac-${last.id}');
+    await appears(tester, 'page-mac');
+    await tester.tapOn('edit');
+    await appears(tester, 'page-face');
+    await tester.enterText(find.byType(EditableText), 'work');
+    await tester.shows('${first.ownName} is already called Work.');
+    await tester.tapOn('save');
+    await appears(tester, 'page-mac');
+    await tester.tapOn('back');
+    await appears(tester, 'page-macs');
+    await tester.shows(first.ownName);
+    await tester.shows(last.ownName);
+    await tester.close();
+  });
+
+  for (final (size, text) in [
+    (const Size(393, 852), 2.0),
+    (const Size(852, 393), 1.0),
+    (const Size(852, 393), 2.0),
+    (const Size(320, 568), 3.0),
+  ]) {
+    testWidgets('Save stays in reach at $size with letters $text times as large', (tester) async {
+      final opened = await macs(tester, size: size, text: text);
+      Frame.read(tester.element(find.byType(Root))).push(FacePlace(opened.macs.all.single));
+      await appears(tester, 'page-face');
+      await tester.reach('another-emoji');
+      expect(tester.id('save').hitTestable(), findsOneWidget);
+      expect(tester.id('cancel').hitTestable(), findsOneWidget);
+      await tester.close();
+    });
+  }
 
   testWidgets('disconnecting tells the Mac and closes its page', (tester) async {
     final opened = await macs(tester);
