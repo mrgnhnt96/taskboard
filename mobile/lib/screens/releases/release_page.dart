@@ -105,6 +105,8 @@ class _ReleasePageState extends State<_ReleasePage> {
               text: 'It was cancelled, or taken off the list.',
               id: 'gone',
             ),
+            // Nothing is read until the Mac is back, and the banner says why.
+            null when desk.mac.isGone => const QuietBlock('Nothing read yet', id: 'unread'),
             null when desk.isUnreadable => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -157,6 +157,8 @@ class _IdeaPageState extends State<_IdeaPage> {
         else if (!desk.isGone)
           SliverToBoxAdapter(
             child: switch (desk.trouble) {
+              // Nothing is read until the Mac is back, and the banner says why.
+              _ when mac.isGone => const QuietBlock('Nothing read yet', id: 'unread'),
               final why? => QuietBlock(why, id: 'trouble'),
               null => const SkeletonRows(count: 3),
             },

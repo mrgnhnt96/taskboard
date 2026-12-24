@@ -200,8 +200,8 @@ class Busy {
     _mac.answers['$_base/needs'] = {...needs, 'items': all, 'total': all.length};
   }
 
-  static String _at(int hour) {
-    final now = clock.now(), day = DateTime(now.year, now.month, now.day + (now.hour < hour ? 0 : 1), hour);
+  String _at(int hour) {
+    final now = _mac.itsNow, day = DateTime(now.year, now.month, now.day + (now.hour < hour ? 0 : 1), hour);
     return day.toIso8601String().substring(0, 16);
   }
 

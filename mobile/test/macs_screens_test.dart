@@ -1,13 +1,16 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/lost.dart';
 import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/stand_in/launch.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
 
 import 'app.dart';
+import 'support.dart';
 
 void main() {
   StandInMac mac(Opened opened) => opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;
@@ -67,6 +70,16 @@ void main() {
     await tester.shows('Open now');
     expect(sent(opened, '/hours').last['today_until'], 'off');
     await tester.close();
+  });
+
+  test('a stand-in Mac opens on its own next day, wherever the tests run', () async {
+    for (final (at, opens) in [
+      (DateTime.utc(2026, 12, 24, 0, 36), '2026-12-24T08:00'),
+      (DateTime.utc(2026, 12, 24, 7, 30), '2026-12-25T08:00'),
+    ]) {
+      final opened = await withClock(Clock.fixed(at), () => standIn({'one', 'closed'}, fixtures));
+      expect(mac(opened).heldUntil, opens);
+    }
   });
 
   testWidgets('hours that didn’t change say why, and can be tried again', (tester) async {

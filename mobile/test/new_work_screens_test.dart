@@ -1,8 +1,14 @@
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/frame/frame.dart';
+import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/frame/scroll_area.dart';
 import 'package:taskboard_phone/models/json.dart';
 import 'package:taskboard_phone/parts/buttons.dart';
+import 'package:taskboard_phone/parts/rows.dart';
+import 'package:taskboard_phone/screens/ideas/idea_page.dart';
+import 'package:taskboard_phone/screens/plan/plan_page.dart';
+import 'package:taskboard_phone/screens/releases/release_page.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
 
@@ -71,6 +77,36 @@ void main() {
     await tester.tapOn('idea-$ref');
     await appears(tester, 'page-idea');
     return opened;
+  }
+
+  for (final (name, id, title, place) in [
+    ('an idea', 'idea', 'Show the week as a strip of days', (String mac) => IdeaPlace(mac, 'I41')),
+    ('a plan', 'plan', 'Gift cards', (String mac) => PlanPlace.ofGoal(mac, 'G3')),
+    ('a release', 'release', 'v2.4.0', (String mac) => ReleasePlace(mac, ref: 'R9')),
+  ]) {
+    testWidgets('$name never opened before says nothing was read while its Mac is lost', (tester) async {
+      final opened = await tester.open({'one'}), studio = mac(opened), answersAt = studio.answersAt;
+      await tester.until(() => opened.macs.all.first.isConnected, 'connecting');
+      studio
+        ..answersAt = {}
+        ..drop();
+      await appears(tester, 'lost');
+      Frame.read(tester.element(find.byType(Root))).push(place(studio.id));
+      await appears(tester, 'page-$id');
+      await appears(tester, 'unread');
+      expect(find.byType(SkeletonRows).hitTestable(), findsNothing);
+      expect(find.textContaining('Lost connection to Studio.').hitTestable(), findsOne);
+      studio.answersAt = answersAt;
+      await tester.tap(tester.id('lost-again').hitTestable());
+      var saidGone = false;
+      await tester.until(() {
+        saidGone |= has(tester, 'gone');
+        return find.text(title).hitTestable().evaluate().isNotEmpty;
+      }, title);
+      expect(saidGone, isFalse);
+      expect(has(tester, 'unread'), isFalse);
+      await tester.close();
+    });
   }
 
   group('writing', () {
