@@ -377,7 +377,7 @@ None of these needs Face ID.
 | `GET /phone/needs/closed` | `project`; paged | Closed today: `{ref, title, project, goal: {ref, name}\|null, how: "not_needed"\|"cant_do", at}`, last closed first. The owner's to-dos they closed since midnight on the Mac without doing them. It changes only with `needs` and `needs_gone` |
 | `GET /phone/goals` | `state=running\|ready\|finished` (required), `project`; paged | [`goal_row`](#goal_row)s, last changed first |
 | `GET /phone/goals/:id` | none | [`goal`](#goal) |
-| `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't planned yet, newest first |
+| `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't planned yet, and those with a `row`, newest first |
 | `GET /phone/goal-plans/:id` | none | A `goal_plan`, also after it became a goal or a task |
 | `GET /phone/tasks` | `goal=<G3>\|none`, `state=running\|needs\|queued\|planned\|done`, `project`; with a goal also `group`, `q`, `wave`; paged | [`task_row`](#task_row)s. With a goal, in the goal's order; else last changed first. [Finding a goal's tasks](#finding-a-goals-tasks) says what the last three do |
 | `GET /phone/tasks/:id` | none | [`task`](#task) |
@@ -685,6 +685,7 @@ Work described in words, which Claude plans on the Mac into a goal or one task.
  "as": "goal"|"task"|"auto",     // what was asked for. With auto, Claude picks
  "goal": "G3"|null,              // once planned into a goal
  "task": "T12"|null,             // once planned into a task
+ "row": task_row|null,           // that task, until it's done or put in a goal
  "attachments": int,
  "other": other|null,            // the same words planned as the other kind, below
  "run": bool,                    // it runs as soon as it's planned

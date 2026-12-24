@@ -272,16 +272,23 @@ fn plan_id(s: &str) -> Result<i64> {
 
 fn plans(app: &App, f: &Asked) -> Result<Value> {
     goal_plans::settle(app)?;
-    let rows = app.db.q("SELECT * FROM goal_plans WHERE state IN ('planning', 'failed') ORDER BY id DESC", p![])?;
+    // A goal has a list of its own. A task outside goals has only this one.
+    let rows = app.db.q(
+        "SELECT * FROM goal_plans WHERE state IN ('planning', 'failed') OR (state = 'planned' AND task_id IN \
+         (SELECT id FROM tasks WHERE goal_id IS NULL AND status != 'done')) ORDER BY id DESC",
+        p![],
+    )?;
     paged(named(rows), f, |g| plan(app, g))
 }
 
 /// A `goal_plan`.
 pub fn plan(app: &App, g: &Row) -> Result<Value> {
+    let made = board::find_task(app, g.i("task_id"))?.filter(|t| t.i("goal_id").is_none() && t.s("status") != Some("done"));
     let mut row = json!({
         "id": g.id(), "project": g.v("project"), "created_at": g.v("created_at"), "state": g.v("state"), "step": g.v("step"),
         "error": g.s("error").map(no_commands), "goal": rf_opt("goal", g.i("goal_id")), "run": g.b("run"), "run_dropped": g.s("run_dropped").map(no_commands), "cut": [],
-        "as": goal_plans::into(g).name(), "task": rf_opt("task", g.i("task_id")), "attachments": phone_files::count(app, Of::Plan(g.id()))?,
+        "as": goal_plans::into(g).name(), "task": rf_opt("task", g.i("task_id")),
+        "row": made.map(|t| task_row(app, &t)).transpose()?, "attachments": phone_files::count(app, Of::Plan(g.id()))?,
         "other": other_plan(app, g)?,
     });
     cut(&mut row, "words", &g.st("words"));

@@ -363,6 +363,7 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 0,
         "other": null,
         "cut": []
@@ -395,6 +396,7 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 0,
         "other": null,
         "cut": []
@@ -422,6 +424,7 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 0,
         "other": null,
         "cut": []
@@ -449,6 +452,7 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 0,
         "other": null,
         "cut": []
@@ -500,6 +504,7 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 0,
         "other": null,
         "cut": []
@@ -685,9 +690,18 @@
     "route": "/phone/goal-plans",
     "target": "/tasks/api/phone/goal-plans",
     "face": false,
-    "body": {"request_id": "00000000-0000-4000-8000-000000000072", "words": "Email people when their order ships, with a link to track it.", "project": "webapp", "run": false, "as": "auto", "files": [5]},
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000072",
+      "words": "Email people when their order ships, with a link to track it.",
+      "project": "webapp",
+      "run": false,
+      "as": "auto",
+      "files": [5]
+    },
     "status": 200,
-    "answer": {"ok": true, "plan": {
+    "answer": {
+      "ok": true,
+      "plan": {
         "id": 9,
         "words": "Email people when their order ships, with a link to track it.",
         "project": "webapp",
@@ -700,10 +714,12 @@
         "run_dropped": null,
         "as": "auto",
         "task": null,
+        "row": null,
         "attachments": 1,
         "other": null,
         "cut": []
-      }}
+      }
+    }
   },
   {
     "route": "/phone/goal-plans/:id/plan-as",
@@ -711,7 +727,9 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000073", "as": "goal"},
     "status": 200,
-    "answer": {"ok": true, "plan": {
+    "answer": {
+      "ok": true,
+      "plan": {
         "id": 10,
         "words": "Email people when their order ships, with a link to track it.",
         "project": "webapp",
@@ -724,10 +742,12 @@
         "run_dropped": null,
         "as": "goal",
         "task": null,
+        "row": null,
         "attachments": 1,
         "other": {"id": 9, "as": "task", "state": "planned", "ref": "T32"},
         "cut": []
-      }}
+      }
+    }
   },
   {
     "route": "/tasks",
@@ -741,7 +761,15 @@
     "route": "/phone/tasks/:id/edit",
     "target": "/tasks/api/phone/tasks/32/edit",
     "face": false,
-    "body": {"request_id": "00000000-0000-4000-8000-000000000075", "title": "Email a tracking link", "detail": "Send it from the shipping job.", "done_when": "One email per order.", "project": "webapp", "files": [8], "remove": [22]},
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000075",
+      "title": "Email a tracking link",
+      "detail": "Send it from the shipping job.",
+      "done_when": "One email per order.",
+      "project": "webapp",
+      "files": [8],
+      "remove": [22]
+    },
     "status": 200,
     "answer": {"ok": true, "ref": "T32"}
   },

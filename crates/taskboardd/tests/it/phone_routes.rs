@@ -1106,9 +1106,10 @@ fn words_are_planned_into_one_task_that_waits_for_the_owner() {
     assert_eq!((&plan["state"], &plan["as"], &plan["goal"], &plan["attachments"]), (&json!("planned"), &json!("task"), &Value::Null, &json!(1)));
     let asked = std::fs::read_to_string(b.dir.path().join("asked.txt")).unwrap();
     assert!(asked.contains("one task") && asked.contains("Mockup.jpg"), "{asked}");
-    assert_eq!(b.get("/phone/goal-plans")["items"], json!([]));
 
     let r = plan["task"].as_str().unwrap();
+    let listed = || b.get("/phone/goal-plans")["items"].clone();
+    assert_eq!((&listed()[0]["id"], &listed()[0]["row"]["ref"], &listed()[0]["row"]["title"]), (&plan["id"], &json!(r), &json!("Email a tracking link")));
     let target = format!("/phone/tasks/{}", &r[1..]);
     let t = b.get(&target);
     let whole = fixture("reads.json");
@@ -1122,6 +1123,8 @@ fn words_are_planned_into_one_task_that_waits_for_the_owner() {
     let told = handoff::build(&b.app, r[1..].parse().unwrap()).unwrap();
     assert!(told.contains("Done when: An order that ships sends one email.") && told.contains("Mockup.jpg"), "{told}");
     assert_eq!(b.act(&format!("/phone/goal-plans/{}/drop", plan["id"]), json!({})).unwrap_err().0, 409);
+    board::update_task(&b.app, r[1..].parse().unwrap(), fields!["status" => "done"]).unwrap();
+    assert_eq!(listed(), json!([]), "it's done with");
 
     b.answers(json!({"title": "Email a link", "detail": "", "done_when": "", "minutes": 45}));
     assert_eq!(b.planned(json!({"as": "task"}))["state"], "failed", "it doesn't say when it's done");
