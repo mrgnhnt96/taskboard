@@ -475,7 +475,7 @@ pub(crate) fn carry_on(app: &App, t: &Row, stage: Value, alert: Option<String>) 
             e.message
         );
         app.db.tx(|| {
-            crate::dispatch::add_alert(app, &format!("{me}: tb submit was turned back after its code review: {}", one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
+            crate::dispatch::add_alert(app, &format!("{me} couldn't be handed in after its code review: {}", one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
             crate::deliver::add(app, "code_review", &text, id, None, None).map(|_| ())
         })?;
     }

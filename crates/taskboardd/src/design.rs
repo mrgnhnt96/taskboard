@@ -485,7 +485,7 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
         );
         app.db.tx(|| {
             board::update_task(app, id, fields!["status" => "working", "needs_reason" => null, "question" => null])?;
-            crate::dispatch::add_alert(app, &format!("{me}: tb submit was turned back after its {} was approved: {}", noun(&t), one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
+            crate::dispatch::add_alert(app, &format!("{me} couldn't be handed in after its {} was approved: {}", noun(&t), one_line(&e.message, 300)), Some(id), t.i("goal_id"), None, None)?;
             crate::deliver::add(app, CHANGES, &text, id, None, None).map(|_| ())
         })?;
     }
