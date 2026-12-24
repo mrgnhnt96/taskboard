@@ -140,6 +140,13 @@ class Act<T> {
 
   /// `id` is the item's `putOffId`.
   static Act<void> putOff(String id, PutOff until) => Act._(['alerts', id, 'snooze'], _done, body: until._body);
+  static Act<void> dismiss(String id) => Act._(['alerts', id, 'dismiss'], _done);
+
+  /// Whether an issue that holds a pull request is fixed before it merges, or goes back to the backlog.
+  static Act<void> settleHold(String issue, {required bool approve}) =>
+      Act._(['backlog', Call.number(issue), 'critical'], _done, body: {'approve': approve});
+
+  /// Takes back a put-off or a dismissal.
   static Act<void> bringBack(String id) => Act._(['alerts', id, 'restore'], _done);
 
   /// Tells what the Mac says of it.

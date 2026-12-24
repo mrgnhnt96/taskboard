@@ -31,6 +31,8 @@ class Outcome {
   static const sentBack = Outcome._('Sent back with your note', Tone.working, Segment.running);
   static const done = Outcome._('Done', Tone.done, Segment.done);
   static const notNeeded = Outcome._('Not needed', Tone.done, Segment.done);
+  static const dismissed = Outcome._('Dismissed', Tone.done, Segment.done);
+  static const rejected = Outcome._('Back in the backlog', Tone.done, Segment.done);
   static const continued = Outcome._('Running again', Tone.working, Segment.running);
   static const tryingAgain = Outcome._('Trying again', Tone.working, Segment.running);
   static const skipped = Outcome._('Carrying on without it', Tone.working, Segment.running);

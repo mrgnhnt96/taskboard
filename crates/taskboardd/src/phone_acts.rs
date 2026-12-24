@@ -287,6 +287,7 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
         "/phone/goals/:id/replan" => return Ok(json!({"plan": plan(app, &goal_plans::replan(app, id()?)?)?})),
         "/phone/push" => return Ok(json!({"push": phone_push::register(app, phone, body)?})),
         "/phone/alerts" => return Ok(json!({"alerts": phone_push::choose(app, phone, body)?})),
+        "/alerts/:id/dismiss" => return dismiss(app, &m.parts[3]).map(|_| json!({})),
         "/alerts/:id/restore" => return restore(app, &m.parts[3]).map(|_| json!({})),
         _ => {}
     }
@@ -386,6 +387,18 @@ fn waits_for_limit(app: &App) -> Option<String> {
     Some(match when.split_once(' ').filter(|(day, _)| day.starts_with(char::is_alphabetic)) {
         Some((day, at)) => format!("It starts when today's usage limit resets, {day} at {at}."),
         None => format!("It starts when today's usage limit resets, at {when}."),
+    })
+}
+
+/// Dismisses an alert whose item offers it.
+fn dismiss(app: &App, id: &str) -> Result<()> {
+    app.db.tx(|| {
+        let up = phone_needs::all(app)?.into_iter().find(|i| i["kind"] == "alert" && i["put_off_id"] == id);
+        match up {
+            Some(i) if i["can"].as_array().is_some_and(|c| c.iter().any(|c| c == "dismiss")) => dispatch::dismiss_alert(app, id),
+            Some(_) => err(409, "It stays until it's settled."),
+            None => Ok(()),
+        }
     })
 }
 

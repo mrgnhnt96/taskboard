@@ -109,6 +109,7 @@
       "body": ["request_id", "mins", "until", "after_goal"],
       "required": ["request_id"]
     },
+    {"method": "POST", "path": "/alerts/:id/dismiss", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/alerts/:id/restore", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/handled/:id/pull-back", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {
@@ -234,6 +235,15 @@
       "for": false,
       "body": ["request_id", "where"],
       "required": ["request_id", "where"]
+    },
+    {
+      "method": "POST",
+      "path": "/backlog/:id/critical",
+      "new": false,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "approve"],
+      "required": ["request_id", "approve"]
     },
     {"method": "POST", "path": "/backlog/:id/drop", "new": false, "face": "no", "for": false, "body": ["request_id", "reason"], "required": ["request_id"]},
     {"method": "POST", "path": "/backlog/:id/reopen", "new": false, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},

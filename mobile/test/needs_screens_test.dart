@@ -98,6 +98,53 @@ void main() {
     await tester.close();
   });
 
+  /// Opens the only item, an alert with these fields.
+  Future<StandInMac> openAlert(WidgetTester tester, Map<String, Object?> fields) async {
+    final opened = await tester.open({'one'});
+    final mac = opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;
+    mac.change('/phone/needs', (page) {
+      final first = (page['items']! as List<Object?>).first! as Map<String, Object?>;
+      page['items'] = [
+        {...first, 'kind': 'alert', 'ref': null, 'urgent': false, 'title': 'Look here', 'put_off_id': 'a_72', ...fields},
+      ];
+    });
+    await tester.until(() => find.textContaining('Look here').evaluate().isNotEmpty, 'the alert');
+    await tester.rest();
+    await tester.tap(find.textContaining('Look here').first);
+    await tester.until(() => has(tester, 'page-item'), 'the page');
+    await tester.rest();
+    return mac;
+  }
+
+  testWidgets('an alert is dismissed, and that can be undone', (tester) async {
+    final mac = await openAlert(tester, {'can': ['dismiss', 'put_off']});
+    await tester.tapOn('dismiss');
+    await tester.until(() => has(tester, 'undo'), 'the way back');
+    expect(mac.askedFor('POST', '/alerts/a_72/dismiss'), hasLength(1));
+    expect(has(tester, 'page-item'), isFalse);
+    await tester.tap(find.text('Undo'));
+    await tester.until(() => mac.askedFor('POST', '/alerts/a_72/restore').isNotEmpty, 'bringing it back');
+    await tester.until(() => find.textContaining('Look here').evaluate().isNotEmpty, 'the alert again');
+    await tester.close();
+  });
+
+  testWidgets('a dropped release is cut again under its name', (tester) async {
+    await openAlert(tester, {'project': 'webapp', 'release': 'v9.9.9', 'can': ['dismiss', 'put_off']});
+    await tester.tapOn('cut-again');
+    await tester.until(() => find.text('v9.9.9').evaluate().isNotEmpty, 'the form with its name');
+    await tester.close();
+  });
+
+  testWidgets('an issue that holds a pull request is approved or rejected', (tester) async {
+    final mac = await openAlert(tester, {'issue': 'B7', 'can': ['approve_fix', 'reject_fix', 'put_off']});
+    expect(has(tester, 'dismiss'), isFalse);
+    expect(has(tester, 'approve'), isTrue);
+    await tester.tapOn('reject');
+    await tester.until(() => mac.askedFor('POST', '/backlog/7/critical').isNotEmpty, 'the answer');
+    expect(mac.askedFor('POST', '/backlog/7/critical').single.fields['approve'], isFalse);
+    await tester.close();
+  });
+
   testWidgets('an item is read again when it’s pulled down, and keeps what was picked', (tester) async {
     final opened = await tester.open({'one'});
     final mac = opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;

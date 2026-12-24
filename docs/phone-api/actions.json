@@ -181,6 +181,14 @@
     "answer": {"ok": true}
   },
   {
+    "route": "/alerts/:id/dismiss",
+    "target": "/tasks/api/alerts/a_72/dismiss",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000910"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
     "route": "/alerts/:id/restore",
     "target": "/tasks/api/alerts/task%3AH6/restore",
     "face": false,
@@ -593,6 +601,14 @@
     "body": {"request_id": "00000000-0000-4000-8000-000000000045", "where": "board"},
     "status": 200,
     "answer": {"ok": true, "ref": "T32", "status": "queued"}
+  },
+  {
+    "route": "/backlog/:id/critical",
+    "target": "/tasks/api/backlog/7/critical",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000911", "approve": true},
+    "status": 200,
+    "answer": {"ok": true}
   },
   {
     "route": "/backlog/:id/drop",

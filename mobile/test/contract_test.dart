@@ -119,6 +119,7 @@ void main() {
     check(Act.putOff('stage:G5:1', PutOff.tomorrow));
     check(Act.putOff('task:H4', PutOff.after('G3')));
     check(Act.putOff('task:H6', PutOff.back));
+    check(Act.dismiss('a_72'));
     check(Act.bringBack('task:H6'));
     check(Act.pullBack(40));
     check(Act.run('G8'));
@@ -168,6 +169,7 @@ void main() {
       ),
     );
     check(Act.promote('B7'));
+    check(Act.settleHold('B7', approve: true));
     check(Act.dropIssue('B7', reason: 'The cart is being replaced.'));
     check(Act.reopenIssue('B7'));
     check(Act.cutRelease('v2.4.1', project: 'webapp', notes: 'Fixes the upload.'));

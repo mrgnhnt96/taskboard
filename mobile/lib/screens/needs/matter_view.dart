@@ -13,6 +13,7 @@ import '../../needs/matter.dart';
 import '../../parts/buttons.dart';
 import '../../parts/notice.dart';
 import '../../parts/rows.dart';
+import '../../parts/undo_bar.dart';
 import '../../store/contents.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
@@ -20,6 +21,7 @@ import '../../theme/palette.dart';
 import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../plan/plan_page.dart';
+import '../releases/cut_page.dart';
 import '../work/goal_page.dart';
 import '../work/work_rows.dart';
 import 'bits.dart';
@@ -167,6 +169,18 @@ class _MatterViewState extends State<MatterView> {
     return Center(child: LinkWords(_nextWords(next), id: 'next', onTap: () => _open(next)));
   }
 
+  void _dismiss() {
+    final frame = Frame.read(context), matter = _matter;
+    matter
+        .dismiss(
+          then: () {
+            frame.offer(Undo('Dismissed.', act: () => matter.undoDismiss().ignore()));
+            _leave();
+          },
+        )
+        .ignore();
+  }
+
   Future<void> _change() async {
     await _matter.change(
       then: () {
@@ -237,6 +251,20 @@ class _MatterViewState extends State<MatterView> {
         return [main('Run', 'run', Can.run, _matter.run)];
       case _:
         return [
+          if (_matter.can(Can.dismiss)) Pill('Dismiss', id: 'dismiss', onTap: unlessOff(_dismiss)),
+          if (_matter.can(Can.rejectFix))
+            Pill('Reject', id: 'reject', onTap: unlessOff(() => _matter.settleHold(approve: false))),
+          if (_matter.can(Can.approveFix))
+            main('Approve', 'approve', Can.approveFix, () => _matter.settleHold(approve: true)),
+          if ((item.project, item.release) case (final project?, final release?))
+            Pill(
+              'Cut again',
+              id: 'cut-again',
+              look: PillLook.main,
+              onTap: () => frame.push(
+                CutPlace(_matter.mac.id, project: project, again: (name: release, notes: null)),
+              ),
+            ),
           if (item.plan case final plan?)
             Pill('Open the plan', id: 'open-plan', onTap: () => frame.open(PlanPlace(_matter.mac.id, plan))),
           if (task?.pr?.url case final url? when item.kind == NeedsKind.alert && url.startsWith('https://'))
