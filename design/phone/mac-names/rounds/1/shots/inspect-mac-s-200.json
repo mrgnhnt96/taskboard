@@ -1,0 +1,483 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "counts": {
+  "text": 16,
+  "controls": 7,
+  "tabStops": 7,
+  "issues": 11,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "h2 \"Alerts\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 38
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A question\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 101
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Something to approve or do\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 212
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Something broke\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 323
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Nothing is running\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 435
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A goal finished\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 498
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A question\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @540,150",
+  "2 button.barbtn.pill \"Edit\" @828,150",
+  "3 button.opt[role=switch] \"A question\" @532,841",
+  "4 button.opt[role=switch] \"Something to approve or do\" @532,905",
+  "5 button.opt[role=switch] \"Something broke\" @532,1016",
+  "6 button.opt[role=switch] \"Nothing is running\" @532,1127",
+  "7 button.opt[role=switch] \"A goal finished\" @532,1238"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-mac-s-200.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "text": "Edit",
+   "font": "22/500",
+   "box": [
+    840,
+    157,
+    39,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "mac.head",
+   "text": "🏠",
+   "font": "37.1/400",
+   "box": [
+    562,
+    278,
+    37,
+    49
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "h1.headline \"Personal\"",
+   "uh": "mac.head",
+   "text": "Personal",
+   "font": "56/700",
+   "box": [
+    628,
+    203,
+    229,
+    73
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"MacBook Pro\"",
+   "uh": "mac.head",
+   "text": "MacBook Pro",
+   "font": "30/400",
+   "box": [
+    628,
+    274,
+    174,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"4 agents working on 3 goals\"",
+   "uh": "mac.head",
+   "text": "4 agents working on 3 goals",
+   "font": "30/400",
+   "box": [
+    628,
+    316,
+    226,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "34/700",
+   "box": [
+    548,
+    439,
+    180,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "34/500",
+   "box": [
+    584,
+    502,
+    219,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "30/400",
+   "box": [
+    584,
+    553,
+    143,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "34/500",
+   "box": [
+    584,
+    613,
+    234,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "30/400",
+   "box": [
+    584,
+    664,
+    196,
+    87
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "mac.alerts",
+   "text": "Alerts",
+   "font": "34/700",
+   "box": [
+    548,
+    787,
+    96,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 38
+   }
+  },
+  {
+   "el": "span \"A question\"",
+   "uh": "mac.alerts",
+   "text": "A question",
+   "font": "34/400",
+   "box": [
+    584,
+    850,
+    160,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 101
+   }
+  },
+  {
+   "el": "span \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "text": "Something to approve or do",
+   "font": "34/400",
+   "box": [
+    584,
+    914,
+    206,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 212
+   }
+  },
+  {
+   "el": "span \"Something broke\"",
+   "uh": "mac.alerts",
+   "text": "Something broke",
+   "font": "34/400",
+   "box": [
+    584,
+    1025,
+    162,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 323
+   }
+  },
+  {
+   "el": "span \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "text": "Nothing is running",
+   "font": "34/400",
+   "box": [
+    584,
+    1136,
+    152,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 435
+   }
+  },
+  {
+   "el": "span \"A goal finished\"",
+   "uh": "mac.alerts",
+   "text": "A goal finished",
+   "font": "34/400",
+   "box": [
+    584,
+    1247,
+    223,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 498
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    540,
+    150,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    63,
+    44
+   ],
+   "box": [
+    828,
+    150,
+    63,
+    44
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A question\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    375,
+    64
+   ],
+   "box": [
+    532,
+    841,
+    375,
+    64
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    375,
+    111
+   ],
+   "box": [
+    532,
+    905,
+    375,
+    111
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    375,
+    111
+   ],
+   "box": [
+    532,
+    1016,
+    375,
+    111
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    375,
+    111
+   ],
+   "box": [
+    532,
+    1127,
+    375,
+    111
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    375,
+    64
+   ],
+   "box": [
+    532,
+    1238,
+    375,
+    64
+   ]
+  }
+ ]
+}

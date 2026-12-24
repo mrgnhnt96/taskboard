@@ -1,0 +1,626 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 20,
+  "controls": 13,
+  "tabStops": 13,
+  "issues": 10,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "contrast",
+   "ratio": 3.65,
+   "need": 4.5,
+   "fg": "#a1abb8",
+   "bg": "#494d54",
+   "n": 1,
+   "eg": [
+    "span.pic \"🏠\""
+   ]
+  },
+  {
+   "kind": "target",
+   "el": "input \"Nickname\"",
+   "size": [
+    329,
+    28
+   ],
+   "min": 44,
+   "wcag": "pass"
+  },
+  {
+   "kind": "field-edge",
+   "el": "input \"Nickname\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"No picture\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Briefcase\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Game controller\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Test tube\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Headphones\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Books\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Rocket\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#0f1216"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @556,132",
+  "2 button.barbtn.pill \"Save\" @825,132",
+  "3 input \"Nickname\" @571,325",
+  "4 button[role=radio] \"No picture\" @556,411",
+  "5 button[role=radio] \"Briefcase\" @641,411",
+  "6 button[role=radio] \"House\" @725,411",
+  "7 button[role=radio] \"Game controller\" @809,411",
+  "8 button[role=radio] \"Test tube\" @556,483",
+  "9 button[role=radio] \"Headphones\" @641,483",
+  "10 button[role=radio] \"Books\" @725,483",
+  "11 button[role=radio] \"Rocket\" @809,483",
+  "12 button.opt \"Choose a photo\" @542,552",
+  "13 button.opt \"Another emoji\" @542,599"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-edit-dark.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "edit",
+   "text": "Cancel",
+   "font": "17/400",
+   "box": [
+    556,
+    141,
+    46,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Name and picture\"",
+   "uh": "edit",
+   "text": "Name and picture",
+   "font": "17/500",
+   "box": [
+    652,
+    141,
+    124,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"Save\"",
+   "uh": "edit",
+   "text": "Save",
+   "font": "15/500",
+   "box": [
+    839,
+    142,
+    29,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#466ae6",
+   "ratio": 4.7,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Question now\"",
+   "uh": "lock.alert",
+   "text": "Question now",
+   "font": "15/600",
+   "box": [
+    611,
+    209,
+    58,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"now\"",
+   "uh": "lock.alert",
+   "text": "now",
+   "font": "15/400",
+   "box": [
+    799,
+    209,
+    26,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.from \"webapp · Personal\"",
+   "uh": "lock.alert",
+   "text": "webapp · Personal",
+   "font": "15/600",
+   "box": [
+    611,
+    227,
+    119,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.said \"Which page should it link from?\"",
+   "uh": "lock.alert",
+   "text": "Which page should it link from?",
+   "font": "15/400",
+   "box": [
+    611,
+    245,
+    194,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "lock.alert",
+   "text": "🏠",
+   "font": "23.2/400",
+   "box": [
+    843,
+    221,
+    22,
+    28
+   ],
+   "fg": "#a1abb8",
+   "bg": "#494d54",
+   "ratio": 3.65,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Nickname\"",
+   "uh": "edit.name",
+   "text": "Nickname",
+   "font": "15/400",
+   "box": [
+    571,
+    306,
+    60,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "input \"Nickname\"",
+   "uh": "edit.name",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    571,
+    325,
+    297,
+    25
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "h2#pich \"Picture\"",
+   "uh": "edit.picture",
+   "text": "Picture",
+   "font": "17/700",
+   "box": [
+    556,
+    383,
+    51,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "edit.picture",
+   "text": "💼",
+   "font": "34.8/400",
+   "box": [
+    662,
+    420,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "edit.picture",
+   "text": "🏠",
+   "font": "34.8/400",
+   "box": [
+    746,
+    420,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🎮\"",
+   "uh": "edit.picture",
+   "text": "🎮",
+   "font": "34.8/400",
+   "box": [
+    830,
+    420,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🧪\"",
+   "uh": "edit.picture",
+   "text": "🧪",
+   "font": "34.8/400",
+   "box": [
+    577,
+    493,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🎧\"",
+   "uh": "edit.picture",
+   "text": "🎧",
+   "font": "34.8/400",
+   "box": [
+    662,
+    493,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"📚\"",
+   "uh": "edit.picture",
+   "text": "📚",
+   "font": "34.8/400",
+   "box": [
+    746,
+    493,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🚀\"",
+   "uh": "edit.picture",
+   "text": "🚀",
+   "font": "34.8/400",
+   "box": [
+    830,
+    493,
+    32,
+    42
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "span \"Choose a photo\"",
+   "uh": "edit.picture",
+   "text": "Choose a photo",
+   "font": "17/400",
+   "box": [
+    589,
+    565,
+    106,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Another emoji\"",
+   "uh": "edit.picture",
+   "text": "Another emoji",
+   "font": "17/400",
+   "box": [
+    589,
+    612,
+    95,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "edit",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    556,
+    132,
+    46,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Save\"",
+   "uh": "edit",
+   "control": true,
+   "size": [
+    64,
+    44
+   ],
+   "box": [
+    825,
+    132,
+    58,
+    40
+   ]
+  },
+  {
+   "el": "input \"Nickname\"",
+   "uh": "edit.name",
+   "control": true,
+   "size": [
+    329,
+    28
+   ],
+   "box": [
+    571,
+    325,
+    297,
+    25
+   ]
+  },
+  {
+   "el": "button[role=radio] \"No picture\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    556,
+    411,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Briefcase\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    641,
+    411,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"House\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    725,
+    411,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Game controller\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    809,
+    411,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Test tube\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    556,
+    483,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Headphones\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    641,
+    483,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Books\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    725,
+    483,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Rocket\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    81,
+    68
+   ],
+   "box": [
+    809,
+    483,
+    73,
+    61
+   ]
+  },
+  {
+   "el": "button.opt \"Choose a photo\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    552,
+    355,
+    47
+   ]
+  },
+  {
+   "el": "button.opt \"Another emoji\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    599,
+    355,
+    47
+   ]
+  }
+ ]
+}

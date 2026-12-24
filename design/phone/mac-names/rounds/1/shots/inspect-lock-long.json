@@ -1,0 +1,517 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 23,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 4,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "contrast",
+   "ratio": 1.57,
+   "need": 4.5,
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "n": 2,
+   "eg": [
+    "span.pic \"💼\"",
+    "span.pic \"💼\""
+   ]
+  },
+  {
+   "kind": "cut",
+   "el": "span.from \"customer-checkout-web · Engineering laptop\"",
+   "by": "itself",
+   "px": 87
+  },
+  {
+   "kind": "overlap",
+   "el": "p \"Thursday, December 24\"",
+   "with": "p.clock \"9:41\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.from \"customer-checkout-web · Engineering laptop\"",
+   "with": "span.pic \"💼\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Cart\" @556,407",
+  "2 button \"Account\" @556,447",
+  "3 button \"Reply…\" @556,486",
+  "4 button.note.haspic \"Goal finished 9:39 PM roon-bridge · Personal Quiet hours. Ev\" @556,533",
+  "5 button.note.haspic \"Task failed 9:12 PM billing-api · Engineering laptop Retry a\" @556,636",
+  "6 button.note.haspic \"Nothing is running 7:50 PM Personal 2 goals are ready\" @556,738"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-lock-long.json",
+ "elements": [
+  {
+   "el": "p \"Thursday, December 24\"",
+   "uh": "lock",
+   "text": "Thursday, December 24",
+   "font": "17/400",
+   "box": [
+    637,
+    151,
+    165,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "p.clock \"9:41\"",
+   "uh": "lock",
+   "text": "9:41",
+   "font": "72/500",
+   "box": [
+    652,
+    165,
+    136,
+    77
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.top \"Question now\"",
+   "uh": "lock.alert",
+   "text": "Question now",
+   "font": "15/600",
+   "box": [
+    611,
+    342,
+    58,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"now\"",
+   "uh": "lock.alert",
+   "text": "now",
+   "font": "15/400",
+   "box": [
+    799,
+    342,
+    26,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.from \"customer-checkout-web · Engineering laptop\"",
+   "uh": "lock.alert",
+   "text": "customer-checkout-web · Engineering laptop",
+   "font": "15/600",
+   "box": [
+    611,
+    360,
+    293,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 87
+   }
+  },
+  {
+   "el": "span.said \"Which page should it link from?\"",
+   "uh": "lock.alert",
+   "text": "Which page should it link from?",
+   "font": "15/400",
+   "box": [
+    611,
+    379,
+    194,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "lock.alert",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    843,
+    354,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "ratio": 1.57,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Cart\"",
+   "uh": "lock.alert",
+   "text": "Cart",
+   "font": "17/400",
+   "box": [
+    571,
+    417,
+    30,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Account\"",
+   "uh": "lock.alert",
+   "text": "Account",
+   "font": "17/400",
+   "box": [
+    571,
+    457,
+    57,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alert",
+   "text": "Reply…",
+   "font": "17/400",
+   "box": [
+    571,
+    497,
+    49,
+    18
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Goal finished 9:39 PM\"",
+   "uh": "lock.alert",
+   "text": "Goal finished 9:39 PM",
+   "font": "15/600",
+   "box": [
+    611,
+    545,
+    85,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"9:39 PM\"",
+   "uh": "lock.alert",
+   "text": "9:39 PM",
+   "font": "15/400",
+   "box": [
+    772,
+    545,
+    53,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.from \"roon-bridge · Personal\"",
+   "uh": "lock.alert",
+   "text": "roon-bridge · Personal",
+   "font": "15/600",
+   "box": [
+    611,
+    564,
+    145,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.said \"Quiet hours. Every room stays under the volume you chose.\"",
+   "uh": "lock.alert",
+   "text": "Quiet hours. Every room stays under the volume you",
+   "font": "15/400",
+   "box": [
+    611,
+    582,
+    185,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Task failed 9:12 PM\"",
+   "uh": "lock.alert",
+   "text": "Task failed 9:12 PM",
+   "font": "15/600",
+   "box": [
+    611,
+    647,
+    69,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"9:12 PM\"",
+   "uh": "lock.alert",
+   "text": "9:12 PM",
+   "font": "15/400",
+   "box": [
+    775,
+    647,
+    50,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.from \"billing-api · Engineering laptop\"",
+   "uh": "lock.alert",
+   "text": "billing-api · Engineering laptop",
+   "font": "15/600",
+   "box": [
+    611,
+    666,
+    198,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.said \"Retry a refund once: the test server didn’t answer.\"",
+   "uh": "lock.alert",
+   "text": "Retry a refund once: the test server didn’t answer",
+   "font": "15/400",
+   "box": [
+    611,
+    684,
+    177,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "lock.alert",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    843,
+    669,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "ratio": 1.57,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Nothing is running 7:50 PM\"",
+   "uh": "lock.alert",
+   "text": "Nothing is running 7:50 PM",
+   "font": "15/600",
+   "box": [
+    611,
+    750,
+    119,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span \"7:50 PM\"",
+   "uh": "lock.alert",
+   "text": "7:50 PM",
+   "font": "15/400",
+   "box": [
+    773,
+    750,
+    52,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.from \"Personal\"",
+   "uh": "lock.alert",
+   "text": "Personal",
+   "font": "15/600",
+   "box": [
+    611,
+    768,
+    56,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "span.said \"2 goals are ready\"",
+   "uh": "lock.alert",
+   "text": "2 goals are ready",
+   "font": "15/400",
+   "box": [
+    611,
+    786,
+    106,
+    16
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Cart\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    556,
+    407,
+    326,
+    40
+   ]
+  },
+  {
+   "el": "button \"Account\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    556,
+    447,
+    326,
+    40
+   ]
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    44
+   ],
+   "box": [
+    556,
+    486,
+    326,
+    40
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Goal finished 9:39 PM roon-bridge · Personal Quiet hours. Ev\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    105
+   ],
+   "box": [
+    556,
+    533,
+    326,
+    95
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Task failed 9:12 PM billing-api · Engineering laptop Retry a\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    105
+   ],
+   "box": [
+    556,
+    636,
+    326,
+    95
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Nothing is running 7:50 PM Personal 2 goals are ready\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    361,
+    85
+   ],
+   "box": [
+    556,
+    738,
+    326,
+    77
+   ]
+  }
+ ]
+}
