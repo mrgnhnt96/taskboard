@@ -372,7 +372,7 @@ void main() {
       expect(readTask({'status': 'queued', 'group': 'waiting', 'can': <String>[]}).buttons, isEmpty);
     });
 
-    test('one task on Goals reads like its page', () {
+    test('a plan’s row says its task is ready', () {
       final read = fixtures.reads.firstWhere((read) => read.target.endsWith('/goal-plans/9'));
       expect(PlanReading(GoalPlan(read.answer!), null, setup.store).state, 'Task ready');
     });

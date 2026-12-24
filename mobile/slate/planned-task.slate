@@ -1,0 +1,47 @@
+// A prompt that Claude plans into one task, on stand-in Macs: its page, changing it, and planning it as a goal too.
+
+test "a prompt becomes one task" @smoke {
+  settle off
+  wait for #new within 20s
+  tap #new
+  wait for #new-prompt within 5s
+  wait 600ms
+  shot "menu"
+  tap #new-prompt
+  wait for #page-new-prompt within 5s
+  wait 600ms
+  tap #as-task
+  type "People get an email when their order ships, with a link that tracks it." into #prompt-words
+  wait 600ms
+  shot "prompt"
+  tap #send
+  wait for #page-plan within 10s
+  wait 600ms
+  shot "planning-task"
+  wait for #edit within 30s
+  wait 1s
+  shot "task"
+  tap #edit
+  wait for #page-edit-task within 5s
+  wait 600ms
+  shot "edit"
+  tap #cancel
+  wait for #more within 5s
+  wait 600ms
+  tap #more
+  wait for #plan-other within 5s
+  wait 600ms
+  shot "more"
+  tap #plan-other
+  wait for #undo-act within 5s
+  wait 600ms
+  shot "planning-goal"
+  tap #undo-act
+  wait for #edit within 10s
+  tap #back
+  wait for #tab-goals within 5s
+  wait 600ms
+  tap #tab-goals
+  wait 1s
+  shot "goals"
+}

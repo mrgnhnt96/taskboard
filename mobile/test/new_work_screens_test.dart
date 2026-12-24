@@ -588,7 +588,7 @@ void main() {
       await tester.tapOn('tab-goals');
       final row = find.byWidgetPredicate((one) => one is ItemRow && one.id == 'plan-7');
       await tester.until(() => row.evaluate().isNotEmpty, 'the task’s row');
-      for (final text in [title, 'Task ready']) {
+      for (final text in [title, 'Plan ready']) {
         expect(find.descendant(of: row, matching: find.text(text)), findsOne);
       }
       await tester.tap(row);

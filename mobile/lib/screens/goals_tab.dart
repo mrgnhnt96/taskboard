@@ -231,7 +231,7 @@ class _GoalsTabState extends State<GoalsTab> {
         glyph: reading.glyph,
         tone: reading.tone,
         title: plan.row?.title ?? plan.words,
-        about: About(reading.state, tone: reading.tone),
+        about: About(reading.stage == PlanStage.ready ? 'Plan ready' : reading.state, tone: reading.tone),
         where: [if (frame.filterOf(FrameTab.goals) == null) plan.project, ?frame.nameOf(mac)].join(' · '),
         onTap: () => frame.push(PlanPlace(mac.id, plan.id)),
       ),
