@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		49833373E8DC4DD4A0E5F95F /* faces.json in Resources */ = {isa = PBXBuildFile; fileRef = 5EFEF519E28A67D5C3F2AFA5 /* faces.json */; };
+		E2313623BDB902151509305C /* MacFaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C65ECD8D17F4DAA4B65B346 /* MacFaceTests.swift */; };
+		4C519D05136430C1BD90477C /* FacePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3540862672648C34EF4B8069 /* FacePicker.swift */; };
+		6BFEB0DB715A0A8DE73D93D7 /* MacFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98100CA32061244F1AE84CD7 /* MacFace.swift */; };
+		D84D0649435BE28AF03BF941 /* MacFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98100CA32061244F1AE84CD7 /* MacFace.swift */; };
 		0F9BB3BD0E9BEC929FF6DEC1 /* Coding.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD0C15664A0900C83543DCD /* Coding.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		1D7A5C4569B608385A5BC88F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E91C87B92E90823C8C6C41D2 /* PrivacyInfo.xcprivacy */; };
@@ -99,6 +104,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3BF1D884C4AD55E902E83332 /* AlertExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AlertExtension.entitlements; sourceTree = "<group>"; };
+		5EFEF519E28A67D5C3F2AFA5 /* faces.json */ = {isa = PBXFileReference; includeInIndex = 1; name = faces.json; path = ../test/saved/faces.json; sourceTree = "<group>"; };
+		6C65ECD8D17F4DAA4B65B346 /* MacFaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacFaceTests.swift; sourceTree = "<group>"; };
+		3540862672648C34EF4B8069 /* FacePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FacePicker.swift; sourceTree = "<group>"; };
+		98100CA32061244F1AE84CD7 /* MacFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacFace.swift; path = Alerts/MacFace.swift; sourceTree = "<group>"; };
 		00655ABC1CCCF913A66CE15C /* AlertExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertExtension.swift; sourceTree = "<group>"; };
 		076868E6417B426B91B7B102 /* phone-api */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = "phone-api"; path = "../../docs/phone-api"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
@@ -182,6 +192,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* SavedMacsTests.swift */,
+				6C65ECD8D17F4DAA4B65B346 /* MacFaceTests.swift */,
 				FA63E7794F0CDB91D2123EF3 /* MacSenderTests.swift */,
 				02265F24D0FCD091B814325C /* AlertsTests.swift */,
 				3F1543970F5C13ADA3544909 /* Server.swift */,
@@ -212,6 +223,7 @@
 				11996DFE59F2FE26512C57BF /* AlertCentre.swift */,
 				DDDADD56C9E06D5080808B1B /* Pushed.swift */,
 				2A60D92FA5210551C2BE945D /* AlertButtons.swift */,
+				98100CA32061244F1AE84CD7 /* MacFace.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -240,6 +252,7 @@
 				F7A7B2A181560669760AB750 /* Frameworks */,
 				B61A4709D6B41A2F50B4E73B /* AlertExtension */,
 				7F2409920FD48F25646C06FA /* macs.json */,
+				5EFEF519E28A67D5C3F2AFA5 /* faces.json */,
 			);
 			sourceTree = "<group>";
 		};
@@ -267,6 +280,7 @@
 				1CAC5F7E963838DC534344E5 /* NetworkChannel.swift */,
 				1CAC5F7E963838DC534344E6 /* ListenChannel.swift */,
 				C93E5B7F10A84D62B5F8A4E3 /* PickChannel.swift */,
+				3540862672648C34EF4B8069 /* FacePicker.swift */,
 				F1AC5F7E963838DC534344E5 /* FilePreview.swift */,
 				3320C87BC5EDED66752C1BD8 /* PhoneChannel.swift */,
 				3320C87BC5EDED6675E61BD9 /* CameraChannel.swift */,
@@ -286,6 +300,7 @@
 			children = (
 				98547180678A5A57B1E5CDD8 /* Info.plist */,
 				00655ABC1CCCF913A66CE15C /* AlertExtension.swift */,
+				3BF1D884C4AD55E902E83332 /* AlertExtension.entitlements */,
 			);
 			name = AlertExtension;
 			path = AlertExtension;
@@ -419,6 +434,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FD430A7BBCE78B2759725BD5 /* macs.json in Resources */,
+				49833373E8DC4DD4A0E5F95F /* faces.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -503,6 +519,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* SavedMacsTests.swift in Sources */,
+				E2313623BDB902151509305C /* MacFaceTests.swift in Sources */,
 				A3CEA731AA8B4F8A3C400FE4 /* MacSenderTests.swift in Sources */,
 				225EF7741BF06005907F496C /* AlertsTests.swift in Sources */,
 				68FCE822F4D0701893E3EE1B /* Server.swift in Sources */,
@@ -520,6 +537,7 @@
 			files = (
 				F3CADA881EFC5E1112505342 /* AlertExtension.swift in Sources */,
 				BE364931EA3022C0E81ECC30 /* AlertButtons.swift in Sources */,
+				D84D0649435BE28AF03BF941 /* MacFace.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -534,6 +552,7 @@
 				66110865B8C5FC1FBCD15E22 /* NetworkChannel.swift in Sources */,
 				66110865B8C5FC1FBCD15E23 /* ListenChannel.swift in Sources */,
 				7A41C0D25E9B4F1386D2E7B1 /* PickChannel.swift in Sources */,
+				4C519D05136430C1BD90477C /* FacePicker.swift in Sources */,
 				F1110865B8C5FC1FBCD15E22 /* FilePreview.swift in Sources */,
 				202E8E6E5441F4681EB9F940 /* PhoneChannel.swift in Sources */,
 				202E8E6E5441F4681E73F940 /* CameraChannel.swift in Sources */,
@@ -556,6 +575,7 @@
 				F79AD9E46027F4FDED7AE268 /* AlertCentre.swift in Sources */,
 				3B2BC942B47C3068BDE53A7C /* Pushed.swift in Sources */,
 				0C713B7BDA9D4BF9F240F672 /* AlertButtons.swift in Sources */,
+				6BFEB0DB715A0A8DE73D93D7 /* MacFace.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -592,6 +612,7 @@
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AlertExtension/AlertExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				INFOPLIST_FILE = AlertExtension/Info.plist;
@@ -695,6 +716,7 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AlertExtension/AlertExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				INFOPLIST_FILE = AlertExtension/Info.plist;
@@ -932,6 +954,7 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AlertExtension/AlertExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				INFOPLIST_FILE = AlertExtension/Info.plist;

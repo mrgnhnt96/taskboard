@@ -21,6 +21,11 @@ final class PickChannel {
                 let asked = call.arguments as? [String: Any] ?? [:]
                 let from = asked["from"] as? String ?? "", most = asked["at_most"] as? Int ?? 1, limit = asked["limit"] as? Int ?? 0
                 Task { @MainActor in answer(await Self.pick(from, atMost: most, limit: limit).answer) }
+            case "square": Task { @MainActor in answer(await SquarePicker().pick().map(FlutterStandardTypedData.init(bytes:))) }
+            case "emoji": Task { @MainActor in answer(await EmojiKeyboard.pick()) }
+            case "emoji_done":
+                EmojiKeyboard.close()
+                answer(nil)
             default: answer(FlutterMethodNotImplemented)
             }
         }
@@ -207,7 +212,7 @@ private enum Clipboard {
 
 /// One of iOS's pickers over the app. It answers once, also when it's swiped away.
 @MainActor
-private class Picking<Picked>: NSObject, UIAdaptivePresentationControllerDelegate {
+class Picking<Picked>: NSObject, UIAdaptivePresentationControllerDelegate {
     private var done: CheckedContinuation<Picked?, Never>?
 
     func present(_ picker: UIViewController) async -> Picked? {

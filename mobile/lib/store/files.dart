@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// One of the app's folders. The Swift side makes them: none goes into backups, and none can be read while the phone is
-/// locked. What's written here takes that over from its folder.
+/// One of the app's folders. The Swift side makes them: none goes into backups, and only the one shared with the
+/// notification extension can be read while the phone is locked. What's written here takes that over from its folder.
 class Files {
   const Files(this._folder);
 

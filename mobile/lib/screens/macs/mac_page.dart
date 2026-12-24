@@ -25,8 +25,10 @@ import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../work/two_columns.dart';
+import 'face_page.dart';
 import 'hours_section.dart';
 import 'leave_sheet.dart';
+import 'mac_head.dart';
 import 'usage_meter.dart';
 
 /// One Mac: how it's reached, its work hours, what's used of Claude, and what it tells this phone.
@@ -82,6 +84,8 @@ class _MacPageState extends State<_MacPage> {
       );
     }
     final mac = alerts.mac, about = mac.mac, isDown = mac.isGone;
+    final hasFace = mac.record.nickname != null || mac.picture != null;
+    void edit() => Frame.read(context).push(FacePlace(mac));
     final tone = !isDown
         ? Tone.plain
         : mac.isElsewhere
@@ -92,12 +96,20 @@ class _MacPageState extends State<_MacPage> {
       title: mac.name,
       tone: tone,
       leave: Leave.back,
-      head: PageHead(
-        title: mac.name,
+      trailing: BarPill(
+        // Beside Back there's no room for more in large letters.
+        hasFace || Room.of(context).isLargeText ? 'Edit' : 'Name this Mac',
+        id: 'edit',
+        label: hasFace ? 'Edit name and picture' : 'Name this Mac',
+        picks: false,
+        onTap: edit,
+      ),
+      head: MacHead(
+        mac,
         state: isDown ? mac.how : null,
-        glyph: isDown ? Glyph.off : null,
         tone: tone,
         about: isDown ? _lastHeard(mac) : about?.work,
+        onPicture: edit,
       ),
       refresh: () async {
         mac.tryNow();

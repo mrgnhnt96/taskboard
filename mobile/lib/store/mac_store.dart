@@ -17,6 +17,7 @@ import '../models/mac.dart';
 import '../models/mac_event.dart';
 import '../sign/keys.dart';
 import 'files.dart';
+import 'mac_face.dart';
 import 'saved_copy.dart';
 import 'saved_mac.dart';
 import 'shown.dart';
@@ -50,8 +51,18 @@ class MacStore extends ChangeNotifier {
   var _isGone = false;
 
   String get id => _record.id;
-  String get name => _mac?.name ?? _record.name;
+
+  /// The owner's nickname for it, or else its own name.
+  String get name => _record.nickname ?? ownName;
+  String get ownName => _mac?.name ?? _record.name;
+  MacPicture? get picture => _record.picture;
   SavedMac get record => _record;
+
+  /// Names it on this phone and gives it a picture. Null takes either away.
+  void setFace(String? nickname, MacPicture? picture) {
+    _write(_record.withFace(nickname, picture));
+    notifyListeners();
+  }
 
   /// What the Mac last said of itself, for its card.
   Mac? get mac => _mac;

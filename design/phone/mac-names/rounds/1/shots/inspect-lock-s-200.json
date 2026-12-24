@@ -1,0 +1,651 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "counts": {
+  "text": 23,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 17,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "contrast",
+   "ratio": 1.57,
+   "need": 4.5,
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "n": 2,
+   "eg": [
+    "span.pic \"🏠\"",
+    "span.pic \"🏠\""
+   ]
+  },
+  {
+   "kind": "cut",
+   "el": "button \"Account\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 27
+  },
+  {
+   "kind": "cut",
+   "el": "button \"Reply…\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 89
+  },
+  {
+   "kind": "cut",
+   "el": "span.top \"Goal finished 9:39 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 198
+  },
+  {
+   "kind": "cut",
+   "el": "span \"9:39 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 158
+  },
+  {
+   "kind": "cut",
+   "el": "span.from \"roon-bridge · Personal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 279
+  },
+  {
+   "kind": "cut",
+   "el": "span.said \"Quiet hours. Every room stays under the volume you chose.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 482
+  },
+  {
+   "kind": "cut",
+   "el": "span.top \"Task failed 9:12 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 595
+  },
+  {
+   "kind": "cut",
+   "el": "span \"9:12 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 554
+  },
+  {
+   "kind": "cut",
+   "el": "span.from \"billing-api · Personal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 676
+  },
+  {
+   "kind": "cut",
+   "el": "span.said \"Retry a refund once: the test server didn’t answer.\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 838
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"🏠\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 695
+  },
+  {
+   "kind": "cut",
+   "el": "span.top \"Nothing is running 7:50 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 991
+  },
+  {
+   "kind": "cut",
+   "el": "span \"7:50 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 910
+  },
+  {
+   "kind": "cut",
+   "el": "span.from \"Personal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1032
+  },
+  {
+   "kind": "cut",
+   "el": "span.said \"2 goals are ready\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1072
+  },
+  {
+   "kind": "overlap",
+   "el": "p \"Thursday, December 24\"",
+   "with": "p.clock \"9:41\""
+  }
+ ],
+ "focusOrder": [
+  "1 button \"Cart\" @548,708",
+  "2 button \"Account\" @548,770",
+  "3 button \"Reply…\" @548,832",
+  "4 button.note.haspic \"Goal finished 9:39 PM roon-bridge · Personal Quiet hours. Ev\" @548,902",
+  "5 button.note.haspic \"Task failed 9:12 PM billing-api · Personal Retry a refund on\" @548,1298",
+  "6 button.note.haspic \"Nothing is running 7:50 PM Personal 2 goals are ready\" @548,1654"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-lock-s-200.json",
+ "elements": [
+  {
+   "el": "p \"Thursday, December 24\"",
+   "uh": "lock",
+   "text": "Thursday, December 24",
+   "font": "34/400",
+   "box": [
+    569,
+    173,
+    301,
+    88
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "p.clock \"9:41\"",
+   "uh": "lock",
+   "text": "9:41",
+   "font": "144/500",
+   "box": [
+    570,
+    252,
+    299,
+    169
+   ],
+   "fg": "#ffffff",
+   "bg": "#1c2129",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.top \"Question now\"",
+   "uh": "lock.alert",
+   "text": "Question now",
+   "font": "30/600",
+   "box": [
+    608,
+    455,
+    124,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span \"now\"",
+   "uh": "lock.alert",
+   "text": "now",
+   "font": "30/400",
+   "box": [
+    773,
+    455,
+    54,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.from \"webapp · Personal\"",
+   "uh": "lock.alert",
+   "text": "webapp · Personal",
+   "font": "30/600",
+   "box": [
+    608,
+    496,
+    123,
+    76
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.said \"Which page should it link from?\"",
+   "uh": "lock.alert",
+   "text": "Which page should it link from?",
+   "font": "30/400",
+   "box": [
+    608,
+    577,
+    160,
+    116
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "lock.alert",
+   "text": "🏠",
+   "font": "23.2/400",
+   "box": [
+    847,
+    559,
+    24,
+    31
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "ratio": 1.57,
+   "need": 4.5
+  },
+  {
+   "el": "button \"Cart\"",
+   "uh": "lock.alert",
+   "text": "Cart",
+   "font": "34/400",
+   "box": [
+    564,
+    718,
+    64,
+    40
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "button \"Account\"",
+   "uh": "lock.alert",
+   "text": "Account",
+   "font": "34/400",
+   "box": [
+    564,
+    780,
+    122,
+    40
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 27
+   }
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alert",
+   "text": "Reply…",
+   "font": "34/400",
+   "box": [
+    564,
+    842,
+    100,
+    40
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 89
+   }
+  },
+  {
+   "el": "span.top \"Goal finished 9:39 PM\"",
+   "uh": "lock.alert",
+   "text": "Goal finished 9:39 PM",
+   "font": "30/600",
+   "box": [
+    608,
+    916,
+    110,
+    76
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 198
+   }
+  },
+  {
+   "el": "span \"9:39 PM\"",
+   "uh": "lock.alert",
+   "text": "9:39 PM",
+   "font": "30/400",
+   "box": [
+    726,
+    916,
+    112,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 158
+   }
+  },
+  {
+   "el": "span.from \"roon-bridge · Personal\"",
+   "uh": "lock.alert",
+   "text": "roon-bridge · Personal",
+   "font": "30/600",
+   "box": [
+    608,
+    997,
+    177,
+    76
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 279
+   }
+  },
+  {
+   "el": "span.said \"Quiet hours. Every room stays under the volume you chose.\"",
+   "uh": "lock.alert",
+   "text": "Quiet hours. Every room stays under the volume you",
+   "font": "30/400",
+   "box": [
+    608,
+    1078,
+    198,
+    197
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 482
+   }
+  },
+  {
+   "el": "span.top \"Task failed 9:12 PM\"",
+   "uh": "lock.alert",
+   "text": "Task failed 9:12 PM",
+   "font": "30/600",
+   "box": [
+    608,
+    1312,
+    75,
+    76
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 595
+   }
+  },
+  {
+   "el": "span \"9:12 PM\"",
+   "uh": "lock.alert",
+   "text": "9:12 PM",
+   "font": "30/400",
+   "box": [
+    721,
+    1312,
+    106,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 554
+   }
+  },
+  {
+   "el": "span.from \"billing-api · Personal\"",
+   "uh": "lock.alert",
+   "text": "billing-api · Personal",
+   "font": "30/600",
+   "box": [
+    608,
+    1393,
+    151,
+    76
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 676
+   }
+  },
+  {
+   "el": "span.said \"Retry a refund once: the test server didn’t answer.\"",
+   "uh": "lock.alert",
+   "text": "Retry a refund once: the test server didn’t answer",
+   "font": "30/400",
+   "box": [
+    608,
+    1474,
+    181,
+    157
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 838
+   }
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "lock.alert",
+   "text": "🏠",
+   "font": "23.2/400",
+   "box": [
+    847,
+    1457,
+    24,
+    31
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#494d54",
+   "ratio": 1.57,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 695
+   }
+  },
+  {
+   "el": "span.top \"Nothing is running 7:50 PM\"",
+   "uh": "lock.alert",
+   "text": "Nothing is running 7:50 PM",
+   "font": "30/600",
+   "box": [
+    608,
+    1668,
+    109,
+    116
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 991
+   }
+  },
+  {
+   "el": "span \"7:50 PM\"",
+   "uh": "lock.alert",
+   "text": "7:50 PM",
+   "font": "30/400",
+   "box": [
+    725,
+    1668,
+    109,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 910
+   }
+  },
+  {
+   "el": "span.from \"Personal\"",
+   "uh": "lock.alert",
+   "text": "Personal",
+   "font": "30/600",
+   "box": [
+    608,
+    1790,
+    119,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1032
+   }
+  },
+  {
+   "el": "span.said \"2 goals are ready\"",
+   "uh": "lock.alert",
+   "text": "2 goals are ready",
+   "font": "30/400",
+   "box": [
+    608,
+    1830,
+    219,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1072
+   }
+  },
+  {
+   "el": "button \"Cart\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    62
+   ],
+   "box": [
+    548,
+    708,
+    343,
+    62
+   ]
+  },
+  {
+   "el": "button \"Account\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    62
+   ],
+   "box": [
+    548,
+    770,
+    343,
+    62
+   ]
+  },
+  {
+   "el": "button \"Reply…\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    62
+   ],
+   "box": [
+    548,
+    832,
+    343,
+    62
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Goal finished 9:39 PM roon-bridge · Personal Quiet hours. Ev\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    389
+   ],
+   "box": [
+    548,
+    902,
+    343,
+    389
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Task failed 9:12 PM billing-api · Personal Retry a refund on\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    348
+   ],
+   "box": [
+    548,
+    1298,
+    343,
+    348
+   ]
+  },
+  {
+   "el": "button.note.haspic \"Nothing is running 7:50 PM Personal 2 goals are ready\"",
+   "uh": "lock.alert",
+   "control": true,
+   "size": [
+    343,
+    227
+   ],
+   "box": [
+    548,
+    1654,
+    343,
+    227
+   ]
+  }
+ ]
+}

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../connect/addresses.dart';
 import '../models/json.dart';
+import 'mac_face.dart';
 
 /// A Mac this phone is connected to. Its keys are in the keychain, under its id.
 ///
@@ -19,6 +20,8 @@ class SavedMac {
     required this.addresses,
     this.removed = false,
     this.heard,
+    this.nickname,
+    this.picture,
   });
 
   SavedMac.from(Json json)
@@ -28,9 +31,13 @@ class SavedMac {
       cert = json['cert'] as String?,
       addresses = Addresses.from(json['addresses']! as Json),
       removed = json['removed']! as bool,
-      heard = maybeDate(json['heard']);
+      heard = maybeDate(json['heard']),
+      nickname = json['nickname'] as String?,
+      picture = MacPicture.from(json['picture']);
 
   final String id;
+
+  /// What the Mac calls itself.
   final String name;
   final SavedPhone phone;
 
@@ -44,6 +51,10 @@ class SavedMac {
   /// When the Mac was last connected, so what's shown can say how old it is.
   final DateTime? heard;
 
+  /// What the owner calls it on this phone, and the picture they gave it. The Mac isn't told.
+  final String? nickname;
+  final MacPicture? picture;
+
   SavedMac copyWith({String? name, Addresses? addresses, bool? removed, DateTime? heard}) => SavedMac(
     id: id,
     name: name ?? this.name,
@@ -52,6 +63,21 @@ class SavedMac {
     addresses: addresses ?? this.addresses,
     removed: removed ?? this.removed,
     heard: heard ?? this.heard,
+    nickname: nickname,
+    picture: picture,
+  );
+
+  /// Null takes either away.
+  SavedMac withFace(String? nickname, MacPicture? picture) => SavedMac(
+    id: id,
+    name: name,
+    phone: phone,
+    cert: cert,
+    addresses: addresses,
+    removed: removed,
+    heard: heard,
+    nickname: nickname,
+    picture: picture,
   );
 
   /// Its keys are in alphabetical order, as the Swift side writes them.
@@ -61,7 +87,9 @@ class SavedMac {
     if (heard case final heard?) 'heard': '${heard.toUtc().toIso8601String().split('.').first}Z',
     'id': id,
     'name': name,
+    'nickname': ?nickname,
     'phone': phone.toJson(),
+    'picture': ?picture?.toJson(),
     'removed': removed,
   };
 
@@ -85,10 +113,12 @@ class SavedMac {
       other.cert == cert &&
       other.addresses == addresses &&
       other.removed == removed &&
-      other.heard == heard;
+      other.heard == heard &&
+      other.nickname == nickname &&
+      other.picture == picture;
 
   @override
-  int get hashCode => Object.hash(id, name, phone, cert, addresses, removed, heard);
+  int get hashCode => Object.hash(id, name, phone, cert, addresses, removed, heard, nickname, picture);
 
   @override
   String toString() => 'SavedMac${toJson()}';

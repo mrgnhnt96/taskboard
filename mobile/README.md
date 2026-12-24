@@ -28,7 +28,8 @@ xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'p
 
 A build for a real iPhone is signed by hand with the team's `Taskboard iOS Development` and `Taskboard iOS Alerts Development`
 profiles, and a release with `Taskboard iOS App Store` and `Taskboard iOS Alerts App Store`. The Alerts ones are for the
-notification service extension.
+notification service extension. All four need the app group `group.com.mrgnhnt.taskboard.ios`, which both App IDs have. A profile
+made again without it signs nothing.
 
 App Store Connect refuses a build with no icon. `packaging/make-icon.py` draws it, as it does the Mac app's. From the top of the
 repository:
@@ -40,7 +41,7 @@ packaging/make-icon.py --ios mobile/ios/Runner/Assets.xcassets/AppIcon.appiconse
 It also refuses one that uses an API on Apple's
 [required reason list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
 without saying why. `ios/Runner/PrivacyInfo.xcprivacy` gives the reasons: settings only the app reads (`CA92.1`), and the dates of
-files in its own container (`C617.1`). The notification extension uses none of them. If it starts to, it needs a manifest of its own.
+files in its own container and in the app group's (`C617.1`). The notification extension uses none of them. If it starts to, it needs a manifest of its own.
 
 ## Shape
 
@@ -97,7 +98,7 @@ doesn't list them.
 | `lib/stand_in` | A Mac made of the contract's fixtures, for simulators and tests |
 | `ios/Runner` | The app's Swift: the channels Dart talks to, and answers from the lock screen |
 | `ios/Shared` | The Swift under those: keys and signing, finding a Mac and sending it a request, dictation, and notifications |
-| `ios/AlertExtension` | The notification service extension: puts a question's answers on its buttons before iOS shows it |
+| `ios/AlertExtension` | The notification service extension: puts a question's answers on its buttons, and the Mac's name and picture on every notification, before iOS shows it |
 | `ios/RunnerTests` | The Swift's tests |
 | `slate` | The [Slate](https://github.com/mrgnhnt96/slate) project and its tests |
 
@@ -109,6 +110,7 @@ doesn't list them.
 | Bonjour and network changes | They need Apple's Network framework | `Network` channel, over `ios/Shared/Connect/Surroundings.swift` |
 | The camera that reads the pairing code | It needs AVFoundation | `Camera` channel, and its view |
 | Pictures and files for new work, and what's copied | iOS's pickers, the camera and the clipboard are only reachable from Swift. It writes a copy among the drafts and hands Dart the path, never the bytes | `Pick` channel |
+| A Mac's photo, cut to a square, and the emoji keyboard | They're iOS's own too. Dart gets a small JPEG, or the emoji | `Pick` channel, over `ios/Runner/FacePicker.swift` |
 | Folders with file protection, and no backup | Dart can't set either. Swift makes the folders, and what Dart writes in them inherits both | `Phone` channel |
 | The phone's name and model, and how it was launched | | `Phone` channel |
 | The notification service extension | iOS runs it without the app | `ios/AlertExtension` |
@@ -130,12 +132,22 @@ When the answer doesn't get there, a notification says so and has Try again. Swi
 Mac's push says so, and sets the badge after it. Everything else about notifications is Dart, in `lib/alerts`.
 
 `xcrun simctl push` sends a simulator the contract's pushes (`docs/phone-api/pushes.json`). It never runs the notification
-extension, so a question's options show only as the numbered buttons. It can't deliver a push that takes notifications back
+extension, so a question's options show only as the numbered buttons, and no Mac has its nickname or picture. It can't deliver a push that takes notifications back
 either: the simulator won't start an app in the background for one. `AlertsTests` covers that.
 
 So the list Dart writes has to stay in the form Swift reads. It's `Application Support/Macs/macs.json`, in the same form the
 SwiftUI app wrote, and `ios/Runner/MacList.swift` is the sender's way to read it. `test/saved/macs.json` is a sample that a Dart
 test and a Swift test both read and write back byte for byte. Change the form and both fail.
+
+### A Mac's name and picture on notifications
+
+The notification extension runs while the phone is locked, when it can't read the list. So Dart also writes `faces.json`, in the
+folder of the app group, which can be read from the first unlock on. It has only each Mac's ID, the name to show and the picture,
+and the photos are in `photos` beside it. Dart decides on the name: none for the only Mac while it has no nickname or picture, and
+its own name when two have the same nickname. `test/saved/faces.json` is the sample that both sides read.
+
+The extension finds the Mac by the push's `tb.mac` and puts the name before `tb.project`. A push from an older Mac app has no
+project, and then the name stands alone.
 
 The list and the keys can't be read while the phone is locked. The keys were made that way
 (`WhenUnlockedThisDeviceOnly`), and changing it means pairing every Mac again. The answer buttons ask for Face ID or the
@@ -219,7 +231,7 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 `new-project.slate` which project it's for (with `many`), `attach.slate` its pictures and files (with `copied`),
 `planned-task.slate` a prompt that becomes one task,
 `plan-again.slate` a plan that can't run yet, `work.slate` goals, tasks, the backlog and search, `releases-macs.slate`
-releases and each Mac's page, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
+releases and each Mac's page, `mac-names.slate` a Mac's nickname and picture, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
 `search.slate` opens Search from every kind of screen, `goal-filter.slate` filters a goal of 100 tasks, and `plan-failed.slate`
 and `plan-problem.slate` show plans that went wrong. `down.slate`, `lost.slate`, `offline.slate`, `away.slate` and
 `denied.slate` show Macs that can't be reached, and `settled.slate` a day when nothing needs the owner. The top of each says

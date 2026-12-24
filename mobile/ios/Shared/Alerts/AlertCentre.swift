@@ -42,6 +42,7 @@ final class PhoneAlerts: AlertCentre {
         (content.categoryIdentifier, content.threadIdentifier) = (alert.category, alert.thread)
         content.sound = .default
         content.userInfo = alert.pushed.userInfo
+        if let picture = MacFace.of(alert.pushed.mac)?.attachment() { content.attachments = [picture] }
         try? await centre.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: nil))
     }
 

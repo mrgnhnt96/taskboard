@@ -21,6 +21,7 @@ class World {
     required this.drafts,
     required this.copies,
     required this.opened,
+    required this.shared,
     required this.listener,
     required this.picker,
     this.pace = const Pace(),
@@ -34,6 +35,7 @@ class World {
       drafts = Files(phone.drafts),
       copies = Files(phone.copies),
       opened = Files(phone.opened),
+      shared = Files(phone.shared),
       listener = PhoneListener(),
       picker = const PhonePicker(),
       pace = const Pace();
@@ -55,6 +57,9 @@ class World {
 
   /// An attached file, while it's shown.
   final Files opened;
+
+  /// What notifications show of each Mac. It can be read while the phone is locked.
+  final Files shared;
 
   /// Turns speech into words, for one form at a time.
   final Listener listener;

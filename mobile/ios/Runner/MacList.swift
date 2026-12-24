@@ -14,7 +14,10 @@ struct SavedMac: Codable, Equatable, Sendable, Identifiable {
     }
 
     let id: String
+    /// What the Mac calls itself.
     var name: String
+    /// What the owner calls it on this phone.
+    var nickname: String?
     var phone: Phone
     /// The fingerprint of its certificate. Nil only for a debug build's plain localhost address.
     var cert: String?
@@ -23,6 +26,10 @@ struct SavedMac: Codable, Equatable, Sendable, Identifiable {
     var removed: Bool
     /// When the Mac was last connected.
     var heard: Date?
+    var picture: MacFace.Picture?
+
+    /// What it's called in the app.
+    var shown: String { nickname ?? name }
 }
 
 /// The saved list of Macs, for what has to reach one without starting Flutter. Only Dart writes it.

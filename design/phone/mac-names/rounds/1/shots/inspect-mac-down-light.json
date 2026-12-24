@@ -1,0 +1,313 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 16,
+  "controls": 2,
+  "tabStops": 7,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @549,132",
+  "2 button.barbtn.pill \"Edit\" @837,132",
+  "3 button.opt[role=switch] \"A question\" @542,502",
+  "4 button.opt[role=switch] \"Something to approve or do\" @542,549",
+  "5 button.opt[role=switch] \"Something broke\" @542,596",
+  "6 button.opt[role=switch] \"Nothing is running\" @542,643",
+  "7 button.opt[role=switch] \"A goal finished\" @542,690"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-mac-down-light.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "text": "Edit",
+   "font": "15/500",
+   "box": [
+    848,
+    142,
+    24,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#fef9f8",
+   "ratio": 15.47,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Can’t reach it\"",
+   "uh": "mac.head",
+   "text": "Can’t reach it",
+   "font": "15/500",
+   "box": [
+    654,
+    182,
+    82,
+    18
+   ],
+   "fg": "#b42318",
+   "bg": "#fde8e7",
+   "ratio": 5.6,
+   "need": 4.5
+  },
+  {
+   "el": "h1.headline \"Personal\"",
+   "uh": "mac.head",
+   "text": "Personal",
+   "font": "28/700",
+   "box": [
+    629,
+    203,
+    104,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#fde8e7",
+   "ratio": 13.76,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    629,
+    235,
+    67,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fde8e7",
+   "ratio": 4.62,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Last updated 9:12 PM\"",
+   "uh": "mac.head",
+   "text": "Last updated 9:12 PM",
+   "font": "15/400",
+   "box": [
+    629,
+    254,
+    128,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fde8e7",
+   "ratio": 4.62,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    556,
+    310,
+    81,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    589,
+    345,
+    99,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"No answer. It may be asleep or off.\"",
+   "uh": "mac.connection",
+   "text": "No answer. It may be asleep or off.",
+   "font": "15/400",
+   "box": [
+    589,
+    368,
+    206,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    589,
+    402,
+    106,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "15/400",
+   "box": [
+    589,
+    426,
+    144,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "mac.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    556,
+    474,
+    44,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A question\"",
+   "uh": "mac.alerts",
+   "text": "A question",
+   "font": "17/400",
+   "box": [
+    589,
+    515,
+    72,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "text": "Something to approve or do",
+   "font": "17/400",
+   "box": [
+    589,
+    562,
+    188,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Something broke\"",
+   "uh": "mac.alerts",
+   "text": "Something broke",
+   "font": "17/400",
+   "box": [
+    589,
+    609,
+    115,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "text": "Nothing is running",
+   "font": "17/400",
+   "box": [
+    589,
+    656,
+    125,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A goal finished\"",
+   "uh": "mac.alerts",
+   "text": "A goal finished",
+   "font": "17/400",
+   "box": [
+    589,
+    703,
+    101,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    549,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    837,
+    132,
+    46,
+    40
+   ]
+  }
+ ]
+}

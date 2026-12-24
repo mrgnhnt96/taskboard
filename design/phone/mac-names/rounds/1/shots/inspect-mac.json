@@ -1,0 +1,424 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 16,
+  "controls": 7,
+  "tabStops": 7,
+  "issues": 5,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A question\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @549,132",
+  "2 button.barbtn.pill \"Edit\" @836,132",
+  "3 button.opt[role=switch] \"A question\" @542,480",
+  "4 button.opt[role=switch] \"Something to approve or do\" @542,527",
+  "5 button.opt[role=switch] \"Something broke\" @542,574",
+  "6 button.opt[role=switch] \"Nothing is running\" @542,621",
+  "7 button.opt[role=switch] \"A goal finished\" @542,668"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-mac.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "text": "Edit",
+   "font": "15/500",
+   "box": [
+    847,
+    143,
+    25,
+    16
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "mac.head",
+   "text": "💼",
+   "font": "37.1/400",
+   "box": [
+    569,
+    194,
+    33,
+    44
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "h1.headline \"Work\"",
+   "uh": "mac.head",
+   "text": "Work",
+   "font": "28/700",
+   "box": [
+    629,
+    182,
+    62,
+    30
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"MacBook Pro\"",
+   "uh": "mac.head",
+   "text": "MacBook Pro",
+   "font": "15/400",
+   "box": [
+    629,
+    214,
+    82,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"4 agents working on 3 goals\"",
+   "uh": "mac.head",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    629,
+    233,
+    174,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    556,
+    288,
+    85,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    589,
+    323,
+    101,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    589,
+    345,
+    68,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    589,
+    381,
+    109,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "15/400",
+   "box": [
+    589,
+    403,
+    150,
+    16
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "mac.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    556,
+    453,
+    45,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A question\"",
+   "uh": "mac.alerts",
+   "text": "A question",
+   "font": "17/400",
+   "box": [
+    589,
+    493,
+    73,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "text": "Something to approve or do",
+   "font": "17/400",
+   "box": [
+    589,
+    540,
+    191,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Something broke\"",
+   "uh": "mac.alerts",
+   "text": "Something broke",
+   "font": "17/400",
+   "box": [
+    589,
+    587,
+    117,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "text": "Nothing is running",
+   "font": "17/400",
+   "box": [
+    589,
+    634,
+    126,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"A goal finished\"",
+   "uh": "mac.alerts",
+   "text": "A goal finished",
+   "font": "17/400",
+   "box": [
+    589,
+    681,
+    101,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    549,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Edit\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    51,
+    44
+   ],
+   "box": [
+    836,
+    132,
+    46,
+    40
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A question\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    480,
+    355,
+    47
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something to approve or do\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    527,
+    355,
+    47
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Something broke\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    574,
+    355,
+    47
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Nothing is running\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    621,
+    355,
+    47
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"A goal finished\"",
+   "uh": "mac.alerts",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    542,
+    668,
+    355,
+    47
+   ]
+  }
+ ]
+}

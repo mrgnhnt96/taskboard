@@ -1,0 +1,238 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "counts": {
+  "text": 9,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 1,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span \"Connect a Mac\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 37
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @540,150",
+  "2 button.row.macrow \"🏠 Personal Connected on this network 4 agents working on 3 \" @532,277",
+  "3 button.row.macrow \"Personal Connected on this network 2 agents working on 1 goa\" @532,515",
+  "4 button.btn \"Connect a Mac\" @548,777"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-macs-s-200.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Macs\"",
+   "uh": "macs",
+   "text": "Macs",
+   "font": "56/700",
+   "box": [
+    548,
+    195,
+    136,
+    73
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "macs.list",
+   "text": "🏠",
+   "font": "23.2/400",
+   "box": [
+    556,
+    294,
+    24,
+    31
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "macs.list",
+   "text": "Personal",
+   "font": "34/500",
+   "box": [
+    600,
+    289,
+    134,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.ln \"Connected on this network\"",
+   "uh": "macs.list",
+   "text": "Connected on this network",
+   "font": "30/400",
+   "box": [
+    600,
+    336,
+    240,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span.ln \"4 agents working on 3 goals\"",
+   "uh": "macs.list",
+   "text": "4 agents working on 3 goals",
+   "font": "30/400",
+   "box": [
+    600,
+    420,
+    226,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "macs.list",
+   "text": "Personal",
+   "font": "34/500",
+   "box": [
+    600,
+    527,
+    134,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.ln \"Connected on this network\"",
+   "uh": "macs.list",
+   "text": "Connected on this network",
+   "font": "30/400",
+   "box": [
+    600,
+    574,
+    240,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span.ln \"2 agents working on 1 goal\"",
+   "uh": "macs.list",
+   "text": "2 agents working on 1 goal",
+   "font": "30/400",
+   "box": [
+    600,
+    658,
+    224,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 3
+  },
+  {
+   "el": "span \"Connect a Mac\"",
+   "uh": "macs",
+   "text": "Connect a Mac",
+   "font": "34/500",
+   "box": [
+    619,
+    786,
+    229,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 37
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "macs",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    540,
+    150,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.row.macrow \"🏠 Personal Connected on this network 4 agents working on 3 \"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    375,
+    238
+   ],
+   "box": [
+    532,
+    277,
+    375,
+    238
+   ]
+  },
+  {
+   "el": "button.row.macrow \"Personal Connected on this network 2 agents working on 1 goa\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    375,
+    238
+   ],
+   "box": [
+    532,
+    515,
+    375,
+    238
+   ]
+  },
+  {
+   "el": "button.btn \"Connect a Mac\"",
+   "uh": "macs",
+   "control": true,
+   "size": [
+    343,
+    64
+   ],
+   "box": [
+    548,
+    777,
+    343,
+    64
+   ]
+  }
+ ]
+}

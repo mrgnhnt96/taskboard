@@ -60,6 +60,7 @@ enum Glyph {
   ),
   camera('M4 7h4l1.5-2.5h5L16 7h4v12H4zM12 9.5a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z'),
   photos('M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15.5 8.8v.1'),
+  smile('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10v.1M15 10v.1M8.5 14.5c2 2 5 2 7 0'),
   file('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'),
   paste('M8 5H5v16h14V5h-3M9 3h6v4H9z');
 

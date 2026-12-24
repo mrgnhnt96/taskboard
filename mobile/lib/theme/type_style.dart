@@ -19,12 +19,17 @@ enum TypeStyle {
   tab(11, FontWeight.w500, 1.2),
   tabCurrent(11, FontWeight.w700, 1.2),
   ref(13, FontWeight.w400, 1.4, family: _mono),
-  code(15, FontWeight.w400, 1.4, family: _mono);
+  code(15, FontWeight.w400, 1.4, family: _mono),
+
+  /// As iOS writes a notification.
+  notice(15, FontWeight.w400, 1.35, family: _system),
+  noticeBold(15, FontWeight.w600, 1.35, family: _system);
 
   const TypeStyle(this.size, this.weight, this.line, {this.growth = 1, this.family = _sans});
 
   static const _sans = 'Atkinson Hyperlegible Next';
   static const _mono = 'JetBrains Mono';
+  static const _system = 'CupertinoSystemText';
 
   final double size;
   final FontWeight weight;

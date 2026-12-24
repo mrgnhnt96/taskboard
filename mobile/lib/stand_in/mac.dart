@@ -463,6 +463,7 @@ World standInWorld(
     drafts: kept,
     copies: Files(Directory('${folder.path}/copies')),
     opened: Files(Directory('${folder.path}/opened')),
+    shared: Files(Directory('${folder.path}/shared')),
     listener: listener ?? StandInListener(),
     picker: picks,
     pace: pace,

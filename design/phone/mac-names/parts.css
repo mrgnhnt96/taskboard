@@ -1,0 +1,45 @@
+/* ---- A Mac's nickname and picture ---- */
+.pic { position: relative; display: grid; place-items: center; width: var(--pic, 40px); height: var(--pic, 40px); border-radius: calc(var(--pic, 40px) / 4); background: var(--color-surface-sunken); color: var(--color-on-surface-variant); font: calc(var(--pic, 40px) * .58)/1 -apple-system, "Apple Color Emoji", "Noto Color Emoji", sans-serif; flex: none; }
+.pic > svg:not(.photo) { width: 60%; height: 60%; }
+.pic .photo { width: 100%; height: 100%; border-radius: inherit; }
+.pic .badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--color-surface); color: var(--tone); }
+.macrow { grid-template-columns: 40px 1fr 16px; }
+.choice.macrow { grid-template-columns: 40px 1fr auto; }
+.machead { display: grid; grid-template-columns: auto 1fr; gap: var(--space-gutter); align-items: center; padding: var(--space-related) 0 var(--space-gutter); --pic: 64px; }
+.machead .kind { margin-bottom: var(--space-inside); }
+.edit .bar { justify-content: space-between; }
+.edit .bar h1 { font: inherit; font-weight: var(--type-body-strong-font-weight); }
+.card { display: block; padding: var(--space-item) var(--space-gutter); border-radius: var(--radius-control); background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-outline); }
+.card:focus-within { box-shadow: inset 0 0 0 2px var(--color-focus-ring); }
+.card span { display: block; font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); color: var(--color-on-surface-variant); }
+.card input { width: 100%; min-height: 28px; padding: 0; border: 0; background: none; font-weight: 500; }
+.card input:focus { outline: none; }
+.card input::placeholder { color: var(--color-on-surface-variant); font-weight: 400; opacity: 1; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-item); --pic: 60px; }
+.pics button { position: relative; display: grid; place-items: center; min-height: 68px; border-radius: var(--radius-control); }
+.pics [aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--option-chosen); }
+.pics .on { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--option-chosen); color: var(--color-on-primary); }
+.edge .opt .go { color: var(--color-on-surface-variant); }
+.note { grid-template-columns: 36px minmax(0, 1fr); }
+.note.haspic { grid-template-columns: 36px minmax(0, 1fr) 40px; --pic: 40px; }
+.note .pic { align-self: center; color-scheme: light; background: var(--color-surface-sunken); font-size: 28px; }
+.note .top, .note .from { font-weight: 600; }
+.note .from { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-text-scale="2"] .note .from { white-space: normal; }
+.note .said { display: block; font-weight: 400; white-space: normal; }
+.preview { font-family: var(--type-notice-font-family); }
+.preview .note { cursor: default; }
+@container screen (width >= 640px) { .edit .body { grid-template-columns: 1fr 1fr; } }
+.barbtn.pill.save { background: var(--button-primary-bg); color: var(--button-primary-fg); padding: 0 var(--space-gutter); }
+[data-text-scale="2"] .bar .barbtn, [data-text-scale="2"] .edit .bar h1 { font-size: 22px; }
+.edit .bar, [data-height-class="compact"] .edit .bar, [data-text-scale="2"] .edit .bar { position: sticky; padding-top: var(--uh-safe-top); min-height: calc(var(--uh-safe-top) + 44px); }
+[data-text-scale="2"][data-width-class="compact"] .edit .bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+h1:focus { outline: none; }
+.count { float: right; font-weight: 500; }
+.twin:empty { display: none; }
+.stack.form:has(.twin:not(:empty)) { gap: var(--space-item); }
+.pic.none { font: 500 15px/1 var(--type-meta-font-family); color: var(--color-on-surface); }
+.picbtn { border-radius: var(--radius-control); }
+.find1 { display: grid; place-items: center; width: var(--size-new); height: var(--size-new); flex: none; border-radius: var(--radius-pill); background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-divider); }
+.finds { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 0 var(--in-r) max(var(--space-gutter), var(--uh-safe-bottom)); pointer-events: none; }
+.finds > * { pointer-events: auto; }
