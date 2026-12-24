@@ -1,0 +1,897 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 17,
+  "controls": 29,
+  "tabStops": 14,
+  "issues": 25,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "button.barbtn \"Cancel\"",
+   "by": "header \"Photos Close\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"Prompt\"",
+   "by": "header \"Photos Close\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"taskboard\"",
+   "by": "h2.title \"Photos\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"Mac Studio\"",
+   "by": "header \"Photos Close\""
+  },
+  {
+   "kind": "covered",
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "by": "rect"
+  },
+  {
+   "kind": "cut",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 234
+  },
+  {
+   "kind": "covered",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "by": "rect"
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"volume-log.txt\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 354
+  },
+  {
+   "kind": "cut",
+   "el": "span.meta \"Text · 48 KB\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 396
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Task or goal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 487
+  },
+  {
+   "kind": "cut",
+   "el": "span \"One task\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 539
+  },
+  {
+   "kind": "cut",
+   "el": "span \"A goal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 539
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Run it as soon as it’s planned\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 650
+  },
+  {
+   "kind": "covered",
+   "el": "b \"2\"",
+   "by": "button.btn.main \"Attach\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"Plan\"",
+   "by": "button.btn.main \"Attach\""
+  },
+  {
+   "kind": "overlap",
+   "el": "button.barbtn \"Cancel\"",
+   "with": "h2.title \"Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Prompt\"",
+   "with": "h2.title \"Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"taskboard\"",
+   "with": "h2.title \"Photos\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"Mac Studio\"",
+   "with": "span \"Close\""
+  },
+  {
+   "kind": "overlap",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "with": "b \"2\""
+  },
+  {
+   "kind": "overlap",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "with": "span \"Plan\""
+  },
+  {
+   "kind": "overlap",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "with": "span \"Attach\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span \"Plan\"",
+   "with": "span \"Attach\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.btn.small \"Close\" @704,231",
+  "2 button \"Screenshot 1\" @468,297",
+  "3 button \"Photo 2\" @584,297",
+  "4 button \"Screenshot 3\" @699,297",
+  "5 button \"Photo 4\" @468,412",
+  "6 button \"Screenshot 5\" @584,412",
+  "7 button \"Photo 6\" @699,412",
+  "8 button \"Screenshot 7\" @468,528",
+  "9 button \"Photo 8\" @584,528",
+  "10 button \"Screenshot 9\" @699,528",
+  "11 button \"Photo 10\" @468,644",
+  "12 button \"Screenshot 11\" @584,644",
+  "13 button \"Photo 12\" @699,644",
+  "14 button.btn.main \"Attach\" @468,767"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/3/shots/inspect-photos-200.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "text": "Cancel",
+   "font": "22/400",
+   "box": [
+    468,
+    206,
+    66,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "header \"Photos Close\""
+  },
+  {
+   "el": "span \"Prompt\"",
+   "uh": "newgoal.head",
+   "text": "Prompt",
+   "font": "22/500",
+   "box": [
+    550,
+    208,
+    72,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "header \"Photos Close\""
+  },
+  {
+   "el": "span.strong \"taskboard\"",
+   "uh": "newgoal.project",
+   "text": "taskboard",
+   "font": "22/500",
+   "box": [
+    516,
+    256,
+    98,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5,
+   "covered": "h2.title \"Photos\""
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newgoal.project",
+   "text": "Mac Studio",
+   "font": "22/400",
+   "box": [
+    622,
+    256,
+    108,
+    29
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "covered": "header \"Photos Close\""
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "text": "What do you want done?",
+   "font": "30/500",
+   "box": [
+    484,
+    322,
+    240,
+    81
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3,
+   "covered": "rect"
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "text": "When I say goodnight to the house, fade ",
+   "font": "44/500",
+   "box": [
+    484,
+    417,
+    311,
+    660
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 234
+   },
+   "covered": "rect"
+  },
+  {
+   "el": "span.strong \"volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "text": "volume-log.txt",
+   "font": "30/500",
+   "box": [
+    528,
+    1158,
+    194,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 354
+   }
+  },
+  {
+   "el": "span.meta \"Text · 48 KB\"",
+   "uh": "newgoal.attached",
+   "text": "Text · 48 KB",
+   "font": "30/400",
+   "box": [
+    528,
+    1200,
+    161,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 396
+   }
+  },
+  {
+   "el": "span \"Task or goal\"",
+   "uh": "newgoal.options",
+   "text": "Task or goal",
+   "font": "30/500",
+   "box": [
+    567,
+    1291,
+    164,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "span \"One task\"",
+   "uh": "newgoal.options",
+   "text": "One task",
+   "font": "30/500",
+   "box": [
+    500,
+    1343,
+    120,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 539
+   }
+  },
+  {
+   "el": "span \"A goal\"",
+   "uh": "newgoal.options",
+   "text": "A goal",
+   "font": "30/500",
+   "box": [
+    692,
+    1343,
+    86,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 539
+   }
+  },
+  {
+   "el": "span \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "text": "Run it as soon as it’s planned",
+   "font": "34/400",
+   "box": [
+    504,
+    1402,
+    216,
+    92
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 650
+   }
+  },
+  {
+   "el": "b \"2\"",
+   "uh": "newgoal.actions",
+   "text": "2",
+   "font": "12/700",
+   "box": [
+    511,
+    777,
+    7,
+    16
+   ],
+   "fg": "#f6f7f9",
+   "bg": "#1c2129",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "button.btn.main \"Attach\""
+  },
+  {
+   "el": "span \"Plan\"",
+   "uh": "newgoal.actions",
+   "text": "Plan",
+   "font": "22/500",
+   "box": [
+    678,
+    790,
+    44,
+    29
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5,
+   "covered": "button.btn.main \"Attach\""
+  },
+  {
+   "el": "h2.title \"Photos\"",
+   "text": "Photos",
+   "font": "44/700",
+   "box": [
+    468,
+    231,
+    141,
+    57
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span \"Close\"",
+   "text": "Close",
+   "font": "30/500",
+   "box": [
+    720,
+    240,
+    75,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3
+  },
+  {
+   "el": "span \"Attach\"",
+   "text": "Attach",
+   "font": "34/500",
+   "box": [
+    590,
+    776,
+    99,
+    44
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    66,
+    44
+   ],
+   "box": [
+    468,
+    198,
+    66,
+    44
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New prompt, change kind\"",
+   "uh": "newgoal.head",
+   "control": true,
+   "size": [
+    108,
+    44
+   ],
+   "box": [
+    542,
+    201,
+    108,
+    44
+   ]
+  },
+  {
+   "el": "button.projline \"Project: taskboard on Mac Studio\"",
+   "uh": "newgoal.project",
+   "control": true,
+   "size": [
+    343,
+    52
+   ],
+   "box": [
+    468,
+    245,
+    343,
+    52
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    311,
+    84
+   ],
+   "box": [
+    484,
+    321,
+    311,
+    84
+   ]
+  },
+  {
+   "el": "textarea#goal-words.words.big \"What do you want done?\"",
+   "uh": "newgoal.words",
+   "control": true,
+   "size": [
+    311,
+    660
+   ],
+   "box": [
+    484,
+    417,
+    311,
+    660
+   ]
+  },
+  {
+   "el": "button.see \"Screenshot 4\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    484,
+    1093,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.off \"Remove Screenshot 4\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    536,
+    1093,
+    44,
+    52
+   ]
+  },
+  {
+   "el": "button.see \"volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    250,
+    92
+   ],
+   "box": [
+    484,
+    1153,
+    250,
+    92
+   ]
+  },
+  {
+   "el": "button.off \"Remove volume-log.txt\"",
+   "uh": "newgoal.attached",
+   "control": true,
+   "size": [
+    44,
+    52
+   ],
+   "box": [
+    734,
+    1173,
+    44,
+    52
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"Task or goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    343,
+    44
+   ],
+   "box": [
+    468,
+    1289,
+    343,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"One task\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    184,
+    44
+   ],
+   "box": [
+    468,
+    1341,
+    184,
+    44
+   ]
+  },
+  {
+   "el": "button.pillopt[role=radio] \"A goal\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    151,
+    44
+   ],
+   "box": [
+    660,
+    1341,
+    151,
+    44
+   ]
+  },
+  {
+   "el": "button.opt[role=switch] \"Run it as soon as it’s planned\"",
+   "uh": "newgoal.options",
+   "control": true,
+   "size": [
+    375,
+    111
+   ],
+   "box": [
+    452,
+    1393,
+    375,
+    111
+   ]
+  },
+  {
+   "el": "button.btn.round \"Attach, 1 picture and 1 file attached\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    468,
+    779,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    52,
+    52
+   ],
+   "box": [
+    528,
+    779,
+    52,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.main \"Plan\"",
+   "uh": "newgoal.actions",
+   "control": true,
+   "size": [
+    223,
+    52
+   ],
+   "box": [
+    588,
+    779,
+    223,
+    52
+   ]
+  },
+  {
+   "el": "button.btn.small \"Close\"",
+   "control": true,
+   "size": [
+    107,
+    58
+   ],
+   "box": [
+    704,
+    231,
+    107,
+    58
+   ]
+  },
+  {
+   "el": "button \"Screenshot 1\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    468,
+    297,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 2\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    584,
+    297,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Screenshot 3\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    699,
+    297,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 4\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    468,
+    412,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Screenshot 5\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    584,
+    412,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 6\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    699,
+    412,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Screenshot 7\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    468,
+    528,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 8\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    584,
+    528,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Screenshot 9\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    699,
+    528,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 10\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    468,
+    644,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Screenshot 11\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    584,
+    644,
+    112,
+    112
+   ]
+  },
+  {
+   "el": "button \"Photo 12\"",
+   "control": true,
+   "size": [
+    112,
+    112
+   ],
+   "box": [
+    699,
+    644,
+    112,
+    112
+   ]
+  }
+ ]
+}

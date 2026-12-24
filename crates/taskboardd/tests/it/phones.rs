@@ -325,6 +325,11 @@ struct Call {
 
 impl Call {
     fn send(at: SocketAddr, cert: Option<&str>, method: &str, path: &str, r: Option<&Request>) -> std::io::Result<Call> {
+        Call::send_saying(at, cert, method, path, r, r.map_or(0, |r| r.body.len()))
+    }
+
+    /// Says its body is `length` bytes, whatever it sends.
+    fn send_saying(at: SocketAddr, cert: Option<&str>, method: &str, path: &str, r: Option<&Request>, length: usize) -> std::io::Result<Call> {
         let tcp = TcpStream::connect(at)?;
         tcp.set_read_timeout(Some(Duration::from_secs(10)))?;
         let mut wire: Box<dyn Wire> = match cert {
@@ -345,7 +350,7 @@ impl Call {
             head += &format!("{k}: {}\r\n", v.to_str().unwrap());
         }
         let body = r.map_or("", |r| &r.body);
-        write!(wire, "{head}content-length: {}\r\n\r\n{body}", body.len())?;
+        write!(wire, "{head}content-length: {length}\r\n\r\n{body}")?;
         wire.flush()?;
         Ok(Call { wire, text: String::new() })
     }
@@ -672,7 +677,7 @@ fn a_phone_reads_attached_files_by_their_id_only() {
         std::fs::File::options().write(true).open(&at).unwrap().set_len(len).unwrap();
         b.app.db.insert("attachments", fields!["goal_id" => goal, "kind" => "doc", "title" => name, "url" => at.to_string_lossy()]).unwrap()
     };
-    let (small, big) = (attach("plan.html", 15), attach("big.html", 25 * 1024 * 1024 + 1));
+    let (small, big) = (attach("plan.html", 15), attach("big.html", 50 * 1024 * 1024 + 1));
     let path = format!("/tasks/files/{small}");
     let answer = p.open("GET", &path, Some(&p.request("GET", &path, Value::Null, false))).rest();
     assert!(answer.starts_with("HTTP/1.1 200") && answer.ends_with("<b>the plan</b>"), "{answer}");
@@ -681,6 +686,77 @@ fn a_phone_reads_attached_files_by_their_id_only() {
     refused(p.get(&format!("/tasks/files/{big}")), 413, "too_big");
     refused(p.get("/tasks/files/999"), 404, "not_found");
     refused(p.get("/tasks/files/..%2Fboard.db"), 404, "not_listed");
+}
+
+impl Paired {
+    /// The request that sends `body` as request `n`, and its path.
+    fn file(&self, n: u32, name: &str, body: &str) -> (String, Request) {
+        let sum: String = Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
+        let path = format!("/tasks/api/phone/files?request_id=0b9d1f0e-5a53-4c4e-9f0e-9{n:0>11}&name={name}&sha256={sum}");
+        let r = self.phone.sign(&self.id, &self.mac, ("POST", &path), body.into(), (now_ts() * 1000.0) as i64, false);
+        (path, r)
+    }
+}
+
+/// Everything saved under the folder phones' files go to.
+fn saved(b: &Board) -> Vec<String> {
+    fn all(dir: &std::path::Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            match e.path() {
+                p if p.is_dir() => all(&p, out),
+                p => out.push(p.file_name().unwrap().to_string_lossy().into()),
+            }
+        }
+    }
+    let mut out = vec![];
+    all(&b.app.cfg.data.join("phone-files"), &mut out);
+    out
+}
+
+#[test]
+fn a_phone_sends_a_file_whole_or_not_at_all() {
+    let b = released();
+    b.work();
+    let p = Paired::on(&b, "secure_enclave");
+    let send = |(path, r): (String, Request)| p.send("POST", &path, &r);
+
+    // What it says it sends isn't what comes.
+    let (path, mut r) = p.file(1, "Shop.jpg", "a picture");
+    r.body = "a pictur".into();
+    refused(p.send("POST", &path, &r), 400, "bad_request");
+    // What was signed isn't what it says it sends.
+    let (path, r) = (p.file(2, "Shop.jpg", "a picture").0, p.file(2, "Shop.jpg", "another").1);
+    refused(p.send("POST", &path, &r), 401, "bad_signature");
+    // It's refused by its length alone.
+    let (path, r) = p.file(3, "Shop.jpg", "a picture");
+    let long = Call::send_saying(p.at, p.cert.as_deref(), "POST", &path, Some(&r), 50 * 1024 * 1024 + 1).unwrap();
+    refused(parts(&long.rest()), 413, "too_big");
+    let (path, r) = p.file(4, "Shop.jpg", "a picture");
+    let without_sum = path.split("&sha256").next().unwrap().to_string();
+    assert_ne!(p.send("POST", &without_sum, &r).0, 200);
+    assert_eq!(saved(&b), Vec::<String>::new());
+
+    // The phone goes away halfway.
+    let (path, r) = p.file(5, "Shop.jpg", "half a picture");
+    let half = Call::send_saying(p.at, p.cert.as_deref(), "POST", &path, Some(&r), 1000).unwrap();
+    let until = |done: &dyn Fn() -> bool| (0..100).any(|_| done() || { std::thread::sleep(Duration::from_millis(50)); false });
+    assert!(until(&|| saved(&b).len() == 1), "it's saved as it comes");
+    drop(half);
+    assert!(until(&|| saved(&b).is_empty()), "{:?}", saved(&b));
+
+    let (status, first) = send(p.file(6, "Shop%20front.jpg", "a picture"));
+    assert_eq!((status, &first["file"]["name"], &first["file"]["bytes"]), (200, &json!("Shop front.jpg"), &json!(9)), "{first}");
+    assert_eq!(saved(&b), ["Shop front.jpg"]);
+    assert_eq!(send(p.file(6, "Shop%20front.jpg", "a picture")), (200, first.clone()), "sent again, it's the same file");
+    refused(send(p.file(6, "Shop%20front.jpg", "another")), 409, "request_id_reused");
+    assert_eq!(saved(&b), ["Shop front.jpg"]);
+
+    let (status, idea) = p.post("/tasks/api/ideas", json!({"title": "A new front", "project": "webapp", "files": [first["file"]["id"]]}));
+    assert_eq!(status, 200, "{idea}");
+    let a = p.get(&format!("/tasks/api/phone/attachments?of={}", idea["ref"].as_str().unwrap())).1["items"][0].clone();
+    let path = format!("/tasks/files/{}", a["id"]);
+    let answer = p.open("GET", &path, Some(&p.request("GET", &path, Value::Null, false))).rest();
+    assert!(answer.starts_with("HTTP/1.1 200") && answer.ends_with("a picture"), "{answer}");
 }
 
 #[test]

@@ -33,6 +33,7 @@ use tokio::task::{JoinHandle, JoinSet};
 
 use crate::app::App;
 use crate::phone_id::Identity;
+use crate::phone_files;
 use crate::phone_guard::{self, Asked, To};
 use crate::phone_sign::{self, Code};
 
@@ -729,6 +730,7 @@ async fn answer(app: Arc<App>, visit: &Visit, place: &Place, req: Request<Body>)
     let pairing = route.is_none();
     let res = match route {
         None => pair(app.clone(), head, body).await,
+        Some(route) if route.route.to == To::Upload => take_file(app.clone(), visit.id.mac.clone(), place, route, head, body).await,
         Some(route) => carry_out(app.clone(), visit.id.mac.clone(), route, head, body).await,
     };
     if let Err(code) = &res {
@@ -768,6 +770,52 @@ async fn carry_out(app: Arc<App>, mac: String, route: phone_guard::Match, head: 
         (_, Some(res)) => Ok(res),
         (phone, None) => stream(app, phone, last_event).await,
     }
+}
+
+/// Takes a file a phone sends. The request is checked before any of the file is read, so nothing from a
+/// stranger is saved, and the file is saved as it comes, never held whole.
+async fn take_file(app: Arc<App>, mac: String, place: &Place, route: phone_guard::Match, head: axum::http::request::Parts, body: Body) -> Result<Response<Body>, Code> {
+    let long = head.headers.get(axum::http::header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok());
+    if long.is_some_and(|n| n > phone_files::MAX) {
+        return Err(Code::TooBig);
+    }
+    let crashed = |_| Code::Failed;
+    let app_too = app.clone();
+    let checked = tokio::task::spawn_blocking(move || {
+        let asked = Asked { method: head.method.as_str(), target: target(&head), headers: &head.headers, body: &[] };
+        phone_guard::check(&app_too, &mac, phone_sign::MIN_API..=phone_sign::API, phone_guard::now_ms(), &route, asked)
+    });
+    let checked = checked.await.map_err(crashed)??;
+    // From here the send may take as long as it moves.
+    place.welcome();
+    let mut parts = body.into_data_stream();
+    let mut next = async || match tokio::time::timeout(STUCK, parts.next()).await {
+        Err(_) => Err(Code::BadRequest("The file took too long to arrive.".into())),
+        Ok(Some(Err(_))) => Err(Code::BadRequest("The file was cut off.".into())),
+        Ok(part) => Ok(part.and_then(Result::ok)),
+    };
+    let ok = |v: serde_json::Value| axum::response::IntoResponse::into_response(axum::Json(v));
+    if let Some(first) = checked.again {
+        // Read to its end, or the phone may not see the answer for the bytes it's still sending.
+        let mut read = 0;
+        while let Ok(Some(part)) = next().await {
+            read += part.len() as u64;
+            if read > phone_files::MAX {
+                break;
+            }
+        }
+        return Ok(ok(first));
+    }
+    let mut file = phone_files::Part::new(&app).map_err(|e| {
+        app.info(format!("phones: a file can't be saved: {e}"));
+        Code::Failed
+    })?;
+    while let Some(part) = next().await? {
+        file.add(&part)?;
+    }
+    let (phone, fields) = (checked.phone, checked.fields);
+    let kept = tokio::task::spawn_blocking(move || phone_files::keep(&app, &phone, &fields, file));
+    Ok(ok(kept.await.map_err(crashed)??))
 }
 
 /// `GET /phone/events` for a phone that was just checked.

@@ -1384,7 +1384,7 @@ fn refuse_running_move(app: &App, body: &Value, t: &Row, g: i64) -> Result<()> {
     )
 }
 
-fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
+pub(crate) fn patch_task(app: &App, id: i64, body: &Value) -> Result<Value> {
     let mut warnings: Vec<String> = vec![];
     let mut joined: Option<String> = None;
     app.db.tx(|| {
@@ -2226,6 +2226,13 @@ pub fn run_goal_once_planned(app: &App, id: i64) -> Result<Value> {
     Ok(d)
 }
 
+/// The start of a task the owner asked for before it was planned (`goal_plans`): it's queued, so it waits for
+/// the work hours.
+pub fn start_once_planned(app: &App, id: i64) -> Result<Value> {
+    let query: Query = [(FROM.to_string(), "app".to_string())].into_iter().collect();
+    start(app, id, &query, &json!({"mode": "queue"}))
+}
+
 /// Starts task `id` once it may: `started` is the line logged for who started it, `via` the terminal whose word
 /// it was (empty for the owner's own Start).
 fn launch(app: &App, id: i64, mode: &str, session_id: Option<&str>, started: &str, via: &str) -> Result<Value> {
@@ -2989,7 +2996,7 @@ pub(crate) fn remove_md(app: &App, ids: &[i64]) {
     }
 }
 
-fn delete_task(app: &App, id: i64) -> Result<Value> {
+pub(crate) fn delete_task(app: &App, id: i64) -> Result<Value> {
     let t = app.db.tx(|| {
         let t = board::get_task(app, id)?;
         if matches!(t.s("status"), Some("working") | Some("needs")) && !t.b("lost") && board::live_session(app, &t)?.is_some() {
@@ -4000,6 +4007,7 @@ pub(crate) fn issue_task_fields(app: &App, b: &Row, who: &str) -> Value {
 pub(crate) fn issue_tasked(app: &App, id: i64, task_id: i64, who: &str, text: &str) -> Result<()> {
     app.db.update("issues", &json!(id), fields!["state" => "task", "task_id" => task_id, "updated_at" => now_iso()])?;
     board::add_issue_event(app, id, who, "task", text, None)?;
+    crate::phone_files::copy(app, crate::phone_files::Of::Issue(id), crate::phone_files::Of::Task(task_id))?;
     board::miss_settled(app, &board::get_issue(app, id)?)
 }
 

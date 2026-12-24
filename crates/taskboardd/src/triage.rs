@@ -242,11 +242,6 @@ pub(crate) fn ask_in(app: &App, prompt: String, schema: Value, repo: Option<&std
     ask_model(app, &app.cfg.backlog.model, prompt, schema, repo, &[], timeout_secs)
 }
 
-/// `ask_in`, with `extra` tools (WebSearch, WebFetch) allowed beside the read-only ones.
-pub(crate) fn ask_in_with(app: &App, prompt: String, schema: Value, repo: Option<&std::path::Path>, extra: &[&str], timeout_secs: u64) -> std::result::Result<Value, String> {
-    ask_model(app, &app.cfg.backlog.model, prompt, schema, repo, extra, timeout_secs)
-}
-
 /// `ask_in` on `model` rather than `[backlog] model`.
 pub(crate) fn ask_model(app: &App, model: &str, prompt: String, schema: Value, repo: Option<&std::path::Path>, extra: &[&str], timeout_secs: u64) -> std::result::Result<Value, String> {
     ask_model_limited(app, model, prompt, schema, repo, extra, timeout_secs, &app.cfg.backlog.budget_usd, None)
@@ -258,16 +253,17 @@ pub(crate) fn ask_model_limited(
     app: &App, model: &str, prompt: String, schema: Value, repo: Option<&std::path::Path>, extra: &[&str], timeout_secs: u64,
     budget_usd: &str, max_turns: Option<u32>,
 ) -> std::result::Result<Value, String> {
-    ask_stoppable(app, model, prompt, schema, repo, extra, timeout_secs, budget_usd, max_turns, None)
+    ask_stoppable(app, model, prompt, schema, repo, &[], extra, timeout_secs, budget_usd, max_turns, None)
 }
 
 /// [`ask_in_with`] that gives up as soon as `stop` says so, killing Claude: the answer is then an
-/// error, [`STOPPED`].
+/// error, [`STOPPED`]. It may read the folders `also` too.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn ask_in_until(
-    app: &App, prompt: String, schema: Value, repo: Option<&std::path::Path>, extra: &[&str], timeout_secs: u64, stop: &dyn Fn() -> bool,
+    app: &App, prompt: String, schema: Value, repo: Option<&std::path::Path>, also: &[std::path::PathBuf], extra: &[&str], timeout_secs: u64, stop: &dyn Fn() -> bool,
 ) -> std::result::Result<Value, String> {
     let (model, budget) = (&app.cfg.backlog.model, &app.cfg.backlog.budget_usd);
-    ask_stoppable(app, model, prompt, schema, repo, extra, timeout_secs, budget, None, Some(stop))
+    ask_stoppable(app, model, prompt, schema, repo, also, extra, timeout_secs, budget, None, Some(stop))
 }
 
 /// What [`ask_in_until`] answers when it was stopped.
@@ -275,7 +271,7 @@ pub(crate) const STOPPED: &str = "stopped before Claude answered";
 
 #[allow(clippy::too_many_arguments)]
 fn ask_stoppable(
-    app: &App, model: &str, prompt: String, schema: Value, repo: Option<&std::path::Path>, extra: &[&str], timeout_secs: u64,
+    app: &App, model: &str, prompt: String, schema: Value, repo: Option<&std::path::Path>, also: &[std::path::PathBuf], extra: &[&str], timeout_secs: u64,
     budget_usd: &str, max_turns: Option<u32>, stop: Option<&dyn Fn() -> bool>,
 ) -> std::result::Result<Value, String> {
     let claude = proc::which(&app.cfg.claude).ok_or("claude isn't installed")?;
@@ -291,6 +287,11 @@ fn ask_stoppable(
         "--no-session-persistence".into(),
         "--tools".into(),
         tools.clone(),
+    ];
+    for dir in also {
+        args.extend(["--add-dir".into(), dir.to_string_lossy().into()]);
+    }
+    args.extend([
         "--strict-mcp-config".into(),
         "--max-budget-usd".into(),
         budget_usd.into(),
@@ -298,7 +299,7 @@ fn ask_stoppable(
         schema.to_string(),
         "--output-format".into(),
         "json".into(),
-    ];
+    ]);
     if !tools.is_empty() {
         args.extend(["--allowedTools".into(), tools]);
     }

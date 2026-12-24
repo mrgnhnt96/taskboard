@@ -1,0 +1,1276 @@
+<template id="uh-screen">
+<style>
+:host { color-scheme: light dark; }
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, a, textarea, input { font: inherit; color: inherit; letter-spacing: 0; }
+button { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+svg { display: block; flex: none; }
+:focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--focus-offset); }
+
+/* The tone: one state colour per screen or row, and its tint. */
+[data-tone="needs"] { --tone: var(--color-needs); --tint: var(--color-needs-container); --on-tint: var(--color-on-needs-container); }
+[data-tone="working"] { --tone: var(--color-working); --tint: var(--color-working-container); --on-tint: var(--color-on-working-container); }
+[data-tone="done"] { --tone: var(--color-done); --tint: var(--color-done-container); --on-tint: var(--color-on-done-container); }
+[data-tone="failed"] { --tone: var(--color-failed); --tint: var(--color-failed-container); --on-tint: var(--color-on-failed-container); }
+[data-tone="goal"] { --tone: var(--color-goal); --tint: var(--color-goal-container); --on-tint: var(--color-on-goal-container); }
+[data-tone="idle"] { --tone: var(--color-outline); --tint: var(--color-idle-container); --on-tint: var(--color-on-idle-container); }
+[data-tone="plain"] { --tone: var(--color-outline); --tint: var(--color-surface); --on-tint: var(--color-on-surface-variant); }
+
+[data-screen] {
+  --in-l: max(var(--space-gutter), var(--uh-safe-left)); --in-r: max(var(--space-gutter), var(--uh-safe-right));
+  background: var(--color-surface); color: var(--color-on-surface);
+  font: var(--type-body-font-weight) var(--type-body-font-size)/var(--type-body-line-height) var(--type-body-font-family);
+  scroll-padding: calc(var(--uh-safe-top) + 56px) 0 140px; overflow-x: hidden; overscroll-behavior: contain;
+}
+.page { min-height: 100%; display: flex; flex-direction: column; }
+.grow { flex: 1; }
+.headline { font-size: var(--type-headline-font-size); font-weight: var(--type-headline-font-weight); line-height: var(--type-headline-line-height); }
+.title { font-size: var(--type-title-font-size); font-weight: var(--type-title-font-weight); line-height: var(--type-title-line-height); text-wrap: pretty; overflow-wrap: anywhere; }
+.strong { font-weight: var(--type-body-strong-font-weight); line-height: var(--type-body-strong-line-height); overflow-wrap: anywhere; }
+.meta { font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); color: var(--color-on-surface-variant); overflow-wrap: anywhere; }
+.holds { font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); }
+.goalname { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-related); align-items: start; }
+.goalname svg { margin-top: 2px; }
+.prose { color: var(--color-on-surface-body); overflow-wrap: anywhere; }
+
+/* Top: bar, then the tinted field that ends in the goal's thread. */
+.bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--uh-safe-top) + 52px); padding: var(--uh-safe-top) var(--in-r) 0 var(--in-l); background: var(--tint); transition: background var(--motion-recolour) var(--motion-ease); }
+.bar .mid { flex: 1; min-width: 0; text-align: center; font-weight: var(--type-body-strong-font-weight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity var(--motion-fade); }
+.scrolled .bar .mid { opacity: 1; }
+.bar .headline { flex: 1; min-width: min-content; }
+.bar.main { flex-wrap: wrap; padding-bottom: var(--space-inside); }
+[data-height-class="compact"] .bar { padding-top: max(var(--uh-safe-top), var(--space-related)); }
+[data-height-class="compact"] .bar, [data-text-scale="2"] .bar { position: static; }
+.barbtn { display: inline-flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); min-width: var(--size-hit); color: var(--color-on-surface); font-size: var(--type-body-font-size); white-space: nowrap; }
+.barbtn.pill { padding: 0 var(--space-item); border-radius: var(--button-radius); background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent); justify-content: center; gap: var(--space-related); font-size: var(--type-meta-font-size); font-weight: 500; }
+.barbtn[aria-disabled] { opacity: .45; }
+.barbtn.back { margin-inline-start: calc(-1 * var(--space-related)); }
+.field { background: var(--tint); padding: 0 var(--in-r) 0 var(--in-l); transition: background var(--motion-recolour) var(--motion-ease); }
+.field > .headline { padding-bottom: var(--space-item); }
+.kind { display: flex; align-items: center; gap: var(--space-related); color: var(--on-tint); font-size: var(--type-meta-font-size); font-weight: 500; transition: color var(--motion-recolour); }
+.ask { display: grid; gap: var(--space-related); padding: var(--space-related) 0 var(--space-gutter); }
+.asklink { display: block; width: 100%; padding: var(--space-inside) 0; }
+.asklink .title { display: inline; }
+.asklink .last { white-space: nowrap; }
+.asklink svg { display: inline-block; vertical-align: -3px; margin-inline-start: var(--space-inside); color: var(--on-tint); }
+
+.thread { display: flex; align-items: flex-end; gap: 2px; height: 14px; margin: 0 calc(-1 * var(--in-r)) 0 calc(-1 * var(--in-l)); }
+.thread i { flex: 1; min-width: 0; height: 4px; background: transparent; box-shadow: inset 0 0 0 1px var(--pip-waiting); transition: height var(--motion-move) var(--motion-spring), background var(--motion-recolour), flex-grow var(--motion-move) var(--motion-ease); }
+.thread .d { background: var(--pip-done); box-shadow: none; }
+.thread .r { background: var(--pip-running); box-shadow: none; height: 8px; position: relative; overflow: hidden; }
+.thread .r::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--color-surface-raised); opacity: .55; animation: run 1.6s linear infinite; }
+.thread .y { background: var(--tone); box-shadow: none; height: 14px; flex-grow: 2; }
+.thread.many { gap: 1px; }
+.thread.many .y { flex-grow: 4; }
+.thread.inline { margin: 0; height: 12px; }
+@keyframes run { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+
+/* Answers */
+.options { display: grid; gap: var(--space-related); }
+.option { display: grid; grid-template-columns: 24px 1fr; gap: 0 var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-item) var(--space-gutter); border-radius: var(--option-radius); background: var(--option-bg); box-shadow: inset 0 0 0 1px var(--color-divider); transition: box-shadow var(--motion-press), transform var(--motion-press); }
+.option:active { transform: scale(.985); }
+.option .meta { grid-column: 2; }
+.option .dot { width: 24px; height: 24px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 2px var(--color-outline); display: grid; place-items: center; color: transparent; transition: background var(--motion-fade); }
+.option[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--option-chosen); }
+.option[aria-checked="true"] .dot { background: var(--option-chosen); box-shadow: none; color: var(--color-on-primary); }
+.option[aria-disabled="true"] { background: transparent; }
+.fieldlabel { display: block; font-size: var(--type-meta-font-size); font-weight: 500; margin-bottom: var(--space-related); }
+.input { display: block; width: 100%; min-height: var(--size-button); padding: var(--space-item) var(--space-gutter); border: 1px solid var(--color-outline); border-radius: var(--radius-control); background: var(--color-surface-raised); resize: none; field-sizing: content; }
+.input:focus { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-related); }
+.btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-related); min-height: var(--size-button); padding: var(--space-related) var(--space-gutter); border-radius: var(--button-radius); background: var(--button-quiet-bg); color: var(--button-quiet-fg); font-weight: 500; text-align: center; transition: transform var(--motion-press), background var(--motion-fade); }
+.btn:active { transform: scale(.97); }
+.btn.main { flex-grow: 2; background: var(--button-primary-bg); color: var(--button-primary-fg); }
+.btn.main:active { background: var(--color-primary-pressed); }
+.btn.round { flex: 0 0 var(--size-button); padding: 0; }
+.btn.raised { background: var(--color-surface-raised); }
+.btn[aria-disabled="true"], .btn.main[aria-disabled="true"] { background: transparent; color: var(--color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--color-outline); transform: none; }
+.btn.small { flex: 0 0 auto; min-height: var(--size-hit); font-size: var(--type-meta-font-size); }
+.linkbtn { display: inline-flex; align-items: center; gap: var(--space-related); min-height: var(--size-hit); color: var(--color-link); font-weight: 500; }
+
+/* Body of an item */
+.body { padding: var(--space-group) var(--in-r) var(--space-group) var(--in-l); display: grid; gap: var(--space-group); align-content: start; }
+.body section { min-width: 0; }
+.body h2 { font-size: var(--type-body-font-size); font-weight: 700; line-height: 1.35; margin-bottom: var(--space-related); }
+.stack { display: grid; gap: var(--space-related); }
+.result { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); padding: var(--space-related) 0; }
+.result svg { color: var(--color-done); }
+.result.need svg { color: var(--color-on-surface-variant); }
+.result .pip { width: 20px; height: 6px; margin-top: 10px; box-shadow: inset 0 0 0 1.5px var(--pip-waiting); }
+.why { font-family: var(--type-ref-font-family); font-size: var(--type-ref-font-size); line-height: var(--type-ref-line-height); padding: var(--space-item) var(--space-gutter); border-radius: var(--radius-media); background: var(--color-surface-sunken); overflow-wrap: anywhere; }
+.steps { counter-reset: s; display: grid; gap: var(--space-item); }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); }
+.steps li::before { content: counter(s); font-weight: 700; color: var(--color-on-surface-variant); }
+.shot { display: block; width: 100%; border-radius: var(--radius-media); overflow: hidden; background: var(--color-surface-sunken); }
+.shot > svg { width: 100%; height: auto; }
+.shotcap { display: flex; justify-content: space-between; align-items: center; gap: var(--space-related); min-height: var(--size-hit); color: var(--color-link); font-weight: 500; }
+@container screen (width >= 640px) {
+  .body.cols { grid-template-columns: 1fr 1fr; gap: var(--space-group) var(--space-section); }
+  [data-screen="needs"] .ask:has(.options) { grid-template-columns: 1fr 1fr; column-gap: var(--space-section); align-items: start; }
+  [data-screen="needs"] .ask:has(.options) > .options { grid-column: 2; grid-row: 1 / span 4; }
+  [data-screen="needs"] .ask:has(.options) > :not(.options) { grid-column: 1; }
+  .actions .buttons { max-width: 520px; width: 100%; margin-inline-start: auto; }
+}
+
+/* Bottom dock: everything pinned */
+.dock { position: sticky; bottom: 0; z-index: 4; }
+.actions { display: grid; gap: var(--space-item); padding: var(--space-item) var(--in-r) max(var(--space-item), var(--uh-safe-bottom)) var(--in-l); background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-divider); }
+.notice { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); }
+.notice > svg { color: var(--tone); }
+.bannerwrap { padding: 0 var(--in-r) var(--space-related) var(--in-l); background: var(--tint); transition: background var(--motion-recolour) var(--motion-ease); }
+.banner { padding: var(--space-related) var(--space-item); border-radius: var(--radius-control); background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent); }
+[data-tone="plain"] > .bannerwrap .banner { background: var(--color-surface-sunken); }
+.rowfail { padding: 0 var(--in-r) var(--space-related) var(--in-l); }
+.notice .linkbtn { font-size: var(--type-meta-font-size); padding-inline: var(--space-related); }
+[data-text-scale="2"] .notice { grid-template-columns: 24px 1fr; }
+[data-text-scale="2"] .notice .linkbtn { grid-column: 2; }
+.notice.offer { grid-template-columns: 24px 1fr; row-gap: 0; }
+.offer .links { grid-column: 2; display: flex; flex-wrap: wrap; column-gap: var(--space-gutter); margin-left: calc(-1 * var(--space-related)); }
+.inlinesend { display: none; }
+.replyrow { display: grid; grid-template-columns: minmax(0, 1fr); }
+[data-height-class="compact"] [data-kb] .inlinesend { display: flex; margin: 0; }
+[data-height-class="compact"] [data-kb] .replyrow { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-related); align-items: end; }
+.state { color: var(--tone); font-weight: var(--type-body-strong-font-weight); }
+[data-tone="idle"] .state { color: var(--color-on-surface-variant); }
+[data-height-class="compact"] [data-kb] .actions { display: none; }
+.nextlink { flex: 1 1 100%; justify-content: center; text-align: center; }
+[data-text-scale="2"] .dock:has(.actions), [data-height-class="compact"][data-text-scale="2"] .dock:has(.actions) { position: static; }
+.kb { display: none; background: var(--color-surface-sunken); padding: var(--space-related) var(--space-inside) max(var(--space-related), var(--uh-safe-bottom)); }
+[data-kb] .kb { display: grid; gap: var(--space-related); }
+[data-height-class="compact"] .actions { padding-top: var(--space-related); }
+[data-kb] .actions { padding-bottom: var(--space-item); }
+.kb div { display: flex; gap: 6px; justify-content: center; }
+.kb span { flex: 0 1 9%; height: clamp(24px, 5cqh, 44px); border-radius: var(--radius-tag); background: var(--color-surface-raised); display: grid; place-items: center; font: 400 20px/1 var(--type-notice-font-family); }
+.kb .w { flex: 1 1 50%; font-size: 15px; } .kb .m { flex: 0 1 22%; font-size: 15px; background: var(--color-divider); }
+
+.tabdock { pointer-events: none; display: grid; gap: var(--space-item); padding: var(--space-related) var(--in-r) max(var(--space-item), calc(var(--uh-safe-bottom) - 8px)) var(--in-l); }
+.tabdock::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, var(--color-surface) 78%); }
+.tabdock > * { position: relative; pointer-events: auto; }
+.tabrow { display: flex; gap: var(--space-related); align-items: center; justify-content: space-between; max-width: 520px; width: 100%; margin-inline: auto; pointer-events: none; }
+.tabrow > * { pointer-events: auto; }
+.tabs { flex: 1; min-width: 0; display: flex; padding: 4px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 0 0 1px var(--color-divider), 0 8px 24px color-mix(in srgb, var(--color-media) 18%, transparent); }
+.tab { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; border-radius: var(--radius-pill); color: var(--color-on-surface-variant); font-size: min(var(--type-tab-font-size), 16px); font-weight: 500; line-height: 1.2; text-align: center; }
+.tab[aria-current] { background: var(--color-surface-sunken); color: var(--color-on-surface); font-weight: 700; }
+.tab b { position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--color-needs); color: var(--color-on-status); font-size: 11px; line-height: 18px; font-weight: 700; }
+.new { flex: none; width: 60px; height: 60px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-media) 24%, transparent); transition: transform var(--motion-press); }
+.new:active { transform: scale(.94); }
+[data-text-scale="2"][data-width-class="compact"] .tabrow { flex-wrap: wrap; justify-content: flex-end; }
+[data-text-scale="2"][data-width-class="compact"] .new { order: -1; }
+[data-text-scale="2"][data-width-class="compact"] .tabs { flex-basis: 100%; }
+.snack { display: flex; align-items: center; gap: var(--space-item); padding: 0 var(--space-inside) 0 var(--space-gutter); min-height: var(--size-button); max-width: 520px; width: 100%; margin-inline: auto; border-radius: var(--radius-control); background: var(--color-on-surface); color: var(--color-surface); font-size: var(--type-meta-font-size); animation: rise var(--motion-move) var(--motion-ease); }
+.snack span { flex: 1; padding: var(--space-related) 0; min-width: 0; overflow-wrap: anywhere; }
+.snack .drop { display: grid; place-items: center; padding: 0; }
+.snack button { min-height: var(--size-hit); min-width: var(--size-hit); padding: 0 var(--space-item); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Landscape: the tabs and New stand in a rail at the side, so nothing floats over the list. */
+[data-height-class="compact"] [data-screen]:has(.tabdock) { --in-r: calc(max(var(--space-gutter), var(--uh-safe-right)) + 84px); scroll-padding-bottom: var(--space-gutter); }
+[data-height-class="compact"] .tabdock { --in-r: max(var(--space-gutter), var(--uh-safe-right)); --low: max(var(--space-item), var(--uh-safe-bottom)); height: 0; padding: 0; }
+[data-height-class="compact"] .tabdock::before { display: none; }
+[data-height-class="compact"] .tabrow { position: absolute; right: var(--in-r); bottom: var(--low); width: auto; flex-direction: column; align-items: flex-end; }
+[data-height-class="compact"] .tabs { flex: none; flex-direction: column; width: 68px; border-radius: var(--radius-sheet); }
+[data-height-class="compact"] .tab { flex: none; min-height: 48px; border-radius: var(--radius-control); font-size: min(var(--type-tab-font-size), 13px); }
+.dock:not(.tabdock) > .snackwrap { padding: 0 var(--in-r) var(--space-related) var(--in-l); }
+[data-height-class="compact"] .tabdock .snack { position: absolute; left: var(--in-l); right: calc(var(--in-r) + 84px); bottom: var(--low); width: auto; margin: 0; }
+[data-height-class="compact"] [data-screen]:has(.tabdock) .field > .thread { margin-right: 0; }
+[data-height-class="compact"] .newmenu { right: var(--in-r); bottom: max(var(--space-item), var(--uh-safe-bottom)); }
+[data-height-class="compact"] .rest { padding-bottom: max(var(--space-gutter), var(--uh-safe-bottom)); }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+
+/* Lists */
+.group { padding: var(--space-group) 0 0; }
+.group > h2 { display: flex; gap: var(--space-related); padding: 0 var(--in-r) var(--space-inside) var(--in-l); font-size: var(--type-body-font-size); font-weight: 700; line-height: 1.35; }
+.group > h2 span { font-weight: 400; color: var(--color-on-surface-variant); }
+.rowwrap { position: relative; display: grid; grid-template-rows: 1fr; overflow: hidden; transition: grid-template-rows var(--motion-move) var(--motion-ease), opacity var(--motion-fade); }
+.rowwrap.gone { grid-template-rows: 0fr; opacity: 0; }
+.rowwrap > .row { min-height: 0; overflow: hidden; }
+.row { position: relative; display: grid; grid-template-columns: 24px 1fr 16px; gap: 0 var(--space-item); align-items: start; width: 100%; padding: var(--space-item) var(--in-r) var(--space-item) var(--in-l); background: var(--color-surface); transition: transform var(--motion-move) var(--motion-ease); touch-action: pan-y; }
+.row > svg:first-child { color: var(--tone); margin-top: 0; }
+.row > .go { color: var(--color-on-surface-variant); align-self: center; }
+.row:active { background: var(--color-surface-sunken); }
+.row .strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-text-scale="2"] .row .strong { display: block; }
+.row .thread { margin-top: var(--space-related); }
+.under { position: absolute; inset: 0 0 0 auto; width: 96px; display: grid; place-items: center; align-content: center; gap: var(--space-inside); background: var(--color-goal); color: var(--color-on-status); font-size: var(--type-meta-font-size); font-weight: 500; }
+.rowwrap:not(.open) .under { visibility: hidden; }
+.rest { margin-top: var(--space-group); padding-bottom: var(--space-gutter); }
+.disc { display: grid; grid-template-columns: 24px 1fr auto 16px; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); }
+.disc > svg { color: var(--color-on-surface-variant); }
+.disc .go { transition: transform var(--motion-move) var(--motion-ease); }
+.disc[aria-expanded="true"] .go { transform: rotate(90deg); }
+.putrow { display: grid; grid-template-columns: 1fr auto; gap: var(--space-item); align-items: center; padding: var(--space-related) var(--in-r) var(--space-related) calc(var(--in-l) + 36px); }
+button.putrow { width: 100%; }
+.putrow > svg { color: var(--color-on-surface-variant); }
+.quiet { padding: var(--space-section) var(--in-r) var(--space-group) var(--in-l); display: grid; gap: var(--space-related); }
+.sk { display: block; border-radius: var(--radius-tag); background: var(--color-surface-sunken); animation: breathe 1.4s ease-in-out infinite alternate; }
+.field .sk { background: var(--color-divider); }
+@keyframes breathe { to { opacity: .5; } }
+.answered { padding: var(--space-gutter) var(--in-r) var(--space-gutter) var(--in-l); display: grid; gap: var(--space-inside); }
+.answered + .answered { box-shadow: 0 -1px 0 var(--color-divider); }
+.answered .ans { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); padding: var(--space-related) 0; }
+.answered .ans svg { color: var(--tone); }
+
+/* Sheets, the New menu, Face ID */
+.layer { position: absolute; inset: 0; z-index: 20; display: grid; align-items: end; background: transparent; --in-l: max(var(--space-gutter), var(--uh-safe-left)); --in-r: max(var(--space-gutter), var(--uh-safe-right)); color: var(--color-on-surface); font: var(--type-body-font-weight) var(--type-body-font-size)/var(--type-body-line-height) var(--type-body-font-family); }
+.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-media) 45%, transparent); animation: fade var(--motion-fade); }
+.sheet { position: relative; justify-self: center; width: 100%; max-width: 560px; max-height: calc(100% - var(--uh-safe-top) - 12px); overflow: auto; overscroll-behavior: contain; border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; background: var(--sheet-bg); padding-bottom: max(var(--space-gutter), var(--uh-safe-bottom)); animation: up var(--motion-move) var(--motion-ease); }
+.sheet > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-item); padding: var(--space-item) var(--space-gutter) var(--space-related); background: var(--sheet-bg); }
+.sheet .pad { padding: var(--space-related) var(--space-gutter); display: grid; gap: var(--space-gutter); }
+.choice { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-related) var(--space-gutter); }
+.choice > svg { color: var(--color-on-surface-variant); }
+.choice .tick { color: var(--color-link); }
+.choice:active { background: var(--color-surface-sunken); }
+.choices.sub { padding-inline-start: 36px; }
+.newmenu { position: absolute; right: var(--in-r); bottom: max(var(--space-item), calc(var(--uh-safe-bottom) - 8px)); max-height: calc(100% - var(--uh-safe-top) - 24px); display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: end; gap: var(--space-item); }
+.newmenu ul { overflow: auto; min-width: 220px; border-radius: var(--radius-sheet); background: var(--sheet-bg); padding: var(--space-related) 0; transform-origin: 100% 100%; animation: grow var(--motion-move) var(--motion-spring); }
+.newmenu .new svg { animation: turn var(--motion-move) var(--motion-ease) both; }
+@container screen (width >= 552px) { .newmenu { right: calc(var(--in-r) + max(0px, (100% - var(--in-l) - var(--in-r) - 520px) / 2)); } }
+@keyframes grow { from { transform: scale(.4); opacity: 0; } }
+@keyframes turn { to { transform: rotate(45deg); } }
+@keyframes up { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+.faceid { position: absolute; top: 11px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: var(--space-item); padding: var(--space-item) var(--space-gutter); border-radius: var(--radius-sheet); background: var(--color-media); color: var(--color-on-media); font-weight: 500; white-space: nowrap; animation: island var(--motion-move) var(--motion-spring); }
+.sysalert { position: relative; align-self: center; justify-self: center; width: min(300px, calc(100% - 32px)); max-height: calc(100% - var(--uh-safe-top) - var(--uh-safe-bottom) - 24px); overflow: auto; border-radius: var(--radius-sheet); background: var(--sheet-bg); font-family: var(--type-notice-font-family); font-size: var(--type-notice-font-size); line-height: var(--type-notice-line-height); text-align: center; }
+.sysalert h2, .sysalert p { margin: 0; padding: var(--space-gutter) var(--space-gutter) 0; font: inherit; }
+.sysalert h2 { font-weight: 600; font-size: var(--type-body-font-size); }
+.sysalert p { padding: var(--space-related) var(--space-gutter) var(--space-gutter); }
+.sysalert div { display: flex; border-top: 1px solid var(--color-divider); }
+.sysalert button { flex: 1; text-align: center; justify-content: center; min-height: var(--size-hit); padding: var(--space-related); color: var(--color-link); font-size: var(--type-body-font-size); }
+.sysalert button + button { border-left: 1px solid var(--color-divider); font-weight: 600; }
+.faceid svg { color: var(--color-on-media); }
+.faceid.ok svg { animation: pop var(--motion-move) var(--motion-spring); }
+@keyframes island { from { transform: scale(.5, .6); opacity: 0; } }
+@keyframes pop { from { transform: scale(.5); } }
+
+/* Moving between screens and items */
+.push > .page { animation: push var(--motion-move) var(--motion-ease); }
+.pop > .page { animation: popback var(--motion-move) var(--motion-ease); }
+.swap .ask, .swap .options { animation: rise var(--motion-move) var(--motion-ease); }
+@keyframes push { from { transform: translateX(32%); opacity: 0; } }
+@keyframes popback { from { transform: translateX(-16%); opacity: .4; } }
+.reveal { animation: rise var(--motion-move) var(--motion-ease); }
+
+/* ---- Added for new work, ideas, releases and Macs ---- */
+[data-tone="release"] { --tone: var(--color-release); --tint: var(--color-release-container); --on-tint: var(--color-on-release-container); }
+
+/* The composer: a raised page to write on that ends in the goal's thread. */
+.write { flex: 1 0 auto; display: grid; align-content: start; gap: var(--space-gutter); background: var(--color-surface-raised); padding: var(--space-related) var(--in-r) 0 var(--in-l); grid-template-rows: 1fr auto; }
+.composer .bar { background: var(--color-surface-raised); display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: var(--space-related); }
+[data-text-scale="2"] .composer .bar { display: flex; flex-wrap: wrap; gap: 0 var(--space-related); }
+[data-text-scale="2"] .composer .bar > :last-child { margin-inline-start: auto; }
+.composer .bar > :last-child { justify-self: end; }
+.composer .bar h1 { font: inherit; }
+.kindbtn { display: inline-flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); padding: 0 var(--space-related); font-weight: var(--type-body-strong-font-weight); }
+.fields { display: grid; gap: var(--space-group); align-content: start; }
+.words { display: block; width: 100%; padding: 0; border: 0; background: none; resize: none; field-sizing: content; color: var(--color-on-surface); overflow-wrap: anywhere; scroll-margin: 96px; }
+.words.big { font-size: var(--type-title-font-size); line-height: var(--type-title-line-height); font-weight: 500; min-height: calc(3 * var(--type-title-font-size) * 1.3); }
+.words.small { min-height: calc(2 * var(--type-body-font-size) * 1.5); }
+.words:focus { outline: none; }
+.wfield { padding-bottom: var(--space-related); border-bottom: 1px solid var(--color-outline); }
+.wfield:focus-within { border-bottom-color: var(--color-focus-ring); box-shadow: 0 1px 0 var(--color-focus-ring); }
+.wfield.hears { border-bottom-color: var(--color-working); box-shadow: 0 1px 0 var(--color-working); }
+.wfield.solo, .wfield.solo:focus-within { border-bottom: 0; box-shadow: none; }
+.write .thread { height: 14px; transition: height var(--motion-move) var(--motion-ease); }
+.rule { height: 1px; background: var(--color-outline); }
+.write:has(.solo:focus-within) .rule { background: var(--color-focus-ring); box-shadow: 0 -1px 0 var(--color-focus-ring); }
+.thread.voice { height: 56px; gap: 3px; align-items: flex-end; }
+.thread.voice i { background: var(--pip-running); box-shadow: none; height: 4px; transition: height var(--motion-press) linear; }
+.thread.split i { animation: split var(--motion-move) var(--motion-ease) both; animation-delay: calc(var(--n) * 40ms); }
+@keyframes split { from { flex-grow: 0; opacity: 0; } }
+.opts { padding: var(--space-related) 0; }
+.opt { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); }
+.opt > svg { color: var(--color-on-surface-variant); }
+.opt:active { background: var(--color-surface-sunken); }
+.opt[aria-disabled="true"] { color: var(--color-on-surface-variant); }
+.switch { width: 52px; height: 32px; padding: 3px; border-radius: var(--radius-pill); background: var(--color-outline); transition: background var(--motion-fade); }
+.switch::before { content: ""; display: block; width: 26px; height: 26px; border-radius: var(--radius-pill); background: var(--color-on-primary); transition: transform var(--motion-move) var(--motion-spring); }
+[aria-checked="true"] > .switch { background: var(--color-primary); }
+[aria-checked="true"] > .switch::before { transform: translateX(20px); }
+[aria-disabled="true"] > .switch { opacity: .5; }
+.pills { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); }
+.pillopt { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-inside); min-height: var(--size-hit); padding: 0 var(--space-item); border-radius: var(--radius-pill); background: var(--option-bg); box-shadow: inset 0 0 0 1px var(--color-outline); font-size: var(--type-meta-font-size); font-weight: 500; }
+.pillopt svg { display: none; }
+.pillopt[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--option-chosen); }
+.pillopt[aria-checked="true"] svg { display: block; color: var(--option-chosen); }
+.composer .actions .buttons { flex-wrap: nowrap; }
+[data-text-scale="2"] .composer .actions .buttons { flex-wrap: wrap; }
+.btn.danger { color: var(--color-failed); }
+[data-height-class="compact"] [data-kb] .write { padding-bottom: var(--space-related); }
+[data-height-class="compact"] [data-kb] .composer .opts { display: none; }
+[data-height-class="compact"] [data-kb] .bar { padding-top: 0; min-height: var(--size-hit); }
+
+/* Heading that opens a menu */
+.headmenu { display: flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); margin: 0 var(--in-r) 0 var(--in-l); font-weight: 700; }
+.group.tight { padding-top: var(--space-item); }
+
+/* A plan's tasks, a release's work */
+.waves { display: grid; gap: var(--space-group); }
+.waves h2 + ul { margin-top: calc(-1 * var(--space-inside)); }
+.result .pip.run { background: var(--pip-running); box-shadow: none; }
+.result .pip.did { background: var(--pip-done); box-shadow: none; }
+.stoprow { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); align-items: center; padding: var(--space-item) 0 0; color: var(--color-on-goal-container); font-weight: 500; }
+.found { display: grid; gap: var(--space-item); }
+.found li { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); }
+.found svg { color: var(--color-failed); }
+.work h3 { font-size: var(--type-meta-font-size); font-weight: 500; line-height: var(--type-meta-line-height); color: var(--color-on-surface-variant); margin: 0; }
+.work ul { padding: var(--space-inside) 0 0; }
+.work li { padding: var(--space-inside) 0; }
+.work > div + div { margin-top: var(--space-gutter); }
+
+/* An idea's report */
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-inside) var(--space-gutter); font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); font-weight: 500; }
+.facts span { display: inline-flex; align-items: center; gap: var(--space-inside); }
+.gist { font-size: var(--type-title-font-size); line-height: var(--type-title-line-height); font-weight: 500; text-wrap: pretty; }
+.ways { display: grid; gap: var(--space-gutter); }
+.ways li > .strong { display: flex; justify-content: space-between; gap: var(--space-item); }
+.ways .lean { display: inline-flex; gap: var(--space-inside); align-items: center; font-size: var(--type-meta-font-size); font-weight: 500; color: var(--color-on-surface-variant); flex: none; }
+.pro { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-related); font-size: var(--type-meta-font-size); line-height: var(--type-meta-line-height); color: var(--color-on-surface-body); padding-top: var(--space-inside); }
+.pro svg { margin: 2px; }
+.point { display: grid; grid-template-columns: 1fr 16px; gap: 0 var(--space-item); align-items: center; width: 100%; min-height: var(--size-hit); padding: var(--space-related) 0; }
+.point svg { color: var(--color-on-surface-variant); transition: transform var(--motion-move) var(--motion-ease); }
+.point[aria-expanded="true"] svg { transform: rotate(180deg); }
+.pointmore { padding-bottom: var(--space-item); }
+.flow li { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: var(--space-item); padding: var(--space-related) 0; }
+.flow li + li::before { content: ""; position: absolute; left: 11px; top: -8px; height: 16px; width: 2px; background: var(--color-divider); }
+.flow svg { color: var(--color-on-surface); }
+.flow b { width: 8px; height: 8px; margin: 8px; border-radius: var(--radius-pill); background: var(--color-outline); }
+.ref { font-family: var(--type-ref-font-family); font-size: var(--type-ref-font-size); line-height: var(--type-ref-line-height); color: var(--color-on-surface-variant); overflow-wrap: anywhere; }
+
+/* Releases */
+.ver { font-size: var(--type-headline-font-size); font-weight: var(--type-headline-font-weight); line-height: var(--type-headline-line-height); }
+.log { white-space: pre-wrap; }
+.option .go { justify-self: end; }
+
+/* One Mac */
+.meters { display: grid; gap: var(--space-gutter); }
+.meter .top { display: flex; justify-content: space-between; gap: var(--space-item); }
+.meter .track { display: block; height: 8px; margin: var(--space-related) 0 var(--space-inside); border-radius: var(--radius-pill); background: var(--color-divider); box-shadow: inset 0 0 0 1px var(--color-outline); overflow: hidden; }
+.meter .track i { display: block; height: 100%; background: var(--color-working); }
+.meter[data-tone="failed"] .track i { background: var(--color-failed); }
+.meter .hot { color: var(--color-failed); font-weight: 500; }
+.edge { margin: 0 calc(-1 * var(--in-r)) 0 calc(-1 * var(--in-l)); }
+.maclist > li + li { margin-top: var(--space-group); }
+.maclist .row { padding-bottom: var(--space-related); }
+.macuse { padding: 0 calc(var(--in-r) + 28px) 0 calc(var(--in-l) + 36px); display: grid; gap: var(--space-item); }
+@container screen (width >= 640px) {
+  .maclist { display: grid; grid-template-columns: 1fr 1fr; }
+  .maclist > li + li { margin-top: 0; }
+  .waves { grid-template-columns: 1fr 1fr; }
+  .fields.two { grid-template-columns: 1fr 1fr; gap: var(--space-section); }
+}
+
+/* Small pieces of the screens above */
+.stack.form { gap: var(--space-group); }
+.options + div:has(.fieldlabel) { margin-top: var(--space-related); }
+[data-height-class="compact"] .composer .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: center; padding: 0; }
+[data-height-class="compact"] .composer .words.big:not(.one) { min-height: var(--size-hit); }
+[data-height-class="compact"] .composer .write { gap: var(--space-related); padding-top: 0; }
+[data-height-class="compact"] .composer .opt { min-height: var(--size-hit); padding-top: 0; padding-bottom: 0; }
+.one.words { min-height: var(--size-hit); padding: var(--space-related) 0; }
+.optval { display: inline-flex; align-items: center; gap: var(--space-inside); font-weight: 500; }
+.barsend { display: none; }
+[data-height-class="compact"] [data-kb] .barsend { display: block; }
+.said { font-weight: 500; }
+.said, .words-said { white-space: pre-line; overflow-wrap: anywhere; }
+.quoted { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.barbtn.moreb { justify-content: flex-end; margin-inline-end: -4px; }
+[data-height-class="compact"] [data-kb] .bar:has(.barsend) .moreb { display: none; }
+.title.said { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.point.led { grid-template-columns: 24px 1fr 16px; }
+.pointmore.led { padding-inline-start: 36px; }
+.point .pip { width: 20px; height: 6px; box-shadow: inset 0 0 0 1.5px var(--pip-waiting); }
+.point .pip.run { background: var(--pip-running); box-shadow: none; }
+.projbtn { display: inline-flex; align-items: center; gap: var(--space-inside); min-height: var(--size-hit); margin-block: calc(-1 * var(--space-related)); font-weight: 700; justify-self: start; }
+.group.padded > .work, .group.padded > .linkbtn { margin: 0 var(--in-r) 0 var(--in-l); }
+.gotrow, .linkrow { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--space-item); align-items: center; padding: var(--space-related) 0; }
+.gotrow { grid-template-columns: 24px 1fr; }
+.gotrow > svg { color: var(--color-done); }
+.linkrow > svg { color: var(--color-on-surface-variant); }
+.coderow { padding: var(--space-inside) 0; }
+.newtag { font-size: var(--type-meta-font-size); font-weight: 500; color: var(--color-on-surface-variant); }
+.ln { display: block; }
+.hot { color: var(--color-failed); font-weight: 500; }
+.danger, .linkbtn.danger { color: var(--color-failed); }
+.headmeta { margin-top: var(--space-inside); }
+.threadnote { padding: var(--space-related) var(--in-r) var(--space-item) var(--in-l); }
+.dot.box { border-radius: var(--radius-tag); }
+.options.sub { margin-inline-start: 36px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .thread .r::after { display: none; }
+}
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: 0 var(--in-r) 0 var(--in-l); }
+.progress { display: grid; grid-template-columns: 1fr auto; gap: var(--space-item); align-items: end; }
+.progress { margin-top: var(--space-related); }
+.progress .thread { margin-top: 0; }
+.progress .meta { line-height: 1; font-variant-numeric: tabular-nums; }
+.searchbar { flex: 1; min-width: 0; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--space-related); min-height: var(--size-hit); padding-inline-start: var(--space-item); border-radius: var(--radius-control); background: var(--color-surface-sunken); }
+.searchbar input { min-width: 0; width: 100%; min-height: var(--size-hit); border: 0; background: none; outline: none; -webkit-appearance: none; appearance: none; }
+.searchbar input::-webkit-search-cancel-button { display: none; }
+.searchbar:focus-within { outline: var(--focus-width) solid var(--color-focus-ring); }
+.searchbar > svg { color: var(--color-on-surface-variant); }
+.searchbar button { min-width: var(--size-hit); min-height: var(--size-hit); display: grid; place-items: center; }
+.row .state { color: var(--tone-text, var(--tone)); }
+.row:is([data-tone="plain"], [data-tone="idle"]) .state { --tone-text: var(--color-on-surface-variant); }
+.choice .tick { display: grid; }
+.find { flex: none; width: 60px; height: 60px; border-radius: var(--radius-pill); display: grid; place-items: center; color: var(--color-on-surface); background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 0 0 1px var(--color-divider), 0 8px 24px color-mix(in srgb, var(--color-media) 18%, transparent); transition: transform var(--motion-press); }
+.find:active { transform: scale(.94); }
+[data-text-scale="2"][data-width-class="compact"] .find { order: -1; }
+[data-height-class="compact"] :is(.find, .new) { width: 52px; height: 52px; }
+.filters { justify-content: space-between; }
+.rel { font-size: var(--type-meta-font-size); font-weight: 500; gap: var(--space-related); }
+.rel > svg:first-child { color: var(--tone); }
+.rel > svg:last-child { color: var(--color-on-surface-variant); }
+.rel:is([data-tone="idle"]) > svg:first-child { color: var(--color-on-surface-variant); }
+.dock .tab { white-space: nowrap; }
+@container screen (width < 350px) { [data-screen] :is(.find, .new) { width: 52px; height: 52px; } }
+.searchbar input::placeholder { color: var(--color-on-surface-variant); opacity: 1; }
+/* This round: the project leads the writing page, and choosing one happens in the page's own place. */
+.barbtn.pill span { overflow: hidden; text-overflow: ellipsis; }
+.composer .bar { padding-bottom: var(--space-related); }
+.composer .bar > .barsend { justify-self: end; }
+.projline { grid-column: 1 / -1; justify-self: stretch !important; display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; gap: var(--space-item); align-items: center; width: 100%; min-height: var(--size-button); padding: var(--space-inside) var(--space-item); border-radius: var(--radius-control); background: var(--color-surface-sunken); }
+.projline:active { background: var(--color-divider); }
+.projline > svg { color: var(--color-on-surface-variant); }
+.projline .names { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-related); min-width: 0; }
+.projline .strong { min-width: 0; }
+.projline[data-tone="failed"] > svg:first-child { color: var(--color-failed); }
+[data-text-scale="2"] .composer .bar > .projline { flex: 1 0 100%; margin-inline-start: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .composer:not(.choosing) .bar { grid-template-columns: auto auto minmax(0, 1fr) auto; padding-bottom: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .composer .projline { grid-column: auto; min-height: var(--size-hit); }
+.composer .write { padding-top: var(--space-item); }
+
+/* Choosing: the find field takes the project's place, and the keyboard stays. */
+.composer.choosing, .choosing .bar { background: var(--color-surface-raised); }
+.choosing .bar .mid { opacity: 1; }
+.choosing .searchbar { grid-column: 1 / -1; justify-self: stretch !important; min-height: var(--size-button); width: 100%; }
+[data-text-scale="2"] .choosing .bar > .searchbar { flex: 1 0 100%; margin-inline-start: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .choosing .bar { grid-template-columns: auto minmax(0, 1fr); padding-bottom: 0; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .choosing .bar:has(.searchbar) :is(.mid, .gap) { display: none; }
+[data-height-class="compact"]:not([data-text-scale="2"]) .choosing .searchbar { grid-column: auto; min-height: var(--size-hit); }
+.choosing .choice { padding-inline: var(--in-l) var(--in-r); }
+.choosing .choice[aria-disabled="true"] > svg, .choosing .choice[aria-disabled="true"] .strong { color: var(--color-on-surface-variant); }
+.choosing .group { padding-top: var(--space-item); }
+.choosing .group + .group { padding-top: var(--space-group); }
+.choosing .group > h2 { font-size: var(--type-meta-font-size); }
+.choosing mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.choosing .hits { display: block; padding-top: var(--space-related); }
+.choosing .dock { bottom: -1px; background: var(--color-surface-raised); }
+.hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.newmenu .choice .meta { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kindbtn { border-radius: var(--radius-tag); }
+.choosing .row { background: none; }
+[data-height-class="compact"] [data-kb] .composer .bar { padding-block: var(--space-inside); }
+.projline[data-tone="failed"] .meta { color: var(--color-failed); font-weight: 500; }
+.choosing [data-top] { background: var(--color-surface-sunken); }
+.newmenu .choice .meta { white-space: normal; max-width: 176px; }
+.sep { height: 1px; margin: var(--space-related) var(--space-gutter); background: var(--color-divider); }
+/* 200% text: the bar and the buttons hold their words to 22 px and stay on screen; only the words scroll. */
+[data-text-scale="2"] .composer .bar { position: sticky; }
+[data-text-scale="2"] .composer .bar :is(.barbtn, .kindbtn, .mid, .strong, .meta, input), [data-text-scale="2"] .composer .actions .btn { font-size: 22px; line-height: 1.25; }
+[data-text-scale="2"] .composer .projline .strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-text-scale="2"]:not([data-height-class="compact"]) .composer .dock:has(.actions) { position: sticky; }
+[data-text-scale="2"] [data-kb] .composer .actions .btn:not(.main), [data-text-scale="2"] [data-kb] .composer .opts { display: none; }
+[data-height-class="compact"][data-text-scale="2"] .composer .bar { position: static; }
+</style>
+<section data-screen="goals" data-title="Goals" data-uh="goals"></section>
+<section data-screen="newgoal" data-title="New goal" data-uh="newgoal"></section>
+<section data-screen="plan" data-title="Plan" data-uh="plan"></section>
+<section data-screen="newtask" data-title="New task" data-uh="newtask"></section>
+<section data-screen="newidea" data-title="New idea" data-uh="newidea"></section>
+<section data-screen="newbacklog" data-title="New backlog item" data-uh="newbacklog"></section>
+<div class="layer" id="layer" hidden></div>
+</template>
+<script>
+window.ultrahandSetup = function (canvas) {
+  var $ = canvas.$, $$ = canvas.$$;
+  var P = {
+    question: 'M4 5h16v11H11l-4 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.6v.1', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16v.1', closed: 'M3 5h18v14H3zM7 9l3 3-3 3M14 9.5l4 5M18 9.5l-4 5',
+    flag: 'M6 21V4h12l-3 4 3 4H6', design: 'M4 4h16v16H4zM4 9h16M10 9v11', todo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 12.2l2.4 2.4 4.6-5', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
+    mac: 'M5 5h14v10H5zM2.5 19h19', phone: 'M7 3h10v18H7zM11 18h2', wifi: 'M3 9.5c5-4.600 13-4.600 18 0M6.500 13c3-2.800 8-2.800 11 0M10 16.500c1.200-1 2.800-1 4 0M12 19.500v.01', away: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 3 3.500 15 0 18M12 3c-3.500 3-3.500 15 0 18', face: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9.5v1M15 9.5v1M12 9.5v3h-1M9.3 15.2c1.6 1.2 3.8 1.2 5.4 0', back: 'M15 5l-7 7 7 7', go: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6',
+    minus: 'M6 12h12', plus: 'M12 5v14M5 12h14', more: 'M5.5 12h.1M12 12h.1M18.5 12h.1', tick: 'M5 12.5l4.5 4.5L19 7.5', goals: 'M3 17h4M10 17h4M10 13h4M17 17h4', ideas: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z', releases: 'M4 4h8l8 8-8 8-8-8zM8 8v.1',
+    needs: 'M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5', task: 'M5 5h14v14H5zM9 12h6', backlog: 'M5 6h14M5 12h14M5 18h8', off: 'M4 4l16 16M8.5 15.5a5 5 0 0 1 5-1.3M5 12a10 10 0 0 1 5-2.7M14 9.2A10 10 0 0 1 19 12M12 19v.1', wait: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.8-3.4 3.500-5 7-5s6.200 1.600 7 5', no: 'M6 6l12 12M18 6L6 18', shield: 'M12 3l8 3v6c0 4.500-3.200 7.600-8 9-4.800-1.400-8-4.500-8-9V6z', open: 'M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9', mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3', folder: 'M3 6h6.500l2 2.500H21V19H3z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.200 16.200L21 21', gauge: 'M4 18a9 9 0 1 1 16 0M12 14l4-5', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4', bin: 'M5 7h14M10 4h4M7 7l1 13h8l1-13', add: 'M5 5h14v14H5zM12 8.500v7M8.500 12h7', again: 'M20 12a8 8 0 1 1-2.500-5.800M20 4v4h-4'
+  };
+  function ic(n, s) { s = s || 24; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (n === 'more' ? 3 : 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
+  var KB = '<div class="kb" aria-hidden="true">' + ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(function (r) { return '<div>' + r.split('').map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>'; }).join('') + '<div><span class="m">123</span><span class="w">space</span><span class="m">return</span></div></div>';
+  function hap(name) { canvas.toast('Haptic: ' + name, 1100); }
+  function is() { return [].slice.call(arguments).indexOf(canvas.state) >= 0; }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function calm() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  /* ---- The sample world: Tuesday, December 22, 9:41 PM. Work hours start at 8:00 AM. ---- */
+  var LONG = ', in every room and every speaker group, without touching the rooms where someone is still listening to something else';
+  var PROJECTS = [['roon-bridge', 'Mac Studio'], ['taskboard', 'Mac Studio'], ['studio-site', 'Mac Studio'], ['mac-release', 'Mac mini']];
+  var KINDS = { goal: ['Goal', 'goals', 'newgoal'], task: ['Task', 'task', 'newtask'], idea: ['Idea', 'ideas', 'newidea'], backlog: ['Backlog item', 'backlog', 'newbacklog'] };
+  var SAID = {
+    goal: 'When I say goodnight to the house, fade the music out over ten minutes and pause every room. If someone turns a room back up, leave that room alone.',
+    task: 'Show the album year next to the album name', idea: 'Start the morning playlist when the first light in the house goes on', backlog: 'Volume jumps when a room joins a group' };
+  var MORE = { task: 'Leave it out when Roon doesn’t know the year', idea: 'Skip weekends and days when nobody is home', backlog: 'It happens about one time in five' };
+  var FIXSTEPS = ['Reading what clashed', 'Moving one task to its own group', 'Checking the plan'];
+  var STEPS = ['Reading the volume code', 'Reading how rooms are grouped', 'Writing the tasks', 'Checking the plan'], IDEASTEPS = ['Reading the idea', 'Reading the code it changes', 'Writing the tasks', 'Checking the plan'];
+  var WAVES = [
+    ['Rooms', [['Read each room’s volume from Roon', 'Asks Roon for the volume of every room and keeps it up to date while music plays.'], ['Know which rooms are playing', 'A list that follows Roon as rooms start, stop and join groups.']]],
+    ['The fade', [['Lower the playing rooms over ten minutes', 'Small steps every few seconds, so no single step can be heard.'], ['Let go of a room when someone turns it up', 'The fade ends for that room only. The others carry on.'], ['Pause each room when its fade ends', 'Then put its volume back to where it was, ready for the morning.']], 'Stops here so you can listen to it'],
+    ['Goodnight', [['Start the fade from the goodnight scene', 'Listens for the house’s goodnight scene and starts the fade once.'], ['Say which rooms are still playing', 'One line on the phone when a room was left alone.']]]];
+  /* The plan each idea turns into. Any other goal shows the goodnight sample. */
+  var IDEAPLANS = {
+    i1: ['Each day of the week shows how many tasks finished, in one strip at the top of Today.', [['The counts', [['Count finished tasks for each day', 'Reads the counts saved each night. No new data.']]], ['The strip', [['Draw seven days as one strip', 'A taller block for a busier day, with the number on it.'], ['Keep it to one line on small windows', 'The numbers go first, then the day names.']], 'Stops here so you can see it']]],
+    i2: ['After ten at night, no room plays louder than the volume you chose.', [['The limit', [['Save a quiet volume for each room', 'Every room starts at the same one.'], ['Hold rooms under it after ten', 'Turning a room up past the limit brings it back down slowly.']]], ['The offer', [['Offer it at the first quiet night', 'Asked once, with the volume already filled in.']]]]],
+    i4: ['Anything taken off a list can be brought back until you leave the page.', [['One way to undo', [['Keep what each list removed', 'Held until you leave the page.']]], ['Every list', [['Undo on goals and tasks', 'The same line at the bottom of the page.'], ['Undo on ideas and the backlog', 'Dropped items come back where they were.']]]]],
+    i5: ['Every screenshot sits under the page it shows.', [['Sort', [['Match each picture to its page', 'Uses the address saved in the picture’s name.']]], ['Show', [['Group the folder by page', 'Pictures with no page go last.']]]]],
+    i6: ['Test builds are signed with their own key, and releases keep theirs.', [['The key', [['Give test builds their own key', 'Kept on the Mac, apart from the release key.']]], ['Signing', [['Pick the key by the kind of build', 'A release can never use the test key.']]]]]
+  };
+  var IDEAS = {
+    i1: { ref: 'I41', title: 'Show the week as a strip of days', project: 'taskboard', mac: 'Mac Studio', state: 'reported', when: '8:10 PM', detail: 'A thin strip at the top of Today, one block for each day, so I can see how busy the week was.',
+      verdict: 'fits', gist: 'The counts are already saved for each day. This is one new strip and no new data.', size: 'Medium', risk: 'Low risk',
+      ask: [{ q: 'What should a day’s block count?', o: ['Finished tasks', 'Hours agents worked', 'Both, one above the other'] }, { q: 'Where does it go when Today is already full?', o: ['Above everything', 'In the page’s header'] }],
+      ways: [['A strip in the page header', true, 'Always in view, on every page size', 'Takes one line from the page'], ['A card you can move', false, 'You choose where it goes', 'Easy to push out of sight']],
+      flow: [['Finished tasks are counted each night', false], ['The strip reads the last seven days', true], ['Choosing a day filters Today to it', true]],
+      watch: [['Days with no work look broken', 'Weekends would be empty blocks. The report suggests a thin line for a day off.'], ['The count changes at midnight', 'Work that runs past midnight is counted on the day it finishes.']],
+      grow: [['The same strip for each goal', 'A goal’s page could show which days it moved.']], code: [['Daily counts', 'crates/board/src/days.rs'], ['Today’s header', 'crates/app/src/today/header.rs']] },
+    i2: { ref: 'I38', title: 'Offer a quiet hour before bed', project: 'roon-bridge', mac: 'Mac Studio', state: 'reported', when: 'Dec 16', old: true, detail: 'After ten at night, keep every room under a volume I choose.',
+      verdict: 'partly', gist: 'Roon can cap a room’s volume, but not a whole group’s. Groups would need their own step.', size: 'Small', risk: 'Medium risk', ask: [],
+      ways: [['Cap each room', true, 'Works today', 'A group can still be louder than one room'], ['Cap the group', false, 'Matches what you hear', 'Roon has no setting for it']],
+      flow: [['Ten o’clock comes', false], ['Rooms above the cap come down', true], ['The cap lifts in the morning', true]],
+      watch: [['Someone may be watching a film', 'The television plays through the same speakers.']], grow: [], code: [['Volume steps', 'src/volume.rs']] },
+    i3: { ref: 'I43', title: 'Read release notes aloud in the kitchen', project: 'mac-release', mac: 'Mac mini', state: 'digging', when: '6 min', detail: 'When a release goes out, say its name and the first line of its notes.' },
+    i4: { ref: 'I40', title: 'Undo on every list', project: 'taskboard', mac: 'Mac Studio', state: 'planning', when: '', detail: 'Anything that leaves a list can be brought back.' },
+    i5: { ref: 'I44', title: 'Group screenshots by page', project: 'studio-site', mac: 'Mac Studio', state: 'new', when: '', detail: 'The folder has 300 pictures and no order.' },
+    i6: { ref: 'I35', title: 'Sign test builds with their own key', project: 'mac-release', mac: 'Mac mini', state: 'new', when: '', detail: '' }
+  };
+  var IDEAS0 = JSON.stringify(IDEAS);
+  var PUTBY = { planned: [['A menu for the menu bar clock', 'taskboard'], ['Fold long menus on phones', 'studio-site']], shelved: [['Play a sound when a goal finishes', 'taskboard'], ['A page for each speaker', 'roon-bridge'], ['Dark pictures for the blog', 'studio-site']] };
+  var WORK = {
+    taskboard: { since: 'v2.4.1', next: 'v2.5.0', work: [['Widgets on Today', ['Drag a card to any width', 'Cards keep their place after a restart', 'Charts drop their labels when narrow', 'Three new cards for goals']], ['Calmer lists', ['One line for each goal', 'Details on hover']], ['On their own', ['Paste a picture into a note', 'Fix the clock after a time zone change', 'Open a goal from its Jira ticket']]] },
+    'roon-bridge': { since: 'v1.2.4', next: 'v1.3.0', work: [['Room groups', ['Follow rooms as they join a group', 'Show the group’s name', 'Keep volume when a room leaves']]] },
+    'studio-site': { since: 'v3.1', next: 'v3.2', work: [['One header on every page', ['Shared header', 'Home, About and Contact use it']]] },
+    'mac-release': { since: 'v0.8.0', next: 'v0.8.1', work: [['Hands-off releases', ['Ask for the key once', 'Name each step in the log']]] }
+  };
+  var LOG = ['Reading the version from package.json', 'Compiling 214 files', 'Compiled in 1m 38s', 'Copying the helper tools', 'Signing Release.app', 'Signed 9 files', 'Sending Release.app to Apple', 'Waiting for Apple to check it'];
+  var RELS;
+  var MACS = {
+    'Mac Studio': { run: '4 agents working on 3 goals', goals: 3, h5: 62, h5at: '11:20 PM', wk: 41, ts: true, version: '2.4.1' },
+    'Mac mini': { run: '2 agents working on 1 goal', goals: 1, h5: 18, h5at: '1:05 AM', wk: 41, ts: false, version: '2.4.1' }
+  };
+  var ALERTS = ['A question', 'Something to approve or do', 'Something broke', 'Nothing is running', 'A goal finished'];
+
+  /* ---- What the phone remembers ---- */
+  var mac, draft, plan, fail, open, snack, offered, idea, relId, relProject, cutForm, curMac, late, alerts, listening, ear, heard, caret, bringing, gen = 0, buildTimer, answered, macsLeft, backlogCount, says, plans, cutForms, cutKey;
+  function reset() {
+    gen++; clearTimeout(buildTimer); caret = {}; hush();
+    IDEAS = JSON.parse(IDEAS0); if (is('failed')) IDEAS.i3.bad = true;
+    mac = 'All Macs'; fail = {}; open = {}; snack = null; offered = false; answered = {}; says = {}; plans = {}; cutForms = {}; late = {}; backlogCount = 14; macsLeft = ['Mac Studio', 'Mac mini'];
+    alerts = { 'Mac Studio': [1, 1, 1, 1, 1], 'Mac mini': [1, 1, 1, 0, 0] };
+    draft = { goal: { words: is('long') ? SAID.goal + ' ' + SAID.goal.replace('When I say', 'And when I say') + ' Do the same' + LONG + '.' : '', run: false }, task: { words: '', detail: '' }, idea: { words: '', detail: '', dig: false }, backlog: { words: '', detail: '', kind: 'Bug' } };
+    if (is('failed')) { draft.goal.words = SAID.goal; draft.task.words = SAID.task; draft.idea.words = SAID.idea; draft.backlog.words = SAID.backlog; ['goal', 'task', 'idea', 'backlog', 'cut'].forEach(function (k) { fail[k] = true; }); }
+    if (is('handled')) { draft.task.words = 'Stop the volume jumping when a room joins'; fail.match = true; }
+    ['goal', 'task', 'idea', 'backlog'].forEach(function (k) { draft[k].project = 0; });
+    plan = { stage: is('planning') ? 'making' : is('failed') ? 'bad' : 'ready', words: SAID.goal, project: 0, run: false, step: 0 };
+    plans.i4 = newPlan(IDEAS.i4.detail, 1, false, 'i4');
+    idea = is('failed') ? 'i3' : 'i1';
+    RELS = {
+      r2: { name: 'v1.3.0', project: 'roon-bridge', mac: 'Mac Studio', state: 'failed', when: '9:20 PM' },
+      r1: { name: 'v0.8.1', project: 'mac-release', mac: 'Mac mini', state: 'building', when: '4 min' },
+      r3: { name: 'v3.2', project: 'studio-site', mac: 'Mac Studio', state: 'waiting', goal: ['One header on every page', 6, 9] },
+      r4: { name: 'v2.4.1', project: 'taskboard', mac: 'Mac Studio', state: 'out', when: 'Dec 19', tasks: 12, notes: 'A quieter start page: what needs you first, everything else folded away.' },
+      r5: { name: 'v2.4.0', project: 'taskboard', mac: 'Mac Studio', state: 'out', when: 'Dec 12', tasks: 31 }, r6: { name: 'v2.3.2', project: 'taskboard', mac: 'Mac Studio', state: 'out', when: 'Dec 4', tasks: 5 }, r7: { name: 'v2.3.1', project: 'taskboard', mac: 'Mac Studio', state: 'failed', when: 'Dec 4', tasks: 5 },
+      r8: { name: 'v0.8.0', project: 'mac-release', mac: 'Mac mini', state: 'out', when: 'Dec 20', tasks: 7 }, r9: { name: 'v1.2.4', project: 'roon-bridge', mac: 'Mac Studio', state: 'out', when: 'Nov 30', tasks: 4 }, r10: { name: 'v3.1', project: 'studio-site', mac: 'Mac Studio', state: 'out', when: 'Dec 2', tasks: 9 }
+    };
+    relId = is('failed', 'one-mac') ? 'r2' : 'r1'; relProject = 'taskboard'; cutFor('taskboard');
+    curMac = is('mac-down') ? 'Mac mini' : 'Mac Studio';
+  }
+
+  function cut() { return is('offline', 'away', 'no-permission'); }
+  function many() { return !is('one-mac') && macsLeft.length > 1; }
+  /* Away from home, only a Mac with Tailscale answers. */
+  function down(m) { return cut() || (is('mac-down', 'remote') && m === 'Mac mini'); }
+  function shown(m) { return (many() ? mac === 'All Macs' || mac === m : m === macsLeft[0]); }
+  function where(it) { return it.project + (many() ? ' · ' + it.mac : ''); }
+  function attempt(key) { if (is('failed') && fail[key] === true) { fail[key] = 'shown'; hap('error'); return false; } delete fail[key]; return true; }
+
+  /* ---- Parts from the frame ---- */
+  function btn(label, act, o) { o = o || {}; return '<button class="btn ' + (o.cls || '') + '" data-act="' + act + '"' + (o.id != null ? ' data-id="' + o.id + '"' : '') + (o.off ? ' aria-disabled="true"' : '') + (o.aria ? ' aria-label="' + o.aria + '"' : '') + ' data-member="action">' + (o.icon ? ic(o.icon, 20) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>'; }
+  function notice(tone, icon, words, act, label, cls, id) { return '<div class="notice ' + (cls || '') + '" data-tone="' + tone + '" role="status">' + ic(icon) + '<span>' + words + '</span>' + (act ? '<button class="linkbtn" data-act="' + act + '"' + (id != null ? ' data-id="' + id + '"' : '') + '>' + label + '</button>' : '') + '</div>'; }
+  function failed(key, on, words, again, act) { return fail[key] === 'shown' ? notice('failed', 'stop', words + ' ' + on + ' didn’t answer in time.', act, again) : ''; }
+  var SEEN = ' Last updated 9:12 PM.';
+  function lost(m) {
+    if (is('no-permission')) return 'Local Network is off for Taskboard, so it can’t find your Macs.' + (m ? '' : SEEN);
+    if (is('away')) return m ? 'You’re away from ' + m + '’s network, so this can’t be sent.' : 'You’re away from your Macs’ network, so nothing can be sent.' + SEEN;
+    if (is('remote')) return 'You’re away from Mac mini’s network.' + SEEN;
+    return (is('offline') ? 'Lost connection to both Macs.' : 'Can’t reach Mac mini.') + SEEN;
+  }
+  function lostNotice(m, cls) {
+    var set = is('no-permission'), offer = is('away') && !m && !offered, tone = is('away', 'remote') || (is('mac-down') && !m) ? 'idle' : 'failed';
+    if (!offer) return notice(tone, 'off', lost(m), set ? 'outside' : is('remote') ? 'reach' : 'retry', set ? 'Open Settings' : is('remote') ? 'Set up Tailscale' : 'Try again', cls);
+    return '<div class="notice offer ' + cls + '" data-tone="' + tone + '" role="status" data-uh="frame.offer">' + ic('off') + '<span>' + lost() + '</span><div class="links"><button class="linkbtn" data-act="reach">Set up Tailscale</button><button class="linkbtn" data-act="reach-no">Not now</button></div></div>';
+  }
+  function banner() { return cut() || is('mac-down', 'remote') ? '<div class="bannerwrap">' + lostNotice(null, 'banner') + '</div>' : ''; }
+  function macButton() {
+    if (!many()) return '<button class="barbtn pill" data-act="macs" aria-label="' + macsLeft[0] + '" data-uh="frame.macs">' + ic('mac', 20) + '</button>';
+    return '<button class="barbtn pill" data-act="macs" aria-haspopup="dialog" data-uh="frame.macs">' + ic('mac', 20) + '<span>' + mac + '</span>' + ic('down', 16) + '</button>';
+  }
+  /* Stays with the first screen that shows it, until it's used, dismissed or the tab changes. */
+  function snackLine() {
+    if (!snack || (snack.on = snack.on || canvas.screen) !== canvas.screen) return '';
+    return '<div class="snack" role="status" data-uh="frame.notice"><span>' + snack.text + '</span>' + (snack.label ? '<button data-act="snackdo">' + snack.label + '</button>' : '') + '<button class="drop" data-act="dismiss" aria-label="Dismiss">' + ic('no', 20) + '</button></div>';
+  }
+  function short(t) { t = t.trim().replace(/\s+/g, ' '); return '“' + esc(t.length > 40 ? t.slice(0, 39).trim() + '…' : t) + '”'; }
+  function tabs(on) {
+    var n = is('loading', 'empty') ? 0 : is('one-mac') ? 4 : 6, s = snackLine();
+    return '<div class="dock tabdock">' + s + '<div class="tabrow"><nav class="tabs" aria-label="Tabs" data-section="Tabs" data-uh="frame.tabs">' +
+      [['needs', 'Needs me'], ['goals', 'Goals'], ['ideas', 'Ideas'], ['releases', 'Releases']].map(function (t) {
+        return '<button class="tab" data-tab="' + t[0] + '"' + (on === t[0] ? ' aria-current="page"' : '') + (t[0] === 'needs' && n ? ' aria-label="Needs me, ' + n + ' items"' : '') + '>' + ic(t[0]) + '<span>' + t[1] + '</span>' + (t[0] === 'needs' && n ? '<b aria-hidden="true">' + n + '</b>' : '') + '</button>';
+      }).join('') + '</nav><button class="new" data-act="new" aria-label="New" aria-haspopup="menu" data-uh="frame.new">' + ic('plus', 28) + '</button></div></div>';
+  }
+  function put(id, html, cls) { var el = $('[data-screen="' + id + '"]'), y = el.scrollTop; el.innerHTML = html; el.scrollTop = y; if (cls) { el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 400); } canvas.refresh(); }
+  function sk(w, h) { return '<span class="sk" style="width:' + w + ';height:' + h + 'px"></span>'; }
+  function skeleton(n) { var s = ''; while (n--) s += '<div class="row" aria-hidden="true">' + sk('24px', 24) + '<span class="stack">' + sk(n % 2 ? '84%' : '66%', 20) + sk('44%', 16) + '</span></div>'; return s; }
+  function row(o) { return '<li><button class="row" data-act="' + o.act + '" data-id="' + o.id + '" data-tone="' + o.tone + '" data-member="item">' + ic(o.icon) + '<span><span class="strong">' + o.title + '</span><span class="meta">' + (o.state ? '<span class="state">' + o.state + '</span>' + (o.meta ? ' · ' : '') : '') + (o.meta || '') + '</span>' + (o.more || '') + '</span><span class="go">' + ic('go', 16) + '</span></button></li>'; }
+  function group(name, uh, rows, tight) { return rows.length ? '<section class="group' + (tight ? ' tight' : '') + '" data-section="' + name + '" data-uh="' + uh + '"><h2>' + name + '</h2><ul>' + rows.join('') + '</ul></section>' : ''; }
+  function backbar(title, to, right) { return '<header class="bar"><button class="barbtn back" data-act="back" aria-label="Back' + (to ? ' to ' + to : '') + '">' + ic('back') + '</button><span class="mid" aria-hidden="true">' + title + '</span>' + (right || '<span style="width:44px"></span>') + '</header>'; }
+  function foot(inner, uh, kb) { var s = snackLine(); return '<div class="grow"></div><div class="dock">' + (s ? '<div class="snackwrap">' + s + '</div>' : '') + '<div class="actions" data-section="Actions" data-uh="' + uh + '.actions">' + inner + '</div>' + (kb ? KB : '') + '</div>'; }
+  function endpad() { return '<div style="height:calc(var(--uh-safe-bottom) + var(--space-gutter))"></div>'; }
+  function thread(total, done, run, cls, label) { var s = '', n; for (n = 0; n < total; n++) s += '<i style="--n:' + Math.min(n, 12) + '" class="' + (n < done ? 'd' : n < done + run ? 'r' : '') + '"></i>'; return '<div class="thread ' + (total > 24 ? 'many ' : '') + (cls || '') + '" role="img" aria-label="' + label + '" data-member="thread">' + s + '</div>'; }
+  function loadingPage(id, title, to, cls) { put(id, '<div class="page" data-tone="plain">' + backbar('', to) + '<div class="field"><div class="ask" aria-busy="true" aria-label="Loading ' + title + '">' + sk('30%', 20) + sk('90%', 28) + sk('60%', 20) + '</div></div><div class="body"><div class="stack">' + sk('100%', 20) + sk('92%', 20) + sk('70%', 20) + '</div></div></div>', cls); }
+
+  /* ---- Writing something new ---- */
+  function kindOf(sc) { return Object.keys(KINDS).filter(function (k) { return KINDS[k][2] === sc; })[0]; }
+  function project(i) { return { project: PROJECTS[i][0], mac: PROJECTS[i][1] }; }
+  function openProjects() { return PROJECTS.map(function (p, i) { return i; }).filter(function (i) { return macsLeft.indexOf(PROJECTS[i][1]) >= 0 && (many() || PROJECTS[i][1] === macsLeft[0]); }); }
+  function sendLabel(kind, d) { return { goal: d.run ? 'Plan and run' : 'Plan', task: 'Start now', idea: d.dig ? 'Save and research' : 'Save', backlog: 'Add' }[kind]; }
+  function area(kind, key, label, cls, rows) { var d = draft[kind]; return '<div class="wfield' + (kind === 'goal' ? ' solo' : '') + (listening === kind && heard && heard.key === key ? ' hears' : '') + '"><label class="fieldlabel" for="' + kind + '-' + key + '">' + label + '</label><textarea class="words ' + cls + '" id="' + kind + '-' + key + '" rows="' + rows + '" data-field="' + key + '" autocapitalize="sentences" data-member="' + key + '">' + esc(d[key]) + '</textarea></div>'; }
+  function opt(icon, label, act, right, extra, off) { return '<button class="opt" data-act="' + act + '"' + (extra || '') + (off ? ' aria-disabled="true"' : '') + ' data-member="option">' + ic(icon) + '<span>' + label + '</span>' + right + '</button>'; }
+  function toggle(icon, label, act, on, id, off) { return opt(icon, label, act, '<span class="switch" aria-hidden="true"></span>', ' role="switch" aria-checked="' + !!on + '"' + (id != null ? ' data-id="' + id + '"' : ''), off); }
+  function sendButtons(kind) {
+    var d = draft[kind], off = down(project(d.project).mac), face = kind === 'task' || (kind === 'goal' && d.run);
+    if (listening === kind) return btn('Done', 'mic', { cls: 'main', icon: 'tick' });
+    if (kind === 'goal' && !d.words.trim()) return btn('Speak your goal', 'mic', { cls: 'main', icon: 'mic' });
+    return btn('', 'mic', { cls: 'round', icon: 'mic', aria: 'Dictate' }) + (kind === 'task' ? btn('Save', 'save', { off: off }) : '') + btn(sendLabel(kind, d), 'submit', { cls: 'main', off: off, icon: face ? 'face' : '' });
+  }
+  function barButton(kind) {
+    var d = draft[kind];
+    return listening === kind ? btn('Done', 'mic', { cls: 'main small', icon: 'tick' }) : kind === 'goal' && !d.words.trim() ? btn('Speak', 'mic', { cls: 'main small', icon: 'mic' }) : btn(sendLabel(kind, d), 'submit', { cls: 'main small', off: down(project(d.project).mac) });
+  }
+  /* Swaps the buttons without touching the field, so the keyboard stays up. */
+  function syncButtons(kind) { var s = $('[data-screen="' + KINDS[kind][2] + '"]'); s.querySelector('.actions .buttons').innerHTML = sendButtons(kind); s.querySelector('.barsend').innerHTML = barButton(kind); canvas.refresh(); }
+  function bars() { var s = '', i; for (i = 0; i < 40; i++) s += '<i style="height:' + [8, 18, 34, 22, 46, 28, 12, 38, 20, 10][i % 10] + 'px"></i>'; return s; }
+  function composer(kind, cls) {
+    var d = draft[kind], sc = KINDS[kind][2], p = project(d.project), here = listening === kind;
+    var h = '<div class="page composer" data-tone="plain"><header class="bar"><button class="barbtn" data-act="cancel" style="justify-self:start">Cancel</button><h1><button class="kindbtn" data-act="kinds" aria-haspopup="menu" aria-label="New ' + KINDS[kind][0].toLowerCase() + ', change kind"><span>' + KINDS[kind][0] + '</span>' + ic('down', 16) + '</button></h1><span class="barsend">' + barButton(kind) + '</span></header>';
+    h += '<div class="write" data-section="Words" data-uh="' + sc + '.words"><div class="fields' + (kind === 'goal' ? '' : ' two') + '">';
+    h += kind === 'goal' ? area(kind, 'words', 'What should be true when it’s done?', 'big', 3) : area(kind, 'words', 'Title', 'big one', 1) + area(kind, 'detail', 'Details', 'small', 2);
+    h += '</div><div class="err"></div>' + (here ? '<div class="thread voice" role="img" aria-label="Listening">' + bars() + '</div>' : kind === 'goal' ? '<div class="rule"></div>' : '') + '</div>';
+    h += '<div class="opts" data-section="Options" data-uh="' + sc + '.options">';
+    if (kind === 'backlog') h += '<div class="pills" role="radiogroup" aria-label="Kind">' + ['Bug', 'Gap', 'Follow-up', 'Clean-up'].map(function (k) { return '<button class="pillopt" role="radio" aria-checked="' + (d.kind === k) + '" data-act="bkind" data-id="' + k + '">' + ic('tick', 16) + '<span>' + k + '</span></button>'; }).join('') + '</div>';
+    h += opt('folder', 'Project', 'project', '<span class="optval"><span>' + p.project + '</span>' + ic('down', 16) + '</span>', ' aria-haspopup="dialog"');
+    if (kind === 'goal') h += toggle('face', 'Run it as soon as it’s planned', 'runafter', d.run);
+    if (kind === 'idea') h += toggle('search', 'Research it first', 'digfirst', d.dig);
+    h += '</div>';
+    var F = { goal: ['Not sent.', 'Send again'], task: ['Not started.', 'Start again'], idea: ['Not saved.', 'Save again'], backlog: ['Not added.', 'Add again'] }[kind];
+    h += '<div class="dock"><div class="actions" data-section="Actions" data-uh="' + sc + '.actions">' + (down(p.mac) ? lostNotice(p.mac, '') : failed(kind, p.mac, F[0], F[1], 'submit')) +
+      '<div class="buttons">' + sendButtons(kind) + '</div></div>' + KB + '</div></div>';
+    put(sc, h, cls);
+  }
+  function focusWords(kind) { var t = $('#' + kind + '-words'); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } }
+  function inlineErr(t, act, label) { var e = $('[data-screen="' + canvas.screen + '"] .err'); if (e) { e.innerHTML = notice('failed', 'stop', t, act, label); hap('error'); } }
+  /* Dictation: the goal's thread becomes the sound of your voice while the words land above it. */
+  function fieldOf(kind, key) { return $('#' + kind + '-' + key); }
+  function hush() { clearInterval(ear); if (heard) caret[heard.kind] = { key: heard.key, s: heard.pos, e: heard.pos }; heard = listening = null; }
+  /* Words land at the cursor of the field used last. Typing keeps what was heard so far and moves the cursor. */
+  function hearAt(t, from) { heard.key = t.getAttribute('data-field'); heard.before = t.value.slice(0, t.selectionStart); heard.after = t.value.slice(t.selectionEnd); heard.pos = t.selectionStart; heard.wrote = t.value; heard.from = from; }
+  function listen(kind) {
+    var d = draft[kind], at = caret[kind] || {}, key = at.key && d[at.key] != null ? at.key : 'words', v = d[key], n = v.length, i = 0;
+    var words = (key === 'detail' ? MORE : SAID)[kind].split(' '), a = at.s == null ? n : Math.min(at.s, n), z = at.e == null ? n : Math.min(at.e, n);
+    listening = kind; heard = { kind: kind, key: key, before: v.slice(0, a), after: v.slice(z), pos: a, wrote: v, from: 0 };
+    $('[data-screen="' + KINDS[kind][2] + '"]').removeAttribute('data-kb'); composer(kind); hap('light tap'); focusAct('mic', '.actions ');
+    ear = setInterval(function () {
+      var sc = $('[data-screen="' + KINDS[kind][2] + '"]'), t = fieldOf(kind, heard.key), f = canvas.root.activeElement; if (!t) return hush();
+      if (f && f.matches && f.matches('[data-field]') && (f !== t || f.value !== heard.wrote || f.selectionStart !== heard.pos)) {
+        hearAt(f, Math.ceil(i / 2)); t = f; [].forEach.call(sc.querySelectorAll('.wfield'), function (w) { w.classList.toggle('hears', w.contains(f)); });
+      }
+      if (i < words.length * 2) {
+        if (i % 2 === 0) {
+          var b = heard.before + (heard.before && !/\s$/.test(heard.before) ? ' ' : '') + words.slice(heard.from, i / 2 + 1).join(' '), c = heard.after && !/^[\s.,!?]/.test(heard.after) ? ' ' + heard.after : heard.after;
+          t.value = heard.wrote = d[heard.key] = b + c; heard.pos = b.length; if (f === t) t.setSelectionRange(b.length, b.length);
+        }
+        i++;
+      }
+      if (!calm()) [].forEach.call(sc.querySelectorAll('.voice i'), function (b, n) { b.style.height = (i < words.length * 2 ? 6 + Math.abs(Math.sin(i * .9 + n * .7) * Math.cos(n * 1.3 + i * .3)) * 48 : 4) + 'px'; });
+    }, 110);
+  }
+
+  /* ---- Drafts: moving words never loses any, and never replaces another draft without asking ---- */
+  function has(k) { return !!(draft[k].words.trim() || (draft[k].detail || '').trim()); }
+  function mix(a, b) { return [a, b].map(function (t) { return (t || '').trim(); }).filter(Boolean).join('\n\n'); }
+  function bring(k, words, detail, proj, then) {
+    var z = draft[k], cut = detail == null ? words.indexOf('\n\n') : -1;
+    if (k === 'goal') { words = mix(words, detail); detail = ''; } else if (cut >= 0) { detail = words.slice(cut + 2); words = words.slice(0, cut); }
+    bringing = function (add) {
+      closeLayer(true); caret[k] = null;
+      if (!add) { z.words = words; z.project = proj; if (k !== 'goal') z.detail = detail || ''; }
+      else if (k === 'goal') z.words = mix(z.words, words);
+      else if (z.words.trim()) z.detail = mix(z.detail, mix(words, detail)); else { z.words = words; z.detail = mix(z.detail, detail); }
+      then(add);
+    };
+    if (!mix(words, detail)) { closeLayer(true); return then(true); }
+    if (!has(k)) return bringing(false);
+    var name = KINDS[k][0].toLowerCase();
+    sheet('You have ' + (k === 'idea' ? 'an ' : 'a ') + name + ' draft', '<div class="pad"><p class="prose words-said quoted">' + esc(mix(z.words, z.detail)) + '</p></div><div>' + choice('plus', 'Add these words to it', 'bringadd', '', '', ' data-first') + choice('again', 'Replace it', 'bringnew', '') + '</div>');
+  }
+  function submit(kind, how) {
+    var d = draft[kind], p = project(d.project);
+    if (!d.words.trim()) { inlineErr(kind === 'goal' ? 'Say or write what you want first.' : 'Give it a title first.'); focusWords(kind); return; }
+    $('[data-screen="' + canvas.screen + '"]').removeAttribute('data-kb');
+    var send = function () {
+      if (kind === 'task' && how !== 'save' && fail.match) { delete fail.match; matchSheet(); return; }
+      if (!attempt(kind)) { composer(kind); focusAct('submit', '.notice '); return; }
+      var words = d.words.trim(); hap('success');
+      if (kind === 'goal') { plan = newPlan(words, d.project, d.run, d.idea); if (d.idea) { plans[d.idea] = plan; IDEAS[d.idea].was = IDEAS[d.idea].state; IDEAS[d.idea].state = 'planning'; } clear(kind); canvas.navigate('plan', { replace: true }); making(plan); return; }
+      if (kind === 'idea') { var nid = 'n' + Object.keys(IDEAS).length; IDEAS[nid] = { ref: 'I45', title: esc(words), project: p.project, mac: p.mac, state: d.dig ? 'digging' : 'new', when: '1 min', detail: esc(d.detail) }; snack = { text: short(words) + (d.dig ? ' saved. Claude is researching it.' : ' saved'), label: 'Open', act: function () { idea = nid; canvas.navigate('idea'); } }; }
+      if (kind === 'backlog') { backlogCount++; snack = { text: short(words) + ' added to ' + p.project + '’s backlog', label: 'Open', act: ACT.elsewhere }; }
+      if (kind === 'task') snack = { text: short(words) + (how === 'save' ? ' saved in ' + p.project : ' started on ' + p.mac), label: 'Open', act: ACT.elsewhere };
+      clear(kind); leaveTo('ideas');
+    };
+    if ((kind === 'task' && how !== 'save') || (kind === 'goal' && d.run)) face(send); else send();
+  }
+  function clear(kind) { var d = draft[kind]; d.words = ''; if (d.detail) d.detail = ''; d.run = d.dig = false; d.idea = caret[kind] = null; }
+  var MATCH = 'Volume jumps when a room joins a group';
+  function matchSheet() { sheet('Already in the backlog', '<div>' + choice('backlog', '<span class="strong">' + MATCH + '</span><br><span class="meta">Bug · roon-bridge · Dec 18</span>', 'none', '', '', ' disabled') + '</div><div class="pad"><div class="buttons">' + btn('Start a new task', 'match-new') + btn('Start this one', 'match-this', { cls: 'main' }) + '</div></div>'); }
+
+  /* ---- A goal's plan ---- */
+  function newPlan(words, project, run, id) { return { stage: 'making', words: words, project: project, run: run, step: 0, idea: id || null }; }
+  function stepsOf(pl) { return pl.fix ? FIXSTEPS : pl.idea ? IDEASTEPS : STEPS; }
+  function limited(m) { return h5(m) >= 90; }
+  /* Each plan carries on by itself, on whatever screen you are. */
+  function making(pl) {
+    var g = gen; if (pl.timer) return;
+    pl.timer = setTimeout(function tick() {
+      pl.timer = 0; if (g !== gen || pl.stage !== 'making') return;
+      var here = plan === pl && canvas.screen === 'plan';
+      if (++pl.step < stepsOf(pl).length) { var u = here && $('[data-screen="plan"] .live'); if (u) u.innerHTML = steps(); pl.timer = setTimeout(tick, 1500); return; }
+      if (is('planning')) return;
+      setStage(pl, !pl.run || is('problem') ? 'ready' : limited(project(pl.project).mac) ? 'held' : 'running');
+      if (pl.fix) { pl.fix = false; pl.fixed = true; } pl.fresh = true; hap('success');
+      if (here) { planPage('came'); if (layer.hidden) focusTitle(); } else if (pl.idea && (canvas.screen === 'ideas' || (canvas.screen === 'idea' && idea === pl.idea))) again();
+    }, 1500);
+  }
+  /* The idea a plan came from always says where its plan is. */
+  function setStage(pl, st) { pl.stage = st; var it = IDEAS[pl.idea]; if (it) it.state = { making: 'planning', ready: 'ready', bad: 'ready' }[st] || 'planned'; }
+  function backIdea(id) { var it = IDEAS[id]; it.state = it.was || 'new'; it.bad = it.wasBad; delete plans[id]; }
+  function steps() { var T = stepsOf(plan); return T.slice(0, plan.step + 1).map(function (t, i) { var end = i === Math.min(plan.step, T.length - 1); return '<li class="result' + (end ? ' reveal' : '') + '"><i class="pip ' + (end ? 'run' : 'did') + '"></i><span class="prose">' + t + '</span></li>'; }).join(''); }
+  function planName() { return plan.idea ? IDEAS[plan.idea].title : 'Goodnight fade'; }
+  function waves() { if (plan.idea) return (IDEAPLANS[plan.idea] || IDEAPLANS.i1)[1]; return is('long') ? WAVES.map(function (w, i) { var t = w[1].slice(), n = [18, 26, 20][i]; while (t.length < n) t.push([w[1][t.length % w[1].length][0] + ' on speaker group ' + (t.length + 1), w[1][0][1]]); return [w[0] + (i === 1 ? LONG : ''), t, w[2]]; }) : plan.fixed ? [WAVES[0], ['The fade', [WAVES[1][1][0], WAVES[1][1][2]]], ['Rooms someone turns up', [WAVES[1][1][1]], WAVES[1][2]], WAVES[2]] : WAVES; }
+  function planPage(cls) {
+    if (is('loading')) return loadingPage('plan', 'the plan', 'Goals', cls);
+    var p = project(plan.project), st = plan.stage, off = down(p.mac), W = waves(), n = W.reduce(function (a, w) { return a + w[1].length; }, 0), gone = is('handled'), problem = is('problem') && st === 'ready' && !plan.idea && !plan.fixed, tight = limited(p.mac) && !off;
+    if (gone) st = 'running';
+    var S = { making: ['working', 'clock', 'Planning'], bad: ['failed', 'stop', 'Planning stopped'], ready: problem ? ['failed', 'stop', 'Can’t run yet'] : ['needs', 'goals', 'Plan ready'], running: ['working', 'goals', gone ? 'Run on ' + p.mac + ' at 9:38 PM' : 'Running'], sched: ['idle', 'clock', 'Runs at 8:00 AM'], held: ['idle', 'clock', 'Runs at 11:20 PM'] }[st];
+    var named = st !== 'making' && st !== 'bad', known = named || plan.fix, title = known ? planName() + (is('long') ? LONG : '') : '“' + esc(plan.words) + '”';
+    var h = '<div class="page" data-tone="' + S[0] + '">' + backbar(known ? title : 'New goal', plan.idea ? 'the idea' : 'Goals', st === 'ready' ? '<button class="barbtn moreb" data-act="planmore" aria-label="More" aria-haspopup="dialog"' + (off ? ' aria-disabled="true"' : '') + '>' + ic('more') + '</button>' : '') +
+      '<div class="field"><div class="ask" data-section="The goal" data-uh="plan.head"><div class="kind">' + ic(S[1], 20) + '<span role="status">' + S[2] + '</span></div><h1 class="title' + (known ? '' : ' said') + '">' + title + '</h1>' + '<p class="meta">' + (known ? (plan.idea ? 'G413' : 'G412') + ' · ' : '') + where(p) + '</p></div>' +
+      (st === 'making' ? '<div class="thread" role="img" aria-label="Planning"><i class="r"></i></div>' : st === 'bad' ? '<div class="thread" role="img" aria-label="No plan yet"><i class="y"></i></div>' : thread(n, 0, st === 'running' ? 2 : 0, plan.fresh ? 'split' : '', n + ' tasks, ' + (st === 'running' ? '2 running' : 'none started'))) + '</div>';
+    if (st === 'making') h += '<div class="body"><ul class="live" aria-live="polite" data-section="Steps" data-uh="plan.steps">' + steps() + '</ul></div>';
+    if (st === 'bad') h += '<div class="body"><section data-section="Why" data-uh="plan.why"><h2>Why it stopped</h2><p class="prose">' + p.mac + ' restarted while Claude was planning.</p></section></div>';
+    if (named) {
+      h += '<div class="body plan">';
+      if (problem) h += '<section data-section="Problem" data-uh="plan.problem"><h2>What’s in the way</h2><ul class="found"><li>' + ic('stop') + '<span class="prose">“Lower the playing rooms over ten minutes” and “Let go of a room when someone turns it up” change the same file at once.</span></li></ul></section>';
+      h += '<section data-section="Done when" data-uh="plan.outcome"><h2>Done when</h2><p class="prose">' + (plan.idea ? (IDEAPLANS[plan.idea] || IDEAPLANS.i1)[0] : 'Saying goodnight fades every playing room to silence in ten minutes, then pauses it. A room someone turns up keeps playing.') + '</p></section>';
+      h += '<div class="waves">' + W.map(function (w, i) {
+        var all = open['w' + i] || w[1].length <= 5, L = all ? w[1] : w[1].slice(0, 3);
+        return '<section data-section="Wave ' + (i + 1) + '" data-uh="plan.wave"><h2>' + (i + 1) + '. ' + w[0] + '</h2><ul>' + L.map(function (t, k) { return '<li>' + point('t' + i + '-' + k, t[0], t[1], '<i class="pip' + (st === 'running' && i === 0 && k < 2 ? ' run' : '') + '"></i>') + '</li>'; }).join('') + '</ul>' + (all ? '' : '<button class="linkbtn" data-act="more" data-id="w' + i + '">Show all ' + w[1].length + '</button>') + (w[2] ? '<p class="stoprow" data-tone="goal">' + ic('flag') + '<span>' + w[2] + '</span></p>' : '') + '</section>';
+      }).join('') + '</div><section data-section="Your words" data-uh="plan.words"><h2>Your words</h2><p class="prose words-said">' + esc(plan.words) + '</p></section></div>';
+    }
+    var a = '';
+    if (st === 'making') a = btn('Stop planning', 'planstop', { off: off });
+    if (st === 'bad') a = btn('Change the words', 'planwords', { off: false }) + btn('Plan again', 'planagain', { off: off, cls: 'main' });
+    if (problem) a = btn('Change the words', 'planwords') + btn('Plan it again', 'planfix', { off: off, cls: 'main' });
+    else if (st === 'ready' && tight) a = btn('Run it anyway', 'runpast', { off: off, icon: 'face' }) + btn('Run at 11:20 PM', 'run', { off: off, icon: 'face', cls: 'main', aria: 'Run at 11:20 PM, when Claude’s limit resets' });
+    else if (st === 'ready') a = btn('Run at 8:00 AM', 'runlater', { off: off, icon: 'face', aria: 'Run at 8:00 AM, when work hours start' }) + btn('Run now', 'run', { off: off, icon: 'face', cls: 'main' });
+    if (st === 'running') a = btn('Open the goal', 'elsewhere', {});
+    if (st === 'sched') a = btn('Don’t run it', 'unrun', { off: off }) + btn('Run now', 'runpast', { off: off, icon: 'face', cls: 'main' });
+    if (st === 'held') a = btn('Don’t run it', 'unrun', { off: off }) + btn('Run it anyway', 'runpast', { off: off, icon: 'face' });
+    h += foot((off ? lostNotice(p.mac, '') : failed('run', p.mac, 'Not run.', 'Run again', 'run')) + (tight && !problem && (st === 'ready' || st === 'held') ? notice('idle', 'gauge', 'Claude’s 5-hour limit is ' + h5(p.mac) + '% used.' + (st === 'ready' ? ' It resets at 11:20 PM.' : '')) : '') + '<div class="buttons">' + a + '</div>', 'plan');
+    put('plan', h + '</div>', cls); plan.fresh = false;
+  }
+  function point(id, short, detail, lead) { var o = !!open[id]; return '<button class="point' + (lead ? ' led' : '') + '" data-act="more" data-id="' + id + '" aria-expanded="' + o + '">' + (lead || '') + '<span class="prose">' + short + '</span>' + ic('down', 16) + '</button>' + (o ? '<p class="meta pointmore reveal' + (lead ? ' led' : '') + '">' + detail + '</p>' : ''); }
+
+  /* ---- Ideas ---- */
+  function ideaState(it, id) { var q = left(it, id); return { reported: q ? (drafted(id) ? 'Draft · ' : '') + q + (q === 1 ? ' question' : ' questions') : 'Report ready', digging: it.bad ? 'Research stopped' : 'Researching, ' + it.when, planning: 'Planning', ready: 'Plan ready', 'new': '', planned: 'Planned', shelved: 'Shelved', dropped: 'Dropped' }[it.state]; }
+  function left(it, id) { return it.ask && it.state === 'reported' ? it.ask.length - (answered[id] || []).length : 0; }
+  /* What's picked or typed for a question stays with it until it's sent. */
+  function say(id) { var k = id + ':' + (answered[id] || []).length; return says[k] || (says[k] = { own: '', way: null }); }
+  function drafted(id) { var a = say(id); return a.way != null || !!a.own.trim(); }
+  function planLabel(id) { return drafted(id) ? 'Send and plan' : (answered[id] || []).length ? 'Plan it anyway' : 'Plan it without answers'; }
+  function pushAnswer(id) { var a = say(id), A = IDEAS[id].ask[(answered[id] || []).length]; (answered[id] = answered[id] || []).push([a.way != null ? A.o[a.way] : '', a.own.trim()].filter(Boolean).join('. ')); }
+  function syncPlan() { var b = $('[data-screen="idea"] .dock [data-act="planidea"] span'); if (b) b.textContent = planLabel(idea); }
+  function ideaTone(it, id) { return it.bad ? 'failed' : { reported: left(it, id) ? 'needs' : 'done', ready: 'needs', digging: 'working', planning: 'working' }[it.state] || 'idle'; }
+  function ideas(cls) {
+    var h = '<div class="page" data-tone="plain"><header class="bar main"><h1 class="headline">Ideas</h1>' + macButton() + '</header>' + banner() + '<div class="grow">';
+    if (is('loading')) h += skeleton(6);
+    else {
+      var L = Object.keys(IDEAS).filter(function (k) { return shown(IDEAS[k].mac); }).reverse(), pick = function (st) { return L.filter(function (k) { return st.indexOf(IDEAS[k].state) >= 0; }).sort(function (a, b) { return left(IDEAS[b], b) - left(IDEAS[a], a); }).map(function (k) { var it = IDEAS[k]; return row({ act: 'idea', id: k, tone: ideaTone(it, k), icon: 'ideas', title: it.title + (is('long') ? LONG : ''), state: ideaState(it, k), meta: where(it) }); }); };
+      if (is('empty')) h += '<div class="quiet" data-section="No ideas" data-uh="ideas.empty"><p class="title">No ideas yet</p><div>' + btn('Write one down', 'start', { id: 'idea', cls: 'raised' }) + '</div></div>';
+      else h += group('Ready to decide', 'ideas.ready', pick(['reported', 'ready']), true) + group('With Claude', 'ideas.busy', pick(['digging', 'planning'])) + group('Not looked into', 'ideas.new', pick(['new']));
+      var sh = function (key, icon, label, rows) { var o = open[key]; return rows.length ? '<button class="disc" data-act="more" data-id="' + key + '" aria-expanded="' + !!o + '">' + ic(icon) + '<span>' + label + '</span><span class="meta">' + rows.length + '</span><span class="go">' + ic('go', 16) + '</span></button>' + (o ? '<ul class="reveal">' + rows.map(function (r) { return '<li><button class="putrow" data-act="' + (r[2] ? 'idea' : 'elsewhere') + '"' + (r[2] ? ' data-id="' + r[2] + '"' : '') + '><span><span class="strong">' + r[0] + '</span><br><span class="meta">' + r[1] + '</span></span>' + ic('go', 16) + '</button></li>'; }).join('') + '</ul>' : '') : ''; };
+      h += '<section class="rest" data-section="Backlog and put by" data-uh="ideas.rest"><button class="disc" data-act="elsewhere">' + ic('backlog') + '<span>Backlog</span><span class="meta">' + (is('empty') ? 'Empty' : backlogCount + ' open') + '</span><span class="go">' + ic('go', 16) + '</span></button>' + (is('empty') ? '' : sh('planned', 'goals', 'Planned', L.filter(function (k) { return IDEAS[k].state === 'planned'; }).map(function (k) { return [IDEAS[k].title, where(IDEAS[k]), k]; }).concat(PUTBY.planned)) + sh('shelved', 'clock', 'Shelved', PUTBY.shelved)) + '</section>';
+    }
+    put('ideas', h + '</div>' + tabs('ideas') + '</div>', cls);
+  }
+  function ideaPage(cls) {
+    if (is('loading')) return loadingPage('idea', 'the idea', 'Ideas', cls);
+    var it = IDEAS[idea] || IDEAS.i1, id = idea, off = down(it.mac), told = it.state === 'reported', rep = !!it.gist && !it.bad && ['reported', 'planning', 'ready', 'planned'].indexOf(it.state) >= 0, gone = is('handled') && told, q = left(it, id), got = answered[id] || [];
+    var tone = gone ? 'idle' : it.bad ? 'failed' : told ? (q ? 'needs' : 'plain') : it.state === 'new' ? 'plain' : ideaTone(it, id);
+    var word = gone ? 'Planned on ' + it.mac + ' at 9:38 PM' : it.state === 'new' && !it.bad ? 'Idea' : told ? (q ? q + (q === 1 ? ' question' : ' questions') : 'Report from ' + it.when) : ideaState(it, id);
+    var h = '<div class="page" data-tone="' + tone + '">' + backbar(it.title, 'Ideas', gone || !(told || it.state === 'new' || it.bad) ? '' : (q ? '<span class="barsend">' + btn('Send', 'answer', { cls: 'main small', off: off }) + '</span>' : '') + '<button class="barbtn moreb" data-act="ideamore" aria-label="More" aria-haspopup="dialog"' + (off ? ' aria-disabled="true"' : '') + '>' + ic('more') + '</button>') +
+      '<div class="field"><div class="ask" data-section="The idea" data-uh="idea.head"><div class="kind">' + ic(it.bad ? 'stop' : gone ? 'tick' : 'ideas', 20) + '<span role="status">' + word + '</span></div><h1 class="title">' + it.title + (is('long') ? LONG : '') + '</h1>' + (it.detail ? '<p class="prose">' + it.detail + '</p>' : '') + '<p class="meta">' + it.ref + ' · ' + where(it) + '</p></div>' + (it.state === 'digging' && !it.bad ? '<div class="thread" role="img" aria-label="Researching"><i class="r"></i></div>' : '') + '</div>';
+    if (it.bad) h += '<div class="body"><section><h2>Why it stopped</h2><p class="prose">It ran for 15 minutes without finishing a report.</p></section></div>';
+    if (rep) {
+      h += '<div class="body report">' + (it.old && told ? notice('idle', 'clock', 'The code has changed since this report.', 'dig', 'Research again') : '') +
+        '<section class="stack" data-section="Verdict" data-uh="idea.verdict"><p class="gist">' + it.gist + '</p><p class="facts"><span>' + ic({ fits: 'tick', partly: 'question', doesnt_fit: 'no' }[it.verdict], 20) + { fits: 'Fits', partly: 'Partly fits', doesnt_fit: 'Doesn’t fit' }[it.verdict] + '</span><span>' + it.size + ' size</span><span>' + it.risk + '</span></p></section>';
+      if ((q || got.length) && !gone) {
+        h += '<section class="stack" data-section="Questions" data-uh="idea.questions" id="asks">' + got.map(function (a, i) { return '<div class="gotrow">' + ic('tick') + '<span><span class="meta">' + it.ask[i].q + '</span><br><span class="strong">' + esc(a) + '</span></span></div>'; }).join('');
+        if (q) { var A = it.ask[got.length], w = say(id).way; h += '<h2>' + A.q + '</h2><div class="options" role="radiogroup" aria-label="Answers">' + A.o.map(function (o, i) { return '<button class="option" role="radio" aria-checked="' + (w === i) + '" data-act="pickway" data-id="' + i + '"' + (off ? ' aria-disabled="true"' : '') + '><span class="dot">' + ic('tick', 16) + '</span><span class="strong">' + o + '</span></button>'; }).join('') + '</div><div><label class="fieldlabel" for="own">Your own words</label><textarea class="input" id="own" rows="1" data-own autocapitalize="sentences"' + (off ? ' readonly' : '') + '>' + esc(say(id).own) + '</textarea></div><div class="err"></div>'; }
+        h += '</section>';
+      }
+      h += '<section data-section="Ways to do it" data-uh="idea.ways"><h2>Ways to do it</h2><ul class="ways">' + it.ways.map(function (w) { return '<li><p class="strong"><span>' + w[0] + '</span>' + (w[1] ? '<span class="lean">' + ic('tick', 16) + 'Suggested</span>' : '') + '</p><p class="pro">' + ic('plus', 20) + '<span>' + w[2] + '</span></p><p class="pro">' + ic('minus', 20) + '<span>' + w[3] + '</span></p></li>'; }).join('') + '</ul></section>' +
+        '<section data-section="How it works" data-uh="idea.flow"><h2>How it would work</h2><ol class="flow">' + it.flow.map(function (f) { return '<li>' + (f[1] ? ic('add') : '<b></b>') + '<span class="prose">' + f[0] + (f[1] ? ' <span class="newtag">New</span>' : '') + '</span></li>'; }).join('') + '</ol></section>' +
+        '<section data-section="Watch out" data-uh="idea.watch"><h2>Watch out</h2>' + it.watch.map(function (p, i) { return point('wo' + id + i, p[0], p[1]); }).join('') + '</section>' + (it.grow.length ? '<section data-section="Could grow into" data-uh="idea.grow"><h2>Could grow into</h2>' + it.grow.map(function (p, i) { return point('gr' + id + i, p[0], p[1]); }).join('') + '</section>' : '') +
+        '<section data-section="Code" data-uh="idea.code"><h2>Code it touches</h2><ul>' + it.code.map(function (c) { return '<li class="coderow"><span class="prose">' + c[0] + '</span><br><span class="ref">' + c[1] + '</span></li>'; }).join('') + '</ul></section></div>';
+    }
+    var a = '', N = off ? lostNotice(it.mac, '') : '';
+    if (gone) a = btn('Open the plan', 'toplan', {});
+    else if (it.bad) a = btn('Plan it anyway', 'planidea', { off: off }) + btn('Research again', 'dig', { off: off, cls: 'main' });
+    else if (q) a = btn(planLabel(id), 'planidea', { off: off }) + btn('Send answer', 'answer', { off: off, cls: 'main' });
+    else if (told) a = btn('Plan it', 'planidea', { off: off, cls: 'main' });
+    else if (it.state === 'digging') a = btn('Stop researching', 'digstop', { off: off });
+    else if (it.state === 'new') a = btn('Plan it', 'planidea', { off: off }) + btn('Research it', 'dig', { off: off, cls: 'main' });
+    else if (plans[id]) a = btn('Open the plan', 'toplan', { cls: it.state === 'ready' ? 'main' : '' });
+    h += a ? foot(N + '<div class="buttons">' + a + '</div>', 'idea', rep) : endpad();
+    put('idea', h + '</div>', cls);
+  }
+
+  /* ---- Releases ---- */
+  function now(p) { return Object.keys(RELS).filter(function (k) { var r = RELS[k]; return r.project === p && (r.state === 'building' || r.state === 'waiting' || (r.state === 'failed' && k !== 'r7')); })[0]; }
+  function count(p) { return WORK[p].work.reduce(function (n, w) { return n + w[1].length; }, 0); }
+  var REL = { building: ['working', 'releases', 'Building'], waiting: ['idle', 'clock', 'Waiting'], failed: ['failed', 'stop', 'Failed'], out: ['done', 'tick', 'Out'] };
+  function relRow(k, plain) { var r = RELS[k], S = REL[r.state]; return row({ act: 'release', id: k, tone: S[0], icon: S[1], title: r.name, state: S[2] + (r.state === 'building' ? ', ' + r.when : r.state === 'waiting' ? ' for ' + r.goal[0] : ' ' + r.when), meta: plain ? '' : where(r) }); }
+  function work(p, cap) {
+    var n = 0, more = false, W = is('long') ? WORK[p].work.concat([['Every project keeps its own release notes' + LONG, WORK[p].work[0][1].concat(WORK[p].work[0][1])]]) : WORK[p].work, h = W.map(function (w) { var L = cap ? w[1].slice(0, Math.max(0, cap - n)) : w[1]; n += w[1].length; if (L.length < w[1].length) more = true; return L.length ? '<div><h3>' + w[0] + '</h3><ul>' + L.map(function (t) { return '<li class="prose">' + t + '</li>'; }).join('') + '</ul></div>' : ''; }).join('');
+    return '<div class="work">' + h + '</div>' + (more ? '<button class="linkbtn" data-act="more" data-id="work">Show all ' + n + '</button>' : '');
+  }
+  function releases(cls) {
+    var ps = Object.keys(WORK).filter(function (p) { return shown(p === 'mac-release' ? 'Mac mini' : 'Mac Studio'); }), p = ps.indexOf(relProject) >= 0 ? relProject : ps[0], m = p === 'mac-release' ? 'Mac mini' : 'Mac Studio', k = now(p), n = count(p), empty = is('empty');
+    var prog = empty || is('loading') ? [] : Object.keys(RELS).filter(function (x) { return now(RELS[x].project) === x && shown(RELS[x].mac); });
+    var h = '<div class="page" data-tone="' + (is('loading') || empty || prog.length ? 'plain' : 'release') + '"><header class="bar main"><h1 class="headline">Releases</h1>' + macButton() + '</header>' + banner();
+    if (is('loading')) h += '<div class="field"><div class="ask" aria-busy="true" aria-label="Loading">' + sk('34%', 20) + sk('80%', 28) + sk('100%', 52) + '</div></div><div class="grow"><div class="group">' + skeleton(4) + '</div>';
+    else {
+      var menu = ps.length > 1 ? '<button class="projbtn" data-act="relprojects" aria-haspopup="dialog" aria-label="Project: ' + p + '"><span>' + p + '</span>' + ic('down', 16) + '</button>' : '<p class="projbtn">' + p + '</p>';
+      h += group('In progress', 'releases.now', prog.map(function (x) { return relRow(x); })) + '<div class="field"' + (empty ? '' : ' data-tone="release"') + '><div class="ask" data-section="Next release" data-uh="releases.lead">' + menu;
+      if (empty) h += '<p class="title">Everything finished is out in ' + WORK[p].since + '</p>';
+      else if (k) h += '<p class="title">' + n + ' changes in ' + RELS[k].name + '</p>';
+      else h += '<p class="title">' + n + ' changes since ' + WORK[p].since + '</p><div class="buttons">' + btn('Cut a release', 'cutpage', { cls: 'main', off: down(m) }) + '</div>';
+      h += '</div></div><div class="grow">';
+      if (!empty) h += '<section class="group padded" data-section="Not released yet" data-uh="releases.unreleased"><h2>Not released yet</h2>' + work(p, open.work ? 0 : 4) + '</section>';
+      h += group('Earlier', 'releases.earlier', Object.keys(RELS).filter(function (x) { return x !== k && RELS[x].project === p; }).map(function (x) { return relRow(x, true); })) + '<div style="height:var(--space-gutter)"></div>';
+    }
+    put('releases', h + '</div>' + tabs('releases') + '</div>', cls);
+  }
+  var AFTER = [['Jira both ways', 3, 6], ['Widgets on Today', 5, 8], ['Hands-off releases', 4, 5]];
+  /* One form per project, and one per release cut again, kept until it's cut. */
+  function cutFor(p, again) {
+    cutKey = again ? 're:' + relId : p; var f = cutForms[cutKey];
+    if (!f || f.since !== WORK[p].since) f = cutForms[cutKey] = { name: again ? again.name : WORK[p].next, notes: again ? again.notes || '' : '', after: false, goals: {}, since: WORK[p].since };
+    cutForm = f;
+  }
+  function cutPage(cls) {
+    var p = relProject, m = p === 'mac-release' ? 'Mac mini' : 'Mac Studio', off = down(m), f = cutForm, n = Object.keys(f.goals).filter(function (g) { return f.goals[g]; });
+    var radio = function (on, act, id, t, meta, box) { return '<button class="option" role="' + (box ? 'checkbox' : 'radio') + '" aria-checked="' + on + '" data-act="' + act + '" data-id="' + id + '"><span class="dot' + (box ? ' box' : '') + '">' + ic('tick', 16) + '</span><span class="strong">' + t + '</span>' + (meta ? '<span class="meta">' + meta + '</span>' : '') + '</button>'; };
+    var h = '<div class="page" data-tone="plain"><header class="bar"><button class="barbtn" data-act="back">Cancel</button><span class="mid" aria-hidden="true">Cut a release</span><span style="width:44px"></span></header><div class="field"><h1 class="headline">Cut a release</h1><p class="meta headmeta">' + where({ project: p, mac: m }) + '</p></div>' +
+      '<div class="body cols"><section class="stack form" data-section="Name and notes" data-uh="cut.name"><div><label class="fieldlabel" for="relname">Name</label><input class="input" id="relname" data-cut="name" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(f.name) + '"><div class="err"></div></div><div><label class="fieldlabel" for="relnotes">Notes (optional)</label><textarea class="input" id="relnotes" rows="2" data-cut="notes" autocapitalize="sentences">' + esc(f.notes) + '</textarea></div></section>' +
+      '<section data-section="When" data-uh="cut.when"><h2>When</h2><div class="options" role="radiogroup" aria-label="When">' + radio(!f.after, 'when', 'now', 'Now') + radio(f.after, 'when', 'after', 'When goals finish') + '</div>' + (f.after ? '<div class="options sub reveal" role="group" aria-label="Goals to wait for">' + AFTER.map(function (g) { return radio(!!f.goals[g[0]], 'aftergoal', g[0], g[0], g[1] + ' of ' + g[2] + ' tasks', true); }).join('') + '</div><div class="err2"></div>' : '') + '</section>' +
+      '<section data-section="What goes out" data-uh="cut.work"><h2>' + count(p) + ' changes</h2>' + work(p, open.work ? 0 : 4) + '</section></div>';
+    h += foot((off ? lostNotice(m, '') : failed('cut', m, 'Not cut.', 'Cut again', 'cutgo')) + '<div class="buttons">' + btn(f.after ? 'Cut it when ' + (n.length > 1 ? 'they finish' : 'it finishes') : 'Cut ' + esc(f.name || 'it'), 'cutgo', { cls: 'main', icon: 'face', off: off }) + '</div>', 'cut', true);
+    put('cut', h + '</div>', cls);
+  }
+  function cutGo() {
+    var f = cutForm, nm = f.name.trim(), goals = Object.keys(f.goals).filter(function (g) { return f.goals[g]; }), box = $('[data-screen="cut"]');
+    box.removeAttribute('data-kb');
+    var bad = !nm ? 'Give it a name.' : Object.keys(RELS).some(function (k) { return RELS[k].name === nm && RELS[k].project === relProject && RELS[k].state === 'out'; }) ? nm + ' is already out. Pick another name.' : '';
+    if (bad) { inlineErr(bad); $('#relname').focus(); return; }
+    if (f.after && !goals.length) { $('.err2').innerHTML = notice('failed', 'stop', 'Choose a goal to wait for.'); hap('error'); return; }
+    face(function () {
+      if (!attempt('cut')) { cutPage(); focusAct('cutgo', '.notice '); return; }
+      var m = relProject === 'mac-release' ? 'Mac mini' : 'Mac Studio', old = now(relProject); if (old) delete RELS[old];
+      RELS.fresh = { name: esc(nm), project: relProject, mac: m, state: f.after ? 'waiting' : 'building', when: 'just now', notes: esc(f.notes), log: 1, goal: f.after ? AFTER.filter(function (g) { return g[0] === goals[0]; })[0].concat(goals.slice(1)) : null };
+      relId = 'fresh'; hap('success'); canvas.navigate('release', { replace: true }); if (!f.after) building(); delete cutForms[cutKey]; cutFor(relProject);
+    });
+  }
+  function building() {
+    clearTimeout(buildTimer);
+    buildTimer = setTimeout(function tick() { var r = RELS.fresh; if (!r || r.state !== 'building') return; r.log++; if (r.log > LOG.length) { r.state = 'out'; r.when = '9:41 PM'; r.tasks = count(r.project); hap('success'); } if (canvas.screen === 'release' && relId === 'fresh') releasePage(); if (r.state === 'building') buildTimer = setTimeout(tick, 1800); }, 1800);
+  }
+  function releasePage(cls) {
+    if (is('loading')) return loadingPage('release', 'the release', 'Releases', cls);
+    var r = RELS[relId] || RELS.r1, S = REL[r.state], off = down(r.mac), gone = is('handled') && r.state === 'building';
+    var word = gone ? 'Cut on ' + r.mac + ' at 9:37 PM' : r.state === 'building' ? 'Building, ' + r.when : r.state === 'failed' ? 'Failed at ' + r.when : r.state === 'out' ? 'Out ' + (r.when.indexOf('PM') > 0 ? 'at ' : 'since ') + r.when : 'Waiting for ' + r.goal[0] + (r.goal[3] ? ' and ' + (r.goal.length - 3) + ' more' : '');
+    if (r.state === 'failed' && r.when.indexOf('PM') < 0) word = 'Failed ' + r.when;
+    var h = '<div class="page" data-tone="' + S[0] + '">' + backbar(r.name, 'Releases') + '<div class="field"><div class="ask" data-section="The release" data-uh="release.head"><div class="kind">' + ic(S[1], 20) + '<span role="status">' + word + '</span></div><h1 class="ver">' + r.name + '</h1><p class="meta">' + where(r) + '</p></div>' +
+      (r.state === 'waiting' ? thread(r.goal[2], r.goal[1], 1, '', r.goal[1] + ' of ' + r.goal[2] + ' tasks done in ' + r.goal[0]) + '<p class="meta threadnote">' + r.goal[1] + ' of ' + r.goal[2] + ' tasks</p>' : r.state === 'building' ? '<div class="thread" role="img" aria-label="Building"><i class="r"></i></div>' : '') + '</div><div class="body cols">';
+    if (r.state === 'failed') h += '<section class="stack" data-section="Why it failed" data-uh="release.why"><h2>Why it failed</h2><p class="prose">Signing failed. One file inside the app, roon-link, has no signature.</p></section>';
+    if (r.state === 'building') { var L = r.log ? LOG.slice(0, r.log) : LOG, all = open.log || L.length <= 4; h += '<section class="stack" data-section="Build output" data-uh="release.log"><h2>Build output</h2><p class="why log" tabindex="0" aria-label="Build output">' + (all ? L : L.slice(-4)).join('\n') + '</p>' + (all ? '' : '<button class="linkbtn" data-act="more" data-id="log">Show the last ' + L.length + ' lines</button>') + '</section>'; }
+    if (r.notes) h += '<section data-section="Notes" data-uh="release.notes"><h2>Notes</h2><p class="prose">' + r.notes + '</p></section>';
+    h += '<section data-section="In it" data-uh="release.work"><h2>' + (r.tasks || count(r.project)) + ' changes</h2>' + work(r.project, open.work ? 0 : 4) + '</section></div>';
+    var a = r.state === 'waiting' ? btn('Cancel the cut', 'uncut', { off: off, id: relId }) : r.state === 'failed' ? btn('Open the build', 'outside', { icon: 'open' }) + btn('Cut again', 'recut', { off: off, cls: 'main' }) : r.state === 'building' ? btn('Open the build', 'outside', { icon: 'open' }) : btn('Open its page', 'outside', { icon: 'open' });
+    put('release', h + foot((off && r.state !== 'out' ? lostNotice(r.mac, '') : '') + '<div class="buttons">' + a + '</div>', 'release') + '</div>', cls);
+  }
+
+  /* ---- Macs ---- */
+  function how(m) { return down(m) ? [is('away', 'remote') ? 'You’re away from its network' : is('no-permission') ? 'Local Network is off' : 'Can’t reach it', 'off', 'failed'] : is('remote') ? ['Connected through Tailscale', 'away', 'done'] : ['Connected on this network', 'wifi', 'done']; }
+  function ts(m) { return MACS[m].ts && !is('away'); }
+  function h5(m) { return is('limit') && m === 'Mac Studio' ? 96 : MACS[m].h5; }
+  function macs(cls) {
+    var L = many() ? macsLeft : [macsLeft[0]], h = '<div class="page" data-tone="plain">' + backbar('Macs') + '<div class="field"><h1 class="headline">Macs</h1></div>' + (cut() || is('mac-down') ? banner() : '') + '<div class="grow">';
+    if (is('loading')) h += skeleton(2);
+    else h += '<ul data-section="Macs" data-uh="macs.list">' + L.map(function (m) { var c = how(m), d = down(m); return row({ act: 'onemac', id: m, tone: d && !is('away', 'remote') ? 'failed' : 'idle', icon: d ? 'off' : 'mac', title: m, meta: '<span class="ln">' + c[0] + '</span>' + (d ? '' : '<span class="ln">' + (is('empty') ? 'No agents working' : MACS[m].run) + '</span>') + (h5(m) >= 80 && !d ? '<span class="ln hot">' + h5(m) + '% of Claude’s 5-hour limit used</span>' : '') }); }).join('') + '</ul>';
+    put('macs', h + '</div>' + foot('<div class="buttons">' + btn('Connect ' + (many() ? 'a' : 'another') + ' Mac', 'addmac', { icon: 'plus' }) + '</div>', 'macs').replace('<div class="grow"></div>', '') + '</div>', cls);
+  }
+  function meter(label, pct, at) { return '<div class="meter"' + (pct >= 90 ? ' data-tone="failed"' : '') + '><div class="top"><span class="prose">' + label + '</span><span class="strong' + (pct >= 90 ? ' hot' : '') + '">' + pct + '% used</span></div><span class="track" aria-hidden="true"><i style="width:' + pct + '%"></i></span><p class="meta">Resets ' + at + '</p></div>'; }
+  function macPage(cls) {
+    if (is('loading')) return loadingPage('mac', 'the Mac', 'Macs', cls);
+    var m = macsLeft.indexOf(curMac) < 0 ? macsLeft[0] : curMac, M = MACS[m], d = down(m), c = how(m), L = late[m];
+    var line = function (icon, t, meta, act, label, tone) { return '<li class="linkrow"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' + ic(icon) + '<span><span class="strong">' + t + '</span><br><span class="meta">' + meta + '</span></span>' + (act ? '<button class="linkbtn" data-act="' + act + '">' + label + '</button>' : '') + '</li>'; };
+    var why = is('no-permission') ? ['Off for Taskboard', 'outside', 'Open Settings'] : is('away', 'remote') ? ['You’re on another network', '', ''] : d ? ['No answer. It may be asleep or off.', 'retry', 'Try again'] : ['Connected', '', ''];
+    var h = '<div class="page" data-tone="' + (d ? (is('away', 'remote') ? 'idle' : 'failed') : 'plain') + '">' + backbar(m, 'Macs') + '<div class="field"><div class="ask" data-section="The Mac" data-uh="mac.head">' + (d ? '<div class="kind">' + ic(c[1], 20) + '<span role="status">' + c[0] + '</span></div>' : '') + '<h1 class="headline">' + m + '</h1><p class="meta">' + (d ? 'Last updated 9:12 PM' : is('empty') ? 'No agents working' : M.run) + '</p></div></div><div class="body cols">';
+    h += '<section data-section="Connection" data-uh="mac.connection"><h2>Connection</h2><ul>' + line('wifi', 'Same network', is('remote') && !d ? 'You’re on another network' : why[0], why[1], why[2]) + line('away', 'Other networks', ts(m) ? (is('remote') ? 'Connected through Tailscale' : 'Ready, through Tailscale') : 'Not set up', ts(m) ? '' : 'reach', 'Set up') + '</ul></section>';
+    h += '<section data-section="Work hours" data-uh="mac.hours"><h2>Work hours</h2><ul>' + line('clock', L ? 'Working until ' + L : 'Closed until 8:00 AM', (L || d || is('empty') ? '' : M.goals + (M.goals === 1 ? ' goal is' : ' goals are') + ' finishing<br>') + '8:00 AM to 5:00 PM, weekdays', L ? 'hoursoff' : '', 'Stop now') + '</ul>' + (L ? '' : '<div class="buttons">' + btn('Work tonight', 'hours', { cls: 'raised', off: d }) + '</div>') + '</section>';
+    h += '<section data-section="Claude usage" data-uh="mac.usage"><h2>Claude usage</h2><div class="meters">' + meter('5 hours', h5(m), 'at ' + M.h5at) + meter('Week', M.wk, 'Friday at 9:00 AM') + '</div></section>';
+    h += '<section data-section="Alerts" data-uh="mac.alerts"><h2>Alerts</h2><div class="edge">' + ALERTS.map(function (a, i) { return toggle(['question', 'design', 'stop', 'clock', 'goals'][i], a, 'alert', alerts[m][i], i, d); }).join('') + '</div></section>';
+    h += '<section data-section="Disconnect" data-uh="mac.leave"><button class="linkbtn danger" data-act="leave">Disconnect ' + m + '</button></section></div>' + endpad();
+    put('mac', h + '</div>', cls);
+  }
+
+  /* ---- Sheets ---- */
+  var layer = $('#layer'), opener = null;
+  function openLayer(html, from) { opener = from ? { act: from.getAttribute('data-act'), id: from.getAttribute('data-id') } : opener; layer.innerHTML = html; layer.hidden = false; var s = $('[data-screen="' + canvas.screen + '"]'); if (s) { s.inert = true; s.removeAttribute('data-kb'); } var f = layer.querySelector('[data-first]') || layer.querySelector('button'); if (f) f.focus({ preventScroll: true }); canvas.refresh(); }
+  function closeLayer(keep) { if (layer.hidden) return; layer.hidden = true; layer.innerHTML = ''; $$('[data-screen]').forEach(function (s) { s.inert = false; }); if (!keep && opener) focusAct(opener.act, '', opener.id); canvas.refresh(); }
+  function focusAct(act, pre, id) { var b = $('[data-screen="' + canvas.screen + '"] ' + (pre || '') + '[data-act="' + act + '"]' + (id ? '[data-id="' + id + '"]' : '')); if (b) b.focus({ preventScroll: true }); }
+  function sheet(title, inner, from) { openLayer('<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + title + '" data-section="' + title + '"><header><h2 class="title">' + title + '</h2>' + btn('Close', 'close', { cls: 'small' }) + '</header>' + inner + '</div>', from); }
+  function choice(icon, label, act, id, right, extra) { return '<button class="choice" data-act="' + act + '" data-id="' + id + '"' + (extra || '') + '>' + ic(icon) + '<span>' + label + '</span>' + (right || '') + '</button>'; }
+  function radioRow(icon, t, meta, act, id, on, off) { return choice(icon, '<span class="strong">' + t + '</span>' + (meta ? '<br><span class="meta">' + meta + '</span>' : ''), act, id, on ? '<span class="tick">' + ic('tick') + '</span>' : '', ' role="radio" aria-checked="' + !!on + '"' + (on ? ' data-first' : '') + (off ? ' aria-disabled="true"' : '')); }
+  function reachSheet(from) {
+    offered = true;
+    var r = function (i, t, m) { return '<li class="result need">' + ic(i) + '<span><span class="strong">' + t + '</span><br><span class="meta">' + m + '</span></span></li>'; };
+    sheet('From other networks', '<div class="pad"><p class="prose">Tailscale is a private network app. With it on this iPhone and on a Mac, the two can connect from anywhere.</p><ul>' + (is('away') || !many() ? r('phone', 'On this iPhone', 'Install Tailscale and sign in.') : '') + r('mac', 'On ' + (is('away') ? 'each Mac' : canvas.screen === 'mac' ? curMac : 'Mac mini') + (cut() || is('remote') ? ', next time you’re there' : ''), 'Install it and sign in to the same account. You won’t need to scan the code again.') + '</ul><div class="buttons">' + btn('Get Tailscale', 'outside', { cls: 'main' }) + '</div></div>', from);
+  }
+  function macSheet(from) {
+    var L = many() ? macsLeft : [macsLeft[0]], line = function (m) { return down(m) ? how(m)[0] : is('empty') ? 'No agents working' : MACS[m].run.split(' on ')[0]; };
+    sheet(many() ? 'Show work from' : 'Mac', (many() ? '<div role="radiogroup" aria-label="Show work from">' + radioRow('needs', 'All Macs', '', 'mac', 'All Macs', mac === 'All Macs') + L.map(function (m) { return radioRow(down(m) ? 'off' : 'mac', m, line(m), 'mac', m, mac === m); }).join('') + '</div>' : '<div class="choice">' + ic('mac') + '<span><span class="strong">' + L[0] + '</span><br><span class="meta">' + line(L[0]) + '</span></span></div>') +
+      '<div style="height:1px;margin:var(--space-related) var(--space-gutter);background:var(--color-divider)"></div>' + choice('gauge', many() ? 'Hours, usage and alerts' : 'Hours, usage and alerts', 'macspage', '', '<span class="meta">' + ic('go', 16) + '</span>') + choice('plus', 'Connect ' + (many() ? 'a' : 'another') + ' Mac', 'addmac', ''), from);
+  }
+  function face(then) {
+    openLayer('<div class="faceid" role="status" tabindex="-1" data-first>' + ic('face', 28) + '<span>Face ID</span></div>'); hap('light tap');
+    setTimeout(function () { var f = $('.faceid'); if (!f) return; f.classList.add('ok'); f.innerHTML = ic('tick', 28) + '<span>Face ID</span>'; setTimeout(function () { closeLayer(true); then(); }, 420); }, 900);
+  }
+  function reveal(el, middle) {
+    var s = $('[data-screen="' + canvas.screen + '"]'), b = s.getBoundingClientRect(), z = b.width / s.offsetWidth, e = el.getBoundingClientRect(), bar = s.querySelector('.bar'), dock = s.querySelector('.dock'), top = b.top + ((bar ? bar.offsetHeight : 0) + 12) * z, low = dock && getComputedStyle(dock).position === 'sticky' ? Math.min(b.bottom, dock.getBoundingClientRect().top) - 12 * z : b.bottom - 12 * z;
+    var d = e.bottom > low ? e.bottom - low : 0; if (e.top - d < top) d = e.top - top; if (d) s.scrollTop += d / z;
+  }
+  function focusTitle() { var h = $('[data-screen="' + canvas.screen + '"] h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+
+  /* ---- Doing things ---- */
+  function render(cls) {
+    var s = canvas.screen, k = kindOf(s);
+    if (k) composer(k, cls); else ({ plan: planPage, ideas: ideas, idea: ideaPage, releases: releases, cut: cutPage, release: releasePage, macs: macs, mac: macPage })[s](cls);
+  }
+  function runIt(stage) { face(function () { if (!attempt('run')) { planPage(); focusAct('run', '.notice '); return; } setStage(plan, stage); plan.run = false; hap('success'); planPage(); focusTitle(); }); }
+  function stuck() { return is('problem') && plan.stage === 'ready' && !plan.idea && !plan.fixed; }
+  function again() { var a = canvas.root.activeElement, b = a && a.closest && a.closest('[data-act]'); render(); if (b && layer.hidden) focusAct(b.getAttribute('data-act'), '', b.getAttribute('data-id')); }
+  function endPlan() { var id = plan.idea; plan.stage = 'off'; if (id) backIdea(id); plan = newPlan(SAID.goal, 0, false); plan.stage = 'ready'; }
+  function rewrite(focus) {
+    bring('goal', plan.words, '', plan.project, function (added) {
+      var id = plan.idea; endPlan(); draft.goal.idea = added ? null : id; hap('light tap'); canvas.navigate('newgoal', { replace: true });
+      if (focus) setTimeout(function () { focusWords('goal'); }, 80);
+    });
+  }
+  function dropIdea(st, word) { var it = IDEAS[idea], was = it.state, k = idea; closeLayer(true); it.state = st; hap('light tap'); snack = { text: word, label: 'Undo', act: function () { it.state = was; } }; canvas.screen === 'idea' && leaveTo('ideas'); }
+  function ideaProject(it) { return Math.max(0, PROJECTS.map(function (p) { return p[0]; }).indexOf(it.project)); }
+  function leaveTo(tab) { if (depth > 0) canvas.back(); else canvas.navigate(tab, { replace: true }); }
+  function kindOpen(k) { closeLayer(true); canvas.navigate(KINDS[k][2]); }
+  var ACT = {
+    none: function () {}, close: function () { closeLayer(); if (is('away')) render(); },
+    back: function () { if (canvas.screen === 'mac') { if (depth > 0) canvas.back(); else canvas.navigate('macs', { replace: true }); return; } leaveTo({ idea: 'ideas', plan: 'ideas', macs: 'ideas' }[canvas.screen] || 'releases'); },
+    reach: function (b) { reachSheet(layer.hidden ? b : null); }, 'reach-no': function () { offered = true; render(); }, retry: function () { canvas.toast('Still can’t reach it'); }, outside: function () { canvas.toast('Opens outside the app'); }, elsewhere: function () { canvas.toast('On another page of this design'); },
+    macs: function (b) { macSheet(b); }, mac: function (b, id) { mac = id; hap('selection'); closeLayer(true); render('swap'); }, macspage: function () { closeLayer(true); if (many()) canvas.navigate('macs'); else { curMac = macsLeft[0]; canvas.navigate('mac'); } }, onemac: function (b, id) { curMac = id; canvas.navigate('mac'); }, addmac: function () { closeLayer(true); canvas.toast('Opens the scanner, from the first design'); },
+    'new': function (b) { openLayer('<div class="scrim" data-act="close"></div><div class="newmenu"><ul role="menu" aria-label="New">' + ['task', 'goal', 'idea', 'backlog'].map(function (k, i) { return '<li role="none"><button class="choice" role="menuitem" data-act="start" data-id="' + k + '"' + (i ? '' : ' data-first') + '>' + ic(KINDS[k][1]) + '<span>' + KINDS[k][0] + '</span>' + (has(k) ? '<span class="meta">Draft</span>' : '') + '</button></li>'; }).join('') + '</ul><button class="new" data-act="close" aria-label="Close">' + ic('plus', 28) + '</button></div>', b); hap('light tap'); },
+    start: function (b, k) { kindOpen(k); setTimeout(function () { focusWords(k); }, 280); },
+    snackdo: function () { var s = snack, at = canvas.screen; snack = null; hap('light tap'); s.act(); if (canvas.screen === at) { render('swap'); focusTitle(); } }, dismiss: function () { snack = null; render(); focusTitle(); },
+    kinds: function (b) { var k0 = kindOf(canvas.screen); if (listening) { hush(); composer(k0); } sheet('Make it a', '<div role="radiogroup" aria-label="Kind">' + ['task', 'goal', 'idea', 'backlog'].map(function (k) { return radioRow(KINDS[k][1], KINDS[k][0], '', 'tokind', k, k === k0); }).join('') + '</div>', b); },
+    tokind: function (b, k) {
+      var k0 = kindOf(canvas.screen), a = draft[k0]; closeLayer(true); if (k === k0) return; hap('selection');
+      bring(k, a.words, a.detail, a.project, function () { clear(k0); canvas.navigate(KINDS[k][2], { replace: true }); setTimeout(function () { focusWords(k); }, 60); });
+    },
+    bringadd: function () { bringing(true); }, bringnew: function () { bringing(false); },
+    cancel: function (b) { var k = kindOf(canvas.screen); if (listening) { hush(); composer(k); } if (!has(k)) return leaveTo('ideas'); sheet('Keep this draft?', '<div>' + choice('tick', 'Keep it', 'keepdraft', k, '', ' data-first') + choice('bin', '<span class="danger">Delete it</span>', 'bindraft', k) + '</div>', b); },
+    keepdraft: function () { closeLayer(true); leaveTo('ideas'); }, bindraft: function (b, k) { closeLayer(true); clear(k); leaveTo('ideas'); },
+    project: function (b) { var k = kindOf(canvas.screen), d = draft[k]; sheet('Project', '<div role="radiogroup" aria-label="Project">' + openProjects().map(function (i) { var p = project(i), x = !cut() && down(p.mac); return radioRow('folder', p.project, many() ? (x ? 'Can’t reach ' + p.mac : p.mac) : '', 'toproject', i, d.project === i, x); }).join('') + '</div>', b); },
+    toproject: function (b, i) { var k = kindOf(canvas.screen); draft[k].project = +i; hap('selection'); closeLayer(true); composer(k); focusAct('project'); },
+    runafter: function () { flip('goal', 'run', 'runafter'); }, digfirst: function () { flip('idea', 'dig', 'digfirst'); },
+    bkind: function (b, id) { draft.backlog.kind = id; hap('selection'); composer('backlog'); focusAct('bkind', '', id); },
+    mic: function () { var k = kindOf(canvas.screen); if (listening) { hush(); composer(k); hap('light tap'); focusAct(draft[k].words.trim() ? 'submit' : 'mic', '.actions '); return; } if (is('no-permission')) { inlineErr('The microphone is off for Taskboard.', 'outside', 'Open Settings'); return; } listen(k); },
+    submit: function () { submit(kindOf(canvas.screen)); }, save: function () { submit(kindOf(canvas.screen), 'save'); },
+    'match-this': function () { matched(true); }, 'match-new': function () { matched(); },
+    more: function (b, id) { open[id] = !open[id]; render(); focusAct('more', '', id); hap('selection'); },
+    planstop: function () { if (!plan.idea) return rewrite(); idea = plan.idea; endPlan(); hap('light tap'); leaveTo('idea'); },
+    planwords: function () { rewrite(true); }, planagain: function () { setStage(plan, 'making'); plan.step = 0; hap('light tap'); planPage(); making(plan); focusTitle(); },
+    planfix: function () { plan.fix = true; plan.run = false; ACT.planagain(); },
+    run: function () { runIt(limited(project(plan.project).mac) ? 'held' : 'running'); }, runlater: function () { runIt('sched'); }, runpast: function () { runIt('running'); }, unrun: function () { setStage(plan, 'ready'); hap('light tap'); planPage(); focusTitle(); },
+    planmore: function (b) { sheet(planName(), '<div>' + (stuck() ? '' : choice('again', 'Change the words and plan again', 'replan', '')) + choice('bin', '<span class="danger">Drop the goal</span>', 'dropgoal', '') + '</div>', b); },
+    replan: function () { closeLayer(true); ACT.planwords(); }, dropgoal: function () {
+      var pl = plan, st = pl.stage, name = planName(); closeLayer(true); hap('light tap'); endPlan();
+      snack = { text: name + ' dropped', label: 'Undo', act: function () { plan = pl; if (pl.idea) { plans[pl.idea] = pl; IDEAS[pl.idea].bad = false; } setStage(pl, st); canvas.navigate('plan'); } }; leaveTo('ideas');
+    },
+    idea: function (b, id) { idea = id; canvas.navigate('idea'); }, pickway: function (b, i) { say(idea).way = +i; hap('selection'); $$('[data-act="pickway"]').forEach(function (x) { x.setAttribute('aria-checked', x === b); }); var e = $('[data-screen="idea"] .err'); if (e) e.innerHTML = ''; syncPlan(); },
+    answer: function () {
+      var sc = $('[data-screen="idea"]'); sc.removeAttribute('data-kb');
+      if (!drafted(idea)) { inlineErr('Pick an answer or write your own.'); var o = $('#asks .option'); o.focus({ preventScroll: true }); reveal($('[data-screen="idea"] .err')); return; }
+      pushAnswer(idea); hap('success'); ideaPage(); var n = $('#asks .option') || sc.querySelector('.dock .btn.main'); if (n) { n.focus({ preventScroll: true }); if (n.closest('#asks')) reveal($('#asks h2')); }
+    },
+    dig: function () { var it = IDEAS[idea]; if (!it.bad) it.before = it.state; it.bad = false; it.state = 'digging'; it.when = '1 min'; hap('success'); ideaPage(); focusTitle(); },
+    digstop: function () { var it = IDEAS[idea]; it.state = it.before || 'new'; hap('light tap'); ideaPage(); focusTitle(); },
+    planidea: function () {
+      var it = IDEAS[idea]; if (left(it, idea) && drafted(idea)) pushAnswer(idea);
+      it.was = it.state; it.wasBad = it.bad; it.bad = false; it.state = 'planning';
+      plan = plans[idea] = newPlan(it.detail || it.title, ideaProject(it), false, idea); hap('success'); canvas.navigate('plan'); making(plan);
+    },
+    toplan: function () { var it = IDEAS[idea]; if (!plans[idea]) { plans[idea] = newPlan(it.detail || it.title, ideaProject(it), false, idea); plans[idea].stage = 'ready'; } plan = plans[idea]; canvas.navigate('plan'); making(plan); },
+    ideamore: function (b) { var it = IDEAS[idea]; sheet('Idea', '<div>' + (it.state === 'reported' ? choice('search', 'Research again', 'redig', '') : '') + choice('clock', 'Shelve it', 'shelve', '') + choice('bin', '<span class="danger">Drop it</span>', 'dropidea', '') + '</div>', b); },
+    redig: function () { closeLayer(true); ACT.dig(); }, shelve: function () { dropIdea('shelved', 'Shelved'); }, dropidea: function () { dropIdea('dropped', 'Dropped'); },
+    release: function (b, id) { relId = id; canvas.navigate('release'); }, relprojects: function (b) { sheet('Project', '<div role="radiogroup" aria-label="Project">' + Object.keys(WORK).filter(function (p) { return shown(p === 'mac-release' ? 'Mac mini' : 'Mac Studio'); }).map(function (p) { var k = now(p); return radioRow('releases', p, k ? RELS[k].name + ' ' + { building: 'building', failed: 'failed', waiting: 'waiting for a goal' }[RELS[k].state] : count(p) + ' changes to release', 'relproject', p, p === relProject); }).join('') + '</div>', b); },
+    relproject: function (b, p) { relProject = p; open.work = false; hap('selection'); closeLayer(true); releases('swap'); focusAct('relprojects'); },
+    cutpage: function () { cutFor(relProject); canvas.navigate('cut'); }, recut: function () { var r = RELS[relId]; relProject = r.project; cutFor(r.project, r); canvas.navigate('cut'); },
+    when: function (b, id) { cutForm.after = id === 'after'; hap('selection'); cutPage(); focusAct('when', '', id); }, aftergoal: function (b, id) { cutForm.goals[id] = !cutForm.goals[id]; hap('selection'); cutPage(); focusAct('aftergoal', '', id); }, cutgo: cutGo,
+    uncut: function (b, id) { var r = RELS[id]; delete RELS[id]; hap('light tap'); snack = { text: r.name + ' won’t be cut', label: 'Undo', act: function () { RELS[id] = r; } }; leaveTo('releases'); },
+    hours: function (b) { sheet('Work until', '<div>' + ['10:30 PM', '11:30 PM', '11:59 PM'].map(function (t) { return choice('clock', t === '11:59 PM' ? 'Midnight' : t, 'sethours', t === '11:59 PM' ? 'midnight' : t); }).join('') + '</div>', b); }, sethours: function (b, t) { late[curMac] = t; closeLayer(true); hap('success'); macPage(); focusAct('hoursoff'); }, hoursoff: function () { delete late[curMac]; hap('light tap'); macPage(); focusAct('hours'); },
+    alert: function (b, i) { alerts[curMac][i] = alerts[curMac][i] ? 0 : 1; hap('selection'); b.setAttribute('aria-checked', !!alerts[curMac][i]); },
+    leave: function (b) { sheet('Disconnect ' + curMac + '?', '<div class="pad"><p class="prose">Its work leaves this iPhone and its alerts stop. To connect again, scan the code on the Mac.</p><div class="buttons">' + btn('Disconnect', 'leavego', { cls: 'danger' }) + '</div></div>', b); },
+    leavego: function () { closeLayer(true); if (macsLeft.length > 1 && !is('one-mac')) { macsLeft.splice(macsLeft.indexOf(curMac), 1); mac = 'All Macs'; hap('success'); canvas.navigate('macs', { replace: true }); } else canvas.toast('Opens Connect a Mac, from the first design'); }
+  };
+  function flip(k, key, act) { draft[k][key] = !draft[k][key]; hap('selection'); composer(k); focusAct(act); }
+  function matched(old) { closeLayer(true); hap('success'); snack = { text: short(old ? MATCH : draft.task.words) + ' started on Mac Studio', label: 'Open', act: ACT.elsewhere }; clear('task'); leaveTo('ideas'); }
+
+  /* ---- This round. Everything here replaces a part of the new-work design with the same name. ---- */
+  var ALL = [
+    ['roon-bridge', 'Mac Studio'], ['taskboard', 'Mac Studio'], ['studio-site', 'Mac Studio'], ['mac-release', 'Mac mini'],
+    ['midna', 'Mac Studio'], ['beedle', 'Mac Studio'], ['field-notes', 'Mac Studio'], ['light-timer', 'Mac mini'], ['print-shop', 'Mac mini', 'bare'],
+    ['recipes', 'Mac Studio'], ['roon-remote', 'Mac Studio'], ['taskboard-site', 'Mac Studio'], ['weather-wall', 'Mac mini'], ['studio-site-photo-archive-importer', 'Mac Studio']
+  ];
+  var FEW = 8, picking = null, filter = null, used = [];
+  var FIND = '<button class="find" data-act="search" aria-label="Search" data-uh="frame.search">' + ic('search', 26) + '</button>';
+  var GOALS = [
+    ['Goodnight fade', 0, 'working', '3 working', 7, 2, 3], ['One header on every page', 2, 'working', '1 working', 9, 6, 1], ['Filter a goal’s tasks', 1, 'working', '2 working', 11, 4, 2],
+    ['Jira both ways', 1, 'idle', 'Ready', 6, 0, 0], ['Show what each speaker plays', 0, 'idle', 'Ready', 4, 0, 0], ['Sign builds without a password', 3, 'idle', 'Ready', 5, 0, 0]
+  ];
+  var made = [], kept = [];
+  var resetWork = reset;
+  reset = function () {
+    PROJECTS = is('one-mac') ? ALL.slice(0, 3) : ALL; picking = null; made = []; kept = [];
+    resetWork();
+    filter = is('all') ? null : 1; used = is('one-mac') ? [1, 0] : [0, 1, 4];
+    if (is('drafted')) { draft.task.words = 'Show the album year next to the album name'; draft.task.project = 0; }
+    if (is('long')) { draft.task.words = 'Show the album year next to the album name' + LONG; draft.task.detail = MORE.task; ['goal', 'task', 'idea', 'backlog'].forEach(function (k) { draft[k].project = 13; }); filter = 13; used = [13, 0, 1]; }
+    if (is('mac-down')) filter = 3;
+    Object.keys(draft).forEach(function (k) { if (!has(k)) draft[k].project = here(); });
+  };
+  /* The project on screen, or else the one used last whose Mac answers. */
+  function here() { return filter != null ? filter : used.filter(function (i) { return !down(PROJECTS[i][1]); })[0] || used[0]; }
+  function bare(i) { return PROJECTS[i][2] === 'bare'; }
+  function leaveTo() { picking = null; if (depth > 0) canvas.back(); else canvas.navigate('goals', { replace: true }); }
+
+  function tabs(on) {
+    var n = is('one-mac') ? 4 : 7, s = snackLine();
+    return '<div class="dock tabdock">' + s + '<div class="tabrow"><nav class="tabs" aria-label="Tabs" data-section="Tabs" data-uh="frame.tabs">' + [['needs', 'Needs me'], ['goals', 'Goals'], ['ideas', 'Ideas']].map(function (t) {
+      return '<button class="tab" data-tab="' + t[0] + '"' + (on === t[0] ? ' aria-current="page"' : '') + (t[0] === 'needs' && n ? ' aria-label="Needs me, ' + n + ' items"' : '') + '>' + ic(t[0]) + '<span>' + t[1] + '</span>' + (t[0] === 'needs' && n ? '<b aria-hidden="true">' + n + '</b>' : '') + '</button>';
+    }).join('') + '</nav>' + FIND + '<button class="new" data-act="new" aria-label="New" aria-haspopup="menu" data-uh="frame.new">' + ic('plus', 28) + '</button></div></div>';
+  }
+  function madeRow(m, i) {
+    var S = { making: ['working', 'Planning'], ready: ['needs', 'Plan ready'], bad: ['failed', 'Plan failed'], running: ['working', 'Running'], held: ['idle', 'Held'], sched: ['idle', 'Waiting'] }[m.plan.stage], p = project(m.project);
+    return S && (filter == null || filter === m.project) ? row({ act: 'openplan', id: i, tone: S[0], icon: 'goals', title: esc(m.plan.words), state: S[1], meta: [filter == null ? p.project : '', many() ? p.mac : ''].filter(Boolean).join(' · ') }) : '';
+  }
+  function goalsPage(cls) {
+    if (picking && picking.filter) return chooser(cls);
+    var own = function (g) { var p = project(g[1]); return g[1] < PROJECTS.length && shown(p.mac) && (filter == null || filter === g[1]); };
+    var line = function (g) { var p = project(g[1]); return row({ act: 'elsewhere', id: g[0], tone: g[2], icon: g[7] || 'goals', title: esc(g[0]), state: g[3], meta: [filter == null ? p.project : '', many() ? p.mac : ''].filter(Boolean).join(' · '), more: g[4] ? "<span class=\"progress\">" + thread(g[4], g[5], g[6], "inline", g[5] + " of " + g[4]) + "<span class=\"meta\" aria-hidden=\"true\">" + g[5] + " of " + g[4] + "</span></span>" : '' }); };
+    var N = made.map(madeRow).filter(Boolean), L = GOALS.filter(own), of = function (t) { return L.filter(function (g) { return (g[2] === 'working') === t; }).map(line); };
+    var name = filter == null ? 'All projects' : PROJECTS[filter][0];
+    var h = '<div class="page" data-tone="plain"><header class="bar main"><h1 class="headline">Goals</h1>' + macButton() + '</header>' + banner() +
+      '<div class="filters" data-section="Filter and Releases" data-uh="goals.filter"><button class="barbtn pill" data-act="filter" aria-haspopup="dialog" aria-label="Project: ' + name + '"><span>' + name + '</span>' + ic('down', 16) + '</button><button class="barbtn rel" data-tone="idle" data-act="elsewhere">' + ic('releases', 20) + '<span>Releases</span>' + ic('go', 16) + '</button></div>';
+    h += L.length + N.length ? group('New', 'goals.new', N) + group('Running', 'goals.running', of(true)) + group('Ready to start', 'goals.ready', of(false)) : '<div class="quiet"><p class="title">No goals in ' + name + '</p></div>';
+    put('goals', h + '<div class="grow"></div>' + tabs('goals') + '</div>', cls);
+  }
+
+  /* ---- Where it goes: one line at the top of the page ---- */
+  function projLine(kind) {
+    var i = draft[kind].project, p = project(i), bad = blocked(kind, i), why = bad || (kind === 'task' && bare(i) ? 'No checkout on ' + p.mac + ', so it can only be saved' : '');
+    return '<button class="projline" data-act="project"' + (bad ? ' data-tone="failed"' : '') + ' aria-label="Project: ' + p.project + (why ? '. ' + why : many() ? ' on ' + p.mac : '') + '" data-member="project" data-uh="' + KINDS[kind][2] + '.project">' + ic('folder') + '<span class="names"><span class="strong">' + p.project + '</span>' + (why || many() ? '<span class="meta">' + (why || p.mac) + '</span>' : '') + '</span>' + ic('down', 16) + '</button>';
+  }
+  /* Why a project can't take this, if it can't. */
+  function blocked(kind, i) { var m = PROJECTS[i][1]; return !cut() && down(m) ? 'Can’t reach ' + m : kind === 'goal' && bare(i) ? 'No checkout on ' + m : ''; }
+  function isOff(kind) { var i = draft[kind].project; return down(PROJECTS[i][1]) || !!blocked(kind, i); }
+  function sendButtons(kind) {
+    var d = draft[kind], off = isOff(kind), saves = kind === 'task' && bare(d.project), face = (kind === 'task' && !saves) || (kind === 'goal' && d.run);
+    if (listening === kind) return btn('Done', 'mic', { cls: 'main', icon: 'tick' });
+    if (kind === 'goal' && !d.words.trim()) return btn('Speak your goal', 'mic', { cls: 'main', icon: 'mic' });
+    return btn('', 'mic', { cls: 'round', icon: 'mic', aria: 'Dictate' }) + (kind === 'task' && !saves ? btn('Save', 'save', { off: off }) : '') + (saves ? btn('Save', 'save', { cls: 'main', off: off }) : btn(sendLabel(kind, d), 'submit', { cls: 'main', off: off, icon: face ? 'face' : '' }));
+  }
+  function barButton(kind) {
+    var d = draft[kind], saves = kind === 'task' && bare(d.project);
+    return listening === kind ? btn('Done', 'mic', { cls: 'main small', icon: 'tick' }) : kind === 'goal' && !d.words.trim() ? btn('Speak', 'mic', { cls: 'main small', icon: 'mic' }) : btn(saves ? 'Save' : sendLabel(kind, d), saves ? 'save' : 'submit', { cls: 'main small', off: isOff(kind) });
+  }
+  function composer(kind, cls) {
+    if (picking) return chooser(cls);
+    var d = draft[kind], sc = KINDS[kind][2], p = project(d.project), here = listening === kind;
+    var h = '<div class="page composer" data-tone="plain"><header class="bar" data-section="Kind and project" data-uh="' + sc + '.head"><button class="barbtn" data-act="cancel" style="justify-self:start">Cancel</button><h1><button class="kindbtn" data-act="kinds" aria-haspopup="dialog" aria-label="New ' + KINDS[kind][0].toLowerCase() + ', change kind"><span>' + KINDS[kind][0] + '</span>' + ic('down', 16) + '</button></h1>' + projLine(kind) + '<span class="barsend">' + barButton(kind) + '</span></header>';
+    h += '<div class="write" data-section="Words" data-uh="' + sc + '.words"><div class="fields' + (kind === 'goal' ? '' : ' two') + '">';
+    h += kind === 'goal' ? area(kind, 'words', 'What should be true when it’s done?', 'big', 3) : area(kind, 'words', 'Title', 'big one', 1) + area(kind, 'detail', 'Details', 'small', 2);
+    h += '</div><div class="err"></div>' + (here ? '<div class="thread voice" role="img" aria-label="Listening">' + bars() + '</div>' : kind === 'goal' ? '<div class="rule"></div>' : '') + '</div>';
+    var o = kind === 'backlog' ? '<div class="pills" role="radiogroup" aria-label="Kind">' + ['Bug', 'Gap', 'Follow-up', 'Clean-up'].map(function (k) { return '<button class="pillopt" role="radio" aria-checked="' + (d.kind === k) + '" data-act="bkind" data-id="' + k + '">' + ic('tick', 16) + '<span>' + k + '</span></button>'; }).join('') + '</div>' : kind === 'goal' ? toggle('face', 'Run it as soon as it’s planned', 'runafter', d.run) : kind === 'idea' ? toggle('search', 'Research it first', 'digfirst', d.dig) : '';
+    if (o) h += '<div class="opts" data-section="Options" data-uh="' + sc + '.options">' + o + '</div>';
+    var F = { goal: ['Not sent.', 'Send again'], task: ['Not started.', 'Start again'], idea: ['Not saved.', 'Save again'], backlog: ['Not added.', 'Add again'] }[kind];
+    var N = cut() ? lostNotice(p.mac, '') : failed(kind, p.mac, F[0], F[1], 'submit');
+    h += '<div class="dock"><div class="actions" data-section="Actions" data-uh="' + sc + '.actions">' + N + '<div class="buttons">' + sendButtons(kind) + '</div></div>' + KB + '</div></div>';
+    put(sc, h, cls);
+  }
+
+  /* ---- Choosing a project, in the page's own place ---- */
+  function finds() { return openProjects().length > FEW; }
+  function hit(name, q) { var i = name.indexOf(q); return !q ? name : name.slice(0, i) + '<mark>' + name.slice(i, i + q.length) + '</mark>' + name.slice(i + q.length); }
+  function projRow(kind, i, q) {
+    var p = project(i), why = kind ? blocked(kind, i) : '', on = kind ? draft[kind].project === i : filter === i;
+    if (q && !why && !picking.top) picking.top = 'x' + i;
+    return choice('folder', '<span class="strong">' + hit(p.project, q) + '</span>' + (why || many() ? '<br><span class="meta">' + (why || p.mac) + '</span>' : ''), 'toproject', i, on ? '<span class="tick">' + ic('tick') + '</span>' : '', ' role="radio" aria-checked="' + on + '"' + (picking.top === 'x' + i ? ' data-top' : '') + (why ? ' aria-disabled="true"' : ''));
+  }
+  function projList() {
+    picking.top = null; var kind = picking.kind, all = kind ? '' : choice('folder', '<span class="strong">All projects</span>', 'toproject', '', filter == null ? '<span class="tick">' + ic('tick') + '</span>' : '', ' role="radio" aria-checked="' + (filter == null) + '"'), q = picking.q.trim().toLowerCase().replace(/\s+/g, '-'), L = openProjects().sort(function (a, b) { return PROJECTS[a][0] < PROJECTS[b][0] ? -1 : 1; });
+    var part = function (name, uh, I) { return I.length ? '<section class="group" data-section="' + name + '" data-uh="project.' + uh + '"><h2>' + name + '</h2><div>' + I.map(function (i) { return projRow(kind, i, ''); }).join('') + '</div></section>' : ''; };
+    if (is('loading')) return '<div aria-busy="true" aria-label="Loading projects">' + skeleton(4) + '</div>';
+    if (q) {
+      var M = L.filter(function (i) { return PROJECTS[i][0].indexOf(q) >= 0; }).sort(function (a, b) { return (PROJECTS[a][0].indexOf(q) > 0) - (PROJECTS[b][0].indexOf(q) > 0); });
+      return M.length ? '<div class="hits" data-section="Matches" data-uh="project.matches">' + M.map(function (i) { return projRow(kind, i, q); }).join('') + '</div>' : '<div class="quiet"><p class="title">No project matches “' + esc(picking.q.trim()) + '”</p></div>';
+    }
+    if (!finds()) return '<div class="hits" data-section="Projects" data-uh="project.all">' + all + L.map(function (i) { return projRow(kind, i, ''); }).join('') + '</div>';
+    var R = used.filter(function (i) { return L.indexOf(i) >= 0; }).slice(0, 3);
+    return (all ? '<div class="hits">' + all + '</div>' : '') + part('Recent', 'recent', R) + part('Other projects', 'other', L.filter(function (i) { return R.indexOf(i) < 0; }));
+  }
+  function chooser(cls) {
+    var name = picking.filter ? 'Goals' : 'the ' + KINDS[picking.kind][0].toLowerCase();
+    var h = '<div class="page composer choosing" data-tone="plain"><header class="bar" data-section="Find a project" data-uh="project.head"><button class="barbtn back" data-act="unpick" aria-label="Back to ' + name + '">' + ic('back') + '</button><h1 class="mid">Project</h1>' + (finds() ? '<span class="gap" style="width:44px"></span>' : '<span style="width:44px"></span>') +
+      (finds() ? '<div class="searchbar">' + ic('search') + '<input id="findproject" type="search" data-find placeholder="Find a project" aria-label="Find a project" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" value="' + esc(picking.q) + '">' + clearBtn() + '</div>' : '') + '</header>';
+    h += '<div id="projects" role="radiogroup" aria-label="Project">' + projList() + '</div><p class="hush" role="status" id="projcount"></p><div class="grow"></div>' + endpad() + '<div class="dock">' + KB + '</div></div>';
+    put(picking.filter ? 'goals' : KINDS[picking.kind][2], h, cls);
+  }
+  function clearBtn() { return '<button data-act="clearfind" aria-label="Clear"' + (picking.q ? '' : ' style="visibility:hidden"') + '>' + ic('no', 20) + '</button>'; }
+  function refindProjects() {
+    var s = $('[data-screen="' + canvas.screen + '"]'); s.querySelector('#projects').innerHTML = projList(); s.querySelector('[data-act="clearfind"]').style.visibility = picking.q ? '' : 'hidden'; s.scrollTop = 0;
+    var n = s.querySelectorAll('#projects [role="radio"]').length; s.querySelector('#projcount').textContent = picking.q.trim() ? n + (n === 1 ? ' project' : ' projects') : ''; canvas.refresh();
+  }
+  /* Back to the words, at the cursor, with the keyboard up if it was. */
+  function unpick() {
+    if (picking.filter) { picking = null; goalsPage('swap'); $('[data-screen="goals"]').scrollTop = 0; return focusAct('filter'); }
+    var k = picking.kind, up = picking.up, at = caret[k]; picking = null; composer(k, 'swap'); $('[data-screen="' + canvas.screen + '"]').scrollTop = 0;
+    if (!up) return focusAct('project');
+    var t = fieldOf(k, at && at.key || 'words'); t.focus({ preventScroll: true }); if (at) t.setSelectionRange(at.s, at.e); reveal(t);
+  }
+  function openChooser(o) {
+    var sc = $('[data-screen="' + canvas.screen + '"]'); o.q = ''; o.up = sc.hasAttribute('data-kb'); picking = o; hap('light tap'); chooser('swap'); sc.scrollTop = 0;
+    var f = o.up && $('#findproject') || sc.querySelector('[aria-checked="true"]') || sc.querySelector('[data-act="unpick"]'); f.focus({ preventScroll: true });
+  }
+  ACT.project = function () { if (listening) hush(); openChooser({ kind: kindOf(canvas.screen) }); };
+  ACT.filter = function () { openChooser({ filter: true }); };
+  ACT.unpick = function () { unpick(); };
+  ACT.clearfind = function () { picking.q = ''; $('#findproject').value = ''; refindProjects(); $('#findproject').focus(); };
+  ACT.toproject = function (b, i) { hap('selection'); if (picking.filter) { filter = i === '' ? null : +i; return unpick(); } draft[picking.kind].project = +i; delete fail[picking.kind]; unpick(); };
+  ACT.search = ACT.elsewhere;
+  /* Drafts stay in their own project, as many as there are. New opens an empty page for the project on screen, or that project's draft. */
+  function stash() { Object.keys(draft).forEach(function (k) { if (!has(k)) return; var d = draft[k]; kept.unshift({ kind: k, words: d.words, detail: d.detail, project: d.project, bug: d.kind }); d.words = ''; if (d.detail) d.detail = ''; caret[k] = null; }); }
+  function keptAt(k, i) { return kept.filter(function (d) { return d.kind === k && d.project === i; })[0]; }
+  function unstash(o) { kept.splice(kept.indexOf(o), 1); var d = draft[o.kind]; d.words = o.words; d.project = o.project; if (o.kind !== 'goal') d.detail = o.detail || ''; if (o.bug) d.kind = o.bug; }
+  var newMenu = ACT['new'];
+  ACT['new'] = function (b) {
+    stash(); newMenu(b); var at = here(), first = {};
+    ['task', 'goal', 'idea', 'backlog'].forEach(function (k) { first[k] = keptAt(k, at); if (first[k]) layer.querySelector('[data-act="start"][data-id="' + k + '"]').insertAdjacentHTML('beforeend', '<span class="meta">Draft</span>'); });
+    var rest = kept.map(function (d, i) { return d === first[d.kind] ? '' : '<li role="none"><button class="choice" role="menuitem" data-act="resume" data-id="' + i + '">' + ic(KINDS[d.kind][1]) + '<span>' + KINDS[d.kind][0] + ' draft<br><span class="meta">' + PROJECTS[d.project][0] + '</span></span></button></li>'; }).join('');
+    if (rest) layer.querySelector('.newmenu ul').insertAdjacentHTML('beforeend', '<li role="separator" class="sep"></li>' + rest);
+  };
+  function openForm(k) { kindOpen(k); if (k !== 'goal' || has(k)) setTimeout(function () { focusWords(k); }, 280); }
+  ACT.start = function (b, k) { var o = keptAt(k, here()); if (o) unstash(o); else draft[k].project = here(); openForm(k); };
+  ACT.resume = function (b, i) { var o = kept[i]; unstash(o); openForm(o.kind); };
+  var keepClear = clear;
+  clear = function (k) { var i = draft[k].project; keepClear(k); used = [i].concat(used.filter(function (u) { return u !== i; })); };
+  var sendOld = submit;
+  submit = function (kind, how) {
+    var d = draft[kind], p = project(d.project), i = d.project, words = d.words.trim(), was = snack;
+    if (kind === 'goal') { snack = null; var gone = setInterval(function () {
+      if (!d.words) { clearInterval(gone); made.unshift({ plan: plan, project: i }); if (filter != null && filter !== i) snack = { on: 'goals', text: short(words) + ' is being planned in ' + p.project, label: 'Open', act: function () { canvas.navigate('plan'); } }; }
+      else if (fail.goal === 'shown') clearInterval(gone);
+    }, 40); }
+    sendOld(kind, how); if (kind !== 'task') return;
+    var wait = setInterval(function () { if (snack && snack !== was) { clearInterval(wait); snack.text = short(words) + (how === 'save' ? ' saved in ' : ' started in ') + p.project; if (canvas.screen === 'goals') goalsPage(); } else if (!d.words && !snack) clearInterval(wait); }, 40);
+  };
+  var stageOld = setStage;
+  setStage = function (pl, st) { stageOld(pl, st); if (canvas.screen === 'goals') goalsPage(); };
+  ACT.openplan = function (b, i) { plan = made[i].plan; canvas.navigate('plan'); };
+  var bringOld = bring;
+  bring = function (k, words, detail, proj, then) { var o = keptAt(k, proj); if (o && !has(k)) unstash(o); bringOld(k, words, detail, proj, function (add) { if (!has(k) || !add) draft[k].project = proj; then(add); }); };
+  render = function (cls) { var s = canvas.screen, k = kindOf(s); if (picking && (picking.filter ? s !== 'goals' : k !== picking.kind)) picking = null; if (k) composer(k, cls); else if (s === 'goals') goalsPage(cls); else planPage(cls); };
+  canvas.root.addEventListener('input', function (e) { if (!e.target.matches || !e.target.matches('[data-find]')) return; e.stopImmediatePropagation(); picking.q = e.target.value; refindProjects(); });
+  canvas.root.addEventListener('keydown', function (e) {
+    if (!picking || !layer.hidden) return;
+    var inField = e.target.matches && e.target.matches('[data-find]');
+    if (e.key === 'Escape') { e.stopPropagation(); unpick(); }
+    else if (e.key === 'Enter' && inField) { var r = $('#projects [data-top]'), no = $('#projects [aria-disabled="true"]'); e.preventDefault(); if (r) r.click(); else if (picking.q.trim()) { hap('error'); if (no) $('#projcount').textContent = no.querySelector('.strong').textContent + ': ' + no.querySelector('.meta').textContent; } }
+    else if (e.key === 'ArrowDown' && inField) { var f = $('#projects [role="radio"]'); if (f) { e.preventDefault(); f.focus(); } }
+  });
+
+  canvas.root.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') { hap('error'); return; }
+    if (t.hasAttribute('data-tab')) { var to = t.getAttribute('data-tab'); if (to === canvas.screen) $('[data-screen="' + to + '"]').scrollTo({ top: 0, behavior: 'smooth' }); else if (to !== 'goals') ACT.elsewhere(); else { hap('selection'); snack = null; canvas.navigate(to, { replace: true }); } return; }
+    var f = ACT[t.getAttribute('data-act')]; if (f) f(t, t.getAttribute('data-id'));
+  });
+  canvas.root.addEventListener('click', function (e) { var w = e.target.closest && e.target.closest('.write'); if (w && !e.target.closest('textarea,button,label') && !listening) focusWords(kindOf(canvas.screen)); });
+  var TYPES = '[data-find],[data-field],[data-own],[data-cut]';
+  canvas.root.addEventListener('input', function (e) {
+    var t = e.target, k = kindOf(canvas.screen); if (!t.matches || !t.matches(TYPES)) return;
+    if (t.hasAttribute('data-field')) draft[k][t.getAttribute('data-field')] = t.value; else if (t.hasAttribute('data-own')) { say(idea).own = t.value; syncPlan(); }
+    else { cutForm[t.getAttribute('data-cut')] = t.value; var b = $('[data-screen="cut"] .dock .main span'); if (b && !cutForm.after) b.textContent = 'Cut ' + (cutForm.name.trim() || 'it'); }
+    if (k === 'goal' && !listening && !!draft.goal.words.trim() !== !!$('[data-screen="newgoal"] .actions [data-act="submit"]')) syncButtons('goal');
+    var er = $('[data-screen="' + canvas.screen + '"] .err'); if (er && er.firstChild && t.value.trim()) er.innerHTML = '';
+  });
+  canvas.root.addEventListener('focusin', function (e) { if (e.target.matches(TYPES) && !e.target.readOnly) { $('[data-screen="' + canvas.screen + '"]').setAttribute('data-kb', ''); reveal(e.target); canvas.refresh(); } });
+  canvas.root.addEventListener('focusout', function (e) { var t = e.target; if (t.matches && t.matches('[data-field]') && !listening) caret[t.id.split('-')[0]] = { key: t.getAttribute('data-field'), s: t.selectionStart, e: t.selectionEnd }; });
+  canvas.root.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches(TYPES)) setTimeout(function () { $$('[data-kb]').forEach(function (s) { if (!s.querySelector('textarea:focus,input:focus,.barsend :focus')) { s.removeAttribute('data-kb'); canvas.refresh(); } }); }, 180); });
+  canvas.root.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !layer.hidden && !$('.faceid')) { e.stopPropagation(); ACT.close(); return; }
+    if (e.key === 'Tab' && !layer.hidden) { var f = [].slice.call(layer.querySelectorAll('button:not([disabled])')), i = f.indexOf(canvas.root.activeElement); if (f.length && ((e.shiftKey && i <= 0) || (!e.shiftKey && i === f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+    var g = e.target.closest && e.target.closest('[role="radiogroup"]'), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (g && d) { var rs = [].slice.call(g.querySelectorAll('[role="radio"]')), n = rs[(rs.indexOf(e.target) + d + rs.length) % rs.length]; e.preventDefault(); n.focus(); }
+  });
+
+  $$('[data-screen]').forEach(function (s) { s.addEventListener('scroll', function () { s.classList.toggle('scrolled', s.scrollTop > 40); }, { passive: true }); });
+  var depth = 0;
+  reset();
+  canvas.onNavigate(function (n) {
+    if (!layer.hidden) closeLayer(true); if (listening) hush();
+    $$('[data-kb]').forEach(function (s) { s.removeAttribute('data-kb'); });
+    var from = depth; depth = n.depth; if (n.from !== n.screen) { open.work = open.log = false; $('[data-screen="' + n.screen + '"]').scrollTop = 0; }
+    render(!n.from || n.from === n.screen ? '' : n.depth > from ? 'push' : n.depth < from ? 'pop' : '');
+    if (n.screen === 'plan' && plan.stage === 'making') making(plan);
+    if (n.from && n.from !== n.screen) setTimeout(function () { var a = canvas.root.activeElement; if (layer.hidden && !(a && a.closest('[data-screen="' + canvas.screen + '"]'))) focusTitle(); }, 60);
+  });
+  canvas.onResize(function () { var f = canvas.root.activeElement; if (f && f.matches && f.matches(TYPES)) reveal(f); });
+  var last;
+  canvas.onState(function (s) { if (last === s) return; last = s; closeLayer(true); reset(); $$('[data-screen]').forEach(function (x) { x.scrollTop = 0; }); render(); if (plan.stage === 'making' && canvas.screen === 'plan') making(plan); });
+};
+</script>

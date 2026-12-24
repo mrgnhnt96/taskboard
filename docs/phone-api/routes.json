@@ -137,7 +137,7 @@
       "new": false,
       "face": "depends",
       "for": false,
-      "body": ["request_id", "title", "detail", "project", "goal_id", "status", "pickup", "not_backlog"],
+      "body": ["request_id", "title", "detail", "project", "goal_id", "status", "pickup", "not_backlog", "files"],
       "required": ["request_id", "title", "project"]
     },
     {
@@ -158,6 +158,18 @@
       "body": ["request_id", "mode"],
       "required": ["request_id", "mode"]
     },
+    {"method": "POST", "path": "/phone/files", "new": true, "face": "no", "for": false, "query": ["request_id", "name", "sha256"], "required": ["request_id", "name", "sha256"]},
+    {"method": "POST", "path": "/phone/files/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
+    {
+      "method": "POST",
+      "path": "/phone/tasks/:id/edit",
+      "new": true,
+      "face": "no",
+      "for": false,
+      "body": ["request_id", "title", "detail", "done_when", "project", "files", "remove"],
+      "required": ["request_id"]
+    },
+    {"method": "POST", "path": "/phone/tasks/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/tasks/:id/requeue", "new": false, "face": "yes", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {
       "method": "POST",
@@ -165,7 +177,7 @@
       "new": true,
       "face": "depends",
       "for": false,
-      "body": ["request_id", "words", "project", "run"],
+      "body": ["request_id", "words", "project", "run", "as", "files", "copy"],
       "required": ["request_id", "words", "project", "run"]
     },
     {
@@ -177,6 +189,7 @@
       "body": ["request_id", "words", "run"],
       "required": ["request_id", "run"]
     },
+    {"method": "POST", "path": "/phone/goal-plans/:id/plan-as", "new": true, "face": "no", "for": false, "body": ["request_id", "as"], "required": ["request_id", "as"]},
     {"method": "POST", "path": "/phone/goal-plans/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/phone/goals/:id/drop", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
     {"method": "POST", "path": "/phone/goals/:id/restore", "new": true, "face": "no", "for": false, "body": ["request_id"], "required": ["request_id"]},
@@ -187,7 +200,7 @@
       "new": false,
       "face": "no",
       "for": false,
-      "body": ["request_id", "title", "detail", "project"],
+      "body": ["request_id", "title", "detail", "project", "files"],
       "required": ["request_id", "title", "project"]
     },
     {
@@ -210,7 +223,7 @@
       "new": false,
       "face": "no",
       "for": false,
-      "body": ["request_id", "title", "kind", "project", "detail"],
+      "body": ["request_id", "title", "kind", "project", "detail", "files"],
       "required": ["request_id", "title", "kind", "project"]
     },
     {

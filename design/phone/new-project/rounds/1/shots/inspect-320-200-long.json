@@ -1,0 +1,402 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 10,
+  "controls": 10,
+  "tabStops": 8,
+  "issues": 7,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "textarea#task-words.words.big \"Title\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 628
+  },
+  {
+   "kind": "cut",
+   "el": "label.fieldlabel \"Details\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 701
+  },
+  {
+   "kind": "cut",
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 854
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Save\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 944
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Start now\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 1016
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-words.words.big \"Title\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @496,285",
+  "2 button.kindbtn \"New task, change kind\" @606,285",
+  "3 button.projline \"Project: studio-site-photo-archive-importer on Mac Studio\" @496,333",
+  "4 textarea#task-words.words.big \"Title\" @496,636",
+  "5 textarea#task-detail.words.small \"Details\" @496,1505",
+  "6 button.btn.round \"Dictate\" @496,1685",
+  "7 button.btn \"Save\" @556,1685",
+  "8 button.btn.main \"Start now\" @496,1757"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/new-project/rounds/1/shots/inspect-320-200-long.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "text": "Cancel",
+   "font": "34/400",
+   "box": [
+    496,
+    286,
+    102,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span \"Task\"",
+   "uh": "newtask.head",
+   "text": "Task",
+   "font": "34/500",
+   "box": [
+    614,
+    286,
+    69,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span.strong \"studio-site-photo-archive-importer\"",
+   "uh": "newtask.project",
+   "text": "studio-site-photo-archive-importer",
+   "font": "34/500",
+   "box": [
+    544,
+    337,
+    176,
+    182
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3
+  },
+  {
+   "el": "span.meta \"Mac Studio\"",
+   "uh": "newtask.project",
+   "text": "Mac Studio",
+   "font": "30/400",
+   "box": [
+    544,
+    521,
+    147,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "text": "Title",
+   "font": "30/500",
+   "box": [
+    496,
+    587,
+    61,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "text": "Show the album year next to the album na",
+   "font": "44/500",
+   "box": [
+    496,
+    636,
+    288,
+    786
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 628
+   }
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "text": "Details",
+   "font": "30/500",
+   "box": [
+    496,
+    1456,
+    94,
+    39
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 701
+   }
+  },
+  {
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "uh": "newtask.words",
+   "text": "Leave it out when Roon doesn’t know the ",
+   "font": "34/400",
+   "box": [
+    496,
+    1505,
+    288,
+    143
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 854
+   }
+  },
+  {
+   "el": "span \"Save\"",
+   "uh": "newtask.actions",
+   "text": "Save",
+   "font": "34/500",
+   "box": [
+    633,
+    1694,
+    73,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 944
+   }
+  },
+  {
+   "el": "span \"Start now\"",
+   "uh": "newtask.actions",
+   "text": "Start now",
+   "font": "34/500",
+   "box": [
+    581,
+    1766,
+    146,
+    44
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 1016
+   }
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    102,
+    48
+   ],
+   "box": [
+    496,
+    285,
+    102,
+    48
+   ]
+  },
+  {
+   "el": "button.kindbtn \"New task, change kind\"",
+   "uh": "newtask.head",
+   "control": true,
+   "size": [
+    105,
+    48
+   ],
+   "box": [
+    606,
+    285,
+    105,
+    48
+   ]
+  },
+  {
+   "el": "button.projline \"Project: studio-site-photo-archive-importer on Mac Studio\"",
+   "uh": "newtask.project",
+   "control": true,
+   "size": [
+    288,
+    234
+   ],
+   "box": [
+    496,
+    333,
+    288,
+    234
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    288,
+    42
+   ],
+   "box": [
+    496,
+    586,
+    288,
+    42
+   ]
+  },
+  {
+   "el": "textarea#task-words.words.big \"Title\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    288,
+    786
+   ],
+   "box": [
+    496,
+    636,
+    288,
+    786
+   ]
+  },
+  {
+   "el": "label.fieldlabel \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    288,
+    42
+   ],
+   "box": [
+    496,
+    1455,
+    288,
+    42
+   ]
+  },
+  {
+   "el": "textarea#task-detail.words.small \"Details\"",
+   "uh": "newtask.words",
+   "control": true,
+   "size": [
+    288,
+    143
+   ],
+   "box": [
+    496,
+    1505,
+    288,
+    143
+   ]
+  },
+  {
+   "el": "button.btn.round \"Dictate\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    52,
+    64
+   ],
+   "box": [
+    496,
+    1685,
+    52,
+    64
+   ]
+  },
+  {
+   "el": "button.btn \"Save\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    228,
+    64
+   ],
+   "box": [
+    556,
+    1685,
+    228,
+    64
+   ]
+  },
+  {
+   "el": "button.btn.main \"Start now\"",
+   "uh": "newtask.actions",
+   "control": true,
+   "size": [
+    288,
+    64
+   ],
+   "box": [
+    496,
+    1757,
+    288,
+    64
+   ]
+  }
+ ]
+}

@@ -8,11 +8,12 @@
 //! One idea is planned once at a time, never while it's being dug into. Nothing about a plan running is
 //! kept in the database, so a plan the board lost (it stopped while Claude read) leaves the idea as it was.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::phone_files::{self, Of};
 use crate::util::*;
 use crate::{board, dig, fields, ideas, ops, p, planning, triage};
 
@@ -36,7 +37,8 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
     let Some(repo) = dig::checkout(app, &project)? else {
         return err(409, format!("{me}'s project {project} has no checkout on this Mac to read."));
     };
-    let prompt = prompt(app, &i, &repo)?;
+    let files = phone_files::paths(app, Of::Idea(i.id()))?;
+    let prompt = prompt(app, &i, &repo, &files)?;
     {
         let mut s = app.shared.lock();
         if s.digging.contains(&i.id()) {
@@ -54,7 +56,7 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
     let id = i.id();
     let by = board::caller(app, body, board::OWNER);
     app.queue_slow(Box::new(move |a: &App| {
-        let answer = triage::ask_in_with(a, prompt, schema(a.cfg.models.enabled), Some(&repo), &[], TIMEOUT_SECS)
+        let answer = triage::ask_in_until(a, prompt, schema(a.cfg.models.enabled), Some(&repo), &phone_files::folders(&files), &[], TIMEOUT_SECS, &|| false)
             .and_then(|v| checked(&v, a.cfg.models.enabled));
         if let Err(e) = finish(a, id, &project, &by, answer) {
             a.info(format!("ideas: recording {}'s plan failed: {}", rf("idea", id), e.message));
@@ -116,6 +118,7 @@ fn make(app: &App, id: i64, project: &str, by: &str, plan: &Value) -> Result<i64
     }
     note += &format!("\nThe idea, its notes and reports: tb idea show {me}");
     board::add_goal_note(app, gid, "decision", &note, Some(WHO), true, None)?;
+    phone_files::copy(app, Of::Idea(id), Of::Goal(gid))?;
     app.db.update("ideas", &json!(id), fields!["state" => "planned", "goal_id" => gid, "updated_at" => now_iso()])?;
     Ok(gid)
 }
@@ -145,7 +148,107 @@ pub(crate) fn make_goal(app: &App, project: &str, plan: &Value, from: &str) -> R
     Ok(gid)
 }
 
+/// Claude's checked task `plan`, planned and in no goal. Call it in a transaction.
+pub(crate) fn make_task(app: &App, project: &str, plan: &Value, from: &str) -> Result<i64> {
+    let c = ops::new_task(
+        app,
+        &json!({"title": plan["title"], "detail": with_done_when(&body_str(plan, "detail"), &body_str(plan, "done_when")), "project": project,
+                "est": plan["minutes"], "status": "planned", "pickup": {"mode": "queue"}, "model": plan["model"], "not_backlog": true,
+                "origin": {"from": from, "by": WHO}}),
+        WHO,
+        Some(&format!("{from} by {WHO}")),
+    )?;
+    Ok(c["id"].as_i64().unwrap_or(0))
+}
+
+const DONE_WHEN: &str = "Done when: ";
+
+/// A task's details with when it's done as their last paragraph, which is where its agent reads it.
+pub(crate) fn with_done_when(detail: &str, done_when: &str) -> String {
+    match (detail.trim(), done_when.trim()) {
+        (d, "") => d.to_string(),
+        ("", w) => format!("{DONE_WHEN}{w}"),
+        (d, w) => format!("{d}\n\n{DONE_WHEN}{w}"),
+    }
+}
+
+/// A task's details, and when it's done if they end by saying so.
+pub(crate) fn split_done_when(detail: &str) -> (&str, Option<&str>) {
+    if let Some(w) = detail.strip_prefix(DONE_WHEN) {
+        return ("", Some(w));
+    }
+    match detail.rfind(&format!("\n\n{DONE_WHEN}")) {
+        Some(at) => (&detail[..at], Some(&detail[at + 2 + DONE_WHEN.len()..])),
+        None => (detail, None),
+    }
+}
+
 // ------------------------------------------------------------------ asking Claude
+
+/// What Claude is asked to plan something into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Make {
+    Task,
+    Goal,
+    /// One of the two, whichever Claude finds fits.
+    Auto,
+}
+
+/// What Claude planned, made safe to make (`checked`, `checked_task`).
+pub(crate) enum Plan {
+    Task(Value),
+    Goal(Value),
+}
+
+impl Make {
+    pub fn read(s: &str) -> Make {
+        match s {
+            "task" => Make::Task,
+            "auto" => Make::Auto,
+            _ => Make::Goal,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Make::Task => "task",
+            Make::Goal => "goal",
+            Make::Auto => "auto",
+        }
+    }
+
+    pub(crate) fn schema(self, models: bool) -> Value {
+        match self {
+            Make::Task => task_schema(models),
+            Make::Goal => schema(models),
+            Make::Auto => json!({"type": "object", "required": ["as"],
+                "properties": {"as": {"enum": ["task", "goal"]}, "task": task_schema(models), "goal": schema(models)}}),
+        }
+    }
+
+    pub(crate) fn checked(self, v: &Value, models: bool) -> std::result::Result<Plan, String> {
+        match self {
+            Make::Task => checked_task(v, models).map(Plan::Task),
+            Make::Goal => checked(v, models).map(Plan::Goal),
+            Make::Auto if v["as"] == "task" => checked_task(&v["task"], models).map(Plan::Task),
+            Make::Auto => checked(&v["goal"], models).map(Plan::Goal),
+        }
+    }
+}
+
+fn task_schema(models: bool) -> Value {
+    let mut task = json!({"type": "object", "required": ["title", "detail", "done_when", "minutes"],
+        "properties": {
+            "title": {"type": "string"},
+            "detail": {"type": "string"},
+            "done_when": {"type": "string"},
+            "minutes": {"type": "integer"}}});
+    if models {
+        task["required"].as_array_mut().unwrap().push(json!("model"));
+        task["properties"]["model"] = json!({"enum": ["small", "large"]});
+    }
+    task
+}
 
 pub(crate) fn schema(models: bool) -> Value {
     let mut task = json!({"type": "object", "required": ["title", "detail", "after", "stack_on", "stack_merge"],
@@ -168,17 +271,50 @@ pub(crate) fn schema(models: bool) -> Value {
 }
 
 /// How to plan, for the prompt: what it's planning (`opening`, a sentence), and what to answer with.
-pub(crate) fn brief(app: &App, repo: &Path, opening: &str) -> String {
-    let owner = &app.cfg.owner;
+pub(crate) fn brief(app: &App, repo: &Path, opening: &str, into: Make) -> String {
     let head = dig::git(repo, &["rev-parse", "HEAD"]);
     let at = head.as_deref().map(|s| format!(" at commit {}", short(s))).unwrap_or_default();
-    let model = if app.cfg.models.enabled { "\n- model: small or large, by the rules' model rule." } else { "" };
+    let what = match into {
+        Make::Task => "one task, which one agent finishes in one pull request",
+        Make::Goal => "one goal and its tasks",
+        Make::Auto => "one task when one agent can finish it in one pull request, or else one goal and its tasks",
+    };
+    let answer = match into {
+        Make::Task => format!("Answer with:\n{}", task_fields(app)),
+        Make::Goal => format!("Answer with:\n{}", goal_fields(app)),
+        Make::Auto => format!(
+            "Answer with \"as\", task or goal, and only the field of that name.\n\nA task has:\n{}\n\nA goal has:\n{}",
+            task_fields(app),
+            goal_fields(app)
+        ),
+    };
     format!(
-        "{opening} Plan it into one goal and its tasks. You're in the \
+        "{opening} Plan it into {what}. You're in the \
          project's checkout{at} and may read it (Read, Grep and Glob); you can't change anything. Read the code the \
-         work touches before slicing it.\n\n\
-         Answer with:\n\
-         - name: the goal's name, 2 to 6 plain words.\n\
+         work touches before slicing it.\n\n{answer}"
+    )
+}
+
+fn model_field(app: &App) -> &'static str {
+    if app.cfg.models.enabled { "\n- model: small or large, by the rules' model rule." } else { "" }
+}
+
+fn task_fields(app: &App) -> String {
+    format!(
+        "- title: one line saying what will be different.\n\
+         - detail: what to build, where in the code, and what review will check (migrations, API shape, how it \
+         behaves when it's switched off, edge cases), so the first PR passes. Leave out when it's done.\n\
+         - done_when: when it's done, as something {} can check, in a sentence or two.\n\
+         - minutes: your honest estimate of the agent working time it takes, in minutes.{}",
+        app.cfg.owner,
+        model_field(app)
+    )
+}
+
+fn goal_fields(app: &App) -> String {
+    let (owner, model) = (&app.cfg.owner, model_field(app));
+    format!(
+        "- name: the goal's name, 2 to 6 plain words.\n\
          - tldr: what the goal gets {owner}, in two or three plain sentences.\n\
          - outcome: when the goal is done, as something {owner} can check.\n\
          - tasks: in the order they should run. Each has a title (one line), and a detail saying what to build, \
@@ -192,11 +328,11 @@ pub(crate) fn brief(app: &App, repo: &Path, opening: &str) -> String {
     )
 }
 
-fn prompt(app: &App, i: &Row, repo: &Path) -> Result<String> {
+fn prompt(app: &App, i: &Row, repo: &Path, files: &[PathBuf]) -> Result<String> {
     let owner = &app.cfg.owner;
     let project = i.st("project");
     let me = rf("idea", i.id());
-    let mut parts = vec![brief(app, repo, &format!("{owner} has an idea for {project} that's ready to plan."))];
+    let mut parts = vec![brief(app, repo, &format!("{owner} has an idea for {project} that's ready to plan."), Make::Goal)];
     let mut idea = format!("The idea, {me}: {}", i.st("title"));
     let detail = i.st("detail");
     if !detail.trim().is_empty() {
@@ -215,6 +351,7 @@ fn prompt(app: &App, i: &Row, repo: &Path) -> Result<String> {
             lines.join("\n\n")
         ));
     }
+    parts.extend(phone_files::told(owner, files));
     let about = format!("{}\n{}", i.st("title"), detail);
     parts.push(planning::block(app, Some(&project), &about));
     Ok(parts.join("\n\n"))
@@ -238,6 +375,24 @@ pub(crate) fn report_text(r: &Row) -> String {
         out.push(format!("{head}:\n{}", items.iter().map(|s| format!("- {s}")).collect::<Vec<_>>().join("\n")));
     }
     out.join("\n")
+}
+
+/// Claude's one task made safe to make: a title, when it's done and an estimate.
+fn checked_task(v: &Value, models: bool) -> std::result::Result<Value, String> {
+    let title = one_line(v["title"].as_str().unwrap_or(""), TITLE_MAX);
+    if title.is_empty() {
+        return Err("claude's plan had no title".into());
+    }
+    let done_when = clip(v["done_when"].as_str().unwrap_or("").trim(), 2_000);
+    if done_when.is_empty() {
+        return Err("claude's plan didn't say when it's done".into());
+    }
+    let Some(minutes) = v["minutes"].as_i64().filter(|m| *m > 0) else {
+        return Err("claude's plan had no estimate".into());
+    };
+    let model = v["model"].as_str().filter(|m| models && ["small", "large"].contains(m));
+    Ok(json!({"title": title, "detail": clip(v["detail"].as_str().unwrap_or("").trim(), DETAIL_MAX),
+              "done_when": done_when, "minutes": minutes, "model": model}))
 }
 
 /// Claude's plan made safe to make: a name (the first line, clipped), an outcome, one to `TASKS_MAX`
@@ -309,5 +464,34 @@ mod tests {
         assert!(checked(&json!({"name": "", "outcome": "y", "tasks": [{"title": "a"}]}), false).is_err());
         let many: Vec<Value> = (0..20).map(|k| json!({"title": format!("t{k}")})).collect();
         assert_eq!(checked(&json!({"name": "x", "outcome": "y", "tasks": many}), false).unwrap()["tasks"].as_array().unwrap().len(), TASKS_MAX);
+    }
+
+    #[test]
+    fn a_plan_is_one_task_or_a_goal() {
+        let task = json!({"title": " Group\npings ", "detail": " Read the inbox. ", "done_when": "One ping a morning.", "minutes": 45, "model": "small"});
+        let goal = json!({"name": "Better inbox", "outcome": "Fewer pings.", "tasks": [{"title": "Schema"}]});
+        let of = |into: Make, v: &Value| into.checked(v, true).map(|p| match p {
+            Plan::Task(t) => ("task", t),
+            Plan::Goal(g) => ("goal", g),
+        });
+        let made = json!({"title": "Group pings", "detail": "Read the inbox.", "done_when": "One ping a morning.", "minutes": 45, "model": "small"});
+        assert_eq!(of(Make::Task, &task), Ok(("task", made.clone())));
+        assert_eq!(of(Make::Auto, &json!({"as": "task", "task": task, "goal": goal})), Ok(("task", made)));
+        assert_eq!(of(Make::Auto, &json!({"as": "goal", "goal": goal})).unwrap().0, "goal");
+        assert_eq!(of(Make::Goal, &goal).unwrap().0, "goal");
+        for (field, bad) in [("title", json!(" ")), ("done_when", json!("")), ("minutes", json!(0)), ("minutes", Value::Null)] {
+            let mut t = task.clone();
+            t[field] = bad;
+            assert!(of(Make::Task, &t).is_err(), "{field}");
+        }
+        assert!(of(Make::Auto, &json!({"as": "goal", "task": task})).is_err());
+    }
+
+    #[test]
+    fn when_a_task_is_done_is_the_end_of_its_details() {
+        for (detail, done) in [("Read it.\n\nThen write.", "It's\n\nthere."), ("", "Done."), ("Read it.", "")] {
+            let whole = with_done_when(detail, done);
+            assert_eq!(split_done_when(&whole), (detail, Some(done).filter(|d| !d.is_empty())), "{whole}");
+        }
     }
 }

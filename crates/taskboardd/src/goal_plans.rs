@@ -1,10 +1,14 @@
-//! Goals described in words: the owner says what they want (from the phone), and a headless `claude -p`
-//! plans it the way it plans an idea (`idea_plan`), reading the project's checkout. The board makes the
-//! goal and its planned tasks, then has the plan reviewed.
+//! Work described in words: the owner says what they want (from the phone), and a headless `claude -p`
+//! plans it the way it plans an idea (`idea_plan`), reading the project's checkout and what the owner
+//! attached. It's planned into a goal, into one task, or into whichever Claude finds fits (`make`). The
+//! board makes the goal and its planned tasks and has the plan reviewed, or makes the one planned task.
 //!
-//! The owner chooses up front whether it runs as soon as it's planned. It then runs once the plan review
-//! finds nothing. When planning fails or the review finds a problem it doesn't run, `run_dropped` says
-//! why, and an alert tells the owner.
+//! The owner chooses up front whether it runs as soon as it's planned. A goal then runs once the plan review
+//! finds nothing; a task starts at once. When planning fails or the review finds a problem it doesn't run,
+//! `run_dropped` says why, and an alert tells the owner.
+//!
+//! The same words can be planned as the other kind too (`plan_as`). Both plans stay until work on one
+//! begins, and the other is then dropped (`settle_pairs`).
 //!
 //! A plan being written is a row here, so one the board lost (it stopped while Claude read) is failed and
 //! can be retried. Reads and the runner's tick settle those (`settle`).
@@ -13,6 +17,8 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::util::*;
+use crate::idea_plan::{Make, Plan};
+use crate::phone_files::{self, Of};
 use crate::{board, dig, dispatch, fields, idea_plan, p, plan_review, planning, triage};
 
 pub const SCHEMA: &str = "
@@ -33,38 +39,155 @@ CREATE TABLE IF NOT EXISTS goal_plans (
 );
 ";
 
-pub const ADDED: &[(&str, &str, &str)] = &[("goal_plans", "replaces", "INTEGER")];
+pub const ADDED: &[(&str, &str, &str)] = &[
+    ("goal_plans", "replaces", "INTEGER"),
+    // What the owner asked for: task, goal (none given), or auto for Claude to pick.
+    ("goal_plans", "make", "TEXT"),
+    // The task, once planned into one.
+    ("goal_plans", "task_id", "INTEGER"),
+    // The plan of the same words as the other kind that this one was made from.
+    ("goal_plans", "other", "INTEGER"),
+];
 
 const WORDS_MAX: usize = 20_000;
+const FROM: &str = "Planned from the owner's words";
 const LOST: &str = "The Mac's board stopped while Claude was planning this.";
 
 pub fn get(app: &App, id: i64) -> Result<Row> {
     settle(app)?;
     match app.db.q1("SELECT * FROM goal_plans WHERE id = ? AND state != 'dropped'", p![id])? {
         Some(r) => Ok(r),
-        None => err(404, "That goal isn't being planned any more."),
+        None => err(404, "That isn't being planned any more."),
     }
+}
+
+/// What the owner asked for it to be planned into.
+pub fn into(plan: &Row) -> Make {
+    Make::read(&plan.st("make"))
 }
 
 fn clean_words(body: &Value) -> Result<String> {
     let words = body_str(body, "words").trim().to_string();
     match words.chars().count() {
-        0 => err(400, "Say what the goal is."),
-        n if n > WORDS_MAX => err(400, format!("A goal's description is {WORDS_MAX} characters at most.")),
+        0 => err(400, "Say what you want."),
+        n if n > WORDS_MAX => err(400, format!("What you want is {WORDS_MAX} characters at most.")),
         _ => Ok(words),
     }
 }
 
-/// Starts planning a goal from `words` in `project`, with `run` for running it once it's planned.
-pub fn start(app: &App, body: &Value) -> Result<Row> {
+/// Starts planning `words` in `project`: `as` is what to make, `run` runs it once it's planned. `files`
+/// are what `phone` sent with it, and `copy` are attachments to take from work it was planned as before.
+pub fn start(app: &App, phone: &str, body: &Value) -> Result<Row> {
     let words = clean_words(body)?;
     let project = body_str(body, "project").trim().to_string();
     if !crate::projects::list_projects(app)?.iter().any(|p| p["name"] == project.as_str()) {
         return err(404, format!("There's no project {project}."));
     }
     let now = now_iso();
-    let row = fields!["words" => words, "project" => project.as_str(), "state" => "planning", "created_at" => now, "updated_at" => now];
-    launch(app, &project, as_bool(body.get("run"), false), |a| a.db.insert("goal_plans", row))
+    let make = Make::read(&body_str(body, "as")).name();
+    let row = fields!["words" => words, "project" => project.as_str(), "make" => make, "state" => "planning", "created_at" => now, "updated_at" => now];
+    launch(app, &project, as_bool(body.get("run"), false), |a| {
+        let id = a.db.insert("goal_plans", row)?;
+        phone_files::copy_ids(a, &body["copy"], Of::Plan(id))?;
+        phone_files::attach(a, phone, &body["files"], Of::Plan(id))?;
+        Ok(id)
+    })
+}
+
+/// Plans the same words as the other kind too, and keeps the first plan until work on one begins.
+pub fn plan_as(app: &App, id: i64, kind: &str) -> Result<Row> {
+    let project = get(app, id)?.st("project");
+    launch(app, &project, false, |a| {
+        let r = get(a, id)?;
+        match stands(a, &r)? {
+            Stands::Ready(made) if made.name() == kind => return err(409, format!("It's planned as a {kind} already.")),
+            Stands::Ready(_) => {}
+            Stands::Begun => return err(409, "Work on it has begun."),
+            Stands::Planning => return err(409, "It isn't planned yet."),
+            Stands::Gone => return err(404, "That isn't there any more."),
+        }
+        if other(a, &r)?.is_some() {
+            return err(409, "It's planned both ways already.");
+        }
+        let now = now_iso();
+        let new = a.db.insert("goal_plans", fields!["words" => r.st("words"), "project" => project.as_str(), "make" => kind, "other" => id, "state" => "planning", "created_at" => now, "updated_at" => now])?;
+        phone_files::copy(a, Of::Plan(id), Of::Plan(new))?;
+        Ok(new)
+    })
+}
+
+/// How far a plan has come.
+enum Stands {
+    Planning,
+    /// Planned into this, with no work on it yet.
+    Ready(Make),
+    Begun,
+    Gone,
+}
+
+fn stands(app: &App, r: &Row) -> Result<Stands> {
+    if let Some(id) = r.i("task_id") {
+        return Ok(match board::find_task(app, Some(id))? {
+            None => Stands::Gone,
+            Some(t) if t.s("status") == Some("planned") => Stands::Ready(Make::Task),
+            Some(_) => Stands::Begun,
+        });
+    }
+    if let Some(id) = r.i("goal_id") {
+        return Ok(match board::find_goal(app, Some(id))? {
+            Some(g) if g.b("archived") && crate::phone_rows::goal_state(app, &g)? == "ready" => Stands::Gone,
+            Some(g) if crate::phone_rows::goal_state(app, &g)? == "ready" => Stands::Ready(Make::Goal),
+            Some(_) => Stands::Begun,
+            None => Stands::Gone,
+        });
+    }
+    Ok(if r.s("state") == Some("dropped") { Stands::Gone } else { Stands::Planning })
+}
+
+/// The plan of the same words as the other kind, while there is one.
+pub fn other(app: &App, r: &Row) -> Result<Option<Row>> {
+    for o in app.db.q("SELECT * FROM goal_plans WHERE (other = ? OR id = ?) AND state != 'dropped' ORDER BY id DESC", p![r.id(), r.i("other")])? {
+        if !matches!(stands(app, &o)?, Stands::Gone) {
+            return Ok(Some(o));
+        }
+    }
+    Ok(None)
+}
+
+/// The plan that task or goal `of` was made from.
+pub fn that_made(app: &App, of: Of) -> Result<Option<Row>> {
+    match of {
+        Of::Task(id) => app.db.q1("SELECT * FROM goal_plans WHERE task_id = ?", p![id]),
+        Of::Goal(id) => app.db.q1("SELECT * FROM goal_plans WHERE goal_id = ?", p![id]),
+        _ => Ok(None),
+    }
+}
+
+/// Drops the plan nobody chose once work on the other of its pair has begun. When work on both has, both stay.
+pub fn settle_pairs(app: &App) -> Result<()> {
+    for r in app.db.q("SELECT * FROM goal_plans WHERE other IS NOT NULL AND state != 'dropped'", p![])? {
+        let Some(first) = app.db.q1("SELECT * FROM goal_plans WHERE id = ?", p![r.i("other")])? else { continue };
+        let loser = match (stands(app, &first)?, stands(app, &r)?) {
+            (Stands::Begun, Stands::Planning | Stands::Ready(_)) => &r,
+            (Stands::Planning | Stands::Ready(_), Stands::Begun) => &first,
+            (Stands::Begun, Stands::Begun) => {
+                app.db.update("goal_plans", &json!(r.id()), fields!["other" => null])?;
+                continue;
+            }
+            _ => continue,
+        };
+        let gone = match (loser.i("task_id"), loser.i("goal_id")) {
+            (Some(t), _) => crate::api::delete_task(app, t).map(|_| ()),
+            (_, Some(g)) => drop_goal(app, g).map(|_| ()),
+            _ => drop(app, loser.id()),
+        };
+        // One set to run later stays, as the owner asked for it.
+        if let Err(e) = gone {
+            app.info(format!("goal plans: plan {} stays beside the one that began: {}", loser.id(), e.message));
+            app.db.update("goal_plans", &json!(r.id()), fields!["other" => null])?;
+        }
+    }
+    Ok(())
 }
 
 /// Plans a failed one again, from new `words` when they're given.
@@ -74,7 +197,7 @@ pub fn retry(app: &App, id: i64, body: &Value) -> Result<Row> {
     launch(app, &g.st("project"), as_bool(body.get("run"), false), |a| {
         let now = p![words, now_iso(), id];
         if a.db.changed("UPDATE goal_plans SET state = 'planning', words = ?, error = NULL, run_dropped = NULL, updated_at = ? WHERE id = ? AND state = 'failed'", now)? == 0 {
-            return err(409, "Only a goal that couldn't be planned can be tried again.");
+            return err(409, "Only a plan that failed can be tried again.");
         }
         dispatch::clear_alert_key(a, &alert_key(id))?;
         Ok(id)
@@ -90,7 +213,15 @@ pub fn replan(app: &App, goal: i64) -> Result<Row> {
             return err(409, "Its plan check found nothing to put right.");
         }
         let now = now_iso();
-        a.db.insert("goal_plans", fields!["words" => body_str(&from, "words"), "project" => project.as_str(), "state" => "planning", "replaces" => goal, "created_at" => now, "updated_at" => now])
+        let old = that_made(a, Of::Goal(goal))?;
+        let pair = old.as_ref().and_then(|o| o.i("other"));
+        let id = a.db.insert("goal_plans", fields!["words" => body_str(&from, "words"), "project" => project.as_str(), "state" => "planning", "replaces" => goal, "other" => pair, "created_at" => now, "updated_at" => now])?;
+        if let Some(o) = old {
+            a.db.x("UPDATE goal_plans SET other = ? WHERE other = ?", p![id, o.id()])?;
+            a.db.update("goal_plans", &json!(o.id()), fields!["other" => null])?;
+        }
+        phone_files::copy(a, Of::Goal(goal), Of::Plan(id))?;
+        Ok(id)
     })
 }
 
@@ -100,12 +231,12 @@ fn problems(app: &App, goal: i64) -> Result<Vec<Value>> {
     Ok(card["findings"].as_array().filter(|_| card["state"] == "done").cloned().unwrap_or_default())
 }
 
-/// Stops planning it, and takes it off the list. A goal that's planned already stays.
+/// Stops planning it, and takes it off the list. One that's planned already stays.
 pub fn drop(app: &App, id: i64) -> Result<()> {
-    get(app, id)?;
+    let r = get(app, id)?;
     let gone = app.db.changed("UPDATE goal_plans SET state = 'dropped', step = NULL, updated_at = ? WHERE id = ? AND state IN ('planning', 'failed')", p![now_iso(), id])?;
     if gone == 0 {
-        return err(409, "It's a goal already.");
+        return err(409, format!("It's a {} already.", if r.i("task_id").is_some() { "task" } else { "goal" }));
     }
     app.shared.lock().goal_planning.remove(&id);
     dispatch::clear_alert_key(app, &alert_key(id))
@@ -193,18 +324,22 @@ fn launch(app: &App, project: &str, run: bool, save: impl FnOnce(&App) -> Result
         app.shared.lock().goal_planning.insert(id);
         Ok(id)
     })?;
-    let row = get(app, id)?;
+    let (row, files) = (get(app, id)?, phone_files::paths(app, Of::Plan(id))?);
     let shown = row.clone();
     let project = project.to_string();
     app.queue_slow(Box::new(move |a: &App| {
         a.db.settle();
         let stopped = || !a.shared.lock().goal_planning.contains(&id);
-        let models = a.cfg.models.enabled;
-        let answer = step(a, id, &format!("Reading {project}'s code"))
-            .and_then(|_| prompt(a, &project, &row, &repo))
+        let (models, into) = (a.cfg.models.enabled, into(&row));
+        let reading = match files.is_empty() {
+            true => format!("Reading {project}'s code"),
+            false => format!("Reading {} and {project}'s code", phone_files::counted(&files)),
+        };
+        let answer = step(a, id, &reading)
+            .and_then(|_| prompt(a, &project, &row, &repo, &files))
             .map_err(|e| e.message)
-            .and_then(|prompt| triage::ask_in_until(a, prompt, idea_plan::schema(models), Some(&repo), &[], idea_plan::TIMEOUT_SECS, &stopped))
-            .and_then(|v| idea_plan::checked(&v, models));
+            .and_then(|prompt| triage::ask_in_until(a, prompt, into.schema(models), Some(&repo), &phone_files::folders(&files), &[], idea_plan::TIMEOUT_SECS, &stopped))
+            .and_then(|v| into.checked(&v, models));
         if let Err(e) = finish(a, id, answer) {
             a.info(format!("goal plans: recording plan {id} failed: {}", e.message));
         }
@@ -217,12 +352,13 @@ fn step(app: &App, id: i64, what: &str) -> Result<()> {
     app.db.x("UPDATE goal_plans SET step = ?, updated_at = ? WHERE id = ? AND state = 'planning'", p![what, now_iso(), id]).map(|_| ())
 }
 
-fn prompt(app: &App, project: &str, plan: &Row, repo: &std::path::Path) -> Result<String> {
+fn prompt(app: &App, project: &str, plan: &Row, repo: &std::path::Path, files: &[std::path::PathBuf]) -> Result<String> {
     let (owner, words) = (&app.cfg.owner, plan.st("words"));
     let mut parts = vec![
-        idea_plan::brief(app, repo, &format!("{owner} described something to build in {project}.")),
+        idea_plan::brief(app, repo, &format!("{owner} described something to build in {project}."), into(plan)),
         format!("In {owner}'s words:\n{words}"),
     ];
+    parts.extend(phone_files::told(owner, files));
     if let Some(goal) = plan.i("replaces") {
         parts.push(earlier(app, goal)?);
     }
@@ -243,11 +379,22 @@ fn earlier(app: &App, goal: i64) -> Result<String> {
 }
 
 /// Makes Claude's plan, or keeps why there's none. Nothing when the owner dropped it meanwhile.
-fn finish(app: &App, id: i64, answer: std::result::Result<Value, String>) -> Result<()> {
+fn finish(app: &App, id: i64, answer: std::result::Result<Plan, String>) -> Result<()> {
     let made = answer.map_err(|e| ApiError::new(500, e)).and_then(|plan| {
         app.db.tx(|| {
             let Some(r) = app.db.q1("SELECT * FROM goal_plans WHERE id = ? AND state = 'planning'", p![id])? else { return Ok(None) };
-            let gid = idea_plan::make_goal(app, &r.st("project"), &plan, "Planned from the owner's words")?;
+            let plan = match plan {
+                Plan::Goal(plan) => plan,
+                Plan::Task(plan) => {
+                    let task = idea_plan::make_task(app, &r.st("project"), &plan, FROM)?;
+                    phone_files::copy(app, Of::Plan(id), Of::Task(task))?;
+                    app.db.update("goal_plans", &json!(id), fields!["state" => "planned", "task_id" => task, "step" => null, "updated_at" => now_iso()])?;
+                    dispatch::clear_alert_key(app, &alert_key(id))?;
+                    return Ok(Some(()));
+                }
+            };
+            let gid = idea_plan::make_goal(app, &r.st("project"), &plan, FROM)?;
+            phone_files::copy(app, Of::Plan(id), Of::Goal(gid))?;
             let note = format!("Planned from {}'s words: {}", app.cfg.owner, clip(&r.st("words"), 4_000));
             board::add_goal_note(app, gid, "decision", &note, Some(idea_plan::WHO), true, None)?;
             if let Some(old) = r.i("replaces") {
@@ -258,7 +405,7 @@ fn finish(app: &App, id: i64, answer: std::result::Result<Value, String>) -> Res
             // In the same commit, so the goal is never seen planned with no review of it.
             plan_review::queue(app, gid, "it was planned from the owner's words", "goal_plan", None);
             dispatch::clear_alert_key(app, &alert_key(id))?;
-            Ok(Some(gid))
+            Ok(Some(()))
         })
     });
     match made {
@@ -280,7 +427,12 @@ fn failed(app: &App, id: i64, why: &str) -> Result<()> {
         Ok(r)
     })?;
     let Some(r) = r else { return Ok(()) };
-    let text = format!("The goal you described couldn't be planned: “{}”. {why}", clip(&one_line(&r.st("words"), 200), 80));
+    let what = match into(&r) {
+        Make::Task => "The task you described",
+        Make::Goal => "The goal you described",
+        Make::Auto => "What you described",
+    };
+    let text = format!("{what} couldn't be planned: “{}”. {why}", clip(&one_line(&r.st("words"), 200), 80));
     dispatch::add_alert_keyed(app, &text, None, None, &alert_key(id))
 }
 
@@ -295,21 +447,47 @@ pub fn settle(app: &App) -> Result<()> {
     Ok(())
 }
 
-/// The runner's turn: settles lost plans, and runs the goals whose review is over.
+/// The runner's turn: settles lost plans and pairs, and runs what may run.
 pub fn tick(app: &App) -> Result<()> {
     settle(app)?;
-    run_reviewed(app)
+    run_reviewed(app)?;
+    settle_pairs(app)?;
+    // Nothing is wrong any more with a task that didn't start by itself, once it has started.
+    for r in app.db.q(
+        "SELECT id FROM goal_plans WHERE state = 'planned' AND run_dropped IS NOT NULL AND task_id IS NOT NULL \
+         AND task_id NOT IN (SELECT id FROM tasks WHERE status = 'planned')",
+        p![],
+    )? {
+        app.db.update("goal_plans", &json!(r.id()), fields!["run_dropped" => null])?;
+        dispatch::clear_alert_key(app, &alert_key(r.id()))?;
+    }
+    Ok(())
 }
 
-/// Runs each goal that was to run once planned and whose plan review found nothing, and drops the run of
+/// Starts each task that was to run once planned, and runs each goal that was to run once planned and whose plan review found nothing, and drops the run of
 /// one it found something in or couldn't check. A review still going is left for later.
 pub fn run_reviewed(app: &App) -> Result<()> {
     for r in app.db.q("SELECT * FROM goal_plans WHERE state = 'planned' AND run = 1 AND ran = 0", p![])? {
         let gid = r.i0("goal_id");
+        let didnt = |why: &str, task: Option<i64>, goal: Option<i64>, name: &str| {
+            app.db.update("goal_plans", &json!(r.id()), fields!["run" => 0, "ran" => 0, "step" => null, "run_dropped" => why, "updated_at" => now_iso()])?;
+            let me = task.map(|t| rf("task", t)).or(goal.map(|g| rf("goal", g))).unwrap_or_default();
+            let text = format!("{me} “{}” is planned but didn't run. {why}", clip(name, 80));
+            dispatch::add_alert_keyed(app, &text, task, goal, &alert_key(r.id()))
+        };
         let over = |ran: bool| {
             let now = p![ran as i64, ran as i64, now_iso(), r.id()];
             app.db.changed("UPDATE goal_plans SET ran = ?, run = ?, step = NULL, updated_at = ? WHERE id = ? AND run = 1 AND ran = 0", now).map(|n| n > 0)
         };
+        if let Some(id) = r.i("task_id") {
+            let planned = board::find_task(app, Some(id))?.filter(|t| t.s("status") == Some("planned"));
+            if let (true, Some(t)) = (over(planned.is_some())?, planned) {
+                if let Err(e) = crate::api::start_once_planned(app, id) {
+                    didnt(&e.message, Some(id), None, &t.st("title"))?;
+                }
+            }
+            continue;
+        }
         let g = board::find_goal(app, Some(gid))?.filter(|g| g.i0("archived") == 0);
         let Some(g) = g else {
             over(false)?;
@@ -330,9 +508,7 @@ pub fn run_reviewed(app: &App) -> Result<()> {
             Some(Ok(())) => continue,
         };
         let Some(why) = no else { continue };
-        app.db.update("goal_plans", &json!(r.id()), fields!["run" => 0, "ran" => 0, "step" => null, "run_dropped" => why.as_str(), "updated_at" => now_iso()])?;
-        let text = format!("{} “{}” is planned but didn't run. {why}", rf("goal", gid), clip(&g.st("name"), 80));
-        dispatch::add_alert_keyed(app, &text, None, Some(gid), &alert_key(r.id()))?;
+        didnt(&why, None, Some(gid), &g.st("name"))?;
     }
     Ok(())
 }

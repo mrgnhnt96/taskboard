@@ -361,6 +361,10 @@
         "goal": null,
         "run": true,
         "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 0,
+        "other": null,
         "cut": []
       }
     }
@@ -389,6 +393,10 @@
         "goal": null,
         "run": false,
         "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 0,
+        "other": null,
         "cut": []
       }
     }
@@ -412,6 +420,10 @@
         "goal": null,
         "run": true,
         "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 0,
+        "other": null,
         "cut": []
       }
     }
@@ -435,6 +447,10 @@
         "goal": null,
         "run": false,
         "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 0,
+        "other": null,
         "cut": []
       }
     }
@@ -482,6 +498,10 @@
         "goal": null,
         "run": false,
         "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 0,
+        "other": null,
         "cut": []
       }
     }
@@ -642,6 +662,94 @@
     "target": "/tasks/api/phone/leave",
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000053"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/phone/files",
+    "target": "/tasks/api/phone/files?request_id=00000000-0000-4000-8000-000000000070&name=Mockup.jpg&sha256=bf0d79ded62a7ade21af03395fc1cbd266f009188ae73a871a809f64ac209785",
+    "face": false,
+    "file": "A picture, as its bytes.",
+    "status": 200,
+    "answer": {"ok": true, "file": {"id": 5, "name": "Mockup.jpg", "bytes": 24}}
+  },
+  {
+    "route": "/phone/files/:id/drop",
+    "target": "/tasks/api/phone/files/5/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000071"},
+    "status": 200,
+    "answer": {"ok": true}
+  },
+  {
+    "route": "/phone/goal-plans",
+    "target": "/tasks/api/phone/goal-plans",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000072", "words": "Email people when their order ships, with a link to track it.", "project": "webapp", "run": false, "as": "auto", "files": [5]},
+    "status": 200,
+    "answer": {"ok": true, "plan": {
+        "id": 9,
+        "words": "Email people when their order ships, with a link to track it.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Waiting for Claude",
+        "error": null,
+        "goal": null,
+        "run": false,
+        "run_dropped": null,
+        "as": "auto",
+        "task": null,
+        "attachments": 1,
+        "other": null,
+        "cut": []
+      }}
+  },
+  {
+    "route": "/phone/goal-plans/:id/plan-as",
+    "target": "/tasks/api/phone/goal-plans/9/plan-as",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000073", "as": "goal"},
+    "status": 200,
+    "answer": {"ok": true, "plan": {
+        "id": 10,
+        "words": "Email people when their order ships, with a link to track it.",
+        "project": "webapp",
+        "created_at": "2026-09-21T14:10:00Z",
+        "state": "planning",
+        "step": "Waiting for Claude",
+        "error": null,
+        "goal": null,
+        "run": false,
+        "run_dropped": null,
+        "as": "goal",
+        "task": null,
+        "attachments": 1,
+        "other": {"id": 9, "as": "task", "state": "planned", "ref": "T32"},
+        "cut": []
+      }}
+  },
+  {
+    "route": "/tasks",
+    "target": "/tasks/api/tasks",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000074", "title": "Match the mockup", "project": "webapp", "status": "planned", "files": [6, 7]},
+    "status": 200,
+    "answer": {"ok": true, "ref": "T33"}
+  },
+  {
+    "route": "/phone/tasks/:id/edit",
+    "target": "/tasks/api/phone/tasks/32/edit",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000075", "title": "Email a tracking link", "detail": "Send it from the shipping job.", "done_when": "One email per order.", "project": "webapp", "files": [8], "remove": [22]},
+    "status": 200,
+    "answer": {"ok": true, "ref": "T32"}
+  },
+  {
+    "route": "/phone/tasks/:id/drop",
+    "target": "/tasks/api/phone/tasks/32/drop",
+    "face": false,
+    "body": {"request_id": "00000000-0000-4000-8000-000000000076"},
     "status": 200,
     "answer": {"ok": true}
   }

@@ -147,7 +147,7 @@ taskboard-phone-v1
 <phone id>
 <method, upper case>
 <request target: path and query exactly as sent, with /tasks/api and any percent-encoding>
-<SHA-256 of the body's bytes, lower-case hex; of nothing when there's no body>
+<SHA-256 of the body's bytes, lower-case hex; of nothing when there's no body. For a file sent, `sha256` from the query>
 <X-Phone-Time>
 <X-Phone-Nonce>
 ```
@@ -175,7 +175,7 @@ In this order, stopping at the first that fails:
 
 1. The route is on the list, else 404 `not_listed`. A listed path with another method is 405 `wrong_method`.
 2. The source address isn't over the limit on bad attempts, else 429 `slow_down` (see below).
-3. The body is at most 256 KiB, else 413 `too_big`.
+3. The body is at most 256 KiB, else 413 `too_big`. A [file](#sending-files) is at most 50 MiB.
 4. The daemon speaks `X-Phone-Api`, else 426 `old_app` or `old_mac`.
 5. Every header is there once and well formed, else 401 `unsigned`.
 6. The phone is paired, else 401 `unpaired`. A removed phone and one never seen get the same answer.
@@ -191,6 +191,9 @@ In this order, stopping at the first that fails:
     takes `resume` and Face ID.
 14. If the request needs Face ID, the second signature is there and holds, else 403 `needs_face_id`. One that's there
     but not needed must hold too.
+
+A file being sent is checked by its headers and query before its body is read, so a phone that isn't paired sends
+nothing. Once the whole body is in, it must hash to the query's `sha256`, else 400 `bad_request`.
 
 A request that passes is the owner's, from the phone. The board's logs name the phone ("from Alex's iPhone"). The
 origin is set inside the daemon: no header claims it, on this port or the main API.
@@ -333,7 +336,7 @@ for when a Mac can't be reached.
 
 ### Acting
 
-Every `POST` body is an object with `request_id`, a UUID the app makes for each tap. So after a timeout the owner can
+Every `POST` body but a [file](#sending-files) is an object with `request_id`, a UUID the app makes for each tap. So after a timeout the owner can
 press Retry without making two tasks. A retry sends the same id and body, signed afresh, Face ID included.
 
 - The daemon saves the id before the action starts, and keeps it for 24 hours and through a restart.
@@ -345,7 +348,7 @@ press Retry without making two tasks. A retry sends the same id and body, signed
 
 Text over its limit is 400 `bad_request`, never cut: 4,000 characters for an answer (each of `other`'s too), 2,000 for a `note` or a release's
 `notes`, 1,000 for a `focus`, 300 for a `title` (200 for an idea's) or a `reason`, 80 for a release's `name`, and 20,000
-for an idea's `detail`.
+for an idea's `detail`. Editing a planned task takes 20,000 for `detail` and 4,000 for `done_when`.
 
 Actions on something that needs the owner also take `for`, the `key` of the [needs item](#needs_item) being answered. If
 that item was already handled, or the task now asks something else, the answer is 409 `already_handled` and nothing
@@ -374,12 +377,12 @@ None of these needs Face ID.
 | `GET /phone/needs/closed` | `project`; paged | Closed today: `{ref, title, project, goal: {ref, name}\|null, how: "not_needed"\|"cant_do", at}`, last closed first. The owner's to-dos they closed since midnight on the Mac without doing them. It changes only with `needs` and `needs_gone` |
 | `GET /phone/goals` | `state=running\|ready\|finished` (required), `project`; paged | [`goal_row`](#goal_row)s, last changed first |
 | `GET /phone/goals/:id` | none | [`goal`](#goal) |
-| `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't a goal yet, newest first |
-| `GET /phone/goal-plans/:id` | none | A `goal_plan`, also after it became a goal |
+| `GET /phone/goal-plans` | paged | [`goal_plan`](#goal_plan)s that aren't planned yet, newest first |
+| `GET /phone/goal-plans/:id` | none | A `goal_plan`, also after it became a goal or a task |
 | `GET /phone/tasks` | `goal=<G3>\|none`, `state=running\|needs\|queued\|planned\|done`, `project`; with a goal also `group`, `q`, `wave`; paged | [`task_row`](#task_row)s. With a goal, in the goal's order; else last changed first. [Finding a goal's tasks](#finding-a-goals-tasks) says what the last three do |
 | `GET /phone/tasks/:id` | none | [`task`](#task) |
 | `GET /phone/history` | `of=<T12\|B7>`; paged | `{id, at, who, text}`, newest first. No terminal output, paths or handoff |
-| `GET /phone/attachments` | `of=<T12\|G3>`; paged | [`attachment`](#attachment)s, newest first. A goal's include its tasks' |
+| `GET /phone/attachments` | `of=<T12\|G3\|I4\|B7\|plan:7>`; paged | [`attachment`](#attachment)s, newest first. A goal's include its tasks' |
 | `GET /phone/text` | `of`, `field`, `from` | `{text, next}`, for a [field that was cut](#text-that-was-cut): 20,000 characters from character `from` (0 by default). `next` is where the rest starts, or null |
 | `GET /phone/ideas` | `project`, `state`; paged | [`idea_row`](#idea_row)s, ones with an open question first, then last changed. Shelved and dropped ones only by `state` |
 | `GET /phone/ideas/:ref` | none | [`idea`](#idea) |
@@ -395,7 +398,7 @@ None of these needs Face ID.
 
 | Thing | `of` | `field` |
 |---|---|---|
-| Task | `T12`, `H4` | `detail`, `result` |
+| Task | `T12`, `H4` | `detail`, `done_when`, `result` |
 | Goal | `G3` | `outcome`, `result` |
 | Goal plan | `plan:7` | `words` |
 | Needs item | its `key` | `text`, `background`, `changes` |
@@ -414,7 +417,7 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 | `GET /handled` | `project`, `limit`, `before` | Questions the board answered itself |
 | `GET /releases` | `project`, `limit`, `before` | How much is unreleased, the waiting or running cut, and releases |
 | `GET /search` | `q`, `kind`, `project`, `open`, `limit` | Finding a goal, task, backlog item or idea by name. Marks in words make no difference: `wifi`, `wi-fi` and `app's` find Wi-Fi and app’s. `kind` is `goal`, `task`, `issue` or `idea`. A task's `state` is its `status`, or `failed` |
-| `GET /tasks/files/:id` | none | An attached file. Over 25 MiB is 413 `too_big` |
+| `GET /tasks/files/:id` | none | An attached file. Over 50 MiB is 413 `too_big` |
 
 ## Actions
 
@@ -441,6 +444,27 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 On the phone port the two `/alerts` routes do more than on the main API. Both take the `put_off_id` of every needs item,
 a `failed` or `plan` one included, and `restore` ends a put-off as well as a dismissal.
 
+### Sending files
+
+Pictures and files go with a new task, goal plan, idea or backlog item. Each is sent first, by itself, and the request
+that makes the item then names them all in `files`. So nothing starts before every file has arrived, and an item whose
+request fails has taken none of them. The files become the item's [attachments](#attachment), and the agent that plans
+or does the work is told about them and can open them.
+
+| Request | Body | Face | Answers |
+|---|---|---|---|
+| `POST /phone/files` | The file's bytes | no | `file`: `{id, name, bytes}`. Its query has `request_id`, `name` and `sha256`, the body's SHA-256 in lower-case hex |
+| `POST /phone/files/:id/drop` | `{}` | no | none. Removes a file nothing has named, when the owner takes it off again. 409 once something has it |
+
+- A file is at most 50 MiB, else 413 `too_big`. An item takes up to 10, else 400.
+- A send that stops leaves nothing behind. Sent again with the same `request_id`, it starts over, or gets the first
+  one's answer when that had arrived.
+- A send that moves nothing for a while is cut off. One that keeps moving may take as long as it needs.
+- A file nothing names is removed after an hour. Naming one that's gone, or that another item took, is 409 `conflict`,
+  and the item isn't made.
+- `name` keeps its last part only, without folders. The app sends a HEIC picture as JPEG: Claude can't open HEIC.
+- Only when `mac.features` has `files`.
+
 ### Goals and tasks
 
 | Request | Body | Face | Answers |
@@ -449,13 +473,16 @@ a `failed` or `plan` one included, and `restore` ends a put-off as well as a dis
 | `POST /goals/:id` | `{paused: bool}` | depends | none |
 | `POST /goals/:id/restart` | `{}` | yes | `restarted_now`: how many tasks |
 | `POST /tasks/stop` | `{refs: ["T4"\|"G3"]}` | no | `tasks`: the refs being stopped. `paused`: the goals paused. A goal's ref stops all its tasks and pauses it. A working one can stay open: [`stop`](#a-stop-that-hasnt-happened) |
-| `POST /tasks` | `{title, detail?, project, goal_id?, status: "planned"}` to save, or `{title, detail?, project, goal_id?, pickup: {mode: "new"}}` to start; `not_backlog?` | depends | `ref` |
+| `POST /tasks` | `{title, detail?, project, goal_id?, status: "planned"}` to save, or `{title, detail?, project, goal_id?, pickup: {mode: "new"}}` to start; `not_backlog?`, `files?: [id]` | depends | `ref` |
 | `POST /tasks/:id/start` | `{mode: "new", at?, past_limit?}` | depends | `limit_hint`, as for a goal |
 | `POST /tasks/:id/resume` | `{mode: "fresh"\|"reopen"}` | yes | none |
 | `POST /tasks/:id/requeue` | `{}` | yes | none |
-| `POST /phone/goal-plans` | `{words, project, run: bool}` | depends | `plan`: the [`goal_plan`](#goal_plan). `words` is 1 to 20,000 characters |
+| `POST /phone/tasks/:id/edit` | `{title?, detail?, done_when?, project?, files?: [id], remove?: [attachment id]}` | no | `ref`. What's left out stays as it is. `files` are added, and `remove` takes attachments off. Only when its `can` has `edit`: an agent's task that's `planned`, else 409 |
+| `POST /phone/tasks/:id/drop` | `{}` | no | none. Deletes a planned task. Only when its `can` has `drop`: one that's in no goal, else 409 |
+| `POST /phone/goal-plans` | `{words, project, run: bool, as?: "task"\|"goal"\|"auto", files?: [id], copy?: [attachment id]}` | depends | `plan`: the [`goal_plan`](#goal_plan). `words` is 1 to 20,000 characters. `as` is what to make of them, a goal when it's left out; with `auto` Claude picks. `copy` takes files a phone sent with something else, to plan changed words again |
+| `POST /phone/goal-plans/:id/plan-as` | `{as: "task"\|"goal"}` | no | `plan`: a new one of the same words and files, planned as the [other kind](#planned-both-ways). 409 unless the first is planned as the one kind, work on it hasn't begun and it has no other yet |
 | `POST /phone/goal-plans/:id/retry` | `{words?, run: bool}` | depends | `plan`. Only a failed one, else 409 |
-| `POST /phone/goal-plans/:id/drop` | `{}` | no | Stops it if it's being planned, and takes it off the list. 409 once it's a goal |
+| `POST /phone/goal-plans/:id/drop` | `{}` | no | Stops it if it's being planned, and takes it off the list. 409 once it's planned |
 | `POST /phone/goals/:id/drop` | `{}` | no | `words`, `project`: what it was planned from, to plan it again. The goal is archived, and the idea it came from is open again. Only when its `can` has `drop`: a goal that's `ready` and isn't set to run later, else 409 |
 | `POST /phone/goals/:id/restore` | `{}` | no | Takes that back. 409 when it wasn't dropped |
 | `POST /phone/goals/:id/replan` | `{}` | no | `plan`: a new [`goal_plan`](#goal_plan) from the same words, which Claude writes knowing what the check found. The goal is dropped, as above, and an idea it came from goes to the new goal. The new one doesn't run by itself. Only when its `can` has `replan`: a goal that can be dropped and whose plan check found problems, else 409 |
@@ -467,14 +494,14 @@ them; the owner starts one of those instead, or sends the task again with `not_b
 
 | Request | Body | Face | Answers |
 |---|---|---|---|
-| `POST /ideas` | `{title, detail?, project}` | no | `ref`. To research it first, follow with `dig` |
+| `POST /ideas` | `{title, detail?, project, files?: [id]}` | no | `ref`. To research it first, follow with `dig` |
 | `POST /ideas/:ref/answer` | `{round, question, answer}` | no | none |
 | `POST /ideas/:ref/dig` | `{focus?, web?}` | no | none |
 | `POST /ideas/:ref/stop` | `{}` | no | none. Stops the research: the idea is `reported` again when it has a report, else `new`, with no `error`. 409 when nobody is researching it. Only when `mac.features` has `stop_research` |
 | `POST /ideas/:ref/plan` | `{}` | no | none |
 | `POST /ideas/:ref/shelve` | `{}` | no | none |
 | `POST /ideas/:ref/drop` | `{}` | no | none |
-| `POST /backlog` | `{title, kind, project, detail?}` | no | `ref` |
+| `POST /backlog` | `{title, kind, project, detail?, files?: [id]}` | no | `ref` |
 | `POST /backlog/:id/promote` | `{where: "board"}` | yes | `ref`, `status: "queued"\|"planned"`. `planned` when its goal isn't running: the task then needs a start of its own |
 | `POST /backlog/:id/drop` | `{reason?}` | no | none |
 | `POST /backlog/:id/reopen` | `{}` | no | none. Puts a dropped item back in the open ones. Only when `mac.features` has `reopen` |
@@ -636,30 +663,48 @@ A goal in a list.
  "waves": [{"wave", "name", "state", "total", "done", "failed", "stop_after", "counts"}],   // API.md's states; 100 at most
  "plan_check": {"state": "running"|"done"|"failed"|"skipped", "problems": [str]}|null,   // 20 problems at most
  "attachments": int, "needs_key": str|null,
+ "plan": made_from|null,                    // what it was planned from, below
  "can": [str], "face_id": [str], "cut": [str]}
 ```
+
+`made_from` is `{"id": int, "words": str, "other": other|null, "cut": [str]}`: the [goal plan](#goal_plan) it came from,
+the owner's words, and their plan [as the other kind](#planned-both-ways). It's null when it wasn't planned from words.
 
 Its tasks come from `GET /phone/tasks?goal=`. `can` here also has `run_at`, `unschedule`, `pause`, `unpause`,
 `restart`, `stop`, `drop` and `replan`.
 
 ### `goal_plan`
 
-A goal described in words, which Claude plans on the Mac.
+Work described in words, which Claude plans on the Mac into a goal or one task.
 
 ```jsonc
 {"id": int, "words": str, "project": str, "created_at": iso,
  "state": "planning"|"failed"|"planned",
  "step": str|null,               // what it's doing now, in a few words
  "error": str|null,              // why it failed
- "goal": "G3"|null,              // once planned
+ "as": "goal"|"task"|"auto",     // what was asked for. With auto, Claude picks
+ "goal": "G3"|null,              // once planned into a goal
+ "task": "T12"|null,             // once planned into a task
+ "attachments": int,
+ "other": other|null,            // the same words planned as the other kind, below
  "run": bool,                    // it runs as soon as it's planned
  "run_dropped": str|null,        // why it didn't after all
  "cut": [str]}
 ```
 
-With `run`, the goal runs once the plan check passes. If planning fails or the check finds a problem, `run` turns false,
+A task it makes is `planned`, with a title, details, when it's done and an estimate. It waits for the owner to start it,
+and they can edit it first.
+
+With `run`, a goal runs once the plan check passes, and a task as soon as it's planned. If planning fails or the check finds a problem, `run` turns false,
 `run_dropped` says why and the owner is told with a [`broken` push](#push-notifications). Planning that a restart of the
 daemon cut short is `failed`, never lost.
+
+#### Planned both ways
+
+The same words can be planned as a task and as a goal. `other` names the second plan on the first and the first on the
+second: `{"id": int, "as": "goal"|"task"|"auto", "state": "planning"|"failed"|"planned", "ref": "T12"|"G3"|null}`. Both
+stay until work on one begins. The Mac then drops the other: a task is deleted, a goal archived. Dropping the second
+while it's being planned leaves the first as it was. The stream tells of the second with its own `goal_plan` event.
 
 ### `task_row`
 
@@ -719,12 +764,15 @@ many do. Without a `goal` they are a 400.
 `task_row` plus:
 
 ```jsonc
-{"detail": str, "result": str|null, "started_at": iso|null, "finished_at": iso|null,
+{"detail": str, "done_when": str|null,      // done_when: only while it's planned. After that it's the end of detail
+ "est_min": int|null,                       // the estimate, in minutes of an agent's work
+ "plan": made_from|null,                    // what it was planned from, as in `goal`
+ "result": str|null, "started_at": iso|null, "finished_at": iso|null,
  "pr": {"num", "url", "title", "checks", "review", "label", "failing": [str]}|null,   // failing: 10 names at most
  "attachments": int, "needs_key": str|null, "can": [str], "face_id": [str], "cut": [str]}
 ```
 
-`can` here also has `start`, `start_at`, `unschedule` and `stop`. When `needs_key` is set, `GET /phone/needs` has that
+`can` here also has `start`, `start_at`, `unschedule`, `stop`, `edit` and `drop`. When `needs_key` is set, `GET /phone/needs` has that
 item, and `for` takes the key.
 
 A `lost` task always has `resume`. When the owner closed its terminal by hand, `GET /phone/needs` usually leaves it out:
@@ -732,8 +780,9 @@ A `lost` task always has `resume`. When the owner closed its terminal by hand, `
 
 ### `attachment`
 
-`{"id": int, "kind", "title", "at", "ref": "T12"|"G3", "url": str|null, "file": str|null}`. `url` is a web page. `file`
-is a path on the phone port (`/tasks/files/12`), fetched with a signed request. Never a path on the Mac's disk.
+`{"id": int, "kind", "title", "at", "ref": "T12"|"G3"|"I4"|"B7"|null, "url": str|null, "file": str|null}`. `url` is a web page. `file`
+is a path on the phone port (`/tasks/files/12`), fetched with a signed request. Never a path on the Mac's disk. `ref`
+is null for a goal plan's.
 
 ### `idea_row`
 
@@ -743,7 +792,7 @@ none. Macs from before it was added leave it out.
 
 ### `idea`
 
-`idea_row` plus `{"detail": str, "report": round|null, "error": str|null, "cut": [str]}`. `report` is API.md's idea
+`idea_row` plus `{"detail": str, "report": round|null, "error": str|null, "attachments": int, "cut": [str]}`. `report` is API.md's idea
 round for the latest report. It's sent whole: it's written once and doesn't grow. The app skips block types it doesn't
 know.
 
@@ -753,7 +802,7 @@ know.
 
 ### `issue`
 
-`issue_row` plus `{"state", "detail": str|null, "said": str|null, "how": str|null, "cut": [str]}`.
+`issue_row` plus `{"state", "detail": str|null, "said": str|null, "how": str|null, "attachments": int, "cut": [str]}`.
 
 ### `release`
 
@@ -803,12 +852,13 @@ happened, then the project for the ones that aren't about a task or goal by name
 A tap opens the thing named by `mac` and `ref`: its needs item, goal or release. `idle` opens that Mac's goals that are
 ready.
 
-`what: "plan"` also has `plan`, the [goal plan](#goal_plan)'s id. There are three:
+`what: "plan"` also has `plan`, the [goal plan](#goal_plan)'s id. There are four:
 
 | Push | `ref` | `key` | A tap opens |
 |---|---|---|---|
 | `approve`: planned, ready to review | the goal | its needs item's | the goal |
-| `broken`: planned, but it didn't run as asked (`run_dropped`). Sent instead of the `approve` one | the goal | its needs item's | the goal |
+| `approve`: planned into one task, ready to start | the task | its own | the task |
+| `broken`: planned, but it didn't run as asked (`run_dropped`). Sent instead of the `approve` one | the goal, or the task | its needs item's, or the task's own | the goal or task |
 | `broken`: planning failed | null | its own | the goal plan |
 
 `plan` is null for a goal planned from an idea.
@@ -888,7 +938,7 @@ status has in this table: 400 `bad_request`, 403 `not_allowed`, 404 `not_found`,
 | 409 | `backlog_match` | A new task looks like open backlog work. Has `matches` | Offers those |
 | 409 | `request_id_reused` | The id was used for something else | Shows it |
 | 409 | `conflict` | It can't be done in the state things are in | Shows it, with Retry |
-| 413 | `too_big` | The body is over 256 KiB, or the file over 25 MiB | Shows it |
+| 413 | `too_big` | The body is over 256 KiB, or a file over 50 MiB | Shows it |
 | 426 | `old_app` | The Mac no longer speaks the app's version | Says to update the app |
 | 426 | `old_mac` | The app's version is newer than the Mac's | Uses `api` from the answer, or says to update the Mac |
 | 429 | `slow_down` | Too many bad attempts. Has `Retry-After` | Waits that long |
@@ -909,7 +959,8 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   version 1's first release; the app hides what isn't there:
   `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`), `held` (`GET /phone/needs/held`,
   its event, and `POST /tasks/:id/take-back`), `goal_filters` (`counts`, `group`, and `group`, `q` and `wave` on
-  `GET /phone/tasks`) and `stop_research` (`POST /ideas/:ref/stop`).
+  `GET /phone/tasks`), `stop_research` (`POST /ideas/:ref/stop`), `files` ([sending files](#sending-files)) and
+  `task_plans` (`as` and `copy` on `POST /phone/goal-plans`, `plan-as`, and editing and dropping a planned task).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

@@ -526,6 +526,24 @@ fn a_stage_and_a_plan_wait_for_a_look() {
 }
 
 #[test]
+fn words_planned_into_one_task_wait_for_a_look() {
+    for (why, title, body) in [(None, "Plan ready", "Email a link"), (Some("No terminal is free."), "Task didn't start", "Email a link: No terminal is free.")] {
+        let mut b = paired();
+        let t = b.task("Email a link", None, "planned");
+        let plan = b.add(
+            "INSERT INTO goal_plans(project, words, make, state, task_id, run_dropped, created_at, updated_at) VALUES('webapp', 'Email people', 'task', 'planned', ?, ?, '2026-12-22T10:00:00Z', '2026-12-22T10:00:00Z')",
+            p![t, why],
+        );
+        let got = b.one();
+        let tb = &got.payload["tb"];
+        assert_eq!((got.title(), &tb["ref"], &tb["plan"]), (title, &json!(format!("T{t}")), &json!(plan)));
+        assert!(got.body().starts_with(body), "{}", got.body());
+        b.set(t, fields!["status" => "queued"]);
+        assert_eq!(b.one().withdrawn(), [got.key()]);
+    }
+}
+
+#[test]
 fn a_removed_phone_gets_nothing_more() {
     let mut b = paired();
     let id = b.asks("Gone?");

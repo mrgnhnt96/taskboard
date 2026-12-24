@@ -37,9 +37,11 @@ void main() {
     check(ListRead.closed.page());
     check(ListRead.goals(GoalState.running).page(limit: 1));
     check(ListRead.goals(GoalState.running).page(cursor: 'c_MTc5MDAwMDAwMA', limit: 1));
-    check(Read.goal('G3'));
-    check(ListRead.goalPlans.page());
-    check(Read.goalPlan(6));
+    // The app doesn't show attachments or plans into one task yet.
+    check(Read.goal('G3'), unknown: ['.plan']);
+    const plan = ['as', 'task', 'attachments', 'other'];
+    check(ListRead.goalPlans.page(), unknown: [for (final field in plan) '.items[0].$field']);
+    check(Read.goalPlan(6), unknown: [for (final field in plan) '.$field']);
     check(ListRead.tasks(goal: 'G3').page());
     check(
       ListRead.tasks(
@@ -50,7 +52,7 @@ void main() {
       ).page(),
     );
     check(ListRead.tasks(goal: 'none', state: TaskState.queued, project: 'webapp').page());
-    check(Read.task('T11'));
+    check(Read.task('T11'), unknown: ['.plan', '.est_min']);
     check(ListRead.history(of: 'T11').page());
     check(ListRead.attachments(of: 'G3').page());
     check(Read.text(of: 'T11', field: 'detail', from: 4000));
@@ -58,9 +60,9 @@ void main() {
     check(Read.text(of: 'k_Vb81nXw2RkCq', field: 'text', from: 4000));
     check(ListRead.ideas(project: 'webapp').page());
     // Its last block is of a kind this app doesn't know.
-    check(Read.idea('I4'), unknown: ['.report.report.blocks[3].text']);
+    check(Read.idea('I4'), unknown: ['.report.report.blocks[3].text', '.attachments']);
     check(ListRead.backlog(project: 'webapp', kind: IssueKind.bug).page());
-    check(Read.issue('B7'));
+    check(Read.issue('B7'), unknown: ['.attachments']);
     check(Read.release('R9'));
     check(Read.release('unreleased', project: 'webapp'));
     check(ListRead.work(of: 'unreleased', project: 'webapp').page());
@@ -70,6 +72,10 @@ void main() {
     check(Read.search('gift card', kind: 'task'), whole: false);
     check(Read.search('gift card', kind: 'issue'));
     check(Read.search('gift card', kind: 'idea'));
+    // Nor these.
+    for (final path in ['goal-plans/9', 'tasks/32', 'attachments?of=plan:9']) {
+      expect(all.remove('/tasks/api/phone/$path'), isNotNull, reason: path);
+    }
     // These two aren't JSON to read. The stream has its own tests.
     expect(all.values.map((read) => read.route), unorderedEquals(['/phone/events', '/tasks/files/:id']));
   });
@@ -173,7 +179,16 @@ void main() {
     check(Act.push('0' * 64, PushEnvironment.sandbox));
     check(Act.alerts({AlertKind.finished: false}));
     check(Act.leave());
-    expect(all, isEmpty);
+    // The app doesn't ask for these yet: files, and words planned into one task.
+    expect(all.map((action) => action.route), [
+      '/phone/files',
+      '/phone/files/:id/drop',
+      '/phone/goal-plans',
+      '/phone/goal-plans/:id/plan-as',
+      '/tasks',
+      '/phone/tasks/:id/edit',
+      '/phone/tasks/:id/drop',
+    ]);
   });
 
   test('every request is one the contract lists', () {

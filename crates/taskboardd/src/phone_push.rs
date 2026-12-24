@@ -359,6 +359,19 @@ impl Look<'_> {
                 (plan, _) => about.plan_ready(plan, g.i0("n")),
             });
         }
+        for t in self.app.db.q(
+            "SELECT t.*, p.id AS plan, p.run_dropped FROM goal_plans p JOIN tasks t ON t.id = p.task_id WHERE p.state = 'planned' AND p.run = 0 \
+             AND t.status = 'planned' AND COALESCE(t.start_at, '') = ''",
+            p![],
+        )? {
+            let (name, project, title) = (self.name.clone(), t.st("project"), t.st("title"));
+            let key = ask_key(&self.mac, &["goal-plan", &t.i0("plan").to_string(), "task"]);
+            let about = About { mac: &name, key, re: Some(rf("task", t.id())), project: Some(&project), ..Default::default() };
+            self.add(match t.s("run_dropped") {
+                Some(why) => about.task_not_started(t.i0("plan"), &title, why),
+                None => about.task_planned(t.i0("plan"), &title),
+            });
+        }
         for f in self.app.db.q("SELECT * FROM goal_plans WHERE state = 'failed'", p![])? {
             let (name, project, id) = (self.name.clone(), f.st("project"), f.id());
             let key = ask_key(&self.mac, &["goal-plan", &id.to_string(), &f.st("updated_at")]);

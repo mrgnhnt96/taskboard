@@ -104,12 +104,17 @@ pub struct Signed<'a> {
 
 impl Signed<'_> {
     pub fn lines(&self, signer: Signer, head: &Head) -> String {
+        let body: String = Sha256::digest(self.body).iter().map(|b| format!("{b:02x}")).collect();
+        self.lines_with(signer, head, &body)
+    }
+
+    /// The lines for a body whose SHA-256 is `body`, for one that isn't here yet.
+    pub fn lines_with(&self, signer: Signer, head: &Head, body: &str) -> String {
         let first = match signer {
             Signer::Request => "taskboard-phone-v1",
             Signer::Face => "taskboard-phone-face-v1",
         };
-        let body: String = Sha256::digest(self.body).iter().map(|b| format!("{b:02x}")).collect();
-        [first, self.mac, &head.phone, self.method, self.target, &body, &head.time.to_string(), &head.nonce].join("\n")
+        [first, self.mac, &head.phone, self.method, self.target, body, &head.time.to_string(), &head.nonce].join("\n")
     }
 }
 

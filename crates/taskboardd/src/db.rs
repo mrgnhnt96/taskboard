@@ -341,6 +341,10 @@ const ADDED: &[(&str, &str, &str)] = &[
     // The text of a link the board can't open, as the agent who attached it read it (`tb attach --copy`):
     // a claude.ai artifact's page with its tags taken out. Plan review reads it; null when none was given.
     ("attachments", "copy", "TEXT"),
+    // What a phone's pictures and files were sent with, when that's no task or goal (`phone_files`).
+    ("attachments", "idea_id", "INTEGER"),
+    ("attachments", "issue_id", "INTEGER"),
+    ("attachments", "plan_id", "INTEGER"),
     // Jira off for the goal's tasks (`tb goal set G<n> --jira off`): none asks for a ticket unless it
     // opts in with `--jira new` or a key (`jira::goal_off`).
     ("goals", "jira_off", "INT DEFAULT 0"),
@@ -644,6 +648,7 @@ impl Db {
         conn.execute_batch(crate::goal_plans::SCHEMA)?;
         add_columns(&conn, crate::goal_plans::ADDED)?;
         conn.execute_batch(crate::phone_acts::SCHEMA)?;
+        conn.execute_batch(crate::phone_files::SCHEMA)?;
         let changed: Arc<Mutex<Vec<(String, i64)>>> = Default::default();
         let hooked = changed.clone();
         conn.update_hook(Some(move |_, _: &str, table: &str, rowid: i64| hooked.lock().push((table.to_string(), rowid))));

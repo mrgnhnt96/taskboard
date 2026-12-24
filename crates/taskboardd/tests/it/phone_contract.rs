@@ -269,16 +269,22 @@ fn every_route_has_examples_that_keep_its_rules() {
         let (path, get) = (text(r, "path"), r["method"] == "GET");
         let examples: Vec<&Value> = list(if get { &reads } else { &actions }).iter().filter(|e| e["route"] == path).collect();
         assert!(!examples.is_empty(), "no example of {path}");
-        let (allowed, required) = (words(&r[if get { "query" } else { "body" }]), words(&r["required"]));
+        // A file's own bytes are the body, so what it is goes in the query.
+        let queried = get || r["body"].is_null();
+        let (allowed, required) = (words(&r[if queried { "query" } else { "body" }]), words(&r["required"]));
         assert!(required.is_subset(&allowed), "{path}");
         for e in &examples {
-            let sent: BTreeSet<String> = if get {
+            let sent: BTreeSet<String> = if queried {
                 let query = text(e, "target").split_once('?').map_or("", |(_, q)| q);
                 query.split('&').filter(|p| !p.is_empty()).map(|p| p.split('=').next().unwrap().to_string()).collect()
             } else {
                 e["body"].as_object().unwrap().keys().cloned().collect()
             };
             assert!(sent.is_subset(&allowed) && required.is_subset(&sent), "{path} sends {sent:?}");
+            if let Some(file) = e["file"].as_str() {
+                assert!(text(e, "target").ends_with(&format!("&sha256={}", sha(file))), "{path}");
+                assert_eq!(e["answer"]["file"]["bytes"], file.len(), "{path}");
+            }
         }
         if !get {
             let faces: BTreeSet<bool> = examples.iter().map(|e| e["face"].as_bool().unwrap()).collect();
