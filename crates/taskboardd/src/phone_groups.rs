@@ -96,11 +96,11 @@ pub fn counts<'a>(app: &App, tasks: impl IntoIterator<Item = &'a Row>) -> Result
     Ok(Group::ALL.iter().map(|g| (g.name().to_string(), json!(n[*g as usize]))).collect::<serde_json::Map<_, _>>().into())
 }
 
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     text.to_lowercase().replace(['’', '\''], "")
 }
 
-fn parts(text: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn parts(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
 }
 

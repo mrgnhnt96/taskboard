@@ -17,6 +17,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::p;
+use crate::phone_groups::{parts, plain};
 use crate::util::*;
 
 pub const SCHEMA: &str = r#"
@@ -355,13 +356,67 @@ fn named_refs(text: &str) -> Vec<NamedRef> {
 }
 
 /// The query's last word, which the board search also matches by its start: it may still be being typed. A
-/// common word counts only when it's all there is, and a ref never does: it finds its own thing.
+/// common word counts only when it's all there is, and a ref never does: it finds its own thing. Neither does
+/// a short end of a word with a mark in it ("wi-fi"), which `marked_words` keeps whole.
 fn last_word(text: &str) -> Option<String> {
-    let mut all = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty());
-    let last = all.next_back()?.to_lowercase();
-    let alone = all.next().is_none();
-    let whole = last.chars().all(|c| c.is_ascii_digit()) || !named_refs(&last).is_empty();
-    (last.chars().count() >= 2 && !whole && (alone || !STOP.contains(&last.as_str()))).then_some(last)
+    let lower = text.to_lowercase();
+    let typed = lower.split_whitespace().rfind(|w| parts(w).next().is_some())?;
+    let last = typed.split(|c: char| !c.is_alphanumeric() && c != '_').rfind(|w| !w.is_empty())?;
+    let alone = parts(&lower).nth(1).is_none();
+    let least = if parts(typed).nth(1).is_some() { 3 } else { 2 };
+    let whole = last.chars().all(|c| c.is_ascii_digit()) || !named_refs(last).is_empty();
+    (last.chars().count() >= least && !whole && (alone || !STOP.contains(&last))).then(|| last.to_string())
+}
+
+/// At most this many typed words are looked for with a mark in them: an idea's whole text is searched too.
+const MARKED_MAX: usize = 8;
+
+/// A typed word as the text may have it with a mark in it, or without the one it was typed with: "wifi" and
+/// "wi-fi" find each other, as when a goal's tasks are found by name (`phone_groups::Words`).
+struct MarkedWord {
+    /// Without its marks.
+    word: String,
+    /// It was typed with one.
+    is_marked: bool,
+    /// An FTS5 query for it. The index cuts words at marks, so it can find too much: the text has to be
+    /// checked with `has_marked`.
+    query: String,
+}
+
+fn marked_words(text: &str) -> Vec<MarkedWord> {
+    let mut seen = HashSet::new();
+    text.split_whitespace()
+        .filter_map(|typed| {
+            let typed = typed.to_lowercase();
+            let word: String = parts(&plain(&typed)).collect();
+            let letters: Vec<char> = word.chars().collect();
+            let skip = letters.len() < 3 || letters.iter().all(|c| c.is_ascii_digit()) || STOP.contains(&word.as_str());
+            if skip || !named_refs(&word).is_empty() || !seen.insert(word.clone()) {
+                return None;
+            }
+            let cut: Vec<&str> = parts(&typed).collect();
+            let mut any = vec![];
+            if cut.len() > 1 {
+                any.extend([format!("\"{word}\""), format!("\"{word}\"*"), format!("\"{}\"*", cut.join(" "))]);
+            }
+            for at in 1..letters.len() {
+                let (start, end) = (String::from_iter(&letters[..at]), &letters[at..]);
+                // The index holds stems, so the end is also looked for by its first letters.
+                let few = String::from_iter(&end[..end.len().min(3)]);
+                any.extend([format!("\"{start} {}\"", String::from_iter(end)), format!("\"{start} {few}\"*")]);
+            }
+            Some(MarkedWord { is_marked: cut.len() > 1, query: any.join(" OR "), word })
+        })
+        .take(MARKED_MAX)
+        .collect()
+}
+
+/// Whether `text` has a word that starts with `word` once its marks are left out.
+fn has_marked(text: &str, word: &str) -> bool {
+    plain(text).split_whitespace().any(|w| {
+        let cut: Vec<&str> = parts(w).collect();
+        (0..cut.len()).any(|i| cut[i..].concat().starts_with(word))
+    })
 }
 
 /// An FTS5 query for the words that may start with `start`. The index holds each word cut to its stem, which
@@ -380,7 +435,7 @@ fn has_start(text: &str, start: &str) -> bool {
 
 /// Whether the query has anything to look for: words, or a ref.
 pub fn searchable(text: &str) -> bool {
-    fts_query(text).is_some() || last_word(text).is_some() || !named_refs(text).is_empty()
+    fts_query(text).is_some() || last_word(text).is_some() || !marked_words(text).is_empty() || !named_refs(text).is_empty()
 }
 
 fn same_card(a: &Value, b: &Value) -> bool {
@@ -425,20 +480,32 @@ pub fn search(app: &App, f: &Find, ref_project: Option<&str>) -> Result<Vec<Valu
     Ok(out)
 }
 
+/// The word a hit's text has to have, for a query that can find too much.
+enum Check<'a> {
+    Start(&'a str),
+    Marked(&'a str),
+}
+
 /// What the index has for the FTS5 query `q`, best first, as (kind, id) with how well it matched (0 to 1).
-/// With `start`, only what has a word that starts with it.
-fn indexed_hits(app: &App, f: &Find, q: &str, start: Option<&str>) -> Result<Vec<((String, i64), f64)>> {
+/// With `check`, only what has that word.
+fn indexed_hits(app: &App, f: &Find, q: &str, check: Option<Check>) -> Result<Vec<((String, i64), f64)>> {
     let human = f.kind == Some("human");
     let kind = if human { Some("task") } else { f.kind };
+    let start = match check {
+        Some(Check::Start(start)) => Some(start),
+        _ => None,
+    };
     let mut rows = app.db.q(
         "SELECT kind, rid, bm25(search) AS rank, CASE WHEN ? THEN text END AS text FROM search
          WHERE search MATCH ? AND kind IN ('task', 'issue', 'note', 'idea') AND (? IS NULL OR kind = ?) AND (? IS NULL OR project IS ?)
            AND (? = 0 OR rid IN (SELECT id FROM tasks WHERE kind = ?)) AND (? IS NULL OR instr(lower(text), ?) > 0)
          ORDER BY rank LIMIT 500",
-        p![start.is_some(), q, kind, kind, f.project, f.project, human, crate::human::KIND, start, start],
+        p![check.is_some(), q, kind, kind, f.project, f.project, human, crate::human::KIND, start, start],
     )?;
-    if let Some(start) = start {
-        rows.retain(|r| has_start(&r.st("text").to_lowercase(), start));
+    match check {
+        Some(Check::Start(start)) => rows.retain(|r| has_start(&r.st("text").to_lowercase(), start)),
+        Some(Check::Marked(word)) => rows.retain(|r| has_marked(&r.st("text"), word)),
+        None => {}
     }
     // bm25 is negative, more so for a better match.
     let best = rows.iter().filter_map(|r| r.f("rank")).fold(0.0_f64, |a, b| a.max(-b));
@@ -447,25 +514,30 @@ fn indexed_hits(app: &App, f: &Find, q: &str, start: Option<&str>) -> Result<Vec
 }
 
 /// The tasks, backlog issues, goals, goal notes and ideas that match the words, best first, as cards with
-/// their state. The last word also matches by its start.
+/// their state. The last word also matches by its start, and marks in words make no difference.
 pub fn find(app: &App, f: &Find) -> Result<Vec<Value>> {
-    let (whole, last) = (fts_query(f.text), last_word(f.text));
+    let (whole, last, marked) = (fts_query(f.text), last_word(f.text), marked_words(f.text));
     let mut found: Vec<(f64, String, i64)> = vec![];
     if f.kind != Some("goal") {
         let mut hits = match &whole {
             Some(q) => indexed_hits(app, f, q, None)?,
             None => vec![],
         };
+        let mut more = vec![];
         if let Some(start) = &last {
-            let mut places: HashMap<(String, i64), usize> = hits.iter().enumerate().map(|(i, (at, _))| (at.clone(), i)).collect();
-            for (at, w) in indexed_hits(app, f, &start_query(start), Some(start))? {
-                match places.get(&at) {
-                    // Half: a last word that's whole already counted.
-                    Some(i) => hits[*i].1 += w / 2.0,
-                    None => {
-                        places.insert(at.clone(), hits.len());
-                        hits.push((at, w));
-                    }
+            more.extend(indexed_hits(app, f, &start_query(start), Some(Check::Start(start)))?);
+        }
+        for m in &marked {
+            more.extend(indexed_hits(app, f, &m.query, Some(Check::Marked(&m.word)))?);
+        }
+        let mut places: HashMap<(String, i64), usize> = hits.iter().enumerate().map(|(i, (at, _))| (at.clone(), i)).collect();
+        for (at, w) in more {
+            match places.get(&at) {
+                // Half: a last word that's whole already counted.
+                Some(i) => hits[*i].1 += w / 2.0,
+                None => {
+                    places.insert(at.clone(), hits.len());
+                    hits.push((at, w));
                 }
             }
         }
@@ -476,12 +548,13 @@ pub fn find(app: &App, f: &Find) -> Result<Vec<Value>> {
         // Goals aren't in the index: a goal scores the share of the words its name, outcome and summary hold.
         let mut ws = words(f.text);
         ws.retain(|w| last.as_ref() != Some(w));
-        let of = ws.len() + last.is_some() as usize;
+        let typed_marked: Vec<&str> = marked.iter().filter(|m| m.is_marked).map(|m| m.word.as_str()).collect();
+        let of = ws.len() + last.is_some() as usize + typed_marked.len();
         for g in app.db.q("SELECT id, name, outcome, tldr FROM goals WHERE ? IS NULL OR project IS ?", p![f.project, f.project])? {
             let hay = format!("{}\n{}\n{}", g.st("name"), g.st("outcome"), g.st("tldr")).to_lowercase();
             // A short start would be found inside most words.
-            let ends = last.as_ref().is_some_and(|l| if l.chars().count() < 3 { has_start(&hay, l) } else { hay.contains(l.as_str()) });
-            let n = ws.iter().filter(|w| hay.contains(w.as_str())).count() + ends as usize;
+            let has = |w: &str| if w.chars().count() < 3 { has_start(&hay, w) } else { hay.contains(w) || has_marked(&hay, w) };
+            let n = ws.iter().chain(&last).filter(|w| has(w)).count() + typed_marked.iter().filter(|w| has_marked(&hay, w)).count();
             if n > 0 {
                 found.push((n as f64 / of as f64, "goal".into(), g.id()));
             }
@@ -742,6 +815,14 @@ mod tests {
     }
 
     #[test]
+    fn a_short_end_after_a_mark_isnt_searched_by_itself() {
+        assert_eq!((last_word("wi-fi"), last_word("the app's"), last_word("don’t")), (None, None, None));
+        assert_eq!((last_word("wi-"), last_word("push-notif"), last_word("wifi -")), (Some("wi".into()), Some("notif".into()), Some("wifi".into())));
+        assert!(searchable("wi-fi") && searchable("Wi‑Fi") && searchable("e-m-u"));
+        assert!(!searchable("it's") && !searchable("—"));
+    }
+
+    #[test]
     fn commit_output_names_its_commits() {
         let out = "[main 1a2b3c4] fix: one\n 2 files changed\n[feat/x (root-commit) deadbeef01] two\n[1/3] not a commit\n[main zzzzzzz] no";
         assert_eq!(committed_shas(out), ["1a2b3c4", "deadbeef01"]);
@@ -869,6 +950,60 @@ mod tests {
         assert_eq!(of("note")["title"], "Keep the token in the keychain.");
         let scores: Vec<f64> = hits.iter().map(|h| h["score"].as_f64().unwrap()).collect();
         assert!(scores.windows(2).all(|w| w[0] >= w[1]), "best first: {scores:?}");
+    }
+
+    #[test]
+    fn marks_in_words_make_no_difference_to_search() {
+        let (_d, app) = board();
+        let marked = issue(&app, "webapp", "Phone drops off Wi-Fi", "");
+        let whole = issue(&app, "webapp", "Join a wifi network", "");
+        let inside = issue(&app, "webapp", "Slow on 5GHz/Wi-Fi", "");
+        let wifi = [marked, whole, inside].map(|b| format!("issue B{b}"));
+        for title in ["Fix the file list", "Final checks", "A wide field", "Widen it, first"] {
+            issue(&app, "webapp", title, "");
+        }
+        let found = |q: &str| {
+            let mut all = refs(&search(&app, &[("q", q), ("project", "webapp")]));
+            all.sort();
+            all
+        };
+        for q in ["wifi", "wi-fi", "Wi-Fi", "WIFI", "wi-f", "wif"] {
+            assert_eq!(found(q), wifi, "{q}");
+        }
+        let first = |q: &str| refs(&search(&app, &[("q", q), ("project", "webapp")])).remove(0);
+        assert_eq!(first("wifi drops"), wifi[0], "not only the last word");
+
+        let curly = format!("issue B{}", issue(&app, "webapp", "Show the store’s icon", ""));
+        let straight = format!("issue B{}", issue(&app, "webapp", "The store's name is cut", ""));
+        for q in ["store's", "store’s", "stores"] {
+            assert_eq!(found(q), [curly.clone(), straight.clone()], "{q}");
+        }
+        let recheck = format!("issue B{}", issue(&app, "webapp", "Re-checking takes long", ""));
+        for q in ["recheck", "rechecki", "rechecking"] {
+            assert_eq!(found(q), [recheck.clone()], "{q}");
+        }
+        assert_eq!(first("re-check"), recheck, "before what only has the word check");
+        let end = format!("issue B{}", issue(&app, "webapp", "An end-to-end run", ""));
+        assert_eq!(first("end-to-end"), end);
+    }
+
+    #[test]
+    fn a_goal_is_found_whatever_marks_its_name_has() {
+        let (_d, app) = board();
+        let goal = |name: &str| format!("goal G{}", app.db.insert("goals", crate::fields!["name" => name, "project" => "webapp"]).unwrap());
+        let (marked, whole, store) = (goal("Pair over Wi-Fi"), goal("Faster wifi"), goal("The store’s front page"));
+        goal("Fix the file list");
+        let found = |q: &str| {
+            let mut all = refs(&search(&app, &[("q", q), ("project", "webapp"), ("kind", "goal")]));
+            all.sort();
+            all
+        };
+        for q in ["wifi", "wi-fi"] {
+            assert_eq!(found(q), [marked.clone(), whole.clone()], "{q}");
+        }
+        for q in ["store's", "stores"] {
+            assert_eq!(found(q), [store.clone()], "{q}");
+        }
     }
 
     #[test]
