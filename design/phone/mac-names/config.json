@@ -1,0 +1,70 @@
+{
+  "title": "Taskboard for iPhone: Mac Nicknames, Pictures and Notifications",
+  "platform": "iOS",
+  "device": "mobile",
+  "initialPreset": "medium",
+  "initialScreen": "lock",
+  "states": [
+    {
+      "id": "default",
+      "label": "Work and personal"
+    },
+    {
+      "id": "unnamed",
+      "label": "Two Macs, nothing set"
+    },
+    {
+      "id": "one-mac",
+      "label": "One Mac, nothing set"
+    },
+    {
+      "id": "mac-down",
+      "label": "One Mac unreachable"
+    },
+    {
+      "id": "long",
+      "label": "Long names"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "label": "Small · 375",
+      "width": 375,
+      "height": 667,
+      "safeArea": {
+        "top": 20,
+        "bottom": 0,
+        "landscapeSide": 0,
+        "landscapeBottom": 0
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "medium",
+      "label": "Medium · 393",
+      "width": 393,
+      "height": 852,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "large",
+      "label": "Large · 430",
+      "width": 430,
+      "height": 932,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    }
+  ]
+}

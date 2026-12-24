@@ -1,0 +1,212 @@
+{
+ "viewport": [
+  1440,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 8,
+  "controls": 4,
+  "tabStops": 4,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @549,132",
+  "2 button.row.macrow \"💼 Work Connected on this network 4 agents working on 3 goal\" @542,216",
+  "3 button.row.macrow \"Personal Can’t reach it\" @542,297",
+  "4 button.btn \"Connect a Mac\" @556,776"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-4/design/phone/mac-names/rounds/1/shots/inspect-macs-down-dark.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Macs\"",
+   "uh": "macs",
+   "text": "Macs",
+   "font": "28/700",
+   "box": [
+    556,
+    173,
+    61,
+    33
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "macs.list",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    564,
+    231,
+    22,
+    28
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "macs.list",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    603,
+    227,
+    35,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"Connected on this network\"",
+   "uh": "macs.list",
+   "text": "Connected on this network",
+   "font": "15/400",
+   "box": [
+    603,
+    248,
+    160,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"4 agents working on 3 goals\"",
+   "uh": "macs.list",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    603,
+    267,
+    168,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "macs.list",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    603,
+    308,
+    60,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.ln \"Can’t reach it\"",
+   "uh": "macs.list",
+   "text": "Can’t reach it",
+   "font": "15/400",
+   "box": [
+    603,
+    328,
+    79,
+    18
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Connect a Mac\"",
+   "uh": "macs",
+   "text": "Connect a Mac",
+   "font": "17/500",
+   "box": [
+    681,
+    789,
+    103,
+    20
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "uh": "macs",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    549,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.row.macrow \"💼 Work Connected on this network 4 agents working on 3 goal\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    393,
+    89
+   ],
+   "box": [
+    542,
+    216,
+    355,
+    80
+   ]
+  },
+  {
+   "el": "button.row.macrow \"Personal Can’t reach it\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    393,
+    68
+   ],
+   "box": [
+    542,
+    297,
+    355,
+    61
+   ]
+  },
+  {
+   "el": "button.btn \"Connect a Mac\"",
+   "uh": "macs",
+   "control": true,
+   "size": [
+    361,
+    52
+   ],
+   "box": [
+    556,
+    776,
+    326,
+    47
+   ]
+  }
+ ]
+}
