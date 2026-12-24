@@ -1124,7 +1124,7 @@
           "ref": "T12",
           "human": false,
           "title": "Gift card balance",
-          "state": "running",
+          "state": "working",
           "project": "webapp",
           "goal": {"id": 3, "ref": "G3", "name": "Gift cards"},
           "score": 1

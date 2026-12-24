@@ -498,13 +498,7 @@ class Busy {
         for (final task in _tasks.values)
           {
             ...task,
-            'state': switch (_groupOf(task)) {
-              'stuck' => 'failed',
-              'needs' => 'needs',
-              'working' => 'running',
-              'done' => 'done',
-              _ => task['status'],
-            },
+            'state': task['failed'] == true ? 'failed' : task['status'],
           },
       ],
       'issue' => [for (final issue in _issues.values) {...issue, 'issue_kind': issue['kind']}],

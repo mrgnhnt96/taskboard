@@ -512,7 +512,8 @@ fn card(app: &App, kind: &str, id: i64) -> Result<Option<(Value, bool)>> {
         "task" => {
             let Some(t) = app.db.q1("SELECT * FROM tasks WHERE id = ?", p![id])? else { return Ok(None) };
             let status = t.st("status");
-            let state = if t.b("failed") && status != "done" { "failed".to_string() } else { status.clone() };
+            // A task that failed is stored as done.
+            let state = if t.b("failed") { "failed".to_string() } else { status.clone() };
             let g = goal(t.i("goal_id"))?;
             (json!({"kind": "task", "id": id, "ref": crate::human::task_ref(&t), "human": crate::human::is(&t), "title": t.v("title"), "state": state,
                     "project": t.v("project"), "goal": crate::board::goal_ref(g.as_ref())}), status != "done")
@@ -888,6 +889,22 @@ mod tests {
         assert!(crate::api::dispatch(&app, "GET", "/search", &q, &json!({})).is_err(), "no words to search");
         let q: crate::api::Query = [("q".to_string(), "retry".to_string()), ("kind".to_string(), "lesson".to_string())].into();
         assert!(crate::api::dispatch(&app, "GET", "/search", &q, &json!({})).is_err(), "not a kind");
+    }
+
+    #[test]
+    fn a_failed_task_is_found_as_failed_and_isnt_open() {
+        let (_d, app) = board();
+        for (title, status, failed) in [("Import the photos", "working", 0), ("Import the names", "done", 0), ("Import the prices", "done", 1)] {
+            app.db.insert("tasks", crate::fields!["title" => title, "project" => "webapp", "status" => status, "failed" => failed]).unwrap();
+        }
+        let states = |open: &str| {
+            let mut all: Vec<_> = search(&app, &[("q", "import"), ("project", "webapp"), ("open", open)]).iter()
+                .map(|h| format!("{} {}", h["title"].as_str().unwrap(), h["state"].as_str().unwrap())).collect();
+            all.sort();
+            all
+        };
+        assert_eq!(states("0"), ["Import the names done", "Import the photos working", "Import the prices failed"]);
+        assert_eq!(states("1"), ["Import the photos working"]);
     }
 
     fn human_task(app: &App, project: &str, title: &str, status: &str) -> i64 {

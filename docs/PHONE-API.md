@@ -413,7 +413,7 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 |---|---|---|
 | `GET /handled` | `project`, `limit`, `before` | Questions the board answered itself |
 | `GET /releases` | `project`, `limit`, `before` | How much is unreleased, the waiting or running cut, and releases |
-| `GET /search` | `q`, `kind`, `project`, `open`, `limit` | Finding a goal, task, backlog item or idea by name. `kind` is `goal`, `task`, `issue` or `idea` |
+| `GET /search` | `q`, `kind`, `project`, `open`, `limit` | Finding a goal, task, backlog item or idea by name. `kind` is `goal`, `task`, `issue` or `idea`. A task's `state` is its `status`, or `failed` |
 | `GET /tasks/files/:id` | none | An attached file. Over 25 MiB is 413 `too_big` |
 
 ## Actions

@@ -46,7 +46,7 @@ struct AlertsTests {
         await desk.alerts.act(alert, action: "tb.option.0", words: nil)
         let said = try #require(desk.centre.posted.first)
         #expect(said.title == "Answer not sent" && said.category == AlertButtons.unsent)
-        #expect(said.body == "Which page should it link from?\n“Cart” didn’t reach Mac Studio. It didn’t answer.")
+        #expect(said.body == "“Cart” didn’t reach Mac Studio. It didn’t answer.\nWhich page should it link from?")
         #expect(said.pushed.key == alert.pushed.key && desk.wire.posts.isEmpty && desk.centre.released == 1)
 
         // It keeps the answer through iOS, and sends it only when asked to.
@@ -80,7 +80,7 @@ struct AlertsTests {
         }
         await desk.alerts.act(.question(), action: "tb.option.0", words: nil)
         let said = try #require(desk.centre.posted.first)
-        #expect(said.body == "Which page should it link from?\n\(says)" && said.category.isEmpty)
+        #expect(said.body == "\(says)\nWhich page should it link from?" && said.category.isEmpty)
     }
 
     @Test func iOSEndsTheTime() async throws {
