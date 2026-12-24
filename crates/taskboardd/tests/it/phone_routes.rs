@@ -534,6 +534,69 @@ fn the_owner_approves_and_reports_from_the_phone() {
 }
 
 #[test]
+fn an_alert_can_be_dismissed_and_brought_back() {
+    let b = new_board();
+    let alerts = || b.get("/phone/needs")["items"].as_array().unwrap().iter().filter(|i| i["kind"] == "alert").cloned().collect::<Vec<_>>();
+    taskboardd::dispatch::add_alert(&b.app, "The upload is slow", None, None, None, None).unwrap();
+    let up = alerts();
+    assert_eq!(up[0]["can"], json!(["dismiss", "put_off"]));
+    let id = up[0]["put_off_id"].as_str().unwrap().to_string();
+    b.did(&format!("/alerts/{id}/dismiss"), json!({}));
+    assert_eq!(alerts(), Vec::<Value>::new());
+    b.did(&format!("/alerts/{id}/restore"), json!({}));
+    assert_eq!(alerts()[0]["key"], up[0]["key"]);
+    b.did(&format!("/alerts/{id}/dismiss"), json!({}));
+
+    // A weekly review can go from a phone, which can't open it.
+    taskboardd::dispatch::add_quiet_alert(&b.app, "2 fixes suggested", "weekly:1", json!({})).unwrap();
+    let id = alerts()[0]["put_off_id"].as_str().unwrap().to_string();
+    b.did(&format!("/alerts/{id}/dismiss"), json!({}));
+
+    taskboardd::dispatch::raise(&b.app, "The disk is full", None, None, Some("disk"), true).unwrap();
+    let urgent = alerts().remove(0);
+    assert_eq!(urgent["can"], json!(["put_off"]));
+    assert_eq!(b.act(&format!("/alerts/{}/dismiss", urgent["put_off_id"].as_str().unwrap()), json!({})).unwrap_err().0, 409);
+}
+
+#[test]
+fn a_dropped_cut_names_its_release_until_one_goes_out() {
+    let b = new_board();
+    b.mac("/projects/webapp", json!({"releases": "on"}));
+    let t = b.task("Add a page", json!({}));
+    b.mac("/releases", json!({"name": "v1.5", "project": "webapp", "after": [format!("T{t}")]}));
+    b.set(t, fields!["status" => "done", "failed" => 1, "finished_at" => now_iso()]);
+    pending_cut::sweep(&b.app).unwrap();
+    let alert = || b.get("/phone/needs")["items"].as_array().unwrap().iter().find(|i| i["kind"] == "alert").cloned();
+    let up = alert().unwrap();
+    assert_eq!((&up["title"], &up["release"], &up["project"]), (&json!("v1.5 wasn't released"), &json!("v1.5"), &json!("webapp")));
+    assert_eq!(up["text"], format!("Its cut was dropped: T{t} failed."));
+    pending_cut::sweep(&b.app).unwrap();
+    assert!(alert().is_some(), "nothing went out yet");
+
+    let done = b.task("Fix the upload", json!({}));
+    b.set(done, fields!["status" => "done", "finished_at" => now_iso()]);
+    b.mac("/releases", json!({"name": "v1.6", "project": "webapp"}));
+    pending_cut::sweep(&b.app).unwrap();
+    assert_eq!(alert(), None);
+}
+
+#[test]
+fn an_issue_that_holds_a_pr_is_approved_or_rejected() {
+    let b = new_board();
+    let k = b.mac("/backlog", json!({"title": "Totals are wrong", "kind": "bug", "project": "webapp"}))["ref"].as_str().unwrap().to_string();
+    let n: i64 = k[1..].parse().unwrap();
+    b.app.db.update("issues", &json!(n), fields!["asks_owner" => 1]).unwrap();
+    let key = taskboardd::samepr::ask_key(n);
+    taskboardd::dispatch::add_alert_keyed_with(&b.app, "It holds a PR", None, None, &key, json!({"title": "It holds a PR", "issue": k})).unwrap();
+    let item = b.get("/phone/needs")["items"][0].clone();
+    assert_eq!((&item["issue"], &item["can"]), (&json!(k), &json!(["approve_fix", "reject_fix", "put_off"])));
+    let path = format!("/backlog/{n}/critical");
+    b.did(&path, json!({"approve": false}));
+    assert_eq!(b.get("/phone/needs")["total"], 0);
+    assert_eq!(b.act(&path, json!({"approve": true})).unwrap_err().0, 409);
+}
+
+#[test]
 fn an_item_can_be_put_off_and_brought_back() {
     let b = new_board();
     b.sessions(&["s1"]);

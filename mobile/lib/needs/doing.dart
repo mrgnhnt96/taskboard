@@ -27,6 +27,8 @@ enum Doing {
   stop('Not stopped', 'Stop again', 'stopped'),
   stopAll('Not stopped', 'Stop all again', 'stopped'),
   putOff('Not put off', 'Put off again'),
+  dismiss('Not dismissed', 'Dismiss again'),
+  rejectFix('Not rejected', 'Reject again'),
   bringBack('Not brought back', 'Bring back again'),
   reopen('Not reopened', 'Reopen again', 'reopened'),
   pullBack('Not pulled back', 'Pull back again'),

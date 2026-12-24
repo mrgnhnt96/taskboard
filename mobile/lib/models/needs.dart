@@ -15,6 +15,8 @@ class NeedsItem extends Row {
       goal = maybe(json['goal'], GoalLink.new),
       wave = json['wave'] as int?,
       plan = json['plan'] as int?,
+      release = json['release'] as String?,
+      issue = json['issue'] as String?,
       title = json['title']! as String,
       text = json['text']! as String,
       background = json['background'] as String?,
@@ -45,6 +47,12 @@ class NeedsItem extends Row {
 
   /// The goal plan it's about.
   final int? plan;
+
+  /// The release of [project] whose cut was dropped.
+  final String? release;
+
+  /// The backlog item that holds a pull request until its fix is approved or rejected.
+  final String? issue;
   final String title;
   final String text;
   final String? background;

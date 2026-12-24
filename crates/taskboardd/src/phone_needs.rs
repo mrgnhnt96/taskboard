@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::phone_push::{ask_key, failed_key, plan_key, stage_key, task_key, BREAK};
 use crate::phone_text::{cut, no_commands, told};
 use crate::util::*;
-use crate::{ask, board, design, goal_plans, held, home, human, p, phone_gist, quiet, waves};
+use crate::{ask, board, design, dispatch, goal_plans, held, home, human, p, pending_cut, phone_gist, quiet, waves};
 
 /// A to-do's step, or what comes before its steps, that's longer isn't part of a list.
 const STEP: usize = 1_000;
@@ -293,6 +293,10 @@ struct Item<'a> {
     answer: Option<Value>,
     /// The goal plan that failed.
     plan: Option<i64>,
+    /// The release whose cut was dropped.
+    release: Option<String>,
+    /// The backlog item that holds a PR until the owner approves or rejects it.
+    issue: Option<String>,
     put_off_id: String,
     urgent: bool,
     later: Value,
@@ -326,7 +330,7 @@ impl Needs<'_> {
         let gist = background.as_deref().map(|b| phone_gist::of(&self.gists, b)).unwrap_or_default();
         let mut row = json!({
             "key": i.key, "kind": i.kind, "at": i.at, "urgent": i.urgent, "project": i.project, "ref": i.about,
-            "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave, "plan": i.plan,
+            "goal": i.goal.map(|g| json!({"ref": rf("goal", g.id()), "name": g.v("name")})), "wave": i.wave, "plan": i.plan, "release": i.release, "issue": i.issue,
             "title": i.title, "background": null, "gist": gist,
             "holds": i.holds, "changes": null, "steps": list(i.steps), "finished": list(i.finished), "next": list(i.next), "waiting": list(i.waiting),
             "ask": i.ask, "can": can, "face_id": i.face, "put_off_id": i.put_off_id, "later": later, "held": i.answer, "cut": [],
@@ -455,7 +459,18 @@ impl Needs<'_> {
         }
         let goal = board::find_goal(self.app, goal_id)?;
         let broken = main.map(|b| self.app.db.q1("SELECT branch, project FROM breaks WHERE id = ?", p![b])).transpose()?.flatten();
+        let cut = item["key"].as_str().map(|k| pending_cut::of_alert(self.app, k)).transpose()?.flatten();
+        let cut_name = cut.as_ref().and_then(|c| c["name"].as_str()).map(str::to_string);
+        let issue = item["issue"].as_str().filter(|_| dispatch::asks_owner(item)).map(str::to_string);
+        // The Mac keeps a weekly review until it's opened, which a phone can't do.
+        let dismisses = !home::not_an_alert(id) && (!dispatch::stays(item) || dispatch::quiet(item));
+        let can: &[&str] = match (&issue, dismisses) {
+            (Some(_), _) => &["approve_fix", "reject_fix"],
+            (_, true) => &["dismiss"],
+            _ => &[],
+        };
         let title = match (&broken, item["title"].as_str(), task, &goal) {
+            _ if cut_name.is_some() => format!("{} wasn't released", cut_name.as_deref().unwrap_or("")),
             (Some(b), ..) if b.st("branch") == "main" => "Main is broken".to_string(),
             (Some(b), ..) => format!("{} is broken", b.st("branch")),
             (_, Some(t), ..) => t.to_string(),
@@ -467,9 +482,11 @@ impl Needs<'_> {
         let detail = item["detail"].as_str().map(str::to_string);
         let (text, background) = match detail {
             Some(d) if item["key"].as_str().is_some_and(quiet::is_key) => (format!("{d}."), None),
+            _ if cut.is_some() => (format!("Its cut was dropped: {}.", cut.as_ref().and_then(|c| c["why"].as_str()).unwrap_or("").trim_end_matches('.')), None),
             d => (item["text"].as_str().unwrap_or("").to_string(), d),
         };
         let project = [broken.as_ref(), task, goal.as_ref(), plan.as_ref()].into_iter().flatten().map(|r| r.v("project")).next();
+        let project = project.or_else(|| cut.as_ref().map(|c| c["project"].clone()));
         self.add(Item {
             key: match main {
                 Some(b) => ask_key(&self.mac, &["break", &b.to_string()]),
@@ -488,7 +505,10 @@ impl Needs<'_> {
             title,
             text,
             background,
+            can,
             plan: plan.as_ref().map(Row::id),
+            release: cut_name,
+            issue,
             put_off_id: id.to_string(),
             urgent: item["urgent"] == true,
             later: item["later"].clone(),

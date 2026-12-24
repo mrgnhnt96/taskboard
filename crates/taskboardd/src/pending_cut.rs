@@ -275,6 +275,37 @@ pub fn dropped(app: &App, project: &str) -> Result<Value> {
     Ok(v)
 }
 
+/// Starts the key of the alert that says a pending cut was dropped: `pending-cut:<project>:<name>`.
+const ALERT_PREFIX: &str = "pending-cut:";
+
+fn alert_key(project: &str, name: &str) -> String {
+    format!("{ALERT_PREFIX}{project}:{name}")
+}
+
+/// The dropped cut the alert keyed `key` is about, while it's still the project's last: `dropped`'s fields
+/// and its `project`.
+pub fn of_alert(app: &App, key: &str) -> Result<Option<Value>> {
+    let Some((project, name)) = key.strip_prefix(ALERT_PREFIX).and_then(|k| k.split_once(':')) else { return Ok(None) };
+    let mut d = dropped(app, project)?;
+    if d["name"] != name {
+        return Ok(None);
+    }
+    d["project"] = json!(project);
+    Ok(Some(d))
+}
+
+/// Takes down the alerts of dropped cuts that are settled: a release went out since, a new cut is pending,
+/// or the report was dismissed (`dropped`).
+pub fn settle_alerts(app: &App) -> Result<()> {
+    for a in crate::dispatch::alerts(app) {
+        let Some(key) = a["key"].as_str().filter(|k| k.starts_with(ALERT_PREFIX)) else { continue };
+        if of_alert(app, key)?.is_none() {
+            crate::dispatch::clear_alert_key(app, key)?;
+        }
+    }
+    Ok(())
+}
+
 fn drop_cut(app: &App, r: &Row, why: &str) -> Result<()> {
     let (project, name) = (r.st("project"), r.st("name"));
     app.db.x("DELETE FROM pending_cuts WHERE id = ?", p![r.id()])?;
@@ -287,7 +318,7 @@ fn drop_cut(app: &App, r: &Row, why: &str) -> Result<()> {
         return Ok(());
     }
     let text = format!("The pending release {name} for {project} was dropped: {why}. Cut it by hand with {next} once it's ready.");
-    if let Err(e) = crate::dispatch::raise(app, &text, None, None, Some(&format!("pending-cut:{project}:{name}")), false) {
+    if let Err(e) = crate::dispatch::raise(app, &text, None, None, Some(&alert_key(&project, &name)), false) {
         app.info(format!("pending cut: {project}: couldn't tell the owner {name} was dropped: {e}"));
     }
     Ok(())
@@ -455,8 +486,9 @@ pub fn fire(app: &App, r: &Row) -> Result<Option<String>> {
 }
 
 /// The runner's step: cuts each pending cut whose work is through, each on its own thread so a release
-/// script doesn't hold up the board.
+/// script doesn't hold up the board. The alerts of dropped ones that are settled go.
 pub fn sweep(app: &Arc<App>) -> Result<()> {
+    settle_alerts(app)?;
     if app.db.count("SELECT COUNT(*) FROM pending_cuts", p![])? == 0 {
         return Ok(());
     }

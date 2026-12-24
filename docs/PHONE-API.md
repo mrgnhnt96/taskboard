@@ -438,10 +438,12 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 | `POST /tasks/:id/owner-reopen` | `{}` | no | no | Undoes `not_needed`, `cant_do` or Done on a to-do: it waits on the owner again, as an item with a new key. 409 when it isn't done |
 | `POST /goals/:id/waves/:n/continue` | `{}` | depends | yes | none |
 | `POST /alerts/:id/snooze` | `{mins}`, `{until: "tomorrow"\|"back"}` or `{after_goal: "G3"}` | no | no | `:id` is the item's `put_off_id`, percent-encoded. `back`: until the owner is back after their next stretch away |
+| `POST /alerts/:id/dismiss` | `{}` | no | no | none. Only when the item's `can` has `dismiss`, else 409. `restore` takes it back |
+| `POST /backlog/:id/critical` | `{approve: bool}` | no | no | none. `:id` is the item's `issue`. Approved, its fix runs before the PR merges; rejected, it goes back to the backlog and stops holding the PR. 409 once it's answered |
 | `POST /alerts/:id/restore` | `{}` | no | no | Brings a put-off item back now |
 | `POST /handled/:id/pull-back` | `{}` | no | no | `said` |
 
-On the phone port the two `/alerts` routes do more than on the main API. Both take the `put_off_id` of every needs item,
+On the phone port `snooze` and `restore` do more than on the main API. Both take the `put_off_id` of every needs item,
 a `failed` or `plan` one included, and `restore` ends a put-off as well as a dismissal.
 
 ### Sending files
@@ -597,6 +599,8 @@ One thing that waits for the owner.
  "at": iso, "urgent": bool, "project": str|null,
  "ref": "T12"|"H4"|"G3"|null, "goal": {"ref", "name"}|null, "wave": int|null,
  "plan": int|null,            // alert: the goal plan that couldn't be planned
+ "release": str|null,         // alert: the release of `project` whose cut was dropped, to cut again with POST /releases
+ "issue": "B7"|null,          // alert: the backlog item that holds a PR until the owner approves or rejects its fix
  "title": str,                // the task's or goal's name
  "text": str,                 // the question, or what's needed
  "background": str|null,      // what the work is and why it asks
@@ -634,6 +638,8 @@ own, whose `ref` is the task: `try_again` there runs the task again, and `contin
 | `continue` | `/goals/:id/waves/:n/continue` with `wave` |
 | `resume`, `try_again` | `/tasks/:id/resume`, `/tasks/:id/requeue` |
 | `run` | `/goals/:id/run` |
+| `dismiss` | `/alerts/:id/dismiss` with `put_off_id` |
+| `approve_fix`, `reject_fix` | `/backlog/:id/critical` with `issue`, and `approve` true or false |
 | `put_off`, `bring_back` | `/alerts/:id/snooze`, `/alerts/:id/restore` |
 
 ### `goal_row`

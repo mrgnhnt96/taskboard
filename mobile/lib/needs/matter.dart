@@ -249,7 +249,7 @@ class Matter extends Shown {
   );
 
   static Haptic _feel(Doing act) => switch (act) {
-    Doing.putOff || Doing.bringBack || Doing.notNeeded || Doing.cantDo || Doing.takeBack => Haptic.press,
+    Doing.putOff || Doing.dismiss || Doing.bringBack || Doing.notNeeded || Doing.cantDo || Doing.takeBack => Haptic.press,
     _ => Haptic.sent,
   };
 
@@ -460,6 +460,33 @@ class Matter extends Shown {
       _about((ref) => _finish(Doing.restart, Act.resume(ref, Resume.fresh), Outcome.restarted));
 
   Future<void> run() => _about((ref) => _ask(Doing.run, Act.run(ref), (hint) => _end(Outcome.running(hint))));
+
+  // Alerts
+
+  /// It leaves the list at once.
+  Future<void> dismiss({void Function()? then}) async {
+    if (_item.putOffId case final id?) {
+      await _ask(Doing.dismiss, Act.dismiss(id), (_) {
+        _outcome = Outcome.dismissed;
+        then?.call();
+      });
+    }
+  }
+
+  Future<void> undoDismiss() async {
+    if (_item.putOffId case final id?) await _ask(Doing.bringBack, Act.bringBack(id), (_) => _waitAgain());
+  }
+
+  /// Has the issue that holds a pull request fixed before it merges, or sends it back to the backlog.
+  Future<void> settleHold({required bool approve}) async {
+    if (_item.issue case final issue?) {
+      await _finish(
+        approve ? Doing.approve : Doing.rejectFix,
+        Act.settleHold(issue, approve: approve),
+        approve ? Outcome.approved : Outcome.rejected,
+      );
+    }
+  }
 
   // Putting off
 
