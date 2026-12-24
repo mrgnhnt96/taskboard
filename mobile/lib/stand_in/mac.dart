@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
+
 import '../api/call.dart';
 import '../compose/listener.dart';
 import '../connect/addresses.dart';
 import '../connect/pace.dart';
 import '../connect/wire.dart';
 import '../models/json.dart';
+import '../needs/back.dart';
 import '../sign/coding.dart';
 import '../sign/keys.dart';
 import '../sign/signer.dart';
@@ -83,6 +86,9 @@ class StandInMac implements Wire {
 
   /// Says this for reads of these targets, in place of the fixtures. Those with a query first.
   final answers = <String, Json>{};
+
+  /// The time where it is, wherever the machine that runs it is.
+  DateTime get itsNow => onClockOf(_answer('/phone/mac')['tz'] as String?, clock.now());
 
   /// Its board, when it's a busy one.
   Busy? busy;

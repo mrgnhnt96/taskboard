@@ -141,6 +141,8 @@ class _PlanPageState extends State<_PlanPage> {
         else if (plan.isUnread)
           SliverToBoxAdapter(
             child: switch (plan.trouble) {
+              // Nothing is read until the Mac is back, and the banner says why.
+              _ when mac.isGone => const QuietBlock('Nothing read yet', id: 'unread'),
               final why? => QuietBlock(why, id: 'trouble'),
               null => const SkeletonRows(count: 3),
             },

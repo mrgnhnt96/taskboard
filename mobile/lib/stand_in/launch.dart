@@ -128,7 +128,7 @@ void _setDay(
   required bool isSettled,
   required bool isIdle,
 }) {
-  final now = clock.now(), next = DateTime(now.year, now.month, now.day + 1);
+  final now = mac.itsNow, next = DateTime(now.year, now.month, now.day + 1);
   final opens = '${next.toIso8601String().substring(0, 10)}T08:00';
   Json read(String route) =>
       fixtures.reads.firstWhere((read) => read.route == pathOf(route) && read.answer != null).answer!;

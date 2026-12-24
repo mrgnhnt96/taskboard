@@ -31,25 +31,30 @@ extension HoursWords on Hours {
   };
 }
 
+/// The zone a Mac says it's in, as `America/Denver`. Null for one that isn't known.
+Location? zoneOf(String? tz) {
+  if (tz == null) return null;
+  if (!timeZoneDatabase.isInitialized) initializeTimeZones();
+  try {
+    return getLocation(tz);
+  } on Object {
+    return null;
+  }
+}
+
+/// A moment as the clock shows it in that zone.
+DateTime onClockOf(String? tz, DateTime at) => switch (zoneOf(tz)) {
+  final zone? => TZDateTime.from(at, zone),
+  null => at.toLocal(),
+};
+
 /// A Mac's own clock, wherever the phone is.
 extension MacClock on MacStore {
-  Location? get _zone {
-    if (!timeZoneDatabase.isInitialized) initializeTimeZones();
-    try {
-      return getLocation(mac!.tz);
-    } on Object {
-      return null;
-    }
-  }
-
   /// A moment as that clock shows it.
-  DateTime onItsClock(DateTime at) => switch (_zone) {
-    final zone? => TZDateTime.from(at, zone),
-    null => at.toLocal(),
-  };
+  DateTime onItsClock(DateTime at) => onClockOf(mac?.tz, at);
 
   /// The moment when that clock shows `minute`.
-  DateTime momentOf(DateTime minute) => switch (_zone) {
+  DateTime momentOf(DateTime minute) => switch (zoneOf(mac?.tz)) {
     final zone? => TZDateTime(zone, minute.year, minute.month, minute.day, minute.hour, minute.minute),
     null => minute,
   };

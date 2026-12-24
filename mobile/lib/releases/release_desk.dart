@@ -21,7 +21,7 @@ class ReleaseDesk extends ChangeNotifier {
   ReleaseDesk(this.mac, this.frame, this.place, {this.project, this.ref, this.name}) {
     if (ref case final ref?) _one = mac.release(ref, project: project ?? '')..addListener(_changed);
     if (project case final project?) _follow(project);
-    mac.addListener(_tell);
+    mac.addListener(_macChanged);
     deed.addListener(_tell);
     _changed();
     _settle().ignore();
@@ -47,6 +47,7 @@ class ReleaseDesk extends ChangeNotifier {
 
   /// It was read, so what isn't there isn't on the Mac.
   var _isSettled = false;
+  var _isSettling = false;
   var _isOver = false;
 
   Cut? get cut =>
@@ -72,9 +73,18 @@ class ReleaseDesk extends ChangeNotifier {
 
   void _follow(String project) => _all = mac.releases(project)..addListener(_changed);
 
+  /// Nothing is read until the Mac is there, so what's missing isn't known to be gone before that.
   Future<void> _settle() async {
+    if (_isSettled || _isSettling || _isOver || !mac.isConnected) return;
+    _isSettling = true;
     await refresh();
-    _isSettled = true;
+    _isSettling = false;
+    _isSettled = mac.isConnected;
+    _tell();
+  }
+
+  void _macChanged() {
+    _settle().ignore();
     _tell();
   }
 
@@ -147,7 +157,7 @@ class ReleaseDesk extends ChangeNotifier {
   @override
   void dispose() {
     _isOver = true;
-    mac.removeListener(_tell);
+    mac.removeListener(_macChanged);
     _all?.dispose();
     _one?.dispose();
     _contents?.dispose();
