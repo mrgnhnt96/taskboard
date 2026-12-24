@@ -1,7 +1,7 @@
 import os
 import UserNotifications
 
-/// iOS runs this on each question before showing it, also while the phone is locked.
+/// iOS runs this on each alert before showing it, also while the phone is locked.
 final class AlertExtension: UNNotificationServiceExtension {
     private var showing: Showing?
 

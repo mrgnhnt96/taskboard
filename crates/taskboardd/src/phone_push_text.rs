@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 /// The most Apple takes in one push, in bytes.
 pub const MOST: usize = 4096;
-/// The options' share of that: more than this and the question opens in the app.
+/// The options' share of that, as JSON has them: more than this and the question opens in the app.
 const OPTIONS_MOST: usize = 2000;
 /// A project's or a goal's name in it, so the rest always has room.
 const LINE_MOST: usize = 160;
@@ -48,8 +48,10 @@ pub struct Alert {
     pub goal: Option<String>,
     /// What kind it is, as the app names it.
     title: &'static str,
+    /// The project's name, None for one that isn't about a project.
+    project: Option<String>,
     body: String,
-    /// The project and the numbered options, after `body` and never cut.
+    /// The numbered options, after `body` and never cut.
     tail: String,
     category: String,
     /// What `tb` has besides the usual.
@@ -69,15 +71,16 @@ pub struct About<'a> {
 }
 
 impl About<'_> {
-    /// `body` says what it's about. `project` goes on a line of its own under it.
-    fn alert(self, kind: Kind, what: &'static str, title: &'static str, body: String, project: Option<&str>) -> Alert {
-        let project = project.map(|p| clip(&plain(p), LINE_MOST)).filter(|p| !p.is_empty());
+    /// `body` says what it's about. The project is the subtitle, so `body` leaves it out.
+    fn alert(self, kind: Kind, what: &'static str, title: &'static str, body: String) -> Alert {
+        let project = self.project.map(|p| clip(&plain(p), LINE_MOST)).filter(|p| !p.is_empty());
         Alert {
             kind,
             what,
             title,
+            project,
             body,
-            tail: project.map(|p| format!("\n{p}")).unwrap_or_default(),
+            tail: String::new(),
             category: format!("tb.{}", kind.as_str()),
             more: vec![],
             key: self.key,
@@ -88,8 +91,8 @@ impl About<'_> {
 
     /// An agent asks something. `ask` is the task's (`ask::card`), `text` its question in one line.
     pub fn question(self, text: &str, ask: &Value) -> Alert {
-        let (project, asked) = (self.project, Asked::read(text, ask));
-        let mut a = self.alert(Kind::Question, "question", "Question", asked.body, project);
+        let asked = Asked::read(text, ask);
+        let mut a = self.alert(Kind::Question, "question", "Question", asked.body);
         a.category = asked.category;
         a.tail.extend(asked.labels.iter().enumerate().map(|(i, l)| format!("\n{}. {l}", i + 1)));
         a.more = vec![("ask", json!({"picker": asked.picker, "options": asked.labels}))];
@@ -97,79 +100,73 @@ impl About<'_> {
     }
 
     pub fn design(self, task: &str) -> Alert {
-        self.alert(Kind::Approve, "design", "Design ready", plain(task), None)
+        self.alert(Kind::Approve, "design", "Design ready", plain(task))
     }
 
     pub fn todo(self, task: &str) -> Alert {
-        self.alert(Kind::Approve, "todo", "To-do", plain(task), None)
+        self.alert(Kind::Approve, "todo", "To-do", plain(task))
     }
 
     pub fn stage(self, done: i64, next: i64) -> Alert {
         let body = self.of_goal(&format!("Stage {done} is done. Stage {next} waits for you."));
-        self.alert(Kind::Approve, "stage", "Review stop", body, None)
+        self.alert(Kind::Approve, "stage", "Review stop", body)
     }
 
     /// A goal Claude planned. `plan` is the goal plan it came from, None for an idea.
     pub fn plan_ready(self, plan: Option<i64>, tasks: i64) -> Alert {
         let body = self.of_goal(&format!("{tasks} task{}, ready to run.", if tasks == 1 { "" } else { "s" }));
-        self.alert(Kind::Approve, "plan", "Plan ready", body, None).plan(plan)
+        self.alert(Kind::Approve, "plan", "Plan ready", body).plan(plan)
     }
 
     /// One task Claude planned from the owner's words.
     pub fn task_planned(self, plan: i64, task: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Approve, "plan", "Plan ready", plain(task), project).plan(Some(plan))
+        self.alert(Kind::Approve, "plan", "Plan ready", plain(task)).plan(Some(plan))
     }
 
     /// A task was planned but didn't start as asked.
     pub fn task_not_started(self, plan: i64, task: &str, why: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Broken, "plan", "Task didn't start", with_why(task, why), project).plan(Some(plan))
+        self.alert(Kind::Broken, "plan", "Task didn't start", with_why(task, why)).plan(Some(plan))
     }
 
     /// Planning failed: `words` are what the owner asked for.
     pub fn plan_failed(self, plan: i64, words: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Broken, "plan", "Planning failed", plain(words), project).plan(Some(plan))
+        self.alert(Kind::Broken, "plan", "Planning failed", plain(words)).plan(Some(plan))
     }
 
     /// A goal was planned but didn't run as asked.
     pub fn plan_dropped(self, plan: i64, why: &str) -> Alert {
-        let (project, body) = (self.project, with_why(self.goal_name.unwrap_or("A goal"), why));
-        self.alert(Kind::Broken, "plan", "Goal didn't start", body, project).plan(Some(plan))
+        let body = with_why(self.goal_name.unwrap_or("A goal"), why);
+        self.alert(Kind::Broken, "plan", "Goal didn't start", body).plan(Some(plan))
     }
 
     pub fn task_failed(self, task: &str, why: &str) -> Alert {
-        self.alert(Kind::Broken, "task", "Task failed", with_why(task, why), None)
+        self.alert(Kind::Broken, "task", "Task failed", with_why(task, why))
     }
 
     pub fn terminal_closed(self, task: &str) -> Alert {
-        self.alert(Kind::Broken, "terminal", "Terminal closed", plain(task), None)
+        self.alert(Kind::Broken, "terminal", "Terminal closed", plain(task))
     }
 
     pub fn release_failed(self, name: &str, why: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Broken, "release", "Release failed", with_why(name, why), project)
+        self.alert(Kind::Broken, "release", "Release failed", with_why(name, why))
     }
 
     pub fn main_broken(self, what: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Broken, "urgent", "Main is broken", plain(what), project)
+        self.alert(Kind::Broken, "urgent", "Main is broken", plain(what))
     }
 
     pub fn urgent(self, what: &str) -> Alert {
-        let project = self.project;
-        self.alert(Kind::Broken, "urgent", "Urgent", plain(what), project)
+        self.alert(Kind::Broken, "urgent", "Urgent", plain(what))
     }
 
     pub fn idle(self, ready: i64) -> Alert {
         let body = if ready == 1 { format!("1 goal is ready on {}", self.mac) } else { format!("{ready} goals are ready on {}", self.mac) };
-        self.alert(Kind::Idle, "idle", "Nothing is running", body, None)
+        self.alert(Kind::Idle, "idle", "Nothing is running", body)
     }
 
     pub fn finished(self, result: &str) -> Alert {
         let body = self.of_goal(&plain(result));
-        self.alert(Kind::Finished, "goal", "Goal finished", body, None)
+        self.alert(Kind::Finished, "goal", "Goal finished", body)
     }
 
     /// The goal's name, then what's said of it.
@@ -198,9 +195,10 @@ impl Alert {
         self
     }
 
-    /// What it says: an alert whose words changed is sent again.
+    /// What it says: an alert whose words changed is sent again. When this puts the same alert another
+    /// way than the last release did, raise `phone_push::WORDING`.
     pub fn says(&self) -> String {
-        json!([self.title, self.body, self.tail, self.category]).to_string()
+        json!([self.title, self.project, self.body, self.tail, self.category]).to_string()
     }
 
     /// The payload for Apple, `MOST` bytes at most: `body`'s text is cut until it fits, never the project or the options.
@@ -219,16 +217,16 @@ impl Alert {
     }
 
     fn with_body(&self, mac: &str, body: &str) -> Value {
-        let alert = json!({"title": self.title, "body": format!("{body}{}", self.tail)});
+        let mut alert = json!({"title": self.title, "body": format!("{body}{}", self.tail)});
+        if let Some(project) = &self.project {
+            alert["subtitle"] = json!(project);
+        }
         let thread = self.goal.as_ref().or(self.re.as_ref()).map(|r| format!("{mac}.{r}")).unwrap_or_else(|| mac.to_string());
-        let mut aps = json!({"alert": alert, "category": self.category, "thread-id": thread});
+        let mut aps = json!({"alert": alert, "category": self.category, "thread-id": thread, "mutable-content": 1});
         if self.kind != Kind::Finished {
             aps["sound"] = json!("default");
         }
-        if self.kind == Kind::Question {
-            aps["mutable-content"] = json!(1);
-        }
-        let mut tb = json!({"v": 1, "mac": mac, "kind": self.kind.as_str(), "what": self.what, "key": self.key, "ref": self.re, "goal": self.goal});
+        let mut tb = json!({"v": 1, "mac": mac, "kind": self.kind.as_str(), "what": self.what, "key": self.key, "ref": self.re, "goal": self.goal, "project": self.project});
         for (k, v) in &self.more {
             tb[*k] = v.clone();
         }
@@ -270,7 +268,7 @@ impl Asked {
             return if picker { open(String::new()) } else { Asked { body: asked, category: "tb.question".into(), picker, labels: vec![] } };
         }
         // An option is sent back word for word, so one that can't be shown as it is opens in the app.
-        let as_is = options.iter().all(|o| plain(o) == **o) && options.iter().map(|o| o.len()).sum::<usize>() <= OPTIONS_MOST / 2;
+        let as_is = options.iter().all(|o| plain(o) == **o) && options.iter().map(|o| json!(o).to_string().len()).sum::<usize>() <= OPTIONS_MOST / 2;
         if options.len() > 3 || first["multi"] == true || !as_is {
             return open(format!(" Choose from {}.", options.len()));
         }
@@ -363,7 +361,8 @@ mod tests {
                 "finished: goal" => Some("Guest checkout"),
                 _ => None,
             };
-            let about = About { mac: "Studio", key: text(&tb["key"]).unwrap(), re: text(&tb["ref"]), goal: text(&tb["goal"]), goal_name, project: Some("webapp") };
+            let project = tb["project"].as_str();
+            let about = About { mac: "Studio", key: text(&tb["key"]).unwrap(), re: text(&tb["ref"]), goal: text(&tb["goal"]), goal_name, project };
             let q = |a: About, picker, q: &str, options: &[&str]| a.question(q, &ask(picker, q, options));
             let a = match name {
                 "question: no options" => about.question("What should the menu call it?", &Value::Null),
@@ -412,7 +411,31 @@ mod tests {
             let p = a.payload(MAC);
             let n = p.to_string().len();
             assert!(n <= MOST && n > MOST - 200, "{n}");
-            assert!(p["aps"]["alert"]["body"].as_str().unwrap().ends_with("…\nwebapp\n1. Cart\n2. Account"));
+            assert!(p["aps"]["alert"]["body"].as_str().unwrap().ends_with("…\n1. Cart\n2. Account"));
+            assert_eq!(p["aps"]["alert"]["subtitle"], "webapp");
+        }
+    }
+
+    #[test]
+    fn a_long_project_is_clipped_and_still_fits() {
+        let (project, option) = ("🚀".repeat(400), "\"".repeat(OPTIONS_MOST / 8 - 2));
+        let about = About { mac: "Studio", key: "k_1".into(), project: Some(&project), ..Default::default() };
+        let p = about.question("", &ask(false, &"Which one? ".repeat(900), &[&option, &option])).payload(MAC);
+        let n = p.to_string().len();
+        assert!(n <= MOST, "{n}");
+        assert_eq!(p["tb"]["ask"]["options"], json!([option, option]));
+        assert_eq!(p["aps"]["alert"]["subtitle"], format!("{}…", "🚀".repeat(LINE_MOST - 1)));
+        assert_eq!(p["tb"]["project"], p["aps"]["alert"]["subtitle"]);
+    }
+
+    #[test]
+    fn the_project_is_plain_and_left_out_when_there_isnt_one() {
+        let of = |project| About { mac: "Studio", key: "k_1".into(), project, ..Default::default() }.todo("Pay").payload(MAC);
+        let p = of(Some("see src/main.rs"));
+        assert_eq!((&p["aps"]["alert"]["subtitle"], &p["tb"]["project"]), (&json!("see …"), &json!("see …")));
+        for none in [None, Some("")] {
+            let p = of(none);
+            assert!(p["aps"]["alert"].get("subtitle").is_none() && p["tb"]["project"].is_null());
         }
     }
 

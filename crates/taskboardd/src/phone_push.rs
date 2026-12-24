@@ -26,8 +26,8 @@ use crate::phone_push_text::{withdrawal, About, Alert, Kind};
 use crate::util::*;
 use crate::{ask, board, design, fields, home, hours, human, p, phone_needs, phones};
 
-/// `said` is the hash of the words last sent under the key: empty until Apple took it, `SEEN` when it
-/// waited before the phone asked for notifications. `gone_at` is since when it's to be taken back.
+/// `said` is `WORDING` and the hash of the words last sent under the key: empty until Apple took it, `SEEN`
+/// when it waited before the phone asked for notifications. `gone_at` is since when it's to be taken back.
 /// `phone_finished` is each goal that finished with phone access on, until it's `NEWS_FOR` old.
 pub const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS phone_pushes(
@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS phone_finished(goal INTEGER PRIMARY KEY, at TEXT NOT 
 pub const ADDED: &[(&str, &str, &str)] = &[("phones", "push_kinds", "TEXT"), ("phones", "push_refused", "TEXT"), ("phones", "push_refused_at", "TEXT")];
 
 const SEEN: &str = "seen";
+/// Starts each `said`. An alert sent under another one, or none, was put another way by an older daemon:
+/// it's on the phone already, so it's marked as said this way and not sent again.
+const WORDING: &str = "2:";
 /// How a broken main's alert key starts, before the break's number.
 pub const BREAK: &str = "master:M";
 /// What the idle alert said, until something runs: `{key, ready, up}`.
@@ -327,7 +330,7 @@ impl Look<'_> {
                 re: Some(human::task_ref(&t)),
                 goal: t.i("goal_id").map(|g| rf("goal", g)),
                 goal_name: t.s("goal_name"),
-                ..Default::default()
+                project: t.s("project"),
             };
             self.add(about.task_failed(&t.st("title"), &t.st("summary")));
         }
@@ -339,8 +342,8 @@ impl Look<'_> {
         for s in phone_needs::stops(self.app)?.into_iter().filter(|s| s.kind == "review") {
             let (g, wave) = (&s.goal, s.wave);
             let Some(next) = s.next.filter(|_| !home::stage_put_off(self.app, g.id(), wave)) else { continue };
-            let (name, goal_name, r) = (self.name.clone(), g.st("name"), rf("goal", g.id()));
-            let about = About { mac: &name, key: stage_key(&self.mac, g.id(), wave, &s.at), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
+            let (name, goal_name, project, r) = (self.name.clone(), g.st("name"), g.st("project"), rf("goal", g.id()));
+            let about = About { mac: &name, key: stage_key(&self.mac, g.id(), wave, &s.at), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: Some(&project) };
             self.add(about.stage(wave, next));
         }
         Ok(())
@@ -353,9 +356,9 @@ impl Look<'_> {
                 continue;
             }
             let (name, goal_name, project, r) = (self.name.clone(), g.st("name"), g.st("project"), rf("goal", g.id()));
-            let about = About { mac: &name, key: plan_key(&self.mac, &g), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
+            let about = About { mac: &name, key: plan_key(&self.mac, &g), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: Some(&project) };
             self.add(match (g.i("plan"), g.s("run_dropped")) {
-                (Some(plan), Some(why)) => About { project: Some(&project), ..about }.plan_dropped(plan, why),
+                (Some(plan), Some(why)) => about.plan_dropped(plan, why),
                 (plan, _) => about.plan_ready(plan, g.i0("n")),
             });
         }
@@ -411,8 +414,8 @@ impl Look<'_> {
                 app.db.x("DELETE FROM phone_finished WHERE goal = ?", p![id])?;
                 continue;
             };
-            let (name, goal_name, r) = (self.name.clone(), g.st("name"), rf("goal", id));
-            let about = About { mac: &name, key: finished_key(&self.mac, &f), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: None };
+            let (name, goal_name, project, r) = (self.name.clone(), g.st("name"), g.st("project"), rf("goal", id));
+            let about = About { mac: &name, key: finished_key(&self.mac, &f), re: Some(r.clone()), goal: Some(r), goal_name: Some(&goal_name), project: Some(&project) };
             self.add(about.finished(g.s("outcome").filter(|o| !o.trim().is_empty()).or(g.s("tldr")).unwrap_or("")));
         }
         Ok(())
@@ -690,10 +693,14 @@ impl Pusher {
         }
         for u in up {
             let a = &u.alert;
-            let said = crate::phone_sign::b64(&Sha256::digest(a.says()));
+            let said = format!("{WORDING}{}", crate::phone_sign::b64(&Sha256::digest(a.says())));
             let row = sent.get(&a.key);
             // One on its way back when it returned is sent again: the phone may have dropped it by now.
             if row.is_some_and(|r| r.s("gone_at").is_none() && (r.s("said") == Some(SEEN) || r.s("said") == Some(said.as_str()))) {
+                continue;
+            }
+            if row.is_some_and(|r| r.s("gone_at").is_none() && r.s("said").is_some_and(|s| !s.is_empty() && !s.starts_with(WORDING))) {
+                app.db.x("UPDATE phone_pushes SET said = ? WHERE phone = ? AND key = ?", p![said, id, a.key])?;
                 continue;
             }
             let Some(phone) = phones::find(app, id)?.filter(|p| caught_up(p).contains(a.kind.as_str()) && choices(p)[a.kind.as_str()] == true) else { continue };
