@@ -124,7 +124,8 @@ extension Alert {
         case let .refused(refusal): body = "\(mac) didn’t take \(quoted). \(refusal.text)"
         case .faceCancelled, .faceUnavailable, .pairAgain: body = "\(quoted) didn’t reach \(mac)."
         }
-        body = "\(question)\n\(body)"
+        // iOS cuts a long body short, and the question may be long.
+        body = "\(body)\n\(question)"
         if !canRetry { (category, pushed.unsent) = ("", nil) }
     }
 }

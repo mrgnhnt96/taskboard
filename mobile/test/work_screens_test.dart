@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/connect/wire.dart';
 import 'package:taskboard_phone/parts/goal_thread.dart';
+import 'package:taskboard_phone/parts/rows.dart';
 import 'package:taskboard_phone/stand_in/busy.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
@@ -429,6 +430,20 @@ void main() {
       await tester.close();
     });
 
+    testWidgets('says which tasks are working, failed and done, as their Mac does', (tester) async {
+      final busy = macOf(await openGoals(tester)).busy!;
+      final working = busy.first('G330', 'working'), failed = busy.first('G330', 'stuck'), done = busy.first('G330', 'done');
+      for (final (ref, words) in [(working, 'Working'), (failed, 'Failed'), (done, 'Done')]) {
+        busy.change(ref, {'title': 'Sorted $ref'});
+        await tester.tapOn('search');
+        await tester.enterText(find.byType(EditableText), 'Sorted $ref');
+        await tester.until(() => tester.has('task-$ref'), 'the result');
+        expect(inside(tester, 'task-$ref', words), findsOne);
+        await tester.tapOn('back');
+      }
+      await tester.close();
+    });
+
     testWidgets('shows one kind when its chip is on, and all of them again', (tester) async {
       await openGoals(tester);
       await tester.tapOn('search');
@@ -523,6 +538,24 @@ void main() {
       final pause = find.semantics.byPredicate((node) => node.identifier == 'pause').evaluate().single;
       expect(pause.flagsCollection.isEnabled, Tristate.isFalse);
       expect(find.text('Draw the volume dial'), findsOne);
+      await tester.close();
+    });
+
+    testWidgets('a goal never opened before says nothing was read while its Mac is lost', (tester) async {
+      final opened = await openGoals(tester), mac = macOf(opened), answersAt = mac.answersAt;
+      await tester.reach('goal-G393');
+      mac
+        ..answersAt = {}
+        ..drop();
+      await tester.until(() => tester.has('lost'), 'the banner');
+      await tester.tapOn('goal-G393');
+      await tester.until(() => tester.has('unread'), 'saying so');
+      expect(find.byType(SkeletonRows).hitTestable(), findsNothing);
+      expect(find.textContaining('Lost connection to Studio.').hitTestable(), findsOne);
+      mac.answersAt = answersAt;
+      await tester.tapOn('lost-again');
+      await tester.until(() => tester.has('pause'), 'the goal');
+      expect(tester.has('unread'), isFalse);
       await tester.close();
     });
 

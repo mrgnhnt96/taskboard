@@ -440,7 +440,7 @@ extension on Found {
     SearchGroup.task => switch (hit.state) {
       'done' => (words: 'Done', glyph: Glyph.tick, tone: Tone.done),
       'failed' => (words: 'Failed', glyph: Glyph.stop, tone: Tone.failed),
-      'running' => (words: 'Working', glyph: Glyph.work, tone: Tone.working),
+      'working' => (words: 'Working', glyph: Glyph.work, tone: Tone.working),
       'needs' || 'needs_you' => (words: 'Needs you', glyph: Glyph.question, tone: Tone.needs),
       'queued' => (words: 'Queued', glyph: Glyph.hour, tone: Tone.idle),
       _ => (words: 'Planned', glyph: Glyph.ring, tone: Tone.idle),

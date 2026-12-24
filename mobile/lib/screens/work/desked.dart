@@ -97,16 +97,19 @@ abstract class DeskedState<W extends StatefulWidget, D extends WorkDesk> extends
 
   /// Instead of the contents: they're being read, or can't be.
   Widget waitingFor(D desk, {required String unreadable}) => SliverToBoxAdapter(
-    child: desk.isUnreadable
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              QuietBlock(unreadable, id: 'trouble'),
-              InSides(
-                child: LinkWords('Try again', id: 'read-again', onTap: () => desk.refresh().ignore()),
-              ),
-            ],
-          )
-        : const SkeletonRows(count: 3),
+    child: switch (desk) {
+      // Nothing is read until the Mac is back, and the banner says why.
+      _ when desk.mac.isGone => const QuietBlock('Nothing read yet', id: 'unread'),
+      _ when desk.isUnreadable => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          QuietBlock(unreadable, id: 'trouble'),
+          InSides(
+            child: LinkWords('Try again', id: 'read-again', onTap: () => desk.refresh().ignore()),
+          ),
+        ],
+      ),
+      _ => const SkeletonRows(count: 3),
+    },
   );
 }
