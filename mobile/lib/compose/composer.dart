@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' hide Listener;
 import '../api/act.dart';
 import '../api/mac_error.dart';
 import '../frame/frame.dart';
+import '../frame/lost.dart';
 import '../frame/new_menu.dart';
 import '../frame/together.dart';
 import '../models/later.dart';
@@ -26,7 +27,7 @@ class Home {
   final String project;
   final bool canRun;
 
-  String get id => '${mac.id} $project';
+  Spot get spot => (mac: mac.id, project: project);
 }
 
 enum Field { words, detail }
@@ -41,8 +42,8 @@ class Bringing {
   final NewThing thing;
   final Writing writing;
 
-  /// The kind they were written as, whose draft this empties.
-  final NewThing? from;
+  /// The draft they were written in, which this empties.
+  final Draft? from;
 }
 
 /// A question that the form asks before it goes on.
@@ -55,9 +56,12 @@ class AskKeep extends Asking {
 }
 
 class AskClash extends Asking {
-  const AskClash(this.words);
+  const AskClash(this.words, this.draft);
 
   final Bringing words;
+
+  /// What's written of that kind already.
+  final Writing draft;
 }
 
 class AskMatch extends Asking {
@@ -122,7 +126,7 @@ class _Hearing {
 
 /// The form for something new: its words, where they go, dictation and sending.
 class Composer extends ChangeNotifier {
-  Composer(this._thing, this._frame, {required this._close, required this._open})
+  Composer(this._draft, this._frame, {required this._close, required this._open})
     : _drafts = _frame.drafts,
       _listener = _frame.macs.world.listener {
     projects.addListener(_changed);
@@ -140,7 +144,7 @@ class Composer extends ChangeNotifier {
     comesFirst: (one, other) => one.name.compareTo(other.name) < 0,
   );
 
-  NewThing _thing;
+  Draft _draft;
   Asking? _asking;
   var _isMissing = false, _isSending = false, _isOver = false, _isGone = false;
   NotSent? _failure;
@@ -157,7 +161,7 @@ class Composer extends ChangeNotifier {
   /// What was sent when its answer got lost. The same again can't do it twice.
   ({Writing writing, NewThing thing, How how, Future<(Sent, String)> Function() send})? _kept;
 
-  NewThing get thing => _thing;
+  NewThing get thing => _draft.thing;
   Asking? get asking => _asking;
 
   /// Sending was tried without any words.
@@ -181,8 +185,10 @@ class Composer extends ChangeNotifier {
 
   // The draft
 
-  Writing get writing => _drafts[_thing];
-  set _writing(Writing writing) => _drafts[_thing] = writing;
+  Writing get writing => _draft.writing;
+
+  /// It's in the project that's on the page from its first word.
+  set _writing(Writing writing) => _drafts.keep(_draft, writing.spot == null ? writing.at(home?.spot) : writing);
 
   String text(Field field) => field == Field.words ? writing.words : writing.detail;
 
@@ -233,51 +239,57 @@ class Composer extends ChangeNotifier {
 
   // Where it goes
 
-  List<Home> get homes => [
-    for (final Placed(:mac, :item) in projects.rows)
-      if (_thing != NewThing.goal || item.canRun) Home(mac, item.name, canRun: item.canRun),
-  ];
+  List<Home> get homes => [for (final Placed(:mac, :item) in projects.rows) Home(mac, item.name, canRun: item.canRun)];
 
-  /// The chosen one, or the one used last, or else the first there is.
+  /// The one it's written for. Only a project that's gone gives way to another.
   Home? get home {
     final homes = this.homes;
-    Home? at(String? mac, String? project) =>
-        homes.where((one) => one.mac.id == mac && one.project == project).firstOrNull;
-    if (writing case Writing(:final mac?, :final project?)) {
-      if (at(mac, project) case final home?) return home;
+    if (writing.spot case final spot?) {
+      if (homes.where((one) => one.spot == spot).firstOrNull case final home?) return home;
       // Its Mac hasn't said yet what it has.
-      if (projects.isUnknown || projects.hasMore) {
-        if (_frame.macs[mac] case final store?) return Home(store, project);
-      }
+      if (_frame.macs[spot.mac] case final store? when projects.wholeOf(store) == null) return Home(store, spot.project);
     }
-    final last = _drafts.place;
-    return at(last?.mac, last?.project) ?? homes.where((one) => one.canRun).firstOrNull ?? homes.firstOrNull;
+    return homes.where((one) => one.canRun).firstOrNull ?? homes.firstOrNull;
   }
 
   void choose(Home home) {
     // Another project's plan can't be tried again: this is a new one.
-    final isOther = writing.retries != null && home.id != this.home?.id;
-    _writing = writing.copyWith(mac: home.mac.id, project: home.project, retries: isOther ? () => null : null);
+    final isOther = writing.retries != null && home.spot != this.home?.spot;
+    _writing = writing.at(home.spot).copyWith(retries: isOther ? () => null : null);
     _failure = null;
     _changed();
   }
 
+  /// Why a project can't take this. When no Mac can be reached, the page says so for all of them.
+  String? whyNot(Home home) {
+    final Home(:mac, :canRun) = home;
+    if (mac.isGone && !_frame.shown.every((mac) => mac.isGone)) return 'Can’t reach ${mac.name}';
+    return thing == NewThing.goal && !canRun ? 'No checkout on ${mac.name}' : null;
+  }
+
+  /// There's nowhere to send it now.
+  bool get isOff => switch (home) {
+    final home? => home.mac.isGone || whyNot(home) != null,
+    null => true,
+  };
+
   // Its kind
 
   void change(NewThing to) {
-    if (to == _thing) return;
+    if (to == thing) return;
     if (!writing.hasWords) {
-      _turn(to);
+      _turn(_drafts.at(to, writing.spot));
       return _changed();
     }
-    bring(Bringing(to, writing.carried(_thing, to).copyWith(retries: () => null), from: _thing));
+    bring(Bringing(to, writing.carried(thing, to).copyWith(retries: () => null), from: _draft));
   }
 
   /// Puts words that are written already in the form.
   void bring(Bringing words) {
-    if (_drafts[words.thing].hasWords) {
+    final target = _drafts.at(words.thing, words.writing.spot ?? writing.spot);
+    if (target.writing.hasWords) {
       stopListening();
-      _asking = AskClash(words);
+      _asking = AskClash(words, target.writing);
       return _changed();
     }
     settle(words, adding: false);
@@ -286,9 +298,9 @@ class Composer extends ChangeNotifier {
   /// Two drafts of one kind: one after the other, or the new one alone.
   void settle(Bringing words, {required bool adding}) {
     final Bringing(:thing, :writing, :from) = words;
-    final target = _drafts[thing];
+    final draft = _drafts.at(thing, writing.spot ?? this.writing.spot), target = draft.writing;
     final settled = switch (adding) {
-      false => writing.copyWith(kind: target.kind),
+      false => writing.at(target.spot).copyWith(kind: target.kind),
       true when thing == NewThing.goal => target.copyWith(words: Writing.mix([target.words, writing.words])),
       true when target.words.trim().isEmpty => target.copyWith(
         words: writing.words,
@@ -296,15 +308,15 @@ class Composer extends ChangeNotifier {
       ),
       true => target.copyWith(detail: Writing.mix([target.detail, writing.words, writing.detail])),
     };
-    if (from != null) _drafts[from] = _drafts[from].cleared;
-    _drafts[thing] = settled;
-    _turn(thing);
+    if (from != null) _drafts.drop(from);
+    _drafts.keep(draft, settled);
+    _turn(draft);
     _changed();
   }
 
-  void _turn(NewThing to) {
+  void _turn(Draft to) {
     stopListening();
-    _thing = to;
+    _draft = to;
     _field = Field.words;
     _cursor = null;
     _failure = null;
@@ -324,7 +336,7 @@ class Composer extends ChangeNotifier {
   void keepDraft() => _end();
 
   void deleteDraft() {
-    _writing = writing.cleared;
+    _drafts.drop(_draft);
     _end();
   }
 
@@ -410,9 +422,9 @@ class Composer extends ChangeNotifier {
 
   /// A task can only start where its project has a checkout.
   bool get canStart => home?.canRun ?? true;
-  bool get needsFace => _thing == NewThing.task ? canStart : _thing == NewThing.goal && writing.runs;
+  bool get needsFace => thing == NewThing.task ? canStart : thing == NewThing.goal && writing.runs;
 
-  String get sendLabel => switch (_thing) {
+  String get sendLabel => switch (thing) {
     NewThing.goal => writing.runs ? 'Plan and run' : 'Plan',
     NewThing.task => canStart ? 'Start now' : 'Save',
     NewThing.idea => writing.digs ? 'Save and research' : 'Save',
@@ -429,9 +441,9 @@ class Composer extends ChangeNotifier {
       return _changed();
     }
     final home = this.home;
-    if (home == null) return;
-    final how = asked == How.main && _thing == NewThing.task && !canStart ? How.save : asked;
-    final sent = writing, thing = _thing;
+    if (home == null || isOff) return;
+    final sent = writing, thing = this.thing;
+    final how = asked == How.main && thing == NewThing.task && !canStart ? How.save : asked;
     final send = switch (_kept) {
       final kept? when kept.writing == sent && kept.thing == thing && kept.how == how => kept.send,
       _ => _attempt(how, home),
@@ -447,7 +459,7 @@ class Composer extends ChangeNotifier {
     final action = Act.promote(match.ref);
     await _perform(home, How.main, () async {
       final made = await home.mac.perform(action);
-      return (SentTask(home, made.ref, title: match.title, isStarted: true), '${quoted(match.title)} started on ${home.mac.name}');
+      return (SentTask(home, made.ref, title: match.title, isStarted: true), '${quoted(match.title)} started in ${home.project}');
     });
   }
 
@@ -459,12 +471,15 @@ class Composer extends ChangeNotifier {
       final (sent, words) = await send();
       _isSending = false;
       _kept = null;
-      _writing = writing.cleared.copyWith(mac: home.mac.id, project: home.project);
+      _drafts
+        ..drop(_draft)
+        ..use(home.spot);
       Haptic.sent.play();
       final wasGone = _isGone;
       _end();
       // Whoever left while it was on its way isn't taken anywhere.
-      if (sent is SentGoal) return wasGone ? null : _open(sent);
+      if (sent is SentGoal && !wasGone) _open(sent);
+      if (sent is SentGoal && !_frame.hides(home.spot)) return;
       _frame.offer(Undo(words, verb: 'Open', act: () => _open(sent)));
     } on MacError catch (error) {
       _isSending = false;
@@ -482,13 +497,13 @@ class Composer extends ChangeNotifier {
       '' => null,
       final detail => detail,
     };
-    switch (_thing) {
+    switch (thing) {
       case NewThing.goal:
         final action = switch (writing.retries) {
           final plan? => Act.retryPlan(plan, words: words, run: writing.runs),
           null => Act.planGoal(words, project: project, run: writing.runs),
         };
-        return () async => (SentGoal(home, (await mac.perform(action)).id), '');
+        return () async => (SentGoal(home, (await mac.perform(action)).id), '$name is being planned in $project');
       case NewThing.task:
         final starts = how != How.save;
         final action = Act.newTask(
@@ -500,7 +515,7 @@ class Composer extends ChangeNotifier {
         );
         return () async => (
           SentTask(home, (await mac.perform(action)).ref, title: words, isStarted: starts),
-          starts ? '$name started on ${mac.name}' : '$name saved in $project',
+          starts ? '$name started in $project' : '$name saved in $project',
         );
       case NewThing.idea:
         final action = Act.newIdea(words, detail: detail, project: project);
@@ -535,7 +550,7 @@ class Composer extends ChangeNotifier {
     }
     final why = error.why(home.mac);
     if (why == null) return;
-    final (what, again) = switch (_thing) {
+    final (what, again) = switch (thing) {
       NewThing.goal => ('Not sent.', 'Send again'),
       NewThing.task => how == How.save ? ('Not saved.', 'Save again') : ('Not started.', 'Start again'),
       NewThing.idea => ('Not saved.', 'Save again'),

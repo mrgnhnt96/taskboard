@@ -86,6 +86,8 @@ class Frame extends ChangeNotifier {
   /// What's written and not sent.
   final Drafts drafts;
 
+  final _filters = <FrameTab, Spot>{};
+
   /// Releases that are set up and not cut.
   final cutForms = CutForms();
 
@@ -228,7 +230,39 @@ class Frame extends ChangeNotifier {
   /// `words` are looked for at once.
   void search({String words = ''}) => push(SearchPlace(only: only, over: openIn(tab).lastOrNull?.place, on: tab, words: words));
 
-  void make(NewThing thing) => push(NewPlace(thing));
+  /// Where something new goes: the project on the screen, or else the one used last whose Mac answers.
+  Spot? get here {
+    if (filterOf(_tab) ?? filterOf(FrameTab.goals) case final on?) return on;
+    final used = drafts.used.where((one) => _macOf(one) != null);
+    return used.where((one) => !_macOf(one)!.isGone).firstOrNull ?? used.firstOrNull;
+  }
+
+  MacStore? _macOf(Spot spot) => shown.where((mac) => mac.id == spot.mac).firstOrNull;
+
+  /// The project that a tab's list is kept to. One on a Mac that isn't shown waits until it is.
+  Spot? filterOf(FrameTab tab) => switch (_filters[tab]) {
+    final spot? when _macOf(spot) != null => spot,
+    _ => null,
+  };
+
+  void keepTo(FrameTab tab, Spot? spot) {
+    if (_filters[tab] == spot) return;
+    spot == null ? _filters.remove(tab) : _filters[tab] = spot;
+    notifyListeners();
+  }
+
+  /// Without telling anybody: the list is going away.
+  void forgetFilter(FrameTab tab) => _filters.remove(tab);
+
+  /// Goals is kept to another project than this one.
+  bool hides(Spot spot) => switch (filterOf(FrameTab.goals)) {
+    final on? => on != spot,
+    null => false,
+  };
+
+  void make(NewThing thing) => write(drafts.at(thing, here));
+
+  void write(Draft draft) => push(NewPlace(draft));
 
   /// Opens a page where the last one was.
   void replace(Place place) {

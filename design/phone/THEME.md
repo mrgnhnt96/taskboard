@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.5.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.6.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -57,7 +57,13 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | Writing something new | one full page per kind: the words are the page, options sit under them, the microphone is beside the main button; the title changes the kind and keeps the words | open | the words matter most; a wrong kind costs one tap |
 | Dictating | the goal thread becomes the live sound of your voice, then settles back into a line; words go in at the cursor of the field used last. An empty goal leads with one filled Speak your goal button | open | the same mark from the first word to the finished goal |
 | A plan coming back | the line works while Claude plans, then splits into one segment per task as the plan arrives | open | you see your words turn into tasks |
-| Leaving something unsaved | asks once: keep the draft or delete it; a kept draft is marked in the New menu. Changing kind carries every word along and asks add or replace when that kind has a draft. Unsent answers stay with the word Draft | open | nothing typed is lost by accident |
+| Leaving something unsaved | asks once: keep the draft or delete it. One draft is kept for each kind and project; the New menu marks the kinds that have one in the project it starts in, and lists the drafts of other projects. Changing kind carries every word along and asks add or replace when that kind has a draft. Unsent answers stay with the word Draft | open | nothing typed is lost by accident |
+| The project of new work | the one Goals is filtered to, or else the one used last whose Mac answers. It leads the page, on a line of its own under the bar; in a low screen it's in the bar | open | the project is right from the start, and plain to see while writing |
+| A project that can't take the work | stays on the line with its reason, and is never swapped for another. In the chooser it's off, with the same reason | open | work never lands somewhere nobody chose |
+| Choosing a project | in the page's place, not in a sheet: the three used last, the others, and a field to find one past eight projects. The words, the cursor and the keyboard stay; Return takes the marked match. The Goals and Backlog filters use the same list | open | two taps, without losing your place |
+| Writing fields | one card with a thin line between its fields; the field in use has a ring. In a low screen they're side by side | open | ruled lines read as a list, not as somewhere to write |
+| Writing at 200% text | the bar and the buttons hold their words to 22 px. In a low screen the buttons come after the words, and with the keyboard up the main one is right above them | open | nothing covers what's written |
+| A sent goal | is on Goals as Planning at once, and opens its plan | open | what was sent can be found again |
 | Releases for one project | releases in progress for every project come first; one project's changes and Cut a release follow in a tinted block led by its pop-up menu | open | the set of projects grows; what is building matters whichever one is open |
 | Plan under way | carries on when you leave; its idea says where the plan is | open | writing a goal never means waiting on the screen |
 | Usage limit | shown before you run, with Run at the reset time as the filled button | open | the choice comes before the failure |
@@ -100,7 +106,8 @@ segment.
 
 Defined in design/phone/frame/screen.html; the ones marked * in design/phone/new-work/screen.html, and the ones marked ★ in
 design/phone/goals (`parts.css` and `app.js`); the ones marked ◆ in design/phone/search (`parts.css` and `app.js`);
-the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
+the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`); the ones marked ■ in design/phone/new-project
+(`parts.css` and `create.js`).
 
 | Component | Variants | Tokens |
 | --- | --- | --- |
@@ -117,7 +124,9 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
 | Undo bar | Undo, Dismiss | `color.on-surface`, `radius.media` |
 | iOS permission alert (`.sysalert`) | Local Network | `type.notice` (drawn by iOS; the second line is the app's own reason) |
 | Lock-screen alert | with answers, answer not sent, plain | `type.notice` (system font, drawn by iOS) |
-| Writing page (`.composer`) * | goal, title and details, two columns in landscape | `type.title`, `type.body`, `size.hit` |
+| Writing page (`.composer`) *, revised in ■ | goal, title and details on one card (`.fields`), two columns in landscape | `type.title`, `type.body`, `size.hit`, `radius.control`, `color.outline` |
+| Project line (`.projline`) ■ | chosen, with the reason it can't be used, in the bar in landscape | `size.hit`, `type.strong`, `type.meta`, `color.failed` |
+| Project chooser (`.choosing`) ■ | recent and other projects, finding with the match underlined, none found, one that's off with its reason; also the filter of Goals and Backlog | `size.hit`, `type.body`, `type.meta`, `color.surface-sunken` |
 | Option row (`.opt`) * | pop-up value, switch | `size.button`, `pip.*` |
 | Kind chips * | bug, gap, follow-up, clean-up; in Search: All, Goals, Tasks, Backlog, Ideas | `radius.pill`, `size.hit` |
 | Plan wave * | tasks that open to their detail, a review stop | `type.body`, `color.goal` |
@@ -139,6 +148,7 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`).
 
 ## Changelog
 
+- 1.6.0 (2026-12-24): new work starts in a project and changes it in place; its fields are one card. Where this differs from the new-work design, design/phone/new-project wins. No new token values.
 - 1.5.0 (2026-12-23): Search can show one kind, from a line of chips. No new token values.
 - 1.4.0 (2026-12-23): goals past 12 tasks can be filtered and searched by name. Where this differs from the goals design, design/phone/goal-filter wins. No new token values.
 - 1.3.0 (2026-12-22): Search on every page, at the bottom right; Releases moved from the tabs to the Goals page. Where this differs from the frame, goals or new-work designs, design/phone/search wins. No new token values.

@@ -198,9 +198,10 @@ class Plan extends ChangeNotifier {
   }
 
   void _compose(Writing writing) {
-    if (!_isOver) return _frame.push(NewPlace(NewThing.goal, bringing: Bringing(NewThing.goal, writing)));
-    // Its page was left meanwhile. The words are kept for the next goal.
-    if (!_frame.drafts[NewThing.goal].hasWords) _frame.drafts[NewThing.goal] = writing;
+    final draft = _frame.drafts.at(NewThing.goal, writing.spot);
+    if (!_isOver) return _frame.push(NewPlace(draft, bringing: Bringing(NewThing.goal, writing)));
+    // Its page was left meanwhile. The words are kept for the project's next goal.
+    if (!draft.writing.hasWords) _frame.drafts.keep(draft, writing);
   }
 
   /// It's another plan from here on, which becomes another goal.

@@ -1,0 +1,62 @@
+// Which project something new is for, with more projects than are seen at a glance: start the app with
+// STAND_IN="many". Start it again before running it a second time: what's sent stays sent.
+
+test "new work starts in the project of the list, and changes it in place" @smoke {
+  settle off
+  wait for #tab-goals within 20s
+  tap #tab-goals
+  wait for #filter-project within 10s
+  tap #filter-project
+  wait for #find-project within 5s
+  wait 600ms
+  shot "filter"
+  tap #project-payments-api
+  wait for count(#find-project) == 0 within 5s
+  wait 600ms
+  shot "goals-of-one"
+  tap #new
+  wait for #new-task within 5s
+  wait 600ms
+  tap #new-task
+  wait for #page-new-task within 5s
+  type "Refund a part of an order" into #task-words
+  wait 600ms
+  shot "task"
+  tap #project
+  wait for #find-project within 5s
+  wait 600ms
+  shot "projects"
+  type "si" into #find-project
+  wait 600ms
+  shot "found"
+  tap #project-design-system
+  wait for count(#find-project) == 0 within 5s
+  wait 600ms
+  shot "changed"
+  tap #cancel
+  wait for #keep-draft within 5s
+  wait 600ms
+  tap #keep-draft
+  wait for #new within 5s
+  wait 600ms
+  tap #new
+  wait for #draft-0 within 5s
+  wait 600ms
+  shot "drafts"
+  tap #new-goal
+  wait for #page-new-goal within 5s
+  type "Refunds reach the bank the same day" into #goal-words
+  tap #project
+  wait for #find-project within 5s
+  wait 600ms
+  shot "goal-projects"
+  tap #back
+  wait for count(#find-project) == 0 within 5s
+  tap #send
+  wait for #page-plan within 10s
+  wait 600ms
+  tap #back
+  wait for #filter-project within 5s
+  wait 600ms
+  shot "planning"
+}

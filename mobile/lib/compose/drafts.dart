@@ -5,7 +5,10 @@ import '../models/json.dart';
 import '../models/later.dart';
 import '../store/files.dart';
 
-/// Something new that's been written and not sent. The files are the ones the app has always kept.
+/// A project on one Mac. Two Macs can have projects of the same name.
+typedef Spot = ({String mac, String project});
+
+/// Something new that's been written and not sent.
 class Writing {
   const Writing({
     this.words = '',
@@ -45,6 +48,12 @@ class Writing {
   /// The plan that's planned again with these words, on its Mac.
   final int? retries;
 
+  /// Where it goes. Null when it was written before any project was known.
+  Spot? get spot => switch ((mac, project)) {
+    (final mac?, final project?) => (mac: mac, project: project),
+    _ => null,
+  };
+
   bool get hasWords => words.trim().isNotEmpty || detail.trim().isNotEmpty;
 
   Writing copyWith({
@@ -67,9 +76,6 @@ class Writing {
     retries: retries == null ? this.retries : retries(),
   );
 
-  /// Without what was written. Where it goes and what kind it is stay for the next one.
-  Writing get cleared => Writing(mac: mac, project: project, kind: kind);
-
   /// These words in the shape of another kind: a goal is one text, and the others have a title.
   Writing carried(NewThing from, NewThing to) {
     if (to == NewThing.goal) return copyWith(words: mix([words, detail]), detail: '');
@@ -77,6 +83,8 @@ class Writing {
     final gap = words.indexOf('\n\n');
     return gap < 0 ? this : copyWith(words: words.substring(0, gap), detail: words.substring(gap).trim());
   }
+
+  Writing at(Spot? spot) => spot == null ? this : copyWith(mac: spot.mac, project: spot.project);
 
   static String mix(List<String> parts) =>
       [for (final part in parts) part.trim()].where((part) => part.isNotEmpty).join('\n\n');
@@ -99,35 +107,131 @@ class Writing {
   int get hashCode => jsonEncode(json).hashCode;
 }
 
-/// Keeps what's written until it's sent, one of each kind, and the answers to an idea's questions.
+/// One of the things that are being written.
+class Draft {
+  Draft(this.thing, this._writing);
+
+  final NewThing thing;
+  Writing _writing;
+
+  Writing get writing => _writing;
+}
+
+/// Keeps what's written until it's sent, each in its own project, and the answers to an idea's questions.
 class Drafts {
   Drafts(this._files);
 
   final Files _files;
-  final _writings = <NewThing, Writing>{};
+  ({List<Draft> all, List<Spot> used, IssueKind kind})? _kept;
   Map<String, String>? _answers;
 
-  Writing operator [](NewThing thing) =>
-      _writings[thing] ??
-      switch (_read(_fileOf(thing))) {
-        (final json?, _) => _writings[thing] = Writing.of(json),
-        // It can't be read while the phone is locked: ask again next time.
-        (null, true) => const Writing(),
-        (null, false) => _writings[thing] = const Writing(),
-      };
+  static const _file = 'new.json';
 
-  void operator []=(NewThing thing, Writing writing) {
-    if (_writings[thing] == writing) return;
-    _writings[thing] = writing;
-    _files.write(_fileOf(thing), utf8.encode(jsonEncode(writing.json)));
+  /// The files of the version that kept one draft of each kind, whatever its project.
+  static const _oldFiles = {
+    NewThing.task: 'task.json',
+    NewThing.goal: 'goal.json',
+    NewThing.idea: 'idea.json',
+    NewThing.backlog: 'issue.json',
+  };
+
+  /// The last one written comes first.
+  List<Draft> get all => List.unmodifiable(_load()?.all ?? const []);
+
+  /// Where new things went, the last one first.
+  List<Spot> get used => List.unmodifiable(_load()?.used ?? const []);
+
+  /// What was written for a project, or last of all without one. One that has no project yet is for any.
+  Draft? find(NewThing thing, Spot? spot) {
+    final ofKind = all.where((one) => one.thing == thing);
+    if (spot == null) return ofKind.firstOrNull;
+    return ofKind.where((one) => one.writing.spot == spot).firstOrNull ??
+        ofKind.where((one) => one.writing.spot == null).firstOrNull;
   }
 
-  /// Where the last thing went, for a kind that hasn't gone anywhere yet.
-  ({String mac, String project})? get place {
-    for (final thing in NewThing.values) {
-      if (this[thing] case Writing(:final mac?, :final project?)) return (mac: mac, project: project);
+  /// What was written for a project, or an empty one to begin with.
+  Draft at(NewThing thing, Spot? spot) {
+    final draft = find(thing, spot) ?? Draft(thing, Writing(kind: _load()?.kind ?? IssueKind.bug));
+    return draft.._writing = draft.writing.at(spot);
+  }
+
+  /// A draft without words isn't kept.
+  void keep(Draft draft, Writing writing) {
+    if (draft._writing == writing) return;
+    draft._writing = writing;
+    final kept = _load();
+    if (kept == null) return;
+    final (:all, :used, :kind) = kept;
+    all.remove(draft);
+    if (writing.hasWords) all.insert(0, draft);
+    _save((all: all, used: used, kind: draft.thing == NewThing.backlog ? writing.kind : kind));
+  }
+
+  void drop(Draft draft) {
+    if (_load() case final kept? when kept.all.remove(draft)) _save(kept);
+  }
+
+  /// Something new went there.
+  void use(Spot spot) {
+    if (_load() case final kept?) {
+      kept.used
+        ..remove(spot)
+        ..insert(0, spot);
+      _save(kept);
     }
-    return null;
+  }
+
+  /// Null while the phone is locked: it's asked again next time.
+  ({List<Draft> all, List<Spot> used, IssueKind kind})? _load() {
+    if (_kept case final kept?) return kept;
+    final (json, isLocked) = _read(_file);
+    if (isLocked) return null;
+    if (json == null) return _loadOld();
+    return _kept = (
+      all: [
+        for (final one in json['drafts'] as List? ?? const [])
+          if (one case {'thing': final String thing})
+            if (NewThing.values.asNameMap()[thing] case final thing?) Draft(thing, Writing.of(one as Json)),
+      ],
+      used: [
+        for (final one in json['used'] as List? ?? const [])
+          if (one case {'mac': final String mac, 'project': final String project}) (mac: mac, project: project),
+      ],
+      kind: IssueKind.values.asNameMap()[json['kind']] ?? IssueKind.bug,
+    );
+  }
+
+  ({List<Draft> all, List<Spot> used, IssueKind kind})? _loadOld() {
+    final old = <NewThing, Writing>{};
+    for (final MapEntry(key: thing, value: name) in _oldFiles.entries) {
+      final (json, isLocked) = _read(name);
+      if (isLocked) return null;
+      if (json != null) old[thing] = Writing.of(json);
+    }
+    final kept = _kept = (
+      all: [
+        for (final MapEntry(key: thing, value: writing) in old.entries)
+          if (writing.hasWords) Draft(thing, writing),
+      ],
+      used: {for (final writing in old.values) ?writing.spot}.toList(),
+      kind: old[NewThing.backlog]?.kind ?? IssueKind.bug,
+    );
+    if (old.isNotEmpty) {
+      _save(kept);
+      if (_files.has(_file)) _oldFiles.values.forEach(_files.delete);
+    }
+    return kept;
+  }
+
+  void _save(({List<Draft> all, List<Spot> used, IssueKind kind}) kept) {
+    _kept = kept;
+    final json = {
+      'drafts': [for (final one in kept.all) {'thing': one.thing.name, ...one.writing.json}],
+      'used': [for (final (:mac, :project) in kept.used) {'mac': mac, 'project': project}],
+      // The next backlog item starts with it.
+      'kind': kept.kind.name,
+    };
+    _files.write(_file, utf8.encode(jsonEncode(json)));
   }
 
   String answer(String mac, String idea, int round, String question) =>
@@ -175,8 +279,6 @@ class Drafts {
       return (null, false);
     }
   }
-
-  static String _fileOf(NewThing thing) => '${thing == NewThing.backlog ? 'issue' : thing.name}.json';
 }
 
 /// The start of what somebody wrote, in quotes.

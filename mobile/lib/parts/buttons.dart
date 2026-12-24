@@ -35,6 +35,7 @@ class Pill extends StatelessWidget {
     this.label,
     this.hint,
     this.isSmall = false,
+    this.isInBar = false,
   }) : isRound = false;
 
   /// Only an icon, beside the others.
@@ -43,6 +44,7 @@ class Pill extends StatelessWidget {
       look = PillLook.quiet,
       hint = null,
       isSmall = false,
+      isInBar = false,
       isRound = true;
 
   final String words;
@@ -61,6 +63,9 @@ class Pill extends StatelessWidget {
 
   /// As wide as its words, and less high.
   final bool isSmall;
+
+  /// Its words get no larger than a bar has room for.
+  final bool isInBar;
   final bool isRound;
 
   @override
@@ -112,6 +117,7 @@ class Pill extends StatelessWidget {
                   isSmall ? TypeStyle.metaStrong : TypeStyle.strong,
                   color: color,
                   align: TextAlign.center,
+                  most: isInBar ? _mostInBar : null,
                 ),
               ),
           ],
@@ -354,36 +360,50 @@ class _RenderButtonRow extends RenderBox
     if (child.parentData is! _ButtonRowData) child.parentData = _ButtonRowData();
   }
 
-  /// Null when they go under each other.
-  List<double>? _widths(double room) {
-    final widths = [for (final child in getChildrenAsList()) child.getMaxIntrinsicWidth(double.infinity).ceilToDouble()];
-    final left = room - widths.fold(0.0, (sum, width) => sum + width) - _gap * (childCount - 1);
-    if (left < 0) return null;
-    final shares = _shares.fold(0, (sum, share) => sum + share);
-    return [for (final (place, width) in widths.indexed) width + left * _shares[place] / max(1, shares)];
+  /// The first and the last of each row. They all go in one when they fit, or else under each other, with a round one
+  /// beside the next.
+  List<(int, int)> _rows(List<double> widths, double room) {
+    double needs(int from, int to) =>
+        widths.sublist(from, to + 1).fold(_gap * (to - from), (sum, width) => sum + width);
+    final last = widths.length - 1;
+    if (needs(0, last) <= room) return [(0, last)];
+    final rows = <(int, int)>[];
+    var from = 0;
+    for (var place = 0; place <= last; place++) {
+      if (_shares[place] == 0 && place < last && needs(from, place + 1) <= room) continue;
+      rows.add((from, place));
+      from = place + 1;
+    }
+    return rows;
   }
 
   Size _layOut(double room, Size Function(RenderBox, BoxConstraints) layOut, {bool isDry = false}) {
-    final children = getChildrenAsList(), widths = _widths(room);
-    if (widths == null) {
-      var y = 0.0;
-      for (final child in children) {
-        final size = layOut(child, BoxConstraints.tightFor(width: room));
-        if (!isDry) (child.parentData! as _ButtonRowData).offset = Offset(0, y);
-        y += size.height + _gap;
+    final children = getChildrenAsList();
+    if (children.isEmpty) return Size(room, 0);
+    final widths = [for (final child in children) child.getMaxIntrinsicWidth(double.infinity).ceilToDouble()];
+    var y = 0.0;
+    for (final (from, to) in _rows(widths, room)) {
+      var x = 0.0, height = 0.0, shares = 0, left = room - _gap * (to - from);
+      for (var place = from; place <= to; place++) {
+        shares += _shares[place];
+        left -= widths[place];
       }
-      return Size(room, max(0, y - _gap));
+      final wide = [
+        for (var place = from; place <= to; place++)
+          from == to && children.length > 1 ? room : widths[place] + left * _shares[place] / max(1, shares),
+      ];
+      for (final (place, width) in wide.indexed) {
+        height = max(height, children[from + place].getMinIntrinsicHeight(width));
+      }
+      for (final (place, width) in wide.indexed) {
+        final child = children[from + place];
+        layOut(child, BoxConstraints.tightFor(width: width, height: height));
+        if (!isDry) (child.parentData! as _ButtonRowData).offset = Offset(x, y);
+        x += width + _gap;
+      }
+      y += height + _gap;
     }
-    var x = 0.0, height = 0.0;
-    for (final (place, child) in children.indexed) {
-      height = max(height, child.getMinIntrinsicHeight(widths[place]));
-    }
-    for (final (place, child) in children.indexed) {
-      layOut(child, BoxConstraints.tightFor(width: widths[place], height: height));
-      if (!isDry) (child.parentData! as _ButtonRowData).offset = Offset(x, 0);
-      x += widths[place] + _gap;
-    }
-    return Size(room, height);
+    return Size(room, y - _gap);
   }
 
   @override

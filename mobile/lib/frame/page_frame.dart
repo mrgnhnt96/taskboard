@@ -35,10 +35,13 @@ class PageFrame extends StatefulWidget {
     this.tone = Tone.plain,
     this.isMain = false,
     this.isForm = false,
+    this.isRaised = false,
     this.leave,
     this.leaveLabel,
     this.onLeave,
     this.lead,
+    this.line,
+    this.lineIsTitle = false,
     this.trailing,
     this.head,
     this.macs = const [],
@@ -74,6 +77,9 @@ class PageFrame extends StatefulWidget {
   /// It's written on: the bar stays, with [lead] in its middle, and the contents reach down to the actions.
   final bool isForm;
 
+  /// A form that lies over the one that opened it.
+  final bool isRaised;
+
   /// Null on a tab's own page.
   final Leave? leave;
 
@@ -85,6 +91,12 @@ class PageFrame extends StatefulWidget {
 
   /// Takes the place of the title: in a main bar where the owner types what to search for, in a form what it makes.
   final Widget? lead;
+
+  /// Under a form's bar, as wide as the page. In a low screen it's in the bar.
+  final Widget? line;
+
+  /// The line says what the page is, so it takes the title's place in a low screen.
+  final bool lineIsTitle;
 
   /// At the end of the bar.
   final Widget? trailing;
@@ -237,7 +249,7 @@ class _PageFrameState extends State<PageFrame> {
     final tint = _ground(palette);
     final isLow = room.isShort, isLarge = room.isLargeText;
     // In a low screen a bar would leave little of the page, and so would large letters.
-    final isPinned = widget.isForm || !isLow && !(widget.isMain && isLarge);
+    final isPinned = widget.isForm ? !(isLow && isLarge) : !isLow && !(widget.isMain && isLarge);
     final searchIsAside = widget.hasSearch && !widget.hasTabs && isLow;
     final right = room.right + (!isLow ? 0 : widget.hasTabs ? Dock.railRoom : searchIsAside ? 68 : 0);
     final isBeside = isLow && !isLarge && !widget.isMain && widget.head != null;
@@ -248,6 +260,8 @@ class _PageFrameState extends State<PageFrame> {
     // Search is at the end of the actions, above them with large letters, or alone.
     final searchFloats = widget.hasSearch && !widget.hasTabs && (!actionsAreUnder || isLarge) && keyboard == 0;
     final (:main, :rest) = _split(widget.actions);
+    // It would hide the words that are written, so there it comes after them.
+    final mainFloats = isFull && widget.line == null;
 
     final bar = isBeside ? _besideBar(room, right) : _bar(room, right);
     final page = Column(
@@ -294,7 +308,7 @@ class _PageFrameState extends State<PageFrame> {
                             SliverToBoxAdapter(child: _head(tint, isBeside: isBeside)),
                             ...widget.slivers,
                             if (_hasBar && !actionsAreUnder && !isBeside)
-                              SliverToBoxAdapter(child: _under(isLarge ? rest : widget.actions)),
+                              SliverToBoxAdapter(child: _under(isLarge && widget.line == null ? rest : widget.actions)),
                             if (!staysForm)
                               SliverToBoxAdapter(child: SizedBox(height: _tail(context, room, main, searchFloats))),
                           ],
@@ -326,7 +340,7 @@ class _PageFrameState extends State<PageFrame> {
                       right: right,
                       isOverActions: actionsAreUnder,
                       search: searchFloats && !isLow ? const SearchButton() : null,
-                      main: isFull ? main : null,
+                      main: mainFloats ? main : null,
                     ),
                   ),
                 ),
@@ -365,7 +379,7 @@ class _PageFrameState extends State<PageFrame> {
         child: PrimaryScrollController(
           controller: isShown ? _scroll : _nothing,
           child: Scaffold(
-            backgroundColor: palette.surface,
+            backgroundColor: widget.isRaised ? palette.raised : palette.surface,
             body: DefaultTextStyle(
               style: TypeStyle.body.on(palette.text),
               child: Sides(left: room.left, right: right, child: page),
@@ -422,7 +436,11 @@ class _PageFrameState extends State<PageFrame> {
   };
 
   /// The colour under the bar and the head.
-  Color _ground(Palette palette) => widget.isForm ? palette.raised : palette.shades(widget.tone).tint;
+  Color _ground(Palette palette) => widget.isRaised
+      ? palette.raised
+      : widget.isForm
+      ? palette.surface
+      : palette.shades(widget.tone).tint;
 
   /// VoiceOver goes to the title when the page opens.
   Widget _title(Widget words) => Semantics(
@@ -447,23 +465,54 @@ class _PageFrameState extends State<PageFrame> {
     final top = room.isShort ? max(room.edges.top, Space.related) : room.edges.top;
     if (widget.isForm) {
       final lead = _title(widget.lead ?? Words(widget.title, TypeStyle.strong, color: palette.text, most: 22));
+      if (room.isShort && !room.isLargeText && widget.line != null) {
+        return _tinted(
+          least: top + 52,
+          padding: EdgeInsets.only(left: room.left, right: right, top: top, bottom: Space.inside),
+          child: Row(
+            spacing: Space.related,
+            children: [
+              ?_leaving,
+              if (!widget.lineIsTitle) lead,
+              Expanded(child: widget.lineIsTitle ? _title(widget.line!) : widget.line!),
+              ?widget.trailing,
+            ],
+          ),
+        );
+      }
+      final hasTrailing = widget.trailing != null && !(room.isFull && widget.line != null);
       return _tinted(
         least: top + 52,
         padding: EdgeInsets.only(left: room.left, right: right, top: top),
-        // Large letters take a second line.
-        child: room.isLargeText
-            ? Wrap(
-                alignment: WrapAlignment.spaceBetween,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Large letters take a second line.
+            if (room.isLargeText)
+              Wrap(
+                alignment: hasTrailing ? WrapAlignment.spaceBetween : WrapAlignment.start,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [?_leaving, lead, ?widget.trailing],
+                spacing: Space.inside,
+                children: [?_leaving, lead, if (hasTrailing) widget.trailing!],
               )
-            : Row(
-                children: [
-                  Expanded(child: Align(alignment: Alignment.centerLeft, child: _leaving)),
-                  lead,
-                  Expanded(child: Align(alignment: Alignment.centerRight, child: widget.trailing)),
-                ],
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Row(
+                  children: [
+                    Expanded(child: Align(alignment: Alignment.centerLeft, child: _leaving)),
+                    lead,
+                    Expanded(child: Align(alignment: Alignment.centerRight, child: widget.trailing)),
+                  ],
+                ),
               ),
+            if (widget.line case final line?)
+              Padding(padding: const EdgeInsets.only(bottom: Space.inside), child: line),
+            // The bar scrolls away here, and this has to stay in reach: it's right above what's written.
+            if (widget.trailing case final trailing? when !hasTrailing)
+              Align(alignment: Alignment.centerRight, child: trailing),
+          ],
+        ),
       );
     }
     if (widget.isMain) {

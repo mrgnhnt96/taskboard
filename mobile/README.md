@@ -186,6 +186,7 @@ That's two Macs that answer. Add any of these words after it:
 | `busy` | The first Mac has a goal of 100 tasks, smaller ones in every state, a backlog, and releases of three projects |
 | `asks` | With `busy`: Midna asks on the Mac before it closes a working agent's terminal, and the answer is no 10 seconds later |
 | `flooded` | With `busy`: more waits on the owner than a page holds, and what the goals wait for comes last |
+| `many` | Eleven projects on the two Macs, one of them without a checkout |
 | `unplanned` | The first goal's plan fails, and works when it's tried again |
 | `problem` | The first goal's plan has something in the way of running it |
 | `mute` | The app may not listen |
@@ -211,6 +212,7 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 ```
 
 `start.slate` drives the frame, `needs.slate` the Needs me screens, `new-work.slate` what's written, planned and thought up,
+`new-project.slate` which project it's for (with `many`),
 `plan-again.slate` a plan that can't run yet, `work.slate` goals, tasks, the backlog and search, `releases-macs.slate`
 releases and each Mac's page, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
 `search.slate` opens Search from every kind of screen, `goal-filter.slate` filters a goal of 100 tasks, and `plan-failed.slate`

@@ -9,25 +9,17 @@ import '../../parts/rows.dart';
 import '../../theme/glyph.dart';
 import '../../theme/metrics.dart';
 
-/// Where it goes, and what happens to it after that.
+/// What happens to it once it's sent.
 class ComposeOptions extends StatelessWidget {
-  const ComposeOptions(this.composer, {super.key, required this.onProject});
+  const ComposeOptions(this.composer, {super.key});
 
   final Composer composer;
-  final VoidCallback onProject;
 
   @override
   Widget build(BuildContext context) {
     final room = Room.of(context), thing = composer.thing;
     final rows = [
       if (thing == NewThing.backlog) _Kinds(composer.writing.kind, onChosen: composer.setKind),
-      OptionRow(
-        glyph: Glyph.folder,
-        label: 'Project',
-        id: 'project',
-        value: composer.home?.project ?? 'None',
-        onTap: onProject,
-      ),
       if (thing == NewThing.goal)
         OptionRow(
           glyph: Glyph.face,
@@ -45,6 +37,7 @@ class ComposeOptions extends StatelessWidget {
           onTap: () => composer.setDigs(!composer.writing.digs),
         ),
     ];
+    if (rows.isEmpty) return const SizedBox.shrink();
     if (room.isShort && !room.isLargeText && rows.length > 1) {
       return Row(
         children: [
