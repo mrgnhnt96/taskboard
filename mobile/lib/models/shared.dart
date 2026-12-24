@@ -36,6 +36,7 @@ enum Can {
   runAt,
   start,
   startAt,
+  edit,
   unschedule,
   pause,
   unpause,

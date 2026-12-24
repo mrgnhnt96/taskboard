@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../frame/attached_file.dart';
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
 import '../../frame/page_frame.dart';
@@ -13,6 +14,7 @@ import '../../parts/opening_row.dart';
 import '../../parts/rising.dart';
 import '../../parts/rows.dart';
 import '../../parts/sheet.dart';
+import '../../parts/undo_bar.dart';
 import '../../store/contents.dart';
 import '../../store/mac_store.dart';
 import '../../theme/glyph.dart';
@@ -22,17 +24,25 @@ import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import '../needs/long_text.dart';
 import '../needs/watched.dart';
+import '../work/attachments.dart';
 import '../work/goal_page.dart';
+import '../work/task_page.dart';
 
-/// Where a goal's plan is read and run: one Claude is making, or the goal it became.
+/// Where a plan is read and run: one Claude is making, or the goal or the task it became.
 class PlanPlace extends Place {
-  PlanPlace(this.mac, int this.plan) : goal = null;
-  PlanPlace.ofGoal(this.mac, String this.goal) : plan = null;
+  PlanPlace(this.mac, int this.plan, {this.undo}) : ref = null;
+
+  /// By the goal's or the task's own ref.
+  PlanPlace.of(this.mac, String this.ref) : plan = null, undo = null;
 
   @override
   final String mac;
   final int? plan;
-  final String? goal;
+  @override
+  final String? ref;
+
+  /// Offered while the second plan of some words is made.
+  final Undo? undo;
 
   @override
   FrameTab get tab => FrameTab.goals;
@@ -40,7 +50,7 @@ class PlanPlace extends Place {
   @override
   Widget page(BuildContext context) => _PlanPage(this);
 
-  bool isSameAs(Place? other) => other is PlanPlace && other.mac == mac && other.plan == plan && other.goal == goal;
+  bool isSameAs(Place? other) => other is PlanPlace && other.mac == mac && other.plan == plan && other.ref == ref;
 }
 
 class _PlanPage extends StatefulWidget {
@@ -55,6 +65,7 @@ class _PlanPage extends StatefulWidget {
 class _PlanPageState extends State<_PlanPage> {
   late Frame _frame;
   Plan? _plan;
+  final _file = AttachedFile();
 
   @override
   void didChangeDependencies() {
@@ -70,17 +81,17 @@ class _PlanPageState extends State<_PlanPage> {
   }
 
   void _follow({bool isAnother = false}) {
-    final PlanPlace(:plan, :goal) = widget.place;
     final mac = _frame.macs[widget.place.mac];
     if (mac != null && (isAnother || !identical(mac, _plan?.mac))) {
       _plan?.dispose();
-      _plan = Plan(mac, _frame, widget.place, id: plan, goal: goal);
+      _plan = Plan(mac, _frame, widget.place);
     }
   }
 
   @override
   void dispose() {
     _plan?.dispose();
+    _file.dispose();
     super.dispose();
   }
 
@@ -96,21 +107,26 @@ class _PlanPageState extends State<_PlanPage> {
   };
 
   Widget _page(BuildContext context, Plan plan) {
-    final reading = plan.reading, goal = plan.goal, mac = plan.mac;
-    final words = switch (plan.plan?.words.trim()) {
+    final Plan(:reading, :goal, :task, :mac) = plan;
+    final name = goal?.name ?? task?.title;
+    final words = switch (plan.words?.trim()) {
       final words? => '“$words”',
       null => '',
     };
-    final about = [?goal?.ref, ?(goal?.project ?? plan.plan?.project), ?_frame.nameOf(mac)].join(' · ');
+    final about = [
+      ?(goal?.ref ?? task?.ref),
+      ?(goal?.project ?? task?.project ?? plan.plan?.project),
+      ?_frame.nameOf(mac),
+    ].join(' · ');
     return PageFrame(
       id: 'plan',
-      title: plan.isUnread ? 'Plan' : goal?.name ?? 'New goal',
+      title: plan.isUnread ? 'Plan' : name ?? 'Prompt',
       tone: plan.isUnread ? Tone.plain : reading.tone,
       leave: Leave.back,
       macs: [mac],
       refresh: plan.refresh,
       more: plan.tasks?.hasMore ?? false ? plan.tasks!.more : null,
-      trailing: plan.isUnread || !reading.canDrop && !reading.canStartOver
+      trailing: plan.isUnread || !reading.canDrop && !reading.canStartOver && !plan.canPlanOther
           ? null
           : GlyphButton(Glyph.more, id: 'more', label: 'More', onTap: () => _more(plan, reading)),
       head: plan.isGone
@@ -118,20 +134,24 @@ class _PlanPageState extends State<_PlanPage> {
           : plan.isUnread
           ? null
           : PageHead(
-              title: goal?.name ?? words,
-              type: goal == null ? TypeStyle.said : TypeStyle.title,
+              title: name ?? words,
+              type: name == null ? TypeStyle.said : TypeStyle.title,
               state: reading.state,
               glyph: reading.glyph,
               tone: reading.tone,
               about: about,
               isLive: true,
-              under: GoalThread(
-                switch (goal) {
-                  final goal? => GoalThread.segmentsOf(goal),
-                  null => [reading.stage == PlanStage.stopped ? Segment.current : Segment.running],
-                },
-                tone: reading.tone,
-              ),
+              under: switch (reading.stage) {
+                _ when task == null => GoalThread(
+                  switch (goal) {
+                    final goal? => GoalThread.segmentsOf(goal),
+                    null => [reading.stage == PlanStage.stopped ? Segment.current : Segment.running],
+                  },
+                  tone: reading.tone,
+                ),
+                PlanStage.running => GoalThread(const [Segment.running], tone: reading.tone),
+                _ => null,
+              },
             ),
       notice: _notice(plan, reading),
       actions: _actions(plan, reading),
@@ -147,9 +167,22 @@ class _PlanPageState extends State<_PlanPage> {
               null => const SkeletonRows(count: 3),
             },
           )
-        else if (goal == null)
-          SliverToBoxAdapter(child: _Making(plan, reading))
-        else
+        else if (task != null)
+          SliverList.list(
+            children: [
+              for (final (id, title, words) in [
+                ('detail', 'Details', plan.detail),
+                ('done-when', 'Done when', plan.doneWhen),
+                ('estimate', 'Estimate', _estimate(task.estMin)),
+              ])
+                if (words.trim().isNotEmpty) PageSection(id: id, title: title, child: Prose(words.trim())),
+              _Sent(plan, _file),
+            ],
+          )
+        else if (goal == null) ...[
+          SliverToBoxAdapter(child: _Making(plan, reading)),
+          SliverToBoxAdapter(child: _Sent(plan, _file, hasWords: false)),
+        ] else
           ..._whole(context, plan, goal, reading),
       ],
     );
@@ -203,11 +236,17 @@ class _PlanPageState extends State<_PlanPage> {
         ),
       if (plan.tasks case final tasks? when !tasks.isLoaded || tasks.hasMore)
         const SliverToBoxAdapter(child: SkeletonRows(count: 2)),
-      if (plan.plan?.words.trim() case final words?)
-        SliverToBoxAdapter(
-          child: PageSection(id: 'your-words', title: 'Your words', child: Prose(words)),
-        ),
+      SliverToBoxAdapter(child: _Sent(plan, _file)),
     ];
+  }
+
+  static String _estimate(int? minutes) {
+    if (minutes == null || minutes <= 0) return '';
+    if (minutes == 1) return 'About 1 minute';
+    if (minutes < 60) return 'About $minutes minutes';
+    // To the half hour, as nobody knows it better than that.
+    final halves = (minutes / 30).round();
+    return 'About ${halves ~/ 2}${halves.isOdd ? '½' : ''} ${halves == 2 ? 'hour' : 'hours'}';
   }
 
   Widget? _notice(Plan plan, PlanReading reading) {
@@ -253,52 +292,108 @@ class _PlanPageState extends State<_PlanPage> {
 
   List<Pill> _actions(Plan plan, PlanReading reading) {
     if (plan.isUnread) return const [];
-    final isOff = plan.mac.isGone || plan.isBusy, goal = plan.goal;
+    final Plan(:goal, :task) = plan;
+    final isOff = plan.mac.isGone || plan.isBusy;
     return [
-      if (goal != null && const [PlanStage.running, PlanStage.past].contains(reading.stage))
-        Pill('Open the goal', id: 'open-goal', onTap: () => _open(plan, goal)),
+      if (const [PlanStage.running, PlanStage.past].contains(reading.stage)) ...[
+        if (goal != null)
+          Pill('Open the goal', id: 'open-goal', onTap: () => _frame.push(GoalPlace(plan.mac.id, goal.ref))),
+        if (task != null)
+          Pill('Open the task', id: 'open-task', onTap: () => _frame.push(TaskPlace(plan.mac.id, task.ref))),
+      ],
       for (final PlanButton(:words, :id, :act, :isMain, :needsFace) in reading.buttons)
         Pill(
           words,
           id: id,
           look: isMain ? PillLook.main : PillLook.quiet,
           glyph: needsFace ? Glyph.face : null,
-          onTap: isOff && act is! ChangeWords ? null : () => plan.act(act),
+          onTap: switch (act) {
+            ChangeWords() => plan.canEdit,
+            EditTask() => plan.canEdit && !isOff,
+            _ => !isOff,
+          }
+              ? () => plan.act(act)
+              : null,
         ),
     ];
   }
 
-  void _open(Plan plan, Goal goal) => _frame.push(GoalPlace(plan.mac.id, goal.ref));
-
-  /// Turning the plan down.
+  /// Turning the plan down, or planning it another way.
   void _more(Plan plan, PlanReading reading) => openSheet<void>(
     context,
     (context) => ListenableBuilder(
       listenable: plan,
       builder: (context, _) {
-        VoidCallback? drop({required bool startsOver}) => plan.mac.isGone || plan.isBusy
+        VoidCallback? then(PlanAct act) => plan.mac.isGone || plan.isBusy
             ? null
             : () {
                 Navigator.of(context).pop();
-                plan.act(DropGoal(startsOver: startsOver)).ignore();
+                plan.act(act).ignore();
               };
+        final isTask = plan.kind == PlanKind.task, isPrompt = plan.plan != null;
         return SheetFrame(
-          plan.goal?.name ?? 'Plan',
+          plan.goal?.name ?? plan.task?.title ?? 'Plan',
           id: 'plan-more',
           children: [
+            if (plan.canPlanOther)
+              Choice(
+                switch (plan.other) {
+                  null => 'Plan it as ${isTask ? 'a goal' : 'one task'}',
+                  _ => 'Go back to the ${isTask ? 'goal' : 'one-task'} plan',
+                },
+                id: 'plan-other',
+                glyph: isTask ? Glyph.goals : Glyph.task,
+                onTap: then(const PlanOther()),
+              ),
             if (reading.canStartOver)
               Choice(
-                'Change the words and plan again',
+                isPrompt ? 'Change the prompt and plan again' : 'Change the words and plan again',
                 id: 'plan-over',
                 glyph: Glyph.again,
-                onTap: drop(startsOver: true),
+                onTap: plan.canEdit ? then(const DropPlanned(startsOver: true)) : null,
               ),
-            Choice('Drop the goal', id: 'drop-goal', glyph: Glyph.bin, isGrave: true, onTap: drop(startsOver: false)),
+            if (reading.canDrop)
+              Choice(
+                isTask ? 'Drop the task' : 'Drop the goal',
+                id: isTask ? 'drop-task' : 'drop-goal',
+                glyph: Glyph.bin,
+                isGrave: true,
+                onTap: then(const DropPlanned()),
+              ),
           ],
         );
       },
     ),
   ).ignore();
+}
+
+/// What the owner wrote, and what they sent with it.
+class _Sent extends StatelessWidget {
+  const _Sent(this.plan, this.file, {this.hasWords = true});
+
+  final Plan plan;
+  final AttachedFile file;
+
+  /// Off where the page's head says them.
+  final bool hasWords;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = hasWords ? plan.words?.trim() ?? '' : '', attached = plan.attachments;
+    if (words.isEmpty && attached == null) return const SizedBox.shrink();
+    return PageSection(
+      id: 'your-words',
+      title: words.isEmpty ? null : 'Your words',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.related,
+        children: [
+          if (words.isNotEmpty) Prose(words),
+          if (attached != null) AttachmentRows(attached, mac: plan.mac, file: file, hasSides: false),
+        ],
+      ),
+    );
+  }
 }
 
 /// What Claude has done so far, or why it stopped.

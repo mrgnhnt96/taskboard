@@ -29,6 +29,7 @@ enum Glyph {
   follow('M5 5v7a3 3 0 0 0 3 3h11M15 11l4 4-4 4'),
   clean('M14 4l-3 8M8 12h7l2 8H5zM10 16v4M13.5 16v4'),
   needs('M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5'),
+  prompt('M4 5h16v14H4zM8 10l2.5 2.5L8 15M13 15h3.5'),
   goals('M3 17h4M10 17h4M10 13h4M17 17h4'),
   ideas('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z'),
   releases('M4 4h8l8 8-8 8-8-8zM8 8v.1'),

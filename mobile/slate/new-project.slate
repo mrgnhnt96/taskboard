@@ -43,9 +43,9 @@ test "new work starts in the project of the list, and changes it in place" @smok
   wait for #draft-0 within 5s
   wait 600ms
   shot "drafts"
-  tap #new-goal
-  wait for #page-new-goal within 5s
-  type "Refunds reach the bank the same day" into #goal-words
+  tap #new-prompt
+  wait for #page-new-prompt within 5s
+  type "Refunds reach the bank the same day" into #prompt-words
   tap #project
   wait for #find-project within 5s
   wait 600ms

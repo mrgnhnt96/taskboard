@@ -9,6 +9,7 @@ import '../needs/back.dart';
 import '../store/mac_store.dart';
 import '../theme/glyph.dart';
 import '../theme/palette.dart';
+import '../work/task_standing.dart';
 
 /// Something the owner can do with a plan.
 sealed class PlanAct {
@@ -49,9 +50,23 @@ class DontRun extends PlanAct {
   const DontRun();
 }
 
-/// Drops the goal, which can only be done once.
-class DropGoal extends PlanAct {
-  const DropGoal({this.startsOver = false});
+class StartTask extends PlanAct {
+  const StartTask();
+}
+
+/// Changes the planned task itself.
+class EditTask extends PlanAct {
+  const EditTask();
+}
+
+/// Plans the same words as the other kind, or goes to that plan when there is one.
+class PlanOther extends PlanAct {
+  const PlanOther();
+}
+
+/// Drops the goal or the task, which can only be done once.
+class DropPlanned extends PlanAct {
+  const DropPlanned({this.startsOver = false});
 
   /// Its words are written again.
   final bool startsOver;
@@ -67,7 +82,7 @@ enum PlanStage {
   held,
   running,
 
-  /// Work on the goal is further than its plan.
+  /// Work on it is further than its plan.
   past,
 }
 
@@ -100,8 +115,8 @@ extension Wanted on GoalPlan {
   bool get wantedRun => run || runDropped != null;
 }
 
-/// A goal's plan as its page shows it, out of what the Mac says of the plan, the goal it became, and its own hours and
-/// limits.
+/// A plan as its page shows it, out of what the Mac says of the plan, the goal or the task it became, and its own hours
+/// and limits.
 class PlanReading {
   const PlanReading._(
     this.stage,
@@ -115,7 +130,8 @@ class PlanReading {
     this.dropped,
   });
 
-  factory PlanReading(GoalPlan? plan, Goal? goal, MacStore on) {
+  factory PlanReading(GoalPlan? plan, Goal? goal, MacStore on, {Task? task}) {
+    if (task ?? plan?.row case final task?) return _planned(task, on);
     if (goal == null) return _unplanned(plan);
     final now = on.onItsClock(clock.now()), mac = on.mac;
     String? when(String? minute) => switch (minuteOf(minute)) {
@@ -183,7 +199,7 @@ class PlanReading {
         Tone.failed,
         canDrop: canDrop,
         buttons: [
-          if (canDrop) const PlanButton('Change the words', 'change-words', DropGoal(startsOver: true)),
+          if (canDrop) const PlanButton('Change the words', 'change-words', DropPlanned(startsOver: true)),
           if (goal.can.contains(Can.replan)) const PlanButton('Plan it again', 'plan-again', Replan(), isMain: true),
         ],
       );
@@ -213,6 +229,31 @@ class PlanReading {
           ],
       ],
     );
+  }
+
+  static PlanReading _planned(TaskRow task, MacStore on) {
+    final can = task is Task ? task.can : const <Can>[], stage = TaskStage.of(task);
+    switch (stage) {
+      case TaskStage.planned:
+        return PlanReading._(
+          PlanStage.ready,
+          'Task ready',
+          Glyph.task,
+          Tone.needs,
+          canDrop: can.contains(Can.drop),
+          canStartOver: can.contains(Can.drop),
+          buttons: [
+            if (can.contains(Can.edit)) const PlanButton('Edit', 'edit', EditTask()),
+            if (can.contains(Can.start))
+              const PlanButton('Start now', 'start', StartTask(), isMain: true, needsFace: true),
+          ],
+        );
+      case TaskStage.working || TaskStage.starting:
+        return const PlanReading._(PlanStage.running, 'Running', Glyph.task, Tone.working);
+      case _:
+        final (:words, :glyph, :tone) = stage.look(task, on);
+        return PlanReading._(PlanStage.past, words, glyph, tone);
+    }
   }
 
   static PlanReading _unplanned(GoalPlan? plan) => switch (plan?.state) {

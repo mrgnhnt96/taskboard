@@ -66,7 +66,7 @@ extension Contents on MacStore {
     this,
     ListRead.goalPlans,
     change: (event) => switch (event) {
-      GoalPlanChanged(:final plan) => RowNow(plan, belongs: plan.goal == null),
+      GoalPlanChanged(:final plan) => RowNow(plan, belongs: plan.ref == null || plan.row != null),
       GoalPlanGone(:final id) => RowGone(id),
       _ => null,
     },
@@ -197,6 +197,7 @@ extension Contents on MacStore {
     TaskChanged(:final task) => task.ref == ref,
     IdeaChanged(:final idea) => idea.ref == ref,
     IssueChanged(:final issue) => issue.ref == ref,
+    GoalPlanChanged(plan: GoalPlan(:final id)) || GoalPlanGone(:final id) => 'plan:$id' == ref,
     GoalGone(ref: final gone) || TaskGone(ref: final gone) || IdeaGone(ref: final gone) || IssueGone(ref: final gone) =>
       gone == ref,
     _ => false,

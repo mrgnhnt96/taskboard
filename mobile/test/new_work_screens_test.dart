@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskboard_phone/api/call.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/frame/scroll_area.dart';
@@ -48,6 +49,10 @@ void main() {
     final opened = await tester.open(words, size: size, text: text);
     await tester.until(() => opened.macs.all.first.isConnected, 'connecting');
     await tester.tapOn('new');
+    await tester.until(() => tester.id('new-$thing').evaluate().isNotEmpty, 'the menu');
+    // With large letters the menu scrolls.
+    await tester.ensureVisible(tester.id('new-$thing'));
+    await tester.rest();
     await tester.tapOn('new-$thing');
     await appears(tester, 'page-new-$thing');
     return opened;
@@ -81,7 +86,7 @@ void main() {
 
   for (final (name, id, title, place) in [
     ('an idea', 'idea', 'Show the week as a strip of days', (String mac) => IdeaPlace(mac, 'I41')),
-    ('a plan', 'plan', 'Gift cards', (String mac) => PlanPlace.ofGoal(mac, 'G3')),
+    ('a plan', 'plan', 'Gift cards', (String mac) => PlanPlace.of(mac, 'G3')),
     ('a release', 'release', 'v2.4.0', (String mac) => ReleasePlace(mac, ref: 'R9')),
   ]) {
     testWidgets('$name never opened before says nothing was read while its Mac is lost', (tester) async {
@@ -110,8 +115,8 @@ void main() {
   }
 
   group('writing', () {
-    testWidgets('a goal is spoken, planned step by step, and run', (tester) async {
-      final opened = await compose(tester, 'goal');
+    testWidgets('a prompt is spoken, planned step by step, and run', (tester) async {
+      final opened = await compose(tester, 'prompt');
       await tester.tapOn('speak');
       await tester.shows('Goals finish on time even when a wave runs long');
       await tester.tapOn('dictate-done');
@@ -273,8 +278,8 @@ void main() {
       await tester.close();
     });
 
-    testWidgets('a project without a checkout can’t be chosen for a goal', (tester) async {
-      await compose(tester, 'goal', words: {'many'});
+    testWidgets('a project without a checkout can’t be chosen for a prompt', (tester) async {
+      await compose(tester, 'prompt', words: {'many'});
       await tester.tapOn('project');
       await appears(tester, 'project-field-notes');
       expect(find.text('No checkout on Studio'), findsOne);
@@ -305,8 +310,8 @@ void main() {
       await tester.close();
     });
 
-    testWidgets('a sent goal is on Goals while it’s planned, and opens its plan', (tester) async {
-      await compose(tester, 'goal', words: {'one', 'unplanned'});
+    testWidgets('a sent prompt is on Goals while it’s planned, and opens its plan', (tester) async {
+      await compose(tester, 'prompt', words: {'one', 'unplanned'});
       await planned(tester, 'Email people when an order ships');
       await tester.tapOn('back');
       await leaves(tester, 'page-plan');
@@ -357,7 +362,7 @@ void main() {
     });
 
     testWidgets('says so when the phone may not listen', (tester) async {
-      await compose(tester, 'goal', words: {'one', 'mute'});
+      await compose(tester, 'prompt', words: {'one', 'mute'});
       await tester.tapOn('speak');
       await appears(tester, 'open-settings');
       await tester.close();
@@ -366,17 +371,17 @@ void main() {
 
   group('a plan', () {
     testWidgets('that’s stopped gives the words back', (tester) async {
-      final opened = await compose(tester, 'goal');
+      final opened = await compose(tester, 'prompt');
       await planned(tester, 'Email people when an order ships.');
       await tester.tapOn('stop-planning');
-      await appears(tester, 'page-new-goal');
+      await appears(tester, 'page-new-prompt');
       expect(find.text('Email people when an order ships.'), findsOneWidget);
       expect(sent(opened, '/phone/goal-plans/7/drop'), hasLength(1));
       await tester.close();
     });
 
     testWidgets('that failed is planned again', (tester) async {
-      await compose(tester, 'goal', words: {'one', 'unplanned'});
+      await compose(tester, 'prompt', words: {'one', 'unplanned'});
       await planned(tester, 'Email people when an order ships.');
       await appears(tester, 'why-stopped');
       await tester.tapOn('plan-again');
@@ -386,32 +391,32 @@ void main() {
     });
 
     testWidgets('that failed is planned again with other words', (tester) async {
-      final opened = await compose(tester, 'goal', words: {'one', 'unplanned'});
+      final opened = await compose(tester, 'prompt', words: {'one', 'unplanned'});
       await planned(tester, 'Email people.');
       await appears(tester, 'why-stopped');
       await tester.tapOn('change-words');
-      await appears(tester, 'page-new-goal');
+      await appears(tester, 'page-new-prompt');
       await write(tester, 'Email people when an order ships.');
       await tester.tapOn('send');
-      await leaves(tester, 'page-new-goal');
+      await leaves(tester, 'page-new-prompt');
       expect(sent(opened, '/phone/goal-plans/7/retry').single['words'], 'Email people when an order ships.');
       await tester.shows('Plan ready');
       await tester.close();
     });
 
     testWidgets('that can’t run says what’s in the way, and starts over', (tester) async {
-      await compose(tester, 'goal', words: {'one', 'problem'});
+      await compose(tester, 'prompt', words: {'one', 'problem'});
       await planned(tester, 'Email people when an order ships.');
       await appears(tester, 'problems');
       expect(has(tester, 'run'), isFalse);
       await tester.tapOn('change-words');
-      await appears(tester, 'page-new-goal');
+      await appears(tester, 'page-new-prompt');
       expect(find.text('Email people when an order ships.'), findsOneWidget);
       await tester.close();
     });
 
     testWidgets('that can’t run is planned again on the same page', (tester) async {
-      final opened = await compose(tester, 'goal', words: {'one', 'problem'});
+      final opened = await compose(tester, 'prompt', words: {'one', 'problem'});
       await planned(tester, 'Email people when an order ships.');
       await appears(tester, 'problems');
       expect(has(tester, 'open-goal'), isFalse);
@@ -429,7 +434,7 @@ void main() {
     });
 
     testWidgets('is dropped, and Undo brings it back', (tester) async {
-      final opened = await compose(tester, 'goal');
+      final opened = await compose(tester, 'prompt');
       await planned(tester, 'Email people when an order ships.');
       await tester.shows('Plan ready');
       await tester.tapOn('more');
@@ -439,6 +444,233 @@ void main() {
       await appears(tester, 'page-plan');
       await tester.shows('Plan ready');
       expect(sent(opened, '/phone/goals/9/restore'), hasLength(1));
+      await tester.close();
+    });
+  });
+
+  group('a planned task', () {
+    const words = 'Email people when an order ships.', title = 'Email a tracking link when an order ships';
+
+    Future<Opened> task(WidgetTester tester) async {
+      final opened = await compose(tester, 'prompt');
+      await tester.tapOn('as-task');
+      await planned(tester, words);
+      await tester.shows('Task ready');
+      return opened;
+    }
+
+    testWidgets('says what Claude made of the prompt, and starts', (tester) async {
+      final opened = await task(tester);
+      expect(sent(opened, '/phone/goal-plans').single, containsPair('as', 'task'));
+      expect(find.text(title), findsWidgets);
+      await reach(tester, 'your-words');
+      for (final text in ['Send it from the job that marks an order shipped.', 'About 40 minutes', words]) {
+        expect(find.text(text), findsOneWidget);
+      }
+      await tester.tapOn('start');
+      await tester.shows('Running');
+      expect(sent(opened, '/tasks/46/start'), hasLength(1));
+      expect(has(tester, 'more'), isFalse);
+      await tester.tapOn('open-task');
+      await appears(tester, 'page-task');
+      await tester.close();
+    });
+
+    testWidgets('is changed in place, and saved', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('edit');
+      await appears(tester, 'page-edit-task');
+      expect(has(tester, 'kind'), isFalse);
+      await write(tester, 'Email a link');
+      await write(tester, 'From the shipping job.\n\nDone when: One email goes out.', field: 1);
+      await tester.tapOn('save');
+      await leaves(tester, 'page-edit-task');
+      await tester.shows('Email a link');
+      expect(find.text('One email goes out.'), findsOneWidget);
+      final edit = sent(opened, '/phone/tasks/46/edit').single;
+      expect(
+        [edit['title'], edit['detail'], edit['done_when']],
+        ['Email a link', 'From the shipping job.', 'One email goes out.'],
+      );
+      expect(sent(opened, '/tasks/46/start'), isEmpty);
+      await tester.close();
+    });
+
+    testWidgets('is saved and started at once', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('edit');
+      await write(tester, 'Email a link');
+      await tester.tapOn('send');
+      await leaves(tester, 'page-edit-task');
+      await tester.shows('Running');
+      expect(sent(opened, '/phone/tasks/46/edit'), hasLength(1));
+      expect(sent(opened, '/tasks/46/start'), hasLength(1));
+      await tester.close();
+    });
+
+    testWidgets('asks before changes to it are lost', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('edit');
+      await appears(tester, 'page-edit-task');
+      await tester.tapOn('cancel');
+      await leaves(tester, 'page-edit-task');
+      await tester.tapOn('edit');
+      await write(tester, 'Email a link');
+      await tester.tapOn('cancel');
+      await tester.tapOn('undo-edits');
+      await leaves(tester, 'page-edit-task');
+      expect(find.text(title), findsWidgets);
+      expect(sent(opened, '/phone/tasks/46/edit'), isEmpty);
+      await tester.close();
+    });
+
+    testWidgets('is planned as a goal too, and Undo goes back', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('more');
+      await tester.tapOn('plan-other');
+      await tester.shows('Planning it as a goal');
+      await appears(tester, 'stop-planning');
+      await tester.tapOn('undo-act');
+      await tester.shows('Task ready');
+      expect(sent(opened, '/phone/goal-plans/7/plan-as').single, containsPair('as', 'goal'));
+      expect(sent(opened, '/phone/goal-plans/8/drop'), hasLength(1));
+      expect(has(tester, 'undo'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('goes back to its page when the other plan is stopped', (tester) async {
+      await task(tester);
+      await tester.tapOn('more');
+      await tester.tapOn('plan-other');
+      await tester.tapOn('stop-planning');
+      await tester.shows('Task ready');
+      expect(has(tester, 'page-new-prompt'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('and its goal are a tap apart, until one runs', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('more');
+      await tester.tapOn('plan-other');
+      await tester.shows('Shipping emails');
+      await tester.shows('Plan ready');
+      expect(has(tester, 'undo'), isFalse);
+      await tester.tapOn('more');
+      expect(find.text('Go back to the one-task plan'), findsOneWidget);
+      await tester.tapOn('plan-other');
+      await tester.shows('Task ready');
+      await tester.tapOn('more');
+      await tester.tapOn('plan-other');
+      await tester.shows('Plan ready');
+      expect(sent(opened, '/phone/goal-plans/7/plan-as'), hasLength(1));
+      await tester.tapOn('run');
+      await appears(tester, 'open-goal');
+      expect(has(tester, 'more'), isFalse);
+      await tester.close();
+    });
+
+    testWidgets('is dropped, and its words can be planned again', (tester) async {
+      final opened = await task(tester);
+      await tester.tapOn('more');
+      await tester.tapOn('drop-task');
+      await leaves(tester, 'page-plan');
+      expect(sent(opened, '/phone/tasks/46/drop'), hasLength(1));
+      await tester.tapOn('undo-act');
+      await appears(tester, 'page-new-prompt');
+      expect(find.text(words), findsOneWidget);
+      await tester.close();
+    });
+
+    testWidgets('is under New on Goals, with its state', (tester) async {
+      await task(tester);
+      await tester.tapOn('back');
+      await leaves(tester, 'page-plan');
+      await tester.tapOn('tab-goals');
+      final row = find.byWidgetPredicate((one) => one is ItemRow && one.id == 'plan-7');
+      await tester.until(() => row.evaluate().isNotEmpty, 'the task’s row');
+      for (final text in [title, 'Task ready']) {
+        expect(find.descendant(of: row, matching: find.text(text)), findsOne);
+      }
+      await tester.tap(row);
+      await appears(tester, 'page-plan');
+      await tester.close();
+    });
+
+    testWidgets('keeps the end of a long text when it’s changed', (tester) async {
+      final opened = await task(tester);
+      const start = 'Send it from the job', end = ' that marks an order shipped 📦.';
+      final studio = mac(opened);
+      studio
+        ..change('/phone/tasks/46', (task) => task..addAll({'detail': start, 'cut': ['detail']}))
+        ..answers['${Call.base}/phone/text?of=T46&field=detail&from=${start.length}'] = {
+          'text': end,
+          'next': null,
+          'length': 50,
+        }
+        ..say('task', {'task': studio.answers['${Call.base}/phone/tasks/46']});
+      await tester.shows('$start$end');
+      await tester.tapOn('edit');
+      await write(tester, 'Email a link');
+      await tester.tapOn('save');
+      await leaves(tester, 'page-edit-task');
+      expect(sent(opened, '/phone/tasks/46/edit').single, containsPair('detail', '$start$end'));
+      await tester.close();
+    });
+
+    testWidgets('has what was sent with its prompt', (tester) async {
+      final opened = await task(tester);
+      final studio = mac(opened)
+        ..change('/phone/tasks/46', (task) => task['attachments'] = 1)
+        ..answers['${Call.base}/phone/attachments?of=T46'] = {
+          'items': [
+            {
+              'id': 21,
+              'kind': 'other',
+              'title': 'Mockup.jpg',
+              'at': '2026-09-21T14:10:00Z',
+              'ref': null,
+              'url': null,
+              'file': '/tasks/files/21',
+            },
+          ],
+          'total': 1,
+          'next': null,
+        };
+      studio.say('task', {'task': studio.answers['${Call.base}/phone/tasks/46']});
+      await tester.until(() => find.text('Mockup.jpg').evaluate().isNotEmpty, 'the picture');
+      await tester.close();
+    });
+
+    testWidgets('comes from a new task that Claude plans first', (tester) async {
+      final opened = await compose(tester, 'task');
+      await write(tester, 'Email people');
+      await write(tester, 'When an order ships.', field: 1);
+      await reach(tester, 'plans-first');
+      await tester.tapOn('plans-first');
+      expect(has(tester, 'save'), isFalse);
+      await tester.tapOn('send');
+      await tester.shows('Task ready');
+      final asked = sent(opened, '/phone/goal-plans').single;
+      expect([asked['as'], asked['run'], asked['words']], ['task', false, 'Email people\n\nWhen an order ships.']);
+      await tester.close();
+    });
+
+    testWidgets('isn’t offered by a Mac that can’t plan one', (tester) async {
+      final opened = await tester.open({'one'}), first = opened.macs.all.first;
+      await tester.until(() => first.isConnected, 'connecting');
+      mac(opened)
+        ..change('/phone/mac', (mac) => mac['features'] = <String>[])
+        ..drop();
+      await tester.until(() => first.mac!.features.isEmpty);
+      await tester.tapOn('new');
+      await tester.tapOn('new-prompt');
+      await appears(tester, 'page-new-prompt');
+      expect(has(tester, 'as-task'), isFalse);
+      await planned(tester, words);
+      await tester.shows('Plan ready');
+      expect(sent(opened, '/phone/goal-plans').single.containsKey('as'), isFalse);
+      await tester.tapOn('more');
+      expect(has(tester, 'plan-other'), isFalse);
       await tester.close();
     });
   });
@@ -554,12 +786,12 @@ void main() {
   });
 
   for (final (size, text) in const [(Size(320, 568), 2.0), (Size(320, 568), 3.1), (Size(852, 393), 1.0), (Size(852, 393), 2.0)]) {
-    for (final thing in ['goal', 'task', 'backlog']) {
+    for (final thing in ['prompt', 'task', 'backlog']) {
       testWidgets('a new $thing fits in $size at $text', (tester) async {
         await compose(tester, thing, size: size, text: text);
         await write(tester, 'Goals finish on time even when a wave runs long, on every Mac in the house');
         expect(tester.takeException(), isNull);
-        if (thing == 'goal') {
+        if (thing == 'prompt') {
           if (!has(tester, 'send')) await reach(tester, 'send');
           await tester.tapOn('send');
           await tester.shows('Plan ready');

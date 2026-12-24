@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../needs/held.dart';
 import '../parts/press.dart';
 import '../theme/glyph.dart';
 import '../theme/metrics.dart';
@@ -11,8 +12,9 @@ import 'frame.dart';
 
 /// What can be added to the board.
 enum NewThing {
+  /// Claude plans it into a task or a goal.
+  prompt('Prompt', Glyph.prompt),
   task('Task', Glyph.task),
-  goal('Goal', Glyph.goals),
   idea('Idea', Glyph.ideas),
   backlog('Backlog item', Glyph.backlog);
 
@@ -179,6 +181,7 @@ class _NewMenuState extends State<NewMenu> with SingleTickerProviderStateMixin {
           id: 'new-${thing.name}',
           glyph: thing.glyph,
           title: thing.title,
+          about: thing == NewThing.prompt && frame.shown.any((mac) => mac.plansTasks) ? 'Task or goal' : null,
           beside: own.containsKey(thing) ? 'Draft' : null,
           // VoiceOver starts at the first of them.
           isFirst: thing == NewThing.values.first,

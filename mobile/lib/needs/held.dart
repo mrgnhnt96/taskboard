@@ -61,4 +61,7 @@ extension Features on MacStore {
 
   /// It lists what was closed today, and opens it again.
   bool get canReopen => mac?.features.contains('closed') ?? false;
+
+  /// It has Claude plan a prompt into one task as well as into a goal, and changes a planned task.
+  bool get plansTasks => mac?.features.contains('task_plans') ?? false;
 }

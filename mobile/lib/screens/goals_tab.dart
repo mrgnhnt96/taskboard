@@ -220,7 +220,7 @@ class _GoalsTabState extends State<GoalsTab> {
     );
   }
 
-  /// One that Claude is planning. It moves to the goals once it's one of them.
+  /// One that Claude is planning, or the task it became. It moves to the goals once it's one of them.
   Widget _planRow(Frame frame, Placed<GoalPlan> one) {
     final Placed(:mac, item: plan) = one;
     final reading = PlanReading(plan, null, mac);
@@ -230,7 +230,7 @@ class _GoalsTabState extends State<GoalsTab> {
         id: 'plan-${plan.id}',
         glyph: reading.glyph,
         tone: reading.tone,
-        title: plan.words,
+        title: plan.row?.title ?? plan.words,
         about: About(reading.state, tone: reading.tone),
         where: [if (frame.filterOf(FrameTab.goals) == null) plan.project, ?frame.nameOf(mac)].join(' · '),
         onTap: () => frame.push(PlanPlace(mac.id, plan.id)),
@@ -256,7 +256,7 @@ class _GoalsTabState extends State<GoalsTab> {
     children: [
       const QuietBlock('No goals yet', text: 'Goals group tasks that run in order.'),
       InSides(
-        child: LinkWords('New goal', id: 'new-goal', isFlush: true, onTap: () => Frame.read(context).make(NewThing.goal)),
+        child: LinkWords('New prompt', id: 'new-goal', isFlush: true, onTap: () => Frame.read(context).make(NewThing.prompt)),
       ),
     ],
   );
