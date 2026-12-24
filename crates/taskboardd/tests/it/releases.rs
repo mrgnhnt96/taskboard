@@ -703,6 +703,59 @@ fn a_pending_cut_on_a_diverged_checkout_drops_and_pushes_nothing() {
     assert!(alert_texts(&app).iter().any(|a| a.contains("v1") && a.contains("can't fast-forward")), "{:?}", alert_texts(&app));
 }
 
+/// Sets up `name`, waiting on a task of its own, from the folder `cwd`, then finishes that task.
+fn cut_after_from(app: &App, name: &str, cwd: &std::path::Path) {
+    let t = task(app, "webapp", "Logout", None);
+    call(app, "POST", "/releases", json!({"name": name, "project": "webapp", "cwd": cwd.to_string_lossy(), "after": [format!("T{t}")]}));
+    done(app, t, None);
+}
+
+#[test]
+fn a_pending_cut_from_a_worktree_runs_in_the_projects_checkout_on_main() {
+    let (d, app) = new_board();
+    let note = d.path().join("cut-in");
+    let webapp = checkout_with_script(d.path(), &app, &format!("pwd -P > '{}' #", note.display()));
+    let slot = webapp.join(".claude/worktrees/slot-1");
+    git(&webapp, &["worktree", "add", "-q", "--detach", slot.to_str().unwrap()]);
+    let fire = || {
+        let ready = taskboardd::pending_cut::check(&app).unwrap();
+        taskboardd::pending_cut::fire(&app, &ready[0]).unwrap()
+    };
+    let ran_in = || std::fs::canonicalize(std::fs::read_to_string(&note).unwrap().trim()).unwrap();
+
+    // The pool has put the slot back on a detached HEAD by the time the work is through.
+    cut_after_from(&app, "v1", &slot);
+    assert!(fire().is_some(), "cut: {:?}", alert_texts(&app));
+    assert_eq!(ran_in(), std::fs::canonicalize(&webapp).unwrap());
+
+    // A worktree on a release branch is where that release is cut.
+    git(&slot, &["switch", "-q", "-c", "release/1.x"]);
+    cut_after_from(&app, "v2", &slot);
+    assert!(fire().is_some(), "cut: {:?}", alert_texts(&app));
+    assert_eq!(ran_in(), std::fs::canonicalize(&slot).unwrap());
+
+    // The worktree was removed while the cut waited.
+    cut_after_from(&app, "v3", &slot);
+    git(&webapp, &["worktree", "remove", "--force", slot.to_str().unwrap()]);
+    assert!(fire().is_some(), "cut: {:?}", alert_texts(&app));
+    assert_eq!(ran_in(), std::fs::canonicalize(&webapp).unwrap());
+}
+
+#[test]
+fn a_pending_cut_with_no_checkout_on_main_drops_without_running_its_script() {
+    let (d, app) = new_board();
+    let note = d.path().join("cut-in");
+    let webapp = checkout_with_script(d.path(), &app, &format!("pwd -P > '{}' #", note.display()));
+    let slot = webapp.join(".claude/worktrees/slot-1");
+    git(&webapp, &["worktree", "add", "-q", "--detach", slot.to_str().unwrap()]);
+    git(&webapp, &["switch", "-q", "-c", "feat/x"]);
+    cut_after_from(&app, "v1", &slot);
+    let ready = taskboardd::pending_cut::check(&app).unwrap();
+    assert_eq!(taskboardd::pending_cut::fire(&app, &ready[0]).unwrap(), None);
+    assert!(!note.exists(), "the script never ran");
+    assert!(alert_texts(&app).iter().any(|a| a.contains("is on feat/x")), "{:?}", alert_texts(&app));
+}
+
 /// webapp's checkout on main, cloned from a bare origin, with `script` as its release script and one done
 /// task in Unreleased.
 fn checkout_with_script(d: &std::path::Path, app: &App, script: &str) -> std::path::PathBuf {
