@@ -4,12 +4,12 @@ test "planning that failed can be tried again" @smoke {
   settle off
   wait for #new within 20s
   tap #new
-  wait for #new-goal within 5s
+  wait for #new-prompt within 5s
   wait 600ms
-  tap #new-goal
-  wait for #page-new-goal within 5s
+  tap #new-prompt
+  wait for #page-new-prompt within 5s
   wait 600ms
-  type "Saying goodnight fades every playing room to silence." into #goal-words
+  type "Saying goodnight fades every playing room to silence." into #prompt-words
   wait 600ms
   tap #send
   wait for #page-plan within 10s

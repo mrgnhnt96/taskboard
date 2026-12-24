@@ -280,6 +280,10 @@ impl Seen {
                 other => self.part(app, other, *id, &mut out)?,
             }
         }
+        for id in &tasks {
+            // A plan has the row of the task it made.
+            out.extend(crate::goal_plans::that_made(app, crate::phone_files::Of::Task(*id))?.map(|g| Thing::GoalPlan(g.id())));
+        }
         if !tasks.is_empty() {
             // A queued task says what it waits for, so it changes with the tasks it waits for.
             for t in app.db.q("SELECT * FROM tasks WHERE status = 'queued'", p![])? {

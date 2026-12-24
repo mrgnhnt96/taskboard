@@ -31,16 +31,20 @@ import 'project_line.dart';
 class NewPlace extends Place {
   /// Not a constant: the frame closes the page by which one it is.
   // ignore: prefer_const_constructors_in_immutables
-  NewPlace(this.draft, {this.bringing});
+  NewPlace(this.draft, {this.bringing}) : editing = null;
+
+  /// A planned task, which is changed as it was written.
+  NewPlace.edit(Editing this.editing) : draft = Draft.loose(NewThing.task, editing.was), bringing = null;
 
   final Draft draft;
 
   /// Words that are written already, to begin with.
   final Bringing? bringing;
+  final Editing? editing;
 
   @override
   FrameTab get tab => switch (draft.thing) {
-    NewThing.task || NewThing.goal => FrameTab.goals,
+    NewThing.task || NewThing.prompt => FrameTab.goals,
     NewThing.idea || NewThing.backlog => FrameTab.ideas,
   };
 
@@ -62,6 +66,7 @@ class _ComposePageState extends State<_ComposePage> {
   late final _composer = Composer(
     widget.place.draft,
     _frame,
+    editing: widget.place.editing,
     close: () => _frame.close(widget.place),
     open: _open,
   );
@@ -80,11 +85,11 @@ class _ComposePageState extends State<_ComposePage> {
   void initState() {
     super.initState();
     _composer.addListener(_changed);
-    // Once the page is there, so the keyboard doesn't come up under it. A goal starts with speaking.
+    // Once the page is there, so the keyboard doesn't come up under it. A prompt starts with speaking.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (widget.place.bringing case final words?) _composer.bring(words);
-      if (widget.place.draft.thing != NewThing.goal && _composer.asking == null) _focuses[Field.words]!.requestFocus();
+      if (widget.place.draft.thing != NewThing.prompt && _composer.asking == null) _focuses[Field.words]!.requestFocus();
     });
   }
 
@@ -117,6 +122,7 @@ class _ComposePageState extends State<_ComposePage> {
       context,
       (_) => switch (asking) {
         AskKeep() => KeepSheet(_composer),
+        AskKeepChanges() => KeepChangesSheet(_composer),
         AskClash(:final words, :final draft) => ClashSheet(_composer, words, draft),
         AskMatch(:final matches) => MatchSheet(_composer, matches),
       },
@@ -129,7 +135,7 @@ class _ComposePageState extends State<_ComposePage> {
   void _open(Sent sent) {
     final mac = sent.home.mac;
     switch (sent) {
-      case SentGoal(:final plan):
+      case SentPrompt(:final plan):
         final place = PlanPlace(mac.id, plan);
         // It was tried again from its own page, which is there still.
         if (!place.isSameAs(_frame.openIn(_frame.tab).lastOrNull?.place)) _frame.push(place);
@@ -176,13 +182,13 @@ class _ComposePageState extends State<_ComposePage> {
 
   bool get _isOff => _composer.isSending || _composer.isOff;
 
-  /// A goal starts with speaking it.
-  bool get _isSpoken => _composer.thing == NewThing.goal && _composer.writing.words.trim().isEmpty;
+  /// A prompt starts with speaking it.
+  bool get _isSpoken => _composer.thing == NewThing.prompt && _composer.writing.words.trim().isEmpty;
 
   @override
   Widget build(BuildContext context) => PopScope(
-    // Back from the chooser goes to the words.
-    canPop: !_isChoosing,
+    // Back from the chooser goes to the words, and changes to a task aren't swiped away.
+    canPop: !_isChoosing && !_composer.isHeld,
     child: Stack(
       fit: StackFit.expand,
       children: [
@@ -204,19 +210,19 @@ class _ComposePageState extends State<_ComposePage> {
   Widget _form(BuildContext context) {
     // Whether its Mac can be reached.
     Frame.of(context);
-    final room = Room.of(context), thing = _composer.thing;
+    final room = Room.of(context), thing = _composer.thing, isEditing = _composer.editing != null;
     // In a low screen the keyboard leaves room for the words alone.
     final hasKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isTight = (room.isShort || room.isFull) && hasKeyboard;
     // So does a high one when the letters are large, but for the buttons.
     final isCrowded = room.isLargeText && hasKeyboard;
     return PageFrame(
-      id: 'new-${thing.name}',
-      title: 'New ${thing.title.toLowerCase()}',
+      id: isEditing ? 'edit-task' : 'new-${thing.name}',
+      title: isEditing ? 'Edit task' : 'New ${thing.title.toLowerCase()}',
       isForm: true,
       leave: Leave.cancel,
       onLeave: _leave,
-      lead: _kind(),
+      lead: isEditing ? null : _kind(),
       line: ProjectLine(_composer, onTap: _pick),
       trailing: isTight ? _main(isSmall: true) : null,
       hasSearch: false,
@@ -227,7 +233,7 @@ class _ComposePageState extends State<_ComposePage> {
           : [
               if (!_composer.isListening && !_isSpoken && !isCrowded) ...[
                 Pill.round(Glyph.mic, id: 'dictate', label: 'Dictate', onTap: _listen),
-                if (thing == NewThing.task && _composer.canStart)
+                if (_composer.canSave)
                   Pill('Save', id: 'save', isInBar: true, onTap: _isOff ? null : () => _composer.send(How.save)),
               ],
               _main(),
@@ -277,15 +283,15 @@ class _ComposePageState extends State<_ComposePage> {
   }
 
   Widget _writing(Room room) {
-    final palette = Palette.of(context), isGoal = _composer.thing == NewThing.goal;
+    final palette = Palette.of(context), isPrompt = _composer.thing == NewThing.prompt;
     final isBeside = room.isShort;
     ComposeField field(Field field, String label) =>
         ComposeField(_composer, field, label: label, focus: _focuses[field]!, next: _focuses[Field.detail]!);
     final line = isBeside
         ? VerticalDivider(width: 1, thickness: 1, color: palette.divider)
         : Divider(height: 1, thickness: 1, color: palette.divider);
-    final fields = isGoal
-        ? [Expanded(child: field(Field.words, 'What should be true when it’s done?'))]
+    final fields = isPrompt
+        ? [Expanded(child: field(Field.words, 'What do you want done?'))]
         : [
             if (isBeside) Expanded(child: field(Field.words, 'Title')) else field(Field.words, 'Title'),
             line,
@@ -380,7 +386,7 @@ class _ComposePageState extends State<_ComposePage> {
     }
     if (_isSpoken) {
       return Pill(
-        isSmall ? 'Speak' : 'Speak your goal',
+        isSmall ? 'Speak' : 'Speak your prompt',
         id: 'speak',
         look: PillLook.main,
         glyph: Glyph.mic,

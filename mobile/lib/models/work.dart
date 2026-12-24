@@ -84,6 +84,7 @@ class Goal extends GoalRow {
       result = json['result'] as String?,
       waves = listOf(json['waves'], Wave.new),
       planCheck = maybe(json['plan_check'], PlanCheck.new),
+      plan = maybe(json['plan'], MadeFrom.new),
       attachments = json['attachments']! as int,
       needsKey = json['needs_key'] as String?,
       can = Can.all(json['can']),
@@ -94,6 +95,7 @@ class Goal extends GoalRow {
   final String? result;
   final List<Wave> waves;
   final PlanCheck? planCheck;
+  final MadeFrom? plan;
   final int attachments;
   final String? needsKey;
   final List<Can> can;
@@ -153,7 +155,12 @@ class GoalPlan extends Row {
       state = wordOf(GoalPlanState.values, json['state']! as String, GoalPlanState.unknown),
       step = json['step'] as String?,
       error = json['error'] as String?,
+      kind = wordOf(PlanKind.values, json['as'] as String? ?? 'goal', PlanKind.unknown),
       goal = json['goal'] as String?,
+      task = json['task'] as String?,
+      row = maybe(json['row'], TaskRow.new),
+      attachments = json['attachments'] as int? ?? 0,
+      other = maybe(json['other'], OtherPlan.new),
       run = json['run']! as bool,
       runDropped = json['run_dropped'] as String?,
       cut = textsOf(json['cut']);
@@ -166,9 +173,63 @@ class GoalPlan extends Row {
   final GoalPlanState state;
   final String? step;
   final String? error;
+
+  /// What was asked for.
+  final PlanKind kind;
   final String? goal;
+  final String? task;
+
+  /// The task it made, until that's done or in a goal.
+  final TaskRow? row;
+  final int attachments;
+
+  /// The same words planned as the other kind.
+  final OtherPlan? other;
   final bool run;
   final String? runDropped;
+  final List<String> cut;
+
+  /// What it made.
+  String? get ref => task ?? goal;
+}
+
+/// What a prompt is planned into.
+enum PlanKind {
+  /// Claude picks.
+  auto,
+  task,
+  goal,
+  unknown;
+
+  PlanKind get other => this == task ? goal : task;
+
+  static PlanKind of(String ref) => ref.startsWith('T') ? task : goal;
+}
+
+class OtherPlan {
+  OtherPlan(Json json)
+    : id = json['id']! as int,
+      kind = wordOf(PlanKind.values, json['as']! as String, PlanKind.unknown),
+      state = wordOf(GoalPlanState.values, json['state']! as String, GoalPlanState.unknown),
+      ref = json['ref'] as String?;
+
+  final int id;
+  final PlanKind kind;
+  final GoalPlanState state;
+  final String? ref;
+}
+
+/// The plan a goal or a task was made from.
+class MadeFrom {
+  MadeFrom(Json json)
+    : id = json['id']! as int,
+      words = json['words']! as String,
+      other = maybe(json['other'], OtherPlan.new),
+      cut = textsOf(json['cut']);
+
+  final int id;
+  final String words;
+  final OtherPlan? other;
   final List<String> cut;
 }
 
@@ -266,6 +327,9 @@ class PullRequest extends Model {
 class Task extends TaskRow {
   Task(super.json)
     : detail = json['detail'] as String?,
+      doneWhen = json['done_when'] as String?,
+      estMin = json['est_min'] as int?,
+      plan = maybe(json['plan'], MadeFrom.new),
       result = json['result'] as String?,
       startedAt = maybeDate(json['started_at']),
       finishedAt = maybeDate(json['finished_at']),
@@ -276,6 +340,9 @@ class Task extends TaskRow {
       cut = textsOf(json['cut']);
 
   final String? detail;
+  final String? doneWhen;
+  final int? estMin;
+  final MadeFrom? plan;
   final String? result;
   final DateTime? startedAt;
   final DateTime? finishedAt;

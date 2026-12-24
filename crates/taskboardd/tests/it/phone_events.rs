@@ -152,6 +152,12 @@ async fn what_waits_for_the_owner_comes_and_goes() {
     assert_eq!(keys(&phone.until("goal_plan", |_| true).await["plan"]), keys(&example("goal_plan")["plan"]));
     b.app.db.x("UPDATE goal_plans SET state = 'dropped' WHERE id = ?", p![p]).unwrap();
     assert_eq!(phone.until("goal_plan_gone", |_| true).await, json!({"id": p}));
+
+    let t = b.task("Send the letter", None);
+    b.add("INSERT INTO goal_plans(project, words, state, task_id, created_at, updated_at) VALUES('webapp', 'Write people', 'planned', ?, '2026-12-22T10:00:00Z', '2026-12-22T10:00:00Z')", p![t]);
+    phone.until("goal_plan", |e| e["plan"]["row"]["status"] == "planned").await;
+    board::update_task(&b.app, t, fields!["status" => "queued"]).unwrap();
+    phone.until("goal_plan", |e| e["plan"]["row"]["status"] == "queued").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

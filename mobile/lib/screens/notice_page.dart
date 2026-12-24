@@ -20,7 +20,7 @@ import 'work/work_rows.dart';
 ({Place place, List<Place> over}) placeOf(Alert alert) => switch (alert) {
   Alert(what: 'idle') => (place: NoticePlace(alert, id: 'ready-goals'), over: const []),
   Alert(what: 'plan', :final plan?) => (place: PlanPlace(alert.mac, plan), over: const []),
-  Alert(what: 'plan', :final ref?) => (place: PlanPlace.ofGoal(alert.mac, ref), over: const []),
+  Alert(what: 'plan', :final ref?) => (place: PlanPlace.of(alert.mac, ref), over: const []),
   Alert(what: 'goal', :final ref?) => (place: GoalPlace(alert.mac, ref), over: const []),
   Alert(what: 'release', :final mac, :final ref?) => (place: ReleasePlace(mac, ref: ref), over: const [ReleasesPlace()]),
   _ => (place: MatterPlace(alert.mac, alert.key), over: const []),

@@ -214,17 +214,53 @@ class Act<T> {
   static Act<Made> promote(String issue) =>
       Act._(['backlog', Call.number(issue), 'promote'], _made, body: {'where': 'board'}, face: true);
 
-  static Act<GoalPlan> planGoal(String words, {required String project, required bool run}) => Act._(
+  /// `copy` has attachments of another plan to take along. It and `kind` only go to a Mac whose `features` has
+  /// `task_plans`.
+  static Act<GoalPlan> planWork(
+    String words, {
+    required String project,
+    required bool run,
+    PlanKind? kind,
+    List<int> copy = const [],
+  }) => Act._(
     ['phone', 'goal-plans'],
     _plan,
-    body: {'words': words, 'project': project, 'run': run},
+    body: {'words': words, 'project': project, 'run': run, 'as': kind?.name, 'copy': copy.isEmpty ? null : copy},
     face: run,
   );
+
+  /// Plans the same words as the other kind too. The first plan stays until work on one of them begins.
+  static Act<GoalPlan> planAs(int id, PlanKind kind) =>
+      Act._(['phone', 'goal-plans', '$id', 'plan-as'], _plan, body: {'as': kind.name});
 
   static Act<GoalPlan> retryPlan(int id, {String? words, required bool run}) =>
       Act._(['phone', 'goal-plans', '$id', 'retry'], _plan, body: {'words': words, 'run': run}, face: run);
 
   static Act<void> dropPlan(int id) => Act._(['phone', 'goal-plans', '$id', 'drop'], _done);
+
+  /// Changes a task no work has begun on. Only when its `can` has `edit`.
+  static Act<void> editTask(
+    String task, {
+    String? title,
+    String? detail,
+    String? doneWhen,
+    String? project,
+    List<int> files = const [],
+    List<int> remove = const [],
+  }) => Act._(
+    ['phone', 'tasks', Call.number(task), 'edit'],
+    _done,
+    body: {
+      'title': title,
+      'detail': detail,
+      'done_when': doneWhen,
+      'project': project,
+      'files': files.isEmpty ? null : files,
+      'remove': remove.isEmpty ? null : remove,
+    },
+  );
+
+  static Act<void> dropTask(String task) => Act._(['phone', 'tasks', Call.number(task), 'drop'], _done);
 
   /// Tells what the goal was planned from.
   static Act<({String words, String project})> dropGoal(String goal) => Act._(

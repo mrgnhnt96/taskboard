@@ -645,6 +645,43 @@
     "answer": {
       "items": [
         {
+          "id": 9,
+          "words": "Email people when their order ships, with a link to track it.",
+          "project": "webapp",
+          "created_at": "2026-09-21T14:10:00Z",
+          "state": "planned",
+          "step": null,
+          "error": null,
+          "goal": null,
+          "run": false,
+          "run_dropped": null,
+          "as": "auto",
+          "task": "T32",
+          "row": {
+            "ref": "T32",
+            "title": "Email a tracking link when an order ships",
+            "project": "webapp",
+            "goal": null,
+            "wave": null,
+            "kind": "agent",
+            "status": "planned",
+            "failed": false,
+            "lost": false,
+            "stopped": false,
+            "stop": null,
+            "starting": false,
+            "group": "waiting",
+            "latest": null,
+            "waiting": null,
+            "start_at": null,
+            "pr": null,
+            "updated_at": "2026-09-21T14:12:40Z"
+          },
+          "attachments": 1,
+          "other": {"id": 10, "as": "goal", "state": "planning", "ref": null},
+          "cut": []
+        },
+        {
           "id": 7,
           "words": "Email people when their order ships, with a link to track it.",
           "project": "webapp",
@@ -657,12 +694,13 @@
           "run_dropped": null,
           "as": "goal",
           "task": null,
+          "row": null,
           "attachments": 0,
           "other": null,
           "cut": []
         }
       ],
-      "total": 1,
+      "total": 2,
       "next": null
     }
   },
@@ -683,6 +721,7 @@
       "run_dropped": "The plan check found a problem: two tasks change the same file at once.",
       "as": "goal",
       "task": null,
+      "row": null,
       "attachments": 0,
       "other": null,
       "cut": []
@@ -705,6 +744,26 @@
       "run_dropped": null,
       "as": "auto",
       "task": "T32",
+      "row": {
+        "ref": "T32",
+        "title": "Email a tracking link when an order ships",
+        "project": "webapp",
+        "goal": null,
+        "wave": null,
+        "kind": "agent",
+        "status": "planned",
+        "failed": false,
+        "lost": false,
+        "stopped": false,
+        "stop": null,
+        "starting": false,
+        "group": "waiting",
+        "latest": null,
+        "waiting": null,
+        "start_at": null,
+        "pr": null,
+        "updated_at": "2026-09-21T14:12:40Z"
+      },
       "attachments": 1,
       "other": {"id": 10, "as": "goal", "state": "planning", "ref": null},
       "cut": []
@@ -948,9 +1007,7 @@
     "target": "/tasks/api/phone/attachments?of=plan:9",
     "status": 200,
     "answer": {
-      "items": [
-        {"id": 21, "kind": "other", "title": "Mockup.jpg", "at": "2026-09-21T14:10:00Z", "ref": null, "url": null, "file": "/tasks/files/21"}
-      ],
+      "items": [{"id": 21, "kind": "other", "title": "Mockup.jpg", "at": "2026-09-21T14:10:00Z", "ref": null, "url": null, "file": "/tasks/files/21"}],
       "total": 1,
       "next": null
     }

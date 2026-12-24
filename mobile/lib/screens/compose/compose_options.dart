@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../compose/composer.dart';
 import '../../frame/new_menu.dart';
 import '../../models/later.dart';
+import '../../models/work.dart';
 import '../../parts/buttons.dart';
 import '../../parts/option_row.dart';
 import '../../parts/rows.dart';
@@ -15,18 +16,42 @@ class ComposeOptions extends StatelessWidget {
 
   final Composer composer;
 
+  static const _plans = {PlanKind.auto: 'Claude picks', PlanKind.task: 'One task', PlanKind.goal: 'A goal'};
+  static const _kinds = {
+    IssueKind.bug: 'Bug',
+    IssueKind.gap: 'Gap',
+    IssueKind.follow: 'Follow-up',
+    IssueKind.clean: 'Clean-up',
+  };
+
   @override
   Widget build(BuildContext context) {
     final room = Room.of(context), thing = composer.thing;
     final rows = [
-      if (thing == NewThing.backlog) _Kinds(composer.writing.kind, onChosen: composer.setKind),
-      if (thing == NewThing.goal)
+      if (thing == NewThing.backlog) _Choices(_kinds, of: 'kind', chosen: composer.writing.kind, onChosen: composer.setKind),
+      if (thing == NewThing.prompt && composer.canPick)
+        _Choices(
+          _plans,
+          of: 'as',
+          label: 'Plan it as',
+          chosen: composer.writing.plan,
+          onChosen: composer.setPlan,
+        ),
+      if (thing == NewThing.prompt)
         OptionRow(
           glyph: Glyph.face,
           label: 'Run it as soon as it’s planned',
           id: 'runs',
           isOn: composer.writing.runs,
           onTap: () => composer.setRuns(!composer.writing.runs),
+        ),
+      if (composer.canPlanFirst)
+        OptionRow(
+          glyph: Glyph.prompt,
+          label: 'Let Claude plan it first',
+          id: 'plans-first',
+          isOn: composer.writing.plansFirst,
+          onTap: () => composer.setPlansFirst(!composer.writing.plansFirst),
         ),
       if (thing == NewThing.idea)
         OptionRow(
@@ -52,29 +77,35 @@ class ComposeOptions extends StatelessWidget {
   }
 }
 
-class _Kinds extends StatelessWidget {
-  const _Kinds(this.kind, {required this.onChosen});
+/// One of a few.
+class _Choices<T extends Enum> extends StatelessWidget {
+  const _Choices(this.names, {required this.of, this.label, required this.chosen, required this.onChosen});
 
-  final IssueKind kind;
-  final ValueChanged<IssueKind> onChosen;
+  final Map<T, String> names;
 
-  static const _names = {
-    IssueKind.bug: 'Bug',
-    IssueKind.gap: 'Gap',
-    IssueKind.follow: 'Follow-up',
-    IssueKind.clean: 'Clean-up',
-  };
+  /// What their ids start with.
+  final String of;
+
+  /// Said by VoiceOver. The words of each say it to everyone else.
+  final String? label;
+  final T chosen;
+  final ValueChanged<T> onChosen;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.related),
-    child: Wrap(
-      spacing: Space.related,
-      runSpacing: Space.related,
-      children: [
-        for (final MapEntry(key: one, value: name) in _names.entries)
-          ChoiceChip(name, id: 'kind-${one.name}', isChosen: one == kind, onTap: () => onChosen(one)),
-      ],
+    child: Semantics(
+      label: label,
+      container: label != null,
+      explicitChildNodes: true,
+      child: Wrap(
+        spacing: Space.related,
+        runSpacing: Space.related,
+        children: [
+          for (final MapEntry(key: one, value: name) in names.entries)
+            ChoiceChip(name, id: '$of-${one.name}', isChosen: one == chosen, onTap: () => onChosen(one)),
+        ],
+      ),
     ),
   );
 }

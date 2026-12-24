@@ -81,10 +81,10 @@ void main() {
   testWidgets('the menu of what can be new takes the page’s place', (tester) async {
     await tester.open({});
     await tester.tapOn('new');
-    expect(tester.id('new-goal'), findsOne);
+    expect(tester.id('new-prompt'), findsOne);
     expect(tester.id('tab-goals').hitTestable(), findsNothing);
-    await tester.tapOn('new-goal');
-    expect(tester.id('page-new-goal'), findsOne);
+    await tester.tapOn('new-prompt');
+    expect(tester.id('page-new-prompt'), findsOne);
     expect(tester.id('search').hitTestable(), findsNothing);
     await tester.tapOn('cancel');
     expect(tester.id('tab-goals').hitTestable(), findsOne);
@@ -127,7 +127,7 @@ void main() {
         await tester.tapOn('search');
         await tester.tapOn('back');
         await tester.tapOn('new');
-        await tester.tapOn('new-task');
+        await tester.tapOn('new-prompt');
         await tester.tapOn('cancel');
         await tester.tapOn('macs');
         expect(tester.takeException(), isNull);

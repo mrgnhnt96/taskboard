@@ -119,7 +119,7 @@ class IdeaDesk extends ChangeNotifier {
   Future<void> act(IdeaAct act) async {
     if (isBusy) return;
     if (act == IdeaAct.openPlan) {
-      if (_goalRef case final goal?) _frame.push(PlanPlace.ofGoal(mac.id, goal));
+      if (_goalRef case final goal?) _frame.push(PlanPlace.of(mac.id, goal));
       return;
     }
     final words = act == IdeaAct.answer || act == IdeaAct.plan ? answer : '';

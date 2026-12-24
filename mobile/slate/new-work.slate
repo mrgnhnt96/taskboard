@@ -6,15 +6,15 @@ test "a goal is planned and run" @smoke {
   settle off
   wait for #new within 20s
   tap #new
-  wait for #new-goal within 5s
+  wait for #new-prompt within 5s
   wait 600ms
-  tap #new-goal
-  wait for #page-new-goal within 5s
+  tap #new-prompt
+  wait for #page-new-prompt within 5s
   wait 600ms
-  shot "new-goal"
-  type "People get an email when their order ships, with a link that tracks it." into #goal-words
+  shot "new-prompt"
+  type "People get an email when their order ships, with a link that tracks it." into #prompt-words
   wait 600ms
-  shot "new-goal-written"
+  shot "new-prompt-written"
   tap #send
   wait for #page-plan within 10s
   wait for #steps within 10s
@@ -40,9 +40,9 @@ test "speaks a goal" {
   settle off
   wait for #new within 20s
   tap #new
-  wait for #new-goal within 5s
+  wait for #new-prompt within 5s
   wait 600ms
-  tap #new-goal
+  tap #new-prompt
   wait for #speak within 5s
   wait 600ms
   tap #speak

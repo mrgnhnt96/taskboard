@@ -41,9 +41,9 @@ class _ComposeFieldState extends State<ComposeField> {
 
   Composer get _composer => widget.composer;
 
-  /// A goal is written in one field, everything else has a title and its details.
-  bool get _isGoal => _composer.thing == NewThing.goal;
-  bool get _isTitle => !_isGoal && widget.field == Field.words;
+  /// A prompt is written in one field, everything else has a title and its details.
+  bool get _isPrompt => _composer.thing == NewThing.prompt;
+  bool get _isTitle => !_isPrompt && widget.field == Field.words;
 
   @override
   void initState() {
@@ -114,7 +114,7 @@ class _ComposeFieldState extends State<ComposeField> {
         ? palette.link
         : palette.faint;
     final missing = isBig && _composer.isMissing
-        ? _isGoal
+        ? _isPrompt
               ? 'Say or write what you want first.'
               : 'Give it a title first.'
         : null;

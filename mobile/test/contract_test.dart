@@ -37,11 +37,10 @@ void main() {
     check(ListRead.closed.page());
     check(ListRead.goals(GoalState.running).page(limit: 1));
     check(ListRead.goals(GoalState.running).page(cursor: 'c_MTc5MDAwMDAwMA', limit: 1));
-    // The app doesn't show attachments or plans into one task yet.
-    check(Read.goal('G3'), unknown: ['.plan']);
-    const plan = ['as', 'task', 'attachments', 'other'];
-    check(ListRead.goalPlans.page(), unknown: [for (final field in plan) '.items[0].$field']);
-    check(Read.goalPlan(6), unknown: [for (final field in plan) '.$field']);
+    check(Read.goal('G3'));
+    check(ListRead.goalPlans.page());
+    check(Read.goalPlan(6));
+    check(Read.goalPlan(9));
     check(ListRead.tasks(goal: 'G3').page());
     check(
       ListRead.tasks(
@@ -52,14 +51,16 @@ void main() {
       ).page(),
     );
     check(ListRead.tasks(goal: 'none', state: TaskState.queued, project: 'webapp').page());
-    check(Read.task('T11'), unknown: ['.plan', '.est_min']);
+    check(Read.task('T11'));
+    check(Read.task('T32'));
     check(ListRead.history(of: 'T11').page());
     check(ListRead.attachments(of: 'G3').page());
+    check(ListRead.attachments(of: 'plan:9').page());
     check(Read.text(of: 'T11', field: 'detail', from: 4000));
     check(Read.text(of: 'plan:7', field: 'words', from: 4000));
     check(Read.text(of: 'k_Vb81nXw2RkCq', field: 'text', from: 4000));
     check(ListRead.ideas(project: 'webapp').page());
-    // Its last block is of a kind this app doesn't know.
+    // Its last block is of a kind this app doesn't know. It doesn't show an idea's or an issue's attachments yet.
     check(Read.idea('I4'), unknown: ['.report.report.blocks[3].text', '.attachments']);
     check(ListRead.backlog(project: 'webapp', kind: IssueKind.bug).page());
     check(Read.issue('B7'), unknown: ['.attachments']);
@@ -72,10 +73,6 @@ void main() {
     check(Read.search('gift card', kind: 'task'), whole: false);
     check(Read.search('gift card', kind: 'issue'));
     check(Read.search('gift card', kind: 'idea'));
-    // Nor these.
-    for (final path in ['goal-plans/9', 'tasks/32', 'attachments?of=plan:9']) {
-      expect(all.remove('/tasks/api/phone/$path'), isNotNull, reason: path);
-    }
     // These two aren't JSON to read. The stream has its own tests.
     expect(all.values.map((read) => read.route), unorderedEquals(['/phone/events', '/tasks/files/:id']));
   });
@@ -140,8 +137,8 @@ void main() {
     check(Act.resume('T22', Resume.reopen));
     check(Act.tryAgain('T21'));
     const words = 'Email people when their order ships, with a link to track it.';
-    check(Act.planGoal(words, project: 'webapp', run: true));
-    check(Act.planGoal(words, project: 'webapp', run: false));
+    check(Act.planWork(words, project: 'webapp', run: true));
+    check(Act.planWork(words, project: 'webapp', run: false));
     check(Act.retryPlan(7, run: true));
     check(Act.retryPlan(7, words: 'Email people when an order ships.', run: false));
     check(Act.dropPlan(7));
@@ -179,15 +176,31 @@ void main() {
     check(Act.push('0' * 64, PushEnvironment.sandbox));
     check(Act.alerts({AlertKind.finished: false}));
     check(Act.leave());
-    // The app doesn't ask for these yet: files, and words planned into one task.
+    // The rest are looked up, as those between them are about files, which the app doesn't send yet.
+    void checkAt(String target, Act<Object?> act) {
+      all.insert(0, all.removeAt(all.indexWhere((fixture) => fixture.target.endsWith(target))));
+      check(act);
+    }
+
+    checkAt('/goal-plans/9/plan-as', Act.planAs(9, PlanKind.goal));
+    checkAt(
+      '/tasks/32/edit',
+      Act.editTask(
+        'T32',
+        title: 'Email a tracking link',
+        detail: 'Send it from the shipping job.',
+        doneWhen: 'One email per order.',
+        project: 'webapp',
+        files: const [8],
+        remove: const [22],
+      ),
+    );
+    checkAt('/tasks/32/drop', Act.dropTask('T32'));
     expect(all.map((action) => action.route), [
       '/phone/files',
       '/phone/files/:id/drop',
       '/phone/goal-plans',
-      '/phone/goal-plans/:id/plan-as',
       '/tasks',
-      '/phone/tasks/:id/edit',
-      '/phone/tasks/:id/drop',
     ]);
   });
 

@@ -7,8 +7,8 @@ import '../models/json.dart';
 import 'fixtures.dart';
 import 'mac.dart';
 
-/// Ideas in every state, and goals that get planned, on a stand-in Mac. What's asked for happens a moment later, as it
-/// does on a real one.
+/// Ideas in every state, and prompts that get planned into goals and tasks, on a stand-in Mac. What's asked for happens
+/// a moment later, as it does on a real one.
 class NewWork {
   NewWork(this._mac, {this.failsToPlan = false, this.hasProblem = false, this.pace = const Duration(seconds: 2)}) {
     _mac.does = _do;
@@ -30,11 +30,12 @@ class NewWork {
   static const _planSteps = ['Reading the order code', 'Splitting it into tasks', 'Checking the order they run in'];
   static const _base = '${Call.base}/phone';
 
-  Json? _plan;
-  Json? _goal;
+  /// By their numbers. The same words can have two: one for a goal and one for a task.
+  final _plans = <int, Json>{};
+  Json? _goal, _task;
 
   /// A goal that's planned again is another plan and another goal.
-  var _planId = 7, _goalNumber = 9;
+  var _planId = 7, _goalNumber = 9, _taskNumber = 46;
   String get _goalRef => 'G$_goalNumber';
   Timer? _work;
 
@@ -211,15 +212,59 @@ class NewWork {
     _mac.say('idea', {'idea': _row(idea)});
   }
 
-  void _tellPlan(Json changes) {
-    final plan = _plan = {...?_plan, ...changes};
-    _mac.answers['$_base/goal-plans/${plan['id']}'] = plan;
-    _listPlan(plan['goal'] == null ? plan : null);
-    _mac.say('goal_plan', {'plan': plan});
+  void _tellPlan(int id, Json changes) {
+    _plans[id] = {...?_plans[id], ...changes};
+    // The other plan of the same words says how this one is doing.
+    [id, ?(_plans[id]!['other'] as Json?)?['id'] as int?].forEach(_sayPlan);
+    _listPlans();
   }
 
-  void _listPlan(Json? plan) =>
-      _mac.answers['$_base/goal-plans'] = {'items': [?plan], 'total': plan == null ? 0 : 1, 'next': null};
+  void _sayPlan(int id) {
+    final plan = _plans[id]!;
+    if (plan['other'] case {'id': final int other}) plan['other'] = _asOther(other);
+    _mac.answers['$_base/goal-plans/$id'] = plan;
+    _mac.say('goal_plan', {'plan': plan});
+    for (final made in [_goal, _task]) {
+      if (made != null && made['plan'] is Json && (made['plan']! as Json)['id'] == id) made['plan'] = _madeFrom(id);
+    }
+  }
+
+  Json? _asOther(int id) => switch (_plans[id]) {
+    final plan? => {'id': id, 'as': plan['as'], 'state': plan['state'], 'ref': plan['goal'] ?? plan['task']},
+    null => null,
+  };
+
+  Json _madeFrom(int id) => {
+    for (final name in ['id', 'words', 'other', 'cut']) name: _plans[id]![name],
+  };
+
+  /// A plan leaves the list once it's a goal. A task outside goals has no other list to be in.
+  void _listPlans() {
+    final plans = [
+      for (final plan in _plans.values)
+        if (plan['goal'] == null) plan,
+    ];
+    _mac.answers['$_base/goal-plans'] = {'items': plans, 'total': plans.length, 'next': null};
+  }
+
+  void _losePlan(int id) {
+    final other = (_plans.remove(id)?['other'] as Json?)?['id'] as int?;
+    _mac.answers.remove('$_base/goal-plans/$id');
+    _mac.refuses['$_base/goal-plans/$id'] = 'not_found';
+    _mac.say('goal_plan_gone', {'id': id});
+    if (other != null) _sayPlan(other);
+    _listPlans();
+  }
+
+  /// Work began on what a plan became, so the other plan of its words goes, with what it became.
+  void _settle(String? ref) {
+    for (final MapEntry(key: id, value: plan) in {..._plans}.entries) {
+      if ((plan['other'] as Json?)?['ref'] != ref || ref == null) continue;
+      if (plan['goal'] != null) _loseGoal();
+      if (plan['task'] != null) _loseTask();
+      _losePlan(id);
+    }
+  }
 
   void _tellGoal(Json changes) {
     final goal = _goal = {...?_goal, ...changes};
@@ -231,6 +276,29 @@ class NewWork {
   void _loseGoal() {
     _mac.refuses['$_base/goals/$_goalNumber'] = 'not_found';
     _mac.say('goal_gone', {'ref': _goalRef});
+  }
+
+  void _tellTask(Json changes) {
+    final task = _task = {...?_task, ...changes, 'updated_at': clock.now().toUtc().toIso8601String()};
+    _mac.answers['$_base/tasks/$_taskNumber'] = task;
+    _mac.refuses.remove('$_base/tasks/$_taskNumber');
+    final row = {for (final name in _rowOfTask) name: task[name]};
+    _mac.say('task', {'task': row});
+    for (final MapEntry(key: id, value: plan) in {..._plans}.entries) {
+      if (plan['task'] == task['ref']) _tellPlan(id, {'row': row});
+    }
+  }
+
+  static const _rowOfTask = [
+    'ref', 'title', 'project', 'goal', 'wave', 'kind', 'status', 'failed', 'lost', 'stopped', 'stop', 'starting', //
+    'group', 'latest', 'waiting', 'start_at', 'pr', 'updated_at',
+  ];
+
+  void _loseTask() {
+    _mac.answers.remove('$_base/tasks/$_taskNumber');
+    _mac.refuses['$_base/tasks/$_taskNumber'] = 'not_found';
+    _mac.say('task_gone', {'ref': 'T$_taskNumber'});
+    _task = null;
   }
 
   // What it does
@@ -249,17 +317,51 @@ class NewWork {
         _tell(idea, const {});
         return {'ok': true, 'ref': 'I46'};
       case '/phone/goal-plans':
-        _start(fields['words']! as String, fields['project']! as String, runs: fields['run']! as bool);
-        return {'ok': true, 'plan': _plan};
+        if (_plans.containsKey(_planId)) _nextPlan();
+        _start(
+          fields['words']! as String,
+          fields['project']! as String,
+          runs: fields['run']! as bool,
+          kind: fields['as'] as String? ?? 'goal',
+        );
+        return {'ok': true, 'plan': _plans[_planId]};
+      case '/phone/goal-plans/:id/plan-as':
+        final first = int.parse(parts[2]), plan = _plans[first]!;
+        _nextPlan();
+        _plans[first]!['other'] = {'id': _planId};
+        _start(
+          plan['words']! as String,
+          plan['project']! as String,
+          runs: false,
+          kind: fields['as']! as String,
+          other: first,
+        );
+        return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goal-plans/:id/retry':
-        final words = fields['words'] as String? ?? _plan!['words']! as String;
-        _start(words, _plan!['project']! as String, runs: fields['run']! as bool);
-        return {'ok': true, 'plan': _plan};
+        final plan = _plans[_planId]!;
+        _start(
+          (fields['words'] ?? plan['words'])! as String,
+          plan['project']! as String,
+          runs: fields['run']! as bool,
+          kind: plan['as']! as String,
+        );
+        return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goal-plans/:id/drop':
         _work?.cancel();
-        _mac.answers.remove('$_base/goal-plans/$_planId');
-        _listPlan(null);
-        _mac.say('goal_plan_gone', {'id': _planId});
+        _losePlan(int.parse(parts[2]));
+      case '/phone/tasks/:id/edit' when parts[2] == '$_taskNumber':
+        _tellTask({
+          for (final name in ['title', 'detail', 'done_when', 'project'])
+            if (fields[name] case final String text) name: text,
+        });
+      case '/phone/tasks/:id/drop' when parts[2] == '$_taskNumber':
+        for (final MapEntry(key: id, value: plan) in {..._plans}.entries) {
+          if (plan['task'] != null) _losePlan(id);
+        }
+        _loseTask();
+      case '/tasks/:id/start' when parts[1] == '$_taskNumber':
+        _settle('T$_taskNumber');
+        _runTask();
       case '/goals/:id/run' when parts[1] == '$_goalNumber':
         _tellGoal(switch (fields['at']) {
           'off' => {
@@ -278,18 +380,26 @@ class NewWork {
         _loseGoal();
         return {'ok': true, 'words': _words, 'project': 'webapp'};
       case '/phone/goals/:id/replan':
+        final words = _words;
         _loseGoal();
-        _planId++;
-        _goalNumber++;
-        _start(_words, 'webapp', runs: false);
-        return {'ok': true, 'plan': _plan};
+        _nextPlan();
+        _start(words, 'webapp', runs: false, kind: 'goal');
+        return {'ok': true, 'plan': _plans[_planId]};
       case '/phone/goals/:id/restore':
         _tellGoal(const {});
     }
     return null;
   }
 
-  String get _words => _plan?['words'] as String? ?? 'Email people when an order ships.';
+  String get _words => _plans.values.lastOrNull?['words'] as String? ?? 'Email people when an order ships.';
+
+  void _nextPlan() {
+    _planId++;
+    while (_plans.values.any((plan) => plan['goal'] == _goalRef)) {
+      _goalNumber++;
+    }
+    if (_task != null && _plans.values.any((plan) => plan['task'] == 'T$_taskNumber')) _taskNumber++;
+  }
 
   void _doWithIdea(Json idea, String act, Json fields) {
     switch (act) {
@@ -331,10 +441,12 @@ class NewWork {
 
   void _soon(void Function() then) => Timer(pace * 2, then);
 
-  void _start(String words, String project, {required bool runs}) {
+  void _start(String words, String project, {required bool runs, required String kind, int? other}) {
     _work?.cancel();
-    _tellPlan({
-      'id': _planId,
+    final id = _planId;
+    _mac.refuses.remove('$_base/goal-plans/$id');
+    _tellPlan(id, {
+      'id': id,
       'words': words,
       'project': project,
       'created_at': clock.now().toUtc().toIso8601String(),
@@ -344,20 +456,28 @@ class NewWork {
       'goal': null,
       'run': runs,
       'run_dropped': null,
+      'as': kind,
+      'task': null,
+      'row': null,
+      'attachments': 0,
+      'other': switch (other) {
+        final other? => {'id': other},
+        null => _plans[id]?['other'],
+      },
       'cut': <Object?>[],
     });
     var step = 0;
     _work = Timer.periodic(pace, (work) {
-      if (++step < _planSteps.length) return _tellPlan({'step': _planSteps[step]});
+      if (++step < _planSteps.length) return _tellPlan(id, {'step': _planSteps[step]});
       work.cancel();
-      _finish(runs: runs);
+      _finish(id, runs: runs, isTask: kind == 'task');
     });
   }
 
-  void _finish({required bool runs}) {
+  void _finish(int id, {required bool runs, required bool isTask}) {
     if (failsToPlan) {
       failsToPlan = false;
-      return _tellPlan({
+      return _tellPlan(id, {
         'state': 'failed',
         'step': null,
         'run': false,
@@ -365,10 +485,11 @@ class NewWork {
         'error': 'Claude couldn’t find where orders are kept in this project.',
       });
     }
+    if (isTask) return _makeTask(id, runs: runs);
     const problem = 'Two tasks change the same file at once: “Send the email” and “Write the email’s words”.';
-    _makeGoal('Shipping emails', problems: [if (hasProblem) problem]);
+    _makeGoal('Shipping emails', problems: [if (hasProblem) problem], plan: id);
     if (runs && !hasProblem) _runGoal();
-    _tellPlan({
+    _tellPlan(id, {
       'state': 'planned',
       'step': null,
       'goal': _goalRef,
@@ -378,7 +499,52 @@ class NewWork {
     hasProblem = false;
   }
 
+  void _makeTask(int id, {required bool runs}) {
+    _task = {
+      'ref': 'T$_taskNumber',
+      'title': 'Email a tracking link when an order ships',
+      'project': _plans[id]!['project'],
+      'goal': null,
+      'wave': null,
+      'kind': 'agent',
+      'status': 'planned',
+      'failed': false,
+      'lost': false,
+      'stopped': false,
+      'stop': null,
+      'starting': false,
+      'group': 'waiting',
+      'latest': null,
+      'waiting': null,
+      'start_at': null,
+      'pr': null,
+      'detail': 'Send it from the job that marks an order shipped.',
+      'done_when': 'Marking an order shipped sends one email with a working link.',
+      'result': null,
+      'started_at': null,
+      'finished_at': null,
+      'attachments': 0,
+      'plan': _madeFrom(id),
+      'est_min': 40,
+      'needs_key': null,
+      'can': ['start', 'start_at', 'edit', 'drop'],
+      'face_id': ['start', 'start_at'],
+      'cut': <Object?>[],
+    };
+    _plans[id]!.addAll({'state': 'planned', 'step': null, 'task': 'T$_taskNumber', 'run': runs});
+    _tellTask(const {});
+    if (runs) _runTask();
+  }
+
+  void _runTask() => _tellTask({
+    'status': 'working',
+    'group': 'working',
+    'started_at': clock.now().toUtc().toIso8601String(),
+    'can': ['stop'],
+  });
+
   void _runGoal() {
+    _settle(_goalRef);
     _keepTasks(_goal!['name']! as String, isRunning: true);
     _tellGoal({
       'state': 'running',
@@ -395,12 +561,12 @@ class NewWork {
     (3, 'T44', 'Let people turn the emails off'),
   ];
 
-  void _makeGoal(String name, {required List<String> problems}) {
+  void _makeGoal(String name, {required List<String> problems, int? plan}) {
     _keepTasks(name);
     _tellGoal({
       'ref': _goalRef,
       'name': name,
-      'project': _plan?['project'] ?? 'webapp',
+      'project': _plans[plan]?['project'] ?? 'webapp',
       'tldr': 'An email goes out when an order ships, with a link to follow it.',
       'state': 'ready',
       'paused': false,
@@ -432,6 +598,7 @@ class NewWork {
       ],
       'plan_check': {'state': 'done', 'problems': problems},
       'attachments': 0,
+      'plan': plan == null ? null : _madeFrom(plan),
       'needs_key': null,
       'can': [if (problems.isEmpty) ...['run', 'run_at'], 'drop', if (problems.isNotEmpty) 'replan'],
       'face_id': ['run'],

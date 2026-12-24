@@ -63,6 +63,29 @@ class KeepSheet extends StatelessWidget {
   );
 }
 
+/// A planned task was changed.
+class KeepChangesSheet extends StatelessWidget {
+  const KeepChangesSheet(this.composer, {super.key});
+
+  final Composer composer;
+
+  @override
+  Widget build(BuildContext context) => SheetFrame(
+    'Keep your changes?',
+    id: 'keep-changes',
+    children: [
+      Choice('Keep them', id: 'keep-edits', glyph: Glyph.tick, onTap: _then(context, composer.keepChanges)),
+      Choice(
+        'Undo them',
+        id: 'undo-edits',
+        glyph: Glyph.bin,
+        isGrave: true,
+        onTap: _then(context, composer.undoChanges),
+      ),
+    ],
+  );
+}
+
 /// There's a draft of that kind already.
 class ClashSheet extends StatelessWidget {
   const ClashSheet(this.composer, this.words, this.draft, {super.key});

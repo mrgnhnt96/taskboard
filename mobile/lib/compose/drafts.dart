@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../frame/new_menu.dart';
 import '../models/json.dart';
 import '../models/later.dart';
+import '../models/work.dart';
 import '../store/files.dart';
 
 /// A project on one Mac. Two Macs can have projects of the same name.
@@ -16,9 +17,12 @@ class Writing {
     this.mac,
     this.project,
     this.runs = false,
+    this.plan = PlanKind.auto,
+    this.plansFirst = false,
     this.digs = false,
     this.kind = IssueKind.bug,
     this.retries,
+    this.copies = const [],
   });
 
   factory Writing.of(Json json) => Writing(
@@ -27,19 +31,26 @@ class Writing {
     mac: json['mac'] as String?,
     project: json['project'] as String?,
     runs: json['run'] as bool? ?? false,
+    plan: PlanKind.values.asNameMap()[json['as']] ?? PlanKind.auto,
+    plansFirst: json['plan_first'] as bool? ?? false,
     digs: json['dig'] as bool? ?? false,
     kind: IssueKind.values.asNameMap()[json['kind']] ?? IssueKind.bug,
     retries: json['retries'] as int?,
+    copies: [...?(json['copies'] as List?)?.cast<int>()],
   );
 
-  /// A goal's words, or the title of anything else.
+  /// A prompt's words, or the title of anything else.
   final String words;
   final String detail;
   final String? mac;
   final String? project;
 
-  /// A goal runs as soon as it's planned.
+  /// What a prompt is planned into, and whether that runs as soon as it's planned.
+  final PlanKind plan;
   final bool runs;
+
+  /// Claude plans a task before it can start.
+  final bool plansFirst;
 
   /// An idea is researched right away.
   final bool digs;
@@ -47,6 +58,9 @@ class Writing {
 
   /// The plan that's planned again with these words, on its Mac.
   final int? retries;
+
+  /// Attachments on its Mac that were sent with these words before, and go along again.
+  final List<int> copies;
 
   /// Where it goes. Null when it was written before any project was known.
   Spot? get spot => switch ((mac, project)) {
@@ -62,26 +76,39 @@ class Writing {
     String? mac,
     String? project,
     bool? runs,
+    PlanKind? plan,
+    bool? plansFirst,
     bool? digs,
     IssueKind? kind,
     int? Function()? retries,
+    List<int>? copies,
   }) => Writing(
     words: words ?? this.words,
     detail: detail ?? this.detail,
     mac: mac ?? this.mac,
     project: project ?? this.project,
     runs: runs ?? this.runs,
+    plan: plan ?? this.plan,
+    plansFirst: plansFirst ?? this.plansFirst,
     digs: digs ?? this.digs,
     kind: kind ?? this.kind,
     retries: retries == null ? this.retries : retries(),
+    copies: copies ?? this.copies,
   );
 
-  /// These words in the shape of another kind: a goal is one text, and the others have a title.
+  /// These words in the shape of another kind: a prompt is one text, and the others have a title.
   Writing carried(NewThing from, NewThing to) {
-    if (to == NewThing.goal) return copyWith(words: mix([words, detail]), detail: '');
-    if (from != NewThing.goal) return this;
+    if (to == NewThing.prompt) {
+      final kind = from == NewThing.task ? PlanKind.task : null;
+      return copyWith(words: mix([words, detail]), detail: '', plan: kind);
+    }
+    if (from != NewThing.prompt) return this;
     final gap = words.indexOf('\n\n');
-    return gap < 0 ? this : copyWith(words: words.substring(0, gap), detail: words.substring(gap).trim());
+    return copyWith(
+      words: gap < 0 ? null : words.substring(0, gap),
+      detail: gap < 0 ? null : words.substring(gap).trim(),
+      plan: PlanKind.auto,
+    );
   }
 
   Writing at(Spot? spot) => spot == null ? this : copyWith(mac: spot.mac, project: spot.project);
@@ -95,9 +122,12 @@ class Writing {
     'mac': ?mac,
     'project': ?project,
     'run': runs,
+    'as': plan.name,
+    'plan_first': plansFirst,
     'dig': digs,
     'kind': kind.name,
     'retries': ?retries,
+    if (copies.isNotEmpty) 'copies': copies,
   };
 
   @override
@@ -109,9 +139,13 @@ class Writing {
 
 /// One of the things that are being written.
 class Draft {
-  Draft(this.thing, this._writing);
+  Draft(this.thing, this._writing) : _isKept = true;
+
+  /// Something that's on its Mac already, so what's changed is only kept there.
+  Draft.loose(this.thing, this._writing) : _isKept = false;
 
   final NewThing thing;
+  final bool _isKept;
   Writing _writing;
 
   Writing get writing => _writing;
@@ -127,10 +161,13 @@ class Drafts {
 
   static const _file = 'new.json';
 
+  /// What a draft is of, as it's kept. A prompt was only for a goal once.
+  static final _things = {...NewThing.values.asNameMap(), 'goal': NewThing.prompt};
+
   /// The files of the version that kept one draft of each kind, whatever its project.
   static const _oldFiles = {
     NewThing.task: 'task.json',
-    NewThing.goal: 'goal.json',
+    NewThing.prompt: 'goal.json',
     NewThing.idea: 'idea.json',
     NewThing.backlog: 'issue.json',
   };
@@ -159,6 +196,7 @@ class Drafts {
   void keep(Draft draft, Writing writing) {
     if (draft._writing == writing) return;
     draft._writing = writing;
+    if (!draft._isKept) return;
     final kept = _load();
     if (kept == null) return;
     final (:all, :used, :kind) = kept;
@@ -191,7 +229,7 @@ class Drafts {
       all: [
         for (final one in json['drafts'] as List? ?? const [])
           if (one case {'thing': final String thing})
-            if (NewThing.values.asNameMap()[thing] case final thing?) Draft(thing, Writing.of(one as Json)),
+            if (_things[thing] case final thing?) Draft(thing, Writing.of(one as Json)),
       ],
       used: [
         for (final one in json['used'] as List? ?? const [])

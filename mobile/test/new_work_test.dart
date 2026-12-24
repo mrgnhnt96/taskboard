@@ -19,6 +19,7 @@ import 'package:taskboard_phone/stand_in/alerts.dart';
 import 'package:taskboard_phone/stand_in/listener.dart';
 import 'package:taskboard_phone/stand_in/new_work.dart';
 import 'package:taskboard_phone/store/files.dart';
+import 'package:taskboard_phone/theme/palette.dart';
 
 import 'support.dart';
 
@@ -69,16 +70,16 @@ void main() {
     test('are there the next time the app opens, one of each kind in each project', () {
       final folder = temporaryFolder();
       final drafts = Drafts(Files(folder));
-      keep(drafts, NewThing.goal, webapp, 'Ship it');
-      keep(drafts, NewThing.goal, notes, 'Tag them');
+      keep(drafts, NewThing.prompt, webapp, 'Ship it');
+      keep(drafts, NewThing.prompt, notes, 'Tag them');
       keep(drafts, NewThing.task, webapp, 'Fix the footer');
       drafts
         ..use(webapp)
         ..use(notes)
         ..setAnswer('m', 'I4', 9, 'who', 'The buyer');
       final again = Drafts(Files(folder));
-      expect(again.find(NewThing.goal, webapp)!.writing.words, 'Ship it');
-      expect(again.find(NewThing.goal, notes)!.writing.words, 'Tag them');
+      expect(again.find(NewThing.prompt, webapp)!.writing.words, 'Ship it');
+      expect(again.find(NewThing.prompt, notes)!.writing.words, 'Tag them');
       expect(again.find(NewThing.task, notes), isNull);
       expect([for (final one in again.all) one.writing.words], ['Fix the footer', 'Tag them', 'Ship it']);
       expect(again.used, [notes, webapp]);
@@ -111,7 +112,7 @@ void main() {
       old('task.json', const Writing(words: 'Fix the footer'));
       final drafts = Drafts(files);
       expect(
-        drafts.find(NewThing.goal, webapp)!.writing,
+        drafts.find(NewThing.prompt, webapp)!.writing,
         const Writing(words: 'Ship it', runs: true, mac: 'm', project: 'webapp'),
       );
       expect(drafts.all, hasLength(2));
@@ -133,10 +134,11 @@ void main() {
 
     test('change shape with the kind', () {
       const task = Writing(words: 'Fix the footer', detail: 'The links are old.');
-      final goal = task.carried(NewThing.task, NewThing.goal);
-      expect(goal.words, 'Fix the footer\n\nThe links are old.');
-      expect(goal.detail, isEmpty);
-      expect(goal.carried(NewThing.goal, NewThing.idea), task);
+      final prompt = task.carried(NewThing.task, NewThing.prompt);
+      expect(prompt.words, 'Fix the footer\n\nThe links are old.');
+      expect(prompt.detail, isEmpty);
+      expect(prompt.plan, PlanKind.task);
+      expect(prompt.carried(NewThing.prompt, NewThing.idea), task);
       expect(task.carried(NewThing.task, NewThing.backlog), task);
     });
   });
@@ -158,7 +160,7 @@ void main() {
     });
 
     test('asks on Cancel only when something is written', () async {
-      final it = await opened(NewThing.goal);
+      final it = await opened(NewThing.prompt);
       it.composer
         ..type('Ship it', Field.words)
         ..leave();
@@ -166,23 +168,23 @@ void main() {
       expect(it.composer.asking, isA<AskKeep>());
       it.composer.deleteDraft();
       expect(it.closed, 1);
-      expect(it.kept(NewThing.goal), isNull);
-      final other = await opened(NewThing.goal);
+      expect(it.kept(NewThing.prompt), isNull);
+      final other = await opened(NewThing.prompt);
       other.composer.leave();
       expect(other.closed, 1);
     });
 
     test('a goal goes where agents can run, and the draft goes once it’s sent', () async {
-      final it = await opened(NewThing.goal);
+      final it = await opened(NewThing.prompt);
       expect(it.composer.home!.spot, it.webapp);
       it.composer
         ..type('Email people when an order ships.', Field.words)
         ..setRuns(true);
       expect(it.composer.needsFace, isTrue);
       await it.composer.send();
-      expect(it.sent.single, isA<SentGoal>());
+      expect(it.sent.single, isA<SentPrompt>());
       expect(it.asked('/phone/goal-plans').single, containsPair('run', true));
-      expect(it.kept(NewThing.goal), isNull);
+      expect(it.kept(NewThing.prompt), isNull);
     });
 
     test('starts in the project of the list, else in the one used last', () async {
@@ -197,7 +199,7 @@ void main() {
     });
 
     test('a goal’s project without a checkout stays, with the reason', () async {
-      final it = await opened(NewThing.goal);
+      final it = await opened(NewThing.prompt);
       final notes = it.composer.homes.firstWhere((one) => one.project == 'notes');
       it.composer
         ..type('Tag them', Field.words)
@@ -237,8 +239,8 @@ void main() {
     });
 
     test('a plan that can’t be tried again is sent as a new one', () async {
-      final it = await opened(NewThing.goal);
-      it.composer.bring(const Bringing(NewThing.goal, Writing(words: 'Ship it', retries: 6)));
+      final it = await opened(NewThing.prompt);
+      it.composer.bring(const Bringing(NewThing.prompt, Writing(words: 'Ship it', retries: 6)));
       it.setup.mac.refuses['${Call.base}/phone/goal-plans/6/retry'] = 'not_found';
       await it.composer.send();
       expect(it.composer.writing.retries, isNull);
@@ -284,7 +286,7 @@ void main() {
     });
 
     test('says why it can’t', () async {
-      final it = await opened(NewThing.goal);
+      final it = await opened(NewThing.prompt);
       it.listener.trouble = ListenTrouble.denied;
       await it.composer.listen();
       expect(it.composer.isListening, isFalse);
@@ -343,6 +345,36 @@ void main() {
       expect(read({'state': 'running', 'needs': 1}).stage, PlanStage.past);
       expect(read({'state': 'finished'}).state, 'Done');
       expect(read({'state': 'running', 'active': 1}).stage, PlanStage.running);
+    });
+
+    PlanReading readTask(Json changes) {
+      final read = fixtures.reads.firstWhere((read) => read.target.endsWith('/tasks/32'));
+      return PlanReading(null, null, setup.store, task: Task({...read.answer!, ...changes}));
+    }
+
+    test('one task that’s ready is edited, started or dropped', () {
+      final it = readTask({});
+      expect((it.stage, it.state, it.tone), (PlanStage.ready, 'Task ready', Tone.needs));
+      expect(it.buttons.map((one) => (one.id, one.isMain, one.needsFace)), [('edit', false, false), ('start', true, true)]);
+      expect(it.canDrop, isTrue);
+    });
+
+    test('one task has only the buttons its Mac allows', () {
+      final it = readTask({'can': ['start']});
+      expect(it.buttons.map((one) => one.id), ['start']);
+      expect(it.canDrop, isFalse);
+    });
+
+    test('one task that runs, waits or is done', () {
+      final running = readTask({'status': 'working', 'group': 'working', 'can': ['stop']});
+      expect((running.stage, running.state, running.tone), (PlanStage.running, 'Running', Tone.working));
+      expect(readTask({'status': 'done', 'group': 'done', 'can': <String>[]}).stage, PlanStage.past);
+      expect(readTask({'status': 'queued', 'group': 'waiting', 'can': <String>[]}).buttons, isEmpty);
+    });
+
+    test('a plan’s row says its task is ready', () {
+      final read = fixtures.reads.firstWhere((read) => read.target.endsWith('/goal-plans/9'));
+      expect(PlanReading(GoalPlan(read.answer!), null, setup.store).state, 'Task ready');
     });
   });
 
