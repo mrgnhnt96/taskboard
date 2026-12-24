@@ -207,7 +207,8 @@ pub fn dict(app: &App, r: &Row) -> Result<Value> {
 }
 
 /// `POST /releases` with `after`, or with `now` (a cut that waits for nothing, so the board cuts it on its
-/// next step): sets up the project's pending cut. `dir` is the checkout its release script will run in.
+/// next step): sets up the project's pending cut. `dir` is the checkout it's set up from, where its release
+/// script runs if it can (`checkout`).
 pub fn make(app: &App, project: &str, name: &str, notes: Option<String>, body: &Value, dir: Option<String>) -> Result<Value> {
     if let Some(p) = for_project(app, project)? {
         if cutting_now(&p) {
@@ -356,20 +357,43 @@ fn git(dir: &str, args: &[&str]) -> Option<String> {
     Some(o.stdout.trim().to_string())
 }
 
-/// Runs the release script in the cut's checkout, which must be on main or a release/* branch and is
-/// fast-forwarded to origin's copy of it first, as `tb release cut` does. Why it didn't go out, if it didn't.
-fn run_script(app: &App, r: &Row, script: &str) -> Option<String> {
-    let name = r.st("name");
-    let dir = r.s("dir").map(str::to_string).or_else(|| crate::projects::project_path(app, Some(r.s("project")?)).ok().flatten());
-    let Some(dir) = dir.filter(|d| std::path::Path::new(d).is_dir()) else { return Some("its checkout is gone".into()) };
-    let top = git(&dir, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()).unwrap_or(dir);
-    let branch = git(&top, &["branch", "--show-current"]).unwrap_or_default();
-    if branch != "main" && !branch.starts_with("release/") {
-        let on = if branch.is_empty() { "a detached HEAD".to_string() } else { branch };
-        return Some(format!("{top} is on {on}, and the release script only runs on main or a release/* branch"));
+/// The checkout the cut's release script runs in, and its branch: the one it was set up from while that's
+/// on main or a release/* branch, else the project's own while that's on main. A cut set up from a worktree
+/// outlives it: by the time the work is through, the pool has the slot back on a detached HEAD, or it's
+/// gone. Why there's none, if there's none.
+fn checkout(app: &App, r: &Row) -> std::result::Result<(String, String), String> {
+    let at = |dir: String| {
+        if !std::path::Path::new(&dir).is_dir() {
+            return None;
+        }
+        let top = git(&dir, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()).unwrap_or(dir);
+        let branch = git(&top, &["branch", "--show-current"]).unwrap_or_default();
+        Some((top, branch))
+    };
+    let made_in = r.s("dir").map(str::to_string).and_then(at);
+    if let Some((top, branch)) = &made_in {
+        if branch == "main" || branch.starts_with("release/") {
+            return Ok((top.clone(), branch.clone()));
+        }
     }
+    let own = r.s("project").and_then(|p| crate::projects::project_path(app, Some(p)).ok().flatten()).and_then(at);
+    match (own, made_in) {
+        (Some((top, branch)), _) if branch == "main" => Ok((top, branch)),
+        (own, made_in) => {
+            let Some((top, branch)) = own.or(made_in) else { return Err("its checkout is gone".into()) };
+            let on = if branch.is_empty() { "a detached HEAD".to_string() } else { branch };
+            Err(format!("{top} is on {on}, and the release script only runs on main or a release/* branch"))
+        }
+    }
+}
+
+/// Runs the release script in the cut's checkout (`checkout`), fast-forwarded to origin's copy of its
+/// branch first, as `tb release cut` does. The checkout it ran in, or why it didn't go out.
+fn run_script(app: &App, r: &Row, script: &str) -> std::result::Result<String, String> {
+    let name = r.st("name");
+    let (top, branch) = checkout(app, r)?;
     match crate::default_sync::catch_up(&top, &branch) {
-        Err(why) => return Some(why),
+        Err(why) => return Err(why),
         Ok(Some(did)) => app.info(format!("pending cut: {did}")),
         Ok(None) => {}
     }
@@ -386,12 +410,12 @@ fn run_script(app: &App, r: &Row, script: &str) -> Option<String> {
     let (cmd, log_arg) = if logged { (format!("{{ {script} \"$1\"\n}} >>\"$2\" 2>&1"), log.to_string_lossy().to_string()) } else { (format!("{script} \"$1\""), String::new()) };
     let args = vec!["-c".to_string(), cmd, "sh".to_string(), name, log_arg];
     match crate::proc::run_with(std::path::Path::new("/bin/sh"), &args, Some(std::path::Path::new(&top)), SCRIPT_SECS, &env, None) {
-        Err(crate::proc::RunError::Spawn(e)) => Some(format!("the release script couldn't start: {e}")),
-        Err(crate::proc::RunError::TimedOut) => Some(format!("the release script ran past {} minutes and was stopped", SCRIPT_SECS as i64 / 60)),
-        Ok(o) if o.code == Some(0) => None,
+        Err(crate::proc::RunError::Spawn(e)) => Err(format!("the release script couldn't start: {e}")),
+        Err(crate::proc::RunError::TimedOut) => Err(format!("the release script ran past {} minutes and was stopped", SCRIPT_SECS as i64 / 60)),
+        Ok(o) if o.code == Some(0) => Ok(top),
         Ok(o) => {
             let out = if logged { std::fs::read_to_string(&log).unwrap_or_default() } else if o.stderr.trim().is_empty() { o.stdout } else { o.stderr };
-            Some(format!("the release script exited {}: {}", o.code.unwrap_or(1), tail(&out)))
+            Err(format!("the release script exited {}: {}", o.code.unwrap_or(1), tail(&out)))
         }
     }
 }
@@ -406,10 +430,13 @@ pub fn fire(app: &App, r: &Row) -> Result<Option<String>> {
     }
     let script = if r.b("no_script") { None } else { crate::releases::script(app, &project)? };
     let since = script.as_ref().map(|_| now_ts());
-    if let Some(why) = script.and_then(|s| run_script(app, r, &s)) {
-        app.db.tx(|| drop_cut(app, r, &why))?;
-        return Ok(None);
-    }
+    let ran_in = match script.map(|s| run_script(app, r, &s)).transpose() {
+        Ok(top) => top,
+        Err(why) => {
+            app.db.tx(|| drop_cut(app, r, &why))?;
+            return Ok(None);
+        }
+    };
     app.db.tx(|| {
         if let Some(why) = refusal(app, r)? {
             drop_cut(app, r, &format!("its release script ran, but {why}, so the board didn't record it"))?;
@@ -419,7 +446,7 @@ pub fn fire(app: &App, r: &Row) -> Result<Option<String>> {
         let tasks = crate::releases::unreleased_rows(app, &project)?;
         let who = r.s("made_by").unwrap_or(board::OWNER).to_string();
         let id = crate::releases::put_in_release(app, &project, &r.st("name"), r.s("notes").map(str::to_string), &tasks, &who, r.i("made_task_id"))?;
-        let dir = r.s("dir").map(str::to_string).or_else(|| crate::projects::project_path(app, Some(&project)).ok().flatten());
+        let dir = ran_in.clone().or_else(|| r.s("dir").map(str::to_string)).or_else(|| crate::projects::project_path(app, Some(&project)).ok().flatten());
         crate::release_run::track(app, id, dir.as_deref(), since)?;
         let rel = rf("release", id);
         app.info(format!("pending cut: {project}: cut {rel} ({}) with {} tasks", r.st("name"), tasks.len()));

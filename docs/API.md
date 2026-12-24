@@ -1538,8 +1538,8 @@ the project's tasks (`T<n>`) and goals (`G<n>`); one already failed, or a goal a
 is a second pending cut ("Cancel it first with: tb release cancel"). Its name counts as taken while it waits: a cut, a
 rename or a release tag with that name is refused or skipped. The board checks it each runner tick (`[intervals] runner`): once every task
 is done with its PR merged (or no PR) and every goal is finished, it runs the cut as `tb release cut` would, release
-script included (in the checkout it was set up from, else the project's folder, on `main` or a `release/*` branch,
-unless `no_script`), and records the release by whoever set it up. A named task that fails or whose PR is closed
+script included (unless `no_script`; in the checkout it was set up from while that is on `main` or a `release/*` branch, else
+in the project's folder while that is on `main`), and records the release by whoever set it up. A named task that fails or whose PR is closed
 unmerged, a goal archived unfinished, a script that fails, or an empty Unreleased drops the pending cut and raises an
 alert saying why. While releases are off for the project it is hidden and waits.
 
