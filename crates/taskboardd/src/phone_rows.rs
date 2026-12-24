@@ -38,7 +38,7 @@ pub fn mac(app: &App) -> Result<Value> {
     Ok(json!({
         "id": who.id, "name": who.name, "version": env!("CARGO_PKG_VERSION"),
         "local_url": who.local_url, "away_url": who.away_url,
-        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held", "goal_filters", "stop_research"], "tz": time_zone(),
+        "api": API, "min_api": MIN_API, "features": ["closed", "reopen", "held", "goal_filters", "stop_research", "files", "task_plans"], "tz": time_zone(),
         "running": {"goals": n("goals"), "tasks": n("tasks")}, "needs": crate::phone_needs::list(app, false)?.len(),
         "hours": hours(app),
         "usage": usage,
@@ -181,7 +181,7 @@ pub fn event(app: &App, thing: &Thing) -> Result<Option<(&'static str, Value)>> 
             None => ("issue_gone", json!({"ref": rf("issue", *id)})),
         },
         Thing::GoalPlan(id) => match row("SELECT * FROM goal_plans WHERE id = ? AND state != 'dropped'", *id)? {
-            Some(g) => ("goal_plan", json!({"plan": crate::phone_reads::plan(&g)})),
+            Some(g) => ("goal_plan", json!({"plan": crate::phone_reads::plan(app, &g)?})),
             None => ("goal_plan_gone", json!({"id": id})),
         },
         Thing::Releases(p) => ("releases", json!({"project": p})),

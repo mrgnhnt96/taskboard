@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::util::*;
-use crate::{board, fields, ideas, lessons, p, projects, relevance, triage};
+use crate::{board, fields, ideas, lessons, p, phone_files, projects, relevance, triage};
 
 /// A dig reads code (and maybe the web), so it gets as long as a backlog tidy.
 const TIMEOUT_SECS: u64 = 900;
@@ -119,7 +119,11 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
         return err(409, format!("{me}'s project {project} has no checkout on this Mac to read."));
     };
     let sha = git(&repo, &["rev-parse", "HEAD"]);
-    let (prompt, known) = prompt(app, &i, &focus, sha.as_deref(), web)?;
+    let (mut prompt, known) = prompt(app, &i, &focus, sha.as_deref(), web)?;
+    let files = phone_files::paths(app, phone_files::Of::Idea(i.id()))?;
+    if let Some(told) = phone_files::told(&app.cfg.owner, &files) {
+        prompt = format!("{prompt}\n\n{told}");
+    }
     {
         let mut s = app.shared.lock();
         if s.idea_planning.contains(&i.id()) {
@@ -153,7 +157,7 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
         let extra: &[&str] = if web { &WEB_TOOLS } else { &[] };
         let stopped = || a.shared.lock().dig_stop.contains(&round);
         let answer =
-            triage::ask_in_until(a, prompt, schema(), Some(&repo), extra, TIMEOUT_SECS, &stopped).and_then(|v| checked(&v, &known));
+            triage::ask_in_until(a, prompt, schema(), Some(&repo), &phone_files::folders(&files), extra, TIMEOUT_SECS, &stopped).and_then(|v| checked(&v, &known));
         if let Err(e) = finish(a, id, round, answer) {
             a.info(format!("ideas: recording {}'s dig failed: {}", rf("idea", id), e.message));
         }

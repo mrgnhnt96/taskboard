@@ -171,6 +171,8 @@ pub struct App {
     /// Phone access: pairings under way, the listener and the phones' open streams.
     pub phone_access: crate::phones::Phones,
     pub phone_doing: crate::phone_acts::Doing,
+    /// When files from phones that nothing has were last cleared up (`phone_files`), in seconds since 1970.
+    pub phone_files_swept: Mutex<f64>,
     /// Whether this Mac can send notifications to phones (`phone_push`).
     pub pushes: crate::phone_push::Pushes,
 }
@@ -229,6 +231,7 @@ impl App {
             app_origin: once_cell::sync::OnceCell::new(),
             phone_access: crate::phones::Phones::new(),
             phone_doing: Default::default(),
+            phone_files_swept: Default::default(),
             pushes: Default::default(),
         }
     }

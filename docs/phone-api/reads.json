@@ -11,7 +11,7 @@
       "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
-      "features": ["closed", "reopen", "held", "goal_filters", "stop_research"],
+      "features": ["closed", "reopen", "held", "goal_filters", "stop_research", "files", "task_plans"],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
@@ -631,6 +631,7 @@
       ],
       "plan_check": {"state": "done", "problems": []},
       "attachments": 2,
+      "plan": null,
       "needs_key": null,
       "can": ["pause", "stop"],
       "face_id": [],
@@ -654,6 +655,10 @@
           "goal": null,
           "run": true,
           "run_dropped": null,
+          "as": "goal",
+          "task": null,
+          "attachments": 0,
+          "other": null,
           "cut": []
         }
       ],
@@ -676,6 +681,32 @@
       "goal": "G9",
       "run": false,
       "run_dropped": "The plan check found a problem: two tasks change the same file at once.",
+      "as": "goal",
+      "task": null,
+      "attachments": 0,
+      "other": null,
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/goal-plans/:id",
+    "target": "/tasks/api/phone/goal-plans/9",
+    "status": 200,
+    "answer": {
+      "id": 9,
+      "words": "Email people when their order ships, with a link to track it.",
+      "project": "webapp",
+      "created_at": "2026-09-21T14:10:00Z",
+      "state": "planned",
+      "step": null,
+      "error": null,
+      "goal": null,
+      "run": false,
+      "run_dropped": null,
+      "as": "auto",
+      "task": "T32",
+      "attachments": 1,
+      "other": {"id": 10, "as": "goal", "state": "planning", "ref": null},
       "cut": []
     }
   },
@@ -828,9 +859,53 @@
       "started_at": "2026-09-21T13:05:00Z",
       "finished_at": "2026-09-21T13:58:00Z",
       "attachments": 1,
+      "plan": null,
+      "est_min": 45,
       "needs_key": null,
       "can": [],
       "face_id": [],
+      "cut": []
+    }
+  },
+  {
+    "route": "/phone/tasks/:id",
+    "target": "/tasks/api/phone/tasks/32",
+    "status": 200,
+    "answer": {
+      "ref": "T32",
+      "title": "Email a tracking link when an order ships",
+      "project": "webapp",
+      "goal": null,
+      "wave": null,
+      "kind": "agent",
+      "status": "planned",
+      "failed": false,
+      "lost": false,
+      "stopped": false,
+      "stop": null,
+      "starting": false,
+      "group": "waiting",
+      "latest": null,
+      "waiting": null,
+      "start_at": null,
+      "pr": null,
+      "updated_at": "2026-09-21T14:12:40Z",
+      "detail": "Send it from the job that marks an order shipped. Match the attached mockup.",
+      "done_when": "Marking an order shipped sends one email with a working link.",
+      "result": null,
+      "started_at": null,
+      "finished_at": null,
+      "attachments": 1,
+      "plan": {
+        "id": 9,
+        "words": "Email people when their order ships, with a link to track it.",
+        "other": {"id": 10, "as": "goal", "state": "planning", "ref": null},
+        "cut": []
+      },
+      "est_min": 45,
+      "needs_key": null,
+      "can": ["start", "start_at", "edit", "drop"],
+      "face_id": ["start", "start_at"],
       "cut": []
     }
   },
@@ -865,6 +940,18 @@
         }
       ],
       "total": 2,
+      "next": null
+    }
+  },
+  {
+    "route": "/phone/attachments",
+    "target": "/tasks/api/phone/attachments?of=plan:9",
+    "status": 200,
+    "answer": {
+      "items": [
+        {"id": 21, "kind": "other", "title": "Mockup.jpg", "at": "2026-09-21T14:10:00Z", "ref": null, "url": null, "file": "/tasks/files/21"}
+      ],
+      "total": 1,
       "next": null
     }
   },
@@ -958,6 +1045,7 @@
         }
       },
       "error": null,
+      "attachments": 0,
       "cut": []
     }
   },
@@ -988,6 +1076,7 @@
       "detail": "Go back from checkout and the code is gone.",
       "said": null,
       "how": null,
+      "attachments": 0,
       "cut": []
     }
   },

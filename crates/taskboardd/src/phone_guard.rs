@@ -22,14 +22,12 @@ use crate::api::{self, Query};
 use crate::app::App;
 use crate::phone_sign::{Code, Head, KeyType, PublicKey, Signed, Signer, WINDOW_MS};
 use crate::util::{iso, now_iso, now_ts, ApiError, RowExt};
-use crate::{board, p, phone_acts, phone_reads};
+use crate::{board, p, phone_acts, phone_files, phone_reads};
 
 /// A used nonce is kept a day past its time's window, so a Mac whose clock is set back takes none again.
 const NONCES_KEPT_MS: i64 = WINDOW_MS + 24 * 3600 * 1000;
 /// `last_seen` is written once in this many seconds at most.
 const SEEN_EVERY: f64 = 60.0;
-/// The biggest attached file a phone gets.
-const MAX_FILE: u64 = 25 * 1024 * 1024;
 
 // ------------------------------------------------------------------ the routes
 
@@ -53,6 +51,8 @@ pub enum To {
     Leave,
     /// `phone_reads`, or `phone_acts` for an action: the phone's own.
     Phone,
+    /// `phone_files`: the body is the file, and what it is goes in the query.
+    Upload,
 }
 
 #[derive(Debug)]
@@ -60,7 +60,7 @@ pub struct Route {
     pub method: &'static str,
     /// As in routes.json.
     pub path: &'static str,
-    /// The query's or body's fields: `name:type`, text when it has no type, with `!` when required. A
+    /// The query's (of a `GET` or an upload) or body's fields: `name:type`, text when it has no type, with `!` when required. A
     /// body's `request_id` and `for` aren't here.
     pub fields: &'static str,
     pub face: Face,
@@ -127,24 +127,29 @@ pub static ROUTES: &[Route] = &[
     act("/goals/:id", "paused:bool!", Face::Depends, To::Board),
     act("/goals/:id/restart", "", Face::Yes, To::Board),
     act("/tasks/stop", "refs:list!", Face::No, To::Board),
-    act("/tasks", "title! detail project! goal_id:int status pickup:object not_backlog:bool", Face::Depends, To::Board),
+    act("/tasks", "title! detail project! goal_id:int status pickup:object not_backlog:bool files:list", Face::Depends, To::Board),
     act("/tasks/:id/start", "mode! at past_limit:bool", Face::Depends, To::Board),
     act("/tasks/:id/resume", "mode!", Face::Yes, To::Board),
     act("/tasks/:id/requeue", "", Face::Yes, To::Board),
-    act("/phone/goal-plans", "words! project! run:bool!", Face::Depends, To::Phone),
+    act("/phone/files", "name! sha256!", Face::No, To::Upload),
+    act("/phone/files/:id/drop", "", Face::No, To::Phone),
+    act("/phone/tasks/:id/edit", "title detail done_when project files:list remove:list", Face::No, To::Phone),
+    act("/phone/tasks/:id/drop", "", Face::No, To::Phone),
+    act("/phone/goal-plans", "words! project! run:bool! as files:list copy:list", Face::Depends, To::Phone),
     act("/phone/goal-plans/:id/retry", "words run:bool!", Face::Depends, To::Phone),
     act("/phone/goal-plans/:id/drop", "", Face::No, To::Phone),
+    act("/phone/goal-plans/:id/plan-as", "as!", Face::No, To::Phone),
     act("/phone/goals/:id/drop", "", Face::No, To::Phone),
     act("/phone/goals/:id/restore", "", Face::No, To::Phone),
     act("/phone/goals/:id/replan", "", Face::No, To::Phone),
-    act("/ideas", "title! detail project!", Face::No, To::Board),
+    act("/ideas", "title! detail project! files:list", Face::No, To::Board),
     act("/ideas/:ref/answer", "round:any! question:any! answer!", Face::No, To::Board),
     act("/ideas/:ref/dig", "focus web:bool", Face::No, To::Board),
     act("/ideas/:ref/stop", "", Face::No, To::Board),
     act("/ideas/:ref/plan", "", Face::No, To::Board),
     act("/ideas/:ref/shelve", "", Face::No, To::Board),
     act("/ideas/:ref/drop", "", Face::No, To::Board),
-    act("/backlog", "title! kind! project! detail", Face::No, To::Board),
+    act("/backlog", "title! kind! project! detail files:list", Face::No, To::Board),
     act("/backlog/:id/promote", "where!", Face::Yes, To::Board),
     act("/backlog/:id/drop", "reason", Face::No, To::Board),
     act("/backlog/:id/reopen", "", Face::No, To::Board),
@@ -275,7 +280,14 @@ pub fn check(app: &App, mac: &str, apis: RangeInclusive<i64>, now: i64, m: &Matc
         return Err(Code::SoftwareKey);
     }
     let signed = Signed { mac, method: asked.method, target: asked.target, body: asked.body };
-    if !request.signed(&signed.lines(Signer::Request, &head), &head.signature) {
+    // An upload is checked before its body is read, by what its query says the body hashes to. Whether it
+    // does is known once it's here (`phone_files::keep`).
+    let upload = (m.route.to == To::Upload).then(|| claimed(asked.target));
+    let lines = |signer| match &upload {
+        Some(sum) => signed.lines_with(signer, &head, sum),
+        None => signed.lines(signer, &head),
+    };
+    if !request.signed(&lines(Signer::Request), &head.signature) {
         return Err(Code::BadSignature);
     }
     if !head.in_window(now) {
@@ -290,11 +302,17 @@ pub fn check(app: &App, mac: &str, apis: RangeInclusive<i64>, now: i64, m: &Matc
     }
     let needed = needs_face(app, m, &fields).map_err(|e| broke(app, e))?;
     match head.face {
-        Some(sig) if face.signed(&signed.lines(Signer::Face, &head), &sig) => {}
+        Some(sig) if face.signed(&lines(Signer::Face), &sig) => {}
         None if !needed => {}
         _ => return Err(Code::NeedsFaceId),
     }
     Ok(Checked { phone: head.phone, name: row.st("name"), fields, again })
+}
+
+/// The SHA-256 an upload's query says its body has; empty when it says none, which nothing hashes to.
+fn claimed(target: &str) -> String {
+    let query = target.split_once('?').map_or("", |(_, q)| q);
+    read_query(query).ok().and_then(|q| q.get("sha256")?.as_str().map(String::from)).unwrap_or_default()
 }
 
 /// Something failed on the Mac: its log says what, the phone hears only that it did.
@@ -317,14 +335,17 @@ fn first_time(app: &App, head: &Head, now: i64) -> crate::util::Result<bool> {
     Ok(true)
 }
 
-/// The query (of a `GET`) or body (of a `POST`) when it holds only what the route lists, each of its
+/// The query (of a `GET` or an upload) or body (of another `POST`) when it holds only what the route lists, each of its
 /// type; else what's wrong with it.
 pub fn fields(route: &Route, query: Option<&str>, body: &[u8]) -> Result<Map<String, Value>, String> {
-    let reads = route.method == "GET";
-    if if reads { !body.is_empty() } else { query.is_some() } {
-        return Err(if reads { "This takes no body." } else { "This takes no query." }.into());
+    let (reads, upload) = (route.method == "GET", route.to == To::Upload);
+    if reads && !body.is_empty() {
+        return Err("This takes no body.".into());
     }
-    let given = if reads { read_query(query.unwrap_or(""))? } else { read_body(body)? };
+    if !reads && !upload && query.is_some() {
+        return Err("This takes no query.".into());
+    }
+    let given = if reads || upload { read_query(query.unwrap_or(""))? } else { read_body(body)? };
     let own: &[(&str, &str, bool)] = match (reads, route.item) {
         (true, _) => &[],
         (_, false) => &[("request_id", "uuid", true)],
@@ -395,6 +416,18 @@ fn agree(path: &str, f: &Map<String, Value>) -> Result<(), String> {
         _ => Ok(()),
     };
     match path {
+        "/phone/files" => {
+            let sum = text("sha256").is_some_and(|s| s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')));
+            if !sum {
+                return Err("\"sha256\" isn't right.".into());
+            }
+            if text("name").is_none_or(|n| n.trim().is_empty()) {
+                return Err("\"name\" isn't right.".into());
+            }
+            Ok(())
+        }
+        "/phone/goal-plans" => one_of("as", &["task", "goal", "auto"]),
+        "/phone/goal-plans/:id/plan-as" => one_of("as", &["task", "goal"]),
         "/tasks" => {
             one_of("status", &["planned"])?;
             match (f.get("status"), f.get("pickup")) {
@@ -569,7 +602,8 @@ pub fn answer(app: &Arc<App>, m: &Match, asked: Checked) -> Result<Response<Body
         return ok(first);
     }
     match route.to {
-        To::Events => Err(Code::NotListed),
+        // The listener answers these itself.
+        To::Events | To::Upload => Err(Code::NotListed),
         To::Mac => ok(crate::phone_rows::mac(app).map_err(|e| broke(app, e))?),
         To::File => file(app, m.parts.last().map_or("", |id| id)),
         To::Leave => {
@@ -601,7 +635,7 @@ pub fn answer(app: &Arc<App>, m: &Match, asked: Checked) -> Result<Response<Body
 
 fn file(app: &App, id: &str) -> Result<Response<Body>, Code> {
     let path = api::attachment_file(app, id).map_err(|e| said_no(app, e))?;
-    if std::fs::metadata(path).map_or(0, |m| m.len()) > MAX_FILE {
+    if std::fs::metadata(path).map_or(0, |m| m.len()) > phone_files::MAX {
         return Err(Code::TooBig);
     }
     let res = crate::server::serve_file(app, id);
@@ -656,7 +690,7 @@ mod tests {
                 v.sort();
                 v
             };
-            assert_eq!(sorted(r.listed().map(|f| f.0.into()).collect()), sorted(words(&l[if method == "GET" { "query" } else { "body" }])), "{path}");
+            assert_eq!(sorted(r.listed().map(|f| f.0.into()).collect()), sorted(words(&l[if l["body"].is_null() { "query" } else { "body" }])), "{path}");
             assert_eq!(sorted(r.listed().filter(|f| f.2).map(|f| f.0.into()).collect()), sorted(words(&l["required"])), "{path}");
         }
     }

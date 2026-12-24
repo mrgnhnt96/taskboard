@@ -115,6 +115,18 @@ impl About<'_> {
         self.alert(Kind::Approve, "plan", "Plan ready", body, None).plan(plan)
     }
 
+    /// One task Claude planned from the owner's words.
+    pub fn task_planned(self, plan: i64, task: &str) -> Alert {
+        let project = self.project;
+        self.alert(Kind::Approve, "plan", "Plan ready", plain(task), project).plan(Some(plan))
+    }
+
+    /// A task was planned but didn't start as asked.
+    pub fn task_not_started(self, plan: i64, task: &str, why: &str) -> Alert {
+        let project = self.project;
+        self.alert(Kind::Broken, "plan", "Task didn't start", with_why(task, why), project).plan(Some(plan))
+    }
+
     /// Planning failed: `words` are what the owner asked for.
     pub fn plan_failed(self, plan: i64, words: &str) -> Alert {
         let project = self.project;

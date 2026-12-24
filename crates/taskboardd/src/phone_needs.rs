@@ -450,7 +450,7 @@ impl Needs<'_> {
         let plan = item["key"].as_str().map(|k| goal_plans::of_alert(self.app, k)).transpose()?.flatten();
         // A plan that didn't run has an item of its own, which says so. One that didn't fail after all has
         // nothing to look at.
-        if plan.as_ref().is_some_and(|p| goal_id.is_some() || p.s("state") != Some("failed")) {
+        if plan.as_ref().is_some_and(|p| goal_id.is_some() || (p.s("state") != Some("failed") && task.is_none())) {
             return Ok(());
         }
         let goal = board::find_goal(self.app, goal_id)?;

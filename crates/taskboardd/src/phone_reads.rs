@@ -8,6 +8,8 @@ use serde_json::{json, Map, Value};
 
 use crate::app::App;
 use crate::board::{self, find_goal};
+use crate::idea_plan::split_done_when;
+use crate::phone_files::{self, Of};
 use crate::phone_groups::{self, Group};
 use crate::phone_guard::Match;
 use crate::phone_rows::{goal_row, idea_row, issue_row, task_row};
@@ -29,7 +31,7 @@ pub fn read(app: &App, m: &Match, phone: &str, f: &Asked) -> Result<Value> {
         "/phone/goals" => goals(app, f),
         "/phone/goals/:id" => goal(app, &live_goal(app, last)?),
         "/phone/goal-plans" => plans(app, f),
-        "/phone/goal-plans/:id" => Ok(plan(&goal_plans::get(app, plan_id(last)?)?)),
+        "/phone/goal-plans/:id" => plan(app, &goal_plans::get(app, plan_id(last)?)?),
         "/phone/tasks" => tasks(app, f),
         "/phone/tasks/:id" => task(app, &found_task(app, last)?),
         "/phone/history" => history(app, f),
@@ -216,7 +218,7 @@ pub fn goal(app: &App, g: &Row) -> Result<Value> {
     let problems = review["findings"].as_array().into_iter().flatten().take(20).map(|p| p["short"].clone()).collect::<Vec<_>>();
     let has_problems = review["state"] == "done" && !problems.is_empty();
     let checked = if review.is_null() { Value::Null } else { json!({"state": review["state"], "problems": problems}) };
-    add(&mut row, json!({"cut": [], "waves": stages, "plan_check": checked, "attachments": attached(app, None, Some(g.id()))?.len()}));
+    add(&mut row, json!({"cut": [], "waves": stages, "plan_check": checked, "attachments": attached(app, None, Some(g.id()))?.len(), "plan": made_from(app, Of::Goal(g.id()))?}));
     cut(&mut row, "outcome", g.s("outcome").unwrap_or(""));
     let result = goal_result(&row, &tasks);
     maybe(&mut row, "result", result.as_deref());
@@ -265,23 +267,40 @@ fn goal_result(row: &Value, tasks: &[Row]) -> Option<String> {
 }
 
 fn plan_id(s: &str) -> Result<i64> {
-    s.parse().map_err(|_| ApiError::new(404, "That goal isn't being planned any more."))
+    s.parse().map_err(|_| ApiError::new(404, "That isn't being planned any more."))
 }
 
 fn plans(app: &App, f: &Asked) -> Result<Value> {
     goal_plans::settle(app)?;
     let rows = app.db.q("SELECT * FROM goal_plans WHERE state IN ('planning', 'failed') ORDER BY id DESC", p![])?;
-    paged(named(rows), f, |g| Ok(plan(g)))
+    paged(named(rows), f, |g| plan(app, g))
 }
 
 /// A `goal_plan`.
-pub fn plan(g: &Row) -> Value {
+pub fn plan(app: &App, g: &Row) -> Result<Value> {
     let mut row = json!({
         "id": g.id(), "project": g.v("project"), "created_at": g.v("created_at"), "state": g.v("state"), "step": g.v("step"),
         "error": g.s("error").map(no_commands), "goal": rf_opt("goal", g.i("goal_id")), "run": g.b("run"), "run_dropped": g.s("run_dropped").map(no_commands), "cut": [],
+        "as": goal_plans::into(g).name(), "task": rf_opt("task", g.i("task_id")), "attachments": phone_files::count(app, Of::Plan(g.id()))?,
+        "other": other_plan(app, g)?,
     });
     cut(&mut row, "words", &g.st("words"));
-    row
+    Ok(row)
+}
+
+/// The plan of the same words as the other kind.
+fn other_plan(app: &App, g: &Row) -> Result<Value> {
+    let Some(o) = goal_plans::other(app, g)? else { return Ok(Value::Null) };
+    Ok(json!({"id": o.id(), "as": goal_plans::into(&o).name(), "state": o.v("state"), "ref": rf_opt("task", o.i("task_id")).as_str().map(String::from).or(rf_opt("goal", o.i("goal_id")).as_str().map(String::from))}))
+}
+
+/// What a task's or goal's page says about the plan it was made from: the owner's words, and the plan of
+/// them as the other kind.
+fn made_from(app: &App, of: Of) -> Result<Value> {
+    let Some(g) = goal_plans::that_made(app, of)? else { return Ok(Value::Null) };
+    let mut row = json!({"id": g.id(), "cut": [], "other": other_plan(app, &g)?});
+    cut(&mut row, "words", &g.st("words"));
+    Ok(row)
 }
 
 fn tasks(app: &App, f: &Asked) -> Result<Value> {
@@ -331,8 +350,16 @@ pub fn task(app: &App, t: &Row) -> Result<Value> {
     let done = t.s("status") == Some("done");
     add(&mut row, json!({
         "cut": [], "started_at": t.v("started_at"), "finished_at": t.v("finished_at"), "attachments": attached(app, Some(t.id()), None)?.len(),
+        "plan": made_from(app, Of::Task(t.id()))?, "est_min": t.v("est_min"),
     }));
-    cut(&mut row, "detail", t.s("detail").unwrap_or(""));
+    // While it can be edited, its details and when it's done are two texts.
+    let planned = t.s("status") == Some("planned") && !human::is(t);
+    let (detail, done_when) = match t.s("detail").unwrap_or("") {
+        d if planned => split_done_when(d),
+        d => (d, None),
+    };
+    cut(&mut row, "detail", detail);
+    maybe(&mut row, "done_when", done_when);
     maybe(&mut row, "result", t.s("summary").filter(|_| done));
 
     let mut can = vec![];
@@ -344,6 +371,12 @@ pub fn task(app: &App, t: &Row) -> Result<Value> {
         }
         if crate::waitsfor::stopped(t) {
             can.push(("resume", true));
+        }
+    }
+    if planned {
+        can.push(("edit", false));
+        if t.i("goal_id").is_none() {
+            can.push(("drop", false));
         }
     }
     // One closed by hand asks nothing of the owner, so no item of theirs offers this.
@@ -384,13 +417,20 @@ fn attached(app: &App, task: Option<i64>, goal: Option<i64>) -> Result<Vec<Row>>
 
 fn attachments(app: &App, f: &Asked) -> Result<Value> {
     let of = asked(f, "of").unwrap_or("");
-    let rows = if of.starts_with(['G', 'g']) { attached(app, None, Some(live_goal(app, of)?.id()))? } else { attached(app, Some(found_task(app, of)?.id()), None)? };
+    let newest = |app: &App, of: Of| phone_files::attached(app, of).map(|all| all.into_iter().rev().collect::<Vec<_>>());
+    let rows = match of.get(..1).unwrap_or("") {
+        "G" | "g" => attached(app, None, Some(live_goal(app, of)?.id()))?,
+        "I" | "i" => newest(app, Of::Idea(ideas::get(app, of)?.id()))?,
+        "B" | "b" => newest(app, Of::Issue(found_issue(app, of)?.id()))?,
+        "p" => newest(app, Of::Plan(goal_plans::get(app, plan_id(of.strip_prefix("plan:").unwrap_or(""))?)?.id()))?,
+        _ => attached(app, Some(found_task(app, of)?.id()), None)?,
+    };
     paged(named(rows), f, |a| {
         let url = a.st("url");
         let web = url.starts_with("https://") || url.starts_with("http://");
         let of = match board::find_task(app, a.i("task_id"))? {
             Some(t) => json!(human::task_ref(&t)),
-            None => rf_opt("goal", a.i("goal_id")),
+            None => ["goal", "idea", "issue"].into_iter().map(|k| rf_opt(k, a.i(&format!("{k}_id")))).find(|r| !r.is_null()).unwrap_or(Value::Null),
         };
         Ok(json!({
             "id": a.id(), "kind": a.v("kind"), "title": board::attachment_title(&a.st("title"), &url), "at": a.v("at"), "ref": of,
@@ -427,7 +467,16 @@ fn whole(app: &App, of: &str, field: &str) -> Result<String> {
     }
     match (of.get(..1).unwrap_or("").to_ascii_uppercase().as_str(), field) {
         ("T" | "H", "result") => Ok(Some(found_task(app, of)?).filter(|t| t.s("status") == Some("done")).map(|t| t.st("summary")).unwrap_or_default()),
-        ("T" | "H", _) => pick(&found_task(app, of)?, &["detail"]),
+        ("T" | "H", "detail" | "done_when") => {
+            let t = found_task(app, of)?;
+            let whole = t.st("detail");
+            Ok(match t.s("status") == Some("planned") && !human::is(&t) {
+                true if field == "detail" => split_done_when(&whole).0.to_string(),
+                _ if field == "detail" => whole,
+                planned => split_done_when(&whole).1.filter(|_| planned).unwrap_or("").to_string(),
+            })
+        }
+        ("T" | "H", _) => pick(&found_task(app, of)?, &[]),
         ("G", "result") => {
             let g = live_goal(app, of)?;
             Ok(goal_result(&goal_row(app, &g)?, &board::goal_tasks(app, g.id())?).unwrap_or_default())
@@ -456,7 +505,7 @@ fn idea(app: &App, i: &Row) -> Result<Value> {
     let show = ideas::show(app, i)?;
     let rounds = show["rounds"].as_array().cloned().unwrap_or_default();
     let report = rounds.into_iter().find(|r| !r["report"].is_null());
-    add(&mut row, json!({"cut": [], "report": report, "error": show["dig_error"].as_str().map(no_commands)}));
+    add(&mut row, json!({"cut": [], "report": report, "error": show["dig_error"].as_str().map(no_commands), "attachments": phone_files::count(app, Of::Idea(i.id()))?}));
     cut(&mut row, "detail", i.s("detail").unwrap_or(""));
     Ok(row)
 }
@@ -474,7 +523,7 @@ fn backlog(app: &App, f: &Asked) -> Result<Value> {
 /// An `issue`.
 fn issue(app: &App, b: &Row) -> Result<Value> {
     let mut row = issue_row(app, b)?;
-    add(&mut row, json!({"state": b.v("state"), "cut": []}));
+    add(&mut row, json!({"state": b.v("state"), "cut": [], "attachments": phone_files::count(app, Of::Issue(b.id()))?}));
     for field in ["detail", "said", "how"] {
         maybe(&mut row, field, b.s(field));
     }

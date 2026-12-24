@@ -11,7 +11,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::phone_guard::{self, Checked};
 use taskboardd::util::{iso, now_iso, now_ts, RowExt};
-use taskboardd::{board, fields, handled, midna, p, pending_cut, phone_acts, phone_gist, plan_review, reports, runner};
+use taskboardd::{board, fields, handled, handoff, midna, p, pending_cut, phone_acts, phone_files, phone_gist, plan_review, reports, runner};
 
 const PHONE: &str = "ph_1";
 
@@ -123,6 +123,31 @@ impl Board {
         let day = opens.format("%a").to_string().to_lowercase();
         self.mac("/hours", json!({"on": true, "start": opens.format("%H:%M").to_string(), "end": "23:59", "days": day}));
         opens.format("%Y-%m-%dT%H:%M").to_string()
+    }
+    /// A file the phone sent, by its id.
+    fn file(&self, name: &str) -> i64 {
+        use sha2::{Digest, Sha256};
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let sum: String = Sha256::digest(name).iter().map(|b| format!("{b:02x}")).collect();
+        let said = json!({"request_id": format!("0b9d1f0e-5a53-4c4e-9f0e-8{n:0>11}"), "name": name, "sha256": sum});
+        let mut part = phone_files::Part::new(&self.app).unwrap();
+        part.add(name.as_bytes()).unwrap();
+        phone_files::keep(&self.app, PHONE, said.as_object().unwrap(), part).unwrap()["file"]["id"].as_i64().unwrap()
+    }
+    /// The names of what `of` has attached, newest first.
+    fn attached(&self, of: &str) -> Vec<String> {
+        self.get(&format!("/phone/attachments?of={of}"))["items"].as_array().unwrap().iter().map(|a| a["title"].as_str().unwrap().into()).collect()
+    }
+    fn answers(&self, v: Value) {
+        std::fs::write(self.dir.path().join("answer.json"), json!({"structured_output": v}).to_string()).unwrap();
+    }
+    /// The plan of `body`'s words, once Claude is done with it.
+    fn planned(&self, body: Value) -> Value {
+        let mut all = json!({"words": "Email people when their order ships.", "project": "webapp", "run": false});
+        all.as_object_mut().unwrap().extend(body.as_object().unwrap().clone());
+        let id = self.did("/phone/goal-plans", all)["plan"]["id"].clone();
+        self.get(&format!("/phone/goal-plans/{id}"))
     }
     /// What Claude answers from now on: a plan, and what the check of it finds.
     fn plan_answer(&self, findings: Value) {
@@ -1012,4 +1037,195 @@ fn a_goal_to_run_once_planned_runs_only_after_a_clean_check() {
             assert!(item["can"].as_array().unwrap().contains(&json!("run")), "{item}");
         }
     }
+}
+
+// ------------------------------------------------------------------ files, and words planned into a task
+
+fn one_task() -> Value {
+    json!({"title": "Email a tracking link", "detail": "Send it from the shipping job.", "done_when": "An order that ships sends one email.", "minutes": 45})
+}
+
+#[test]
+fn files_go_with_new_work_or_there_is_none() {
+    let b = new_board();
+    for (path, body) in [
+        ("/tasks", json!({"title": "Match the mockup", "project": "webapp", "status": "planned"})),
+        ("/ideas", json!({"title": "A new front", "project": "webapp"})),
+        ("/backlog", json!({"title": "The logo is blurry", "kind": "bug", "project": "webapp"})),
+    ] {
+        let with = |files: Value| {
+            let mut body = body.clone();
+            body["files"] = files;
+            body
+        };
+        let count = || b.app.db.count(&format!("SELECT COUNT(*) FROM {}", if path == "/backlog" { "issues" } else { &path[1..] }), p![]).unwrap();
+        let (one, two) = (b.file("Mockup.jpg"), b.file("Notes.pdf"));
+        assert_eq!(code(b.act(path, with(json!([one, 999])))), (409, "conflict".into()), "{path}");
+        assert_eq!(b.act(path, with(json!(["x"]))).unwrap_err().0, 400, "{path}");
+        assert_eq!(count(), 0, "{path}: nothing was made");
+        let r = b.did(path, with(json!([one, two])))["ref"].as_str().unwrap().to_string();
+        assert_eq!(b.attached(&r), ["Notes.pdf", "Mockup.jpg"], "{path}");
+        assert_eq!(b.act(path, with(json!([one]))).unwrap_err().0, 409, "{path}: it's taken");
+        assert_eq!(b.act(&format!("/phone/files/{one}/drop"), json!({})).unwrap_err().0, 409, "{path}");
+        assert_eq!(count(), 1, "{path}");
+    }
+    let many: Vec<i64> = (0..11).map(|i| b.file(&format!("{i}.jpg"))).collect();
+    let idea = |files: &[i64]| b.act("/ideas", json!({"title": "Pictures", "project": "webapp", "files": files}));
+    assert_eq!(idea(&many).unwrap_err().0, 400);
+    b.did(&format!("/phone/files/{}/drop", many[0]), json!({}));
+    assert_eq!(idea(&many[..1]).unwrap_err().0, 409, "it was dropped");
+    idea(&many[1..]).unwrap();
+
+    // Whoever works on a backlog item gets its files.
+    let item = b.get("/phone/backlog?project=webapp")["items"][0]["ref"].as_str().unwrap()[1..].to_string();
+    let t = b.did(&format!("/backlog/{item}/promote"), json!({"where": "board"}))["ref"].as_str().unwrap()[1..].parse().unwrap();
+    let told = handoff::build(&b.app, t).unwrap();
+    assert!(told.contains("Mockup.jpg") && told.contains("phone-files"), "{told}");
+}
+
+#[test]
+fn files_no_item_has_go_in_time() {
+    let b = new_board();
+    let (left, kept) = (b.file("Left.jpg"), b.file("Kept.jpg"));
+    let t = b.did("/tasks", json!({"title": "Match the mockup", "project": "webapp", "status": "planned", "files": [kept]}))["ref"].as_str().unwrap().to_string();
+    let there = |id: i64| b.app.cfg.data.join("phone-files").join(id.to_string()).exists();
+    phone_files::sweep(&b.app, now_ts() + 1800.0).unwrap();
+    assert!(there(left) && there(kept));
+    phone_files::sweep(&b.app, now_ts() + 3700.0).unwrap();
+    assert!(!there(left) && there(kept));
+    b.did(&format!("/phone/tasks/{}/drop", &t[1..]), json!({}));
+    phone_files::sweep(&b.app, now_ts() + 48.0 * 3600.0).unwrap();
+    assert!(!there(kept), "its task is gone");
+}
+
+#[test]
+fn words_are_planned_into_one_task_that_waits_for_the_owner() {
+    let b = new_board();
+    b.answers(one_task());
+    let plan = b.planned(json!({"as": "task", "files": [b.file("Mockup.jpg")]}));
+    assert_eq!((&plan["state"], &plan["as"], &plan["goal"], &plan["attachments"]), (&json!("planned"), &json!("task"), &Value::Null, &json!(1)));
+    let asked = std::fs::read_to_string(b.dir.path().join("asked.txt")).unwrap();
+    assert!(asked.contains("one task") && asked.contains("Mockup.jpg"), "{asked}");
+    assert_eq!(b.get("/phone/goal-plans")["items"], json!([]));
+
+    let r = plan["task"].as_str().unwrap();
+    let target = format!("/phone/tasks/{}", &r[1..]);
+    let t = b.get(&target);
+    let whole = fixture("reads.json");
+    same_shape(&target, &t, &whole.iter().filter(|e| e["route"] == "/phone/tasks/:id" && e["status"] == 200).map(|e| &e["answer"]).collect::<Vec<_>>());
+    assert_eq!((&t["status"], &t["title"], &t["goal"]), (&json!("planned"), &json!("Email a tracking link"), &Value::Null));
+    assert_eq!((&t["detail"], &t["done_when"], &t["est_min"]), (&json!("Send it from the shipping job."), &json!("An order that ships sends one email."), &json!(45)));
+    assert_eq!((&t["plan"]["id"], &t["plan"]["words"]), (&plan["id"], &plan["words"]));
+    assert_eq!(b.attached(r), ["Mockup.jpg"]);
+    let can = t["can"].as_array().unwrap();
+    assert!(["start", "edit", "drop"].iter().all(|c| can.contains(&json!(c))), "{can:?}");
+    let told = handoff::build(&b.app, r[1..].parse().unwrap()).unwrap();
+    assert!(told.contains("Done when: An order that ships sends one email.") && told.contains("Mockup.jpg"), "{told}");
+    assert_eq!(b.act(&format!("/phone/goal-plans/{}/drop", plan["id"]), json!({})).unwrap_err().0, 409);
+
+    b.answers(json!({"title": "Email a link", "detail": "", "done_when": "", "minutes": 45}));
+    assert_eq!(b.planned(json!({"as": "task"}))["state"], "failed", "it doesn't say when it's done");
+}
+
+#[test]
+fn claude_picks_a_task_or_a_goal() {
+    let b = new_board();
+    b.answers(json!({"as": "task", "task": one_task()}));
+    let plan = b.planned(json!({"as": "auto"}));
+    assert_eq!((&plan["as"], plan["task"].is_string(), &plan["goal"]), (&json!("auto"), true, &Value::Null));
+    b.answers(json!({"as": "goal", "goal": {"name": "Shipping emails", "tldr": "People hear.", "outcome": "An email goes out.",
+        "tasks": [{"title": "Send the email", "detail": "", "after": [], "stack_on": 0, "stack_merge": "tail"}]}}));
+    let plan = b.planned(json!({"as": "auto", "files": [b.file("Mockup.jpg")]}));
+    assert_eq!((&plan["as"], &plan["task"]), (&json!("auto"), &Value::Null));
+    assert_eq!(b.attached(plan["goal"].as_str().unwrap()), ["Mockup.jpg"]);
+    assert_eq!(b.act("/phone/goal-plans", json!({"words": "Email", "project": "webapp", "run": false, "as": "both"})).unwrap_err().0, 400);
+}
+
+#[test]
+fn a_task_to_run_once_planned_starts() {
+    let b = new_board();
+    b.answers(one_task());
+    let plan = b.planned(json!({"as": "task", "run": true}));
+    assert_eq!((&plan["state"], &plan["run_dropped"]), (&json!("planned"), &Value::Null));
+    assert_ne!(b.get(&format!("/phone/tasks/{}", &plan["task"].as_str().unwrap()[1..]))["status"], "planned");
+}
+
+#[test]
+fn words_planned_both_ways_keep_both_until_one_is_run() {
+    for task_first in [true, false] {
+        let b = new_board();
+        let answer = |as_task: bool| if as_task { b.answers(one_task()) } else { b.plan_answer(json!([])) };
+        let kind = |as_task: bool| if as_task { "task" } else { "goal" };
+        answer(task_first);
+        let first = b.planned(json!({"as": kind(task_first), "files": [b.file("Mockup.jpg")]}));
+        let again = format!("/phone/goal-plans/{}/plan-as", first["id"]);
+        assert_eq!(b.act(&again, json!({"as": kind(task_first)})).unwrap_err().0, 409, "it's one already");
+        answer(!task_first);
+        let id = b.did(&again, json!({"as": kind(!task_first)}))["plan"]["id"].clone();
+        let second = b.get(&format!("/phone/goal-plans/{id}"));
+        let first = b.get(&format!("/phone/goal-plans/{}", first["id"]));
+        assert_eq!((&second["other"]["id"], &first["other"]["id"]), (&first["id"], &id));
+        assert_eq!((&second["words"], &second["attachments"]), (&first["words"], &json!(1)));
+        assert_eq!(b.act(&again, json!({"as": kind(!task_first)})).unwrap_err().0, 409, "it's planned both ways");
+
+        let (t, g) = if task_first { (&first["task"], &second["goal"]) } else { (&second["task"], &first["goal"]) };
+        let (t, g) = (&t.as_str().unwrap()[1..], &g.as_str().unwrap()[1..]);
+        let there = |path: String| b.ask("GET", &format!("/tasks/api{path}"), b"").is_ok();
+        let (task, goal) = (|| there(format!("/phone/tasks/{t}")), || there(format!("/phone/goals/{g}")));
+        assert!(task() && goal());
+        assert_eq!(b.get(&format!("/phone/goals/{g}"))["plan"]["other"]["ref"], format!("T{t}"));
+        if task_first {
+            b.did(&format!("/tasks/{t}/start"), json!({"mode": "new"}));
+        } else {
+            b.did(&format!("/goals/{g}/run"), json!({"now": true}));
+        }
+        assert_eq!((task(), goal()), (task_first, !task_first), "the other went");
+    }
+}
+
+#[test]
+fn a_planned_task_is_changed_until_work_begins() {
+    let b = new_board();
+    b.answers(one_task());
+    let r = b.planned(json!({"as": "task", "files": [b.file("Mockup.jpg")]}))["task"].as_str().unwrap()[1..].to_string();
+    let (page, edit) = (format!("/phone/tasks/{r}"), format!("/phone/tasks/{r}/edit"));
+    b.did(&edit, json!({"done_when": "One email per order."}));
+    let t = b.get(&page);
+    assert_eq!((&t["title"], &t["detail"], &t["done_when"]), (&json!("Email a tracking link"), &json!("Send it from the shipping job."), &json!("One email per order.")));
+    let old = b.get(&format!("/phone/attachments?of=T{r}"))["items"][0]["id"].clone();
+    b.did(&edit, json!({"title": "Email a link", "detail": "From the job.", "files": [b.file("Better.jpg")], "remove": [old]}));
+    let t = b.get(&page);
+    assert_eq!((&t["title"], &t["detail"], &t["done_when"]), (&json!("Email a link"), &json!("From the job."), &json!("One email per order.")));
+    assert_eq!(b.attached(&format!("T{r}")), ["Better.jpg"]);
+
+    assert_eq!(b.act(&edit, json!({"title": "Not this", "files": [999]})).unwrap_err().0, 409);
+    assert_eq!(b.act(&edit, json!({"title": "Not this", "project": "nowhere"})).unwrap_err().0 / 100, 4);
+    assert_eq!(b.act(&edit, json!({"title": " "})).unwrap_err().0, 400);
+    assert_eq!(b.act(&edit, json!({"done_when": "x".repeat(4_001)})).unwrap_err().0, 400);
+    assert_eq!(b.get(&page)["title"], "Email a link", "all of it or none");
+
+    b.did(&format!("/tasks/{r}/start"), json!({"mode": "new"}));
+    assert_eq!(b.act(&edit, json!({"title": "Too late"})).unwrap_err().0, 409);
+    assert_eq!(b.act(&format!("/phone/tasks/{r}/drop"), json!({})).unwrap_err().0, 409);
+
+    let g = b.goal("Gift cards");
+    let (inside, mine) = (b.task("Add a page", json!({"goal_id": g, "status": "planned"})), b.task("Order a reader", json!({"kind": "human", "status": "planned"})));
+    b.did(&format!("/phone/tasks/{inside}/edit"), json!({"title": "Add the page"}));
+    assert_eq!(b.act(&format!("/phone/tasks/{inside}/drop"), json!({})).unwrap_err().0, 409, "it's part of a goal");
+    assert_eq!(b.act(&format!("/phone/tasks/{mine}/edit"), json!({"title": "Buy it"})).unwrap_err().0, 409);
+    let alone = b.task("Add a footer", json!({"status": "planned"}));
+    b.did(&format!("/phone/tasks/{alone}/drop"), json!({}));
+    assert_eq!(b.act(&format!("/phone/tasks/{alone}/drop"), json!({})).unwrap_err().0, 404);
+}
+
+#[test]
+fn changed_words_are_planned_again_with_the_files_sent_before() {
+    let b = new_board();
+    b.answers(one_task());
+    let first = b.planned(json!({"as": "task", "files": [b.file("Mockup.jpg")]}));
+    let old = b.get(&format!("/phone/attachments?of=plan:{}", first["id"]))["items"][0].clone();
+    assert_eq!(old["ref"], Value::Null);
+    b.did(&format!("/phone/tasks/{}/drop", &first["task"].as_str().unwrap()[1..]), json!({}));
+    let next = b.planned(json!({"as": "task", "words": "Text people when their order ships.", "copy": [old["id"]], "files": [b.file("Text.jpg")]}));
+    assert_eq!(b.attached(next["task"].as_str().unwrap()), ["Text.jpg", "Mockup.jpg"]);
 }

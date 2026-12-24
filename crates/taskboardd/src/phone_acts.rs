@@ -10,6 +10,8 @@ use sha2::{Digest, Sha256};
 use crate::app::App;
 use crate::board::{self, OWNER};
 use crate::phone_guard::Match;
+use crate::idea_plan::{split_done_when, with_done_when};
+use crate::phone_files::{self, Of};
 use crate::phone_reads::plan;
 use crate::phone_sign::Code;
 use crate::phone_text::no_commands;
@@ -130,6 +132,9 @@ pub fn before(app: &App, m: &Match, phone: &str, f: &Fields) -> std::result::Res
         return Ok(None);
     }
     too_long(m, f)?;
+    if m.route.to == crate::phone_guard::To::Upload {
+        return phone_files::before(app, phone, f);
+    }
     if let Some(first) = repeat(app, m, phone, f)? {
         return Ok(Some(first));
     }
@@ -152,6 +157,8 @@ fn limits(path: &str) -> &'static [(&'static str, usize)] {
         "/backlog/:id/drop" => &[("reason", 300)],
         "/releases" => &[("name", 80), ("notes", 2000)],
         "/phone/goal-plans" | "/phone/goal-plans/:id/retry" => &[("words", 20_000)],
+        "/phone/files" => &[("name", 200)],
+        "/phone/tasks/:id/edit" => &[("title", 300), ("detail", 20_000), ("done_when", 4_000)],
         _ => &[],
     }
 }
@@ -268,18 +275,28 @@ pub fn act(app: &std::sync::Arc<App>, m: &Match, phone: &str, f: &Fields) -> std
 fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Result<Value> {
     let id = || m.parts[4].parse::<i64>().map_err(|_| ApiError::new(404, "That goal isn't there any more."));
     match m.route.path {
-        "/phone/goal-plans" => return Ok(json!({"plan": plan(&goal_plans::start(app, body)?)})),
-        "/phone/goal-plans/:id/retry" => return Ok(json!({"plan": plan(&goal_plans::retry(app, id()?, body)?)})),
+        "/phone/files/:id/drop" => return phone_files::drop(app, phone, &m.parts[4]).map(|_| json!({})),
+        "/phone/tasks/:id/edit" => return edit(app, phone, &m.parts[4], body),
+        "/phone/tasks/:id/drop" => return drop_task(app, &m.parts[4]),
+        "/phone/goal-plans" => return Ok(json!({"plan": plan(app, &goal_plans::start(app, phone, body)?)?})),
+        "/phone/goal-plans/:id/retry" => return Ok(json!({"plan": plan(app, &goal_plans::retry(app, id()?, body)?)?})),
+        "/phone/goal-plans/:id/plan-as" => return Ok(json!({"plan": plan(app, &goal_plans::plan_as(app, id()?, &body_str(body, "as"))?)?})),
         "/phone/goal-plans/:id/drop" => return goal_plans::drop(app, id()?).map(|_| json!({})),
         "/phone/goals/:id/drop" => return goal_plans::drop_goal(app, id()?),
         "/phone/goals/:id/restore" => return goal_plans::restore_goal(app, id()?).map(|_| json!({})),
-        "/phone/goals/:id/replan" => return Ok(json!({"plan": plan(&goal_plans::replan(app, id()?)?)})),
+        "/phone/goals/:id/replan" => return Ok(json!({"plan": plan(app, &goal_plans::replan(app, id()?)?)?})),
         "/phone/push" => return Ok(json!({"push": phone_push::register(app, phone, body)?})),
         "/phone/alerts" => return Ok(json!({"alerts": phone_push::choose(app, phone, body)?})),
         "/alerts/:id/restore" => return restore(app, &m.parts[3]).map(|_| json!({})),
         _ => {}
     }
-    let v = api::dispatch(app, "POST", &m.path(), &api::Query::new(), body)?;
+    let v = match body["files"].as_array() {
+        Some(files) if !files.is_empty() => with_files(app, m, phone, body)?,
+        _ => api::dispatch(app, "POST", &m.path(), &api::Query::new(), &without(body, "files"))?,
+    };
+    if matches!(m.route.path, "/goals/:id/run" | "/tasks/:id/start") {
+        goal_plans::settle_pairs(app)?;
+    }
     let refs = |rows: &Value| rows.as_array().into_iter().flatten().map(|t| t["ref"].clone()).collect::<Vec<_>>();
     Ok(match m.route.path {
         "/tasks/:id/answer" | "/tasks/:id/pick" => json!({"held_until": v["held_until"]}),
@@ -292,6 +309,76 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
         "/hours" => json!({"hours": crate::phone_rows::hours(app)}),
         _ => json!({}),
     })
+}
+
+fn without(body: &Value, key: &str) -> Value {
+    let mut body = body.clone();
+    if let Some(b) = body.as_object_mut() {
+        b.remove(key);
+    }
+    body
+}
+
+/// Makes a task, idea or backlog item together with the files `phone` sent for it: with one of them gone
+/// there's no item, and no agent sees the item before its files.
+fn with_files(app: &App, m: &Match, phone: &str, body: &Value) -> Result<Value> {
+    app.db.tx(|| {
+        let v = api::dispatch(app, "POST", &m.path(), &api::Query::new(), &without(body, "files"))?;
+        let r = v["ref"].as_str().unwrap_or("");
+        let id = r.get(1..).and_then(|n| n.parse().ok()).ok_or_else(|| ApiError::new(500, "new work from a phone has no number"))?;
+        let of = match m.route.path {
+            "/ideas" => Of::Idea(id),
+            "/backlog" => Of::Issue(id),
+            _ => Of::Task(id),
+        };
+        phone_files::attach(app, phone, &body["files"], of)?;
+        Ok(v)
+    })
+}
+
+/// The task, while it's planned and an agent's.
+fn planned(app: &App, id: &str) -> Result<Row> {
+    match board::find_task(app, home::number(id))? {
+        None => err(404, "That task isn't there any more."),
+        Some(t) if t.s("status") != Some("planned") => err(409, "Work on it has begun."),
+        Some(t) if human::is(&t) => err(409, "That one is yours to do."),
+        Some(t) => Ok(t),
+    }
+}
+
+/// Changes a planned task. What the request leaves out stays as it is.
+fn edit(app: &App, phone: &str, id: &str, body: &Value) -> Result<Value> {
+    app.db.tx(|| {
+        let t = planned(app, id)?;
+        let mut new = serde_json::Map::new();
+        for k in ["title", "project"] {
+            if let Some(v) = body.get(k).filter(|v| !v.is_null()) {
+                new.insert(k.into(), v.clone());
+            }
+        }
+        let said = |k: &str| body.get(k).and_then(Value::as_str);
+        if said("detail").or(said("done_when")).is_some() {
+            let whole = t.st("detail");
+            let (detail, done_when) = split_done_when(&whole);
+            let (detail, done_when) = (said("detail").unwrap_or(detail), said("done_when").or(done_when).unwrap_or(""));
+            new.insert("detail".into(), json!(with_done_when(detail, done_when)));
+        }
+        if !new.is_empty() {
+            api::patch_task(app, t.id(), &Value::Object(new))?;
+        }
+        phone_files::detach(app, &body["remove"], t.id())?;
+        phone_files::attach(app, phone, &body["files"], Of::Task(t.id()))?;
+        Ok(json!({"ref": rf("task", t.id())}))
+    })
+}
+
+/// Turns down a planned task that's in no goal.
+fn drop_task(app: &App, id: &str) -> Result<Value> {
+    let t = planned(app, id)?;
+    if t.i("goal_id").is_some() {
+        return err(409, "It's part of a goal.");
+    }
+    api::delete_task(app, t.id()).map(|_| json!({}))
 }
 
 fn waits_for_limit(app: &App) -> Option<String> {
