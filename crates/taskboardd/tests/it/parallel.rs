@@ -615,6 +615,7 @@ fn a_full_pool_keeps_the_task_queued_and_a_free_slot_it_cant_save_alerts_once() 
     assert_eq!(slot_alerts.len(), 1, "one alert for the slot: {alerts:?}");
     assert!(!alerts.iter().any(|a| a["task"] == json!(format!("T{two}"))), "nothing for the task itself: {alerts:?}");
 
+    std::fs::remove_file(&lock).unwrap();
     std::fs::remove_file(Path::new(&slot(&b, 1)).join("left")).unwrap();
     b.app.db.x("UPDATE tasks SET retry_at = NULL WHERE id = ?", p![two]).unwrap();
     runner::start_queued(&b.app).unwrap();

@@ -323,8 +323,8 @@ fn a_verdict_holds_only_for_its_own_prompt() {
 
 impl Board {
     /// Screening waits on the board's headless queue until [`Board::read_prompts`] runs it.
-    fn later(mut self) -> Self {
-        Arc::get_mut(&mut self.app).unwrap().inline_deferred = false;
+    fn later(self) -> Self {
+        self.app.defer_for_tests();
         self
     }
     fn read_prompts(&self) {

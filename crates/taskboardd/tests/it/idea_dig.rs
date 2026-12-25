@@ -187,8 +187,8 @@ fn a_round_goes_stale_once_the_checkout_moves_far() {
 
 /// The board's slow worker runs digs on its own thread from here on, and Claude takes a while.
 fn slow_board() -> Board {
-    let mut b = board();
-    Arc::get_mut(&mut b.app).unwrap().inline_deferred = false;
+    let b = board();
+    b.app.defer_for_tests();
     let claude = b.dir.path().join("fake-claude");
     std::fs::write(&claude, "#!/bin/sh\nd=$(dirname \"$0\")\nprintf '%s\\n' \"$@\" >> \"$d/all-args.txt\"\nexec sleep 30\n").unwrap();
     b

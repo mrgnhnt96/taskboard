@@ -1167,7 +1167,7 @@ static CLAIMING: parking_lot::Mutex<BTreeSet<String>> = parking_lot::Mutex::new(
 /// with git (seconds, more on a big repository), and every request would wait on the database
 /// meanwhile: the claim goes to the deferred worker instead, which then does the wake again.
 fn wake_cwd(app: &App, t: &Row, again: Again) -> Result<Option<String>> {
-    if app.db.held_here() && !app.inline_deferred && crate::slots::needs_claim(app, t)? {
+    if app.db.held_here() && !app.inline_deferred() && crate::slots::needs_claim(app, t)? {
         claim_later(app, t.id(), again);
         return Ok(None);
     }
@@ -3420,7 +3420,8 @@ mod tests {
     #[test]
     fn a_wake_inside_a_transaction_claims_its_slot_on_the_deferred_worker_first() {
         let dir = tempfile::tempdir().unwrap();
-        let app = App::for_tests_deferring(crate::config::Config::for_tests(dir.path()));
+        let app = App::for_tests(crate::config::Config::for_tests(dir.path()));
+        app.defer_for_tests();
         let repo = dir.path().join("repo");
         std::fs::create_dir_all(&repo).unwrap();
         let repo = repo.to_str().unwrap();

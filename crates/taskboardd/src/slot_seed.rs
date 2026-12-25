@@ -37,7 +37,7 @@ pub fn seed(app: &App, repo: &str, slot: &str) {
         _ => return,
     };
     let at = at.to_path_buf();
-    if app.inline_deferred {
+    if app.inline_deferred() {
         if let Some(line) = seed_from(&at, &from) {
             app.info(line);
         }

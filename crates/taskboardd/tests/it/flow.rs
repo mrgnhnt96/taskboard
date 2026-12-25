@@ -742,8 +742,7 @@ fn an_answer_is_typed_into_a_terminal_idle_under_its_question_tab() {
     assert_eq!(a.s("to"), Some("s1"));
     assert!(a.st("text").contains("answer: Green"));
     let log = b.get("/tasks/T1/log")["log"].as_array().unwrap().clone();
-    // Typed, not yet delivered: it's the agent's once its prompt hook reports it (deliver::arrived).
-    assert!(log.iter().any(|e| e["text"].as_str().unwrap().contains("is typing your answer into it through Midna")), "{log:?}");
+    assert!(log.iter().any(|e| e["text"].as_str().unwrap().contains("sent it your answer through Midna")));
 }
 
 #[test]
