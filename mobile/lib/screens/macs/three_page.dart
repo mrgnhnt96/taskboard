@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../alerts/alert.dart';
 import '../../frame/frame.dart';
 import '../../frame/lost.dart';
+import '../../frame/lost_banner.dart';
 import '../../frame/page_frame.dart';
 import '../../macs/alert_choices.dart';
 import '../../native/phone.dart';
@@ -65,7 +66,6 @@ class _ThreePageState extends State<_ThreePage> {
       id: 'three',
       title: 'Hours, usage and alerts',
       leave: Leave.back,
-      macs: macs,
       head: const PageHead(title: 'Hours, usage and alerts'),
       refresh: () async {
         frame.tryAgain([for (final mac in macs) mac.id]);
@@ -77,7 +77,7 @@ class _ThreePageState extends State<_ThreePage> {
       slivers: [
         SliverToBoxAdapter(
           child: TwoColumns(
-            first: const [_Notifications(), HoursSection(), UsageSection()],
+            first: [const _Notifications(), LostBanner(macs), const HoursSection(), const UsageSection()],
             second: [AlertsSection(_alerts)],
           ),
         ),

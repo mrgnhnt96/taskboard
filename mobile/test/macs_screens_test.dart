@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/call.dart';
 import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/frame/lost.dart';
+import 'package:taskboard_phone/frame/lost_banner.dart';
 import 'package:taskboard_phone/frame/root.dart';
 import 'package:taskboard_phone/models/json.dart';
+import 'package:taskboard_phone/parts/notice.dart';
 import 'package:taskboard_phone/screens/macs/face_page.dart';
 import 'package:taskboard_phone/stand_in/launch.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
@@ -462,6 +464,11 @@ void main() {
       ..drop();
     await tester.until(() => opened.macs.all.first.isGone, 'losing it');
     await tester.reach('three.hours');
+    // A plain line of the page, not the banner other pages have.
+    final page = find.descendant(of: tester.id('page-three'), matching: find.byType(LostBanner));
+    final notice = find.descendant(of: page, matching: find.byType(Notice));
+    expect(tester.widget<Notice>(notice).on, isNull);
+    expect(tester.has('lost-again'), isTrue);
     await tester.shows('Open now');
     await tester.tap(tester.id('work-tonight'));
     await tester.rest();
