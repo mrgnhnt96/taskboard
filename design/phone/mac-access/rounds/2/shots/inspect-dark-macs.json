@@ -1,0 +1,325 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 10,
+  "controls": 8,
+  "tabStops": 6,
+  "issues": 3,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "field-edge",
+   "el": "button.choice.allmacs[role=radio] \"All Macs\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice[role=radio] \"💼 Work 4 agents working\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button.choice[role=radio] \"Personal Can’t reach it\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#1a1f26"
+  }
+ ],
+ "focusOrder": [
+  "1 button.btn.small \"Close\" @760,590",
+  "2 button.choice.allmacs[role=radio] \"All Macs\" @439,638",
+  "3 button.infobtn \"More about Work\" @788,693",
+  "4 button.infobtn \"More about Personal\" @788,749",
+  "5 button.choice \"Hours, usage and alerts\" @439,816",
+  "6 button.choice \"Connect a Mac\" @439,865"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/2/shots/inspect-dark-macs.json",
+ "elements": [
+  {
+   "el": "h2.title \"Macs\"",
+   "text": "Macs",
+   "font": "22/700",
+   "box": [
+    454,
+    596,
+    50,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span \"Close\"",
+   "text": "Close",
+   "font": "15/500",
+   "box": [
+    775,
+    600,
+    35,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"All Macs\"",
+   "uh": "macs.list",
+   "text": "All Macs",
+   "font": "17/700",
+   "box": [
+    503,
+    652,
+    64,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "macs.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    462,
+    701,
+    22,
+    29
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "macs.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    503,
+    694,
+    36,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"4 agents working\"",
+   "uh": "macs.mac",
+   "text": "4 agents working",
+   "font": "15/400",
+   "box": [
+    503,
+    716,
+    106,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "macs.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    503,
+    751,
+    62,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.bad \"Can’t reach it\"",
+   "uh": "macs.mac",
+   "text": "Can’t reach it",
+   "font": "15/500",
+   "box": [
+    503,
+    773,
+    84,
+    19
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Hours, usage and alerts\"",
+   "uh": "macs.three",
+   "text": "Hours, usage and alerts",
+   "font": "17/400",
+   "box": [
+    503,
+    829,
+    165,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Connect a Mac\"",
+   "uh": "macs.connect",
+   "text": "Connect a Mac",
+   "font": "17/400",
+   "box": [
+    503,
+    878,
+    104,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "button.btn.small \"Close\"",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    760,
+    590,
+    65,
+    41
+   ]
+  },
+  {
+   "el": "button.choice.allmacs[role=radio] \"All Macs\"",
+   "uh": "macs.list",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    638,
+    401,
+    49
+   ]
+  },
+  {
+   "el": "button.choice[role=radio] \"💼 Work 4 agents working\"",
+   "uh": "macs.mac",
+   "control": true,
+   "size": [
+    374,
+    61
+   ],
+   "box": [
+    439,
+    687,
+    349,
+    57
+   ]
+  },
+  {
+   "el": "button.infobtn \"More about Work\"",
+   "uh": "macs.open",
+   "control": true,
+   "size": [
+    48,
+    48
+   ],
+   "box": [
+    788,
+    693,
+    45,
+    45
+   ]
+  },
+  {
+   "el": "button.choice[role=radio] \"Personal Can’t reach it\"",
+   "uh": "macs.mac",
+   "control": true,
+   "size": [
+    374,
+    61
+   ],
+   "box": [
+    439,
+    743,
+    349,
+    57
+   ]
+  },
+  {
+   "el": "button.infobtn \"More about Personal\"",
+   "uh": "macs.open",
+   "control": true,
+   "size": [
+    48,
+    48
+   ],
+   "box": [
+    788,
+    749,
+    45,
+    45
+   ]
+  },
+  {
+   "el": "button.choice \"Hours, usage and alerts\"",
+   "uh": "macs.three",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    816,
+    401,
+    49
+   ]
+  },
+  {
+   "el": "button.choice \"Connect a Mac\"",
+   "uh": "macs.connect",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    865,
+    401,
+    49
+   ]
+  }
+ ]
+}

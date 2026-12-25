@@ -62,3 +62,13 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** "I think that these text inputs look terrible"
 - **Applies to:** mobile, tablet, desktop, review
 - **From:** the owner's note on New task's Title field (design/phone/new-project, round 1)
+
+## L11 · navigation · 2026-12-24
+- **Rule:** On the phone, a row's second action is a three-dot button, and the short details behind it open in a bottom sheet, not on a page of their own. A sheet opened from a sheet takes its place, with Back.
+- **Why:** On a word button, Open, that led to a page: "Can we make this 3 dots? And what if it opened a bottom sheet instead of a screen?"
+- **Applies to:** mobile, review
+- **From:** the owner's note on the Macs sheet (design/phone/mac-access, round 1)
+
+## Plugin feedback
+- 2026-12-25 · handoff `flutter/uh_measure.dart` · false section order misses: a section that starts off screen isn't in the first pass's semantics, so it keeps its parent's place. Take the order from a viewport high enough for the whole page · open
+- 2026-12-25 · handoff `diff.mjs` · the dark runs passed while `uhScreen` drew the light colors (the app reads the phone's setting, not `themeMode`). Set the test's platform brightness, and miss when dark looks like light · open

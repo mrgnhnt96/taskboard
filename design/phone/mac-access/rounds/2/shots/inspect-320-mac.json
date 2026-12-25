@@ -1,0 +1,271 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 11,
+  "controls": 5,
+  "tabStops": 5,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @488,384",
+  "2 button.btn.small \"Close\" @714,384",
+  "3 button.linkbtn \"Set up\" @734,585",
+  "4 button.choice \"Name and picture\" @480,656",
+  "5 button.choice.danger \"Disconnect\" @480,708"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/2/shots/inspect-320-mac.json",
+ "elements": [
+  {
+   "el": "h2.title \"Personal\"",
+   "text": "Personal",
+   "font": "22/700",
+   "box": [
+    544,
+    391,
+    90,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span \"Close\"",
+   "text": "Close",
+   "font": "15/500",
+   "box": [
+    730,
+    395,
+    38,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    564,
+    451,
+    74,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"2 agents working on 1 goal\"",
+   "uh": "mac.head",
+   "text": "2 agents working on 1 goal",
+   "font": "15/400",
+   "box": [
+    564,
+    472,
+    176,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    532,
+    520,
+    109,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    532,
+    546,
+    71,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    532,
+    583,
+    117,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Not set up\"",
+   "uh": "mac.connection",
+   "text": "Not set up",
+   "font": "15/400",
+   "box": [
+    532,
+    609,
+    68,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "text": "Set up",
+   "font": "17/500",
+   "box": [
+    734,
+    595,
+    50,
+    22
+   ],
+   "fg": "#2c55d4",
+   "bg": "#ffffff",
+   "ratio": 6.26,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Name and picture\"",
+   "uh": "mac.edit",
+   "text": "Name and picture",
+   "font": "17/400",
+   "box": [
+    532,
+    670,
+    134,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Disconnect\"",
+   "uh": "mac.leave",
+   "text": "Disconnect",
+   "font": "17/400",
+   "box": [
+    532,
+    722,
+    83,
+    22
+   ],
+   "fg": "#b42318",
+   "bg": "#ffffff",
+   "ratio": 6.57,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    488,
+    384,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.small \"Close\"",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    714,
+    384,
+    70,
+    44
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    734,
+    585,
+    50,
+    44
+   ]
+  },
+  {
+   "el": "button.choice \"Name and picture\"",
+   "uh": "mac.edit",
+   "control": true,
+   "size": [
+    320,
+    52
+   ],
+   "box": [
+    480,
+    656,
+    320,
+    52
+   ]
+  },
+  {
+   "el": "button.choice.danger \"Disconnect\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    320,
+    52
+   ],
+   "box": [
+    480,
+    708,
+    320,
+    52
+   ]
+  }
+ ]
+}

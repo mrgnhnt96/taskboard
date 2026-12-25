@@ -1,0 +1,703 @@
+{
+  "spec": 1,
+  "title": "Opening and editing a Mac",
+  "platform": "mobile",
+  "design": {
+    "artifact": null,
+    "round": 2,
+    "approved": "2026-12-24"
+  },
+  "theme": {
+    "tokens": "design/phone/theme.tokens.json",
+    "version": "1.9.0"
+  },
+  "locale": "en",
+  "sizeClasses": {
+    "width": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 600
+      },
+      {
+        "name": "expanded",
+        "min": 840
+      },
+      {
+        "name": "large",
+        "min": 1200
+      },
+      {
+        "name": "extra-large",
+        "min": 1600
+      }
+    ],
+    "height": [
+      {
+        "name": "compact",
+        "min": 0
+      },
+      {
+        "name": "medium",
+        "min": 480
+      },
+      {
+        "name": "expanded",
+        "min": 900
+      }
+    ]
+  },
+  "presets": [
+    {
+      "id": "small",
+      "width": 375,
+      "height": 667
+    },
+    {
+      "id": "medium",
+      "width": 393,
+      "height": 852
+    },
+    {
+      "id": "large",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "id": "small-landscape",
+      "width": 667,
+      "height": 375
+    },
+    {
+      "id": "medium-landscape",
+      "width": 852,
+      "height": 393
+    },
+    {
+      "id": "large-landscape",
+      "width": 932,
+      "height": 430
+    }
+  ],
+  "shots": [
+    "small",
+    "large-landscape"
+  ],
+  "states": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "one-mac"
+    },
+    {
+      "id": "five"
+    },
+    {
+      "id": "mac-down"
+    },
+    {
+      "id": "looking"
+    },
+    {
+      "id": "muted"
+    }
+  ],
+  "screens": [
+    {
+      "id": "macs",
+      "anchor": "macs",
+      "title": "Macs",
+      "sections": [
+        {
+          "id": "list",
+          "anchor": "macs.list",
+          "name": "List",
+          "job": "Choose whose work shows, or open one Mac",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "five",
+            "mac-down",
+            "looking"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface-raised"
+          },
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "all",
+              "anchor": "macs.list.all",
+              "kind": "button",
+              "text": "All Macs",
+              "copy": "fixed",
+              "component": "Sheet and choices",
+              "variant": "list",
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "background": "component.sheet.bg",
+                "type": null
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking"
+              ]
+            },
+            {
+              "id": "mac",
+              "anchor": "macs.list.mac",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Work",
+                  "meta": "4 agents working",
+                  "nav": "mac",
+                  "anchor": "macs.list.mac.row"
+                },
+                {
+                  "text": "Personal",
+                  "meta": "2 agents working",
+                  "nav": "mac",
+                  "anchor": "macs.list.mac.row"
+                }
+              ],
+              "copy": "sample",
+              "component": "Mac row",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              }
+            }
+          ]
+        },
+        {
+          "id": "more",
+          "anchor": "macs.more",
+          "name": "More",
+          "job": "Reach hours, usage and alerts, or add a Mac",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "five",
+            "mac-down",
+            "looking"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface-raised"
+          },
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "three",
+              "anchor": "macs.more.three",
+              "kind": "button",
+              "text": "Hours, usage and alerts",
+              "copy": "fixed",
+              "nav": "three",
+              "component": "Sheet and choices",
+              "variant": "list",
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "background": "component.sheet.bg",
+                "type": "semantic.type.body"
+              },
+              "when": {
+                "five": {
+                  "text": "Hours, usage and alerts Build Mac has used 86% of its 5 hours"
+                }
+              }
+            },
+            {
+              "id": "connect",
+              "anchor": "macs.more.connect",
+              "kind": "button",
+              "text": "Connect a Mac",
+              "copy": "fixed",
+              "component": "Sheet and choices",
+              "variant": "list",
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "background": "component.sheet.bg",
+                "type": "semantic.type.body"
+              },
+              "when": {
+                "one-mac": {
+                  "text": "Connect another Mac"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mac",
+      "anchor": "mac",
+      "title": "One Mac",
+      "sections": [
+        {
+          "id": "head",
+          "anchor": "mac.head",
+          "name": "Head",
+          "job": "Say which Mac this is and what it's doing",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "mac-down",
+            "looking"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface-raised"
+          },
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "picture",
+              "anchor": "mac.head.picture",
+              "kind": "image",
+              "text": "The Mac's picture",
+              "copy": "fixed",
+              "component": "Mac picture",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface-variant",
+                "background": "semantic.color.idle-container",
+                "type": null
+              }
+            },
+            {
+              "id": "own",
+              "anchor": "mac.head.own",
+              "kind": "text",
+              "text": "MacBook Pro",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface-variant",
+                "type": "semantic.type.meta"
+              },
+              "states": [
+                "default",
+                "mac-down",
+                "looking"
+              ]
+            },
+            {
+              "id": "work",
+              "anchor": "mac.head.work",
+              "kind": "text",
+              "text": "4 agents working on 3 goals",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface-variant",
+                "type": "semantic.type.meta"
+              },
+              "states": [
+                "default",
+                "one-mac",
+                "mac-down"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "connection",
+          "anchor": "mac.connection",
+          "name": "Connection",
+          "job": "Say how the iPhone reaches it",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "mac-down",
+            "looking"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface-raised"
+          },
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "near",
+              "anchor": "mac.connection.near",
+              "kind": "text",
+              "text": "Same network",
+              "copy": "fixed",
+              "component": "Fact row",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              },
+              "when": {
+                "default": {
+                  "text": "Same network Connected"
+                },
+                "one-mac": {
+                  "text": "Same network Connected"
+                },
+                "mac-down": {
+                  "text": "Same network No answer. It may be asleep or off. Try again"
+                },
+                "looking": {
+                  "text": "Same network Looking for it"
+                }
+              }
+            },
+            {
+              "id": "far",
+              "anchor": "mac.connection.far",
+              "kind": "text",
+              "text": "Other networks",
+              "copy": "fixed",
+              "component": "Fact row",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              },
+              "when": {
+                "default": {
+                  "text": "Other networks Ready, through Tailscale"
+                },
+                "one-mac": {
+                  "text": "Other networks Ready, through Tailscale"
+                },
+                "mac-down": {
+                  "text": "Other networks Not set up Set up"
+                },
+                "looking": {
+                  "text": "Other networks Not set up Set up"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "actions",
+          "anchor": "mac.actions",
+          "name": "Actions",
+          "job": "Name it, or disconnect it",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "mac-down",
+            "looking"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface-raised"
+          },
+          "layout": {
+            "expanded": {
+              "maxWidth": "60rem"
+            }
+          },
+          "members": [
+            {
+              "id": "edit",
+              "anchor": "mac.actions.edit",
+              "kind": "button",
+              "text": "Name and picture",
+              "copy": "fixed",
+              "component": "Sheet and choices",
+              "variant": "list",
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "background": "component.sheet.bg",
+                "type": "semantic.type.body"
+              },
+              "when": {
+                "one-mac": {
+                  "text": "Name this Mac"
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "anchor": "mac.actions.leave",
+              "kind": "button",
+              "text": "Disconnect",
+              "copy": "fixed",
+              "component": "Sheet and choices",
+              "variant": "list",
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.error",
+                "background": "component.sheet.bg",
+                "type": "semantic.type.body"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "anchor": "three",
+      "title": "Hours, usage and alerts",
+      "sections": [
+        {
+          "id": "hours",
+          "anchor": "three.hours",
+          "name": "Hours",
+          "job": "See and change when each Mac works",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "five",
+            "mac-down",
+            "looking",
+            "muted"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface"
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "three.hours.title",
+              "kind": "title",
+              "text": "Work hours",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": null
+              }
+            },
+            {
+              "id": "same",
+              "anchor": "three.hours.same",
+              "kind": "text",
+              "text": "8:00 AM to 5:00 PM, weekdays",
+              "copy": "sample",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface-variant",
+                "type": "semantic.type.meta"
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking",
+                "muted"
+              ]
+            },
+            {
+              "id": "mac",
+              "anchor": "three.hours.mac",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Work",
+                  "meta": "Closed until 8:00 AM",
+                  "anchor": "three.hours.mac.row"
+                },
+                {
+                  "text": "Personal",
+                  "meta": "Closed until 8:00 AM",
+                  "anchor": "three.hours.mac.row"
+                }
+              ],
+              "copy": "sample",
+              "component": "Hours row",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              }
+            }
+          ]
+        },
+        {
+          "id": "usage",
+          "anchor": "three.usage",
+          "name": "Usage",
+          "job": "See how near each Mac is to its Claude limits",
+          "role": "content",
+          "pane": "primary",
+          "states": [
+            "default",
+            "one-mac",
+            "five",
+            "mac-down",
+            "looking",
+            "muted"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface"
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "three.usage.title",
+              "kind": "title",
+              "text": "Claude usage",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": null
+              }
+            },
+            {
+              "id": "mac",
+              "anchor": "three.usage.mac",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Work",
+                  "meta": "42% used",
+                  "anchor": "three.usage.mac.row"
+                },
+                {
+                  "text": "Personal",
+                  "meta": "12% used",
+                  "anchor": "three.usage.mac.row"
+                }
+              ],
+              "copy": "sample",
+              "component": "Usage meter",
+              "variant": null,
+              "part": "reused",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              }
+            }
+          ]
+        },
+        {
+          "id": "alerts",
+          "anchor": "three.alerts",
+          "name": "Alerts",
+          "job": "Choose what each Mac tells this iPhone",
+          "role": "content",
+          "pane": "secondary",
+          "states": [
+            "default",
+            "one-mac",
+            "five",
+            "mac-down",
+            "looking",
+            "muted"
+          ],
+          "tokens": {
+            "background": "semantic.color.surface"
+          },
+          "layout": {
+            "compact": {
+              "beside": false
+            },
+            "medium": {
+              "beside": true
+            }
+          },
+          "members": [
+            {
+              "id": "title",
+              "anchor": "three.alerts.title",
+              "kind": "title",
+              "text": "Alerts",
+              "copy": "fixed",
+              "component": null,
+              "variant": null,
+              "part": null,
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": null
+              }
+            },
+            {
+              "id": "mac",
+              "anchor": "three.alerts.mac",
+              "kind": "list",
+              "items": [
+                {
+                  "text": "Work",
+                  "meta": "All on",
+                  "anchor": "three.alerts.mac.row"
+                },
+                {
+                  "text": "Personal",
+                  "meta": "3 of 5 on",
+                  "anchor": "three.alerts.mac.row"
+                }
+              ],
+              "copy": "sample",
+              "component": "Alerts row",
+              "variant": null,
+              "part": "new",
+              "tokens": {
+                "color": "semantic.color.on-surface",
+                "type": "semantic.type.body-strong"
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking",
+                "muted"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

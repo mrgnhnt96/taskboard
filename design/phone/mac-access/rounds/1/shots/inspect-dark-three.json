@@ -1,0 +1,676 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "scale": 0.83,
+ "counts": {
+  "text": 35,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @469,126",
+  "2 button.linkbtn \"Work tonight on Work\" @717,254",
+  "3 button.linkbtn \"Work tonight on Personal\" @717,339",
+  "4 button.permac.tap \"💼 Work All on\" @462,704",
+  "5 button.permac.tap \"Personal 3 of 5 on\" @462,754",
+  "6 button.find \"Search\" @755,775"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-dark-three.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Hours, usage and alerts\"",
+   "uh": "three",
+   "text": "Hours, usage and alerts",
+   "font": "28/700",
+   "box": [
+    475,
+    164,
+    258,
+    31
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Work hours\"",
+   "uh": "three.hours",
+   "text": "Work hours",
+   "font": "17/700",
+   "box": [
+    475,
+    224,
+    74,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.hours.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    482,
+    259,
+    20,
+    26
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "three.hours.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    518,
+    256,
+    32,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    518,
+    276,
+    116,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Work\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    724,
+    263,
+    81,
+    18
+   ],
+   "fg": "#7c9cff",
+   "bg": "#0f1216",
+   "ratio": 7.2,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"3 goals are finishing\"",
+   "uh": "three.hours.mac",
+   "text": "3 goals are finishing",
+   "font": "15/400",
+   "box": [
+    518,
+    293,
+    111,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    518,
+    310,
+    171,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "three.hours.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    518,
+    341,
+    55,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    518,
+    361,
+    116,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Personal\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    724,
+    348,
+    81,
+    18
+   ],
+   "fg": "#7c9cff",
+   "bg": "#0f1216",
+   "ratio": 7.2,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"1 goal is finishing\"",
+   "uh": "three.hours.mac",
+   "text": "1 goal is finishing",
+   "font": "15/400",
+   "box": [
+    518,
+    378,
+    95,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    518,
+    395,
+    171,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Claude usage\"",
+   "uh": "three.usage",
+   "text": "Claude usage",
+   "font": "17/700",
+   "box": [
+    475,
+    439,
+    89,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.usage.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    482,
+    469,
+    20,
+    26
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "h3.strong \"Work\"",
+   "uh": "three.usage.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    518,
+    472,
+    32,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    518,
+    498,
+    47,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"42% used\"",
+   "uh": "three.usage.mac",
+   "text": "42% used",
+   "font": "17/500",
+   "box": [
+    591,
+    498,
+    64,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    518,
+    534,
+    89,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    668,
+    498,
+    34,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"61% used\"",
+   "uh": "three.usage.mac",
+   "text": "61% used",
+   "font": "17/500",
+   "box": [
+    743,
+    498,
+    62,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    668,
+    534,
+    108,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h3.strong \"Personal\"",
+   "uh": "three.usage.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    518,
+    579,
+    55,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    518,
+    605,
+    47,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"12% used\"",
+   "uh": "three.usage.mac",
+   "text": "12% used",
+   "font": "17/500",
+   "box": [
+    593,
+    605,
+    62,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    518,
+    641,
+    89,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    668,
+    605,
+    34,
+    18
+   ],
+   "fg": "#c3cad4",
+   "bg": "#0f1216",
+   "ratio": 11.37,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"34% used\"",
+   "uh": "three.usage.mac",
+   "text": "34% used",
+   "font": "17/500",
+   "box": [
+    740,
+    605,
+    65,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    668,
+    641,
+    108,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "three.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    475,
+    678,
+    40,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.alerts.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    482,
+    716,
+    20,
+    26
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "three.alerts.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    518,
+    711,
+    32,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"All on\"",
+   "uh": "three.alerts.mac",
+   "text": "All on",
+   "font": "15/400",
+   "box": [
+    518,
+    730,
+    31,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "three.alerts.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    518,
+    761,
+    55,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"3 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "text": "3 of 5 on",
+   "font": "15/400",
+   "box": [
+    518,
+    781,
+    49,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "three",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    469,
+    126,
+    36,
+    36
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Work\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    717,
+    254,
+    88,
+    36
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Personal\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    717,
+    339,
+    88,
+    36
+   ]
+  },
+  {
+   "el": "button.permac.tap \"💼 Work All on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    430,
+    61
+   ],
+   "box": [
+    462,
+    704,
+    356,
+    50
+   ]
+  },
+  {
+   "el": "button.permac.tap \"Personal 3 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    430,
+    61
+   ],
+   "box": [
+    462,
+    754,
+    356,
+    50
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "three",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    755,
+    775,
+    50,
+    50
+   ]
+  }
+ ]
+}

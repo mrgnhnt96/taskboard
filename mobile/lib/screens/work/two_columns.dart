@@ -15,11 +15,13 @@ class TwoColumns extends StatelessWidget {
     Widget column(List<Widget> all) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: all);
     final isWide = MediaQuery.sizeOf(context).width >= 640 && !Room.of(context).isLargeText;
     if (!isWide || first.isEmpty || second.isEmpty) return column([...first, ...second]);
+    // VoiceOver reads all of one before the other, not across them.
+    Widget whole(List<Widget> all) => Semantics(container: true, explicitChildNodes: true, child: column(all));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Sides.column(context, isFirst: true, child: column(first)),
-        Sides.column(context, isFirst: false, child: column(second)),
+        Sides.column(context, isFirst: true, child: whole(first)),
+        Sides.column(context, isFirst: false, child: whole(second)),
       ],
     );
   }

@@ -14,12 +14,15 @@ import 'lost.dart';
 
 /// How to reach a Mac from anywhere. It's never needed on the Mac's own network.
 class ReachSheet extends StatelessWidget {
-  const ReachSheet({super.key, this.mac});
+  const ReachSheet({super.key, this.mac, this.over});
 
   static const _store = 'https://apps.apple.com/app/tailscale/id1470499037';
 
   /// The one Mac it's about. Null for all of them.
   final MacStore? mac;
+
+  /// Returns to the sheet it took the place of.
+  final VoidCallback? over;
 
   /// Opening it counts as having been offered it.
   static void open(BuildContext context, {MacStore? mac}) {
@@ -37,6 +40,8 @@ class ReachSheet extends StatelessWidget {
   Widget build(BuildContext context) => SheetFrame(
     'From other networks',
     id: 'reach',
+    over: over,
+    isHeard: over != null,
     children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: Space.related),

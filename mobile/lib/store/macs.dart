@@ -149,6 +149,12 @@ class Macs extends ChangeNotifier {
       if (other != store) other.name,
   ];
 
+  /// What it's called, and its own name after that when another is called the same.
+  String fullName(MacStore store) =>
+      store.name != store.ownName && namesBeside(store).any((other) => MacFace.isSame(other, store.name))
+      ? '${store.name} (${store.ownName})'
+      : store.name;
+
   void _write() {
     world.records.write(_file, SavedMac.encode([for (final store in _all) store.record]));
     _share();

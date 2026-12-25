@@ -1,0 +1,500 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 19,
+  "controls": 11,
+  "tabStops": 11,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.pill \"Macs, All Macs\" @682,130",
+  "2 button.row \"Take refunds from the order page webapp · Work · 4 of 9\" @462,221",
+  "3 button.row \"Quiet hours for every room roon-bridge · Personal · 3 of 5\" @462,303",
+  "4 button.row \"Retry a failed card payment billing-api · Work · 1 of 6\" @462,385",
+  "5 button.row \"Show the week as a strip of days taskboard · Personal · 0 of\" @462,513",
+  "6 button.row \"Sign in with a passkey webapp · Work · 0 of 7\" @462,595",
+  "7 button.tab \"Needs me\" @480,771",
+  "8 button.tab \"Goals\" @545,771",
+  "9 button.tab \"Ideas\" @611,771",
+  "10 button.find \"Search\" @687,767",
+  "11 button.new \"New\" @748,767"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-goals.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "28/700",
+   "box": [
+    476,
+    133,
+    68,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.macname \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    718,
+    140,
+    52,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Running 3\"",
+   "uh": "goals",
+   "text": "Running 3",
+   "font": "17/700",
+   "box": [
+    476,
+    197,
+    59,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"3\"",
+   "uh": "goals",
+   "text": "3",
+   "font": "17/400",
+   "box": [
+    542,
+    197,
+    9,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Take refunds from the order page\"",
+   "uh": "goals",
+   "text": "Take refunds from the order page",
+   "font": "17/500",
+   "box": [
+    509,
+    232,
+    232,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"webapp · Work · 4 of 9\"",
+   "uh": "goals",
+   "text": "webapp · Work · 4 of 9",
+   "font": "15/400",
+   "box": [
+    509,
+    255,
+    134,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Quiet hours for every room\"",
+   "uh": "goals",
+   "text": "Quiet hours for every room",
+   "font": "17/500",
+   "box": [
+    509,
+    314,
+    186,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"roon-bridge · Personal · 3 of 5\"",
+   "uh": "goals",
+   "text": "roon-bridge · Personal · 3 of 5",
+   "font": "15/400",
+   "box": [
+    509,
+    337,
+    179,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Retry a failed card payment\"",
+   "uh": "goals",
+   "text": "Retry a failed card payment",
+   "font": "17/500",
+   "box": [
+    509,
+    396,
+    191,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"billing-api · Work · 1 of 6\"",
+   "uh": "goals",
+   "text": "billing-api · Work · 1 of 6",
+   "font": "15/400",
+   "box": [
+    509,
+    419,
+    144,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Ready to start 2\"",
+   "uh": "goals",
+   "text": "Ready to start 2",
+   "font": "17/700",
+   "box": [
+    476,
+    489,
+    102,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span \"2\"",
+   "uh": "goals",
+   "text": "2",
+   "font": "17/400",
+   "box": [
+    585,
+    489,
+    8,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "uh": "goals",
+   "text": "Show the week as a strip of days",
+   "font": "17/500",
+   "box": [
+    509,
+    524,
+    227,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "uh": "goals",
+   "text": "taskboard · Personal · 0 of 4",
+   "font": "15/400",
+   "box": [
+    509,
+    547,
+    169,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Sign in with a passkey\"",
+   "uh": "goals",
+   "text": "Sign in with a passkey",
+   "font": "17/500",
+   "box": [
+    509,
+    606,
+    154,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"webapp · Work · 0 of 7\"",
+   "uh": "goals",
+   "text": "webapp · Work · 0 of 7",
+   "font": "15/400",
+   "box": [
+    509,
+    629,
+    133,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "goals",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    490,
+    799,
+    45,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "11/700",
+   "box": [
+    565,
+    799,
+    27,
+    13
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "goals",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    631,
+    799,
+    25,
+    13
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"Macs, All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    682,
+    130,
+    121,
+    40
+   ]
+  },
+  {
+   "el": "button.row \"Take refunds from the order page webapp · Work · 4 of 9\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    462,
+    221,
+    355,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"Quiet hours for every room roon-bridge · Personal · 3 of 5\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    462,
+    303,
+    355,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"Retry a failed card payment billing-api · Work · 1 of 6\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    462,
+    385,
+    355,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"Show the week as a strip of days taskboard · Personal · 0 of\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    462,
+    513,
+    355,
+    82
+   ]
+  },
+  {
+   "el": "button.row \"Sign in with a passkey webapp · Work · 0 of 7\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    462,
+    595,
+    355,
+    82
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    480,
+    771,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    545,
+    771,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    611,
+    771,
+    65,
+    47
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    687,
+    767,
+    54,
+    54
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    748,
+    767,
+    54,
+    54
+   ]
+  }
+ ]
+}

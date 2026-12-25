@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import '../api/act.dart';
 import '../api/mac_error.dart';
 import '../connect/mac_link.dart';
@@ -7,6 +9,7 @@ import '../frame/times.dart';
 import '../models/mac.dart';
 import '../needs/back.dart';
 import '../store/mac_store.dart';
+import '../store/macs.dart';
 import '../theme/glyph.dart';
 import '../work/start_time.dart';
 
@@ -21,15 +24,25 @@ extension HowReached on MacStore {
   /// It's only that the phone is somewhere else. Nothing is wrong with the Mac.
   bool get isElsewhere => Reading.of(this).why == WhyNot.away;
 
-  String get how => switch (Reading.of(this).why) {
-    WhyNot.away => 'You’re away from its network',
-    WhyNot.noPermission => 'Local Network is off',
-    WhyNot.notFound || WhyNot.noAnswer => 'Can’t reach it',
-    null => wrong?.words ?? switch (state) {
-      Connected() => isThroughTailscale ? 'Connected through Tailscale' : 'Connected on this network',
-      _ => 'Looking for it',
-    },
+  /// `9:12 PM`, when it was last heard from.
+  String? get lastHeard => switch (record.heard) {
+    final heard? => 'Last updated ${timeWords(heard, now: clock.now())}',
+    null => null,
   };
+
+  /// Nothing is known of it yet, and it's being looked for.
+  bool get isUnseen => mac == null && !isGone;
+
+  /// What it's doing, where there's room for one thing.
+  String get doing {
+    if (isGone) return isElsewhere ? 'On another network' : 'Can’t reach it';
+    return switch ((state, mac?.running.tasks)) {
+      (Connected(), 0) => 'No agents working',
+      (Connected(), 1) => '1 agent working',
+      (Connected(), final count?) => '$count agents working',
+      _ => 'Looking for it',
+    };
+  }
 
   /// What's wrong other than that it can't be reached: it doesn't know this phone, or one of the two needs an update.
   Lost? get wrong => Reading.of(this).why != null
@@ -49,24 +62,45 @@ extension MacWords on Mac {
     };
   }
 
-  /// Said where there's no meter, once little is left.
-  String? get hotUsage => switch (usage.where((one) => one.key == 'five_hour').firstOrNull) {
-    Usage(:final pct) when pct >= 80 => '${pct.toInt()}% of Claude’s 5-hour limit used',
-    _ => null,
+  /// The first of its two limits with little left: `86% of its 5 hours`.
+  String? get hotUsage => [
+    for (final (key, words) in const [('five_hour', '5 hours'), ('seven_day', 'week')])
+      for (final one in usage)
+        if (one.key == key && one.isHot) '${one.pct.toInt()}% of its $words',
+  ].firstOrNull;
+}
+
+/// The Macs with little left of what Claude allows, on one line. Null when there are none.
+String? hotUsage(Macs macs) {
+  final hot = [
+    for (final mac in macs.all)
+      if (mac.isConnected || mac.isGone)
+        if (mac.mac?.hotUsage case final words?) (mac, words),
+  ];
+  return switch (hot) {
+    [] => null,
+    [(_, final words)] when macs.all.length == 1 => 'Used $words',
+    [(final mac, final words)] => '${macs.fullName(mac)} has used $words',
+    _ => '${hot.length} Macs are near a Claude limit',
   };
 }
 
 extension UsageWords on Usage {
+  /// Little of it is left.
+  bool get isHot => pct >= 80;
+
   String get title => switch (key) {
     'five_hour' => '5 hours',
     'seven_day' => 'Week',
     _ => label,
   };
 
-  /// `Resets at 11:20 PM`, `Resets Friday at 9:00 AM`.
-  String? resets({required DateTime now}) => switch (resetsAt?.toLocal()) {
-    final at? when at.isAfter(now) =>
-      'Resets ${daysTo(at, from: now) > 0 ? '${weekdayWords(at)} ' : ''}at ${clockWords(at)}',
+  /// `Resets at 11:20 PM`, `Resets Friday at 9:00 AM`. Short, `Resets 11:20 PM`, `Resets Fri, 9:00 AM`.
+  String? resets({required DateTime now, bool isShort = false}) => switch (resetsAt?.toLocal()) {
+    final at? when at.isAfter(now) => switch ((weekdayWords(at), clockWords(at))) {
+      (_, final time) when daysTo(at, from: now) <= 0 => 'Resets ${isShort ? '' : 'at '}$time',
+      (final day, final time) => isShort ? 'Resets ${day.substring(0, 3)}, $time' : 'Resets $day at $time',
+    },
     _ => null,
   };
 }
@@ -96,10 +130,14 @@ class WorkHours {
     };
   }
 
-  List<String> get lines => [
-    if (hours.on && !hours.open && !isLonger && _goals > 0) _goals == 1 ? '1 goal is finishing' : '$_goals goals are finishing',
-    if (hours.on) ?hours.span,
-  ];
+  String? get finishing => switch (_goals) {
+    _ when !hours.on || hours.open || isLonger => null,
+    0 => null,
+    1 => '1 goal is finishing',
+    final goals => '$goals goals are finishing',
+  };
+
+  String? get span => hours.on ? hours.span : null;
 
   /// Those still ahead. One that has passed would mean tomorrow's.
   List<String> get choices => !hours.on || isLonger

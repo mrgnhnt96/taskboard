@@ -14,17 +14,19 @@ test "one Mac can't be reached" @smoke {
   wait 600ms
   shot "goals-down"
   tap #macs
-  wait for #macs-page within 5s
+  wait for #sheet-macs within 5s
   wait 600ms
   shot "macs-sheet-down"
-  tap #macs-page
-  wait for #page-macs within 5s
-  wait 600ms
-  shot "macs-down"
-  tap #mac-mac_Jt4kVb2NxE8s in #page-macs
-  wait for #page-mac within 5s
+  tap [id=/^macs\.list\.mac\.row\.open$/] in #mac-mac_Jt4kVb2NxE8s
+  wait for #sheet-mac within 5s
   wait 600ms
   shot "mac-down"
+  tap #sheet-back
+  wait for [id=/^macs\.more\.three$/] within 5s
+  tap [id=/^macs\.more\.three$/]
+  wait for #page-three within 5s
+  wait 600ms
+  shot "three-down"
   tap #back
-  wait for count(#page-mac) == 0 within 5s
+  wait for count(#page-three) == 0 within 5s
 }

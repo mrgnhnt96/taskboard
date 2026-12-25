@@ -1,0 +1,48 @@
+{
+  "device": "mobile",
+  "presets": [
+    {
+      "id": "small",
+      "label": "Small \u00b7 375",
+      "width": 375,
+      "height": 667,
+      "safeArea": {
+        "top": 20,
+        "bottom": 0,
+        "landscapeSide": 0,
+        "landscapeBottom": 0
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "medium",
+      "label": "Medium \u00b7 393",
+      "width": 393,
+      "height": 852,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    },
+    {
+      "id": "large",
+      "label": "Large \u00b7 430",
+      "width": 430,
+      "height": 932,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "landscapeSide": 59,
+        "landscapeBottom": 21
+      },
+      "platform": "ios"
+    }
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ]
+}

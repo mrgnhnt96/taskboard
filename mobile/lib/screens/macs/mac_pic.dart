@@ -4,14 +4,17 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import '../../frame/frame.dart';
+import '../../frame/lost.dart';
+import '../../macs/mac_words.dart';
 import '../../store/mac_face.dart';
+import '../../store/mac_store.dart';
 import '../../theme/glyph.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 
 /// The picture the owner gave a Mac, or a laptop while it has none. VoiceOver skips it: the Mac's name is beside it.
 class MacPic extends StatelessWidget {
-  const MacPic(this.picture, {super.key, this.size = 40, this.photo, this.badge, this.emojiSize, this.palette});
+  const MacPic(this.picture, {super.key, this.size = 40, this.photo, this.badge, this.emojiSize, this.palette, this.isRaised = false});
 
   final MacPicture? picture;
   final double size;
@@ -26,6 +29,19 @@ class MacPic extends StatelessWidget {
   /// Not the one of the screen it's on.
   final Palette? palette;
 
+  /// It's on a sheet, so the badge's edge is the sheet's.
+  final bool isRaised;
+
+  /// The picture of a connected Mac, marked while it can't be reached.
+  static Widget of(BuildContext context, MacStore mac, {double size = 40, bool isRaised = false}) => MacPic(
+    mac.picture,
+    size: size,
+    isRaised: isRaised,
+    badge: mac.isGone
+        ? GlyphIcon(Glyph.off, size: 16, color: Palette.of(context).shades(mac.isElsewhere ? Tone.idle : Tone.failed).color)
+        : null,
+  );
+
   @override
   Widget build(BuildContext context) {
     final palette = this.palette ?? Palette.of(context);
@@ -35,7 +51,8 @@ class MacPic extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: palette.sunken, borderRadius: BorderRadius.circular(size / 4)),
-      child: _inside(context, palette),
+      // Named, so the design check doesn't take an emoji for the words of its row.
+      child: Semantics(identifier: 'mac-picture', child: _inside(context, palette)),
     );
     return ExcludeSemantics(
       child: badge == null
@@ -51,7 +68,7 @@ class MacPic extends StatelessWidget {
                     width: 20,
                     height: 20,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: palette.surface, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: isRaised ? palette.raised : palette.surface, shape: BoxShape.circle),
                     child: badge,
                   ),
                 ),

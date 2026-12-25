@@ -1,0 +1,80 @@
+{
+  "parts": [
+    {
+      "id": "choice",
+      "name": "Choice",
+      "status": "reused",
+      "component": "Sheet and choices",
+      "variant": "list",
+      "usedIn": [
+        "macs",
+        "mac"
+      ],
+      "why": "Every row of a sheet is one."
+    },
+    {
+      "id": "mac-picture",
+      "name": "Mac picture",
+      "status": "new",
+      "usedIn": [
+        "mac"
+      ],
+      "why": "The picture chosen in Name and picture. The app has it already; the theme's list doesn't yet.",
+      "html": "<div class=\"row\">💼</div>"
+    },
+    {
+      "id": "fact-row",
+      "name": "Fact row",
+      "status": "new",
+      "usedIn": [
+        "mac"
+      ],
+      "why": "A glyph, a fact and one link. The app has it already; the theme's list doesn't yet.",
+      "html": "<div class=\"row\">Same network<br>Connected</div>"
+    },
+    {
+      "id": "usage-meter",
+      "name": "Usage meter",
+      "status": "reused",
+      "component": "Usage meter",
+      "usedIn": [
+        "three"
+      ],
+      "why": "Hot from 80%.",
+      "kind": "list"
+    },
+    {
+      "id": "mac-row",
+      "name": "Mac row",
+      "status": "new",
+      "usedIn": [
+        "macs"
+      ],
+      "kind": "list",
+      "why": "One row filters and, from the three dots at its end, opens the Mac.",
+      "html": "<div class=\"row\">Work<button>…</button></div>"
+    },
+    {
+      "id": "hours-row",
+      "name": "Hours row",
+      "status": "new",
+      "usedIn": [
+        "three"
+      ],
+      "kind": "list",
+      "why": "A Mac, when it works, and one link to change it tonight.",
+      "html": "<div class=\"row\">Work<button>Work tonight</button></div>"
+    },
+    {
+      "id": "alerts-row",
+      "name": "Alerts row",
+      "status": "new",
+      "usedIn": [
+        "three"
+      ],
+      "kind": "list",
+      "why": "How many alerts are on, opening their switches.",
+      "html": "<button>Work, All on</button>"
+    }
+  ]
+}

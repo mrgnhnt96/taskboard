@@ -1,0 +1,320 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 13,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @447,562",
+  "2 button.btn.small \"Close\" @760,562",
+  "3 button.linkbtn \"Try again\" @760,691",
+  "4 button.linkbtn \"Set up\" @779,750",
+  "5 button.choice \"Name and picture\" @439,816",
+  "6 button.choice.danger \"Disconnect\" @439,865"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/2/shots/inspect-dark-mac.json",
+ "elements": [
+  {
+   "el": "h2.title \"Personal\"",
+   "text": "Personal",
+   "font": "22/700",
+   "box": [
+    499,
+    569,
+    84,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "span \"Close\"",
+   "text": "Close",
+   "font": "15/500",
+   "box": [
+    775,
+    573,
+    35,
+    19
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    518,
+    625,
+    69,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"Can’t reach it · Last updated 9:12 PM\"",
+   "uh": "mac.head",
+   "text": "Can’t reach it · Last updated 9:12 PM",
+   "font": "15/400",
+   "box": [
+    602,
+    644,
+    144,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "span.bad \"Can’t reach it\"",
+   "uh": "mac.head",
+   "text": "Can’t reach it",
+   "font": "15/500",
+   "box": [
+    518,
+    644,
+    84,
+    19
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    488,
+    689,
+    102,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"No answer. It may be asleep or off.\"",
+   "uh": "mac.connection",
+   "text": "No answer. It may be asleep or off.",
+   "font": "15/400",
+   "box": [
+    488,
+    713,
+    212,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Try again\"",
+   "uh": "mac.connection",
+   "text": "Try again",
+   "font": "17/500",
+   "box": [
+    760,
+    700,
+    66,
+    21
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    488,
+    748,
+    109,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Not set up\"",
+   "uh": "mac.connection",
+   "text": "Not set up",
+   "font": "15/400",
+   "box": [
+    488,
+    772,
+    64,
+    19
+   ],
+   "fg": "#a1abb8",
+   "bg": "#1a1f26",
+   "ratio": 7.12,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "text": "Set up",
+   "font": "17/500",
+   "box": [
+    779,
+    759,
+    46,
+    21
+   ],
+   "fg": "#7c9cff",
+   "bg": "#1a1f26",
+   "ratio": 6.35,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Name and picture\"",
+   "uh": "mac.edit",
+   "text": "Name and picture",
+   "font": "17/400",
+   "box": [
+    488,
+    829,
+    125,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Disconnect\"",
+   "uh": "mac.leave",
+   "text": "Disconnect",
+   "font": "17/400",
+   "box": [
+    488,
+    878,
+    77,
+    21
+   ],
+   "fg": "#f47067",
+   "bg": "#1a1f26",
+   "ratio": 5.8,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    447,
+    562,
+    41,
+    41
+   ]
+  },
+  {
+   "el": "button.btn.small \"Close\"",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    760,
+    562,
+    65,
+    41
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Try again\"",
+   "uh": "mac.connection",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    760,
+    691,
+    66,
+    41
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    779,
+    750,
+    46,
+    41
+   ]
+  },
+  {
+   "el": "button.choice \"Name and picture\"",
+   "uh": "mac.edit",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    816,
+    401,
+    49
+   ]
+  },
+  {
+   "el": "button.choice.danger \"Disconnect\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    430,
+    52
+   ],
+   "box": [
+    439,
+    865,
+    401,
+    49
+   ]
+  }
+ ]
+}

@@ -13,12 +13,12 @@ import 'reach_sheet.dart';
 
 /// Says which of `macs` can't be reached, above what was last read from them.
 class LostBanner extends StatelessWidget {
-  const LostBanner(this.macs, {super.key, required this.on, this.offersTailscale = true});
+  const LostBanner(this.macs, {super.key, this.on, this.offersTailscale = true});
 
   final List<MacStore> macs;
 
-  /// The tone it's on.
-  final Tone on;
+  /// The tone of the header it's in. Without one it's a plain line of the page.
+  final Tone? on;
   final bool offersTailscale;
 
   @override
@@ -27,7 +27,8 @@ class LostBanner extends StatelessWidget {
     final lost = frame.lostOf(macs, offersTailscale: offersTailscale ? null : false);
     if (lost.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: Sides.of(context) + const EdgeInsets.only(bottom: Space.related),
+      padding: Sides.of(context) +
+          (on == null ? const EdgeInsets.only(top: Space.related) : const EdgeInsets.only(bottom: Space.related)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.related,
@@ -36,7 +37,7 @@ class LostBanner extends StatelessWidget {
             Notice(
               one.words,
               id: 'lost',
-              tone: one.tone,
+              tone: on == null && one.way is! SetUpTailscale ? Tone.failed : one.tone,
               on: on,
               isStacked: one.way is SetUpTailscale,
               actions: [

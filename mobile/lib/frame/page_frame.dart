@@ -946,11 +946,12 @@ class PageHead extends StatelessWidget {
 
 /// A part of a page, under its own title.
 class PageSection extends StatelessWidget {
-  const PageSection({super.key, this.id, this.title, required this.child});
+  const PageSection({super.key, this.id, this.title, this.titleId, required this.child});
 
   /// For its Semantics identifier.
   final String? id;
   final String? title;
+  final String? titleId;
   final Widget child;
 
   @override
@@ -965,6 +966,7 @@ class PageSection extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Space.related),
               child: Semantics(
                 header: true,
+                identifier: titleId,
                 child: Words(title, TypeStyle.bold, color: Palette.of(context).text),
               ),
             ),

@@ -1,6 +1,6 @@
 # Taskboard for iPhone theme
 
-Version 1.8.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
+Version 1.9.0 · tokens: design/phone/theme.tokens.json (extends the Mac app's
 crates/taskboard-app/src/theme.rs)
 
 ## Personality
@@ -52,7 +52,8 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | A start time | set, changed and removed in one sheet; the time shows as the item's state | open | anything set for later can be found and undone |
 | Can't reach the Mac | actions go off, but the way to a question or design stays on, drawn as a second button | open | reading still works |
 | Times | 12-hour with AM or PM | locked | owner's rule |
-| Macs sheet | still the filter; "Hours, usage and alerts" opens the Macs page, where each Mac has its own page | open | the sheet stays short and everything about one Mac is in one place |
+| Macs sheet | a row filters; the three dots at its end swap the sheet for that Mac's own: connection, name and picture, disconnect, with Back to the list. With one Mac the whole row does it. There is no Macs page and no page for one Mac | open | a Mac is opened from its own row, without leaving the tab |
+| Hours, usage and alerts | one page with those three for every Mac, whatever the filter; a Mac's alerts open in a sheet, or are switches on the page with one Mac. Opened from the Macs sheet | open | the button opens what it says |
 | How a Mac is reached | two rows on One Mac: Same network, then Other networks (Tailscale, or how to add it) | open | the local network is the way in; Tailscale reads as an extra |
 | Writing something new | one full page per kind: the words are the page, options sit under them, the microphone is beside the main button; the title changes the kind and keeps the words | open | the words matter most; a wrong kind costs one tap |
 | Dictating | the goal thread becomes the live sound of your voice, then settles back into a line; words go in at the cursor of the field used last. An empty prompt leads with one filled Speak your prompt button | open | the same mark from the first word to the finished plan |
@@ -155,6 +156,7 @@ the ones marked ▲ in design/phone/goal-filter (`parts.css` and `filter.js`); t
 
 ## Changelog
 
+- 1.9.0 (2026-12-24): each Mac opens from its row in the Macs sheet; hours, usage and alerts have a page of their own. Where this differs from the new-work and mac-names designs, design/phone/mac-access wins. No new token values.
 - 1.8.0 (2026-12-24): pictures and files go with new work. The pickers, the camera and the paste menu are drawn by iOS. No new token values.
 - 1.7.0 (2026-12-24): Prompt takes Goal's place; Claude plans it as one task or a goal. Where this differs from the new-work design, design/phone/new-project wins. No new token values.
 - 1.6.0 (2026-12-24): new work starts in a project and changes it in place; its fields are one card. Where this differs from the new-work design, design/phone/new-project wins. No new token values.

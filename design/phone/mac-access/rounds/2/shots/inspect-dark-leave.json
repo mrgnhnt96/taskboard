@@ -1,0 +1,140 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "scale": 0.93,
+ "counts": {
+  "text": 5,
+  "controls": 3,
+  "tabStops": 3,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @447,688",
+  "2 button.btn \"Cancel\" @454,857",
+  "3 button.btn.danger \"Disconnect\" @628,857"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/2/shots/inspect-dark-leave.json",
+ "elements": [
+  {
+   "el": "h2.title \"Disconnect Personal?\"",
+   "text": "Disconnect Personal?",
+   "font": "22/700",
+   "box": [
+    499,
+    694,
+    208,
+    27
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 3
+  },
+  {
+   "el": "p.prose \"Its work leaves this iPhone and its alerts stop. To connect \"",
+   "text": "Its work leaves this iPhone and its alerts stop. T",
+   "font": "17/400",
+   "box": [
+    454,
+    744,
+    340,
+    43
+   ],
+   "fg": "#c3cad4",
+   "bg": "#1a1f26",
+   "ratio": 10.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Can’t tell Personal now. Remove this iPhone on the Mac too.\"",
+   "text": "Can’t tell Personal now. Remove this iPhone on the",
+   "font": "15/400",
+   "box": [
+    488,
+    803,
+    312,
+    38
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#1a1f26",
+   "ratio": 13.61,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Cancel\"",
+   "text": "Cancel",
+   "font": "17/500",
+   "box": [
+    513,
+    870,
+    49,
+    21
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#232932",
+   "ratio": 12.03,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Disconnect\"",
+   "text": "Disconnect",
+   "font": "17/500",
+   "box": [
+    687,
+    870,
+    79,
+    21
+   ],
+   "fg": "#f47067",
+   "bg": "#232932",
+   "ratio": 5.13,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    447,
+    688,
+    41,
+    41
+   ]
+  },
+  {
+   "el": "button.btn \"Cancel\"",
+   "control": true,
+   "size": [
+    178,
+    52
+   ],
+   "box": [
+    454,
+    857,
+    167,
+    49
+   ]
+  },
+  {
+   "el": "button.btn.danger \"Disconnect\"",
+   "control": true,
+   "size": [
+    212,
+    52
+   ],
+   "box": [
+    628,
+    857,
+    197,
+    49
+   ]
+  }
+ ]
+}

@@ -44,7 +44,7 @@ void main() {
     await tester.tapOn('tab-goals');
     await tester.until(() => tester.id('goal-G3').evaluate().length == 2, 'the goals of both');
     await tester.tapOn('macs');
-    await tester.tapOn('mac-$studio');
+    await tester.tapWithin('mac-$studio', 'macs.list.mac.row');
     expect(tester.id('goal-G3'), findsOne);
     await tester.close();
   });
