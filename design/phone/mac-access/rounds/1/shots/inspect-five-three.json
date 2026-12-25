@@ -1,0 +1,1854 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 82,
+  "controls": 12,
+  "tabStops": 12,
+  "issues": 51,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "span.prose \"5 hours\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 15
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"42% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 15
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 53
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Week\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 15
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"61% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 15
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 53
+  },
+  {
+   "kind": "cut",
+   "el": "h3.strong \"Personal\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 103
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"5 hours\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 132
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"12% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 132
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 170
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Week\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 132
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"34% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 132
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 170
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"🛠️\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 224
+  },
+  {
+   "kind": "cut",
+   "el": "h3.strong \"Build Mac\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 220
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"5 hours\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 248
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong.hot \"86% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 248
+  },
+  {
+   "kind": "cut",
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 286
+  },
+  {
+   "kind": "cut",
+   "el": "span.prose \"Week\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 248
+  },
+  {
+   "kind": "cut",
+   "el": "span.strong \"71% used\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 248
+  },
+  {
+   "kind": "focus-up",
+   "from": "button.permac.tap \"🧪 Testing All off\"",
+   "to": "button.find \"Search\""
+  },
+  {
+   "kind": "cut",
+   "more": 30
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @469,132",
+  "2 button.linkbtn \"Work tonight on Work\" @707,272",
+  "3 button.linkbtn \"Work tonight on Personal\" @707,364",
+  "4 button.linkbtn \"Work tonight on Build Mac\" @707,457",
+  "5 button.linkbtn \"Work tonight on Morgan’s 16-inch MacBook Pro (Engineering)\" @707,550",
+  "6 button.linkbtn \"Work tonight on Testing\" @707,667",
+  "7 button.permac.tap \"💼 Work All on\" @462,1420",
+  "8 button.permac.tap \"Personal 3 of 5 on\" @462,1475",
+  "9 button.permac.tap \"🛠️ Build Mac 4 of 5 on\" @462,1530",
+  "10 button.permac.tap \"Morgan’s 16-inch MacBook Pro (Engineering) All on\" @462,1585",
+  "11 button.permac.tap \"🧪 Testing All off\" @462,1661",
+  "12 button.find \"Search\" @748,767"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-five-three.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Hours, usage and alerts\"",
+   "uh": "three",
+   "text": "Hours, usage and alerts",
+   "font": "28/700",
+   "box": [
+    476,
+    173,
+    282,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "h2 \"Work hours\"",
+   "uh": "three.hours",
+   "text": "Work hours",
+   "font": "17/700",
+   "box": [
+    476,
+    238,
+    81,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.hours.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    484,
+    277,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "three.hours.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    523,
+    273,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    523,
+    295,
+    127,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Work\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    714,
+    281,
+    89,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"3 goals are finishing\"",
+   "uh": "three.hours.mac",
+   "text": "3 goals are finishing",
+   "font": "15/400",
+   "box": [
+    523,
+    314,
+    121,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    523,
+    333,
+    187,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "three.hours.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    523,
+    366,
+    60,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    523,
+    388,
+    127,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Personal\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    714,
+    374,
+    89,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"1 goal is finishing\"",
+   "uh": "three.hours.mac",
+   "text": "1 goal is finishing",
+   "font": "15/400",
+   "box": [
+    523,
+    407,
+    103,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    523,
+    426,
+    187,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"🛠️\"",
+   "uh": "three.hours.mac",
+   "text": "🛠️",
+   "font": "23.2/400",
+   "box": [
+    484,
+    463,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Build Mac\"",
+   "uh": "three.hours.mac",
+   "text": "Build Mac",
+   "font": "17/500",
+   "box": [
+    523,
+    459,
+    69,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    523,
+    481,
+    127,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Build Mac\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    714,
+    467,
+    89,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"2 goals are finishing\"",
+   "uh": "three.hours.mac",
+   "text": "2 goals are finishing",
+   "font": "15/400",
+   "box": [
+    523,
+    500,
+    121,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    523,
+    519,
+    187,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Morgan’s 16-inch MacBook Pro (Engineering)\"",
+   "uh": "three.hours.mac",
+   "text": "Morgan’s 16-inch MacBook Pro (Engineering)",
+   "font": "17/500",
+   "box": [
+    523,
+    552,
+    118,
+    63
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    523,
+    617,
+    127,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Morgan’s 16-inch MacBook Pro (Engineering)\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    714,
+    559,
+    89,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    523,
+    636,
+    187,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"🧪\"",
+   "uh": "three.hours.mac",
+   "text": "🧪",
+   "font": "23.2/400",
+   "box": [
+    484,
+    673,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Testing\"",
+   "uh": "three.hours.mac",
+   "text": "Testing",
+   "font": "17/500",
+   "box": [
+    523,
+    669,
+    50,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Closed until 8:00 AM\"",
+   "uh": "three.hours.mac",
+   "text": "Closed until 8:00 AM",
+   "font": "15/400",
+   "box": [
+    523,
+    691,
+    127,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Testing\"",
+   "uh": "three.hours.mac",
+   "text": "Work tonight",
+   "font": "17/500",
+   "box": [
+    714,
+    676,
+    89,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"1 goal is finishing\"",
+   "uh": "three.hours.mac",
+   "text": "1 goal is finishing",
+   "font": "15/400",
+   "box": [
+    523,
+    710,
+    103,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"8:00 AM to 5:00 PM, weekdays\"",
+   "uh": "three.hours.mac",
+   "text": "8:00 AM to 5:00 PM, weekdays",
+   "font": "15/400",
+   "box": [
+    523,
+    729,
+    187,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Claude usage\"",
+   "uh": "three.usage",
+   "text": "Claude usage",
+   "font": "17/700",
+   "box": [
+    476,
+    777,
+    98,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.usage.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    484,
+    808,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5
+  },
+  {
+   "el": "h3.strong \"Work\"",
+   "uh": "three.usage.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    523,
+    812,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    523,
+    841,
+    51,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 15
+   }
+  },
+  {
+   "el": "span.strong \"42% used\"",
+   "uh": "three.usage.mac",
+   "text": "42% used",
+   "font": "17/500",
+   "box": [
+    586,
+    841,
+    70,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 15
+   }
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    523,
+    880,
+    97,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 53
+   }
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    670,
+    841,
+    37,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 15
+   }
+  },
+  {
+   "el": "span.strong \"61% used\"",
+   "uh": "three.usage.mac",
+   "text": "61% used",
+   "font": "17/500",
+   "box": [
+    735,
+    841,
+    68,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 15
+   }
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    670,
+    880,
+    118,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 53
+   }
+  },
+  {
+   "el": "h3.strong \"Personal\"",
+   "uh": "three.usage.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    523,
+    929,
+    60,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 103
+   }
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    523,
+    957,
+    51,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 132
+   }
+  },
+  {
+   "el": "span.strong \"12% used\"",
+   "uh": "three.usage.mac",
+   "text": "12% used",
+   "font": "17/500",
+   "box": [
+    589,
+    957,
+    67,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 132
+   }
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    523,
+    997,
+    97,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 170
+   }
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    670,
+    957,
+    37,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 132
+   }
+  },
+  {
+   "el": "span.strong \"34% used\"",
+   "uh": "three.usage.mac",
+   "text": "34% used",
+   "font": "17/500",
+   "box": [
+    732,
+    957,
+    71,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 132
+   }
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    670,
+    997,
+    118,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 170
+   }
+  },
+  {
+   "el": "span.pic \"🛠️\"",
+   "uh": "three.usage.mac",
+   "text": "🛠️",
+   "font": "23.2/400",
+   "box": [
+    484,
+    1041,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 224
+   }
+  },
+  {
+   "el": "h3.strong \"Build Mac\"",
+   "uh": "three.usage.mac",
+   "text": "Build Mac",
+   "font": "17/500",
+   "box": [
+    523,
+    1045,
+    69,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 220
+   }
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    523,
+    1074,
+    51,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 248
+   }
+  },
+  {
+   "el": "span.strong.hot \"86% used\"",
+   "uh": "three.usage.mac",
+   "text": "86% used",
+   "font": "17/500",
+   "box": [
+    585,
+    1074,
+    71,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 248
+   }
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    523,
+    1113,
+    97,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 286
+   }
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    670,
+    1074,
+    37,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 248
+   }
+  },
+  {
+   "el": "span.strong \"71% used\"",
+   "uh": "three.usage.mac",
+   "text": "71% used",
+   "font": "17/500",
+   "box": [
+    736,
+    1074,
+    67,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 248
+   }
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    670,
+    1113,
+    118,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 286
+   }
+  },
+  {
+   "el": "h3.strong \"Morgan’s 16-inch MacBook Pro (Engineering)\"",
+   "uh": "three.usage.mac",
+   "text": "Morgan’s 16-inch MacBook Pro (Engineering)",
+   "font": "17/500",
+   "box": [
+    523,
+    1154,
+    214,
+    41
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 349
+   }
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    523,
+    1195,
+    51,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 370
+   }
+  },
+  {
+   "el": "span.strong \"0% used\"",
+   "uh": "three.usage.mac",
+   "text": "0% used",
+   "font": "17/500",
+   "box": [
+    594,
+    1195,
+    62,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 370
+   }
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    523,
+    1235,
+    97,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 408
+   }
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    670,
+    1195,
+    37,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 370
+   }
+  },
+  {
+   "el": "span.strong \"8% used\"",
+   "uh": "three.usage.mac",
+   "text": "8% used",
+   "font": "17/500",
+   "box": [
+    741,
+    1195,
+    62,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 370
+   }
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    670,
+    1235,
+    118,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 408
+   }
+  },
+  {
+   "el": "span.pic \"🧪\"",
+   "uh": "three.usage.mac",
+   "text": "🧪",
+   "font": "23.2/400",
+   "box": [
+    484,
+    1280,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 462
+   }
+  },
+  {
+   "el": "h3.strong \"Testing\"",
+   "uh": "three.usage.mac",
+   "text": "Testing",
+   "font": "17/500",
+   "box": [
+    523,
+    1283,
+    50,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 458
+   }
+  },
+  {
+   "el": "span.prose \"5 hours\"",
+   "uh": "three.usage.mac",
+   "text": "5 hours",
+   "font": "17/400",
+   "box": [
+    523,
+    1312,
+    51,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "span.strong \"23% used\"",
+   "uh": "three.usage.mac",
+   "text": "23% used",
+   "font": "17/500",
+   "box": [
+    586,
+    1312,
+    70,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "p.meta \"Resets 11:20 PM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets 11:20 PM",
+   "font": "15/400",
+   "box": [
+    523,
+    1351,
+    97,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 524
+   }
+  },
+  {
+   "el": "span.prose \"Week\"",
+   "uh": "three.usage.mac",
+   "text": "Week",
+   "font": "17/400",
+   "box": [
+    670,
+    1312,
+    37,
+    20
+   ],
+   "fg": "#3d4652",
+   "bg": "#f6f7f9",
+   "ratio": 8.92,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "span.strong \"40% used\"",
+   "uh": "three.usage.mac",
+   "text": "40% used",
+   "font": "17/500",
+   "box": [
+    731,
+    1312,
+    72,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 487
+   }
+  },
+  {
+   "el": "p.meta \"Resets Fri, 9:00 AM\"",
+   "uh": "three.usage.mac",
+   "text": "Resets Fri, 9:00 AM",
+   "font": "15/400",
+   "box": [
+    670,
+    1351,
+    118,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 524
+   }
+  },
+  {
+   "el": "h2 \"Alerts\"",
+   "uh": "three.alerts",
+   "text": "Alerts",
+   "font": "17/700",
+   "box": [
+    476,
+    1392,
+    44,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 567
+   }
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "three.alerts.mac",
+   "text": "💼",
+   "font": "23.2/400",
+   "box": [
+    484,
+    1433,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 616
+   }
+  },
+  {
+   "el": "span.strong \"Work\"",
+   "uh": "three.alerts.mac",
+   "text": "Work",
+   "font": "17/500",
+   "box": [
+    523,
+    1427,
+    35,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 602
+   }
+  },
+  {
+   "el": "span.meta \"All on\"",
+   "uh": "three.alerts.mac",
+   "text": "All on",
+   "font": "15/400",
+   "box": [
+    523,
+    1449,
+    34,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 622
+   }
+  },
+  {
+   "el": "span.strong \"Personal\"",
+   "uh": "three.alerts.mac",
+   "text": "Personal",
+   "font": "17/500",
+   "box": [
+    523,
+    1482,
+    60,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 657
+   }
+  },
+  {
+   "el": "span.meta \"3 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "text": "3 of 5 on",
+   "font": "15/400",
+   "box": [
+    523,
+    1504,
+    54,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 677
+   }
+  },
+  {
+   "el": "span.pic \"🛠️\"",
+   "uh": "three.alerts.mac",
+   "text": "🛠️",
+   "font": "23.2/400",
+   "box": [
+    484,
+    1543,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 726
+   }
+  },
+  {
+   "el": "span.strong \"Build Mac\"",
+   "uh": "three.alerts.mac",
+   "text": "Build Mac",
+   "font": "17/500",
+   "box": [
+    523,
+    1537,
+    69,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 712
+   }
+  },
+  {
+   "el": "span.meta \"4 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "text": "4 of 5 on",
+   "font": "15/400",
+   "box": [
+    523,
+    1559,
+    54,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 732
+   }
+  },
+  {
+   "el": "span.strong \"Morgan’s 16-inch MacBook Pro (Engineering)\"",
+   "uh": "three.alerts.mac",
+   "text": "Morgan’s 16-inch MacBook Pro (Engineering)",
+   "font": "17/500",
+   "box": [
+    523,
+    1592,
+    214,
+    41
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 788
+   }
+  },
+  {
+   "el": "span.meta \"All on\"",
+   "uh": "three.alerts.mac",
+   "text": "All on",
+   "font": "15/400",
+   "box": [
+    523,
+    1635,
+    34,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 808
+   }
+  },
+  {
+   "el": "span.pic \"🧪\"",
+   "uh": "three.alerts.mac",
+   "text": "🧪",
+   "font": "23.2/400",
+   "box": [
+    484,
+    1675,
+    22,
+    28
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 858
+   }
+  },
+  {
+   "el": "span.strong \"Testing\"",
+   "uh": "three.alerts.mac",
+   "text": "Testing",
+   "font": "17/500",
+   "box": [
+    523,
+    1669,
+    50,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 843
+   }
+  },
+  {
+   "el": "span.meta \"All off\"",
+   "uh": "three.alerts.mac",
+   "text": "All off",
+   "font": "15/400",
+   "box": [
+    523,
+    1690,
+    35,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 863
+   }
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "three",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    469,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Work\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    707,
+    272,
+    96,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Personal\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    707,
+    364,
+    96,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Build Mac\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    707,
+    457,
+    96,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Morgan’s 16-inch MacBook Pro (Engineering)\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    707,
+    550,
+    96,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Work tonight on Testing\"",
+   "uh": "three.hours.mac",
+   "control": true,
+   "size": [
+    106,
+    44
+   ],
+   "box": [
+    707,
+    667,
+    96,
+    40
+   ]
+  },
+  {
+   "el": "button.permac.tap \"💼 Work All on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    393,
+    61
+   ],
+   "box": [
+    462,
+    1420,
+    355,
+    55
+   ]
+  },
+  {
+   "el": "button.permac.tap \"Personal 3 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    393,
+    61
+   ],
+   "box": [
+    462,
+    1475,
+    355,
+    55
+   ]
+  },
+  {
+   "el": "button.permac.tap \"🛠️ Build Mac 4 of 5 on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    393,
+    61
+   ],
+   "box": [
+    462,
+    1530,
+    355,
+    55
+   ]
+  },
+  {
+   "el": "button.permac.tap \"Morgan’s 16-inch MacBook Pro (Engineering) All on\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    393,
+    85
+   ],
+   "box": [
+    462,
+    1585,
+    355,
+    76
+   ]
+  },
+  {
+   "el": "button.permac.tap \"🧪 Testing All off\"",
+   "uh": "three.alerts.mac",
+   "control": true,
+   "size": [
+    393,
+    61
+   ],
+   "box": [
+    462,
+    1661,
+    355,
+    55
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "three",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    748,
+    767,
+    54,
+    54
+   ]
+  }
+ ]
+}

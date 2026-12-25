@@ -1,0 +1,276 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "scale": 0.83,
+ "counts": {
+  "text": 11,
+  "controls": 5,
+  "tabStops": 5,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @469,126",
+  "2 button.barbtn.pill \"Edit name and picture\" @763,126",
+  "3 button.picbtn \"Change its picture\" @475,177",
+  "4 button.linkbtn.danger \"Disconnect Work\" @475,419",
+  "5 button.find \"Search\" @755,775"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-dark-mac.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Edit name and picture\"",
+   "uh": "mac",
+   "text": "Edit",
+   "font": "15/500",
+   "box": [
+    773,
+    136,
+    22,
+    17
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#171b21",
+   "ratio": 14.24,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "mac.head",
+   "text": "💼",
+   "font": "37.1/400",
+   "box": [
+    486,
+    183,
+    31,
+    41
+   ],
+   "fg": "#a1abb8",
+   "bg": "#232932",
+   "ratio": 6.3,
+   "need": 3
+  },
+  {
+   "el": "h1.headline \"Work\"",
+   "uh": "mac.head",
+   "text": "Work",
+   "font": "28/700",
+   "box": [
+    541,
+    171,
+    55,
+    31
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"MacBook Pro\"",
+   "uh": "mac.head",
+   "text": "MacBook Pro",
+   "font": "15/400",
+   "box": [
+    541,
+    200,
+    72,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"4 agents working on 3 goals\"",
+   "uh": "mac.head",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    541,
+    218,
+    154,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    475,
+    268,
+    75,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    505,
+    301,
+    91,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    505,
+    322,
+    59,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    505,
+    353,
+    97,
+    18
+   ],
+   "fg": "#e6e9ee",
+   "bg": "#0f1216",
+   "ratio": 15.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "15/400",
+   "box": [
+    505,
+    375,
+    132,
+    17
+   ],
+   "fg": "#a1abb8",
+   "bg": "#0f1216",
+   "ratio": 8.08,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Work\"",
+   "uh": "mac.leave",
+   "text": "Disconnect Work",
+   "font": "17/500",
+   "box": [
+    475,
+    428,
+    107,
+    18
+   ],
+   "fg": "#f47067",
+   "bg": "#0f1216",
+   "ratio": 6.58,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    469,
+    126,
+    36,
+    36
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Edit name and picture\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    763,
+    126,
+    42,
+    36
+   ]
+  },
+  {
+   "el": "button.picbtn \"Change its picture\"",
+   "uh": "mac.head",
+   "control": true,
+   "size": [
+    64,
+    64
+   ],
+   "box": [
+    475,
+    177,
+    53,
+    53
+   ]
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Work\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    129,
+    44
+   ],
+   "box": [
+    475,
+    419,
+    107,
+    36
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    755,
+    775,
+    50,
+    50
+   ]
+  }
+ ]
+}

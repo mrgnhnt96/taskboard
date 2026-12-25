@@ -1,0 +1,292 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "scale": 0.9,
+ "counts": {
+  "text": 11,
+  "controls": 6,
+  "tabStops": 6,
+  "issues": 0,
+  "unresolved": 0
+ },
+ "issues": [],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back to Goals\" @469,132",
+  "2 button.barbtn.pill \"Edit name and picture\" @757,132",
+  "3 button.picbtn \"Change its picture\" @476,188",
+  "4 button.linkbtn \"Set up\" @758,381",
+  "5 button.linkbtn.danger \"Disconnect Personal\" @476,452",
+  "6 button.find \"Search\" @748,767"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-mac.json",
+ "elements": [
+  {
+   "el": "button.barbtn.pill \"Edit name and picture\"",
+   "uh": "mac",
+   "text": "Edit",
+   "font": "15/500",
+   "box": [
+    768,
+    142,
+    24,
+    18
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5
+  },
+  {
+   "el": "h1.headline \"Personal\"",
+   "uh": "mac.head",
+   "text": "Personal",
+   "font": "28/700",
+   "box": [
+    549,
+    181,
+    104,
+    33
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"Mac Studio\"",
+   "uh": "mac.head",
+   "text": "Mac Studio",
+   "font": "15/400",
+   "box": [
+    549,
+    213,
+    67,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"2 agents working on 1 goal\"",
+   "uh": "mac.head",
+   "text": "2 agents working on 1 goal",
+   "font": "15/400",
+   "box": [
+    549,
+    232,
+    159,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "h2 \"Connection\"",
+   "uh": "mac.connection",
+   "text": "Connection",
+   "font": "17/700",
+   "box": [
+    476,
+    287,
+    81,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    509,
+    322,
+    99,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    509,
+    345,
+    64,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    509,
+    380,
+    106,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Not set up\"",
+   "uh": "mac.connection",
+   "text": "Not set up",
+   "font": "15/400",
+   "box": [
+    509,
+    403,
+    62,
+    18
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "text": "Set up",
+   "font": "17/500",
+   "box": [
+    758,
+    390,
+    45,
+    20
+   ],
+   "fg": "#2c55d4",
+   "bg": "#f6f7f9",
+   "ratio": 5.84,
+   "need": 4.5
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Personal\"",
+   "uh": "mac.leave",
+   "text": "Disconnect Personal",
+   "font": "17/500",
+   "box": [
+    476,
+    461,
+    142,
+    20
+   ],
+   "fg": "#b42318",
+   "bg": "#f6f7f9",
+   "ratio": 6.13,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.back \"Back to Goals\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    469,
+    132,
+    40,
+    40
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Edit name and picture\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    757,
+    132,
+    46,
+    40
+   ]
+  },
+  {
+   "el": "button.picbtn \"Change its picture\"",
+   "uh": "mac.head",
+   "control": true,
+   "size": [
+    64,
+    64
+   ],
+   "box": [
+    476,
+    188,
+    58,
+    58
+   ]
+  },
+  {
+   "el": "button.linkbtn \"Set up\"",
+   "uh": "mac.connection",
+   "control": true,
+   "size": [
+    50,
+    44
+   ],
+   "box": [
+    758,
+    381,
+    45,
+    40
+   ]
+  },
+  {
+   "el": "button.linkbtn.danger \"Disconnect Personal\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    157,
+    44
+   ],
+   "box": [
+    476,
+    452,
+    142,
+    40
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "mac",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    748,
+    767,
+    54,
+    54
+   ]
+  }
+ ]
+}

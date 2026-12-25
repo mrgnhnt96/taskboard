@@ -1,0 +1,706 @@
+{
+ "viewport": [
+  1280,
+  1000
+ ],
+ "counts": {
+  "text": 21,
+  "controls": 13,
+  "tabStops": 13,
+  "issues": 18,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "cut",
+   "el": "h1 \"Name and picture\"",
+   "by": "itself",
+   "px": 91
+  },
+  {
+   "kind": "covered",
+   "el": "h1 \"Name and picture\"",
+   "by": "div.body \"Question now Work · webapp Which page should it link from? \ud83d\""
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"🧪\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 39
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"🎧\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 39
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"📚\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 39
+  },
+  {
+   "kind": "cut",
+   "el": "span.pic \"🚀\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 39
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Choose a photo\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 111
+  },
+  {
+   "kind": "cut",
+   "el": "span \"Another emoji\"",
+   "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+   "px": 175
+  },
+  {
+   "kind": "overlap",
+   "el": "button.barbtn \"Cancel\"",
+   "with": "h1 \"Name and picture\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h1 \"Name and picture\"",
+   "with": "span.top \"Question now\""
+  },
+  {
+   "kind": "field-edge",
+   "el": "input \"Nickname\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#ffffff"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"No picture\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"House\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Game controller\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Test tube\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Headphones\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Books\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  },
+  {
+   "kind": "field-edge",
+   "el": "button[role=radio] \"Rocket\"",
+   "ratio": 1,
+   "need": 3,
+   "around": "#f6f7f9"
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn \"Cancel\" @468,185",
+  "2 button.barbtn.pill \"Save\" @732,185",
+  "3 input \"Nickname\" @484,558",
+  "4 button[role=radio] \"No picture\" @468,695",
+  "5 button[role=radio] \"Briefcase\" @557,695",
+  "6 button[role=radio] \"House\" @646,695",
+  "7 button[role=radio] \"Game controller\" @734,695",
+  "8 button[role=radio] \"Test tube\" @468,775",
+  "9 button[role=radio] \"Headphones\" @557,775",
+  "10 button[role=radio] \"Books\" @646,775",
+  "11 button[role=radio] \"Rocket\" @734,775",
+  "12 button.opt \"Choose a photo\" @452,851",
+  "13 button.opt \"Another emoji\" @452,915"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/1/shots/inspect-s-edit-200.json",
+ "elements": [
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "edit",
+   "text": "Cancel",
+   "font": "22/400",
+   "box": [
+    468,
+    192,
+    66,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5
+  },
+  {
+   "el": "h1 \"Name and picture\"",
+   "uh": "edit",
+   "text": "Name and picture",
+   "font": "22/500",
+   "box": [
+    468,
+    207,
+    69,
+    91
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "cut": {
+    "by": "itself",
+    "px": 91
+   },
+   "covered": "div.body \"Question now Work · webapp Which page should it link from? \ud83d\""
+  },
+  {
+   "el": "button.barbtn.pill \"Save\"",
+   "uh": "edit",
+   "text": "Save",
+   "font": "22/500",
+   "box": [
+    748,
+    192,
+    47,
+    29
+   ],
+   "fg": "#ffffff",
+   "bg": "#3563e9",
+   "ratio": 5.11,
+   "need": 4.5
+  },
+  {
+   "el": "span.top \"Question now\"",
+   "uh": "lock.alert",
+   "text": "Question now",
+   "font": "30/600",
+   "box": [
+    528,
+    267,
+    124,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span \"now\"",
+   "uh": "lock.alert",
+   "text": "now",
+   "font": "30/400",
+   "box": [
+    693,
+    267,
+    54,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.from \"Work · webapp\"",
+   "uh": "lock.alert",
+   "text": "Work · webapp",
+   "font": "30/600",
+   "box": [
+    528,
+    308,
+    201,
+    35
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.said \"Which page should it link from?\"",
+   "uh": "lock.alert",
+   "text": "Which page should it link from?",
+   "font": "30/400",
+   "box": [
+    528,
+    348,
+    160,
+    116
+   ],
+   "fg": "#ffffff",
+   "bg": "#3c4047",
+   "ratio": 10.41,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "lock.alert",
+   "text": "💼",
+   "font": "28/400",
+   "box": [
+    765,
+    347,
+    28,
+    37
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "span \"Nickname\"",
+   "uh": "edit.name",
+   "text": "Nickname",
+   "font": "30/400",
+   "box": [
+    484,
+    517,
+    132,
+    39
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 3
+  },
+  {
+   "el": "input \"Nickname\"",
+   "uh": "edit.name",
+   "text": "Work",
+   "font": "34/500",
+   "box": [
+    484,
+    558,
+    311,
+    48
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "h2#pich \"Picture\"",
+   "uh": "edit.picture",
+   "text": "Picture",
+   "font": "34/700",
+   "box": [
+    468,
+    641,
+    114,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3
+  },
+  {
+   "el": "span.pic.none \"None\"",
+   "uh": "edit.picture",
+   "text": "None",
+   "font": "15/500",
+   "box": [
+    489,
+    718,
+    36,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "edit.picture",
+   "text": "💼",
+   "font": "34.8/400",
+   "box": [
+    578,
+    706,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🏠\"",
+   "uh": "edit.picture",
+   "text": "🏠",
+   "font": "34.8/400",
+   "box": [
+    666,
+    706,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🎮\"",
+   "uh": "edit.picture",
+   "text": "🎮",
+   "font": "34.8/400",
+   "box": [
+    755,
+    706,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "span.pic \"🧪\"",
+   "uh": "edit.picture",
+   "text": "🧪",
+   "font": "34.8/400",
+   "box": [
+    489,
+    786,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 39
+   }
+  },
+  {
+   "el": "span.pic \"🎧\"",
+   "uh": "edit.picture",
+   "text": "🎧",
+   "font": "34.8/400",
+   "box": [
+    578,
+    786,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 39
+   }
+  },
+  {
+   "el": "span.pic \"📚\"",
+   "uh": "edit.picture",
+   "text": "📚",
+   "font": "34.8/400",
+   "box": [
+    666,
+    786,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 39
+   }
+  },
+  {
+   "el": "span.pic \"🚀\"",
+   "uh": "edit.picture",
+   "text": "🚀",
+   "font": "34.8/400",
+   "box": [
+    755,
+    786,
+    35,
+    46
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 39
+   }
+  },
+  {
+   "el": "span \"Choose a photo\"",
+   "uh": "edit.picture",
+   "text": "Choose a photo",
+   "font": "34/400",
+   "box": [
+    504,
+    860,
+    234,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 111
+   }
+  },
+  {
+   "el": "span \"Another emoji\"",
+   "uh": "edit.picture",
+   "text": "Another emoji",
+   "font": "34/400",
+   "box": [
+    504,
+    924,
+    210,
+    44
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "cut": {
+    "by": "div.uh-viewport \":host { color-scheme: light dark; } *, *::before, *::after {\"",
+    "px": 175
+   }
+  },
+  {
+   "el": "button.barbtn \"Cancel\"",
+   "uh": "edit",
+   "control": true,
+   "size": [
+    66,
+    44
+   ],
+   "box": [
+    468,
+    185,
+    66,
+    44
+   ]
+  },
+  {
+   "el": "button.barbtn.pill \"Save\"",
+   "uh": "edit",
+   "control": true,
+   "size": [
+    79,
+    44
+   ],
+   "box": [
+    732,
+    185,
+    79,
+    44
+   ]
+  },
+  {
+   "el": "input \"Nickname\"",
+   "uh": "edit.name",
+   "control": true,
+   "size": [
+    311,
+    48
+   ],
+   "box": [
+    484,
+    558,
+    311,
+    48
+   ]
+  },
+  {
+   "el": "button[role=radio] \"No picture\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    468,
+    695,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Briefcase\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    557,
+    695,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"House\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    646,
+    695,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Game controller\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    734,
+    695,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Test tube\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    468,
+    775,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Headphones\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    557,
+    775,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Books\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    646,
+    775,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button[role=radio] \"Rocket\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    77,
+    68
+   ],
+   "box": [
+    734,
+    775,
+    77,
+    68
+   ]
+  },
+  {
+   "el": "button.opt \"Choose a photo\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    375,
+    64
+   ],
+   "box": [
+    452,
+    851,
+    375,
+    64
+   ]
+  },
+  {
+   "el": "button.opt \"Another emoji\"",
+   "uh": "edit.picture",
+   "control": true,
+   "size": [
+    375,
+    64
+   ],
+   "box": [
+    452,
+    915,
+    375,
+    64
+   ]
+  }
+ ]
+}

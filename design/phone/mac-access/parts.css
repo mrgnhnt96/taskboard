@@ -1,0 +1,42 @@
+/* ---- The Macs sheet: the row filters, the button at its end opens the Mac ---- */
+.macline2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-right: var(--space-related); }
+.macline2 .choice { grid-template-columns: 40px 1fr 24px; padding-right: var(--space-related); }
+.choice .strong { font-weight: 500; }
+.choice .meta { display: block; }
+.infobtn { display: grid; place-items: center; min-width: 60px; min-height: 48px; border-radius: var(--radius-pill); color: var(--color-link); font-weight: 500; }
+.infobtn:active { background: var(--color-surface-sunken); }
+.allmacs { grid-template-columns: 40px 1fr 24px; }
+.allmacs > svg:first-child { justify-self: center; }
+.choice .bad, .meta .bad { color: var(--color-failed); font-weight: 500; }
+.choice.on .strong { font-weight: 700; }
+.sheet .rule { height: 1px; margin: var(--space-related) var(--space-gutter); background: var(--color-divider); }
+.choice .go { color: var(--color-on-surface-variant); }
+/* ---- Hours, usage and alerts ---- */
+.col { display: grid; gap: var(--space-group); align-content: start; min-width: 0; }
+.permac { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 var(--space-item); align-items: center; padding: var(--space-related) 0; }
+.permac.plain { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.permac > svg { color: var(--color-on-surface-variant); }
+.permac .meta { display: block; }
+.permac .linkbtn { padding-left: var(--space-related); }
+.linkbtn[aria-disabled="true"] { color: var(--color-on-surface-variant); }
+[data-text-scale="2"] .permac .linkbtn { grid-column: 2; justify-self: start; padding-left: 0; }
+.usemac { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-item); }
+.usemac .meters { grid-template-columns: 1fr 1fr; }
+[data-text-scale="2"] .usemac .meters { grid-template-columns: 1fr; }
+.usemac .top { flex-wrap: wrap; gap: 0 var(--space-related); }
+.usemac h3 { display: flex; align-items: center; min-height: 40px; font-size: var(--type-body-font-size); }
+.permac { align-items: start; }
+.permac.tap { align-items: center; }
+.permac .linkbtn { margin-top: calc((40px - var(--size-hit)) / 2); }
+.same { margin-top: calc(-1 * var(--space-inside)); }
+[data-uh="macs.more"] .choice { grid-template-columns: 40px 1fr auto; }
+[data-uh="macs.more"] .choice > svg { justify-self: center; }
+.usemacs { display: grid; gap: var(--space-group); }
+.permac.tap { width: calc(100% + var(--in-l) + var(--in-r)); margin: 0 calc(-1 * var(--in-r)) 0 calc(-1 * var(--in-l)); padding: var(--space-related) var(--in-r) var(--space-related) var(--in-l); min-height: var(--size-button); }
+.permac.tap:active { background: var(--color-surface-sunken); }
+.permac .go { color: var(--color-on-surface-variant); }
+.pad0 { padding: 0 var(--space-gutter) var(--space-related); }
+.sheet .opt { padding-left: var(--space-gutter); padding-right: var(--space-gutter); }
+.body section > .notice { margin-bottom: var(--space-item); }
+.skl { display: block; border-radius: 6px; background: var(--color-surface-sunken); height: 16px; margin: 6px 0; }
+.goalrow .thread { margin-top: var(--space-related); }
