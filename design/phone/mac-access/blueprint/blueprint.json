@@ -4,37 +4,40 @@
   "screens": [
     { "id": "macs", "title": "Macs", "sections": [
       { "name": "List", "job": "Choose whose work shows, or open one Mac", "role": "content", "states": ["default", "one-mac", "five", "mac-down", "looking"], "members": [
-        { "id": "all", "kind": "button", "text": "All Macs", "part": "choice" },
+        { "id": "all", "kind": "button", "text": "All Macs", "part": "choice", "states": ["default", "five", "mac-down", "looking"] },
         { "id": "mac", "kind": "list", "part": "mac-row", "items": [
           { "text": "Work", "meta": "4 agents working", "nav": "mac" },
           { "text": "Personal", "meta": "2 agents working", "nav": "mac" } ] } ] },
-      { "name": "More", "job": "Reach hours, usage and alerts, or add a Mac", "role": "content", "states": ["default", "one-mac", "five"], "members": [
-        { "id": "three", "kind": "button", "text": "Hours, usage and alerts", "nav": "three", "part": "choice" },
-        { "id": "connect", "kind": "button", "text": "Connect a Mac", "part": "choice" } ] } ] },
+      { "name": "More", "job": "Reach hours, usage and alerts, or add a Mac", "role": "content", "states": ["default", "one-mac", "five", "mac-down", "looking"], "members": [
+        { "id": "three", "kind": "button", "text": "Hours, usage and alerts", "nav": "three", "part": "choice",
+          "when": { "five": { "text": "Hours, usage and alerts Build Mac has used 86% of its 5 hours" } } },
+        { "id": "connect", "kind": "button", "text": "Connect a Mac", "part": "choice", "when": { "one-mac": { "text": "Connect another Mac" } } } ] } ] },
     { "id": "mac", "title": "One Mac", "sections": [
       { "name": "Head", "job": "Say which Mac this is and what it's doing", "role": "content", "states": ["default", "one-mac", "mac-down", "looking"], "members": [
         { "id": "picture", "kind": "image", "text": "The Mac's picture", "ratio": "1:1", "part": "mac-picture" },
-        { "id": "own", "kind": "text", "text": "MacBook Pro", "copy": "sample" },
-        { "id": "work", "kind": "text", "text": "4 agents working on 3 goals", "copy": "sample" } ] },
-      { "name": "Connection", "job": "Say how the iPhone reaches it", "role": "content", "states": ["default", "mac-down", "looking"], "members": [
-        { "id": "near", "kind": "text", "text": "Same network Connected", "part": "fact-row" },
-        { "id": "far", "kind": "text", "text": "Other networks Ready, through Tailscale", "part": "fact-row" } ] },
-      { "name": "Actions", "job": "Name it, or disconnect it", "role": "content", "states": ["default", "one-mac"], "members": [
-        { "id": "edit", "kind": "button", "text": "Name and picture", "part": "choice" },
+        { "id": "own", "kind": "text", "text": "MacBook Pro", "copy": "sample", "states": ["default", "mac-down", "looking"] },
+        { "id": "work", "kind": "text", "text": "4 agents working on 3 goals", "copy": "sample", "states": ["default", "one-mac", "mac-down"] } ] },
+      { "name": "Connection", "job": "Say how the iPhone reaches it", "role": "content", "states": ["default", "one-mac", "mac-down", "looking"], "members": [
+        { "id": "near", "kind": "text", "text": "Same network Connected", "part": "fact-row",
+          "when": {"default": {"text": "Same network Connected"}, "one-mac": {"text": "Same network Connected"}, "mac-down": {"text": "Same network No answer. It may be asleep or off. Try again"}, "looking": {"text": "Same network Looking for it"}} },
+        { "id": "far", "kind": "text", "text": "Other networks Ready, through Tailscale", "part": "fact-row",
+          "when": {"default": {"text": "Other networks Ready, through Tailscale"}, "one-mac": {"text": "Other networks Ready, through Tailscale"}, "mac-down": {"text": "Other networks Not set up Set up"}, "looking": {"text": "Other networks Not set up Set up"}} } ] },
+      { "name": "Actions", "job": "Name it, or disconnect it", "role": "content", "states": ["default", "one-mac", "mac-down", "looking"], "members": [
+        { "id": "edit", "kind": "button", "text": "Name and picture", "part": "choice", "when": { "one-mac": { "text": "Name this Mac" } } },
         { "id": "leave", "kind": "button", "text": "Disconnect", "part": "choice" } ] } ] },
     { "id": "three", "title": "Hours, usage and alerts", "sections": [
-      { "name": "Hours", "job": "See and change when each Mac works", "role": "content", "states": ["default", "one-mac", "five", "mac-down", "looking"], "members": [
+      { "name": "Hours", "job": "See and change when each Mac works", "role": "content", "states": ["default", "one-mac", "five", "mac-down", "looking", "muted"], "members": [
         { "id": "title", "kind": "title", "text": "Work hours" },
-        { "id": "same", "kind": "text", "text": "8:00 AM to 5:00 PM, weekdays", "copy": "sample" },
+        { "id": "same", "kind": "text", "text": "8:00 AM to 5:00 PM, weekdays", "copy": "sample", "states": ["default", "five", "mac-down", "looking", "muted"] },
         { "id": "mac", "kind": "list", "part": "hours-row", "items": [
           { "text": "Work", "meta": "Closed until 8:00 AM" }, { "text": "Personal", "meta": "Closed until 8:00 AM" } ] } ] },
-      { "name": "Usage", "job": "See how near each Mac is to its Claude limits", "role": "content", "states": ["default", "one-mac", "five", "looking"], "members": [
+      { "name": "Usage", "job": "See how near each Mac is to its Claude limits", "role": "content", "states": ["default", "one-mac", "five", "mac-down", "looking", "muted"], "members": [
         { "id": "title", "kind": "title", "text": "Claude usage" },
         { "id": "mac", "kind": "list", "part": "usage-meter", "items": [
           { "text": "Work", "meta": "42% used" }, { "text": "Personal", "meta": "12% used" } ] } ] },
       { "name": "Alerts", "job": "Choose what each Mac tells this iPhone", "role": "content", "pane": "secondary", "states": ["default", "one-mac", "five", "mac-down", "looking", "muted"], "members": [
         { "id": "title", "kind": "title", "text": "Alerts" },
-        { "id": "mac", "kind": "list", "part": "alerts-row", "items": [
+        { "id": "mac", "kind": "list", "part": "alerts-row", "states": ["default", "five", "mac-down", "looking", "muted"], "items": [
           { "text": "Work", "meta": "All on" }, { "text": "Personal", "meta": "3 of 5 on" } ] } ] } ] }
   ]
 }

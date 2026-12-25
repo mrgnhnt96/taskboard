@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
@@ -170,6 +171,27 @@ void main() {
     expect(tester.has('page-three'), isFalse);
     await tester.close();
   });
+
+  for (final width in const [393.0, 852.0]) {
+    testWidgets('VoiceOver reads hours, usage and then alerts at $width wide', (tester) async {
+      final semantics = tester.ensureSemantics();
+      // So high that all of it is on screen: what isn't has no semantics.
+      await three(tester, words: {}, size: Size(width, 2400));
+      await tester.until(() => tester.has('three.usage'));
+      await tester.rest();
+      const parts = {'three.hours', 'three.usage', 'three.alerts'};
+      final read = <String>[];
+      void listen(SemanticsNode node) {
+        if (parts.contains(node.identifier)) read.add(node.identifier);
+        node.debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder).forEach(listen);
+      }
+
+      listen(tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
+      expect(read, parts.toList());
+      semantics.dispose();
+      await tester.close();
+    });
+  }
 
   testWidgets('hours are said once while every Mac has the same', (tester) async {
     final opened = await three(tester, words: {});

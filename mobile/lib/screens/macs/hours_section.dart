@@ -27,12 +27,13 @@ import 'mac_pic.dart';
 class HoursSection extends StatelessWidget {
   const HoursSection({super.key});
 
-  /// The hours they all work, when there's more than one and all are known to work the same.
+  /// The hours they all work, when there's more than one and they work the same. One still being found isn't asked.
   static String? _shared(List<MacStore> macs) {
     if (macs.length < 2) return null;
     final spans = {
       for (final mac in macs)
-        if (mac.mac?.hours case final hours? when hours.on) hours.span else null,
+        if (!mac.isUnseen)
+          if (mac.mac?.hours case final hours? when hours.on) hours.span else null,
     };
     return spans.length == 1 ? spans.single : null;
   }

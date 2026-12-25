@@ -51,7 +51,8 @@ class MacPic extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: palette.sunken, borderRadius: BorderRadius.circular(size / 4)),
-      child: _inside(context, palette),
+      // Named, so the design check doesn't take an emoji for the words of its row.
+      child: Semantics(identifier: 'mac-picture', child: _inside(context, palette)),
     );
     return ExcludeSemantics(
       child: badge == null

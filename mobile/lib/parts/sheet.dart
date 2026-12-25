@@ -99,7 +99,13 @@ class SheetFrame extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, Space.item, Space.gutter, Space.related),
+              // The arrow stands where a page's does.
+              padding: EdgeInsets.fromLTRB(
+                arrow == null ? Space.gutter : Space.related,
+                Space.item,
+                Space.gutter,
+                Space.related,
+              ),
               child: Row(
                 spacing: Space.item,
                 children: [?arrow, isUnder ? const Spacer() : Expanded(child: heard), ?close],

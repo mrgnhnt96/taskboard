@@ -148,7 +148,13 @@
                 "color": "semantic.color.on-surface",
                 "background": "component.sheet.bg",
                 "type": null
-              }
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking"
+              ]
             },
             {
               "id": "mac",
@@ -189,7 +195,9 @@
           "states": [
             "default",
             "one-mac",
-            "five"
+            "five",
+            "mac-down",
+            "looking"
           ],
           "tokens": {
             "background": "semantic.color.surface-raised"
@@ -214,6 +222,11 @@
                 "color": "semantic.color.on-surface",
                 "background": "component.sheet.bg",
                 "type": "semantic.type.body"
+              },
+              "when": {
+                "five": {
+                  "text": "Hours, usage and alerts Build Mac has used 86% of its 5 hours"
+                }
               }
             },
             {
@@ -229,6 +242,11 @@
                 "color": "semantic.color.on-surface",
                 "background": "component.sheet.bg",
                 "type": "semantic.type.body"
+              },
+              "when": {
+                "one-mac": {
+                  "text": "Connect another Mac"
+                }
               }
             }
           ]
@@ -289,7 +307,12 @@
               "tokens": {
                 "color": "semantic.color.on-surface-variant",
                 "type": "semantic.type.meta"
-              }
+              },
+              "states": [
+                "default",
+                "mac-down",
+                "looking"
+              ]
             },
             {
               "id": "work",
@@ -303,7 +326,12 @@
               "tokens": {
                 "color": "semantic.color.on-surface-variant",
                 "type": "semantic.type.meta"
-              }
+              },
+              "states": [
+                "default",
+                "one-mac",
+                "mac-down"
+              ]
             }
           ]
         },
@@ -316,6 +344,7 @@
           "pane": "primary",
           "states": [
             "default",
+            "one-mac",
             "mac-down",
             "looking"
           ],
@@ -340,6 +369,20 @@
               "tokens": {
                 "color": "semantic.color.on-surface",
                 "type": "semantic.type.body-strong"
+              },
+              "when": {
+                "default": {
+                  "text": "Same network Connected"
+                },
+                "one-mac": {
+                  "text": "Same network Connected"
+                },
+                "mac-down": {
+                  "text": "Same network No answer. It may be asleep or off. Try again"
+                },
+                "looking": {
+                  "text": "Same network Looking for it"
+                }
               }
             },
             {
@@ -354,6 +397,20 @@
               "tokens": {
                 "color": "semantic.color.on-surface",
                 "type": "semantic.type.body-strong"
+              },
+              "when": {
+                "default": {
+                  "text": "Other networks Ready, through Tailscale"
+                },
+                "one-mac": {
+                  "text": "Other networks Ready, through Tailscale"
+                },
+                "mac-down": {
+                  "text": "Other networks Not set up Set up"
+                },
+                "looking": {
+                  "text": "Other networks Not set up Set up"
+                }
               }
             }
           ]
@@ -367,7 +424,9 @@
           "pane": "primary",
           "states": [
             "default",
-            "one-mac"
+            "one-mac",
+            "mac-down",
+            "looking"
           ],
           "tokens": {
             "background": "semantic.color.surface-raised"
@@ -391,6 +450,11 @@
                 "color": "semantic.color.on-surface",
                 "background": "component.sheet.bg",
                 "type": "semantic.type.body"
+              },
+              "when": {
+                "one-mac": {
+                  "text": "Name this Mac"
+                }
               }
             },
             {
@@ -429,7 +493,8 @@
             "one-mac",
             "five",
             "mac-down",
-            "looking"
+            "looking",
+            "muted"
           ],
           "tokens": {
             "background": "semantic.color.surface"
@@ -461,7 +526,14 @@
               "tokens": {
                 "color": "semantic.color.on-surface-variant",
                 "type": "semantic.type.meta"
-              }
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking",
+                "muted"
+              ]
             },
             {
               "id": "mac",
@@ -501,7 +573,9 @@
             "default",
             "one-mac",
             "five",
-            "looking"
+            "mac-down",
+            "looking",
+            "muted"
           ],
           "tokens": {
             "background": "semantic.color.surface"
@@ -612,7 +686,14 @@
               "tokens": {
                 "color": "semantic.color.on-surface",
                 "type": "semantic.type.body-strong"
-              }
+              },
+              "states": [
+                "default",
+                "five",
+                "mac-down",
+                "looking",
+                "muted"
+              ]
             }
           ]
         }

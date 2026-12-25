@@ -63,7 +63,6 @@ class UsageSection extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.item,
             children: [
               Container(
                 constraints: const BoxConstraints(minHeight: 40),
