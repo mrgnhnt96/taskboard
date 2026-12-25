@@ -103,6 +103,9 @@ class Frame extends ChangeNotifier {
   /// Closes the sheets, which are the navigator's.
   VoidCallback closeSheets = () {};
 
+  /// Opens the Macs sheet on one Mac, once its name and picture are done with.
+  void Function(MacStore mac) openMac = (_) {};
+
   var _tab = FrameTab.needs;
   final _open = {for (final tab in FrameTab.values) tab: <Open>[]};
   final _tops = {for (final tab in FrameTab.values) tab: ValueNotifier(0)};

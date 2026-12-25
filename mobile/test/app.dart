@@ -53,6 +53,16 @@ extension App on WidgetTester {
     await rest();
   }
 
+  /// The one of these that's in another, as in one Mac's row.
+  Finder within(String outer, String identifier) => find.descendant(of: id(outer), matching: id(identifier));
+
+  Future<void> tapWithin(String outer, String identifier) async {
+    final there = within(outer, identifier).hitTestable();
+    await until(() => there.evaluate().isNotEmpty, '$identifier in $outer');
+    await tap(there.first);
+    await rest();
+  }
+
   /// Taps some of the words in a text.
   Future<void> tapWords(Finder text, String words) async {
     final paragraph = renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText), matchRoot: true).first);

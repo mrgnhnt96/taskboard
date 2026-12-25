@@ -8,16 +8,19 @@ import '../../theme/type_style.dart';
 
 /// How much of one of Claude's limits is used, and when it starts again.
 class UsageMeter extends StatelessWidget {
-  const UsageMeter(this.usage, {super.key, required this.now});
+  const UsageMeter(this.usage, {super.key, required this.now, this.isShort = false});
 
   final Usage usage;
   final DateTime now;
+
+  /// It's beside another.
+  final bool isShort;
 
   static const _height = 8.0;
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context), isHot = usage.pct >= 90, corner = BorderRadius.circular(_height / 2);
+    final palette = Palette.of(context), isHot = usage.isHot, corner = BorderRadius.circular(_height / 2);
     return MergeSemantics(
       child: Semantics(
         identifier: 'usage-${usage.key.replaceAll('_', '-')}',
@@ -27,7 +30,7 @@ class UsageMeter extends StatelessWidget {
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: Space.item,
+              spacing: isShort ? Space.related : Space.item,
               children: [
                 Words(usage.title, TypeStyle.body, color: palette.prose),
                 Words('${usage.pct.toInt()}% used', TypeStyle.strong, color: isHot ? palette.failed.color : palette.text),
@@ -45,7 +48,7 @@ class UsageMeter extends StatelessWidget {
                 child: ColoredBox(color: palette.shades(isHot ? Tone.failed : Tone.working).color),
               ),
             ),
-            if (usage.resets(now: now) case final resets?) Words(resets, TypeStyle.meta, color: palette.faint),
+            if (usage.resets(now: now, isShort: isShort) case final resets?) Words(resets, TypeStyle.meta, color: palette.faint),
           ],
         ),
       ),

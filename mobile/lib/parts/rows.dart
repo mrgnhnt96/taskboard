@@ -289,16 +289,81 @@ class QuietBlock extends StatelessWidget {
 }
 
 /// Where rows will be, while the first read is on.
-class SkeletonRows extends StatefulWidget {
+class SkeletonRows extends StatelessWidget {
   const SkeletonRows({super.key, this.count = 5});
 
   final int count;
 
   @override
-  State<SkeletonRows> createState() => _SkeletonRowsState();
+  Widget build(BuildContext context) => _Breathing(
+    child: Column(
+      children: [
+        for (var place = 0; place < count; place++)
+          Padding(
+            padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(width: Measure.icon, child: _Bar(Measure.icon, 1)),
+                const SizedBox(width: Space.item),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.related,
+                    children: [_Bar(20, place.isEven ? .8 : .62), const _Bar(16, .42)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
-class _SkeletonRowsState extends State<SkeletonRows> with SingleTickerProviderStateMixin {
+/// Where a few lines under a title will be. `shares` say how much of the width each takes.
+class SkeletonLines extends StatelessWidget {
+  const SkeletonLines(this.shares, {super.key});
+
+  final List<double> shares;
+
+  @override
+  Widget build(BuildContext context) => _Breathing(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final share in shares) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: _Bar(16, share)),
+      ],
+    ),
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar(this.height, this.share);
+
+  final double height;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    widthFactor: share,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(color: Palette.of(context).sunken, borderRadius: BorderRadius.circular(Corner.tag)),
+    ),
+  );
+}
+
+class _Breathing extends StatefulWidget {
+  const _Breathing({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Breathing> createState() => _BreathingState();
+}
+
+class _BreathingState extends State<_Breathing> with SingleTickerProviderStateMixin {
   late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
   @override
@@ -314,44 +379,13 @@ class _SkeletonRowsState extends State<SkeletonRows> with SingleTickerProviderSt
   }
 
   @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    Widget bar(double height, double share) => FractionallySizedBox(
-      widthFactor: share,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(color: palette.sunken, borderRadius: BorderRadius.circular(Corner.tag)),
-      ),
-    );
-    return Semantics(
-      identifier: 'loading',
-      label: 'Loading',
-      container: true,
-      child: FadeTransition(
-        opacity: _breath.drive(Tween(begin: 1.0, end: .5).chain(CurveTween(curve: Curves.easeInOut))),
-        child: Column(
-          children: [
-            for (var place = 0; place < widget.count; place++)
-              Padding(
-                padding: Sides.of(context) + const EdgeInsets.symmetric(vertical: Space.item),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: Measure.icon, child: bar(Measure.icon, 1)),
-                    const SizedBox(width: Space.item),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: Space.related,
-                        children: [bar(20, place.isEven ? .8 : .62), bar(16, .42)],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    identifier: 'loading',
+    label: 'Loading',
+    container: true,
+    child: FadeTransition(
+      opacity: _breath.drive(Tween(begin: 1.0, end: .5).chain(CurveTween(curve: Curves.easeInOut))),
+      child: widget.child,
+    ),
+  );
 }

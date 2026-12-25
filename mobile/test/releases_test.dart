@@ -124,7 +124,7 @@ void main() {
     test('say when they start again, and what still finishes', () {
       final closed = hours({'next_open': '2026-12-24T08:00'}, goals: 2);
       expect(closed.title, 'Closed until 8:00 AM');
-      expect(closed.lines, ['2 goals are finishing', '9:00 AM to 5:00 PM']);
+      expect((closed.finishing, closed.span), ('2 goals are finishing', '9:00 AM to 5:00 PM'));
       expect(hours({'next_open': '2026-12-28T08:00'}).title, 'Closed until Monday at 8:00 AM');
     });
 
@@ -138,7 +138,8 @@ void main() {
     test('are nothing to change when they’re off', () {
       final always = hours({'on': false, 'open': true});
       expect(always.title, 'Always open');
-      expect([...always.lines, ...always.choices], isEmpty);
+      expect((always.finishing, always.span), (null, null));
+      expect(always.choices, isEmpty);
     });
   });
 
@@ -149,6 +150,8 @@ void main() {
     expect(usage(DateTime(2026, 12, 25, 9)).resets(now: now), 'Resets Friday at 9:00 AM');
     expect(usage(now.subtract(const Duration(minutes: 1))).resets(now: now), isNull);
     expect(usage(null).resets(now: now), isNull);
+    expect(usage(DateTime(2026, 12, 23, 23, 20)).resets(now: now, isShort: true), 'Resets 11:20 PM');
+    expect(usage(DateTime(2026, 12, 25, 9)).resets(now: now, isShort: true), 'Resets Fri, 9:00 AM');
   });
 }
 

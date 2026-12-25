@@ -128,7 +128,16 @@ class _FacePageState extends State<_FacePage> {
     _close();
   }
 
-  void _close() => Frame.read(context).close(widget.place);
+  /// Back to the Mac's own sheet, which it was opened from.
+  void _close() => Frame.read(context)
+    ..close(widget.place)
+    ..openMac(_mac);
+
+  void _popped(bool didPop, Object? _) {
+    final frame = Frame.read(context);
+    // Closed any other way, it's off the stack by now.
+    if (didPop && frame.openIn(frame.tab).any((page) => identical(page.place, widget.place))) frame.openMac(_mac);
+  }
 
   Future<void> _leave() async {
     _putAway();
@@ -141,6 +150,7 @@ class _FacePageState extends State<_FacePage> {
   Widget build(BuildContext context) => PopScope(
     // What's changed isn't swiped away.
     canPop: !_hasChanged,
+    onPopInvokedWithResult: _popped,
     child: PageFrame(
       id: 'face',
       title: 'Name and picture',

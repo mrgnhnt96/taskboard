@@ -290,6 +290,7 @@ class LinkWords extends StatelessWidget {
     this.glyph,
     this.isInBar = false,
     this.isFlush = false,
+    this.label,
   });
 
   final Glyph? glyph;
@@ -302,11 +303,15 @@ class LinkWords extends StatelessWidget {
   /// Whether its first letter stands under the words above it.
   final bool isFlush;
 
+  /// What VoiceOver says instead, when the words need the ones around them.
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), isInNotice = context.findAncestorWidgetOfExactType<Notice>() != null;
     return Press(
       id: id,
+      label: label,
       onTap: onTap,
       corner: Corner.tag,
       builder: (_, isPressed) => Container(

@@ -5,16 +5,14 @@ test "name a Mac and give it a picture" @smoke {
   settle off
   wait for #macs within 20s
   tap #macs
-  wait for #macs-page within 5s
-  tap #macs-page
-  wait for #page-macs within 5s
+  wait for #sheet-macs within 5s
   wait 600ms
   shot "macs"
-  tap #mac-mac_5dQ0hZ7rTqWc
-  wait for #page-mac within 5s
+  tap [id=/^macs\.list\.mac\.row\.open$/] in #mac-mac_5dQ0hZ7rTqWc
+  wait for #sheet-mac within 5s
   wait 600ms
   shot "mac"
-  tap #edit
+  tap [id=/^mac\.actions\.edit$/]
   wait for #page-face within 5s
   wait 600ms
   shot "face"
@@ -30,11 +28,11 @@ test "name a Mac and give it a picture" @smoke {
   tap #keep-editing
   wait for count(#sheet-discard) == 0 within 5s
   tap #save
-  wait for count(#page-face) == 0 within 5s
+  wait for #sheet-mac within 5s
   wait 600ms
   shot "mac-named"
-  tap #back
-  wait for count(#page-mac) == 0 within 5s
+  tap #sheet-back
+  wait for #sheet-macs within 5s
   wait 600ms
   shot "macs-named"
 }

@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoRouteTransitionMix
 import 'package:flutter/widgets.dart';
 
 import '../connecting/connect_page.dart';
+import '../parts/sheet.dart';
 import '../screens/goals_tab.dart';
 import '../screens/ideas_tab.dart';
 import '../screens/needs_tab.dart';
@@ -11,6 +12,7 @@ import '../theme/motion.dart';
 import '../theme/palette.dart';
 import 'dock.dart';
 import 'frame.dart';
+import 'macs_sheet.dart';
 import 'new_menu.dart';
 import 'refs.dart';
 
@@ -31,9 +33,13 @@ class _RootState extends State<Root> {
   @override
   void initState() {
     super.initState();
-    Frame.read(context).closeSheets = () {
-      if (mounted) Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
-    };
+    Frame.read(context)
+      ..closeSheets = () {
+        if (mounted) Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+      }
+      ..openMac = (mac) {
+        if (mounted) openSheet<void>(context, (_) => MacsSheet(mac: mac), isPressed: false).ignore();
+      };
   }
 
   @override

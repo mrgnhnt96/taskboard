@@ -231,7 +231,7 @@ slate drive --to phone --steps slate/start.slate --out build/slate
 `new-project.slate` which project it's for (with `many`), `attach.slate` its pictures and files (with `copied`),
 `planned-task.slate` a prompt that becomes one task,
 `plan-again.slate` a plan that can't run yet, `work.slate` goals, tasks, the backlog and search, `releases-macs.slate`
-releases and each Mac's page, `mac-names.slate` a Mac's nickname and picture, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
+releases, and each Mac's hours, usage and alerts, `mac-names.slate` a Mac's nickname and picture, `alerts.slate` turning notifications on, and `alerts-tapped.slate` what a tapped one opens.
 `search.slate` opens Search from every kind of screen, `goal-filter.slate` filters a goal of 100 tasks, and `plan-failed.slate`
 and `plan-problem.slate` show plans that went wrong. `down.slate`, `lost.slate`, `offline.slate`, `away.slate` and
 `denied.slate` show Macs that can't be reached, and `settled.slate` a day when nothing needs the owner. The top of each says
@@ -247,6 +247,8 @@ Everything a person can tap, type in, scroll or read a state from has a `Semanti
 - End a row's with the board's own reference as it's written there: `goal-G3`, `task-T12`, `question-N7`, `mac-<the Mac's id>`.
 - Two Macs can both have a `G3`. Wrap what belongs to a Mac in `mac-<id>`, and find it with `#goal-G3 in #mac-<id>`.
 - A part of a page has the part's name alone: `#title in #page-goal`.
+- What a design in `../design` names keeps that name, dots and all: `mac.actions.edit`. Slate finds it with
+  `[id=/^mac\.actions\.edit$/]`.
 - A row that's one button is one node, as VoiceOver reads it. Its text has every line of the row.
 - The page that's open is `page-<name>`, and its list `list-<name>`, so a test can wait for the one and scroll the other.
 - Keep an identifier once a `.slate` test uses it. It isn't text, so it's never translated or reworded.

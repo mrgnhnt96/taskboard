@@ -15,11 +15,12 @@ import '../../theme/type_style.dart';
 
 /// Asks before this phone forgets a Mac.
 class LeaveSheet extends StatefulWidget {
-  const LeaveSheet(this.mac, {super.key});
+  const LeaveSheet(this.mac, {super.key, required this.back});
 
   final MacStore mac;
 
-  static void open(BuildContext context, MacStore mac) => openSheet<void>(context, (_) => LeaveSheet(mac)).ignore();
+  /// To the Mac's own sheet, which it took the place of.
+  final VoidCallback back;
 
   @override
   State<LeaveSheet> createState() => _LeaveSheetState();
@@ -28,7 +29,7 @@ class LeaveSheet extends StatefulWidget {
 class _LeaveSheetState extends State<LeaveSheet> {
   var _isLeaving = false;
 
-  /// The Mac is told when it can be reached, and forgotten either way. That closes its page.
+  /// The Mac is told when it can be reached, and forgotten either way.
   Future<void> _leave() async {
     final mac = widget.mac, frame = Frame.read(context), sheet = Navigator.of(context);
     setState(() => _isLeaving = true);
@@ -50,6 +51,9 @@ class _LeaveSheetState extends State<LeaveSheet> {
     builder: (context, _) => SheetFrame(
       'Disconnect ${widget.mac.name}?',
       id: 'leave',
+      over: widget.back,
+      isHeard: true,
+      isQuestion: true,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -69,7 +73,10 @@ class _LeaveSheetState extends State<LeaveSheet> {
                   id: 'cannot-tell',
                   tone: Tone.idle,
                 ),
-              Pill('Disconnect', id: 'leave-now', look: PillLook.danger, onTap: _isLeaving ? null : _leave),
+              ButtonRow([
+                Pill('Cancel', id: 'leave-not', onTap: widget.back),
+                Pill('Disconnect', id: 'leave-now', look: PillLook.danger, onTap: _isLeaving ? null : _leave),
+              ]),
             ],
           ),
         ),

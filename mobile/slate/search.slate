@@ -101,14 +101,14 @@ test "from the releases and one of them" {
   wait for #page-goals within 5s
 }
 
-test "from the Macs and one of them" {
+test "from hours, usage and alerts" {
   settle off
   wait for #macs within 20s
   tap #macs
-  wait for #macs-page within 5s
+  wait for [id=/^macs\.more\.three$/] within 5s
   wait 600ms
-  tap #macs-page
-  searches_from("mac")
+  tap [id=/^macs\.more\.three$/]
+  searches_from("three")
   tap #back
   wait for #tab-needs within 5s
 }

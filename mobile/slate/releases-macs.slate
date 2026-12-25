@@ -62,29 +62,37 @@ test "cuts one again and follows it" {
   wait for #page-goals within 5s
 }
 
-test "one Mac's hours and alerts" @smoke {
+test "hours, usage and alerts, and disconnecting" @smoke {
   settle off
   wait for #macs within 20s
   tap #macs
-  wait for #macs-page within 5s
+  wait for [id=/^macs\.more\.three$/] within 5s
   wait 600ms
   shot "macs-sheet"
-  tap #macs-page
-  wait for #page-mac within 5s
-  wait for #hours-now within 5s
+  tap [id=/^macs\.more\.three$/]
+  wait for #page-three within 5s
+  wait for [id=/^three\.hours$/] within 5s
   wait 600ms
-  shot "mac"
-  scroll #list-mac until #alert-finished in #page-mac within 10s
+  shot "three"
+  scroll #list-three until #alert-finished in #page-three within 10s
   wait 600ms
   tap #alert-finished
   wait 600ms
-  shot "mac-alerts"
-  tap #disconnect
+  shot "three-alerts"
+  tap #back
+  wait for count(#page-three) == 0 within 5s
+  tap #macs
+  wait for [id=/^macs\.list\.mac\.row$/] within 5s
+  tap [id=/^macs\.list\.mac\.row$/]
+  wait for #sheet-mac within 5s
+  wait 600ms
+  shot "mac"
+  tap [id=/^mac\.actions\.leave$/]
   wait for #sheet-leave within 5s
   wait 600ms
   shot "mac-disconnect"
+  tap #leave-not
+  wait for #sheet-mac within 5s
   tap #sheet-close
-  wait for count(#sheet-leave) == 0 within 5s
-  tap #back
-  wait for count(#page-mac) == 0 within 5s
+  wait for count(#sheet-mac) == 0 within 5s
 }
