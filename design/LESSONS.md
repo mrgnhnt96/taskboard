@@ -62,3 +62,9 @@ it starts. Format: ultrahand `shared/learning/README.md`.
 - **Why:** "I think that these text inputs look terrible"
 - **Applies to:** mobile, tablet, desktop, review
 - **From:** the owner's note on New task's Title field (design/phone/new-project, round 1)
+
+## L11 · navigation · 2026-12-24
+- **Rule:** On the phone, a row's second action is a three-dot button, and the short details behind it open in a bottom sheet, not on a page of their own. A sheet opened from a sheet takes its place, with Back.
+- **Why:** On a word button, Open, that led to a page: "Can we make this 3 dots? And what if it opened a bottom sheet instead of a screen?"
+- **Applies to:** mobile, review
+- **From:** the owner's note on the Macs sheet (design/phone/mac-access, round 1)

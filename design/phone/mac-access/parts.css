@@ -3,7 +3,7 @@
 .macline2 .choice { grid-template-columns: 40px 1fr 24px; padding-right: var(--space-related); }
 .choice .strong { font-weight: 500; }
 .choice .meta { display: block; }
-.infobtn { display: grid; place-items: center; min-width: 60px; min-height: 48px; border-radius: var(--radius-pill); color: var(--color-link); font-weight: 500; }
+.infobtn { display: grid; place-items: center; width: 48px; min-height: 48px; border-radius: var(--radius-pill); color: var(--color-on-surface-variant); }
 .infobtn:active { background: var(--color-surface-sunken); }
 .allmacs { grid-template-columns: 40px 1fr 24px; }
 .allmacs > svg:first-child { justify-self: center; }
@@ -40,3 +40,15 @@
 .body section > .notice { margin-bottom: var(--space-item); }
 .skl { display: block; border-radius: 6px; background: var(--color-surface-sunken); height: 16px; margin: 6px 0; }
 .goalrow .thread { margin-top: var(--space-related); }
+.sheet > header.withback { justify-content: flex-start; padding-left: var(--space-gutter); }
+.sheet > header .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sheet > header h2:focus { outline: none; }
+.macabout { display: grid; grid-template-columns: auto 1fr; gap: var(--space-item); align-items: center; padding: var(--space-related) var(--space-gutter) var(--space-item); --pic: 56px; }
+.maclines { padding: 0 var(--space-gutter); }
+.choice.danger > svg { color: inherit; }
+:is(.infobtn, .macrow .go) svg { stroke-width: 3.2; color: var(--color-on-surface); }
+/* Large text: the sheet's bar holds its words to 22 px, and a long title goes under Back and Close and scrolls away. */
+.sheet > header .title { overflow-wrap: break-word; hyphens: auto; }
+[data-text-scale="2"] .sheet > header :is(.title, .btn) { font-size: 22px; line-height: 1.25; }
+[data-text-scale="2"] .sheet > header.withback { position: static; flex-wrap: wrap; justify-content: space-between; }
+[data-text-scale="2"] .sheet > header.withback .title { order: 3; flex: 1 0 100%; }

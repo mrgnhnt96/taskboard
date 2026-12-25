@@ -52,8 +52,8 @@ controls; almost no shadow; quick, springy motion that shows where something wen
 | A start time | set, changed and removed in one sheet; the time shows as the item's state | open | anything set for later can be found and undone |
 | Can't reach the Mac | actions go off, but the way to a question or design stays on, drawn as a second button | open | reading still works |
 | Times | 12-hour with AM or PM | locked | owner's rule |
-| Macs sheet | a row filters; Open at its end opens that Mac: name, picture, connection, disconnect. With one Mac the row opens it. There is no separate Macs page | open | a Mac is opened from its own name |
-| Hours, usage and alerts | one page with those three for every Mac, whatever the filter; a Mac's alerts open in a sheet, or are switches on the page with one Mac. Opened from the Macs sheet and from One Mac | open | the button opens what it says |
+| Macs sheet | a row filters; the three dots at its end swap the sheet for that Mac's own: connection, name and picture, disconnect, with Back to the list. With one Mac the whole row does it. There is no Macs page and no page for one Mac | open | a Mac is opened from its own row, without leaving the tab |
+| Hours, usage and alerts | one page with those three for every Mac, whatever the filter; a Mac's alerts open in a sheet, or are switches on the page with one Mac. Opened from the Macs sheet | open | the button opens what it says |
 | How a Mac is reached | two rows on One Mac: Same network, then Other networks (Tailscale, or how to add it) | open | the local network is the way in; Tailscale reads as an extra |
 | Writing something new | one full page per kind: the words are the page, options sit under them, the microphone is beside the main button; the title changes the kind and keeps the words | open | the words matter most; a wrong kind costs one tap |
 | Dictating | the goal thread becomes the live sound of your voice, then settles back into a line; words go in at the cursor of the field used last. An empty prompt leads with one filled Speak your prompt button | open | the same mark from the first word to the finished plan |

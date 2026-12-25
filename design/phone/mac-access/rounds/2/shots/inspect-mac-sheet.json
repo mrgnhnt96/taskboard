@@ -1,0 +1,884 @@
+{
+ "viewport": [
+  1280,
+  1100
+ ],
+ "counts": {
+  "text": 30,
+  "controls": 15,
+  "tabStops": 4,
+  "issues": 28,
+  "unresolved": 0
+ },
+ "issues": [
+  {
+   "kind": "covered",
+   "el": "h1.headline \"Goals\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.macname \"All Macs\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Running 3\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span \"3\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Take refunds from the order page\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"webapp · Work · 4 of 9\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Quiet hours for every room\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"roon-bridge · Personal · 3 of 5\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Retry a failed card payment\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"billing-api · Work · 1 of 6\"",
+   "by": "div.scrim"
+  },
+  {
+   "kind": "covered",
+   "el": "h2 \"Ready to start 2\"",
+   "by": "h2.title \"Work\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"2\"",
+   "by": "h2.title \"Work\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "by": "p.meta \"MacBook Pro\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "by": "p.meta \"4 agents working on 3 goals\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.strong \"Sign in with a passkey\"",
+   "by": "span.strong \"Same network\""
+  },
+  {
+   "kind": "covered",
+   "el": "span.meta \"webapp · Work · 0 of 7\"",
+   "by": "span \"Same network Connected\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"Needs me\"",
+   "by": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"Goals\"",
+   "by": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "kind": "covered",
+   "el": "span \"Ideas\"",
+   "by": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "kind": "overlap",
+   "el": "h2 \"Ready to start 2\"",
+   "with": "h2.title \"Work\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "with": "span.pic \"💼\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "with": "p.meta \"MacBook Pro\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "with": "span.pic \"💼\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "with": "p.meta \"MacBook Pro\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "with": "p.meta \"4 agents working on 3 goals\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Sign in with a passkey\"",
+   "with": "span.strong \"Same network\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.strong \"Sign in with a passkey\"",
+   "with": "span.meta \"Connected\""
+  },
+  {
+   "kind": "overlap",
+   "el": "span.meta \"webapp · Work · 0 of 7\"",
+   "with": "span.meta \"Connected\""
+  }
+ ],
+ "focusOrder": [
+  "1 button.barbtn.back \"Back\" @451,526",
+  "2 button.btn.small \"Close\" @750,526",
+  "3 button.choice \"Name and picture\" @443,798",
+  "4 button.choice.danger \"Disconnect\" @443,850"
+ ],
+ "file": "/Users/mrgnhnt96/Development/rust/taskboard/.claude/worktrees/slot-6/design/phone/mac-access/rounds/2/shots/inspect-mac-sheet.json",
+ "elements": [
+  {
+   "el": "h1.headline \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "28/700",
+   "box": [
+    459,
+    148,
+    75,
+    37
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 3,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.macname \"All Macs\"",
+   "uh": "frame.macs",
+   "text": "All Macs",
+   "font": "15/500",
+   "box": [
+    726,
+    157,
+    58,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#fcfdfd",
+   "ratio": 15.86,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "h2 \"Running 3\"",
+   "uh": "goals",
+   "text": "Running 3",
+   "font": "17/700",
+   "box": [
+    459,
+    219,
+    65,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span \"3\"",
+   "uh": "goals",
+   "text": "3",
+   "font": "17/400",
+   "box": [
+    532,
+    219,
+    10,
+    22
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.strong \"Take refunds from the order page\"",
+   "uh": "goals",
+   "text": "Take refunds from the order page",
+   "font": "17/500",
+   "box": [
+    495,
+    258,
+    257,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.meta \"webapp · Work · 4 of 9\"",
+   "uh": "goals",
+   "text": "webapp · Work · 4 of 9",
+   "font": "15/400",
+   "box": [
+    495,
+    283,
+    148,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.strong \"Quiet hours for every room\"",
+   "uh": "goals",
+   "text": "Quiet hours for every room",
+   "font": "17/500",
+   "box": [
+    495,
+    349,
+    205,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.meta \"roon-bridge · Personal · 3 of 5\"",
+   "uh": "goals",
+   "text": "roon-bridge · Personal · 3 of 5",
+   "font": "15/400",
+   "box": [
+    495,
+    374,
+    198,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.strong \"Retry a failed card payment\"",
+   "uh": "goals",
+   "text": "Retry a failed card payment",
+   "font": "17/500",
+   "box": [
+    495,
+    439,
+    211,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "span.meta \"billing-api · Work · 1 of 6\"",
+   "uh": "goals",
+   "text": "billing-api · Work · 1 of 6",
+   "font": "15/400",
+   "box": [
+    495,
+    464,
+    159,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "div.scrim"
+  },
+  {
+   "el": "h2 \"Ready to start 2\"",
+   "uh": "goals",
+   "text": "Ready to start 2",
+   "font": "17/700",
+   "box": [
+    459,
+    542,
+    113,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "h2.title \"Work\""
+  },
+  {
+   "el": "span \"2\"",
+   "uh": "goals",
+   "text": "2",
+   "font": "17/400",
+   "box": [
+    580,
+    542,
+    9,
+    22
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "h2.title \"Work\""
+  },
+  {
+   "el": "span.strong \"Show the week as a strip of days\"",
+   "uh": "goals",
+   "text": "Show the week as a strip of days",
+   "font": "17/500",
+   "box": [
+    495,
+    581,
+    251,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "p.meta \"MacBook Pro\""
+  },
+  {
+   "el": "span.meta \"taskboard · Personal · 0 of 4\"",
+   "uh": "goals",
+   "text": "taskboard · Personal · 0 of 4",
+   "font": "15/400",
+   "box": [
+    495,
+    606,
+    187,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "p.meta \"4 agents working on 3 goals\""
+  },
+  {
+   "el": "span.strong \"Sign in with a passkey\"",
+   "uh": "goals",
+   "text": "Sign in with a passkey",
+   "font": "17/500",
+   "box": [
+    495,
+    672,
+    170,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#f6f7f9",
+   "ratio": 15.08,
+   "need": 4.5,
+   "covered": "span.strong \"Same network\""
+  },
+  {
+   "el": "span.meta \"webapp · Work · 0 of 7\"",
+   "uh": "goals",
+   "text": "webapp · Work · 0 of 7",
+   "font": "15/400",
+   "box": [
+    495,
+    697,
+    147,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#f6f7f9",
+   "ratio": 5.06,
+   "need": 4.5,
+   "covered": "span \"Same network Connected\""
+  },
+  {
+   "el": "span \"Needs me\"",
+   "uh": "goals",
+   "text": "Needs me",
+   "font": "11/500",
+   "box": [
+    474,
+    885,
+    50,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5,
+   "covered": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "el": "span \"Goals\"",
+   "uh": "goals",
+   "text": "Goals",
+   "font": "11/700",
+   "box": [
+    557,
+    885,
+    29,
+    14
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5,
+   "covered": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "el": "span \"Ideas\"",
+   "uh": "goals",
+   "text": "Ideas",
+   "font": "11/500",
+   "box": [
+    630,
+    885,
+    28,
+    14
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#fefefe",
+   "ratio": 5.38,
+   "need": 4.5,
+   "covered": "button.choice.danger \"Disconnect\""
+  },
+  {
+   "el": "h2.title \"Work\"",
+   "text": "Work",
+   "font": "22/700",
+   "box": [
+    507,
+    533,
+    52,
+    29
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 3
+  },
+  {
+   "el": "span \"Close\"",
+   "text": "Close",
+   "font": "15/500",
+   "box": [
+    766,
+    537,
+    38,
+    20
+   ],
+   "fg": "#1c2129",
+   "bg": "#e9ecf0",
+   "ratio": 13.64,
+   "need": 4.5
+  },
+  {
+   "el": "span.pic \"💼\"",
+   "uh": "mac.head",
+   "text": "💼",
+   "font": "32.5/400",
+   "box": [
+    471,
+    593,
+    32,
+    42
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#e9ecf0",
+   "ratio": 4.58,
+   "need": 3
+  },
+  {
+   "el": "p.meta \"MacBook Pro\"",
+   "uh": "mac.head",
+   "text": "MacBook Pro",
+   "font": "15/400",
+   "box": [
+    527,
+    593,
+    87,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "p.meta \"4 agents working on 3 goals\"",
+   "uh": "mac.head",
+   "text": "4 agents working on 3 goals",
+   "font": "15/400",
+   "box": [
+    527,
+    614,
+    186,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Same network\"",
+   "uh": "mac.connection",
+   "text": "Same network",
+   "font": "17/500",
+   "box": [
+    495,
+    662,
+    109,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Connected\"",
+   "uh": "mac.connection",
+   "text": "Connected",
+   "font": "15/400",
+   "box": [
+    495,
+    688,
+    71,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span.strong \"Other networks\"",
+   "uh": "mac.connection",
+   "text": "Other networks",
+   "font": "17/500",
+   "box": [
+    495,
+    725,
+    117,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span.meta \"Ready, through Tailscale\"",
+   "uh": "mac.connection",
+   "text": "Ready, through Tailscale",
+   "font": "15/400",
+   "box": [
+    495,
+    751,
+    159,
+    20
+   ],
+   "fg": "#5f6b7a",
+   "bg": "#ffffff",
+   "ratio": 5.43,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Name and picture\"",
+   "uh": "mac.edit",
+   "text": "Name and picture",
+   "font": "17/400",
+   "box": [
+    495,
+    812,
+    134,
+    22
+   ],
+   "fg": "#1c2129",
+   "bg": "#ffffff",
+   "ratio": 16.17,
+   "need": 4.5
+  },
+  {
+   "el": "span \"Disconnect\"",
+   "uh": "mac.leave",
+   "text": "Disconnect",
+   "font": "17/400",
+   "box": [
+    495,
+    864,
+    83,
+    22
+   ],
+   "fg": "#b42318",
+   "bg": "#ffffff",
+   "ratio": 6.57,
+   "need": 4.5
+  },
+  {
+   "el": "button.barbtn.pill \"Macs, All Macs\"",
+   "uh": "frame.macs",
+   "control": true,
+   "size": [
+    134,
+    44
+   ],
+   "box": [
+    686,
+    145,
+    134,
+    44
+   ]
+  },
+  {
+   "el": "button.row \"Take refunds from the order page webapp · Work · 4 of 9\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    443,
+    246,
+    393,
+    91
+   ]
+  },
+  {
+   "el": "button.row \"Quiet hours for every room roon-bridge · Personal · 3 of 5\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    443,
+    337,
+    393,
+    91
+   ]
+  },
+  {
+   "el": "button.row \"Retry a failed card payment billing-api · Work · 1 of 6\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    443,
+    427,
+    393,
+    91
+   ]
+  },
+  {
+   "el": "button.row \"Show the week as a strip of days taskboard · Personal · 0 of\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    443,
+    569,
+    393,
+    91
+   ]
+  },
+  {
+   "el": "button.row \"Sign in with a passkey webapp · Work · 0 of 7\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    393,
+    91
+   ],
+   "box": [
+    443,
+    660,
+    393,
+    91
+   ]
+  },
+  {
+   "el": "button.tab \"Needs me\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    463,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Goals\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    535,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.tab \"Ideas\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    72,
+    52
+   ],
+   "box": [
+    608,
+    854,
+    72,
+    52
+   ]
+  },
+  {
+   "el": "button.find \"Search\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    692,
+    850,
+    60,
+    60
+   ]
+  },
+  {
+   "el": "button.new \"New\"",
+   "uh": "goals",
+   "control": true,
+   "size": [
+    60,
+    60
+   ],
+   "box": [
+    760,
+    850,
+    60,
+    60
+   ]
+  },
+  {
+   "el": "button.barbtn.back \"Back\"",
+   "control": true,
+   "size": [
+    44,
+    44
+   ],
+   "box": [
+    451,
+    526,
+    44,
+    44
+   ]
+  },
+  {
+   "el": "button.btn.small \"Close\"",
+   "control": true,
+   "size": [
+    70,
+    44
+   ],
+   "box": [
+    750,
+    526,
+    70,
+    44
+   ]
+  },
+  {
+   "el": "button.choice \"Name and picture\"",
+   "uh": "mac.edit",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    443,
+    798,
+    393,
+    52
+   ]
+  },
+  {
+   "el": "button.choice.danger \"Disconnect\"",
+   "uh": "mac.leave",
+   "control": true,
+   "size": [
+    393,
+    52
+   ],
+   "box": [
+    443,
+    850,
+    393,
+    52
+   ]
+  }
+ ]
+}

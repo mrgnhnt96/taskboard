@@ -477,7 +477,7 @@ h1:focus { outline: none; }
 .macline2 .choice { grid-template-columns: 40px 1fr 24px; padding-right: var(--space-related); }
 .choice .strong { font-weight: 500; }
 .choice .meta { display: block; }
-.infobtn { display: grid; place-items: center; min-width: 60px; min-height: 48px; border-radius: var(--radius-pill); color: var(--color-link); font-weight: 500; }
+.infobtn { display: grid; place-items: center; width: 48px; min-height: 48px; border-radius: var(--radius-pill); color: var(--color-on-surface-variant); }
 .infobtn:active { background: var(--color-surface-sunken); }
 .allmacs { grid-template-columns: 40px 1fr 24px; }
 .allmacs > svg:first-child { justify-self: center; }
@@ -514,9 +514,20 @@ h1:focus { outline: none; }
 .body section > .notice { margin-bottom: var(--space-item); }
 .skl { display: block; border-radius: 6px; background: var(--color-surface-sunken); height: 16px; margin: 6px 0; }
 .goalrow .thread { margin-top: var(--space-related); }
+.sheet > header.withback { justify-content: flex-start; padding-left: var(--space-gutter); }
+.sheet > header .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sheet > header h2:focus { outline: none; }
+.macabout { display: grid; grid-template-columns: auto 1fr; gap: var(--space-item); align-items: center; padding: var(--space-related) var(--space-gutter) var(--space-item); --pic: 56px; }
+.maclines { padding: 0 var(--space-gutter); }
+.choice.danger > svg { color: inherit; }
+:is(.infobtn, .macrow .go) svg { stroke-width: 3.2; color: var(--color-on-surface); }
+/* Large text: the sheet's bar holds its words to 22 px, and a long title goes under Back and Close and scrolls away. */
+.sheet > header .title { overflow-wrap: break-word; hyphens: auto; }
+[data-text-scale="2"] .sheet > header :is(.title, .btn) { font-size: 22px; line-height: 1.25; }
+[data-text-scale="2"] .sheet > header.withback { position: static; flex-wrap: wrap; justify-content: space-between; }
+[data-text-scale="2"] .sheet > header.withback .title { order: 3; flex: 1 0 100%; }
 </style>
 <section data-screen="goals" data-title="Goals" data-uh="goals"></section>
-<section data-screen="mac" data-title="One Mac" data-uh="mac"></section>
 <section data-screen="edit" data-title="Name and picture" data-uh="edit"></section>
 <section data-screen="three" data-title="Hours, usage and alerts" data-uh="three"></section>
 <div class="layer" id="layer" hidden></div></template>
@@ -549,11 +560,11 @@ window.ultrahandSetup = function (canvas) {
   function redraw() { tell(); $('.pics').innerHTML = tiles(); canvas.refresh(); }
   function tell() { var t = draft.nick.trim(), o = same(cur, t); $('.twin').textContent = o ? M_own(o) + ' is already called ' + name(o) + '.' : ''; $('.count').textContent = draft.nick.length >= 15 ? draft.nick.length + ' of 20' : ''; $('.preview').innerHTML = preview(); $('.preview').setAttribute('aria-label', 'Preview: ' + $('.preview').textContent); }
   var $ = canvas.$, $$ = canvas.$$, layer = $('#layer'), opener = null;
-  var P = { search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21', mac: 'M5 5h14v10H5zM2.5 19h19', off: 'M4 4l16 16M8.5 15.5a5 5 0 0 1 5-1.3M5 12a10 10 0 0 1 5-2.7M14 9.2A10 10 0 0 1 19 12M12 19v.1', back: 'M15 5l-7 7 7 7', go: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', tick: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14', wifi: 'M3 9.5c5-4.6 13-4.6 18 0M6.5 13c3-2.8 8-2.8 11 0M10 16.5c1.2-1 2.8-1 4 0M12 19.5v.01', away: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18', photos: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15.5 8.8v.1', smile: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10v.1M15 10v.1M8.5 14.5c2 2 5 2 7 0', question: 'M4 5h16v11H11l-4 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.6v.1', design: 'M4 4h16v16H4zM4 9h16M10 9v11', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16v.1', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', goals: 'M3 17h4M10 17h4M10 13h4M17 17h4', needs: 'M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5', ideas: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z', gauge: 'M4 18a9 9 0 1 1 16 0M12 14l4-5', phone: 'M7 3h10v18H7zM11 18h2', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5v.1', work: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5.5 3.5-5.5 3.5z' };
+  var P = { search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21', mac: 'M5 5h14v10H5zM2.5 19h19', pencil: 'M4 20l1-4.5L16.5 4 20 7.5 8.5 19z', off: 'M4 4l16 16M8.5 15.5a5 5 0 0 1 5-1.3M5 12a10 10 0 0 1 5-2.7M14 9.2A10 10 0 0 1 19 12M12 19v.1', back: 'M15 5l-7 7 7 7', go: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', tick: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14', wifi: 'M3 9.5c5-4.6 13-4.6 18 0M6.5 13c3-2.8 8-2.8 11 0M10 16.5c1.2-1 2.8-1 4 0M12 19.5v.01', away: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18', photos: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15.5 8.8v.1', smile: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10v.1M15 10v.1M8.5 14.5c2 2 5 2 7 0', question: 'M4 5h16v11H11l-4 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.6v.1', design: 'M4 4h16v16H4zM4 9h16M10 9v11', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16v.1', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', goals: 'M3 17h4M10 17h4M10 13h4M17 17h4', needs: 'M4 5h16v14H4zM4 13h5l1.5 2.5h3L15 13h5', ideas: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2h5.4c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z', gauge: 'M4 18a9 9 0 1 1 16 0M12 14l4-5', phone: 'M7 3h10v18H7zM11 18h2', minus: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8', more: 'M5.5 12h.1M12 12h.1M18.5 12h.1', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5v.1', work: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5.5 3.5-5.5 3.5z' };
   function ic(n, s) { s = s || 24; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
   var MORE = ['🐙', '🌵', '☕️', '🎸', '🛠️', '🌙', '🍕', '🦊', '⚡️', '🎨', '🏢', '🐶'];
   var KINDS = [['question', 'A question'], ['design', 'Something to approve or do'], ['stop', 'Something broke'], ['clock', 'Nothing is running'], ['goals', 'A goal finished']];
-  var macs, order, cur = 'work', only = null, draft, was = '', backTo = 'goals';
+  var macs, order, cur = 'work', only = null, draft, was = '', reopen = false;
   function is(s) { return canvas.state === s; }
   function reset() {
     var all = [true, true, true, true, true];
@@ -614,20 +625,20 @@ window.ultrahandSetup = function (canvas) {
     var h = '<div data-section="Macs" data-uh="macs.list">', w = hot();
     if (many()) {
       h += '<div role="radiogroup" aria-label="Show work from"><button class="choice allmacs' + (only ? '' : ' on') + '" role="radio" tabindex="' + (only ? -1 : 0) + '" aria-checked="' + !only + '" data-act="only" data-id="">' + ic('needs') + '<span class="strong">All Macs</span>' + (only ? '' : '<span class="tick">' + ic('tick') + '</span>') + '</button>';
-      h += ids().map(function (m) { var on = only === m; return '<div class="macline2" data-uh="macs.mac"><button class="choice' + (on ? ' on' : '') + '" role="radio" tabindex="' + (on ? 0 : -1) + '" aria-checked="' + on + '" data-act="only" data-id="' + m + '">' + macPic(m) + '<span><span class="strong">' + esc(full(m)) + '</span><span class="meta">' + doing(m) + '</span></span>' + (on ? '<span class="tick">' + ic('tick') + '</span>' : '') + '</button><button class="infobtn" data-act="open" data-id="' + m + '" aria-label="Open ' + esc(full(m)) + '" data-uh="macs.open">Open</button></div>'; }).join('') + '</div>';
-    } else h += '<button class="choice macrow" data-act="open" data-id="' + ids()[0] + '" data-uh="macs.open">' + macPic(ids()[0]) + '<span><span class="strong">' + esc(full(ids()[0])) + '</span><span class="meta">' + doing(ids()[0]) + '</span></span><span class="go">' + ic('go', 16) + '</span></button>';
+      h += ids().map(function (m) { var on = only === m; return '<div class="macline2" data-uh="macs.mac"><button class="choice' + (on ? ' on' : '') + '" role="radio" tabindex="' + (on ? 0 : -1) + '" aria-checked="' + on + '" data-act="only" data-id="' + m + '">' + macPic(m) + '<span><span class="strong">' + esc(full(m)) + '</span><span class="meta">' + doing(m) + '</span></span>' + (on ? '<span class="tick">' + ic('tick') + '</span>' : '') + '</button><button class="infobtn" data-act="open" data-id="' + m + '" aria-haspopup="dialog" aria-label="More about ' + esc(full(m)) + '" data-uh="macs.open">' + ic('more') + '</button></div>'; }).join('') + '</div>';
+    } else h += '<button class="choice macrow" data-act="open" aria-haspopup="dialog" aria-label="' + esc(name(ids()[0])) + ', ' + doing(ids()[0]).replace(/<[^>]*>/g, '') + '. More about this Mac" data-id="' + ids()[0] + '" data-uh="macs.open">' + macPic(ids()[0]) + '<span><span class="strong">' + esc(full(ids()[0])) + '</span><span class="meta">' + doing(ids()[0]) + '</span></span><span class="go">' + ic('more') + '</span></button>';
     h += '</div><div class="rule"></div><div data-section="Everything else" data-uh="macs.more"><button class="choice" data-act="three" data-uh="macs.three">' + ic('gauge') + '<span>Hours, usage and alerts' + (w ? '<span class="meta"><span class="bad">' + w + '</span></span>' : '') + '</span><span class="go">' + ic('go', 16) + '</span></button><button class="choice" data-act="connect" data-uh="macs.connect">' + ic('plus') + '<span>Connect ' + (many() ? 'a' : 'another') + ' Mac</span></button></div>';
     openSheet(many() ? 'Macs' : 'Mac', h, 'macs');
   }
 
-  /* ---- One Mac ---- */
-  function page() {
+  /* ---- One Mac: takes the Macs sheet's place, and Back returns to it ---- */
+  function macSheet(row) {
     var m = cur, M = macs[m], d = down(m), l = looking(m), has = M.nick || M.pic;
     function line(i, t, s, right) { return '<li class="linkrow">' + ic(i) + '<span><span class="strong">' + t + '</span><br><span class="meta">' + s + '</span></span>' + (right || '') + '</li>'; }
-    put('mac', '<div class="page" data-tone="' + (d ? 'failed' : 'plain') + '">' + backbar(esc(name(m)), '<button class="barbtn pill" data-act="edit" aria-label="' + (has ? 'Edit name and picture' : 'Name this Mac') + '">' + (has ? 'Edit' : 'Name this Mac') + '</button>') +
-      '<div class="field"><div class="machead" data-section="The Mac" data-uh="mac.head"><button class="picbtn" data-act="edit" aria-label="Change its picture">' + pic(M.pic) + '</button><div>' + (d ? '<div class="kind">' + ic('off', 20) + '<span>Can’t reach it</span></div>' : '') + '<h1 class="headline">' + esc(name(m)) + '</h1>' + (M.nick ? '<p class="meta">' + esc(M.own) + '</p>' : '') + (l ? '' : '<p class="meta">' + (d ? 'Last updated 9:12 PM' : running(m)) + '</p>') + '</div></div></div><div class="body">' +
-      '<section data-section="Connection" data-uh="mac.connection"><h2>Connection</h2><ul>' + line('wifi', 'Same network', d ? 'No answer. It may be asleep or off.' : l ? 'Looking for it' : 'Connected', d ? link('Try again', 'retry') : '') + line('away', 'Other networks', m === 'home' ? 'Not set up' : 'Ready, through Tailscale', m === 'home' ? link('Set up', 'none') : '') + '</ul></section><section data-section="Its hours, usage and alerts" data-uh="mac.three"><div class="edge"><button class="opt" data-act="three">' + ic('gauge') + '<span>Hours, usage and alerts</span><span class="go">' + ic('go', 16) + '</span></button></div></section>' +
-      '<section data-section="Disconnect" data-uh="mac.leave"><button class="linkbtn danger" data-act="leave">Disconnect ' + esc(name(m)) + '</button></section></div>' + find() + '</div>');
+    openSheet(full(m), '<div class="macabout" data-section="The Mac" data-uh="mac.head">' + macPic(m) + '<div>' + (M.nick ? '<p class="meta">' + esc(M.own) + '</p>' : '') + '<p class="meta">' + (d ? '<span class="bad">Can’t reach it</span> · Last updated 9:12 PM' : l ? (M.nick ? '' : 'Looking for it') : running(m)) + '</p></div></div>' +
+      '<ul class="maclines" data-section="Connection" data-uh="mac.connection">' + (l && !M.nick ? '' : line('wifi', 'Same network', d ? 'No answer. It may be asleep or off.' : l ? 'Looking for it' : 'Connected', d ? link('Try again', 'retry') : '')) + line('away', 'Other networks', m === 'home' ? 'Not set up' : 'Ready, through Tailscale', m === 'home' ? link('Set up', 'none') : '') + '</ul><div class="rule"></div>' +
+      '<div data-section="Change it" data-uh="mac.actions"><button class="choice" data-act="edit" data-uh="mac.edit">' + ic('pencil') + '<span>' + (has ? 'Name and picture' : 'Name this Mac') + '</span><span class="go">' + ic('go', 16) + '</span></button><button class="choice danger" data-act="leave" data-uh="mac.leave">' + ic('minus') + '<span>Disconnect</span></button></div>', 'macs', 'tomacs');
+    if (row) $('#layer [data-act="' + row + '"]').focus({ preventScroll: true });
   }
 
   /* ---- Hours, usage and alerts, for every Mac ---- */
@@ -655,17 +666,17 @@ window.ultrahandSetup = function (canvas) {
       '</section></div></div>' + find() + '</div>');
   }
 
-  function render() { ({ goals: goalsPage, mac: page, edit: edit, three: three })[canvas.screen](); }
+  function render() { ({ goals: goalsPage, edit: edit, three: three })[canvas.screen](); }
   function focus(sel) { var b = $('[data-screen="' + canvas.screen + '"] ' + sel); if (b) b.focus({ preventScroll: true }); }
-  function openSheet(title, inner, from) { opener = from.charAt(0) === '[' ? from : '[data-act="' + from + '"]'; layer.innerHTML = '<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-section="' + esc(title) + '"><header><h2 class="title">' + esc(title) + '</h2>' + (from === 'cancel' ? '' : btn(from === 'leave' ? 'Cancel' : 'Close', 'close', 'small')) + '</header>' + inner + '</div>'; layer.hidden = false; $('[data-screen="' + canvas.screen + '"]').inert = true; layer.querySelector('.sheet button').focus({ preventScroll: true }); canvas.refresh(); }
+  function openSheet(title, inner, from, back) { opener = from.charAt(0) === '[' ? from : '[data-act="' + from + '"]'; layer.innerHTML = '<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-section="' + esc(title) + '"><header' + (back ? ' class="withback"' : '') + '>' + (back ? '<button class="barbtn back" data-act="' + back + '" aria-label="Back">' + ic('back') + '</button>' : '') + '<h2 class="title">' + esc(title) + '</h2>' + (from === 'cancel' ? '' : back === 'tomac' ? '' : btn('Close', 'close', 'small')) + '</header>' + inner + '</div>'; layer.hidden = false; $('[data-screen="' + canvas.screen + '"]').inert = true; var first = back ? layer.querySelector('.sheet h2') : layer.querySelector('.sheet button'); first.tabIndex = back ? -1 : 0; first.focus({ preventScroll: true }); canvas.refresh(); }
   function closeSheet() { if (layer.hidden) return; layer.hidden = true; layer.innerHTML = ''; $$('[data-screen]').forEach(function (s) { s.inert = false; }); if (opener) focus(opener); canvas.refresh(); }
   function at(act, id) { return '[data-act="' + act + '"][data-id="' + id + '"]'; }
   var ACTS = {
     none: function () {}, close: closeSheet, macs: macsSheet,
-    goals: function () { canvas.navigate(canvas.screen === 'three' ? backTo : 'goals', { replace: true }); },
+    goals: function () { canvas.navigate('goals', { replace: true }); },
     only: function (b, id) { only = id || null; hap('selection'); closeSheet(); goalsPage(); focus('[data-act="macs"]'); },
-    open: function (b, id) { cur = id; draft = null; closeSheet(); canvas.navigate('mac'); },
-    three: function () { backTo = canvas.screen === 'mac' ? 'mac' : 'goals'; closeSheet(); canvas.navigate('three'); },
+    open: function (b, id) { cur = id; draft = null; macSheet(); }, tomacs: function () { macsSheet(); var b = $('#layer ' + at('open', cur)); if (b) b.focus({ preventScroll: true }); }, tomac: function () { macSheet('leave'); },
+    three: function () { closeSheet(); canvas.navigate('three'); },
     connect: function () { closeSheet(); canvas.toast('Opens the scanner'); },
     retry: function () { hap('light tap'); canvas.toast('Trying…'); },
     hours: function (b, id) { if (b.getAttribute('aria-disabled')) return; cur = id; openSheet('Work until', ['10:30 PM', '11:30 PM', 'Midnight'].map(function (t) { return '<button class="choice" data-act="until" data-id="' + t + '">' + ic('clock') + '<span>' + t + '</span></button>'; }).join(''), at('hours', id)); },
@@ -673,16 +684,16 @@ window.ultrahandSetup = function (canvas) {
     hoursoff: function (b, id) { if (b.getAttribute('aria-disabled')) return; delete macs[id].until; hap('success'); three(); focus(at('hours', id)); },
     alerts: function (b, id) { if (b.getAttribute('aria-disabled')) return; openSheet('Alerts from ' + name(id), (down(id) ? '<div class="pad0">' + notice('failed', 'off', 'Can’t reach it, so these can’t change now.') + '</div>' : '') + switches(id), at('alerts', id)); },
     flip: function (b, id) { if (b.getAttribute('aria-disabled')) return; var p = id.split(':'), A = macs[p[0]].alerts; A[p[1]] = !A[p[1]]; b.setAttribute('aria-checked', A[p[1]]); hap('selection'); if (many()) three(); },
-    leave: function () { openSheet('Disconnect ' + name(cur) + '?', '<div class="pad"><p class="prose">Its work leaves this iPhone and its alerts stop. To connect again, scan the code on the Mac.</p>' + (down(cur) ? notice('idle', 'off', 'Can’t tell ' + esc(name(cur)) + ' now. Remove this iPhone on the Mac too.') : '') + '<div class="buttons">' + btn('Disconnect', 'gone', 'danger') + '</div></div>', 'leave'); },
-    gone: function () { closeSheet(); hap('success'); if (many()) { order = order.filter(function (m) { return m !== cur; }); if (only === cur) only = null; cur = order[0]; ACTS.goals(); } else canvas.toast('Opens the page that connects the first Mac'); },
-    edit: function () { draft = null; canvas.navigate('edit'); },
+    leave: function () { openSheet('Disconnect ' + name(cur) + '?', '<div class="pad"><p class="prose">Its work leaves this iPhone and its alerts stop. To connect again, scan the code on the Mac.</p>' + (down(cur) ? notice('idle', 'off', 'Can’t tell ' + esc(name(cur)) + ' now. Remove this iPhone on the Mac too.') : '') + '<div class="buttons">' + btn('Cancel', 'tomac') + btn('Disconnect', 'gone', 'danger') + '</div></div>', 'macs', 'tomac'); },
+    gone: function () { closeSheet(); hap('success'); if (many()) { order = order.filter(function (m) { return m !== cur; }); if (only === cur) only = null; cur = order[0]; goalsPage(); focus('[data-act="macs"]'); } else canvas.toast('Opens the page that connects the first Mac'); },
+    edit: function () { draft = null; closeSheet(); canvas.navigate('edit'); },
     pick: function (b, id) { draft.pic = id; hap('selection'); redraw(); focus('[aria-checked="true"]'); },
     photo: function () { draft.photo = true; draft.pic = 'photo'; hap('selection'); redraw(); canvas.toast('iOS photo picker, then a square crop'); },
     emoji: function () { openSheet('Another emoji', '<div class="pad"><p class="meta">On the phone, this is iOS’s emoji keyboard.</p><div class="pics">' + MORE.map(function (e) { return '<button data-act="takeemoji" data-id="' + e + '" aria-label="' + e + '">' + pic(e) + '</button>'; }).join('') + '</div></div>', 'emoji'); },
     takeemoji: function (b, id) { draft.pic = id; closeSheet(); hap('selection'); redraw(); },
-    save: function () { macs[cur].nick = draft.nick.trim(); macs[cur].pic = draft.pic; draft = null; hap('success'); canvas.navigate('mac', { replace: true }); },
+    save: function () { macs[cur].nick = draft.nick.trim(); macs[cur].pic = draft.pic; draft = null; hap('success'); reopen = true; canvas.navigate('goals', { replace: true }); },
     cancel: function () { if (changed()) openSheet('Discard changes?', '<div class="pad"><div class="buttons">' + btn('Keep editing', 'close', '') + btn('Discard', 'discard', 'danger') + '</div></div>', 'cancel'); else ACTS.discard(); },
-    discard: function () { closeSheet(); draft = null; canvas.navigate('mac', { replace: true }); }
+    discard: function () { closeSheet(); draft = null; reopen = true; canvas.navigate('goals', { replace: true }); }
   };
   canvas.root.addEventListener('click', function (e) { var t = e.target.closest('[data-act]'); if (t) ACTS[t.getAttribute('data-act')](t, t.getAttribute('data-id')); });
   canvas.root.addEventListener('input', function (e) { if (e.target.matches('[data-nick]')) { draft.nick = e.target.value; tell(); } });
@@ -690,7 +701,7 @@ window.ultrahandSetup = function (canvas) {
   function radios() { return $$('#layer [role="radio"]'); }
   canvas.root.addEventListener('keydown', function (e) { var L = [].slice.call(radios()), i = L.indexOf(e.target), k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (i < 0 || !k) return; e.preventDefault(); L[(i + k + L.length) % L.length].focus(); });
   canvas.root.addEventListener('scroll', function (e) { var p = e.target.querySelector && e.target.querySelector('.page'); if (p) p.classList.toggle('scrolled', e.target.scrollTop > 60); }, true);
-  canvas.onNavigate(function (n) { closeSheet(); render(); if (n.from === 'goals') $('[data-screen="' + canvas.screen + '"]').scrollTop = 0; if (n.from && n.from !== n.screen) setTimeout(function () { if (n.from === 'edit') return focus('[data-act="edit"].pill'); if (n.from === 'three' && canvas.screen === 'mac') return focus('[data-act="three"]'); if (canvas.screen === 'goals') return focus('[data-act="macs"]'); var h = $('[data-screen="' + canvas.screen + '"] h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 60); });
+  canvas.onNavigate(function (n) { closeSheet(); render(); if (n.from === 'goals') $('[data-screen="' + canvas.screen + '"]').scrollTop = 0; if (n.from && n.from !== n.screen) setTimeout(function () { if (reopen) { reopen = false; return macSheet('edit'); } if (canvas.screen === 'goals') return focus('[data-act="macs"]'); var h = $('[data-screen="' + canvas.screen + '"] h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 60); });
   canvas.onState(function (s) { if (was === s) return; was = s; reset(); closeSheet(); render(); });
   reset(); was = canvas.state; render();
 };

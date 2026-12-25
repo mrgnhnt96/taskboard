@@ -11,7 +11,7 @@ N=../mac-names/app.js
   sed -n '/^\/\* The lock screen \*\//,/^\.note \.acts input/p' ../frame/screen.html
   grep -E '^(\.find |\.find:active|\[data-text-scale="2"\]\[data-width-class="compact"\] \.find |\[data-height-class="compact"\] :is\(\.find|\.dock \.tab |@container screen \(width < 350px\)|\.finddock)' ../search/parts.css
   cat ../mac-names/parts.css parts.css; echo '</style>'
-  for s in 'goals|Goals' 'mac|One Mac' 'edit|Name and picture' 'three|Hours, usage and alerts'; do echo "<section data-screen=\"${s%%|*}\" data-title=\"${s#*|}\" data-uh=\"${s%%|*}\"></section>"; done
+  for s in 'goals|Goals' 'edit|Name and picture' 'three|Hours, usage and alerts'; do echo "<section data-screen=\"${s%%|*}\" data-title=\"${s#*|}\" data-uh=\"${s%%|*}\"></section>"; done
   echo '<div class="layer" id="layer" hidden></div></template>'; echo '<script>'
   echo 'window.ultrahandSetup = function (canvas) {'
   sed -n -e '/^  var PHOTO = /p' -e '/^  var EMOJI = /p' -e '/^  function esc(/p' -e '/^  function hap(/p' -e '/^  function note(/,/^  }/p' -e '/^  function changed(/p' -e '/^  function preview(/,/^  }/p' -e '/^  function tile(/p' -e '/^  function tiles(/,/^  }/p' -e '/^  function edit(/,/^  }/p' -e '/^  function redraw(/p' -e '/^  function tell(/p' $N
