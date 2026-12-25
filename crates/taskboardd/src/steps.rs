@@ -222,9 +222,6 @@ pub struct Bad {
 /// Every placeholder the board fills, so a script is checked as it will run.
 const PLACEHOLDERS: &[&str] = &["task", "title", "project", "branch", "base", "base_ref", "repo", "pr_url", "pr", "jira", "head", "worktree", "step"];
 
-/// Why a script isn't valid `sh` (`sh -n` on it, its placeholders filled with sample values), naming the
-/// line: "line 3: unexpected EOF while looking for matching `\"'". None when it parses, or when `sh` can't
-/// be run to tell. Kept per text, as config.toml is read on every request.
 /// A line of the shell's complaint without the shell's name before it: `/bin/sh: `, or Git Bash's
 /// `/usr/bin/bash: `.
 fn shell_said(line: &str) -> &str {
@@ -234,6 +231,9 @@ fn shell_said(line: &str) -> &str {
     }
 }
 
+/// Why a script isn't valid `sh` (`sh -n` on it, its placeholders filled with sample values), naming the
+/// line: "line 3: unexpected EOF while looking for matching `\"'". None when it parses, or when `sh` can't
+/// be run to tell. Kept per text, as config.toml is read on every request.
 pub fn shell_error(script: &str) -> Option<String> {
     use std::collections::HashMap;
     use std::sync::Mutex;

@@ -36,10 +36,14 @@ showing.
 
 | Daemon | Listens on | Key types it takes |
 |---|---|---|
-| Signed with a team's certificate (a release) | The local network, and localhost for `tailscale serve` while Tailscale is on | `secure_enclave` |
-| Ad-hoc or unsigned (a throwaway or development daemon) | `http://localhost:<port>` only, or `https://localhost:<port>` with its own certificate when it's started that way. It never opens a network address, uses Bonjour or changes `tailscale serve` | `secure_enclave`, `software` |
+| A release: on a Mac, signed with a team's certificate; on Windows, a release build | The local network, and localhost for `tailscale serve` while Tailscale is on | `secure_enclave` |
+| Any other (a throwaway or development daemon) | `http://localhost:<port>` only, or `https://localhost:<port>` with its own certificate when it's started that way. It never opens a network address, uses Bonjour or changes `tailscale serve` | `secure_enclave`, `software` |
 
-The daemon decides which it is from its own signature at launch (`apporigin::Trust`), never from config.
+The daemon decides which it is by itself (`apporigin::Trust::released`), never from config: on a Mac from its own signature
+at launch, on Windows, where Taskboard isn't signed, from how it was compiled.
+
+"The Mac" in this contract is the computer Taskboard runs on, a Windows PC included. Its fields and headers keep `mac` in
+their names there.
 
 The app refuses any other address, wherever it came from:
 
@@ -166,7 +170,7 @@ uncompressed point (`x963Representation`), base64url.
 | Face ID key | Secure Enclave, `WhenUnlockedThisDeviceOnly`, with `.privateKeyUsage` and `.biometryCurrentSet` | The second signature. Changing the faces enrolled on the phone destroys it; the app then has to pair again |
 
 A phone declares each key's type when it pairs: `secure_enclave`, or `software` in a debug build on a simulator. The
-type is the phone's word, not a proof, so the Mac's confirm screen shows it. A daemon with a team signature refuses a
+type is the phone's word, not a proof, so the Mac's confirm screen shows it. A released daemon refuses a
 `software` key both when pairing and on every later request.
 
 ### How the daemon checks a request
@@ -238,7 +242,7 @@ The owner scans a code with the phone, then confirms that phone on the Mac. The 
 
 ### The link
 
-The code the Mac shows is this link, as a QR code. Builds without a team signature also show it as text to copy, so a
+The code the Mac shows is this link, as a QR code. Builds that aren't a release also show it as text to copy, so a
 simulator can take it without a camera.
 
 ```text
@@ -277,7 +281,7 @@ alive every 20 seconds.
 If the connection drops, the app may send the request again (new time and nonce) with the same code and keys until
 `expires_at`. It gets `waiting` again, or `paired` if the owner confirmed meanwhile.
 
-A code that's wrong, expired or tied to other keys is 403 `bad_code`. A software key on a team-signed Mac is 403
+A code that's wrong, expired or tied to other keys is 403 `bad_code`. A software key on a released daemon is 403
 `software_key`.
 
 **The check number** is six digits that both screens show, so the owner confirms the phone in their hand. Each side
@@ -298,12 +302,12 @@ The app compares its own number with `check` and stops if they differ.
 These are on the main API, not the phone port. The posts count only from the signed Mac app over `app.sock`
 (`apporigin`), like its other clicks; anything else gets 403. So no agent or `tb` command can add a phone to a released
 Mac app. A daemon without a team signature has no signature to check and takes the app's token instead, which an agent
-on that Mac could read, so there it's no protection.
+on that Mac could read, so there it's no protection. That is so of every Windows daemon, a release included.
 
 | Request | Body | Answer |
 |---|---|---|
 | `GET /phones` | none | `{on, state: "healthy"\|"down"\|"off", why, url, away: {on, state, why, url}, phones: [{id, name, model, key_type, paired_at, last_seen}], pending: {pairing, name, model, key_type, check, expires_at}\|null}`. Never the code. `key_type` is `software` when either key is |
-| `POST /phones` | `{on?: bool, away?: bool}` | As `GET /phones`. Turning `on` off turns `away` off too. `away: true` is 409 while phone access is off, or on a daemon without a team signature |
+| `POST /phones` | `{on?: bool, away?: bool}` | As `GET /phones`. Turning `on` off turns `away` off too. `away: true` is 409 while phone access is off, or on a daemon that isn't a release |
 | `POST /phones/pair` | `{}` | `{link, expires_at}`. A new link ends the one before. 409 while phone access is off or down |
 | `POST /phones/pair/:pairing/confirm` | `{}` | As `GET /phones`. 409 once it expired |
 | `POST /phones/pair/:pairing/decline` | `{}` | As `GET /phones` |

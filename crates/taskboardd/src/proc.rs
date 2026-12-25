@@ -527,7 +527,7 @@ mod tests {
     fn a_sh_script_runs_by_its_path_on_every_platform() {
         let dir = tempfile::tempdir().unwrap();
         let fake = dir.path().join("fake");
-        std::fs::write(&fake, "#!/bin/sh\necho \"said $1 and $2\"\nexit 3\n").unwrap();
+        std::fs::write(&fake, "#!/bin/sh\nprintf 'said %s and %s\\n' \"$1\" \"$2\"\nexit 3\n").unwrap();
         make_runnable(&fake).unwrap();
         let args = ["one".to_string(), r#"{"id": "C:\\x y"}"#.to_string()];
         let o = run(&fake, &args, None, 10.0).ok().expect("it ran");

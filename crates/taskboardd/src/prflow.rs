@@ -3420,8 +3420,7 @@ mod tests {
     #[test]
     fn a_wake_inside_a_transaction_claims_its_slot_on_the_deferred_worker_first() {
         let dir = tempfile::tempdir().unwrap();
-        let mut app = App::for_tests(crate::config::Config::for_tests(dir.path()));
-        std::sync::Arc::get_mut(&mut app).unwrap().inline_deferred = false;
+        let app = App::for_tests_deferring(crate::config::Config::for_tests(dir.path()));
         let repo = dir.path().join("repo");
         std::fs::create_dir_all(&repo).unwrap();
         let repo = repo.to_str().unwrap();

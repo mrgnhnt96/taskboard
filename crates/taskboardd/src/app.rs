@@ -194,6 +194,14 @@ impl App {
         App::shared_out(App::build(cfg, Db::memory().unwrap(), None, false, true))
     }
 
+    /// As `for_tests`, with deferred work left for a worker (`next_deferred`) as on a running board.
+    #[cfg(test)]
+    pub(crate) fn for_tests_deferring(cfg: Config) -> Arc<App> {
+        std::fs::create_dir_all(cfg.md_dir()).ok();
+        std::fs::create_dir_all(cfg.spool_dir()).ok();
+        App::shared_out(App::build(cfg, Db::memory().unwrap(), None, false, false))
+    }
+
     /// The board behind its `Arc`, which the phones' listener needs a way back to.
     fn shared_out(app: App) -> Arc<App> {
         let app = Arc::new(app);
