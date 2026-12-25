@@ -278,7 +278,7 @@ mod tests {
             "| tb | 0.1.0-beta.40 |",
             "| Claude plugin | 0.1.0-beta.40 |",
             "| Installed in | /Applications |",
-            "| macOS | 15.1 (24B83) |",
+            if cfg!(windows) { "| Windows | 15.1 (24B83) |" } else { "| macOS | 15.1 (24B83) |" },
             "| Arch | arm64 |",
             "| Board | 2 goals, 3 terminals, 1 project |",
             "| Tasks | 7 done, 1 working |",

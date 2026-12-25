@@ -534,12 +534,12 @@ mod tests {
         std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();
         std::fs::write(dir.join("runtimes.json"), runtimes).unwrap();
         std::fs::write(dir.join("devices.json"), DEVICES).unwrap();
-        let d = dir.display();
+        let d = crate::proc::sh_path(dir);
         exe(
             &dir.join("bin/xcrun"),
             &format!("case \"$*\" in\n  'simctl help') exit 0 ;;\n  'simctl list runtimes --json') cat {d}/runtimes.json ;;\n  'simctl list devices --json') cat {d}/devices.json ;;\n  *) exit 1 ;;\nesac"),
         );
-        exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
+        exe(&dir.join("bin/xcode-select"), &format!("echo {}", crate::proc::sh_path(&dev)));
         Env {
             xcrun: dir.join("bin/xcrun"),
             xcode_select: dir.join("bin/xcode-select"),
@@ -565,7 +565,7 @@ mod tests {
         let env = fake(tmp.path(), RUNTIMES);
         let checks = check_device(&env, &dev("sim-a", "ios", "AAAA-1111"), false);
         assert!(checks.iter().all(|c| !c.fails()), "{checks:?}");
-        assert!(by_id(&checks, "ios-simulator-app").found.ends_with("Developer/Applications/Simulator.app"));
+        assert!(by_id(&checks, "ios-simulator-app").found.replace('\\', "/").ends_with("Developer/Applications/Simulator.app"));
         assert_eq!(by_id(&checks, "ios-runtime").found, "iOS 17.5", "watchOS isn't an iOS runtime");
         assert_eq!(by_id(&checks, "ios-simulator:sim-a").found, "iPhone 15, AAAA-1111");
         assert_eq!(by_id(&checks, "ios-runtime:sim-a").found, "iOS 17.5");
@@ -637,7 +637,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let mut env = fake(tmp.path(), RUNTIMES);
         env.vars.insert("ANDROID_HOME".into(), tmp.path().join("nowhere").display().to_string());
-        let sdk = tmp.path().join("home/Library/Android/sdk");
+        let sdk = tmp.path().join("home").join(SDK_IN_HOME);
         android_sdk_at(&sdk, false);
         let checks = android_checks(&env);
         assert_eq!(by_id(&checks, "android-sdk").found, sdk.display().to_string());
@@ -722,7 +722,7 @@ mod tests {
         assert_eq!(doctor_alerts(&app).len(), 6);
 
         // Once it's all there, the boot goes ahead and the alerts clear.
-        let sdk = tmp.path().join("home/Library/Android/sdk");
+        let sdk = tmp.path().join("home").join(SDK_IN_HOME);
         android_sdk_at(&sdk, true);
         let avds = tmp.path().join("home/.android/avd");
         std::fs::create_dir_all(&avds).unwrap();

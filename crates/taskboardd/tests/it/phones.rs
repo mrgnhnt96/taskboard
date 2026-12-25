@@ -23,6 +23,7 @@ use taskboardd::app::App;
 use taskboardd::apporigin::Trust;
 use taskboardd::config::Config;
 use taskboardd::phone_listen::{self, Ad, Advert, Machine, Network, PAIR};
+use taskboardd::phone_net::here;
 use taskboardd::phone_pair::{self, Outcome, Wait};
 use taskboardd::phone_sign::{Code, Head, KeyType, PublicKey, Signed, Signer};
 use taskboardd::util::{advance_clock, now_ts, reset_clock};
@@ -933,9 +934,9 @@ fn it_follows_the_network() {
     assert!(phone_listen::apply(&b.app));
     let s = b.state();
     assert_eq!((&s["on"], &s["state"], &s["url"]), (&json!(true), &json!("down"), &Value::Null));
-    assert_eq!(s["why"], "This Mac isn't on a local network.");
+    assert_eq!(s["why"], here("This Mac isn't on a local network."));
     assert!(TcpStream::connect(was).is_err(), "still listening on an address it left");
-    assert_eq!(b.try_click(&["pair"], json!({})).unwrap_err(), (409, "This Mac isn't on a local network.".into()));
+    assert_eq!(b.try_click(&["pair"], json!({})).unwrap_err(), (409, here("This Mac isn't on a local network.")));
 
     *b.mac.networks.lock().unwrap() = vec![on("en0", 4, "10.0.0.7")];
     assert!(!phone_listen::apply(&b.app));
@@ -965,7 +966,7 @@ fn it_says_whats_wrong() {
     b.mac.no_bonjour.store(true, Ordering::Relaxed);
     let s = b.click(&[], json!({"on": true}));
     assert_eq!(s["state"], "healthy");
-    assert!(s["why"].as_str().unwrap().contains("Local Network"), "{s}");
+    assert!(s["why"].as_str().unwrap().contains(if cfg!(windows) { "may not find this PC" } else { "Local Network" }), "{s}");
 
     // A port of its own that's taken isn't swapped for another; without one, the next is tried.
     let b = board_with(true, |c| c.phones.port = Some(9000));

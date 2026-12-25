@@ -1583,7 +1583,7 @@ fn a_claim_takes_a_slot_of_the_tasks_own_project_whatever_folder_it_was_saved_wi
     b.app.db.x("UPDATE tasks SET repo_path = ? WHERE id = ?", p![b.repo(), t]).unwrap();
 
     let out = b.post(&format!("tasks/T{t}/slot/claim"), json!({}));
-    assert_eq!(out["path"], json!(format!("{other}/.claude/worktrees/slot-1")), "{out}");
+    assert_eq!(out["path"], json!(taskboardd::util::join_path(&other, ".claude/worktrees/slot-1")), "{out}");
     assert!(!Path::new(&slot(&b, 1)).exists(), "nothing taken from webapp's pool");
     let pools: Vec<String> = b.app.db.q("SELECT repo FROM worktree_slots", p![]).unwrap().iter().map(|s| s.st("repo")).collect();
     assert_eq!(pools, [other]);
@@ -1609,7 +1609,7 @@ fn a_task_that_once_ran_in_another_projects_slot_claims_again_from_its_own_pool(
         )
         .unwrap();
 
-    let mine = format!("{other}/.claude/worktrees/slot-1");
+    let mine = taskboardd::util::join_path(&other, ".claude/worktrees/slot-1");
     for _ in 0..2 {
         let out = b.post(&format!("tasks/T{t}/slot/claim"), json!({}));
         assert_eq!(out["path"], json!(mine), "{out}");

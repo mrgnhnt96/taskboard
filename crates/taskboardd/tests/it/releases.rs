@@ -714,7 +714,7 @@ fn cut_after_from(app: &App, name: &str, cwd: &std::path::Path) {
 fn a_pending_cut_from_a_worktree_runs_in_the_projects_checkout_on_main() {
     let (d, app) = new_board();
     let note = d.path().join("cut-in");
-    let webapp = checkout_with_script(d.path(), &app, &format!("pwd -P > '{}' #", note.display()));
+    let webapp = checkout_with_script(d.path(), &app, &format!("{PWD} > '{}' #", note.display()));
     let slot = webapp.join(".claude/worktrees/slot-1");
     git(&webapp, &["worktree", "add", "-q", "--detach", slot.to_str().unwrap()]);
     let fire = || {
@@ -745,7 +745,7 @@ fn a_pending_cut_from_a_worktree_runs_in_the_projects_checkout_on_main() {
 fn a_pending_cut_with_no_checkout_on_main_drops_without_running_its_script() {
     let (d, app) = new_board();
     let note = d.path().join("cut-in");
-    let webapp = checkout_with_script(d.path(), &app, &format!("pwd -P > '{}' #", note.display()));
+    let webapp = checkout_with_script(d.path(), &app, &format!("{PWD} > '{}' #", note.display()));
     let slot = webapp.join(".claude/worktrees/slot-1");
     git(&webapp, &["worktree", "add", "-q", "--detach", slot.to_str().unwrap()]);
     git(&webapp, &["switch", "-q", "-c", "feat/x"]);
@@ -755,6 +755,9 @@ fn a_pending_cut_with_no_checkout_on_main_drops_without_running_its_script() {
     assert!(!note.exists(), "the script never ran");
     assert!(alert_texts(&app).iter().any(|a| a.contains("is on feat/x")), "{:?}", alert_texts(&app));
 }
+
+/// Prints the folder a script runs in, as this system writes it.
+const PWD: &str = if cfg!(windows) { "pwd -W" } else { "pwd -P" };
 
 /// webapp's checkout on main, cloned from a bare origin, with `script` as its release script and one done
 /// task in Unreleased.

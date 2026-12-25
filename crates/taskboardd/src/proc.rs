@@ -254,6 +254,12 @@ pub fn make_runnable(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// `p` as a shell script writes it: with `/` on Windows, where a shell reads `\` as an escape.
+pub fn sh_path(p: &Path) -> String {
+    let p = p.to_string_lossy();
+    if cfg!(windows) { p.replace('\\', "/") } else { p.into_owned() }
+}
+
 /// A command that runs `script` in a shell: `/bin/sh -c` on Unix, Git Bash's `bash -c` on Windows, so
 /// the same POSIX commands in config.toml run on both.
 pub fn shell(script: &str) -> Command {

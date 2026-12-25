@@ -36,7 +36,7 @@ const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.
 /// Android SDK whose emulator runs while `emu-running` holds its port, with
 /// an AVD called Pixel_7. Every tool logs its arguments to `<tool>.log`.
 pub(crate) fn fake(dir: &Path) -> Tools {
-    let d = dir.display();
+    let d = taskboardd::proc::sh_path(dir);
     let dev = dir.join("Xcode.app/Contents/Developer");
     std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();
     std::fs::write(dir.join("runtimes.json"), RUNTIMES).unwrap();
@@ -56,7 +56,7 @@ case "$*" in
 esac"#
         ),
     );
-    exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
+    exe(&dir.join("bin/xcode-select"), &format!("echo {}", taskboardd::proc::sh_path(&dev)));
     exe(&dir.join("bin/open"), &format!(r#"echo "$*" >> {d}/open.log; touch {d}/sim-app; [ -f {d}/wedged ] || touch {d}/window"#));
     exe(
         &dir.join("bin/osascript"),
@@ -319,10 +319,11 @@ fn a_task_starts_only_its_own_devices() {
 fn a_device_with_its_own_commands_keeps_them() {
     let b = new_board();
     let out = b.dir.path().join("phone.txt");
+    let at = taskboardd::proc::sh_path(&out);
     b.post(
         "devices",
         json!({"name": "pixel", "tags": "phone", "kind": "android_phone",
-               "start_cmd": format!("echo up {{device}} {{task}} > {}", out.display()), "stop_cmd": format!("echo down >> {}", out.display())}),
+               "start_cmd": format!("echo up {{device}} {{task}} > {}", at), "stop_cmd": format!("echo down >> {}", at)}),
     );
     // A simulator the owner gave a start command keeps using it.
     b.post("devices", json!({"name": "sim-own", "tags": "ios-own", "kind": "ios", "target": "AAAA-1111", "start_cmd": "xcrun simctl boot {target}"}));
@@ -333,8 +334,8 @@ fn a_device_with_its_own_commands_keeps_them() {
     let t = b.task("Phone", "phone");
     runner::start_queued(&b.app).unwrap();
     let h = handoff::build(&b.app, t).unwrap();
-    assert!(h.contains(&format!("Start it: echo up pixel T{t} > {}", out.display())), "the handoff still gives its own command: {h}");
-    assert!(h.contains(&format!("Stop it when you're done: echo down >> {}", out.display())), "{h}");
+    assert!(h.contains(&format!("Start it: echo up pixel T{t} > {}", at)), "the handoff still gives its own command: {h}");
+    assert!(h.contains(&format!("Stop it when you're done: echo down >> {}", at)), "{h}");
 
     let v = b.power(json!({"action": "start", "task": format!("T{t}")})).unwrap();
     assert_eq!(v["adapter"], "custom");

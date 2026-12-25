@@ -128,6 +128,15 @@ pub fn uptime(secs: u64) -> String {
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
+    #[test]
+    fn install_kind_hides_the_home_folder() {
+        assert_eq!(install_kind(r"C:\Users\x\AppData\Local\Programs\Taskboard\tb.exe", r"C:\Users\x"), "AppData/Local/Programs");
+        assert_eq!(install_kind(r"C:\Users\x\dev\taskboard\target\debug\tb.exe", r"C:\Users\x"), "dev build (cargo)");
+        assert_eq!(install_kind(r"D:\tools\tb.exe", ""), "other");
+    }
+
+    #[cfg(not(windows))]
     #[test]
     fn install_kind_hides_the_home_folder() {
         assert_eq!(install_kind("/Applications/Taskboard.app/Contents/MacOS/tb", "/Users/x"), "/Applications");
