@@ -254,6 +254,18 @@ class Frame extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the goals of one project, wherever the owner is: the list itself, from its top, with nothing open over it.
+  void showGoalsOf(Spot spot) {
+    // Search can have led to a Mac that isn't shown.
+    if (_chosen != null) _chosen = spot.mac;
+    if (_tab != FrameTab.goals) _undos = [];
+    _tab = FrameTab.goals;
+    _filters[_tab] = spot;
+    _open[_tab]!.clear();
+    _tops[_tab]!.value += 1;
+    notifyListeners();
+  }
+
   /// Without telling anybody: the list is going away.
   void forgetFilter(FrameTab tab) => _filters.remove(tab);
 

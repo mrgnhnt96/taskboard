@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../parts/buttons.dart';
+import '../parts/fact_line.dart';
 import '../parts/measured.dart';
 import '../parts/press.dart';
 import '../parts/rows.dart';
@@ -814,12 +815,13 @@ class PageHead extends StatelessWidget {
     this.tone = Tone.plain,
     this.prose,
     this.about,
+    this.aboutLink,
     this.under,
     this.isLive = false,
     this.count,
     this.onState,
     this.link,
-  });
+  }) : assert(aboutLink == null || (about != null && link == null), 'It’s the last line, and takes the room under it');
 
   final String title;
 
@@ -834,6 +836,9 @@ class PageHead extends StatelessWidget {
   /// What the title means, in full sentences.
   final String? prose;
   final String? about;
+
+  /// One of the facts in `about` that opens something.
+  final FactLink? aboutLink;
 
   /// VoiceOver says the title when it changes.
   final bool isLive;
@@ -858,9 +863,10 @@ class PageHead extends StatelessWidget {
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_words(context), ?under]);
 
   Widget _words(BuildContext context) {
-    final palette = Palette.of(context), shades = palette.shades(tone);
-    return Padding(
-      padding: Sides.of(context) + EdgeInsets.only(top: Space.related, bottom: Space.gutter),
+    final palette = Palette.of(context), shades = palette.shades(tone), aboutLink = this.aboutLink;
+    final sides = Sides.of(context), top = const EdgeInsets.only(top: Space.related);
+    final lines = Padding(
+      padding: sides + top + EdgeInsets.only(bottom: aboutLink == null ? Space.gutter : 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Space.related,
@@ -885,7 +891,7 @@ class PageHead extends StatelessWidget {
               container: true,
               child: Said(prose, TypeStyle.body, color: palette.prose),
             ),
-          if (about case final about?)
+          if (about case final about? when aboutLink == null)
             Semantics(
               identifier: 'about',
               container: true,
@@ -894,6 +900,17 @@ class PageHead extends StatelessWidget {
           ?link,
         ],
       ),
+    );
+    if (aboutLink == null) return lines;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        lines,
+        Padding(
+          padding: sides,
+          child: FactLine(about!, id: 'about', link: aboutLink, room: top + const EdgeInsets.only(bottom: Space.gutter)),
+        ),
+      ],
     );
   }
 

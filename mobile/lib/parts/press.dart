@@ -13,6 +13,7 @@ class Press extends StatefulWidget {
     required this.id,
     required this.onTap,
     required this.builder,
+    this.onPress,
     this.label,
     this.value,
     this.hint,
@@ -30,6 +31,9 @@ class Press extends StatefulWidget {
   /// Null while it can't be done.
   final VoidCallback? onTap;
   final Widget Function(BuildContext context, bool isPressed) builder;
+
+  /// Hears when a finger comes on it and goes, for what it only lies over.
+  final ValueChanged<bool>? onPress;
 
   /// What VoiceOver says instead of the words inside.
   final String? label;
@@ -63,7 +67,9 @@ class _PressState extends State<Press> {
   var _hasRing = false;
 
   void _press(bool isPressed) {
-    if (mounted && isPressed != _isPressed) setState(() => _isPressed = isPressed);
+    if (!mounted || isPressed == _isPressed) return;
+    setState(() => _isPressed = isPressed);
+    widget.onPress?.call(isPressed);
   }
 
   @override

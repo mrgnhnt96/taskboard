@@ -9,6 +9,7 @@ import '../../models/shared.dart';
 import '../../models/work.dart';
 import '../../needs/doing.dart';
 import '../../parts/buttons.dart';
+import '../../parts/fact_line.dart';
 import '../../parts/goal_thread.dart';
 import '../../parts/press.dart';
 import '../../parts/rows.dart';
@@ -214,7 +215,13 @@ class _GoalPageState extends DeskedState<_GoalPage, GoalDesk> {
         goal.project,
         ?frame.nameOf(desk.mac),
         if (goal.finishedAt case final at? when isDone) 'Finished ${whenWords(at)}',
-      ].join(' · '),
+      ].join(FactLine.between),
+      aboutLink: FactLink(
+        goal.project,
+        id: 'project-goals',
+        label: 'Goals in ${goal.project}',
+        onTap: () => frame.showGoalsOf((mac: desk.mac.id, project: goal.project)),
+      ),
       under: goal.total > 0 ? GoalThread.of(goal, tone: look.tone) : null,
     );
   }
