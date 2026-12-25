@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/connect/wire.dart';
+import 'package:taskboard_phone/frame/frame.dart';
 import 'package:taskboard_phone/parts/goal_thread.dart';
 import 'package:taskboard_phone/parts/rows.dart';
+import 'package:taskboard_phone/screens/work/goal_page.dart';
 import 'package:taskboard_phone/stand_in/busy.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
 import 'package:taskboard_phone/start/opened.dart';
@@ -174,6 +176,93 @@ void main() {
       await openGoal(tester, 'G330', words: {'flooded'});
       await tester.shows('Which photo should lead the Riverside Library page?');
       await tester.close();
+    });
+
+    group('opens the goals of its project', () {
+      /// The Goals tab's own list, kept to one project.
+      Future<void> showsGoalsOf(WidgetTester tester, String project) async {
+        await tester.until(() => tester.id('list-goals').hitTestable().evaluate().isNotEmpty, 'the list');
+        await tester.rest();
+        expect(tester.id('page-goal').hitTestable(), findsNothing);
+        expect(inside(tester, 'filter-project', project), findsOne);
+      }
+
+      testWidgets('from the Goals tab', (tester) async {
+        await openGoal(tester, 'G393');
+        await tester.tapOn('project-goals');
+        await showsGoalsOf(tester, 'roon-bridge');
+        expect(tester.id('goal-G393').hitTestable(), findsOne);
+        expect(tester.has('goal-G330'), isFalse);
+        await tester.close();
+      });
+
+      testWidgets('from another tab, where its page stays', (tester) async {
+        await tester.open({'one', 'busy'});
+        await openFound(tester, 'roon', 'goal-G393');
+        await tester.tapOn('project-goals');
+        await showsGoalsOf(tester, 'roon-bridge');
+        expect(tester.id('goal-G393').hitTestable(), findsOne);
+        expect(tester.has('goal-G330'), isFalse);
+        await tester.tapOn('tab-needs');
+        expect(tester.id('page-goal').hitTestable(), findsOne);
+        await tester.close();
+      });
+
+      const first = 'mac-${StandInMac.first}', second = 'mac-${StandInMac.second}';
+
+      testWidgets('on its own Mac, when both have the project', (tester) async {
+        await tester.open({});
+        await tester.tapOn('tab-goals');
+        await tester.until(() => tester.id('goal-G3').evaluate().length == 2, 'the goals of both');
+        await tester.rest();
+        await tester.tapWithin(second, 'goal-G3');
+        await tester.tapOn('project-goals');
+        await showsGoalsOf(tester, 'webapp');
+        expect(tester.within(second, 'goal-G3').hitTestable(), findsOne);
+        expect(tester.within(first, 'goal-G3'), findsNothing);
+        await tester.close();
+      });
+
+      testWidgets('on its own Mac, when only another one is shown', (tester) async {
+        final opened = await tester.open({});
+        await tester.tapOn('tab-goals');
+        await tester.until(() => tester.id('goal-G3').evaluate().length == 2, 'the goals of both');
+        await tester.tapOn('tab-needs');
+        // As Search does, when it looks on every Mac.
+        final frame = Frame.read(tester.element(tester.id('list-needs')))
+          ..showOnly(opened.macs[StandInMac.first])
+          ..push(GoalPlace(StandInMac.second, 'G3'));
+        await tester.tapOn('project-goals');
+        await showsGoalsOf(tester, 'webapp');
+        expect(frame.only?.id, StandInMac.second);
+        await tester.until(() => tester.within(second, 'goal-G3').hitTestable().evaluate().isNotEmpty, 'its goals');
+        expect(tester.within(first, 'goal-G3'), findsNothing);
+        await tester.close();
+      });
+
+      testWidgets('with a button large enough for a finger', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openGoal(tester, 'G393');
+        final line = tester.getRect(tester.id('about')), button = tester.getRect(tester.id('project-goals'));
+        expect(line.height, 21, reason: 'the line itself is as high as it was');
+        expect(button.width, greaterThanOrEqualTo(44));
+        expect(button.height, greaterThanOrEqualTo(44));
+        expect(button.top, lessThan(line.top));
+        expect(button.bottom, greaterThan(line.bottom));
+        // Where the line was before it had a link, and where the thread was.
+        expect(line.top - tester.getRect(tester.id('prose')).bottom, 8);
+        expect(tester.getRect(find.byType(GoalThread)).top - line.bottom, 16);
+        expect(
+          tester.getSemantics(tester.id('project-goals')),
+          isSemantics(label: 'Goals in roon-bridge', isButton: true, hasTapAction: true),
+        );
+        // Its edge is outside the line.
+        await tester.tapAt(button.bottomCenter - const Offset(0, 2));
+        await tester.rest();
+        await showsGoalsOf(tester, 'roon-bridge');
+        semantics.dispose();
+        await tester.close();
+      });
     });
 
     testWidgets('is filtered and set back', (tester) async {
