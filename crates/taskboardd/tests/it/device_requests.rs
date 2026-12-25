@@ -3,7 +3,6 @@
 //! it to the pool and lends it to the task. Turned down, the task is told. Only the owner answers.
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,7 +26,7 @@ struct Board {
 fn exe(path: &Path, body: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(path).unwrap();
 }
 
 const RUNTIMES: &str = r#"{"runtimes": [

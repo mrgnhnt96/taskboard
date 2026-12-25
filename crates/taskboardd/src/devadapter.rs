@@ -16,9 +16,8 @@
 //! so the cap sees it before the next probe. Slim mode (`devslim`) fills `BootOpts`: a slim boot goes
 //! through simslim or avdslim.
 
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -275,7 +274,9 @@ fn spawn(prog: &Path, args: &[String], log: &Path, env: &[(String, String)]) -> 
     }
     let out = std::fs::File::create(log)?;
     let errf = out.try_clone()?;
-    Command::new(prog).args(args).envs(env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(out).stderr(errf).process_group(0).spawn()
+    let mut cmd = crate::proc::command_with(prog, args);
+    cmd.envs(env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(out).stderr(errf);
+    crate::proc::detach(&mut cmd).spawn()
 }
 
 /// Reaps a child once it exits, so it isn't left a zombie under the board.
@@ -604,7 +605,7 @@ fn start_custom(app: &App, tools: &Tools, d: &Row, task: Option<&Row>) -> Result
         return refuse(format!("{name} has no start command. Give it one with tb device set {name} --start \"…\"."));
     };
     let log = tools.log(&name);
-    let mut child = spawn(Path::new("/bin/sh"), &["-c".into(), cmd.clone()], &log, &cmd_env(d)).or_else(|e| refuse(format!("{name}'s start command couldn't start: {e}")))?;
+    let mut child = spawn(&crate::proc::sh(), &["-c".into(), cmd.clone()], &log, &cmd_env(d)).or_else(|e| refuse(format!("{name}'s start command couldn't start: {e}")))?;
     let end = Instant::now() + Duration::from_secs_f64(tools.boot_timeout);
     loop {
         match child.try_wait() {
@@ -628,7 +629,7 @@ fn stop_custom(app: &App, tools: &Tools, d: &Row, task: Option<&Row>) -> Result<
     let Some(cmd) = filled(app, d, task, "stop_cmd") else {
         return refuse(format!("{name} has no stop command. Give it one with tb device set {name} --stop \"…\"."));
     };
-    let o = run_with(Path::new("/bin/sh"), &["-c".into(), cmd.clone()], None, tools.boot_timeout, &cmd_env(d), None);
+    let o = run_with(&crate::proc::sh(), &["-c".into(), cmd.clone()], None, tools.boot_timeout, &cmd_env(d), None);
     match o {
         Ok(o) if o.code == Some(0) => Ok(json!({"command": cmd})),
         Ok(o) => refuse(format!("{name}'s stop command failed: {}", one_line(if o.stderr.trim().is_empty() { &o.stdout } else { &o.stderr }, 300))),

@@ -74,6 +74,13 @@ impl Trust {
         self.runtime
     }
 
+    /// This is a build people run, not one being worked on: phones may reach it over the network, with
+    /// keys their hardware keeps. On a Mac the team signature says so. Windows has none to read, so
+    /// there it's how the daemon was built, which no setting changes either.
+    pub fn released(&self) -> bool {
+        self.team_signed() || cfg!(all(windows, not(debug_assertions)))
+    }
+
     /// No signature to go by: the token, when `token` allows it.
     pub fn unsigned(token: bool) -> Trust {
         Trust { requirement: None, runtime: false, token }

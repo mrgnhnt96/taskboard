@@ -694,11 +694,12 @@ fn readme(m: &Value, now: chrono::DateTime<chrono::Local>) -> String {
     let mut out = format!(
         "# Taskboard debug export\n\nMade {} by {}.\n\n\
          | | |\n|---|---|\n\
-         | Taskboard | {} ({}) |\n| Daemon | {daemon_line} |\n| macOS | {} ({}) |\n| Hardware | {} · {}{memory} |\n| Arch | {}{} |\n| Install | {} |\n\n",
+         | Taskboard | {} ({}) |\n| Daemon | {daemon_line} |\n| {} | {} ({}) |\n| Hardware | {} · {}{memory} |\n| Arch | {}{} |\n| Install | {} |\n\n",
         now.format("%b %-d, %Y at %-I:%M %p"),
         s(&m["made_by"]),
         s(&m["version"]),
         s(&m["channel"]),
+        if cfg!(windows) { "Windows" } else { "macOS" },
         s(&sys["macos"]),
         s(&sys["macos_build"]),
         s(&sys["model"]),

@@ -141,7 +141,7 @@ pub fn offer(app: &App) -> Result<Value> {
     }
     let s = app.phone_access.status.lock().clone();
     let (Some(url), true, Some(id)) = (s.url, s.state.is_healthy(), app.phone_access.identity.lock().clone()) else {
-        return err(409, s.why.unwrap_or_else(|| "Phones can't reach this Mac right now.".into()));
+        return err(409, s.why.unwrap_or_else(|| crate::phone_net::here("Phones can't reach this Mac right now.")));
     };
     let mut code = [0u8; 32];
     rand::rngs::OsRng.fill_bytes(&mut code);
@@ -231,7 +231,7 @@ pub fn ask(app: &App, headers: &HeaderMap, method: &str, target: &str, body: &[u
     let mac = app.phone_access.mac_id().ok_or(Code::Failed)?;
     let (code, asked) = read(body)?;
     let software = [&asked.request, &asked.face].iter().any(|k| k.kind == KeyType::Software);
-    if software && app.trust().team_signed() {
+    if software && app.trust().released() {
         return Err(Code::SoftwareKey);
     }
     let signed = Signed { mac: &mac, method, target, body };

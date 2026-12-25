@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::phone_net::here;
 use crate::phone_listen::{publish, Listener, Poke, State, Status};
 use crate::proc::{self, Output, RunError};
 use crate::util::Result;
@@ -67,7 +68,7 @@ pub struct Away {
 
 /// Whether it's turned on. Without a team signature it never is, whatever the database says.
 pub fn on(app: &App) -> Result<bool> {
-    Ok(app.trust().team_signed() && crate::phones::on(app)? && app.db.get_setting(ON)?.as_deref() == Some("1"))
+    Ok(app.trust().released() && crate::phones::on(app)? && app.db.get_setting(ON)?.as_deref() == Some("1"))
 }
 
 pub(crate) fn set(app: &App, on: bool) -> Result<()> {
@@ -105,7 +106,7 @@ pub fn state(app: &App) -> Result<Value> {
 
 /// The "phones-away" thread.
 pub fn watch(app: Arc<App>) {
-    if !app.trust().team_signed() {
+    if !app.trust().released() {
         return;
     }
     while !app.stopping() {
@@ -118,7 +119,7 @@ pub fn watch(app: Arc<App>) {
 /// Brings the port and `tailscale serve` in line with the setting, in about `within`. Returns when to
 /// look again.
 pub fn apply(app: &App, within: Duration) -> Duration {
-    if !app.trust().team_signed() {
+    if !app.trust().released() {
         return OFF;
     }
     let (away, until) = (&app.phone_access.away, Instant::now() + within);
@@ -174,7 +175,7 @@ fn door(app: &App) -> Option<Std<u16, String>> {
 
 /// Has Tailscale pass its requests on to `port`. Err says why it doesn't.
 fn up(app: &App, port: u16, until: Instant) -> Std<(), String> {
-    let cli = Cli::find(app, until).ok_or("Tailscale isn't installed on this Mac.")?;
+    let cli = Cli::find(app, until).ok_or_else(|| here("Tailscale isn't installed on this Mac."))?;
     let me = cli.me()?;
     me.ready?;
     let mut config = cli.config()?;
@@ -203,7 +204,7 @@ fn up(app: &App, port: u16, until: Instant) -> Std<(), String> {
         }
         if config.funnel(&mine) {
             cli.remove(&mine)?;
-            return Err("Tailscale Funnel is on for Taskboard's port, which would open it to the internet. Turn Funnel off on this Mac.".into());
+            return Err(here("Tailscale Funnel is on for Taskboard's port, which would open it to the internet. Turn Funnel off on this Mac."));
         }
     }
 
@@ -305,7 +306,7 @@ impl Cli {
 
     fn me(&self) -> Std<Me, String> {
         let out = self.run(&["status", "--json", "--peers=false"])?;
-        let status: Value = serde_json::from_str(&out.stdout).map_err(|_| "Tailscale isn't running. Open it on this Mac.")?;
+        let status: Value = serde_json::from_str(&out.stdout).map_err(|_| here("Tailscale isn't running. Open it on this Mac."))?;
         me(&status)
     }
 
@@ -333,7 +334,7 @@ fn me(status: &Value) -> Std<Me, String> {
         _ => Some("Tailscale isn't running. Open it on this Mac."),
     };
     if let Some(why) = why {
-        return Err(why.into());
+        return Err(here(why));
     }
     let host = status["Self"]["DNSName"].as_str().unwrap_or_default().trim_end_matches('.').to_lowercase();
     let https = status["CertDomains"].as_array().is_some_and(|all| all.iter().filter_map(Value::as_str).any(|d| d.eq_ignore_ascii_case(&host)));
@@ -346,7 +347,7 @@ fn me(status: &Value) -> Std<Me, String> {
     } else {
         Ok(())
     };
-    Ok(Me { host, ready: ready.map_err(String::from) })
+    Ok(Me { host, ready: ready.map_err(here) })
 }
 
 /// `tailscale serve status --json`.

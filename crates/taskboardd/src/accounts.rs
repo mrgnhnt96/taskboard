@@ -16,7 +16,7 @@
 //! - **Jira** is an Atlassian API token (email + token) for the `[jira] site` in config.toml, checked
 //!   with `/rest/api/3/myself`. `jira.rs` reads it before the `[jira]` email and token.
 //!
-//! The tokens live in the login Keychain (`taskboard-github`, `taskboard-bitbucket`,
+//! The tokens live in the login Keychain, or on Windows in Credential Manager (`taskboard-github`, `taskboard-bitbucket`,
 //! `taskboard-azure-devops`, `taskboard-slack`, `taskboard-jira`);
 //! `accounts.json` in the data folder keeps who each account is and its scopes, never a secret. The API
 //! never returns a secret: `tb token <provider>` reads it from the Keychain itself, and agents on a task
@@ -1051,14 +1051,22 @@ pub fn clear_ci_token(app: &App) -> Result<Value> {
 
 // ------------------------------------------------------------------ Keychain
 
-/// `security`'s exit code for an item that isn't there.
-const NOT_THERE: i32 = 44;
+/// Where the tokens are kept, for a message.
+pub(crate) const KEYCHAIN: &str = if cfg!(windows) { "Credential Manager" } else { "the Keychain" };
+
+#[cfg(windows)]
+pub(crate) use crate::wincred::{delete as keychain_delete, read as keychain_read, set as keychain_set};
 
 fn keychain_get(service: &str) -> Option<Cred> {
     keychain_read(service).ok().flatten()
 }
 
+/// `security`'s exit code for an item that isn't there.
+#[cfg(not(windows))]
+const NOT_THERE: i32 = 44;
+
 /// The item's account and secret, None when there's no such item. A locked Keychain is an error.
+#[cfg(not(windows))]
 pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, String> {
     let security = |args: &[&str]| Command::new("security").args(args).output().map_err(|e| format!("Couldn't run security: {e}"));
     let o = security(&["find-generic-password", "-s", service, "-w"])?;
@@ -1076,6 +1084,7 @@ pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, 
 }
 
 /// Saves through `security -i` so the token never shows in a process list.
+#[cfg(not(windows))]
 pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Result<(), String> {
     let bad = |s: &str| s.chars().any(|c| c == '"' || c == '\\' || c.is_control());
     if bad(account) || bad(secret) {
@@ -1099,6 +1108,7 @@ pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::r
     Ok(())
 }
 
+#[cfg(not(windows))]
 pub(crate) fn keychain_delete(service: &str) {
     while Command::new("security").args(["delete-generic-password", "-s", service]).output().is_ok_and(|o| o.status.success()) {}
 }

@@ -501,7 +501,7 @@ pub fn without_passed_text(ask: &str) -> String {
         let text = |w: &Word| &ask[w.start..w.end];
         let name = words.first().map(text).unwrap_or("");
         let sub = words.get(1).map(text).unwrap_or("");
-        let tb = (name == "tb" || name.ends_with("/tb")) && TB_REPORTS.contains(&sub);
+        let tb = is_tb(name) && TB_REPORTS.contains(&sub);
         let git = name == "git" && sub == "commit";
         if !tb && !git {
             continue;

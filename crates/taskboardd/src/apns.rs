@@ -76,7 +76,7 @@ impl Key {
     }
 
     fn from_stored(account: &str, secret: &str) -> Result<Key, String> {
-        let bad = "The push key in the Keychain can't be read. Set it up again with taskboardd push-key.";
+        let bad = if cfg!(windows) { "The push key in Credential Manager can't be read. Set it up again with taskboardd push-key." } else { "The push key in the Keychain can't be read. Set it up again with taskboardd push-key." };
         let (id, team) = account.split_once('.').ok_or(bad)?;
         let der = STANDARD.decode(secret).map_err(|_| bad)?;
         Key::new(SigningKey::from_pkcs8_der(&der).map_err(|_| bad)?, id, team)
@@ -118,12 +118,15 @@ pub fn set_up(path: &Path, id: Option<&str>, team: Option<&str>) -> Result<Strin
     let key = Key::from_pem(&pem, &id, team.unwrap_or(TEAM))?;
     let (account, secret) = key.stored()?;
     crate::accounts::keychain_set(SERVICE, &account, &secret)?;
-    Ok(format!("Push key {} (team {}) is in the login Keychain. The board uses it within 10 minutes.", key.id, key.team))
+    Ok(format!("Push key {} (team {}) is in {}. The board uses it within 10 minutes.", key.id, key.team, if cfg!(windows) { crate::accounts::KEYCHAIN } else { "the login Keychain" }))
 }
 
 /// `taskboardd push-key --forget`.
 pub fn forget() -> &'static str {
     crate::accounts::keychain_delete(SERVICE);
+    if cfg!(windows) {
+        return "The push key is out of Credential Manager. The board stops sending within 10 minutes.";
+    }
     "The push key is out of the Keychain. The board stops sending within 10 minutes."
 }
 

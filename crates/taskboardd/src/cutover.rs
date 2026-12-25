@@ -231,14 +231,13 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn finds_a_foreign_tb_first_on_the_path() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("tb-path-test-{}", std::process::id()));
         let (a, b) = (dir.join("a"), dir.join("b"));
         std::fs::create_dir_all(&a).unwrap();
         std::fs::create_dir_all(&b).unwrap();
         let write = |p: &Path, text: &str| {
             std::fs::write(p, text).unwrap();
-            std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            crate::proc::make_runnable(&p).unwrap();
         };
         write(&a.join("tb"), "#!/usr/bin/env python3\n# the old board's tb\n");
         write(&b.join("tb"), "#!/bin/sh\n# Shim: run the installed Rust tb binary.\n");

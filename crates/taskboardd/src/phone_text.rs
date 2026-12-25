@@ -5,6 +5,8 @@ use regex::Regex;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
 
+use crate::util::SEPARATORS;
+
 /// A field longer than this is cut, and named in `cut`.
 pub const FIELD: usize = 4_000;
 /// The most `/phone/text` gives at once.
@@ -56,15 +58,20 @@ pub fn told(text: &str) -> String {
     if said.contains(' ') { format!("{said}.") } else { ON_THE_MAC.to_string() }
 }
 
-const ON_THE_MAC: &str = "It needs a look on your Mac.";
+const ON_THE_MAC: &str = if cfg!(windows) { "It needs a look on your PC." } else { "It needs a look on your Mac." };
 
-static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(^|[\s`'"(])(?:~|/(?:Users|home|private|tmp|var|opt|Applications|Volumes|Library))/[^\s`'"),;:]*"#).unwrap());
+static PATH: LazyLock<Regex> = LazyLock::new(|| {
+    let unix = r#"(^|[\s`'"(])(?:~|/(?:Users|home|private|tmp|var|opt|Applications|Volumes|Library))/[^\s`'"),;:]*"#;
+    // A drive's too, as Windows (`C:\…`) and Git Bash (`/c/…`) write them.
+    let windows = r#"(^|[\s`'"(])(?:~[/\\]|[A-Za-z]:[/\\]|/(?:[a-z]|Users|home|private|tmp|var|opt|Applications|Volumes|Library)/)[^\s`'"),;:]*"#;
+    Regex::new(if cfg!(windows) { windows } else { unix }).unwrap()
+});
 
 /// `text` with each path on this Mac's disk cut to its last part.
 pub fn no_paths(text: &str) -> String {
     let last = |c: &regex::Captures| {
         let end = if c[0].ends_with('.') { "." } else { "" };
-        format!("{}{}{end}", &c[1], c[0].trim_end_matches(['/', '.']).rsplit('/').next().unwrap_or(""))
+        format!("{}{}{end}", &c[1], c[0].trim_end_matches(|c| c == '.' || SEPARATORS.contains(&c)).rsplit(SEPARATORS).next().unwrap_or(""))
     };
     PATH.replace_all(text, last).into_owned()
 }
@@ -109,6 +116,12 @@ mod tests {
         assert_eq!(no_paths("See https://example.com/home/page"), "See https://example.com/home/page");
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn a_windows_path_is_only_its_last_part() {
+        assert_eq!(no_paths(r"Wrote C:\Users\sam\app\notes.md. Then C:/x/y, and /c/Users/sam/z."), "Wrote notes.md. Then y, and z.");
+    }
+
     #[test]
     fn a_phone_is_never_told_to_run_a_command() {
         assert_eq!(no_commands("It's done already. Reopen it with `tb task set T4 --status queued`. Then wait."), "It's done already. Then wait.");
@@ -124,7 +137,7 @@ mod tests {
         );
         assert_eq!(told("It failed: `tb submit` was refused"), "It failed.");
         for nothing_before in ["T4: tb submit was turned back after its design was approved: feat isn't pushed", "Run tb start T4 first."] {
-            assert_eq!(told(nothing_before), "It needs a look on your Mac.");
+            assert_eq!(told(nothing_before), ON_THE_MAC);
         }
         assert_eq!(told("It's done already. Reopen it with `tb task set T4 --status queued`."), "It's done already.");
         assert_eq!((told("Main is broken."), told("")), ("Main is broken.".into(), String::new()));

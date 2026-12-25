@@ -230,7 +230,7 @@ pub fn state(app: &App) -> Result<Value> {
 /// The posts under `/phones`. `from_app`: the owner's own click in Taskboard.app.
 pub fn post(app: &App, path: &[&str], body: &Value, from_app: bool) -> Result<Value> {
     if !from_app {
-        return err(403, "Phones are paired and removed in Taskboard's settings on this Mac.");
+        return err(403, crate::phone_net::here("Phones are paired and removed in Taskboard's settings on this Mac."));
     }
     match path {
         [] => set(app, body)?,
@@ -259,7 +259,7 @@ fn set(app: &App, body: &Value) -> Result<()> {
         if !want.unwrap_or(on(app)?) {
             return err(409, "Turn phone access on first.");
         }
-        if !app.trust().team_signed() {
+        if !app.trust().released() {
             return err(409, "Tailscale only works with a released version of Taskboard.");
         }
     }

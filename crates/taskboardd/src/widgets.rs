@@ -421,7 +421,7 @@ fn item(it: Value) -> std::result::Result<Value, String> {
 pub fn execute(w: &Widget) -> std::result::Result<Reading, String> {
     let env = vec![("TASKBOARD_WIDGET".to_string(), w.def.id.clone())];
     let home = dirs::home_dir();
-    let run = || crate::proc::run_with(std::path::Path::new("/bin/sh"), &["-c".to_string(), w.def.run.clone()], home.as_deref(), w.timeout_secs, &env, None);
+    let run = || crate::proc::run_with(&crate::proc::sh(), &["-c".to_string(), w.def.run.clone()], home.as_deref(), w.timeout_secs, &env, None);
     let out = match crate::progress::waiting(&format!("widget {}", w.def.id), crate::progress::WAITING_EVERY, run) {
         Ok(o) => o,
         Err(crate::proc::RunError::TimedOut) => return Err(format!("it ran past its {} timeout", say_every(w.timeout_secs))),

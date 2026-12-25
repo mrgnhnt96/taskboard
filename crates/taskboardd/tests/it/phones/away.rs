@@ -47,7 +47,7 @@ else:
 s["serve"] = {k: v for k, v in c.items() if v}
 with open(here + "/new", "w") as f:
     json.dump(s, f)
-os.rename(here + "/new", here + "/state.json")
+os.replace(here + "/new", here + "/state.json")
 "#;
 
 struct Tailscale {
@@ -57,10 +57,9 @@ struct Tailscale {
 impl Tailscale {
     /// Signed in, with nothing served, and installed on `b`'s Mac.
     fn on(b: &Board) -> Tailscale {
-        use std::os::unix::fs::PermissionsExt;
         let t = Tailscale { dir: tempfile::tempdir().unwrap() };
         std::fs::write(t.command(), COMMAND).unwrap();
-        std::fs::set_permissions(t.command(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        taskboardd::proc::make_runnable(&t.command()).unwrap();
         let status = json!({
             "BackendState": "Running", "Self": {"DNSName": format!("{HOST}.")},
             "CurrentTailnet": {"MagicDNSEnabled": true}, "CertDomains": [HOST],

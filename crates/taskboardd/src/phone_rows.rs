@@ -45,7 +45,14 @@ pub fn mac(app: &App) -> Result<Value> {
     }))
 }
 
+/// This PC's time zone by name ("America/Denver"), which Windows calls something else.
+#[cfg(windows)]
+fn time_zone() -> String {
+    iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".into())
+}
+
 /// This Mac's time zone by name ("America/Denver"), from the link macOS keeps to it.
+#[cfg(not(windows))]
 fn time_zone() -> String {
     std::fs::read_link("/etc/localtime")
         .ok()

@@ -625,7 +625,7 @@ pub fn perform(app: &App, a: &Act) -> bool {
         #[cfg(not(unix))]
         Act::Term(_) | Act::Kill(_) => false,
         Act::Remove(path) => std::fs::remove_dir_all(path).is_ok(),
-        Act::Stop(cmd) => match crate::proc::run(Path::new("/bin/sh"), &["-c".into(), cmd.clone()], None, STOP_TIMEOUT) {
+        Act::Stop(cmd) => match crate::proc::run(&crate::proc::sh(), &["-c".into(), cmd.clone()], None, STOP_TIMEOUT) {
             Ok(o) if o.code == Some(0) => true,
             Ok(o) => {
                 app.info(format!("cleanup: `{cmd}` failed: {}", o.stderr.trim()));

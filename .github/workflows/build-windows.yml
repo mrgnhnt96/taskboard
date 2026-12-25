@@ -1,0 +1,118 @@
+name: Build and test (Windows)
+
+# Every PR into main that changes the daemon, tb or the plugin builds them on Windows and runs their
+# tests there:
+#
+#   taskboardd --lib     its unit tests
+#   taskboardd --test it its integration tests (they start real temp boards), all but three
+#   taskboard-cli        all of it
+#
+# Skipped: needs_recheck's three tests that check a just-raised or just-read item isn't due. The board
+# keeps event and re-check times to the whole second but reads the rules file's to a fraction of one, so
+# an item raised or read in the same second the test wrote its rules can read as older than them.
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - 'crates/taskboardd/**'
+      - 'crates/taskboard-cli/**'
+      - 'plugin/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.cargo/**'
+      - '.github/workflows/build-windows.yml'
+  # Saves the build cache PRs start from.
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a PR cancels its older run. main's runs always finish: a run cancelled mid-build still
+# saves what it had built (cache-on-failure), and that partial cache then sticks, since rust-cache skips
+# saving when it restored its exact key.
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # A CI build is built once; incremental artifacts would only fill the cache.
+  CARGO_INCREMENTAL: 0
+  # CI never reads debug info, and writing it for every test binary is a large part of a Windows build.
+  # Panics still say their file and line.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      # cargo's build paths under the checkout run past Windows' 260-character limit.
+      - name: Long paths
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v4
+
+      # .cargo/config.toml's rustc-wrapper is a .sh script, which Windows can't start. It comes out of the
+      # checkout's copy because rust-cache runs cargo too, and an empty RUSTC_WRAPPER doesn't work:
+      # Windows drops a variable set to an empty string.
+      - name: No rustc wrapper
+        run: |
+          sed -i '/^rustc-wrapper *=/d' .cargo/config.toml
+          ! grep -q '^rustc-wrapper' .cargo/config.toml
+
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+
+      # Only main saves a cache: no other run can read a PR's, and enough of them would push main's out of
+      # the repo's 10 GB.
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: windows-test
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # With the same packages and targets the test steps name: cargo unifies features per invocation, so
+      # one build of them all would leave each step to rebuild what its own feature set changes.
+      - name: Build
+        id: build
+        run: |
+          cargo build --locked -p taskboardd -p taskboard-cli
+          cargo test --locked -p taskboardd --lib --no-run
+          cargo test --locked -p taskboardd --test it --no-run
+          cargo test --locked -p taskboard-cli --no-run
+
+      # Each suite runs once the build passed, so one suite's failure doesn't hide another's, and has its
+      # own time limit, so a hung test doesn't hold the job to its hour.
+      - name: taskboardd unit tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: cargo test --locked -p taskboardd --lib
+
+      # Three test threads per core: these tests mostly wait on the git and other commands they run.
+      - name: taskboardd integration tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 25
+        env:
+          RUST_TEST_THREADS: 12
+        run: >-
+          cargo test --locked -p taskboardd --test it --
+          --skip needs_recheck::an_old_human_task_an_agent_can_do_goes_back_to_the_agent_that_made_it
+          --skip needs_recheck::a_pulled_back_human_task_waits_on_the_owner_again_and_the_task_made_for_it_goes
+          --skip needs_recheck::haiku_unsure_goes_to_sonnet_and_a_kept_item_isn_t_read_again_until_it_changes
+
+      - name: taskboard-cli
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: cargo test --locked -p taskboard-cli

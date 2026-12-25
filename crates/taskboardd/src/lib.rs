@@ -224,6 +224,8 @@ pub mod waitsfor;
 pub mod waves;
 pub mod widgets;
 pub mod worklane;
+#[cfg(windows)]
+mod wincred;
 pub mod worktrees;
 
 

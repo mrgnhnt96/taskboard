@@ -366,6 +366,12 @@ pub fn is_full_path(p: &str) -> bool {
     p.starts_with('/') || p.starts_with("~/") || (cfg!(windows) && (p.starts_with("~\\") || std::path::Path::new(p).is_absolute()))
 }
 
+/// Whether a command's first word runs `tb`, by name or path (`tb.exe` too on Windows).
+pub fn is_tb(word: &str) -> bool {
+    let name = word.rsplit(SEPARATORS).next().unwrap_or(word);
+    name == "tb" || (cfg!(windows) && name == "tb.exe")
+}
+
 /// A Git Bash path to a drive (`/c/Users/…`) as Windows writes it (`C:\Users\…`); anything else, and
 /// everything off Windows, as it is.
 pub fn from_git_bash(p: &str) -> String {

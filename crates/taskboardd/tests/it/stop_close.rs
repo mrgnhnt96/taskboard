@@ -1,7 +1,6 @@
 //! A stop of a working agent: Midna asks the owner before it kills one, and the stop waits for the answer
 //! instead of hanging up. The phone's rows say it's asking, or that the stop didn't happen and why.
 
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -37,7 +36,7 @@ impl Board {
         let dir = tempfile::tempdir().unwrap();
         let exe = dir.path().join("fake-midna");
         std::fs::write(&exe, MIDNA).unwrap();
-        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        taskboardd::proc::make_runnable(&exe).unwrap();
         let repo = dir.path().join("webapp");
         std::fs::create_dir_all(&repo).unwrap();
         let mut cfg = Config::for_tests(dir.path());

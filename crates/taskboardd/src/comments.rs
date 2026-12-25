@@ -592,7 +592,7 @@ fn own_in_shared(app: &crate::app::App, t: &crate::util::Row, dir: &str, found: 
         .into_iter()
         .filter(|f| {
             let work = std::fs::read_to_string(Path::new(&top).join(&f.file)).unwrap_or_default();
-            let marks = crate::hunks::Marks::of(&log, &format!("{top}/{}", f.file), &crate::hunks::lines(&work));
+            let marks = crate::hunks::Marks::of(&log, &crate::util::join_path(&crate::util::native(&top), &f.file), &crate::hunks::lines(&work));
             if marks.is_some_and(|m| m.wrote(f.line.saturating_sub(1))) {
                 return true;
             }

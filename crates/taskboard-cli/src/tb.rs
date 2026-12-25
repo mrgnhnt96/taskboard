@@ -9863,7 +9863,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 Some(CiTokenCmd::Clear) => c.call("POST", "/ci-token/clear", None)?,
             };
             out(&match v["source"].as_str() {
-                Some("board") => "CI token: stored on the board (Keychain).".to_string(),
+                Some("board") => format!("CI token: stored on the board ({}).", if cfg!(windows) { "Credential Manager" } else { "Keychain" }),
                 Some(_) => format!("CI token: from ${} in the daemon's environment.", v["env"].as_str().unwrap_or("")),
                 None => format!("No CI token: connect Azure DevOps in Taskboard ▸ Settings ▸ Accounts, or store one with tb ci-token set (or set ${} for the daemon).", v["env"].as_str().unwrap_or("")),
             });

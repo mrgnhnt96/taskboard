@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
+#[cfg(unix)]
 use std::os::fd::RawFd;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -47,6 +48,7 @@ struct FakeMac {
 struct FakeAd;
 
 impl Ad for FakeAd {
+    #[cfg(unix)]
     fn fd(&self) -> RawFd {
         -1
     }

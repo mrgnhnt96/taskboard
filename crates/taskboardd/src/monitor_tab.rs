@@ -134,7 +134,7 @@ pub fn is_read(command: &str) -> bool {
     }
     let mut parts = c.split('|');
     let words: Vec<&str> = parts.next().unwrap_or("").split_whitespace().collect();
-    let tb = words.first().map(|w| w.trim_matches(|q| q == '\'' || q == '"')).is_some_and(|w| w == "tb" || (w.starts_with('/') && w.ends_with("/tb")));
+    let tb = words.first().map(|w| w.trim_matches(|q| q == '\'' || q == '"')).is_some_and(|w| w == "tb" || (std::path::Path::new(w).has_root() && is_tb(w)));
     let args: Vec<&str> = words.iter().skip(3).copied().filter(|a| *a != "--json").collect();
     let read = tb
         && words.get(1) == Some(&"monitor")

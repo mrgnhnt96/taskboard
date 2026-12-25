@@ -1027,7 +1027,7 @@ fn stray_worktree_refused(payload: &Value, session: &str, cfg: &Config, cwd: &st
 /// simulator or emulator itself (`xcrun simctl boot`, `emulator -avd`, `avdmanager create avd`, …),
 /// and says which `tb device` command does it through the board. No task, no board: carry on.
 fn device_bypass_refused(payload: &Value, session: &str, cfg: &Config) -> bool {
-    if payload["tool_name"] != "Bash" {
+    if !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
         return false;
     }
     let Some(b) = crate::devguard::bypass(payload["tool_input"]["command"].as_str().unwrap_or("")) else { return false };
@@ -1081,7 +1081,7 @@ fn made_branch(verb: &str, args: &[&str]) -> Option<String> {
 fn built_files(cmd: &str, at: usize, args: &[&str], dir: &Path) -> Option<Vec<String>> {
     let (_, top) = repo_of(dir)?;
     let list = changes(&top)?;
-    let real = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let real = taskboardd::util::canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     let dashes = args.iter().position(|a| *a == "--");
     let named: Vec<String> = args
         .iter()
@@ -1112,7 +1112,7 @@ fn some_files(files: &[String]) -> String {
 /// else, a commit of design files only among them.
 fn design_build(tool: &str, input: &Value, cwd: &str) -> Option<String> {
     match tool {
-        "Bash" => {
+        "Bash" | "PowerShell" => {
             let cmd = input["command"].as_str().unwrap_or("");
             let masked = unquoted(cmd);
             if WORKTREE_ADD_RE.is_match(&masked) {
@@ -1147,7 +1147,7 @@ fn design_build_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str)
     let input = &payload["tool_input"];
     let cmd = unquoted(input["command"].as_str().unwrap_or(""));
     let may = match tool {
-        "Bash" => DESIGN_GIT_RE.is_match(&cmd) || WORKTREE_ADD_RE.is_match(&cmd),
+        "Bash" | "PowerShell" => DESIGN_GIT_RE.is_match(&cmd) || WORKTREE_ADD_RE.is_match(&cmd),
         _ => design_build(tool, input, cwd).is_some(),
     };
     if !may {
@@ -1396,7 +1396,7 @@ fn told_closed(cfg: &Config, session: &str, branch: &str) -> bool {
 /// the first time, to ask the owner before reusing the branch; the next try goes through. The board
 /// judges it (`GET /closed-pr`); no board, no task's PR, or a checkout that switches first: carry on.
 fn closed_pr_refused(payload: &Value, session: &str, cfg: &Config, cwd: &str) -> bool {
-    if payload["tool_name"] != "Bash" || session.is_empty() {
+    if !is_shell(payload["tool_name"].as_str().unwrap_or("")) || session.is_empty() {
         return false;
     }
     let cmd = payload["tool_input"]["command"].as_str().unwrap_or("");
@@ -1587,7 +1587,7 @@ fn tool_window_body(payload: &Value, session: &str, event: &str) -> Option<Value
     body["tool"] = json!(tool);
     body["tool_use_id"] = json!(tool_call_id(payload));
     body["background"] = json!(payload["tool_input"]["run_in_background"] == true);
-    if tool == "Bash" && crate::devguard::uses_device(payload["tool_input"]["command"].as_str().unwrap_or("")) {
+    if is_shell(tool) && crate::devguard::uses_device(payload["tool_input"]["command"].as_str().unwrap_or("")) {
         body["device"] = json!(true);
     }
     if event == "hook.tool_start" {

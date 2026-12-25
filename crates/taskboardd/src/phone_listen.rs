@@ -1,9 +1,9 @@
 //! The port phones connect to (docs/PHONE-API.md, "Reaching the Mac").
 //!
-//! With a team signature (a release) it's HTTPS on the Mac's private network addresses, each bound by
-//! itself: never all addresses, never a public one. Without one it's this Mac's localhost alone, for
-//! simulators. Which of the two is decided by the daemon's own signature (`apporigin::Trust`), so
-//! nothing in config.toml opens a network address.
+//! A release (on a Mac, one with a team signature) has it as HTTPS on the Mac's private network
+//! addresses, each bound by itself: never all addresses, never a public one. Any other build has it on
+//! this Mac's localhost alone, for simulators. Which of the two is decided by the daemon itself
+//! (`apporigin::Trust::released`), so nothing in config.toml opens a network address.
 //!
 //! `apply` brings the listener in line with the setting and the network; the "phones" thread (`watch`)
 //! runs it again when the network changes, the Mac wakes or Bonjour drops out, and every so often anyway.
@@ -12,10 +12,14 @@
 //!
 //! What a request may ask, and the checks it has to pass, are `phone_guard`'s.
 
-use std::io::{ErrorKind, Read, Write};
+use std::io::ErrorKind;
+#[cfg(unix)]
+use std::io::{Read, Write};
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+#[cfg(unix)]
 use std::os::fd::{AsRawFd, RawFd};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -35,6 +39,7 @@ use crate::app::App;
 use crate::phone_id::Identity;
 use crate::phone_files;
 use crate::phone_guard::{self, Asked, To};
+use crate::phone_net::{Routes, HERE, THIS_MAC};
 use crate::phone_sign::{self, Code};
 
 /// The port tried first on a network.
@@ -76,7 +81,8 @@ pub struct Advert {
 
 /// A service that's being advertised, until it's dropped.
 pub trait Ad: Send {
-    /// Readable when Bonjour has news.
+    /// Readable when Bonjour has news. Windows has none to give: it's asked at each look.
+    #[cfg(unix)]
     fn fd(&self) -> RawFd;
     /// Takes the news in, without waiting. Err: it isn't advertised anymore, and why.
     fn check(&mut self) -> Result<(), String>;
@@ -116,8 +122,34 @@ pub fn tailnet(ip: IpAddr) -> bool {
 }
 
 /// Wakes a thread out of its wait.
+#[cfg(unix)]
 pub struct Poke(Option<(UnixStream, UnixStream)>);
 
+/// Wakes a thread out of its wait. Its clones all wake the same one.
+#[cfg(windows)]
+#[derive(Clone)]
+pub struct Poke(Arc<(Mutex<bool>, parking_lot::Condvar)>);
+
+#[cfg(windows)]
+impl Poke {
+    pub fn new() -> Poke {
+        Poke(Arc::new((Mutex::new(false), parking_lot::Condvar::new())))
+    }
+
+    pub fn poke(&self) {
+        *self.0 .0.lock() = true;
+        self.0 .1.notify_all();
+    }
+
+    /// Returns after `most`, or once it's poked.
+    pub(crate) fn wait(&self, most: Duration) {
+        let mut poked = self.0 .0.lock();
+        self.0 .1.wait_while_for(&mut poked, |p| !*p, most);
+        *poked = false;
+    }
+}
+
+#[cfg(unix)]
 impl Poke {
     pub fn new() -> Poke {
         let pair = UnixStream::pair().ok();
@@ -330,42 +362,42 @@ fn up(app: &App, l: &mut Listener) -> (Status, bool) {
         phones.away.wake.poke();
     }
 
-    let signed = app.trust().team_signed();
+    let released = app.trust().released();
     let here = |ip: IpAddr| Network { interface: "lo0".into(), index: 0, ip };
-    let wanted = match signed {
+    let wanted = match released {
         true => machine.networks().into_iter().filter(|n| private(n.ip)).collect(),
         false => vec![here(Ipv4Addr::LOCALHOST.into()), here(Ipv6Addr::LOCALHOST.into())],
     };
     l.close(|d| wanted.contains(&d.network) && !d.task.is_finished());
     if wanted.is_empty() {
         l.ads.clear();
-        return down("This Mac isn't on a local network.".into());
+        return down(format!("{THIS_MAC} isn't on a local network."));
     }
-    let https = signed || app.cfg.phones.local_https;
-    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !signed, forwarded: false, guests: phones.guests.clone() });
-    let failed = open_all(app, l, &*machine, &visit, &wanted, signed);
+    let https = released || app.cfg.phones.local_https;
+    let visit = Arc::new(Visit { app: phones.app(), id: id.clone(), https, local: !released, forwarded: false, guests: phones.guests.clone() });
+    let failed = open_all(app, l, &*machine, &visit, &wanted, released);
     let Some(port) = l.doors.first().map(|d| d.port) else {
         l.ads.clear();
-        return down(failed.unwrap_or_else(|| "Phones can't connect to this Mac.".into()));
+        return down(failed.unwrap_or_else(|| format!("Phones can't connect to {HERE}.")));
     };
-    let url = match signed {
+    let url = match released {
         true => format!("https://{}", SocketAddr::new(best(&l.doors, machine.main_address()), port)),
         false => format!("http{}://localhost:{port}", if https { "s" } else { "" }),
     };
     // Without a network address there's nothing to advertise and nothing the firewall looks at.
-    let unfound = if signed { advertise(app, l, &*machine, &id, port) } else { None };
-    if signed && machine.blocked() {
+    let unfound = if released { advertise(app, l, &*machine, &id, port) } else { None };
+    if released && machine.blocked() {
         let why = "The macOS firewall is blocking Taskboard. Allow it in System Settings › Network › Firewall.";
         return (Status { state: State::Down, why: Some(why.into()), url: Some(url) }, true);
     }
-    let soon = failed.is_some() && signed || unfound.is_some();
+    let soon = failed.is_some() && released || unfound.is_some();
     (Status { state: State::Healthy, why: unfound, url: Some(url) }, soon)
 }
 
 /// Listens on every wanted address that isn't yet, all on one port: the one in use, the one in the
 /// config, or the last one used, moving on when another app has it. Returns why an address couldn't be
 /// listened on.
-fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visit>, wanted: &[Network], signed: bool) -> Option<String> {
+fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visit>, wanted: &[Network], released: bool) -> Option<String> {
     let missing: Vec<&Network> = wanted.iter().filter(|n| !l.doors.iter().any(|d| d.network == **n)).collect();
     if missing.is_empty() {
         return None;
@@ -374,7 +406,7 @@ fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visi
     let ports: Vec<u16> = match (l.doors.first(), app.cfg.phones.port) {
         (Some(d), _) => vec![d.port],
         (None, Some(port)) => vec![port],
-        (None, None) => saved().into_iter().chain(signed.then_some(PORT)).chain([0, 0, 0]).collect(),
+        (None, None) => saved().into_iter().chain(released.then_some(PORT)).chain([0, 0, 0]).collect(),
     };
     let mut why = None;
     for (i, port) in ports.iter().enumerate() {
@@ -391,7 +423,7 @@ fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visi
                     taken = true;
                     why = Some(format!("Another app is using port {port}."));
                 }
-                Err(e) => why = why.or(Some(format!("Phones can't connect to this Mac: {e}."))),
+                Err(e) => why = why.or(Some(format!("Phones can't connect to {HERE}: {e}."))),
             }
         }
         if taken && i + 1 < ports.len() {
@@ -399,7 +431,7 @@ fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visi
         }
         for (n, s) in sockets {
             if let Err(e) = l.open(visit, n, s) {
-                why = Some(format!("Phones can't connect to this Mac: {e}."));
+                why = Some(format!("Phones can't connect to {HERE}: {e}."));
             }
         }
         break;
@@ -415,7 +447,7 @@ fn open_all(app: &App, l: &mut Listener, machine: &dyn Machine, visit: &Arc<Visi
 fn best(doors: &[Door], main: Option<IpAddr>) -> IpAddr {
     let rank = |n: &Network| {
         let made_up = matches!(n.ip, IpAddr::V4(ip) if ip.is_link_local());
-        (Some(n.ip) != main, made_up, !n.interface.starts_with("en"), n.ip.is_ipv6(), n.index, n.ip)
+        (Some(n.ip) != main, made_up, !crate::phone_net::is_own(&n.interface), n.ip.is_ipv6(), n.index, n.ip)
     };
     doors.iter().map(|d| &d.network).min_by_key(|n| rank(n)).map_or(Ipv4Addr::LOCALHOST.into(), |n| n.ip)
 }
@@ -447,12 +479,15 @@ fn advertise(app: &App, l: &mut Listener, machine: &dyn Machine, id: &Identity, 
     }
     let e = failed?;
     app.info(format!("phones: Bonjour: {e}"));
+    if cfg!(windows) {
+        return Some("Phones may not find this PC again after its address changes.".into());
+    }
     Some("Phones may not find this Mac again after its address changes. Allow Taskboard in System Settings › Privacy & Security › Local Network.".into())
 }
 
 /// The "phones" thread.
 pub fn watch(app: Arc<App>) {
-    let routes = crate::phone_net::Routes::open();
+    let routes = Routes::open(&app.phone_access.wake);
     while !app.stopping() {
         let soon = apply(&app);
         let state = app.phone_access.status.lock().state;
@@ -461,18 +496,26 @@ pub fn watch(app: Arc<App>) {
             _ if soon => Duration::from_secs(10),
             _ => Duration::from_secs(60),
         };
-        let mut fds = vec![app.phone_access.wake.fd()];
-        if state != State::Off {
-            fds.push(routes.fd());
-            fds.extend(app.phone_access.listener.lock().ads.iter().map(|(_, ad)| ad.fd()));
-        }
-        wait_for_news(&app, &routes, &fds, wait);
+        wait_for_news(&app, &routes, state, wait);
     }
     apply(&app);
 }
 
 /// Returns after `wait`, or once there's a reason to look again.
-fn wait_for_news(app: &App, routes: &crate::phone_net::Routes, fds: &[RawFd], wait: Duration) {
+#[cfg(windows)]
+fn wait_for_news(app: &App, routes: &Routes, _: State, wait: Duration) {
+    app.phone_access.wake.wait(wait);
+    routes.settle();
+}
+
+/// Returns after `wait`, or once there's a reason to look again.
+#[cfg(unix)]
+fn wait_for_news(app: &App, routes: &Routes, state: State, wait: Duration) {
+    let mut fds = vec![app.phone_access.wake.fd()];
+    if state != State::Off {
+        fds.push(routes.fd());
+        fds.extend(app.phone_access.listener.lock().ads.iter().map(|(_, ad)| ad.fd()));
+    }
     let until = std::time::Instant::now() + wait;
     loop {
         let left = until.saturating_duration_since(std::time::Instant::now());
@@ -655,7 +698,7 @@ async fn requests(visit: &Visit, place: &Place, stream: impl tokio::io::AsyncRea
             }
             // The connection ends with a refusal.
             Err(code) => {
-                let mut res = code.answer(&app.map_or("This Mac".into(), |app| app.phone_access.name()));
+                let mut res = code.answer(&app.map_or(THIS_MAC.into(), |app| app.phone_access.name()));
                 res.headers_mut().insert(header::CONNECTION, HeaderValue::from_static("close"));
                 res
             }
@@ -735,7 +778,7 @@ async fn answer(app: Arc<App>, visit: &Visit, place: &Place, req: Request<Body>)
     };
     if let Err(code) = &res {
         if (pairing || phone_guard::bad_attempt(code)) && limit.refused(from, Instant::now()) {
-            app.info(format!("phones: too many bad requests from {from}, the last {}; refusing it for a minute", code.json("this Mac")["code"]));
+            app.info(format!("phones: too many bad requests from {from}, the last {}; refusing it for a minute", code.json(HERE)["code"]));
         }
     }
     res

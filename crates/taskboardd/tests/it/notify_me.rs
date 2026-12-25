@@ -1,7 +1,6 @@
 //! A terminal that asked to hear when a task finishes (`tb notify-me`) gets a note queued into it
 //! through Midna once the task is done, failed, or (with `--merged`) merged; then the ask is gone.
 
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -21,7 +20,7 @@ fn new_board() -> Board {
     let mut cfg = Config::for_tests(dir.path());
     let exe = dir.path().join("fake-midna");
     std::fs::write(&exe, "#!/bin/sh\nd=$(dirname \"$0\")\n[ -f \"$d/down\" ] && { echo 'not running' >&2; exit 1; }\nprintf '%s %s\\n' \"$2\" \"$3\" >> \"$d/calls\"\necho '{}'\n").unwrap();
-    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&exe).unwrap();
     cfg.midna = exe;
     Board { app: App::for_tests(cfg), dir }
 }
