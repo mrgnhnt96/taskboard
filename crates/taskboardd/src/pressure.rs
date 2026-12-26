@@ -4,6 +4,9 @@
 //! starts wait, however many terminals the caps leave free. A midnad using a whole core or more shows
 //! in why they wait.
 //!
+//! On Linux the level is the share of memory in use, all but `MemAvailable` in `/proc/meminfo` counting
+//! as used: warning from 85%, critical from 95%. Those are Midna's, whose reading this stands in for.
+//!
 //! The reading comes from Midna's `system.load` while Midna is up (the same signal its own busy gate
 //! uses), else from the kernel: `getloadavg` and `kern.memorystatus_vm_pressure_level`. Free memory and
 //! midnad's own use come only from Midna; 0 there (an older Midna, or the kernel's reading) is unknown
@@ -30,7 +33,15 @@ const MIDNA_TIMEOUT: f64 = 2.0;
 const HOT_MIDNAD_CPU: u32 = 100;
 const GB: f64 = (1u64 << 30) as f64;
 /// Why a start waits while held starts open one per reading.
-pub const PACED: &str = "Waits its turn: the Mac just calmed down, so held starts open one per load reading";
+pub const PACED: &str = if cfg!(target_os = "linux") {
+    "Waits its turn: the computer just calmed down, so held starts open one per load reading"
+} else {
+    "Waits its turn: the Mac just calmed down, so held starts open one per load reading"
+};
+/// What this machine is called in why a start waits.
+pub const MACHINE: &str = if cfg!(target_os = "linux") { "computer" } else { "Mac" };
+/// What the kernel's memory level is called.
+pub const MEMORY: &str = if cfg!(target_os = "linux") { "memory pressure" } else { "macOS memory pressure" };
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Reading {
@@ -87,7 +98,7 @@ pub fn why(cfg: &TerminalsConfig, r: &Reading) -> Option<String> {
 
 fn held_by(cfg: &TerminalsConfig, r: &Reading) -> Option<String> {
     if memory_reaches(&r.memory, &cfg.hold_memory) {
-        return Some(format!("Waits for free memory: macOS memory pressure is {}", r.memory));
+        return Some(format!("Waits for free memory: {MEMORY} is {}", r.memory));
     }
     let floor = (cfg.hold_free_memory_gb.max(0.0) * GB) as u64;
     if floor > 0 && r.memory_free > 0 && r.memory_free < floor {
@@ -96,7 +107,7 @@ fn held_by(cfg: &TerminalsConfig, r: &Reading) -> Option<String> {
     if cfg.hold_load_per_core > 0.0 && r.cpus > 0 {
         let at = cfg.hold_load_per_core * r.cpus as f64;
         if r.load1 >= at {
-            return Some(format!("Waits for the Mac to calm down: load {:.1} on {} cores (starts wait from {})", r.load1, r.cpus, num(at)));
+            return Some(format!("Waits for the {MACHINE} to calm down: load {:.1} on {} cores (starts wait from {})", r.load1, r.cpus, num(at)));
         }
     }
     None
@@ -246,7 +257,14 @@ fn local() -> Option<Reading> {
         return None;
     }
     let cpus = std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(1);
-    Some(Reading { load1: avg[0], cpus, memory: memory_level().into(), from: "mac", ..Default::default() })
+    let (memory, memory_free) = memory_now();
+    Some(Reading { load1: avg[0], cpus, memory: memory.into(), memory_free, from: if cfg!(target_os = "macos") { "mac" } else { "kernel" }, ..Default::default() })
+}
+
+/// The kernel's memory level, and the bytes apps can still get (0: unknown).
+#[cfg(target_os = "macos")]
+fn memory_now() -> (&'static str, u64) {
+    (memory_level(), 0)
 }
 
 #[cfg(target_os = "macos")]
@@ -263,9 +281,24 @@ fn memory_level() -> &'static str {
     }
 }
 
+/// The memory level, and the bytes apps can still get (0: unknown).
 #[cfg(all(unix, not(target_os = "macos")))]
-fn memory_level() -> &'static str {
-    "normal"
+fn memory_now() -> (&'static str, u64) {
+    std::fs::read_to_string("/proc/meminfo").ok().and_then(|t| meminfo(&t)).unwrap_or(("normal", 0))
+}
+
+/// The level and the available bytes `/proc/meminfo` shows; None without both of its lines.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn meminfo(text: &str) -> Option<(&'static str, u64)> {
+    let kb = |name: &str| text.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix(':')?.trim().strip_suffix("kB")?.trim().parse::<u64>().ok());
+    let (total, free) = (kb("MemTotal").filter(|t| *t > 0)?, kb("MemAvailable")?);
+    let used = 100.0 * (1.0 - free as f64 / total as f64);
+    let level = match used {
+        u if u >= 95.0 => "critical",
+        u if u >= 85.0 => "warning",
+        _ => "normal",
+    };
+    Some((level, free * 1024))
 }
 
 #[cfg(test)]
@@ -284,13 +317,13 @@ mod tests {
     fn load_at_the_threshold_per_core_holds() {
         let c = cfg(1.5, "warning");
         assert_eq!(why(&c, &r(17.9, 12, "normal")), None);
-        assert_eq!(why(&c, &r(18.0, 12, "normal")).as_deref(), Some("Waits for the Mac to calm down: load 18.0 on 12 cores (starts wait from 18)"));
-        assert_eq!(why(&cfg(1.25, "off"), &r(30.0, 10, "normal")).as_deref(), Some("Waits for the Mac to calm down: load 30.0 on 10 cores (starts wait from 12.5)"));
+        assert_eq!(why(&c, &r(18.0, 12, "normal")).as_deref(), Some(format!("Waits for the {MACHINE} to calm down: load 18.0 on 12 cores (starts wait from 18)").as_str()));
+        assert_eq!(why(&cfg(1.25, "off"), &r(30.0, 10, "normal")).as_deref(), Some(format!("Waits for the {MACHINE} to calm down: load 30.0 on 10 cores (starts wait from 12.5)").as_str()));
     }
 
     #[test]
     fn memory_pressure_holds_from_its_level() {
-        assert_eq!(why(&cfg(1.5, "warning"), &r(1.0, 12, "warning")).as_deref(), Some("Waits for free memory: macOS memory pressure is warning"));
+        assert_eq!(why(&cfg(1.5, "warning"), &r(1.0, 12, "warning")).as_deref(), Some(format!("Waits for free memory: {MEMORY} is warning").as_str()));
         assert_eq!(why(&cfg(1.5, "critical"), &r(1.0, 12, "warning")), None);
         assert!(why(&cfg(1.5, "critical"), &r(1.0, 12, "critical")).is_some());
         assert_eq!(why(&cfg(1.5, "off"), &r(1.0, 12, "critical")), None);
@@ -316,9 +349,9 @@ mod tests {
         let hot = Reading { midnad_cpu: 140, midnad_memory: 1 << 30, ..r(30.0, 12, "normal") };
         assert_eq!(
             why(&c, &hot).as_deref(),
-            Some("Waits for the Mac to calm down: load 30.0 on 12 cores (starts wait from 18); midnad itself runs hot (140% CPU, 1 GB)")
+            Some(format!("Waits for the {MACHINE} to calm down: load 30.0 on 12 cores (starts wait from 18); midnad itself runs hot (140% CPU, 1 GB)").as_str())
         );
-        assert_eq!(why(&c, &Reading { midnad_cpu: 31, ..hot.clone() }).as_deref(), Some("Waits for the Mac to calm down: load 30.0 on 12 cores (starts wait from 18)"));
+        assert_eq!(why(&c, &Reading { midnad_cpu: 31, ..hot.clone() }).as_deref(), Some(format!("Waits for the {MACHINE} to calm down: load 30.0 on 12 cores (starts wait from 18)").as_str()));
         // A hot midnad alone holds nothing; 0 (an older Midna) is unknown.
         assert_eq!(why(&c, &Reading { load1: 2.0, ..hot.clone() }), None);
         assert_eq!(hot_midnad(&Reading { midnad_memory: 0, ..hot }).as_deref(), Some("midnad itself runs hot (140% CPU)"));
@@ -341,6 +374,16 @@ mod tests {
         assert_eq!((got.memory_free, got.midnad_cpu, got.midnad_memory), (3 << 30, 140, 1 << 30));
         assert_eq!(parse_midna(&json!({"load1": 2.0, "cpus": 8})).unwrap().memory, "normal");
         assert_eq!(parse_midna(&json!({"ok": false})), None);
+    }
+
+    #[test]
+    fn meminfo_gives_the_level_and_what_is_free() {
+        let at = |free: u64| meminfo(&format!("MemTotal:       16000000 kB\nMemFree:          100000 kB\nMemAvailable:   {free} kB\n"));
+        assert_eq!(at(8_000_000), Some(("normal", 8_000_000 * 1024)));
+        assert_eq!(at(2_400_001).unwrap().0, "normal");
+        assert_eq!(at(2_400_000).unwrap().0, "warning");
+        assert_eq!(at(800_000).unwrap().0, "critical");
+        assert_eq!(meminfo("MemTotal: 16000000 kB\n"), None, "a kernel without MemAvailable");
     }
 
     #[test]

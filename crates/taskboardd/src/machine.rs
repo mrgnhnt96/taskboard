@@ -63,8 +63,45 @@ fn registry_text(key: &str, value: &str) -> String {
     String::from_utf16_lossy(&buf[..n]).trim_end_matches('\0').trim().to_string()
 }
 
+/// Linux's own names for these: `macos` is the distribution's ("Ubuntu 24.04.1 LTS") and `macos_build`
+/// the kernel's version.
+#[cfg(target_os = "linux")]
+pub fn gather(home: &str) -> Machine {
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+    let exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let kb = field(&read("/proc/meminfo"), "MemTotal", ':').and_then(|m| m.trim_end_matches("kB").trim().parse::<u64>().ok());
+    Machine {
+        macos: field(&read("/etc/os-release"), "PRETTY_NAME", '=').unwrap_or_default(),
+        macos_build: read("/proc/sys/kernel/osrelease").trim().into(),
+        model: read("/sys/class/dmi/id/product_name").trim().into(),
+        cpu: field(&read("/proc/cpuinfo"), "model name", ':').unwrap_or_default(),
+        memory_gb: kb.map(gb),
+        rosetta: false,
+        install: install_kind(&exe, home),
+    }
+}
+
+/// The kernel keeps some of the memory for itself, so what it counts is rounded up to whole GB.
+#[cfg(target_os = "linux")]
+fn gb(kb: u64) -> u64 {
+    kb.div_ceil(1 << 20)
+}
+
+/// The value of `name` in a file of `name<sep>value` lines, without the quotes around it.
+#[cfg(target_os = "linux")]
+fn field(text: &str, name: &str, sep: char) -> Option<String> {
+    text.lines().find_map(|l| l.split_once(sep).filter(|(k, _)| k.trim() == name)).map(|(_, v)| v.trim().trim_matches('"').to_string())
+}
+
+/// What the owner calls this computer (`hostnamectl --pretty`), else its host name.
+#[cfg(target_os = "linux")]
+pub fn linux_name() -> String {
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+    field(&read("/etc/machine-info"), "PRETTY_HOSTNAME", '=').filter(|n| !n.is_empty()).unwrap_or_else(|| read("/proc/sys/kernel/hostname").trim().into())
+}
+
 /// Runs `sysctl` and `sw_vers`, so it belongs off the UI thread.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn gather(home: &str) -> Machine {
     let sysctl = |k: &str| output("/usr/sbin/sysctl", &["-n", k]);
     let exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
@@ -90,12 +127,30 @@ pub fn output(cmd: &str, args: &[&str]) -> String {
         .unwrap_or_default()
 }
 
+/// The system's name, as the reports print it.
+pub const SYSTEM: &str = if cfg!(windows) {
+    "Windows"
+} else if cfg!(target_os = "linux") {
+    "Linux"
+} else {
+    "macOS"
+};
+
 /// Where the binary runs from, without the home folder's name.
 pub fn install_kind(exe: &str, home: &str) -> String {
     if cfg!(windows) {
         let exe = exe.replace('\\', "/");
         let kind = match () {
             _ if exe.contains("/AppData/Local/Programs/") => "AppData/Local/Programs",
+            _ if exe.contains("/target/debug/") || exe.contains("/target/release/") => "dev build (cargo)",
+            _ => "other",
+        };
+        return kind.into();
+    }
+    if cfg!(target_os = "linux") {
+        let kind = match () {
+            _ if exe.starts_with("/usr/") || exe.starts_with("/opt/") => "system package",
+            _ if exe.contains("/.mount_") => "AppImage",
             _ if exe.contains("/target/debug/") || exe.contains("/target/release/") => "dev build (cargo)",
             _ => "other",
         };
@@ -136,7 +191,21 @@ mod tests {
         assert_eq!(install_kind(r"D:\tools\tb.exe", ""), "other");
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_facts_are_read_from_their_files() {
+        let os = "NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\n";
+        assert_eq!(field(os, "PRETTY_NAME", '=').as_deref(), Some("Ubuntu 24.04.1 LTS"));
+        assert_eq!(field("model\t\t: 1\nmodel name\t: AMD Ryzen 7\n", "model name", ':').as_deref(), Some("AMD Ryzen 7"));
+        assert_eq!(gb(32_765_000), 32);
+        assert!(!linux_name().is_empty());
+        assert!(!gather("/home/x").macos_build.is_empty());
+        assert_eq!(install_kind("/usr/lib/taskboard/tb", "/home/x"), "system package");
+        assert_eq!(install_kind("/tmp/.mount_TaskboAbc/usr/bin/tb", "/home/x"), "AppImage");
+        assert_eq!(install_kind("/home/x/dev/taskboard/target/debug/tb", "/home/x"), "dev build (cargo)");
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     #[test]
     fn install_kind_hides_the_home_folder() {
         assert_eq!(install_kind("/Applications/Taskboard.app/Contents/MacOS/tb", "/Users/x"), "/Applications");

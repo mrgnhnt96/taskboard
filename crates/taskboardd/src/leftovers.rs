@@ -17,7 +17,8 @@
 //! later) and its profile removed when it's under the temp dir; a device is shut down with its own
 //! stop command (`xcrun simctl shutdown` for a simulator outside the pool). Gradle and Kotlin daemons wait while any Gradle build or Android Studio is running,
 //! since another task's build may be using them. What a task's terminal left behind once it's gone
-//! (anything else carrying its `MIDNA_SESSION`, outside an app bundle and not in `KEEP`) goes too.
+//! (anything else carrying its `MIDNA_SESSION`, outside an app bundle and not in `KEEP`) goes too. Linux
+//! has no bundles: what counts as an app there is a process with windows, and all it started.
 //!
 //! Simulators are leased like devices: one no task has leased (in the pool or not) is shut down once
 //! it's been up `[cleanup] unleased_simulator_mins`, and at once while more simulators are booted than
@@ -98,12 +99,12 @@ const STOP_TIMEOUT: f64 = 60.0;
 /// Midna themselves.
 const KEEP: &[&str] = &[
     "taskboardd", "taskboard-app", "tb", "midna", "midnad", "sccache", "limactl", "colima", "docker", "com.docker.backend",
-    "ssh-agent", "gpg-agent", "launchd",
+    "ssh-agent", "gpg-agent", "launchd", "systemd", "dbus-daemon", "dbus-broker", "gnome-keyring-daemon", "dockerd", "containerd", "conmon",
 ];
 
 const CHROMES: &[&str] = &[
     "Google Chrome", "Google Chrome for Testing", "Google Chrome Canary", "Chromium", "chrome", "chrome-headless-shell",
-    "headless_shell",
+    "headless_shell", "chromium", "chromium-browser",
 ];
 
 /// One of the owner's processes: its arguments and, when it kept it, its terminal's `MIDNA_SESSION`.
@@ -117,6 +118,8 @@ pub struct Proc {
     pub args: Vec<String>,
     pub session: Option<String>,
     pub cwd: Option<String>,
+    /// Part of an app with windows, which is the owner's to close (Linux; on a Mac the path says so).
+    pub app: bool,
 }
 
 impl Proc {
@@ -196,6 +199,10 @@ pub fn kind_of(p: &Proc) -> Option<Kind> {
         return Some(Kind::Studio);
     }
     let base = p.base();
+    // Linux: its own launcher, or the Java it runs in when `studio.sh` started it.
+    if p.exe.contains("android-studio") && (base == "studio" || p.has("com.intellij.idea.Main") || p.has("com.android.tools.idea.MainWrapper")) {
+        return Some(Kind::Studio);
+    }
     if base == "launchd_sim" {
         return Some(Kind::Simulator);
     }
@@ -500,7 +507,7 @@ pub fn pass(app: &App, procs: &[Proc], act: &mut dyn FnMut(&Act) -> bool) -> Res
             None => {
                 let Some(s) = &p.session else { continue };
                 let base = p.base();
-                if p.exe.contains(".app/") || KEEP.contains(&base) || !b.gone(s) {
+                if p.app || p.exe.contains(".app/") || KEEP.contains(&base) || !b.gone(s) {
                     continue;
                 }
                 Kind::Left
@@ -695,7 +702,7 @@ pub fn scan() -> Vec<Proc> {
         }
         let Some((exe, args, env)) = parse_procargs(&buf[..len]) else { continue };
         let session = env.iter().find_map(|e| e.strip_prefix("MIDNA_SESSION=")).filter(|s| !s.is_empty()).map(str::to_string);
-        let mut p = Proc { pid: pid as i64, ppid: info.pbi_ppid as i64, started: info.pbi_start_tvsec as i64, exe, args, session, cwd: None };
+        let mut p = Proc { pid: pid as i64, ppid: info.pbi_ppid as i64, started: info.pbi_start_tvsec as i64, exe, args, session, cwd: None, app: false };
         if kind_of(&p) == Some(Kind::Chrome) {
             p.cwd = cwd(pid);
         }
@@ -718,9 +725,122 @@ fn cwd(pid: i32) -> Option<String> {
     (end > 0).then(|| String::from_utf8_lossy(&bytes[..end]).into_owned())
 }
 
-#[cfg(not(target_os = "macos"))]
+/// The owner's processes now, with the cwd of each Chrome found.
+#[cfg(target_os = "linux")]
+pub fn scan() -> Vec<Proc> {
+    use std::os::unix::fs::MetadataExt;
+    // Read once: the kernel works it out from the clock, and a process is known by its start time.
+    static BOOT: Lazy<i64> = Lazy::new(|| {
+        let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+        stat.lines().find_map(|l| l.strip_prefix("btime ")?.trim().parse().ok()).unwrap_or(0)
+    });
+    // SAFETY: neither has preconditions.
+    let (uid, ticks) = unsafe { (libc::getuid(), libc::sysconf(libc::_SC_CLK_TCK).max(1)) };
+    let mut stats: HashMap<i64, (Stat, String)> = HashMap::new();
+    let mut out = vec![];
+    for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let Some(pid) = e.file_name().to_str().and_then(|n| n.parse::<i64>().ok()) else { continue };
+        let dir = e.path();
+        // Any of these can fail: the process exited meanwhile, or it isn't readable.
+        let Some(stat) = std::fs::read_to_string(dir.join("stat")).ok().and_then(|t| parse_stat(&t)) else { continue };
+        let started = *BOOT + stat.1.start / ticks;
+        let ppid = stat.1.ppid;
+        stats.insert(pid, (stat.1, stat.0));
+        if e.metadata().map_or(true, |m| m.uid() != uid) {
+            continue;
+        }
+        let Ok(exe) = std::fs::read_link(dir.join("exe")) else { continue };
+        let exe = exe.to_string_lossy().trim_end_matches(" (deleted)").to_string();
+        let args = words(&std::fs::read(dir.join("cmdline")).unwrap_or_default());
+        let session = words(&std::fs::read(dir.join("environ")).unwrap_or_default())
+            .iter()
+            .find_map(|e| e.strip_prefix("MIDNA_SESSION="))
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let mut p = Proc { pid, ppid, started, exe, args, session, cwd: None, app: false };
+        if kind_of(&p) == Some(Kind::Chrome) {
+            p.cwd = std::fs::read_link(dir.join("cwd")).ok().map(|c| c.to_string_lossy().into_owned());
+        }
+        p.app = p.session.is_some() && std::fs::read_to_string(dir.join("maps")).is_ok_and(|m| has_windows(&m));
+        out.push(p);
+    }
+    for p in &mut out {
+        let parent = stats.get(&p.ppid).map(|(_, name)| name.as_str());
+        if orphaned(parent, stats.get(&p.pid).is_some_and(|(s, _)| s.tty != 0)) {
+            p.ppid = 1;
+        }
+    }
+    spread_apps(&mut out);
+    out
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn scan() -> Vec<Proc> {
     vec![]
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[derive(Debug, PartialEq)]
+struct Stat {
+    ppid: i64,
+    /// Its controlling terminal, 0 for none.
+    tty: i64,
+    /// Clock ticks after boot.
+    start: i64,
+}
+
+/// A `/proc/<pid>/stat`: the program's name, in brackets and free to hold any of its own, then fields
+/// apart by spaces.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn parse_stat(text: &str) -> Option<(String, Stat)> {
+    let (open, close) = (text.find('(')?, text.rfind(')')?);
+    let name = text.get(open + 1..close)?.to_string();
+    // From field 3, the state.
+    let f: Vec<&str> = text[close + 1..].split_whitespace().collect();
+    let n = |i: usize| f.get(i - 3)?.parse::<i64>().ok();
+    Some((name, Stat { ppid: n(4)?, tty: n(7)?, start: n(22)? }))
+}
+
+/// The NUL-ended words of a `/proc/<pid>/cmdline` or `environ`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn words(b: &[u8]) -> Vec<String> {
+    b.split(|&c| c == 0).filter(|w| !w.is_empty()).map(|w| String::from_utf8_lossy(w).into_owned()).collect()
+}
+
+/// Whether what started a process is gone and it was handed to whoever takes orphans in, which on
+/// Linux is the user's systemd, or midnad for what its terminals ran. A terminal's own shell is
+/// midnad's child too, but has the terminal; an orphan has lost it with the terminal's end.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn orphaned(parent: Option<&str>, has_tty: bool) -> bool {
+    match parent {
+        None | Some("systemd" | "init") => true,
+        Some("midnad") => !has_tty,
+        Some(_) => false,
+    }
+}
+
+/// Whether a `/proc/<pid>/maps` has a library in it that draws windows.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn has_windows(maps: &str) -> bool {
+    ["/libwayland-client.so", "/libX11.so", "/libxcb.so", "/libgtk-"].iter().any(|l| maps.contains(l))
+}
+
+/// What an app started is part of it: a browser's helpers have no windows of their own.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn spread_apps(procs: &mut [Proc]) {
+    let parents: HashMap<i64, (i64, bool)> = procs.iter().map(|p| (p.pid, (p.ppid, p.app))).collect();
+    for p in procs.iter_mut().filter(|p| p.session.is_some()) {
+        let mut at = p.ppid;
+        // A pid read twice, before and after it was reused, could make a loop.
+        for _ in 0..64 {
+            let Some(&(up, app)) = parents.get(&at) else { break };
+            if app {
+                p.app = true;
+                break;
+            }
+            at = up;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -746,6 +866,41 @@ mod tests {
         assert_eq!(kind_of(&proc(java, &[java, "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"])), Some(Kind::Kotlin));
         assert_eq!(kind_of(&proc("/Applications/Android Studio.app/Contents/MacOS/studio", &[])), Some(Kind::Studio));
         assert_eq!(kind_of(&proc("/usr/bin/zsh", &["zsh"])), None);
+
+        let chrome = "/opt/google/chrome/chrome";
+        assert_eq!(kind_of(&proc(chrome, &[chrome, "--remote-debugging-port=9742"])), Some(Kind::Chrome));
+        assert_eq!(kind_of(&proc("/opt/android-studio/bin/studio", &["studio"])), Some(Kind::Studio));
+        let java = "/opt/android-studio/jbr/bin/java";
+        assert_eq!(kind_of(&proc(java, &[java, "-Xmx2g", "com.intellij.idea.Main"])), Some(Kind::Studio));
+        assert_eq!(kind_of(&proc(java, &[java, "-cp", "x", "org.gradle.launcher.daemon.bootstrap.GradleDaemon"])), Some(Kind::Gradle));
+        assert_eq!(kind_of(&proc(java, &[java, "-jar", "x.jar"])), None);
+    }
+
+    #[test]
+    fn reads_a_linux_process() {
+        let stat = "4242 (a (b) c) S 1200 4242 4242 34816 4242 4194304 1 0 0 0 5 3 0 0 20 0 1 0 987654 1000 1";
+        assert_eq!(parse_stat(stat), Some(("a (b) c".into(), Stat { ppid: 1200, tty: 34816, start: 987654 })));
+        assert_eq!(parse_stat("4242 (x) S 1"), None);
+        assert_eq!(words(b"node\0server.js\0--port=1\0"), ["node", "server.js", "--port=1"]);
+        assert!(has_windows("7f00-7f01 r-xp 0 08:01 1 /usr/lib/x86_64-linux-gnu/libwayland-client.so.0.22.0\n"));
+        assert!(!has_windows("7f00-7f01 r-xp 0 08:01 1 /usr/lib/x86_64-linux-gnu/libc.so.6\n"));
+    }
+
+    #[test]
+    fn an_orphan_midnad_took_in_isnt_its_terminal() {
+        assert!(!orphaned(Some("midnad"), true), "the terminal's shell");
+        assert!(orphaned(Some("midnad"), false));
+        assert!(orphaned(Some("systemd"), false));
+        assert!(orphaned(None, false), "its parent went meanwhile");
+        assert!(!orphaned(Some("zsh"), false));
+    }
+
+    #[test]
+    fn an_app_takes_what_it_started_with_it() {
+        let p = |pid, ppid, app| Proc { pid, ppid, app, session: Some("s".into()), ..Default::default() };
+        let mut all = [p(10, 1, false), p(20, 10, true), p(21, 20, false), p(22, 21, false), p(30, 31, false), p(31, 30, false)];
+        spread_apps(&mut all);
+        assert_eq!(all.iter().filter(|p| p.app).map(|p| p.pid).collect::<Vec<_>>(), [20, 21, 22]);
     }
 
     #[test]
@@ -770,7 +925,7 @@ mod tests {
         assert_eq!(env, vec!["MIDNA_SESSION=ab12", "HOME=/h"]);
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn scan_sees_this_process() {
         let me = std::process::id() as i64;

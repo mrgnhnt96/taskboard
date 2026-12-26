@@ -255,7 +255,7 @@ fn port_for(d: &Row, taken: &[String]) -> Option<u16> {
 fn avd(env: &Env, d: &Row) -> Result<String> {
     match device_doctor::avd_of(env, d) {
         Some(a) => Ok(a),
-        None => refuse(format!("{0}'s AVD isn't on this Mac. tb devices doctor {0} says which it looks for.", d.st("name"))),
+        None => refuse(format!("{0}'s AVD isn't on {1}. tb devices doctor {0} says which it looks for.", d.st("name"), crate::phone_net::HERE)),
     }
 }
 
@@ -504,7 +504,7 @@ fn profile_id(model: &str) -> String {
 }
 
 fn plan_avd(env: &Env, n: &NewDevice) -> Result<Plan> {
-    let Some(sdk) = device_doctor::android_sdk(env) else { return refuse("There's no Android SDK on this Mac. Install Android Studio, or set ANDROID_HOME.") };
+    let Some(sdk) = device_doctor::android_sdk(env) else { return refuse(crate::phone_net::here("There's no Android SDK on this Mac. Install Android Studio, or set ANDROID_HOME.")) };
     let images = system_images(&sdk);
     let want = n.runtime.as_deref().map(version_word).filter(|w| !w.is_empty());
     let rank = |(api, tag, abi): &(String, String, String)| {

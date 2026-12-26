@@ -76,10 +76,10 @@ impl Key {
     }
 
     fn from_stored(account: &str, secret: &str) -> Result<Key, String> {
-        let bad = if cfg!(windows) { "The push key in Credential Manager can't be read. Set it up again with taskboardd push-key." } else { "The push key in the Keychain can't be read. Set it up again with taskboardd push-key." };
-        let (id, team) = account.split_once('.').ok_or(bad)?;
-        let der = STANDARD.decode(secret).map_err(|_| bad)?;
-        Key::new(SigningKey::from_pkcs8_der(&der).map_err(|_| bad)?, id, team)
+        let bad = || format!("The push key in {} can't be read. Set it up again with taskboardd push-key.", if cfg!(target_os = "macos") { "the Keychain" } else { crate::accounts::KEYCHAIN });
+        let (id, team) = account.split_once('.').ok_or_else(bad)?;
+        let der = STANDARD.decode(secret).map_err(|_| bad())?;
+        Key::new(SigningKey::from_pkcs8_der(&der).map_err(|_| bad())?, id, team)
     }
 
     /// The provider token Apple checks: who sends, signed at `iat`.
@@ -118,7 +118,7 @@ pub fn set_up(path: &Path, id: Option<&str>, team: Option<&str>) -> Result<Strin
     let key = Key::from_pem(&pem, &id, team.unwrap_or(TEAM))?;
     let (account, secret) = key.stored()?;
     crate::accounts::keychain_set(SERVICE, &account, &secret)?;
-    Ok(format!("Push key {} (team {}) is in {}. The board uses it within 10 minutes.", key.id, key.team, if cfg!(windows) { crate::accounts::KEYCHAIN } else { "the login Keychain" }))
+    Ok(format!("Push key {} (team {}) is in {}. The board uses it within 10 minutes.", key.id, key.team, if cfg!(target_os = "macos") { "the login Keychain" } else { crate::accounts::KEYCHAIN }))
 }
 
 /// `taskboardd push-key --forget`.

@@ -26,6 +26,9 @@ elif [ -n "$here" ] && pick "$here/../../../target/release/tb"; then
   bin=$here/../../../target/release/tb
 elif [ -n "$here" ] && pick "$here/../../../target/debug/tb"; then
   bin=$here/../../../target/debug/tb
+elif [ -n "$here" ] && pick "$here/../../../tb"; then
+  # Linux, where the app's install folder has tb and the plugin side by side.
+  bin=$here/../../../tb
 elif pick "$HOME/.cargo/bin/tb"; then
   bin=$HOME/.cargo/bin/tb
 elif pick "$HOME/.local/bin/tb"; then

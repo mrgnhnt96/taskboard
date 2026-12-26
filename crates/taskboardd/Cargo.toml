@@ -66,6 +66,10 @@ iana-time-zone = "0.1"
 # phone_net/windows.rs, phone_bonjour.rs: the local network. wincred.rs: saved tokens. machine.rs: the registry.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_Dns", "Win32_Networking_WinSock"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# D-Bus. secret_service.rs: saved tokens. idle_linux.rs: how long the owner has been away.
+zbus = "5"
+
 [dev-dependencies]
 tempfile = "3"
 tokio = { version = "1", features = ["io-util", "test-util"] }

@@ -3286,11 +3286,17 @@ static STDOUT_GONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 /// than panicking or stopping before the work is done.
 /// A failed call as a sentence: the board's refusal, a board that isn't there, or one that `went_quiet`
 /// (it took the request and may still be working on it, so a retry could do it twice).
-/// `tb daemon restart`: have whatever runs the daemon start it again (launchd on macOS, the app
-/// beside it on Windows), then wait for a new pid to answer.
+/// `tb daemon restart`: have whatever runs the daemon start it again (launchd on macOS, systemd on
+/// Linux, the app beside it on Windows), then wait for a new pid to answer.
 fn daemon_restart(cfg: &taskboardd::config::Config) -> Result<i32, String> {
     let before = client::request(cfg, "GET", "/info", None, 2.0).ok();
-    let why_slow = if cfg!(windows) { restart_beside(cfg, before.as_ref())? } else { kickstart(before.as_ref())? };
+    let why_slow = if cfg!(windows) {
+        restart_beside(cfg, before.as_ref())?
+    } else if cfg!(target_os = "linux") {
+        restart_unit(before.as_ref())?
+    } else {
+        kickstart(before.as_ref())?
+    };
     let old_pid = before.as_ref().and_then(|i| i["pid"].as_u64());
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
@@ -3318,6 +3324,22 @@ fn kickstart(before: Option<&Value>) -> Result<String, String> {
         return Err(format!("launchctl kickstart {target} failed: {}", String::from_utf8_lossy(&kick.stderr).trim()));
     }
     Ok(format!("restarted {label}, but it isn't answering yet: launchctl print {target} shows why"))
+}
+
+/// Linux: `systemctl --user restart` the daemon's unit. Ok: what to say if it doesn't answer in time.
+fn restart_unit(before: Option<&Value>) -> Result<String, String> {
+    let unit = daemon_unit(before)?;
+    let run = Command::new("systemctl").args(["--user", "restart", &unit]).output().map_err(|e| format!("couldn't run systemctl: {e}"))?;
+    if !run.status.success() {
+        return Err(format!("systemctl --user restart {unit} failed: {}", String::from_utf8_lossy(&run.stderr).trim()));
+    }
+    Ok(format!("restarted {unit}, but it isn't answering yet: systemctl --user status {unit} shows why"))
+}
+
+/// The unit running the daemon `/info` describes; the installed one's when none is running.
+fn daemon_unit(info: Option<&Value>) -> Result<String, String> {
+    let Some(info) = info else { return Ok(taskboardd::systemd::UNIT.into()) };
+    info["systemd_unit"].as_str().map(str::to_string).ok_or_else(|| "the daemon isn't run by systemd here, so restart it the way you started it".into())
 }
 
 /// Windows: `taskboard-app.exe --restart-daemon`, the installed app beside the daemon, which ends
@@ -9863,7 +9885,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 Some(CiTokenCmd::Clear) => c.call("POST", "/ci-token/clear", None)?,
             };
             out(&match v["source"].as_str() {
-                Some("board") => format!("CI token: stored on the board ({}).", if cfg!(windows) { "Credential Manager" } else { "Keychain" }),
+                Some("board") => format!("CI token: stored on the board ({}).", if cfg!(target_os = "macos") { "Keychain" } else { taskboardd::accounts::KEYCHAIN }),
                 Some(_) => format!("CI token: from ${} in the daemon's environment.", v["env"].as_str().unwrap_or("")),
                 None => format!("No CI token: connect Azure DevOps in Taskboard ▸ Settings ▸ Accounts, or store one with tb ci-token set (or set ${} for the daemon).", v["env"].as_str().unwrap_or("")),
             });
@@ -10790,6 +10812,13 @@ mod tests {
         assert!(s.contains("  missing  Simulator.app (simulators boot without it, with no window) · Install Xcode"), "{s}");
         assert!(s.contains("  missing  simslim (slim mode) (only slim mode needs it) · "), "an older daemon sends no note: {s}");
         assert!(s.contains("  missing  An iOS runtime · Install one"), "{s}");
+    }
+
+    #[test]
+    fn daemon_restart_on_linux_restarts_the_unit_that_runs_it() {
+        assert_eq!(daemon_unit(None).unwrap(), taskboardd::systemd::UNIT, "not running: the installed one");
+        assert_eq!(daemon_unit(Some(&json!({"pid": 7, "systemd_unit": "dev.service"}))).unwrap(), "dev.service");
+        assert!(daemon_unit(Some(&json!({"pid": 7, "systemd_unit": null}))).unwrap_err().contains("isn't run by systemd"));
     }
 
     #[test]

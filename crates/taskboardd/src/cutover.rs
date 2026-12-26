@@ -62,7 +62,7 @@ pub fn classify(resp: &str) -> Listener {
 pub fn is_our_tb(p: &Path) -> bool {
     let real = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let s = real.to_string_lossy();
-    if s.contains("Taskboard") && s.ends_with(".app/Contents/MacOS/tb") {
+    if s.contains("Taskboard") && s.ends_with(".app/Contents/MacOS/tb") || cfg!(target_os = "linux") && s.ends_with("/taskboard/tb") {
         return true;
     }
     let Ok(bytes) = std::fs::read(&real) else { return false };
@@ -131,7 +131,8 @@ pub fn port_taken(host: &str, port: u16) -> Option<String> {
         Listener::Other(what) => {
             let held = port_holder(port).map(|h| format!(" ({}, process {})", h.command, h.pid)).unwrap_or_default();
             Some(format!(
-                "Something else is listening on {host}:{port}: {what}{held}. Stop it (for the old board: launchctl bootout its LaunchAgent), or give this board another port in config.toml."
+                "Something else is listening on {host}:{port}: {what}{held}. Stop it{}, or give this board another port in config.toml.",
+                if cfg!(target_os = "linux") { "" } else { " (for the old board: launchctl bootout its LaunchAgent)" }
             ))
         }
         _ => None,
