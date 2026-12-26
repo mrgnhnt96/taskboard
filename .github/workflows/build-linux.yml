@@ -1,19 +1,22 @@
 name: Build and test (Linux)
 
-# Every PR that changes the daemon, tb or the plugin, whatever branch it goes into, builds taskboardd and
-# taskboard-cli on Ubuntu 24.04 (x86_64) and runs their tests there: all but the three needs_recheck
-# tests build-windows.yml skips, for the reason it gives.
+# Every PR that changes the daemon, tb, the app or the plugin, whatever branch it goes into, builds them on
+# Ubuntu 24.04 (x86_64) and runs their tests there: all but the ones build-windows.yml skips, for the
+# reasons it gives.
 #
-# taskboard-app isn't built: it doesn't run on Linux yet.
+# A second job does the app: its tests, then the app opened on virtual displays, under X11 and Wayland,
+# with the pictures kept as the run's "linux-screenshots" artifact.
 on:
   pull_request:
     paths: &paths
       - 'crates/taskboardd/**'
       - 'crates/taskboard-cli/**'
+      - 'crates/taskboard-app/**'
       - 'plugin/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/**'
+      - 'scripts/linux-shots.sh'
       - '.github/workflows/build-linux.yml'
   # Saves the build cache PRs start from.
   push:
@@ -116,3 +119,60 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: cargo test --locked -p taskboard-cli
+
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # What GPUI links to, then what scripts/linux-shots.sh runs: the software Vulkan driver, displays, a
+      # window manager and compositors.
+      - name: Install the desktop libraries and virtual displays
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libfontconfig-dev \
+            mesa-vulkan-drivers xvfb openbox xdotool imagemagick sway grim weston dbus-daemon fonts-dejavu-core
+
+      # The same Rust as Windows' workflow.
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+
+      # Only main saves one (see build-windows.yml).
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: linux-app
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build
+        id: build
+        run: |
+          cargo build --locked -p taskboard-app
+          cargo test --locked -p taskboard-app --no-run
+
+      - name: taskboard-app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p taskboard-app --
+          --skip task_panel::tests::lost_task_resumes
+          --skip modals::tests::tab_and_return_open_a_page_from_the_sidebar
+
+      - name: Open it under X11 and Wayland
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 10
+        run: scripts/linux-shots.sh screenshots
+
+      # Kept when a window didn't open too: the pictures up to there.
+      - name: Keep the screenshots
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-screenshots
+          path: screenshots
+          retention-days: 14

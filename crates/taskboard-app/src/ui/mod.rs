@@ -4,6 +4,7 @@ pub mod arrange;
 pub mod backlog;
 pub mod backlog_closed;
 pub mod board;
+pub mod caption;
 pub mod days;
 pub mod goal;
 pub mod goal_card;

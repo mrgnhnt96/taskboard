@@ -19,10 +19,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-/// Words with this computer named where the literals join: "Mac", or "PC" on Windows.
+/// Words with this computer named where the literals join: "Mac", "PC" on Windows, "computer" on Linux.
 macro_rules! computer {
     ($first:literal $(, $rest:literal)+) => {
-        if cfg!(windows) { concat!($first $(, "PC", $rest)+) } else { concat!($first $(, "Mac", $rest)+) }
+        if cfg!(windows) { concat!($first $(, "PC", $rest)+) } else if cfg!(target_os = "linux") { concat!($first $(, "computer", $rest)+) } else { concat!($first $(, "Mac", $rest)+) }
     };
 }
 

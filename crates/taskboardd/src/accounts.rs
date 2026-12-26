@@ -361,7 +361,7 @@ fn account(app: &App, p: Provider, saved: &Map<String, Value>) -> Value {
         // gh is only needed for the browser sign-in and "Use my gh sign-in"; a token works without it.
         if !app.accounts.sandbox && gh_path(app).is_none() {
             a["gh"] = json!(false);
-            a["setup"] = json!("brew install gh");
+            a["setup"] = json!(GET_GH);
         }
     }
     a
@@ -738,6 +738,9 @@ fn sandbox_who(p: Provider, token: &str, jira_site: &str) -> std::result::Result
 
 // ------------------------------------------------------------------ GitHub (gh, never its own login)
 
+/// How to get the GitHub CLI: Homebrew's command, or where Linux's packages are.
+pub const GET_GH: &str = if cfg!(target_os = "linux") { "cli.github.com" } else { "brew install gh" };
+
 fn gh_path(app: &App) -> Option<PathBuf> {
     proc::which(&app.cfg.pr.gh)
 }
@@ -761,12 +764,12 @@ pub fn github_import(app: &App) -> Result<Value> {
     let token = if app.accounts.sandbox {
         "gho_sample".to_string()
     } else {
-        let Some(bin) = gh_path(app) else { return err(400, "Install the GitHub CLI first: brew install gh") };
+        let Some(bin) = gh_path(app) else { return err(400, format!("Install the GitHub CLI first: {GET_GH}")) };
         let o = proc::run(&bin, &["auth".into(), "token".into(), "--hostname".into(), "github.com".into()], None, GH_TIMEOUT)
             .map_err(|_| ApiError::new(500, "gh didn't answer."))?;
         let t = o.stdout.trim().to_string();
         if o.code != Some(0) || t.is_empty() {
-            return err(400, "gh isn't signed in to github.com on this Mac. Sign in with GitHub here instead.");
+            return err(400, crate::phone_net::here("gh isn't signed in to github.com on this Mac. Sign in with GitHub here instead."));
         }
         t
     };
@@ -792,7 +795,7 @@ pub fn github_login(app: &App) -> Result<Value> {
             return status(app, false);
         }
     }
-    let Some(bin) = gh_path(app) else { return err(400, "Install the GitHub CLI first: brew install gh") };
+    let Some(bin) = gh_path(app) else { return err(400, format!("Install the GitHub CLI first: {GET_GH}")) };
     let dir = app.cfg.data.join("gh-login");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| ApiError::new(500, format!("Couldn't make a folder for the sign-in: {e}")))?;

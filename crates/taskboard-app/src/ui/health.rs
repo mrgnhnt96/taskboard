@@ -139,7 +139,7 @@ pub fn items(i: &Inputs) -> Vec<Item> {
         out.push(item(Tone::Act, LOGIN.title, LOGIN.line, vec![(LOGIN.open, Act::OpenLoginItems)]));
     }
     if !i.hooks_busy && i.hooks_failed.is_none() {
-        let by_app = if i.can_install { "" } else if cfg!(windows) { " Install them from the installed app." } else { " Install them from Taskboard.app." };
+        let by_app = if i.can_install { "" } else if cfg!(target_os = "macos") { " Install them from Taskboard.app." } else { " Install them from the installed app." };
         let install = |label: &'static str| if i.can_install { vec![(label, Act::InstallHooks)] } else { vec![] };
         match i.hooks {
             Hooks::NotInstalled => out.push(item(
@@ -663,7 +663,8 @@ fn down_card(t: &Theme, why: &str, at: Option<&str>, have_state: bool, slow: boo
         .into_any_element()
 }
 
-/// How the system names what starts the board on its own: macOS's Login Items, Windows' startup apps.
+/// How the system names what starts the board on its own: macOS's Login Items, Windows' startup apps, a
+/// systemd user service on Linux.
 struct LoginWords {
     /// What the board is registered as.
     what: &'static str,
@@ -679,6 +680,13 @@ const LOGIN: LoginWords = if cfg!(windows) {
         title: "Switch the board on in Startup apps",
         line: "The board starts on its own when you sign in. Switch on Taskboard in Settings ▸ Apps ▸ Startup.",
         open: "Open Startup apps",
+    }
+} else if cfg!(target_os = "linux") {
+    LoginWords {
+        what: "a systemd user service",
+        title: "Switch the board on at sign-in",
+        line: "The board starts on its own when you sign in. Switch on Taskboard in your startup services.",
+        open: "Open startup services",
     }
 } else {
     LoginWords {

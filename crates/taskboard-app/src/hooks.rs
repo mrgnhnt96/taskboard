@@ -1,5 +1,5 @@
 //! The app's side of the board's Claude Code hooks and `task-board` plugin: which copy of `tb` and
-//! the plugin they should run (this bundle's, or this install folder's on Windows), and the last
+//! the plugin they should run (this bundle's, or this install folder's on Windows and Linux), and the last
 //! install that failed. Checking and installing them is [`taskboardd::claude_hooks`], which
 //! `tb install-hooks` uses too.
 use std::path::PathBuf;
@@ -20,6 +20,8 @@ fn real_app() -> PathBuf {
     if cfg!(windows) {
         let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| taskboardd::util::expand_home(r"~\AppData\Local"));
         local.join(r"Programs\Taskboard")
+    } else if cfg!(target_os = "linux") {
+        taskboardd::config::xdg("XDG_DATA_HOME", "~/.local/share").join("com.mrgnhnt.taskboard")
     } else {
         PathBuf::from("/Applications/Taskboard.app")
     }

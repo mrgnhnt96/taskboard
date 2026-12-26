@@ -1,4 +1,4 @@
-//! taskboard-app: the native macOS app (GPUI) for the task board, a client of taskboardd.
+//! taskboard-app: the desktop app (GPUI) for the task board, a client of taskboardd.
 //!
 //! Env:
 //! - `TASKBOARD_BACKEND=fake` — the real board code in-process on seeded sample data (no daemon,
@@ -39,6 +39,8 @@ mod fmt;
 mod hidden;
 mod hooks;
 mod install;
+#[cfg(target_os = "linux")]
+mod linux;
 mod log;
 mod menu_bar;
 mod prefs;
@@ -83,8 +85,8 @@ fn reveal(path: &std::path::Path) {
         // Explorer reads `/select,"<path>"` itself, so it's passed as written.
         let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).status();
     }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    let _ = path;
+    #[cfg(target_os = "linux")]
+    linux::reveal(path);
 }
 
 /// Says the export failed: an alert on macOS, the app log elsewhere.
@@ -136,6 +138,16 @@ fn main() {
         },
         _ => None,
     };
+    // Linux: one app per board, the same way.
+    #[cfg(target_os = "linux")]
+    let claimed = match backend.label() {
+        "fake" => None,
+        _ => match linux::claim(&linux::links(&args)) {
+            linux::Claim::HandedOver => std::process::exit(0),
+            linux::Claim::First(listener) => Some(listener),
+            linux::Claim::Alone => None,
+        },
+    };
     log::info(format!("started v{} ({} backend)", updater::VERSION, backend.label()));
     #[cfg(windows)]
     updater::clean_up();
@@ -160,6 +172,17 @@ fn main() {
             std::mem::forget(lock);
         }
     }
+    // Nor has Linux.
+    #[cfg(target_os = "linux")]
+    {
+        let links = linux::links(&args);
+        if !links.is_empty() {
+            let _ = link_tx.try_send(links);
+        }
+        if let Some(listener) = claimed {
+            linux::listen(listener, link_tx.clone());
+        }
+    }
     // Under `slate shoot` / `slate drive` (SLATE=1) the app runs hidden: an accessory app whose
     // window sits below the desktop without focus (hidden.rs). Unchanged otherwise.
     let application = hidden::application(gpui_kit::application());
@@ -171,7 +194,7 @@ fn main() {
         // Entrances and transitions stay still when the Mac asks for less motion.
         gpui_kit::base::apply_system_reduce_motion(cx);
         app::bind_keys(cx);
-        // `secondary` is ⌘ on macOS and Ctrl on Windows.
+        // `secondary` is ⌘ on macOS and Ctrl elsewhere.
         cx.bind_keys([
             KeyBinding::new("secondary-q", Quit, None),
             KeyBinding::new("secondary-w", CloseWindow, None),
@@ -255,8 +278,8 @@ fn main() {
                     // A link menu's act (Start, Mark done) leaves the app where it is.
                     if !hidden::enabled() && !urls.iter().all(|u| app::link_act(u)) {
                         cx.activate(true);
-                        // GPUI's Windows backend doesn't activate the app, only a window.
-                        if cfg!(windows) {
+                        // GPUI's Windows and Linux backends don't activate the app, only a window.
+                        if cfg!(not(target_os = "macos")) {
                             let _ = handle.update(cx, |_, window, _| window.activate_window());
                         }
                     }

@@ -2135,7 +2135,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(|m, _: &CloseOverlay, window, cx| m.escape(window, cx)))
             .on_action(cx.listener(|m, a: &FocusNext, window, cx| m.on_focus_key(a, window, cx)))
             .on_action(cx.listener(|m, a: &FocusPrev, window, cx| m.on_focus_key(a, window, cx)));
-        crate::menu_bar::on_actions(self, root, cx)
+        let root = crate::menu_bar::on_actions(self, root, cx)
             .relative()
             .flex()
             .flex_col()
@@ -2186,7 +2186,8 @@ impl Render for MainWindow {
                     MouseButton::Left,
                     cx.listener(|m, _, window, cx| ui::issue_panel::close_picker(m, window, cx)),
                 )).with_priority(2))
-            })
+            });
+        ui::caption::wrap(&t, window, cx, || self.title(), root)
     }
 }
 

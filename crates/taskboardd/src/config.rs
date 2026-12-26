@@ -1009,7 +1009,7 @@ pub fn default_data_dir() -> PathBuf {
 
 /// One of the XDG base folders. Only Linux goes by the variables: a Mac with them set for other tools
 /// keeps its board where it is.
-fn xdg(name: &str, default: &str) -> PathBuf {
+pub fn xdg(name: &str, default: &str) -> PathBuf {
     let set = if cfg!(target_os = "linux") { env(name) } else { None };
     xdg_folder(set, default)
 }
