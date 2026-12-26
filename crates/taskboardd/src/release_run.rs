@@ -237,16 +237,21 @@ fn pick(runs: &Value, tag: &str, since: Option<f64>) -> Option<(i64, String)> {
         .find_map(|r| Some((r["databaseId"].as_i64()?, r["url"].as_str().unwrap_or_default().to_string())))
 }
 
-/// The release's run: its first job's page, which shows when the build is done, else the run's.
+/// A run's page for the release: its job's, which shows when the build is done, unless it has several
+/// (one per platform), which only the run's own page shows together.
+fn page(run: &str, jobs: &Value) -> Option<String> {
+    let job = jobs.as_array().filter(|j| j.len() == 1).and_then(|j| j[0]["url"].as_str());
+    job.filter(|u| !u.is_empty()).or(Some(run).filter(|u| !u.is_empty())).map(str::to_string)
+}
+
+/// The release's run ([`page`]).
 fn find(app: &App, r: &crate::util::Row) -> Option<String> {
     let (dir, tag) = (r.s("run_dir")?, r.s("tag").map(str::to_string).unwrap_or_else(|| r.st("name")));
     // Not `--branch <tag>`: a run started by hand ran from a branch, so only its title names the tag.
     let runs = gh(app, dir, &["run", "list", "--limit", "30", "--json", "databaseId,createdAt,headBranch,displayTitle,url"])?;
     let (id, url) = pick(&runs, &tag, r.s("run_since").and_then(parse_iso))?;
-    let job = gh(app, dir, &["run", "view", &id.to_string(), "--json", "jobs"])
-        .and_then(|v| v["jobs"][0]["url"].as_str().map(str::to_string))
-        .filter(|u| !u.is_empty());
-    job.or(Some(url).filter(|u| !u.is_empty()))
+    let jobs = gh(app, dir, &["run", "view", &id.to_string(), "--json", "jobs"]).unwrap_or_default();
+    page(&url, &jobs["jobs"])
 }
 
 /// The runner's step: looks for the runs of the releases the board is still looking for, on one thread
@@ -311,6 +316,15 @@ mod tests {
 
     fn strs(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_run_of_one_job_opens_that_job_and_of_several_the_run() {
+        let (mac, win) = (json!({"url": "run/1/job/2"}), json!({"url": "run/1/job/3"}));
+        assert_eq!(page("run/1", &json!([mac])).as_deref(), Some("run/1/job/2"));
+        assert_eq!(page("run/1", &json!([mac, win])).as_deref(), Some("run/1"));
+        assert_eq!(page("run/1", &Value::Null).as_deref(), Some("run/1"));
+        assert_eq!(page("", &Value::Null), None);
     }
 
     #[test]

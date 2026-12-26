@@ -1,0 +1,137 @@
+name: Package (Windows)
+
+# Builds Taskboard for Windows the way it ships and zips it, then installs the zip on a clean
+# machine, signs in, installs over an older one and uninstalls it (packaging/windows/install-check.ps1).
+#
+# release.yml calls it with the version tag. The zip goes to the release-windows artifact, and nothing
+# publishes unless this passes. Without a tag it's a rehearsal of the same steps, which publishes
+# nothing: on PRs that touch what's packaged, and by hand.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Version tag to build"
+        required: true
+        type: string
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/package-windows.yml'
+      - '.github/workflows/release.yml'
+      - 'packaging/windows/**'
+      - '.cargo/**'
+      - 'crates/taskboard-app/build.rs'
+      - 'crates/taskboard-app/src/install.rs'
+      - 'crates/taskboard-app/src/updater.rs'
+      - 'crates/taskboard-app/src/win.rs'
+      - 'crates/taskboard-app/src/win_install.rs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-windows-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RELEASE_TAG: ${{ inputs.tag }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Not windows-latest, and the Rust build-windows.yml tests with.
+    runs-on: windows-2022
+    timeout-minutes: 75
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      # cargo's build paths under the checkout run past Windows' 260-character limit.
+      - name: Long paths
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+
+      # A release is the tag's version, which scripts/release.sh wrote into every file before
+      # tagging. A rehearsal is whatever Cargo.toml says.
+      - name: Version
+        id: version
+        run: |
+          version="$(awk '/^\[workspace.package\]/{p=1} p && /^version *=/{gsub(/[" \r]/,""); sub(/version=/,""); print; exit}' Cargo.toml)"
+          if [ -n "$RELEASE_TAG" ] && [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::Cargo.toml says $version, not ${RELEASE_TAG#v}"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # .cargo/config.toml's rustc-wrapper is a .sh script, which Windows can't start, and rust-cache
+      # runs cargo too (build-windows.yml).
+      - name: No rustc wrapper
+        run: |
+          sed -i '/^rustc-wrapper *=/d' .cargo/config.toml
+          ! grep -q '^rustc-wrapper' .cargo/config.toml
+
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+
+      # Kept for a re-run of this tag; no other run can read a PR's own.
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: windows-package
+          workspaces: ". -> target/package"
+          save-if: ${{ github.event_name != 'pull_request' }}
+
+      - name: Build the zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          packaging/windows/build.sh --version "$VERSION" --out dist/release --zip
+          [ -s "dist/release/Taskboard-$VERSION-windows-x64.zip" ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: dist/release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # On a runner that built nothing, so a DLL only the build tools bring shows up missing.
+  check:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+          path: release
+
+      - name: Install it, sign in, update it and uninstall it
+        shell: pwsh
+        run: packaging/windows/install-check.ps1 -Zip "release/Taskboard-$env:VERSION-windows-x64.zip" -Version $env:VERSION
+
+      # What release.yml publishes: only a zip that passed.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
