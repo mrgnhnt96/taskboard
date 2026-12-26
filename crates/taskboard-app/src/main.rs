@@ -48,6 +48,8 @@ mod settings;
 mod parity;
 mod theme;
 mod ui;
+#[cfg(any(target_os = "linux", test))]
+mod update_feed;
 mod updater;
 #[cfg(windows)]
 mod win;

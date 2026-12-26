@@ -1,4 +1,5 @@
 /target
+/packaging/release-tool/target
 /dist
 .DS_Store
 # Never commit local config, credentials or board data.
