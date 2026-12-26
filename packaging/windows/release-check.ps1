@@ -244,7 +244,7 @@ function Step-Work {
         Open-From-Desktop "taskboard://task/${task}?do=start"
         Wait-For "the app starts $task, and Midna opens its terminal" 90 { (Board "tasks/$task").session_id }
         $id = (Board "tasks/$task").session_id
-        Check 'Midna runs Claude Code in it' ((Midna-Json get $id).agent_info)
+        Check 'Midna runs Claude Code in it' ((Midna-Json get $id).agent -eq 'claude')
         $null = & $midna focus $id
         # What the board heard, which only Claude Code running the installed hooks can tell it.
         function Heard([string]$kind) { @((Board "sessions/$id").timeline | Where-Object kind -eq $kind) }
