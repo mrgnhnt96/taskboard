@@ -69,6 +69,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 [target.'cfg(target_os = "linux")'.dependencies]
 # D-Bus. secret_service.rs: saved tokens. idle_linux.rs: how long the owner has been away.
 zbus = "5"
+# apporigin/signature.rs: the app's signature.
+ring = "0.17"
 
 [dev-dependencies]
 tempfile = "3"
