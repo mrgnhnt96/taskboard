@@ -31,6 +31,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Windows (Git Bash): %LOCALAPPDATA%\Programs\Taskboard Dev, the same way apart. No --name there.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exec packaging/windows/install.sh --dev "$@" ;; esac
+
 fail() { echo "dev-app.sh: $1" >&2; exit "${2:-1}"; }
 
 TEST=0 BUILD=1 UNINSTALL=0 SEED=0 INSTANCE="" RUNNER=0 PORT="" PHONE_PORT=""
