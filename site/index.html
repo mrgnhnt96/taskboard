@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Taskboard: a Mac task board for Claude Code sessions</title>
-  <meta name="description" content="Taskboard is a native Mac task board for Claude Code. Queue tasks and goals, and it starts a Claude terminal in Midna for each one, shows what every terminal is doing, and hands its context on if a terminal closes early. Beta for Apple Silicon, macOS 13 or later.">
+  <title>Taskboard: a Claude Code task board for Mac and Windows</title>
+  <meta name="description" content="Taskboard is a native task board for Claude Code on Mac and Windows. Queue tasks and goals, and it starts a Claude terminal in Midna for each one, shows what every terminal is doing, and hands its context on if a terminal closes early. Beta for Apple Silicon Macs and 64-bit Windows.">
   <link rel="canonical" href="https://taskboard.mrgnhnt.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Taskboard">
   <meta property="og:url" content="https://taskboard.mrgnhnt.com/">
-  <meta property="og:title" content="Taskboard: a Mac task board for Claude Code sessions">
+  <meta property="og:title" content="Taskboard: a Claude Code task board for Mac and Windows">
   <meta property="og:description" content="Queue tasks and goals, and Taskboard starts a Claude terminal in Midna for each one, shows what every terminal is doing, and hands its context on if a terminal closes early.">
   <meta property="og:image" content="https://taskboard.mrgnhnt.com/og-board-v1.jpg">
   <meta property="og:image:width" content="1200">
@@ -32,9 +32,9 @@
         "@type": "SoftwareApplication",
         "name": "Taskboard",
         "url": "https://taskboard.mrgnhnt.com/",
-        "description": "A native Mac task board for Claude Code sessions running in Midna.",
+        "description": "A native Mac and Windows task board for Claude Code sessions running in Midna.",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "macOS 13 or later",
+        "operatingSystem": "macOS 13 or later, Windows 10, Windows 11",
         "downloadUrl": "https://github.com/mrgnhnt96/taskboard/releases",
         "screenshot": "https://taskboard.mrgnhnt.com/board-goal-light-1600-v1.webp"
       }
@@ -64,6 +64,7 @@
       font-weight: 600; text-decoration: none;
     }
     a.button:hover { filter: brightness(1.08); }
+    .downloads { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; margin: 0; }
     p.meta { color: var(--muted); font-size: 14px; margin: 10px 0 36px; }
     figure { max-width: 1000px; margin: 0 auto 36px; }
     figure img {
@@ -72,6 +73,7 @@
     }
     figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
     h2 { font-size: 20px; margin: 0 0 12px; }
+    ol a { overflow-wrap: anywhere; }
     ol { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 18px 40px; margin: 0 0 36px; }
     li + li { margin-top: 6px; }
     footer { color: var(--muted); font-size: 14px; }
@@ -83,11 +85,14 @@
     <div class="column">
       <img class="icon" src="icon.png" width="112" height="112" alt="">
       <h1>Taskboard</h1>
-      <p class="lede">A native Mac task board for Claude Code sessions running in <a href="https://midna.mrgnhnt.com">Midna</a>.</p>
+      <p class="lede">A native Mac and Windows task board for Claude Code sessions running in <a href="https://midna.mrgnhnt.com">Midna</a>.</p>
       <p class="does">Queue tasks and goals, and Taskboard starts a Claude terminal in Midna for each one, shows what every terminal is doing, and hands its context to the next terminal if one closes early.</p>
 
-      <a class="button" id="download" href="https://github.com/mrgnhnt96/taskboard/releases">Download for Mac</a>
-      <p class="meta" id="meta">Beta · Apple Silicon · macOS 13 or later</p>
+      <p class="downloads" id="downloads">
+        <a class="button" data-os="mac" href="https://github.com/mrgnhnt96/taskboard/releases">Download for Mac</a>
+        <a data-os="windows" href="https://github.com/mrgnhnt96/taskboard/releases">Download for Windows</a>
+      </p>
+      <p class="meta" id="meta">Beta · Mac: Apple Silicon, macOS 13 or later · Windows: 10 or 11, 64-bit</p>
     </div>
 
     <figure>
@@ -95,17 +100,31 @@
         <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="board-goal-dark-1000-v1.webp 1000w, board-goal-dark-1600-v1.webp 1600w" sizes="(max-width: 1032px) calc(100vw - 32px), 1000px">
         <img src="board-goal-light-1600-v1.webp" srcset="board-goal-light-1000-v1.webp 1000w, board-goal-light-1600-v1.webp 1600w" sizes="(max-width: 1032px) calc(100vw - 32px), 1000px" width="1600" height="800" fetchpriority="high" alt="Taskboard's goal page: a goal's four tasks marked done, working, needs you and planned, the question one agent is waiting on, and the goal's notes, devices, flags and backlog">
       </picture>
-      <figcaption>A goal on Taskboard's built-in sample board. Your own board shows your projects and Claude terminals.</figcaption>
+      <figcaption>A goal on Taskboard's built-in sample board, shown on a Mac. Your own board shows your projects and Claude terminals.</figcaption>
     </figure>
 
     <div class="column">
-      <h2>Install</h2>
+      <div id="install">
+      <section data-os="mac">
+      <h2>Install on Mac</h2>
       <ol>
+        <li><b>Install <a href="https://midna.mrgnhnt.com">Midna</a></b> and Claude Code, if you don't have them.</li>
         <li><b>Open the DMG</b> from your Downloads folder.</li>
         <li><b>Drag Taskboard into Applications.</b></li>
         <li><b>Open Taskboard.</b> If macOS asks, allow it in <b>Login Items</b> so its daemon keeps the board running.</li>
         <li><b>Click Install hooks</b> at the foot of the sidebar, so Claude Code sessions report to the board.</li>
       </ol>
+      </section>
+      <section data-os="windows">
+      <h2>Install on Windows</h2>
+      <ol>
+        <li><b>Install <a href="https://github.com/mrgnhnt96/midna/releases">Midna for Windows</a></b> and Claude Code, if you don't have them.</li>
+        <li><b>Extract the zip</b> into a folder of its own.</li>
+        <li><b>Run taskboard-app.exe.</b> The app isn't signed yet, so Windows may warn you: click <b>More info</b>, then <b>Run anyway</b>. It installs itself and adds Taskboard to the Start menu.</li>
+        <li><b>Click Install hooks</b> at the foot of the sidebar, so Claude Code sessions report to the board.</li>
+      </ol>
+      </section>
+      </div>
 
       <footer>
         <a href="https://github.com/mrgnhnt96/taskboard">Source on GitHub</a> ·
@@ -115,20 +134,45 @@
     </div>
   </main>
   <script>
-    // Point the button straight at the newest release's DMG, betas included.
+    // One entry per system: its download link and install steps carry the same data-os.
+    // The first entry is the one shown to visitors on any other system.
+    const platforms = [
+      { os: "mac", file: ".dmg", detect: /mac/i, needs: "Mac: Apple Silicon, macOS 13 or later" },
+      { os: "windows", file: "windows-x64.zip", detect: /^win/i, needs: "Windows: 10 or 11, 64-bit" },
+    ];
+    const system = navigator.userAgentData?.platform || navigator.platform || "";
+    const mine = platforms.find((p) => p.detect.test(system)) || platforms[0];
+    const downloads = document.getElementById("downloads");
+    const link = (p) => downloads.querySelector(`[data-os="${p.os}"]`);
+
+    // The visitor's own system gets the button and its steps come first.
+    for (const p of platforms) link(p).classList.toggle("button", p === mine);
+    downloads.prepend(link(mine));
+    const install = document.getElementById("install");
+    install.prepend(install.querySelector(`[data-os="${mine.os}"]`));
+    const meta = document.getElementById("meta");
+    // Every system's requirements stay on the line, the visitor's first.
+    const needs = [mine, ...platforms.filter((p) => p !== mine)].map((p) => p.needs).join(" · ");
+    meta.textContent = `Beta · ${needs}`;
+
+    // Point each link straight at the newest release that has its file, betas included.
     // Without this (or if GitHub's API is unreachable) it opens the releases page.
-    fetch("https://api.github.com/repos/mrgnhnt96/taskboard/releases?per_page=20")
+    fetch("https://api.github.com/repos/mrgnhnt96/taskboard/releases?per_page=30")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((releases) => {
-        for (const release of releases) {
-          if (release.draft) continue;
-          const dmg = (release.assets || []).find((a) => a.name.endsWith(".dmg"));
-          if (!dmg) continue;
-          document.getElementById("download").href = dmg.browser_download_url;
-          const version = release.tag_name.replace(/^v/, "");
-          const beta = release.prerelease ? "Beta · " : "";
-          document.getElementById("meta").textContent = `${beta}Version ${version} · Apple Silicon · macOS 13 or later`;
-          return;
+        for (const p of platforms) {
+          for (const release of releases) {
+            if (release.draft) continue;
+            const file = (release.assets || []).find((a) => a.name.endsWith(p.file));
+            if (!file) continue;
+            link(p).href = file.browser_download_url;
+            if (p === mine) {
+              const version = release.tag_name.replace(/^v/, "");
+              const beta = release.prerelease ? "Beta · " : "";
+              meta.textContent = `${beta}Version ${version} · ${needs}`;
+            }
+            break;
+          }
         }
       })
       .catch(() => {});
