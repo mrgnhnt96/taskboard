@@ -196,7 +196,7 @@ function Step-Claude {
     $key = 'sk-ant-stub-0000000000000000000000000000'
     ConvertTo-Json -Depth 5 @{
         env = @{ ANTHROPIC_BASE_URL = "http://localhost:$stubPort"; ANTHROPIC_API_KEY = $key; CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1'; DISABLE_AUTOUPDATER = '1' }
-        permissions = @{ defaultMode = 'default'; allow = @('Bash(git commit:*)', 'PowerShell(git commit:*)') }
+        permissions = @{ defaultMode = 'default'; allow = @('Bash', 'PowerShell') }
     } | Set-Content "$claudeHome\settings.json"
     ConvertTo-Json -Depth 5 @{
         hasCompletedOnboarding = $true; theme = 'dark'

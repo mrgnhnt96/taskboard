@@ -7,7 +7,8 @@
 param(
     [int]$Port = 8765,
     [int]$Think = 5,
-    [string]$Command = 'git commit --allow-empty -m "The stub says 40217"',
+    # No quotes: the board's hook wraps the command in { }, and Claude Code asks about a quote in there.
+    [string]$Command = 'git commit --allow-empty -m stub-says-40217',
     [string]$Reply = 'The stub says 40217.'
 )
 $ErrorActionPreference = 'Stop'
