@@ -166,12 +166,38 @@ jobs:
       contents: write
 
     steps:
+      # For the signing tool. First: a checkout empties the folder.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
       # release-mac and release-windows, side by side.
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
           path: release
           merge-multiple: true
+
+      # The Linux app installs only what this feed names, checked with the public key compiled into it
+      # (docs/RELEASING.md, "The Linux update feed"). Fails when a key is missing or they aren't a pair.
+      # The tool is built first, in a step without the secret. Both wait for a release with a Linux file.
+      - name: Build the signing tool
+        if: hashFiles('release/*.AppImage') != ''
+        run: packaging/release-tool/build.sh
+
+      - name: Sign the Linux update feed
+        if: hashFiles('release/*.AppImage') != ''
+        env:
+          UPDATE_KEY: ${{ secrets.TASKBOARD_UPDATE_KEY }}
+          TASKBOARD_UPDATE_PUBKEY: ${{ vars.TASKBOARD_UPDATE_PUBKEY }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          key="$RUNNER_TEMP/update-ed25519.key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$UPDATE_KEY" > "$key")
+          unset UPDATE_KEY
+          packaging/sign-linux-feed.sh "$key" "$version" "release/Taskboard-$version-linux-x86_64.AppImage"
 
       - name: Publish release
         env:
