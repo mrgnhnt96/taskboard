@@ -1,0 +1,209 @@
+name: Check a release (Windows)
+
+# Checks a published release's Windows file on a clean runner that has the released Midna, the way
+# someone who downloads both meets them (packaging/windows/release-check.ps1). Run it by hand after a
+# release:
+#   gh workflow run check-release-windows.yml -f version=0.2.0
+# On a PR that changes the check, it checks the newest release that has a Windows file.
+#
+#   files      the release holds the Mac and Windows files, and which Midna to check it with
+#   released   install it beside Midna; start a task that runs the real Claude Code in a Midna
+#              terminal; a renamed copy of a program can't start one; sign in; uninstall
+#   old-build  the release's own source, built as a version older than any release. It's only ever
+#              an artifact of this run: never publish it
+#   update     install that build and let it update itself, from our real releases, to this one
+#
+# Screenshots of each step are in the run's artifacts. A runner can't sign out and in again, so
+# `released` runs the startup entry's own command instead.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to check, e.g. 0.2.0-beta.1. It must be the newest.
+        required: true
+  pull_request:
+    paths:
+      - .github/workflows/check-release-windows.yml
+      - packaging/windows/release-check.ps1
+      - packaging/windows/stub-claude-api.ps1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-release-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  MIDNA_REPO: mrgnhnt96/midna
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      midna: ${{ steps.pick.outputs.midna }}
+      old: ${{ steps.pick.outputs.old }}
+    steps:
+      - name: Which versions
+        id: pick
+        shell: bash
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          newest() {
+            gh api "repos/$1/releases?per_page=50" \
+              --jq "[.[] | select(any(.assets[]; .name | endswith(\"$2\")))][0].tag_name // \"\" | ltrimstr(\"v\")"
+          }
+          version="${ASKED#v}"
+          [ -n "$version" ] || version="$(newest "$GITHUB_REPOSITORY" -windows-x64.zip)"
+          [ -n "$version" ] || { echo "::error::No release has a Windows file"; exit 1; }
+          midna="$(newest "$MIDNA_REPO" -windows-x86_64.zip)"
+          [ -n "$midna" ] || { echo "::error::No Midna release has a Windows file"; exit 1; }
+          # Older than any release. Only a beta takes betas as updates.
+          old=0.0.1
+          case "$version" in *-*) old=0.0.1-beta.1 ;; esac
+          printf '%s\n' "version=$version" "midna=$midna" "old=$old" | tee -a "$GITHUB_OUTPUT"
+
+      - name: One release has the Mac and Windows files
+        shell: bash
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          files="$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          echo "$files"
+          for f in "Taskboard-$VERSION-macos-arm64.dmg" "Taskboard-$VERSION.app.tar.gz" "Taskboard-$VERSION-windows-x64.zip"; do
+            grep -qxF "$f" <<<"$files" || { echo "::error::v$VERSION has no $f"; exit 1; }
+          done
+
+  released:
+    needs: files
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.files.outputs.version }}
+      MIDNA: ${{ needs.files.outputs.midna }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download both releases
+        run: |
+          gh release download "v$env:VERSION" --pattern '*-windows-x64.zip' --dir release
+          gh release download "v$env:MIDNA" --repo $env:MIDNA_REPO --pattern '*-windows-x86_64.zip' --dir release
+      - name: Install Midna
+        run: packaging/windows/release-check.ps1 midna -Zip "release/Midna-$env:MIDNA-windows-x86_64.zip"
+      - name: Install Claude Code
+        run: packaging/windows/release-check.ps1 claude
+      - name: Install Taskboard
+        run: packaging/windows/release-check.ps1 install -Version $env:VERSION -Zip "release/Taskboard-$env:VERSION-windows-x64.zip"
+      - name: Install the hooks
+        run: packaging/windows/release-check.ps1 hooks
+      - name: A task runs Claude Code in Midna
+        run: packaging/windows/release-check.ps1 work -Version $env:VERSION
+      - name: Only the owner's app starts a task
+        if: ${{ !cancelled() }}
+        run: packaging/windows/release-check.ps1 owner
+      - name: Sign in
+        if: ${{ !cancelled() }}
+        run: packaging/windows/release-check.ps1 sign-in
+      - name: Uninstall
+        if: ${{ !cancelled() }}
+        run: packaging/windows/release-check.ps1 uninstall
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-released
+          path: shots/
+
+  # As in package-windows.yml's build job, from the release's tag.
+  old-build:
+    needs: files
+    runs-on: windows-2022
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      OLD: ${{ needs.files.outputs.old }}
+    steps:
+      - name: Long paths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.files.outputs.version }}
+      - name: No rustc wrapper
+        run: sed -i '/^rustc-wrapper *=/d' .cargo/config.toml
+      # What scripts/set-version.sh does, whose sed is the Mac's. The app compares releases with the
+      # version it was compiled as, so build.sh's --version alone isn't enough.
+      - name: Make it an older version
+        run: |
+          sed -i "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$OLD\"/" Cargo.toml
+          for crate in taskboardd taskboard-cli taskboard-app; do
+            sed -i "/^name = \"$crate\"\r\?$/{n;s/^version = \".*\"/version = \"$OLD\"/;}" Cargo.lock
+          done
+          git diff --stat
+          grep -A1 -E '^name = "(taskboardd|taskboard-cli|taskboard-app)"' Cargo.lock
+          [ "$(grep -c "^version = \"$OLD\"" Cargo.lock)" = 3 ]
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: windows-package
+          workspaces: ". -> target/package"
+          save-if: false
+      - name: Build the zip
+        run: packaging/windows/build.sh --version "$OLD" --out dist/old --zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: old-build-never-publish
+          path: dist/old/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  update:
+    needs: [files, old-build]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.files.outputs.version }}
+      MIDNA: ${{ needs.files.outputs.midna }}
+      OLD: ${{ needs.files.outputs.old }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: old-build-never-publish
+          path: release
+      - name: Download Midna
+        run: gh release download "v$env:MIDNA" --repo $env:MIDNA_REPO --pattern '*-windows-x86_64.zip' --dir release
+      - name: Install Midna
+        run: packaging/windows/release-check.ps1 midna -Zip "release/Midna-$env:MIDNA-windows-x86_64.zip"
+      - name: Install Claude Code
+        run: packaging/windows/release-check.ps1 claude
+      - name: Install the older build
+        run: packaging/windows/release-check.ps1 install -Version $env:OLD -Zip "release/Taskboard-$env:OLD-windows-x64.zip"
+      - name: Install the hooks
+        run: packaging/windows/release-check.ps1 hooks
+      - name: It updates itself
+        run: packaging/windows/release-check.ps1 update -Version $env:VERSION
+      - name: The updated app starts a task
+        run: packaging/windows/release-check.ps1 work -Version $env:VERSION
+      - name: Uninstall
+        if: ${{ !cancelled() }}
+        run: packaging/windows/release-check.ps1 uninstall
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-update
+          path: shots/
