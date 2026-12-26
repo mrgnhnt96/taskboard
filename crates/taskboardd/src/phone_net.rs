@@ -1,12 +1,12 @@
 //! The Mac under the phones' listener: its name, network addresses, the macOS firewall, and word of
-//! network changes. On Windows, the PC.
+//! network changes. On Windows, the PC; on Linux, the computer.
 
 #[cfg(unix)]
 use std::ffi::CStr;
 use std::io::{Error, ErrorKind};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 #[cfg(unix)]
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsRawFd, OwnedFd, RawFd};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -20,12 +20,24 @@ mod windows;
 pub use windows::{name as computer_name, Routes};
 
 /// What this computer is called where its owner reads it: at the start of a sentence, and in one.
-pub const THIS_MAC: &str = if cfg!(windows) { "This PC" } else { "This Mac" };
-pub const HERE: &str = if cfg!(windows) { "this PC" } else { "this Mac" };
+pub const THIS_MAC: &str = if cfg!(windows) {
+    "This PC"
+} else if cfg!(target_os = "linux") {
+    "This computer"
+} else {
+    "This Mac"
+};
+pub const HERE: &str = if cfg!(windows) {
+    "this PC"
+} else if cfg!(target_os = "linux") {
+    "this computer"
+} else {
+    "this Mac"
+};
 
-/// A message about this Mac, which says PC on one.
+/// A message about this Mac, which says PC on one, and computer on Linux.
 pub fn here(text: &str) -> String {
-    if cfg!(windows) { text.replace("his Mac", "his PC") } else { text.into() }
+    if cfg!(target_os = "macos") { text.into() } else { text.replace("This Mac", THIS_MAC).replace("this Mac", HERE) }
 }
 
 /// Apple's own tool for the application firewall. Reading takes no admin rights.
@@ -47,7 +59,8 @@ pub fn is_own(interface: &str) -> bool {
         let name = interface.to_lowercase();
         return !["vethernet", "virtualbox", "vmware"].iter().any(|v| name.contains(v));
     }
-    interface.starts_with("en")
+    // Linux's names: `enp3s0` and `wlp2s0`, or the kernel's own `eth0` and `wlan0`.
+    interface.starts_with("en") || cfg!(target_os = "linux") && (interface.starts_with("wl") || interface.starts_with("eth"))
 }
 
 /// A command's output, or nothing when it failed or took too long.
@@ -59,7 +72,9 @@ fn output(program: &str, args: &[&str]) -> String {
 
 impl Machine for ThisMac {
     fn name(&self) -> String {
-        #[cfg(unix)]
+        #[cfg(target_os = "linux")]
+        let name = crate::machine::linux_name();
+        #[cfg(all(unix, not(target_os = "linux")))]
         let name = output("/usr/sbin/scutil", &["--get", "ComputerName"]);
         #[cfg(windows)]
         let name = computer_name();
@@ -171,6 +186,7 @@ pub struct Routes(Option<OwnedFd>);
 impl Routes {
     #[cfg(target_os = "macos")]
     pub fn open(_: &Poke) -> Routes {
+        use std::os::fd::FromRawFd;
         // SAFETY: a new socket, owned by the OwnedFd from here on.
         unsafe {
             let fd = libc::socket(libc::PF_ROUTE, libc::SOCK_RAW, 0);

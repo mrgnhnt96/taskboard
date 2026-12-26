@@ -479,8 +479,8 @@ fn advertise(app: &App, l: &mut Listener, machine: &dyn Machine, id: &Identity, 
     }
     let e = failed?;
     app.info(format!("phones: Bonjour: {e}"));
-    if cfg!(windows) {
-        return Some("Phones may not find this PC again after its address changes.".into());
+    if !cfg!(target_os = "macos") {
+        return Some(format!("Phones may not find {HERE} again after its address changes."));
     }
     Some("Phones may not find this Mac again after its address changes. Allow Taskboard in System Settings › Privacy & Security › Local Network.".into())
 }

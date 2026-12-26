@@ -67,10 +67,11 @@ and is executable:
 1. `$TASKBOARD_TB`
 2. `../../../target/release/tb`, then `../../../target/debug/tb`, relative to
    the shim: the repo's own build when the plugin is loaded in place from the repo
-3. `~/.cargo/bin/tb` (`cargo install --path crates/taskboard-cli` puts it there)
-4. `~/.local/bin/tb` (Taskboard.app links it there on first launch; `./install.sh` copies it there)
-5. `/Applications/Taskboard.app/Contents/MacOS/tb`, then the same under `~/Applications`
-6. On Windows (Git Bash), `%LOCALAPPDATA%\Programs\Taskboard\tb.exe`
+3. `../../../tb`, relative to the shim: on Linux, the app's own, beside the plugin in its install folder
+4. `~/.cargo/bin/tb` (`cargo install --path crates/taskboard-cli` puts it there)
+5. `~/.local/bin/tb` (Taskboard.app links it there on first launch; `./install.sh` copies it there)
+6. `/Applications/Taskboard.app/Contents/MacOS/tb`, then the same under `~/Applications`
+7. On Windows (Git Bash), `%LOCALAPPDATA%\Programs\Taskboard\tb.exe`
 
 Agents type `tb` whether or not `~/.local/bin` is on their PATH, because the plugin's `bin/` is on
 the Bash tool's PATH. If another program called `tb` sits in `~/.local/bin`, the app leaves it alone;

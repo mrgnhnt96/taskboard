@@ -638,7 +638,8 @@ pub fn feature_names(kind: Option<Kind>) -> String {
 /// `slim` in `GET /devices`: the global level for each kind, and each project that says something.
 pub fn overview_json(app: &App) -> Result<Value> {
     let mut kinds = serde_json::Map::new();
-    for k in [Kind::Ios, Kind::Android] {
+    let here: &[Kind] = if app.cfg.devices.apple { &[Kind::Ios, Kind::Android] } else { &[Kind::Android] };
+    for &k in here {
         let (g, from) = global(app, k);
         kinds.insert(kind_word(k).into(), json!({"on": g.slim.unwrap_or(false), "from": from, "keep": g.keep.unwrap_or_default()}));
     }
@@ -646,7 +647,7 @@ pub fn overview_json(app: &App) -> Result<Value> {
     for pr in crate::projects::list_projects(app)? {
         let Some(name) = pr["name"].as_str().filter(|n| !n.is_empty()) else { continue };
         let mut entry = serde_json::Map::new();
-        for k in [Kind::Ios, Kind::Android] {
+        for &k in here {
             let (s, _) = project_say(app, name, k);
             if !s.is_empty() {
                 entry.insert(kind_word(k).into(), s.json());
@@ -668,6 +669,16 @@ fn kinds_of(body: &Value) -> Result<Vec<Kind>> {
         "all" | "both" => Ok(vec![Kind::Ios, Kind::Android]),
         k => err(400, format!("“{k}” isn't a kind slim mode boots. Say ios, android or all.")),
     }
+}
+
+/// `kinds_of`, without the ones only a Mac runs where the board has none.
+fn kinds_here(app: &App, body: &Value) -> Result<Vec<Kind>> {
+    let mut kinds = kinds_of(body)?;
+    if kinds == [Kind::Ios] {
+        crate::devices::check_kind(app, kind_word(Kind::Ios))?;
+    }
+    kinds.retain(|k| *k != Kind::Ios || app.cfg.devices.apple);
+    Ok(kinds)
 }
 
 /// Where a board setting goes: the global level, or a project's (which must be on the board).
@@ -712,7 +723,7 @@ fn save(app: &App, project: Option<&str>, kinds: &[Kind], change: impl Fn(&mut s
 /// `POST /devices/slim` (`tb devices slim ios on [--project <name>]`): `{"kind", "slim": on | off |
 /// config, "project"?}`. `config` goes back to config.toml's (or the repo file's, for a project).
 pub fn set_slim(app: &App, body: &Value) -> Result<Value> {
-    let kinds = kinds_of(body)?;
+    let kinds = kinds_here(app, body)?;
     let project = setting_path(app, body)?;
     let word = match &body["slim"] {
         Value::Bool(b) => if *b { "on" } else { "off" }.to_string(),
@@ -737,7 +748,7 @@ pub fn set_slim(app: &App, body: &Value) -> Result<Value> {
 /// `POST /devices/keep` (`tb devices keep android android-auto [--project <name>]`): `{"kind",
 /// "keep": [names] | "none" | "config", "project"?}`. Replaces that level's list.
 pub fn set_keep(app: &App, body: &Value) -> Result<Value> {
-    let kinds = kinds_of(body)?;
+    let kinds = kinds_here(app, body)?;
     let project = setting_path(app, body)?;
     let list = keep_arg(&body["keep"]);
     let val: Option<Vec<String>> = match list.as_slice() {

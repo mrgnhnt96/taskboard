@@ -10,7 +10,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
 
 use crate::config::Config;
-use crate::machine::{output, uptime};
+use crate::machine::{output, uptime, SYSTEM};
 
 pub const REPO: &str = "mrgnhnt96/taskboard";
 
@@ -205,8 +205,8 @@ pub fn body(f: &Facts) -> String {
         ("tb", f.tb.clone()),
         ("Claude plugin", if f.plugin.is_empty() { "not installed".into() } else { f.plugin.clone() }),
         ("Installed in", f.install.clone()),
-        (if cfg!(windows) { "Windows" } else { "macOS" }, f.macos.clone()),
-        (if cfg!(windows) { "PC" } else { "Mac" }, f.hardware.clone()),
+        (SYSTEM, f.macos.clone()),
+        (if cfg!(target_os = "macos") { "Mac" } else if cfg!(windows) { "PC" } else { "Computer" }, f.hardware.clone()),
         ("Arch", f.arch.clone()),
         ("Shell", f.shell.clone()),
     ];
@@ -278,7 +278,13 @@ mod tests {
             "| tb | 0.1.0-beta.40 |",
             "| Claude plugin | 0.1.0-beta.40 |",
             "| Installed in | /Applications |",
-            if cfg!(windows) { "| Windows | 15.1 (24B83) |" } else { "| macOS | 15.1 (24B83) |" },
+            if cfg!(windows) {
+                "| Windows | 15.1 (24B83) |"
+            } else if cfg!(target_os = "linux") {
+                "| Linux | 15.1 (24B83) |"
+            } else {
+                "| macOS | 15.1 (24B83) |"
+            },
             "| Arch | arm64 |",
             "| Board | 2 goals, 3 terminals, 1 project |",
             "| Tasks | 7 done, 1 working |",

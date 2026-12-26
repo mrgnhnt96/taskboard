@@ -312,10 +312,10 @@ pub fn of_alert(app: &App, key: &str) -> Result<Option<Row>> {
 /// Keeps the row with `save`, which gives its id, and has Claude plan it.
 fn launch(app: &App, project: &str, run: bool, save: impl FnOnce(&App) -> Result<i64>) -> Result<Row> {
     if crate::proc::which(&app.cfg.claude).is_none() {
-        return err(501, "Claude isn't installed on this Mac.");
+        return err(501, crate::phone_net::here("Claude isn't installed on this Mac."));
     }
     let Some(repo) = dig::checkout(app, project)? else {
-        return err(409, format!("{project} has no checkout on this Mac to plan from."));
+        return err(409, format!("{project} has no checkout on {} to plan from.", crate::phone_net::HERE));
     };
     let id = app.db.tx(|| {
         let id = save(app)?;

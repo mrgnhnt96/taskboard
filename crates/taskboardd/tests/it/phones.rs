@@ -968,7 +968,7 @@ fn it_says_whats_wrong() {
     b.mac.no_bonjour.store(true, Ordering::Relaxed);
     let s = b.click(&[], json!({"on": true}));
     assert_eq!(s["state"], "healthy");
-    assert!(s["why"].as_str().unwrap().contains(if cfg!(windows) { "may not find this PC" } else { "Local Network" }), "{s}");
+    assert!(s["why"].as_str().unwrap().contains(if cfg!(windows) { "may not find this PC" } else if cfg!(target_os = "linux") { "may not find this computer" } else { "Local Network" }), "{s}");
 
     // A port of its own that's taken isn't swapped for another; without one, the next is tried.
     let b = board_with(true, |c| c.phones.port = Some(9000));

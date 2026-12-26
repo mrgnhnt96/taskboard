@@ -561,7 +561,7 @@ fn prompt(app: &App, g: &Row, sha: Option<&str>, read: bool, src: &Sources) -> R
              quote the clause it leaves unbuilt, and give the file and what's there."
         )
     } else {
-        "The project has no checkout on this Mac, so judge from what's below.".to_string()
+        crate::phone_net::here("The project has no checkout on this Mac, so judge from what's below.")
     };
     let mut parts = vec![format!(
         "{owner}'s planner just planned goal {me} in {project}. Before its tasks run, review the plan against the \

@@ -58,7 +58,13 @@ pub fn told(text: &str) -> String {
     if said.contains(' ') { format!("{said}.") } else { ON_THE_MAC.to_string() }
 }
 
-const ON_THE_MAC: &str = if cfg!(windows) { "It needs a look on your PC." } else { "It needs a look on your Mac." };
+const ON_THE_MAC: &str = if cfg!(windows) {
+    "It needs a look on your PC."
+} else if cfg!(target_os = "linux") {
+    "It needs a look on your computer."
+} else {
+    "It needs a look on your Mac."
+};
 
 static PATH: LazyLock<Regex> = LazyLock::new(|| {
     let unix = r#"(^|[\s`'"(])(?:~|/(?:Users|home|private|tmp|var|opt|Applications|Volumes|Library))/[^\s`'"),;:]*"#;

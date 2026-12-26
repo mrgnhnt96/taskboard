@@ -19,6 +19,9 @@
 //!
 //! Windows has no code signature check yet, so there's no app socket either: the app posts to the TCP
 //! port with the token, and `post` here says there's no socket, which the app falls back from.
+//!
+//! Linux has no such check either. Its release builds take nobody for the app, whatever the config
+//! says (`UNTOLD`), so every owner-only call is refused; a build being worked on takes the token.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -27,6 +30,10 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use crate::config::Config;
+
+/// A Linux release: people run it, and nothing in it can tell the app from an agent yet. The token
+/// wouldn't, since an agent can read it, so there every caller counts as an agent.
+const UNTOLD: bool = cfg!(all(target_os = "linux", not(debug_assertions)));
 
 /// The socket's file in the data folder.
 pub const SOCKET: &str = "app.sock";
@@ -75,10 +82,10 @@ impl Trust {
     }
 
     /// This is a build people run, not one being worked on: phones may reach it over the network, with
-    /// keys their hardware keeps. On a Mac the team signature says so. Windows has none to read, so
-    /// there it's how the daemon was built, which no setting changes either.
+    /// keys their hardware keeps. On a Mac the team signature says so. Windows and Linux have none to
+    /// read, so there it's how the daemon was built, which no setting changes either.
     pub fn released(&self) -> bool {
-        self.team_signed() || cfg!(all(windows, not(debug_assertions)))
+        self.team_signed() || cfg!(all(not(target_os = "macos"), not(debug_assertions)))
     }
 
     /// No signature to go by: the token, when `token` allows it.
@@ -88,7 +95,13 @@ impl Trust {
 
     /// This launch's trust, from the running daemon's own signature.
     pub fn detect(cfg: &Config) -> Trust {
-        Trust::from_signature(own_signature(), cfg.app_origin.token)
+        Trust::of_build(own_signature(), cfg.app_origin.token, UNTOLD)
+    }
+
+    /// `from_signature`, except that an `untold` build takes nobody for the app, whatever the config
+    /// says.
+    fn of_build(sig: Option<Signature>, token: bool, untold: bool) -> Trust {
+        Trust::from_signature(sig, token && !untold)
     }
 
     /// `build-app.sh` signs the daemon as `<bundle id>.daemon` and the app as `<bundle id>`. A team
@@ -104,6 +117,7 @@ impl Trust {
         match (&self.requirement, self.token) {
             (Some(r), _) => format!("app requests: signed peers on {SOCKET} only ({r})"),
             (None, true) => "app requests: the app token (this build has no team signature)".into(),
+            (None, false) if UNTOLD => "app requests: none (this build can't tell the app from an agent yet)".into(),
             (None, false) => "app requests: none (no team signature, and [app_origin] token = false)".into(),
         }
     }
@@ -393,7 +407,26 @@ mod tests {
     fn a_test_build_has_no_team_signature() {
         assert_eq!(own_signature(), None);
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(Trust::detect(&Config::for_tests(dir.path())), Trust::unsigned(true));
+        assert_eq!(Trust::detect(&Config::for_tests(dir.path())), Trust::unsigned(!UNTOLD));
+    }
+
+    /// A Linux release build, which can't tell the app from an agent: a caller with this launch's own
+    /// token is an agent too, on either listener, and the config can't change that.
+    #[test]
+    fn a_linux_release_takes_every_caller_for_an_agent() {
+        assert_eq!(UNTOLD, cfg!(target_os = "linux") && !cfg!(debug_assertions));
+        // The Linux workflow builds this test as a release is built.
+        if std::env::var_os("TASKBOARD_TEST_RELEASE").is_some() {
+            assert!(UNTOLD);
+        }
+        for token_allowed in [true, false] {
+            let trust = Trust::of_build(None, token_allowed, true);
+            assert_eq!(trust, Trust::unsigned(false));
+            for peer in [None, Some(Peer::default()), Some(Peer { audit_token: Some([0; 8]) })] {
+                assert!(!is_app(&trust, peer.as_ref(), Some("the-token"), "the-token"));
+            }
+        }
+        assert!(is_app(&Trust::of_build(None, true, false), None, Some("the-token"), "the-token"), "a build being worked on");
     }
 
     #[cfg(target_os = "macos")]

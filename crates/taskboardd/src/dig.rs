@@ -116,7 +116,7 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
     }
     let project = i.st("project");
     let Some(repo) = checkout(app, &project)? else {
-        return err(409, format!("{me}'s project {project} has no checkout on this Mac to read."));
+        return err(409, format!("{me}'s project {project} has no checkout on {} to read.", crate::phone_net::HERE));
     };
     let sha = git(&repo, &["rev-parse", "HEAD"]);
     let (mut prompt, known) = prompt(app, &i, &focus, sha.as_deref(), web)?;

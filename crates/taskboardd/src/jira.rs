@@ -230,7 +230,7 @@ fn credentials(app: &App) -> Option<(String, String)> {
     let j = &app.cfg.jira;
     let mut email = j.email.clone();
     let mut token = j.token.clone();
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     if token.is_empty() && !j.keychain_item.is_empty() {
         if let Ok(Some((account, secret))) = crate::accounts::keychain_read(&j.keychain_item) {
             token = secret;
@@ -239,7 +239,7 @@ fn credentials(app: &App) -> Option<(String, String)> {
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     if token.is_empty() && !j.keychain_item.is_empty() {
         if let Ok(o) = std::process::Command::new("security").args(["find-generic-password", "-s", &j.keychain_item, "-w"]).output() {
             if o.status.success() {

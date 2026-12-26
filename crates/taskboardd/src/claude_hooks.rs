@@ -1,11 +1,11 @@
 //! The Claude Code hooks, which report each session's activity to the board through `tb`, and the
 //! `task-board` plugin (`plugin/` in the repo, shipped in the bundle at `Contents/Resources/plugin`,
-//! or beside the app as `plugin\` on Windows), which gives sessions the skill and the `/start` command.
+//! or beside the app as `plugin` on Windows and Linux), which gives sessions the skill and the `/start` command.
 //!
 //! The hooks are entries in Claude Code's `settings.json`, as Midna writes its own: each runs this
 //! app's `tb` at its fixed path in the bundle, so an update reaches them without a reinstall, and is
 //! guarded so a missing binary is skipped instead of failing the hook. They're POSIX shell: Claude
-//! Code runs hook commands with `sh` on macOS and Git Bash on Windows, where the paths in them are
+//! Code runs hook commands with `sh` on macOS and Linux and Git Bash on Windows, where the paths in them are
 //! written with forward slashes, as Claude Code writes its own. They're checked by what they
 //! say, never by a version: an update whose hooks are unchanged needs nothing. Claude's other
 //! settings and the user's own hooks are left as they are, and a file that doesn't parse is never
@@ -120,10 +120,12 @@ pub struct Target {
 
 impl Target {
     /// The `tb` and plugin of the app at `app`: inside the bundle on macOS, beside the app in its
-    /// install folder on Windows.
+    /// install folder on Windows and Linux.
     pub fn of(app: &Path, can_install: bool) -> Target {
         if cfg!(windows) {
             Target { plugin: app.join("plugin"), tb: app.join("tb.exe"), can_install }
+        } else if cfg!(target_os = "linux") {
+            Target { plugin: app.join("plugin"), tb: app.join("tb"), can_install }
         } else {
             Target { plugin: app.join("Contents/Resources/plugin"), tb: app.join("Contents/MacOS/tb"), can_install }
         }
@@ -447,7 +449,7 @@ pub fn install(t: &Target) -> Result<(), String> {
     let at = |stage: String| move |e: String| format!("{stage}: {}", e.trim_end_matches('.').to_string() + ".");
     // Refuse a settings file that can't be changed before the plugin is touched.
     read_settings(&settings).map_err(at(format!("Reading {}", short(&settings))))?;
-    let claude = claude_bin().ok_or(if cfg!(windows) { "Finding Claude Code: the claude command isn’t on this PC." } else { "Finding Claude Code: the claude command isn’t on this Mac." })?;
+    let claude = claude_bin().ok_or_else(|| format!("Finding Claude Code: the claude command isn’t on {}.", crate::phone_net::HERE))?;
     let run = |args: &[&str]| -> Result<(), String> {
         let out = crate::proc::command_with(&claude, args).output().map_err(|e| format!("Couldn't run claude: {e}"))?;
         if out.status.success() {
@@ -512,12 +514,18 @@ mod tests {
         write(claude.join("plugins/installed_plugins.json"), json!({"version": 2, "plugins": {PLUGIN: [{"scope": "user", "version": "1.0.0"}]}}));
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     const APP: &str = "/Applications/Taskboard.app";
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     const CLI: &str = "/Applications/Taskboard.app/Contents/MacOS/tb";
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     const HINT: &str = "/Applications/Taskboard.app/Contents/Resources/plugin/task-board/bin/wait-hint";
+    #[cfg(target_os = "linux")]
+    const APP: &str = "/usr/lib/taskboard";
+    #[cfg(target_os = "linux")]
+    const CLI: &str = "/usr/lib/taskboard/tb";
+    #[cfg(target_os = "linux")]
+    const HINT: &str = "/usr/lib/taskboard/plugin/task-board/bin/wait-hint";
     #[cfg(windows)]
     const APP: &str = r"C:\Users\me\AppData\Local\Programs\Taskboard";
     #[cfg(windows)]

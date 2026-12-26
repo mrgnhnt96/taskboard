@@ -1037,13 +1037,13 @@ fn build_state_board(app: &App, query: &Query) -> Result<Value> {
 }
 
 /// The running daemon: its version, how long it has been up, its pid (Settings › System), the
-/// launchd job running it (`tb daemon restart` kicks that one) and its own program (on Windows,
+/// launchd job or systemd unit running it (`tb daemon restart` restarts that one) and its own program (on Windows,
 /// `tb daemon restart` runs the `taskboard-app.exe` beside it).
 fn info() -> Value {
     // launchd sets XPC_SERVICE_NAME to the job's label; a shell's is "0"
     let label = std::env::var("XPC_SERVICE_NAME").ok().filter(|l| !l.is_empty() && l != "0");
     let exe = std::env::current_exe().ok().map(|p| p.to_string_lossy().into_owned());
-    json!({"version": env!("CARGO_PKG_VERSION"), "uptime_secs": crate::server::STARTED.elapsed().as_secs(), "pid": std::process::id(), "launchd_label": label, "exe": exe})
+    json!({"version": env!("CARGO_PKG_VERSION"), "uptime_secs": crate::server::STARTED.elapsed().as_secs(), "pid": std::process::id(), "launchd_label": label, "systemd_unit": crate::systemd::own_unit(), "exe": exe})
 }
 
 fn get_summary(app: &App) -> Result<Value> {

@@ -160,8 +160,7 @@ name = "Critic review"
 prompt = "Review it."
 check = '''
 echo ok
-echo "open
-'''
+echo "open'''
 "#;
     let b = board(&format!("{STEPS}{bad}"));
     let id = b.new_task();

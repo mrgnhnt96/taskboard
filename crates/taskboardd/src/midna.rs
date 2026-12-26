@@ -118,14 +118,33 @@ fn open_app(app: &App) {
         s.midna_opened = Some(Instant::now());
     }
     if start_midna(app) {
-        app.info(if cfg!(windows) { "midna: it wasn't running; started it" } else { "midna: it wasn't running; opened it" });
+        app.info(if cfg!(target_os = "macos") { "midna: it wasn't running; opened it" } else { "midna: it wasn't running; started it" });
     }
 }
 
 /// Opens Midna's app in the background (`open -g`), which starts its daemon.
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 fn start_midna(app: &App) -> bool {
     proc::start_reaped(std::process::Command::new("open").args(["-g", "-b", &app.cfg.midna_bundle])).is_ok()
+}
+
+/// Starts Midna's daemon through its systemd user service, or, where there's none (no systemd, the
+/// service not installed, a Midna home of its own), the installed `midnad` itself, which backgrounds
+/// itself.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn start_midna(app: &App) -> bool {
+    let home = app.cfg.midna_socket.parent().unwrap_or(Path::new("."));
+    if home == crate::config::midna_home() {
+        let unit = format!("{}.daemon.service", app.cfg.midna_bundle);
+        if matches!(proc::run(Path::new("systemctl"), &["--user", "start", &unit].map(String::from), None, 15.0), Ok(o) if o.code == Some(0)) {
+            return true;
+        }
+    }
+    let midnad = home.join("bin/current/midnad");
+    if !midnad.is_file() {
+        return false;
+    }
+    proc::start_reaped(std::process::Command::new(midnad).arg("--home").arg(home).arg("--socket").arg(&app.cfg.midna_socket)).is_ok()
 }
 
 /// Starts Midna's daemon the way its login entry does, with no window: the installed `midnad.exe`, in

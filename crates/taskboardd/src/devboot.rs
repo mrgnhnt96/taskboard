@@ -371,7 +371,7 @@ pub fn probe(app: &App) -> Result<()> {
     let (mut ios, mut android, mut avd_names) = (false, false, false);
     for d in app.db.q("SELECT kind, target FROM devices WHERE COALESCE(TRIM(target), '') != ''", p![])? {
         match crate::devfocus::builtin_kind(&d.st("kind")) {
-            Some(crate::devfocus::Builtin::Ios) => ios = true,
+            Some(crate::devfocus::Builtin::Ios) => ios = app.cfg.devices.apple,
             Some(crate::devfocus::Builtin::Android) => {
                 android = true;
                 avd_names |= !d.st("target").trim().starts_with("emulator-");

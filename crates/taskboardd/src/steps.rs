@@ -231,6 +231,15 @@ fn shell_said(line: &str) -> &str {
     }
 }
 
+/// The complaint with its line number spelled "line 3: …", as bash has it. dash, the `sh` on Debian and
+/// Ubuntu, starts with the bare number: "3: Syntax error: …".
+fn with_line(said: &str) -> String {
+    match said.split_once(": ") {
+        Some((n, _)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => format!("line {said}"),
+        _ => said.to_string(),
+    }
+}
+
 /// Why a script isn't valid `sh` (`sh -n` on it, its placeholders filled with sample values), naming the
 /// line: "line 3: unexpected EOF while looking for matching `\"'". None when it parses, or when `sh` can't
 /// be run to tell. Kept per text, as config.toml is read on every request.
@@ -249,7 +258,7 @@ pub fn shell_error(script: &str) -> Option<String> {
     let sh = crate::proc::sh();
     let out = crate::proc::run_with(&sh, &["-n".into()], None, 5.0, &[], Some(filled.as_bytes())).ok()?;
     let e = (out.code != Some(0)).then(|| {
-        let why: Vec<&str> = out.stderr.lines().map(|l| shell_said(l).trim()).filter(|l| !l.is_empty()).collect();
+        let why: Vec<String> = out.stderr.lines().map(|l| with_line(shell_said(l).trim())).filter(|l| !l.is_empty()).collect();
         if why.is_empty() {
             "sh can't parse it".to_string()
         } else {
@@ -1442,6 +1451,13 @@ mod tests {
         assert!(parse("[[steps]]\nname = \"x\"\nprompt = \"y\"\nchek = \"z\"\n").is_err(), "a misspelt key");
         assert!(parse("[[steps]]\nname = \"x\"\nprompt = \"y\"\n[[steps]]\nname = \"X\"\nprompt = \"z\"\n").is_err());
         assert!(parse("port = 1\n").unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_line_is_named_in_bash_and_dash_alike() {
+        assert_eq!(with_line(shell_said("/bin/sh: 3: Syntax error: Unterminated quoted string")), "line 3: Syntax error: Unterminated quoted string");
+        assert_eq!(with_line(shell_said("/bin/sh: line 2: unexpected EOF")), "line 2: unexpected EOF");
+        assert_eq!(with_line("no number: here"), "no number: here");
     }
 
     #[test]

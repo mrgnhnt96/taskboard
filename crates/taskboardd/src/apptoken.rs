@@ -207,9 +207,14 @@ fn has_glob(s: &str) -> bool {
     s.contains(['*', '?', '[', '{'])
 }
 
-/// `p` made absolute (from `cwd`), `.` and `..` worked out, and symlinks resolved as far as the path
-/// exists (`/tmp` is `/private/tmp`). Lowercase: macOS and Windows folders ignore case.
+/// Where `p` is ([`place`]), in lowercase to compare: macOS and Windows folders ignore case.
 fn resolve(p: &str, cwd: Option<&Path>) -> Option<PathBuf> {
+    place(p, cwd).map(|full| PathBuf::from(full.to_string_lossy().to_lowercase()))
+}
+
+/// `p` made absolute (from `cwd`), `.` and `..` worked out, and symlinks resolved as far as the path
+/// exists (`/tmp` is `/private/tmp`). Its case is kept: Linux finds a folder only by its exact name.
+fn place(p: &str, cwd: Option<&Path>) -> Option<PathBuf> {
     let p = Path::new(p);
     // On Windows `/x` isn't absolute, but it's placed all the same: on the working folder's drive.
     let abs = if p.has_root() { p.to_path_buf() } else { cwd?.join(p) };
@@ -239,8 +244,7 @@ fn resolve(p: &str, cwd: Option<&Path>) -> Option<PathBuf> {
             _ => break head,
         }
     };
-    let full = rest.into_iter().rev().fold(real, |acc, n| acc.join(n));
-    Some(PathBuf::from(full.to_string_lossy().to_lowercase()))
+    Some(rest.into_iter().rev().fold(real, |acc, n| acc.join(n)))
 }
 
 /// A Bash command as the shell runs it: its simple commands, each a list of words with the quotes
@@ -508,8 +512,7 @@ pub fn tool_reaches(tool: &str, input: &serde_json::Value, dir: &Path, cwd: Opti
         _ => return false,
     };
     let private = resolve(&dir.join(DIR).to_string_lossy(), None).unwrap_or_else(|| dir.join(DIR));
-    // Resolved like `private` (lowercase, symlinks followed), so the two compare.
-    let mut at = cwd.and_then(|c| resolve(&c.to_string_lossy(), None));
+    let mut at = cwd.and_then(|c| place(&c.to_string_lossy(), None));
     for cmd in &commands {
         if words_reach(cmd, dir, &private, at.as_deref()) {
             return true;
@@ -524,7 +527,7 @@ pub fn tool_reaches(tool: &str, input: &serde_json::Value, dir: &Path, cwd: Opti
                 Some(a) => Some(shell_word(a, dir)).filter(|a| !RUNTIME_RE.is_match(a) && !has_glob(a) && a != "-").map(|a| literal(&a)),
                 None => dirs::home_dir().map(|h| h.to_string_lossy().to_string()),
             };
-            if let Some(p) = to.and_then(|t| resolve(&t, at.as_deref())) {
+            if let Some(p) = to.and_then(|t| place(&t, at.as_deref())) {
                 at = Some(p);
             }
         }
@@ -671,7 +674,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn symlinks_tmp_and_a_working_folder_inside_are_followed() {
-        let tmp = tempfile::tempdir().unwrap();
+        // Capitals in the name: Linux finds the folder only with them.
+        let tmp = tempfile::Builder::new().prefix("Work").tempdir().unwrap();
         // Under /tmp, as `/private/tmp` (what it resolves to) or `/tmp`.
         let real = crate::util::canonical(tmp.path()).unwrap();
         let dir = real.join("board");

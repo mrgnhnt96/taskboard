@@ -49,6 +49,9 @@ enum Cmd {
         #[arg(long, default_value = "dev.taskboard.server")]
         label: String,
     },
+    /// Print a systemd user unit that runs the board from sign-in on
+    #[cfg(target_os = "linux")]
+    Systemd,
     /// Print the config the board would use
     Config,
     /// Carry an old board's tasks.db (the Python board's, or an older taskboardd's) into a fresh board, keeping T/G/B numbers. Stop the old board first (docs/CUTOVER.md)
@@ -114,7 +117,9 @@ fn widen_path() {
     let cur = std::env::var_os("PATH").unwrap_or_default();
     let have: Vec<std::path::PathBuf> = std::env::split_paths(&cur).collect();
     let mut parts: Vec<std::path::PathBuf> = [".local", ".cargo"].iter().map(|d| home.join(d).join("bin")).collect();
-    if cfg!(unix) {
+    if cfg!(target_os = "linux") {
+        parts.extend(["/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin", "/snap/bin"].map(std::path::PathBuf::from));
+    } else if cfg!(unix) {
         parts.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(std::path::PathBuf::from));
     }
     parts.retain(|p| !have.contains(p));
@@ -152,6 +157,9 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
             return 1;
         }
     };
+    // Before it listens or fills the folder: moved away after this, the folder is seen to be gone, even
+    // when `App::new` makes another in its place.
+    let watch = taskboardd::throwaway::Watch::new(&cfg.data, cfg.data == config::default_data_dir(), &launch, exit_with);
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("tokio runtime");
     rt.block_on(async move {
         let listener = match tokio::net::TcpListener::bind(addr).await {
@@ -223,9 +231,8 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
             }
             Err(e) => app.info(format!("can't listen on {}: {e}; the app's Start and review stops won't work", socket.display())),
         }
-        let watch = taskboardd::throwaway::Watch::new(&app.cfg.data, app.cfg.data == config::default_data_dir(), &launch, exit_with);
         if let Some(w) = &watch {
-            app.info(format!("not started by launchd: stopping on its own when {}", describe(w)));
+            app.info(format!("not started by {MANAGER}: stopping on its own when {}", describe(w)));
         }
         let stop = app.clone();
         let shutdown = async move {
@@ -257,11 +264,17 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
 /// Waits for what stops the server, and says what it was.
 #[cfg(unix)]
 async fn stop_signal() -> &'static str {
-    // ctrl-c in a terminal, SIGTERM from launchd (logout, the app unregistering the agent).
+    // ctrl-c in a terminal, SIGTERM from launchd or systemd (logout, the app unregistering the agent).
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
     tokio::select! {
         _ = tokio::signal::ctrl_c() => "ctrl-c (SIGINT)",
-        _ = term.recv() => "SIGTERM from launchd (logout, the app restarting or upgrading the daemon, or turning it off)",
+        _ = term.recv() => {
+            if cfg!(target_os = "linux") {
+                "SIGTERM from systemd (logout, the app restarting or upgrading the daemon, or turning it off)"
+            } else {
+                "SIGTERM from launchd (logout, the app restarting or upgrading the daemon, or turning it off)"
+            }
+        }
     }
 }
 
@@ -319,6 +332,20 @@ fn init() -> i32 {
     println!("Owner: {}", cfg.owner);
     println!("Midna CLI: {}{}", cfg.midna.display(), if cfg.midna.is_file() { "" } else { " (not found)" });
     println!("Jira: {}", if cfg.jira_on() { format!("{} / {}", cfg.jira.site, cfg.jira.project) } else { "off".into() });
+    0
+}
+
+/// What keeps the installed daemon running, for the log.
+const MANAGER: &str = if cfg!(target_os = "linux") { "systemd" } else { "launchd" };
+
+#[cfg(target_os = "linux")]
+fn systemd() -> i32 {
+    use taskboardd::systemd;
+    let exe = std::env::current_exe().unwrap_or_else(|_| "taskboardd".into());
+    let cfg = load(None, None, false);
+    let env: Vec<(String, String)> = ["XDG_CONFIG_HOME", "XDG_DATA_HOME"].iter().filter_map(|k| Some((k.to_string(), std::env::var(k).ok().filter(|v| !v.is_empty())?))).collect();
+    println!("# Save as ~/.config/systemd/user/{0}, then:\n#   systemctl --user enable --now {0}", systemd::UNIT);
+    print!("{}", systemd::unit(&exe, &cfg.log_path(), &env));
     0
 }
 
@@ -402,6 +429,8 @@ fn main() {
             }
         }
         Cmd::Launchd { label } => launchd(&label),
+        #[cfg(target_os = "linux")]
+        Cmd::Systemd => systemd(),
         Cmd::Import { old, data, master_project } => {
             let mut cfg = load(data, None, false);
             cfg.runner = false;

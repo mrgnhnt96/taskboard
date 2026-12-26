@@ -113,8 +113,10 @@ fn owner_only(app: &App, body: &Value, verb: &str) -> Result<()> {
 pub fn request(app: &App, body: &Value) -> Result<Value> {
     let tb = board::tb_cmd(app);
     let Some(kind) = kind_of_word(&body_str(body, "kind")) else {
-        return err(400, format!("Say which kind: {tb} device request --kind ios (a simulator) or --kind android (an emulator)."));
+        let kinds = if app.cfg.devices.apple { "--kind ios (a simulator) or --kind android (an emulator)" } else { "--kind android (an emulator)" };
+        return err(400, format!("Say which kind: {tb} device request {kinds}."));
     };
+    crate::devices::check_kind(app, kind_word(kind))?;
     let Some(t) = task_of(app, body)? else {
         return err(400, format!("A device request is for a task: run it in the task's terminal, or name it with {tb} device request --task T12."));
     };
