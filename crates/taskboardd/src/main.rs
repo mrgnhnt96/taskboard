@@ -330,7 +330,8 @@ fn init() -> i32 {
     println!("API: {}", cfg.api_url());
     println!("Notification links: {}", cfg.page_url);
     println!("Owner: {}", cfg.owner);
-    println!("Midna CLI: {}{}", cfg.midna.display(), if cfg.midna.is_file() { "" } else { " (not found)" });
+    let midna = config::midna_cli(&cfg.midna);
+    println!("Midna CLI: {}{}", midna.display(), if midna.is_file() { "" } else { " (not found)" });
     println!("Jira: {}", if cfg.jira_on() { format!("{} / {}", cfg.jira.site, cfg.jira.project) } else { "off".into() });
     0
 }

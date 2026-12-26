@@ -1034,6 +1034,24 @@ fn env(name: &str) -> Option<String> {
 /// Midna's CLI where its app puts it (on Windows a copy, so it has the `.exe`).
 pub const DEFAULT_MIDNA: &str = if cfg!(windows) { "~/.local/bin/midna.exe" } else { "~/.local/bin/midna" };
 
+/// Midna's CLI where its .deb puts it. That install makes no [`DEFAULT_MIDNA`].
+const PACKAGED_MIDNA: &str = "/usr/bin/midna";
+
+/// The Midna CLI to run for the configured `midna`: on Linux, the package's while there's none at the
+/// default path. Look it up for each call, since Midna can be installed after the board starts.
+pub fn midna_cli(midna: &Path) -> &Path {
+    if !cfg!(target_os = "linux") {
+        return midna;
+    }
+    or_packaged(midna, &expand_home(DEFAULT_MIDNA), Path::new(PACKAGED_MIDNA))
+}
+
+/// Compares with the default path rather than asking whether `midna` was set: `taskboardd init`
+/// writes the default into config.toml.
+fn or_packaged<'a>(midna: &'a Path, default: &Path, packaged: &'a Path) -> &'a Path {
+    if midna == default && !midna.is_file() && packaged.is_file() { packaged } else { midna }
+}
+
 /// The installed Midna's home, which holds its socket: `~/Library/Application Support/com.mrgnhnt.midna`
 /// on macOS, `%LOCALAPPDATA%\com.mrgnhnt.midna` on Windows, `~/.local/share/com.mrgnhnt.midna` (or
 /// under `$XDG_DATA_HOME`) on Linux.
@@ -1353,6 +1371,18 @@ mod tests {
         assert_eq!(c.first_weekday, chrono::Weekday::Sun);
         assert_eq!(c.pr.approvals, DEFAULT_APPROVALS);
         assert_eq!(Config::from_file(FileConfig::default(), PathBuf::from("/tmp/x.toml")).pr.approvals, 2, "a PR needs 2 approvals unless told otherwise");
+    }
+
+    #[test]
+    fn midnas_package_is_used_only_while_the_default_path_has_no_midna() {
+        let dir = tempfile::tempdir().unwrap();
+        let [default, packaged, own] = ["default", "packaged", "own"].map(|n| dir.path().join(n));
+        assert_eq!(or_packaged(&default, &default, &packaged), default, "no Midna yet: errors name the default path");
+        std::fs::write(&packaged, "").unwrap();
+        assert_eq!(or_packaged(&default, &default, &packaged), packaged, "the package was installed since");
+        assert_eq!(or_packaged(&own, &default, &packaged), own, "a path the owner set is never swapped");
+        std::fs::write(&default, "").unwrap();
+        assert_eq!(or_packaged(&default, &default, &packaged), default);
     }
 
     #[test]
