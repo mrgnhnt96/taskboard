@@ -180,6 +180,7 @@ fn installed_midnad(socket: &Path) -> Option<std::path::PathBuf> {
 
 /// Calls Midna's CLI directly (for notifications, which don't touch the board's state).
 pub fn call_exe(exe: &Path, method: &str, params: &Value, timeout: f64) -> MResult<Value> {
+    let exe = crate::config::midna_cli(exe);
     answer(proc::run(exe, &call_args(method, params), None, timeout), exe, method, timeout)
 }
 
@@ -319,7 +320,7 @@ const ASKING_EXIT: i32 = 4;
 /// Calls Midna without waiting on the owner: `call` hangs up after `CALL_TIMEOUT`, and Midna takes an
 /// approval back once whoever asked for it is gone.
 pub fn call_no_wait(app: &App, method: &str, params: Value) -> MResult<NoWait> {
-    let exe = &app.cfg.midna;
+    let exe = crate::config::midna_cli(&app.cfg.midna);
     let mut args = call_args(method, &params);
     args.push("--no-wait".into());
     match proc::run(exe, &args, None, CALL_TIMEOUT) {
