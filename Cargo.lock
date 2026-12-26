@@ -7208,6 +7208,7 @@ name = "taskboard-app"
 version = "0.1.0-beta.123"
 dependencies = [
  "async-channel",
+ "base64",
  "chrono",
  "embed-resource",
  "gpui-kit",
@@ -7269,6 +7270,7 @@ dependencies = [
  "rand 0.8.8",
  "rcgen",
  "regex",
+ "ring",
  "rusqlite",
  "rustls",
  "security-framework",

@@ -50,11 +50,15 @@ mod settings;
 mod parity;
 mod theme;
 mod ui;
+#[cfg(any(target_os = "linux", test))]
+mod update_feed;
 mod updater;
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
 mod win_install;
+#[cfg(target_os = "linux")]
+mod linux_install;
 
 use gpui_kit::*;
 use theme::Theme;
@@ -126,6 +130,13 @@ fn main() {
     {
         std::process::exit(code);
     }
+    // Linux: the AppImage installs itself the same way, and this process becomes the installed app.
+    #[cfg(target_os = "linux")]
+    if std::env::var("TASKBOARD_BACKEND").as_deref() != Ok("fake")
+        && let Some(code) = linux_install::place(&args)
+    {
+        std::process::exit(code);
+    }
     let backend = backend::from_env();
     // Windows: one app per install. A second launch (a clicked link, the Start menu again) hands its
     // links to the first and goes.
@@ -151,6 +162,10 @@ fn main() {
     log::info(format!("started v{} ({} backend)", updater::VERSION, backend.label()));
     #[cfg(windows)]
     updater::clean_up();
+    #[cfg(target_os = "linux")]
+    if backend.label() != "fake" {
+        linux_install::clean_up();
+    }
     // The reader's UI state (the web board's localStorage); the sample board keeps it in memory.
     prefs::init(backend.label() != "fake");
     let size_env = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
@@ -271,7 +286,7 @@ fn main() {
         cx.spawn(async move |cx| {
             while let Ok(urls) = link_rx.recv().await {
                 cx.update(|cx| {
-                    // Windows: the uninstaller or an installer asking the app to go (`--stop`).
+                    // Windows and Linux: the uninstaller or an installer asking the app to go.
                     if urls.iter().any(|u| u == "--quit") {
                         return cx.quit();
                     }

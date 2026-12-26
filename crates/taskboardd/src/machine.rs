@@ -150,7 +150,7 @@ pub fn install_kind(exe: &str, home: &str) -> String {
     if cfg!(target_os = "linux") {
         let kind = match () {
             _ if exe.starts_with("/usr/") || exe.starts_with("/opt/") => "system package",
-            _ if exe.contains("/.mount_") => "AppImage",
+            _ if exe.contains("/.mount_") || exe.contains("/com.mrgnhnt.taskboard/") => "AppImage",
             _ if exe.contains("/target/debug/") || exe.contains("/target/release/") => "dev build (cargo)",
             _ => "other",
         };
@@ -202,6 +202,7 @@ mod tests {
         assert!(!gather("/home/x").macos_build.is_empty());
         assert_eq!(install_kind("/usr/lib/taskboard/tb", "/home/x"), "system package");
         assert_eq!(install_kind("/tmp/.mount_TaskboAbc/usr/bin/tb", "/home/x"), "AppImage");
+        assert_eq!(install_kind("/home/x/.local/share/com.mrgnhnt.taskboard/tb", "/home/x"), "AppImage");
         assert_eq!(install_kind("/home/x/dev/taskboard/target/debug/tb", "/home/x"), "dev build (cargo)");
     }
 

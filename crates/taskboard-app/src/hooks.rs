@@ -21,10 +21,20 @@ fn real_app() -> PathBuf {
         let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| taskboardd::util::expand_home(r"~\AppData\Local"));
         local.join(r"Programs\Taskboard")
     } else if cfg!(target_os = "linux") {
-        taskboardd::config::xdg("XDG_DATA_HOME", "~/.local/share").join("com.mrgnhnt.taskboard")
+        linux_app()
     } else {
         PathBuf::from("/Applications/Taskboard.app")
     }
+}
+
+#[cfg(target_os = "linux")]
+fn linux_app() -> PathBuf {
+    crate::linux_install::install_dir()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_app() -> PathBuf {
+    unreachable!()
 }
 
 /// The last install that failed and when ("3:05 PM"). It stays, in the footer and on the hooks

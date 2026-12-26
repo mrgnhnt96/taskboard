@@ -25,6 +25,13 @@
 //! moved into the install and the old one moved aside (`.old-<pid>`), all undone if one fails;
 //! what's aside goes at the next launch, once nothing runs it. Only the real Taskboard (`install.json`'s
 //! id) updates itself.
+//!
+//! **Linux**: the AppImage's install takes `Taskboard-<version>-linux-x86_64.AppImage`, and only with the
+//! `.json` beside it, the feed we signed (`update_feed`): it's checked before the download starts, and
+//! the file against it before anything in the file runs. The AppImage then unpacks itself beside the
+//! install, its `install.json` must name the same id and version, and the two folders are exchanged
+//! (`linux_install::swap_in`). The .deb's files are apt's to change, so that one only says a newer
+//! version is out ([`State::Available`]).
 use serde_json::Value;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -36,12 +43,22 @@ use std::time::Duration;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RELEASES: &str = "https://api.github.com/repos/mrgnhnt96/taskboard/releases?per_page=30";
 pub const RELEASES_PAGE: &str = "https://github.com/mrgnhnt96/taskboard/releases";
+#[cfg(not(target_os = "linux"))]
 const BUNDLE_ID: &str = "com.mrgnhnt.taskboard";
 
 /// How a platform's update archive is named after `Taskboard-<version>`. One release carries every
 /// platform's files, so each app looks for its own.
+#[cfg(any(not(target_os = "linux"), test))]
 const MAC_ARCHIVE: &str = ".app.tar.gz";
+#[cfg(any(not(target_os = "linux"), test))]
 const WINDOWS_ARCHIVE: &str = "-windows-x64.zip";
+#[cfg(any(target_os = "linux", test))]
+const LINUX_ARCHIVE: &str = if cfg!(target_arch = "aarch64") { "-linux-aarch64.AppImage" } else { "-linux-x86_64.AppImage" };
+#[cfg(any(target_os = "linux", test))]
+const DEB: &str = if cfg!(target_arch = "aarch64") { "-linux-aarch64.deb" } else { "-linux-x86_64.deb" };
+#[cfg(target_os = "linux")]
+const ARCHIVE_SUFFIX: &str = LINUX_ARCHIVE;
+#[cfg(not(target_os = "linux"))]
 const ARCHIVE_SUFFIX: &str = if cfg!(windows) { WINDOWS_ARCHIVE } else { MAC_ARCHIVE };
 const FIRST_CHECK: Duration = Duration::from_secs(20);
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -57,6 +74,9 @@ pub enum State {
     /// Downloaded, checked and staged; applied on restart.
     Ready { version: String, page: String },
     Applying { version: String },
+    /// Linux's .deb: a newer version is out, for the owner to install.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Available { version: String, page: String },
     /// Stays until dismissed or the next check. `stage` names the step that failed:
     /// "Checking for updates", "Downloading 1.2.0", "Checking 1.2.0", "Installing 1.2.0".
     Failed { stage: String, error: String, at: String },
@@ -211,21 +231,21 @@ fn download(r: &Release, dir: &Path) -> Result<PathBuf, String> {
 }
 
 /// An Info.plist as JSON.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn read_plist(path: &Path) -> Option<Value> {
     let o = Command::new("/usr/bin/plutil").args(["-convert", "json", "-o", "-"]).arg(path).output().ok()?;
     o.status.success().then(|| serde_json::from_slice(&o.stdout).ok()).flatten()
 }
 
 /// The Developer ID team a bundle is signed by (None: ad-hoc or unsigned).
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn team_id(app: &Path) -> Option<String> {
     let o = Command::new("/usr/bin/codesign").args(["-dv", "--verbose=2"]).arg(app).output().ok()?;
     String::from_utf8_lossy(&o.stderr).lines().find_map(|l| l.strip_prefix("TeamIdentifier=")).filter(|t| *t != "not set").map(str::to_string)
 }
 
 /// Unpack the app from the archive into `dir` and check it (see the module docs).
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn stage(archive: &Path, dir: &Path, version: &str, installed: &Path) -> Result<PathBuf, String> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -261,9 +281,6 @@ fn stage(archive: &Path, dir: &Path, version: &str, installed: &Path) -> Result<
     Ok(app)
 }
 
-#[cfg(not(windows))]
-const NOT_HERE: &str = "This build doesn’t update itself.";
-
 /// Why this build doesn't update itself, if it doesn't.
 fn off_reason(backend: &str) -> Option<String> {
     if backend == "fake" {
@@ -276,11 +293,15 @@ fn off_reason(backend: &str) -> Option<String> {
         };
         (m.id != BUNDLE_ID).then(|| "Taskboard Dev updates with scripts/dev-app.sh.".into())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
-        if !cfg!(target_os = "macos") {
-            return Some(NOT_HERE.into());
+        if crate::install::installed_app().is_none() {
+            return Some("A dev build: it isn't running from an installed Taskboard.".into());
         }
+        (!crate::linux_install::packaged() && crate::update_feed::KEY.is_none()).then(|| "This copy isn't a signed release build.".into())
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
         let Some(bundle) = crate::install::installed_bundle() else {
             return Some("A dev build: it isn't running from Taskboard.app.".into());
         };
@@ -307,8 +328,13 @@ fn cache_dir() -> PathBuf {
 }
 
 /// Where release `version` is unpacked and checked, a folder per version so a ready one stays while a
-/// newer one is checked: on Windows inside the install, so it moves into place without a copy.
+/// newer one is checked: on Windows inside the install and on Linux beside it, so it moves into place
+/// without a copy.
 fn staging_dir(installed: &Path, cache: &Path, version: &str) -> PathBuf {
+    #[cfg(target_os = "linux")]
+    if crate::install::installed_app().is_some() {
+        return crate::linux_install::staging_dir(installed, version);
+    }
     if cfg!(windows) { installed.join(format!(".update-{version}")) } else { cache.join(format!("staged-{version}")) }
 }
 
@@ -324,8 +350,8 @@ fn check(bundle: &Path) {
         set(State::Checking);
     }
     let fail = |stage: String, error: String| {
+        crate::log::info(format!("update: {stage}: {error}"));
         if ready.is_some() {
-            crate::log::info(format!("{stage}: {error}"));
             set(before.clone());
         } else {
             set(State::Failed { stage, error, at: now() });
@@ -335,6 +361,16 @@ fn check(bundle: &Path) {
         Ok(r) => r,
         Err(e) => return fail("Checking for updates".into(), e),
     };
+    #[cfg(target_os = "linux")]
+    if crate::linux_install::packaged() {
+        return set(match pick_from(DEB, &releases, VERSION) {
+            Some(r) => {
+                crate::log::info(format!("update: {} is out", r.version));
+                State::Available { version: r.version, page: r.page }
+            }
+            None => State::UpToDate { at: now() },
+        });
+    }
     let Some(r) = pick(&releases, VERSION) else {
         if ready.is_none() {
             set(State::UpToDate { at: now() });
@@ -344,6 +380,12 @@ fn check(bundle: &Path) {
     if ready.as_deref().is_some_and(|v| !is_newer(&r.version, v)) {
         return;
     }
+    // Linux: nothing is downloaded that we didn't sign for.
+    #[cfg(target_os = "linux")]
+    let feed = match fetch_feed(&r).and_then(|text| signed_for(&text, crate::update_feed::KEY, &r, VERSION)) {
+        Ok(f) => f,
+        Err(e) => return fail(format!("Checking {}", r.version), e),
+    };
     if ready.is_none() {
         set(State::Downloading { version: r.version.clone() });
     }
@@ -353,6 +395,9 @@ fn check(bundle: &Path) {
         Err(e) => return fail(format!("Downloading {}", r.version), e),
     };
     let to = staging_dir(bundle, &dir, &r.version);
+    #[cfg(target_os = "linux")]
+    let app = feed.accept(&archive).and_then(|()| stage(&archive, &to, &r.version));
+    #[cfg(not(target_os = "linux"))]
     let app = stage(&archive, &to, &r.version, bundle);
     let _ = std::fs::remove_file(&archive);
     match app {
@@ -363,6 +408,7 @@ fn check(bundle: &Path) {
                 }
                 *g = Some((app, bundle.to_path_buf()));
             }
+            crate::log::info(format!("update: {} is ready", r.version));
             set(State::Ready { version: r.version, page: r.page });
         }
         Err(e) => fail(format!("Checking {}", r.version), e),
@@ -480,8 +526,20 @@ pub fn apply() -> Result<(), String> {
     done
 }
 
+/// Opens the new app once this process is gone. From here and never from the daemon, which doesn't
+/// take the owner's clicks from an app it started.
+#[cfg(target_os = "linux")]
+fn relaunch(installed: &Path) -> std::io::Result<()> {
+    Command::new("/bin/sh")
+        .args(["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec \"$2\"", "relaunch"])
+        .arg(std::process::id().to_string())
+        .arg(installed.join(crate::linux_install::APP))
+        .spawn()
+        .map(|_| ())
+}
+
 /// Opens the new app once this process is gone.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn relaunch(installed: &Path) -> std::io::Result<()> {
     Command::new("/bin/sh")
         .args(["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$2\"", "relaunch"])
@@ -498,7 +556,7 @@ fn relaunch(installed: &Path) -> std::io::Result<()> {
 }
 
 /// Move `staged` next to `installed` (same volume), exchange the two atomically and delete the old one.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn swap_in(staged: &Path, installed: &Path) -> Result<(), String> {
     let parent = installed.parent().ok_or("The app has no parent folder.")?;
     let side = parent.join(format!(".Taskboard.update-{}.app", std::process::id()));
@@ -518,10 +576,52 @@ fn swap_in(staged: &Path, installed: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Never reached: Linux builds don't update themselves (`off_reason`).
-#[cfg(not(any(target_os = "macos", windows)))]
-fn swap(_a: &Path, _b: &Path) -> Result<(), String> {
-    Err(NOT_HERE.into())
+#[cfg(target_os = "linux")]
+use crate::linux_install::swap_in;
+
+/// The feed published beside the release's AppImage.
+#[cfg(target_os = "linux")]
+fn fetch_feed(r: &Release) -> Result<String, String> {
+    let resp = agent().get(&format!("{}.json", r.archive)).call().map_err(|e| format!("Couldn't get the release's signature: {e}"))?;
+    let mut body = String::new();
+    resp.into_reader().take(64 << 10).read_to_string(&mut body).map_err(|e| e.to_string())?;
+    Ok(body)
+}
+
+/// The signed feed for exactly the release GitHub listed: a real feed from another release is refused.
+#[cfg(target_os = "linux")]
+fn signed_for(text: &str, key: Option<&str>, r: &Release, current: &str) -> Result<crate::update_feed::Feed, String> {
+    let feed = crate::update_feed::check(text, key, current)?;
+    feed.filter(|f| f.version == r.version && r.archive.rsplit('/').next() == Some(f.file.as_str()))
+        .ok_or_else(|| "The release's signature is for another version.".into())
+}
+
+/// Unpack the AppImage into the new folder `dir`, which it does itself, and check it holds this
+/// release. Only for a file `Feed::accept` has passed: this runs it.
+#[cfg(target_os = "linux")]
+fn stage(archive: &Path, dir: &Path, version: &str) -> Result<PathBuf, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let work = || -> Result<PathBuf, String> {
+        let say = |e: std::io::Error| e.to_string();
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).map_err(|e| format!("{} can’t be written to: {e}", dir.display()))?;
+        std::fs::set_permissions(archive, std::fs::Permissions::from_mode(0o700)).map_err(say)?;
+        let o = Command::new(archive).arg("--appimage-extract").current_dir(dir).output().map_err(|e| format!("The download didn't run: {e}"))?;
+        if !o.status.success() {
+            return Err(format!("The download didn't unpack: {}", String::from_utf8_lossy(&o.stderr).trim()));
+        }
+        let app = dir.join("app");
+        std::fs::rename(dir.join("squashfs-root/usr/lib/taskboard"), &app).map_err(|_| "The download has no Taskboard in it.")?;
+        let _ = std::fs::remove_dir_all(dir.join("squashfs-root"));
+        match crate::linux_install::whole(&app) {
+            Some(m) if m.version == version && !m.packaged => Ok(app),
+            Some(m) => Err(format!("The download holds Taskboard {}, not {version}.", m.version)),
+            None => Err("The download isn't a whole Taskboard.".into()),
+        }
+    };
+    work().inspect_err(|_| {
+        let _ = std::fs::remove_dir_all(dir);
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -720,6 +820,68 @@ mod tests {
         only_zip["assets"] = json!([zip]);
         assert_eq!(pick_from(MAC_ARCHIVE, &json!([only_zip]), "0.1.0"), None, "a release without the Mac archive never updates the Mac app");
         assert_eq!(pick_from(WINDOWS_ARCHIVE, &json!([release("v0.3.0", false, true)]), "0.1.0"), None, "nor one without the zip the Windows app");
+
+        let linux = [LINUX_ARCHIVE.to_string(), format!("{LINUX_ARCHIVE}.json"), DEB.to_string()];
+        let mut only_linux = release("v0.4.0", false, false);
+        only_linux["assets"] = linux.iter().map(|s| json!({"name": format!("Taskboard-0.4.0{s}"), "browser_download_url": format!("https://x/a{s}")})).collect();
+        let only_linux = json!([only_linux]);
+        assert_eq!(pick_from(MAC_ARCHIVE, &only_linux, "0.1.0"), None, "the Mac app ignores the Linux files");
+        assert_eq!(pick_from(WINDOWS_ARCHIVE, &only_linux, "0.1.0"), None, "and so does the Windows app");
+        assert_eq!(pick_from(LINUX_ARCHIVE, &only_linux, "0.1.0").unwrap().archive, format!("https://x/a{LINUX_ARCHIVE}"), "not the feed");
+        assert_eq!(pick_from(DEB, &only_linux, "0.1.0").unwrap().version, "0.4.0");
+        assert_eq!(pick_from(LINUX_ARCHIVE, &list, "0.1.0"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_feed_counts_only_for_the_release_it_was_signed_for() {
+        use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let public = BASE64.encode(key.public_key().as_ref());
+        let named = |v: &str| format!("Taskboard-{v}{LINUX_ARCHIVE}");
+        let signed = |version: &str, file: String| {
+            let f = crate::update_feed::Feed {
+                version: version.into(), file, size: 1, sha256: "ab".repeat(32),
+                system: std::env::consts::OS.into(), arch: std::env::consts::ARCH.into(),
+            };
+            f.to_json(|m| key.sign(m).as_ref().to_vec()).unwrap()
+        };
+        let r = Release { version: "1.1.0".into(), page: String::new(), archive: format!("https://x/{}", named("1.1.0")), size: 1, sha256: None };
+        let check = |text: &str, key: Option<&str>| signed_for(text, key, &r, "1.0.0");
+        assert!(check(&signed("1.1.0", named("1.1.0")), Some(&public)).is_ok());
+        assert!(check(&signed("1.1.0", named("1.1.0")), None).is_err(), "a build without the key");
+        assert!(check(&signed("1.2.0", named("1.2.0")), Some(&public)).is_err(), "another release's feed");
+        assert!(check(&signed("1.1.0", named("1.0.5")), Some(&public)).is_err(), "another file");
+        assert!(check(&signed("1.0.0", named("1.1.0")), Some(&public)).is_err(), "not newer");
+        assert!(check("not a feed", Some(&public)).is_err());
+    }
+
+    /// A stand-in AppImage: `--appimage-extract` makes a release folder of `version`.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_download_that_holds_something_else_leaves_nothing_behind() {
+        let tmp = std::env::temp_dir().join(format!("taskboard-stage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let image = |name: &str, version: &str| {
+            let p = tmp.join(name);
+            let body = format!(
+                "#!/bin/sh\n[ \"$1\" = --appimage-extract ] || exit 9\nd=squashfs-root/usr/lib/taskboard\nmkdir -p $d/plugin\ntouch $d/taskboard-app $d/taskboardd $d/tb\n\
+                 echo '{{\"id\": \"com.mrgnhnt.taskboard\", \"version\": \"{version}\", \"kind\": \"appimage\"}}' > $d/install.json\n"
+            );
+            std::fs::write(&p, body).unwrap();
+            p
+        };
+        let to = tmp.join("staged");
+        let app = stage(&image("good", "1.1.0"), &to, "1.1.0").unwrap();
+        assert!(app.join("tb").is_file() && !to.join("squashfs-root").exists());
+        assert_eq!(stage(&image("old", "1.0.0"), &to, "1.1.0").unwrap_err(), "The download holds Taskboard 1.0.0, not 1.1.0.");
+        assert!(!to.exists());
+        std::fs::write(tmp.join("fails"), "#!/bin/sh\necho no room >&2; exit 1\n").unwrap();
+        assert_eq!(stage(&tmp.join("fails"), &to, "1.1.0").unwrap_err(), "The download didn't unpack: no room");
+        assert!(!to.exists());
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

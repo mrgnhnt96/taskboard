@@ -37,6 +37,8 @@ pub fn unit_in(cgroup: &str) -> Option<String> {
 /// `env` is what the daemon has to be told, since a user service doesn't get what a shell's startup
 /// files set (`XDG_CONFIG_HOME`, which decides where the board's folder is).
 ///
+/// Once `exe` is gone (the .deb removed by another user, say) it's passed over, not retried for ever.
+///
 /// Stopping it ends the daemon alone (`KillMode=process`): a Midna it had to start itself is in the
 /// same control group, with every terminal in it.
 pub fn unit(exe: &Path, log: &Path, env: &[(String, String)]) -> String {
@@ -44,6 +46,7 @@ pub fn unit(exe: &Path, log: &Path, env: &[(String, String)]) -> String {
     format!(
         "[Unit]\n\
          Description=Taskboard's board\n\
+         ConditionFileIsExecutable={path}\n\
          \n\
          [Service]\n\
          Type=exec\n\
@@ -58,6 +61,7 @@ pub fn unit(exe: &Path, log: &Path, env: &[(String, String)]) -> String {
          [Install]\n\
          WantedBy=default.target\n",
         exe = quoted(&exe.to_string_lossy()).replace('$', "$$"),
+        path = exe.to_string_lossy().replace('%', "%%"),
         log = log.to_string_lossy().replace('%', "%%"),
     )
 }
@@ -92,6 +96,7 @@ mod tests {
         let env = [("XDG_CONFIG_HOME".to_string(), "/home/a b/100%".to_string())];
         let u = unit(Path::new("/opt/Task board/$x/taskboardd"), Path::new("/home/a b/100%/server.log"), &env);
         assert!(u.contains("ExecStart=\"/opt/Task board/$$x/taskboardd\" serve\n"), "{u}");
+        assert!(u.contains("ConditionFileIsExecutable=/opt/Task board/$x/taskboardd\n"), "{u}");
         assert!(u.contains("Environment=\"XDG_CONFIG_HOME=/home/a b/100%%\"\n"), "{u}");
         assert!(u.contains("StandardOutput=append:/home/a b/100%%/server.log\n"), "{u}");
         assert!(!unit(Path::new("/x"), Path::new("/l"), &[]).contains("Environment="));
