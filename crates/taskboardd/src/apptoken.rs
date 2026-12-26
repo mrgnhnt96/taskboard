@@ -5,7 +5,8 @@
 //! A request that just says it's the app (curl with the header) is refused.
 //!
 //! Only a daemon with no team signature (`cargo run`, `scripts/dev-app.sh`, tests) writes or takes the
-//! token; a signed one checks the app's code signature on the app socket instead (`apporigin`).
+//! token; a signed one checks the app's code signature on the app socket instead, and a release on
+//! Windows, which isn't signed, checks the process there another way (`apporigin`).
 //! Agents run as the same user, so they could read the file; `tb hook PreToolUse` refuses tool calls
 //! that reach into its folder, however they spell it, but a guard on what a call says can't be complete.
 
@@ -474,8 +475,7 @@ fn names_dir(text: &str, dir: &Path) -> bool {
 /// quoted sentence, a sed or regex pattern, a URL, a heredoc's body (unless it names the folder).
 ///
 /// A guard on what a call says can't be complete: a script can build the path at run time. It only
-/// matters for a daemon without a team signature, which is the only one that writes the token
-/// (`apporigin`).
+/// matters for a developer's daemon, which is the only one that writes the token (`apporigin`).
 pub fn tool_reaches(tool: &str, input: &serde_json::Value, dir: &Path, cwd: Option<&Path>) -> bool {
     fn strings(v: &serde_json::Value, out: &mut Vec<String>) {
         match v {

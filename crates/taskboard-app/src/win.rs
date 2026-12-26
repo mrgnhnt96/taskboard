@@ -16,8 +16,9 @@
 //!   one, on the programs now in the install.
 //! - **Links**: `<scheme>://…` runs `taskboard-app.exe "<url>"`. One app runs per install
 //!   ([`claim`]): a second launch hands its links, or just "come to the front", to the first over a
-//!   named pipe and exits. (Not an AF_UNIX socket: its file outlives an app that crashes, and
-//!   nothing can delete it or listen there again.)
+//!   named pipe and exits. The pipe's name goes with the app that made it, however it ends.
+//! - **Started by its owner**: the board takes the app's clicks as the owner's only when the app came
+//!   from the desktop, so an update and an install start it from there ([`spawn_from_desktop`]).
 use std::io::{Read, Write};
 use std::os::windows::io::FromRawHandle;
 use std::os::windows::process::CommandExt;
@@ -294,6 +295,109 @@ pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<()> {
     let flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP;
     // A job that doesn't allow breaking away refuses the flag; then start inside it.
     cmd.creation_flags(flags | CREATE_BREAKAWAY_FROM_JOB).spawn().or_else(|_| cmd.creation_flags(flags).spawn()).map(|_| ())
+}
+
+/// Starts the installed app `exe` for its owner, as a click on it would: with Windows Explorer as its
+/// parent. This launch is about to exit, and the board only takes an app for its owner's when the line
+/// of its parents leads to the desktop (`taskboardd::apporigin::windows`). A launch that doesn't come
+/// from the desktop itself (an agent ran it) passes nothing on: its app starts as any program does.
+pub fn spawn_from_desktop(exe: &Path, args: &[&str]) -> std::io::Result<()> {
+    use taskboardd::apporigin::windows::{Process, explorer, from_desktop};
+    let dir = exe.parent().unwrap_or(Path::new("."));
+    let desktop = explorer().filter(|shell| Process::open(std::process::id()).is_some_and(|me| from_desktop(&me, shell).is_ok()));
+    if let Some(shell) = desktop.and_then(|_| desktop_pid()) {
+        match spawn_under(shell, exe, args, dir) {
+            Ok(_) => return Ok(()),
+            Err(e) => crate::log::info(&format!("couldn't start {} from the desktop: {e}", exe.display())),
+        }
+    }
+    spawn_detached(Command::new(exe).args(args).current_dir(dir))
+}
+
+/// The Explorer that shows the desktop. None when no shell runs.
+fn desktop_pid() -> Option<u32> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
+    let mut pid = 0u32;
+    let shell = unsafe { GetShellWindow() };
+    if shell.is_null() || unsafe { GetWindowThreadProcessId(shell, &mut pid) } == 0 {
+        return None;
+    }
+    (pid != 0).then_some(pid)
+}
+
+/// Starts `exe` as a child of the process `parent`, with this process's environment and none of its
+/// handles. Its pid.
+fn spawn_under(parent: u32, exe: &Path, args: &[&str], dir: &Path) -> std::io::Result<u32> {
+    use std::io::Error;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::Threading::{
+        CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_PARENT_PROCESS,
+        PROCESS_CREATE_PROCESS, PROCESS_INFORMATION, STARTUPINFOEXW, UpdateProcThreadAttribute,
+    };
+    if args.iter().any(|a| a.is_empty() || a.contains([' ', '\t', '"'])) {
+        return Err(Error::other("an argument that needs quoting"));
+    }
+    let wide = |s: &std::ffi::OsStr| s.encode_wide().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let (program, folder) = (wide(exe.as_os_str()), wide(dir.as_os_str()));
+    let mut line = std::ffi::OsString::from("\"");
+    line.push(exe);
+    line.push("\"");
+    for a in args {
+        line.push(" ");
+        line.push(a);
+    }
+    let mut line = wide(&line);
+    let parent = unsafe { OpenProcess(PROCESS_CREATE_PROCESS, 0, parent) };
+    if parent.is_null() {
+        return Err(Error::last_os_error());
+    }
+    let parent = Held(parent);
+    let mut size = 0usize;
+    // The first call only says how much room one attribute takes.
+    unsafe { InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size) };
+    let mut room = vec![0usize; size.div_ceil(size_of::<usize>())];
+    let list = room.as_mut_ptr().cast();
+    if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut size) } == 0 {
+        return Err(Error::last_os_error());
+    }
+    let mut start: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
+    start.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
+    start.lpAttributeList = list;
+    let mut made: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
+    let flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | EXTENDED_STARTUPINFO_PRESENT;
+    // SAFETY: the list, the handle it names and every string live past the call.
+    let started = unsafe {
+        let ok = UpdateProcThreadAttribute(
+            list,
+            0,
+            PROC_THREAD_ATTRIBUTE_PARENT_PROCESS as usize,
+            (&raw const parent.0).cast(),
+            size_of::<HANDLE>(),
+            std::ptr::null_mut(),
+            std::ptr::null(),
+        ) != 0
+            && CreateProcessW(
+                program.as_ptr(),
+                line.as_mut_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                0,
+                flags,
+                std::ptr::null(),
+                folder.as_ptr(),
+                (&raw const start).cast(),
+                &mut made,
+            ) != 0;
+        let e = Error::last_os_error();
+        DeleteProcThreadAttributeList(list);
+        if ok { Ok(()) } else { Err(e) }
+    };
+    started?;
+    unsafe {
+        CloseHandle(made.hThread);
+        CloseHandle(made.hProcess);
+    }
+    Ok(made.dwProcessId)
 }
 
 // ------------------------------------------------------------------ the daemon
@@ -661,6 +765,25 @@ pub fn dark_caption(hwnd: isize, dark: bool) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// An update's new app is the desktop's child, as the board wants it, and not the old app's.
+    #[::core::prelude::v1::test]
+    fn an_app_starts_under_the_program_its_given() {
+        use taskboardd::apporigin::windows::{Process, explorer, from_desktop};
+        // Any program that stays a while does for a desktop, and for an app.
+        let ping = explorer().unwrap().with_file_name("System32").join("PING.EXE");
+        let args = ["-n", "30", "127.0.0.1"];
+        let mut desktop = Command::new(&ping).args(args).stdout(Stdio::null()).spawn().unwrap();
+        let app = spawn_under(desktop.id(), &ping, &args, ping.parent().unwrap()).unwrap();
+        let of_desktop = Process::open(app).map(|p| from_desktop(&p, &ping));
+        let of_ours = Process::open(desktop.id()).map(|p| from_desktop(&p, &ping));
+        let _ = Command::new("taskkill").args(["/F", "/PID", &app.to_string()]).stdout(Stdio::null()).status();
+        desktop.kill().unwrap();
+        desktop.wait().unwrap();
+        assert_eq!(of_desktop, Some(Ok(())));
+        assert!(matches!(of_ours, Some(Err(_))), "{of_ours:?}");
+        assert!(spawn_under(app, &ping, &["two words"], Path::new(".")).is_err());
+    }
 
     #[test]
     fn a_manifest_names_the_install_and_its_environment() {

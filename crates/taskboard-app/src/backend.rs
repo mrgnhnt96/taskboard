@@ -175,7 +175,7 @@ impl Backend for Daemon {
         // socket, or, from a daemon with no team signature, with this launch's app token. The token is
         // read each time, so a restarted daemon's new one is picked up.
         let token = self.token.as_deref().and_then(taskboardd::apptoken::read);
-        if let Some(sock) = self.socket.as_deref().filter(|s| s.exists()) {
+        if let Some(sock) = self.socket.as_deref().filter(|s| taskboardd::apporigin::is_there(s)) {
             let mut headers = vec![("X-Task-Board", "1"), ("X-Task-Board-From", "app")];
             if let Some(t) = token.as_deref() {
                 headers.push(("X-Task-Board-Token", t));
@@ -1046,8 +1046,7 @@ mod tests {
     }
 
     /// Posts go to the app socket when there's one, saying they're the app's and carrying the token
-    /// when the daemon wrote one; the port is the fallback. (Only Unix has an app socket.)
-    #[cfg(unix)]
+    /// when the daemon wrote one; the port is the fallback.
     #[::core::prelude::v1::test]
     fn posts_go_to_the_app_socket() {
         use std::io::{Read, Write};
@@ -1057,7 +1056,10 @@ mod tests {
         let sock = dir.join("app.sock");
         let token = dir.join("app-token");
         std::fs::write(&token, "abc123\n").unwrap();
+        #[cfg(unix)]
         let l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        #[cfg(windows)]
+        let l = uds_windows::UnixListener::bind(&sock).unwrap();
         let server = std::thread::spawn(move || {
             let mut seen = vec![];
             for answer in ["HTTP/1.1 200 OK\r\ncontent-length: 11\r\n\r\n{\"ok\":true}", "HTTP/1.1 403 Forbidden\r\ncontent-length: 16\r\n\r\n{\"error\":\"Nope\"}"] {

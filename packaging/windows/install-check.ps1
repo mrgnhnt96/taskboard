@@ -2,7 +2,8 @@
 #   pwsh packaging/windows/install-check.ps1 -Zip Taskboard-1.2.0-windows-x64.zip -Version 1.2.0
 #
 # 1. Unzips it and runs taskboard-app.exe from there: the app's folder, the board answering, the
-#    window, the startup, Start menu and Settings > Apps entries, and tb on the user's Path.
+#    window, the startup, Start menu and Settings > Apps entries, and tb on the user's Path. A script
+#    that says it's the app is refused, on the port and on the app's own socket.
 # 2. Ends the app and the board and runs the startup entry's own command, as signing in does.
 # 3. Marks the install as an older version and runs the unzipped app again while it's running: the
 #    files are swapped as an update swaps them, and the board comes back.
@@ -61,6 +62,23 @@ function Board-Answers {
     try { (Invoke-WebRequest 'http://127.0.0.1:8792/tasks/api/state' -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
 }
 
+# The answer to a request that says it's the app's, sent by this script: on the port, or on the socket.
+function As-The-App([string]$socket) {
+    $unix = [Net.Sockets.AddressFamily]::Unix
+    $s = if ($socket) { [Net.Sockets.Socket]::new($unix, 'Stream', 'Unspecified') } else { [Net.Sockets.Socket]::new('InterNetwork', 'Stream', 'Tcp') }
+    try {
+        $s.ReceiveTimeout = 20000
+        if ($socket) { $s.Connect([Net.Sockets.UnixDomainSocketEndPoint]::new($socket)) } else { $s.Connect('127.0.0.1', 8792) }
+        $request = "POST /tasks/api/start-grants HTTP/1.1`r`nHost: 127.0.0.1:8792`r`nX-Task-Board: 1`r`nX-Task-Board-From: app`r`n" +
+            "Content-Type: application/json`r`nContent-Length: 2`r`nConnection: close`r`n`r`n{}"
+        $null = $s.Send([Text.Encoding]::ASCII.GetBytes($request))
+        $buffer = [byte[]]::new(4096)
+        $n = $s.Receive($buffer)
+        if ([Text.Encoding]::ASCII.GetString($buffer, 0, $n) -notmatch '^HTTP/1.1 (\d+)') { throw 'FAIL no HTTP answer' }
+        [int]$Matches[1]
+    } finally { $s.Dispose() }
+}
+
 New-Item -ItemType Directory $work | Out-Null
 $pathBefore = User-Path
 try {
@@ -81,6 +99,10 @@ try {
     Check "Settings > Apps lists $Version" ((Get-ItemProperty $appsKey).DisplayVersion -eq $Version)
     Check 'the startup entry starts the board' ((Startup-Entry) -eq "`"$app`" --daemon")
     Check 'it opens taskboard:// links' (Test-Path "$linkKey\shell\open\command")
+
+    Check 'no secret is written for the app' (-not (Get-ChildItem -Recurse -Force $data -Filter 'app-token'))
+    Check 'a script that says it is the app is refused' ((As-The-App) -eq 403)
+    Check "and on the app's socket" ((As-The-App "$data\app.sock") -eq 403)
 
     Write-Host '==> Sign in'
     Processes | Stop-Process -Force

@@ -110,7 +110,7 @@ fn board_with(team_signed: bool, change: impl FnOnce(&mut Config)) -> Board {
 }
 
 fn start(app: Arc<App>, team_signed: bool, dir: tempfile::TempDir) -> Board {
-    app.app_origin.set(Trust { requirement: None, runtime: team_signed, token: !team_signed }).unwrap();
+    app.app_origin.set(Trust { requirement: None, runtime: team_signed, token: !team_signed, installed: None }).unwrap();
     let mac = Arc::new(FakeMac::default());
     *mac.networks.lock().unwrap() = vec![on("en0", 4, "192.168.1.20")];
     app.phone_access.use_machine(mac.clone());

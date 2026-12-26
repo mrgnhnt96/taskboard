@@ -17,6 +17,10 @@ snapshot = ["gpui-kit/test-support", "slate/render"]
 [dev-dependencies]
 gpui-kit = { version = "0.7", default-features = false, features = ["test-support"] }
 
+# src/backend.rs's test: an app socket to post to.
+[target.'cfg(windows)'.dev-dependencies]
+uds_windows = "1.2"
+
 # build.rs: the Windows app icon.
 [build-dependencies]
 embed-resource = "3"

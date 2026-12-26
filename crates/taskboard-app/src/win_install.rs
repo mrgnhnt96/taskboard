@@ -216,7 +216,7 @@ fn start_installed(dest: &Path) -> Result<(), String> {
     unsafe { AllowSetForegroundWindow(ASFW_ANY) };
     keep_std_handles();
     let exe = dest.join(APP_EXE);
-    crate::win::spawn_detached(Command::new(&exe).current_dir(dest)).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
+    crate::win::spawn_from_desktop(&exe, &[]).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
 }
 
 /// Keeps this process's standard handles to itself. Rust starts every child with handle
