@@ -15,6 +15,7 @@ path = "src/main.rs"
 snapshot = ["gpui-kit/test-support", "slate/render"]
 
 [dev-dependencies]
+base64 = "0.22"
 gpui-kit = { version = "0.7", default-features = false, features = ["test-support"] }
 
 # build.rs: the Windows app icon.
@@ -48,6 +49,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 raw-window-handle = "0.6"
 # Start menu shortcut (src/win_install.rs), through COM's IShellLink. A version already in the lock.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+
+# the signed update feed (src/update_feed); its tests run everywhere, so it's a dev-dependency too
+[target.'cfg(target_os = "linux")'.dependencies]
+base64 = "0.22"
 
 # install (src/install.rs): register the daemon's LaunchAgent with SMAppService
 [target.'cfg(target_os = "macos")'.dependencies]

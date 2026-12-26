@@ -1,0 +1,14 @@
+[package]
+name = "taskboard-release"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Update keys and the signed Linux update feed (docs/RELEASING.md)"
+
+# Not part of the app's workspace: only releasing uses it.
+[workspace]
+
+[dependencies]
+ring = "0.17"
+base64 = "0.22"
+serde_json = { version = "1", features = ["preserve_order"] }
