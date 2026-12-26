@@ -230,6 +230,16 @@ fn credentials(app: &App) -> Option<(String, String)> {
     let j = &app.cfg.jira;
     let mut email = j.email.clone();
     let mut token = j.token.clone();
+    #[cfg(windows)]
+    if token.is_empty() && !j.keychain_item.is_empty() {
+        if let Ok(Some((account, secret))) = crate::accounts::keychain_read(&j.keychain_item) {
+            token = secret;
+            if email.is_empty() {
+                email = account;
+            }
+        }
+    }
+    #[cfg(not(windows))]
     if token.is_empty() && !j.keychain_item.is_empty() {
         if let Ok(o) = std::process::Command::new("security").args(["find-generic-password", "-s", &j.keychain_item, "-w"]).output() {
             if o.status.success() {
@@ -840,7 +850,7 @@ pub fn run_pending(app: &App) -> Result<()> {
         return run_through_claude(app, &jobs);
     }
     let Some(creds) = credentials(app) else {
-        return fail_all(app, &jobs, "there's no Jira API token: connect Jira in Settings ▸ Accounts (or set it in config.toml, TASKBOARD_JIRA_TOKEN or the Keychain), or set [jira] via = \"claude\"");
+        return fail_all(app, &jobs, &format!("there's no Jira API token: connect Jira in Settings ▸ Accounts (or set it in config.toml, TASKBOARD_JIRA_TOKEN or {}), or set [jira] via = \"claude\"", crate::accounts::KEYCHAIN));
     };
     let conn = Conn::Rest(creds);
     for j in jobs {

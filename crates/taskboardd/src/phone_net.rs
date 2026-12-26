@@ -1,25 +1,57 @@
 //! The Mac under the phones' listener: its name, network addresses, the macOS firewall, and word of
-//! network changes.
+//! network changes. On Windows, the PC.
 
+#[cfg(unix)]
 use std::ffi::CStr;
 use std::io::{Error, ErrorKind};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+#[cfg(unix)]
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[cfg(unix)]
+use crate::phone_listen::Poke;
 use crate::phone_listen::{Ad, Advert, Machine, Network};
 
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::{name as computer_name, Routes};
+
+/// What this computer is called where its owner reads it: at the start of a sentence, and in one.
+pub const THIS_MAC: &str = if cfg!(windows) { "This PC" } else { "This Mac" };
+pub const HERE: &str = if cfg!(windows) { "this PC" } else { "this Mac" };
+
+/// A message about this Mac, which says PC on one.
+pub fn here(text: &str) -> String {
+    if cfg!(windows) { text.replace("his Mac", "his PC") } else { text.into() }
+}
+
 /// Apple's own tool for the application firewall. Reading takes no admin rights.
+#[cfg(unix)]
 const FIREWALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
 
 /// The command inside the Mac app, which puts nothing on the PATH by itself.
+#[cfg(unix)]
 const TAILSCALE: &str = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+#[cfg(windows)]
+const TAILSCALE: &str = r"C:\Program Files\Tailscale\tailscale.exe";
 
 /// The real Mac.
 pub struct ThisMac;
 
+/// The interface is the computer's own Wi-Fi or Ethernet, not one a virtual machine added.
+pub fn is_own(interface: &str) -> bool {
+    if cfg!(windows) {
+        let name = interface.to_lowercase();
+        return !["vethernet", "virtualbox", "vmware"].iter().any(|v| name.contains(v));
+    }
+    interface.starts_with("en")
+}
+
 /// A command's output, or nothing when it failed or took too long.
+#[cfg(unix)]
 fn output(program: &str, args: &[&str]) -> String {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     crate::proc::run(Path::new(program), &args, None, 5.0).ok().filter(|o| o.code == Some(0)).map(|o| o.stdout.trim().to_string()).unwrap_or_default()
@@ -27,10 +59,19 @@ fn output(program: &str, args: &[&str]) -> String {
 
 impl Machine for ThisMac {
     fn name(&self) -> String {
+        #[cfg(unix)]
         let name = output("/usr/sbin/scutil", &["--get", "ComputerName"]);
-        if name.is_empty() { "This Mac".into() } else { name }
+        #[cfg(windows)]
+        let name = computer_name();
+        if name.is_empty() { THIS_MAC.into() } else { name }
     }
 
+    #[cfg(windows)]
+    fn networks(&self) -> Vec<Network> {
+        windows::networks()
+    }
+
+    #[cfg(unix)]
     fn networks(&self) -> Vec<Network> {
         let mut out = vec![];
         let mut first: *mut libc::ifaddrs = std::ptr::null_mut();
@@ -80,9 +121,18 @@ impl Machine for ThisMac {
         if at.port() != 0 && TcpStream::connect_timeout(&at, Duration::from_millis(300)).is_ok() {
             return Err(Error::from(ErrorKind::AddrInUse));
         }
-        TcpListener::bind(at)
+        // Windows keeps ranges of ports back (for Hyper-V, say) and refuses them this way.
+        TcpListener::bind(at).map_err(|e| if cfg!(windows) && e.kind() == ErrorKind::PermissionDenied { ErrorKind::AddrInUse.into() } else { e })
     }
 
+    /// Windows asks the owner itself when the daemon first listens, and has no quick way to say what
+    /// they answered.
+    #[cfg(windows)]
+    fn blocked(&self) -> bool {
+        false
+    }
+
+    #[cfg(unix)]
     fn blocked(&self) -> bool {
         let global = output(FIREWALL, &["--getglobalstate"]);
         if !global.contains("State = 1") && !global.contains("State = 2") {
@@ -103,6 +153,7 @@ impl Machine for ThisMac {
 }
 
 /// Reads the firewall tool's answers. What it doesn't say clearly isn't taken for a block.
+#[cfg(unix)]
 fn firewall_blocks(global: &str, all: &str, app: &str) -> bool {
     if global.contains("State = 0") {
         return false;
@@ -113,11 +164,13 @@ fn firewall_blocks(global: &str, all: &str, app: &str) -> bool {
 }
 
 /// The kernel's messages about interfaces and addresses.
+#[cfg(unix)]
 pub struct Routes(Option<OwnedFd>);
 
+#[cfg(unix)]
 impl Routes {
     #[cfg(target_os = "macos")]
-    pub fn open() -> Routes {
+    pub fn open(_: &Poke) -> Routes {
         // SAFETY: a new socket, owned by the OwnedFd from here on.
         unsafe {
             let fd = libc::socket(libc::PF_ROUTE, libc::SOCK_RAW, 0);
@@ -131,7 +184,7 @@ impl Routes {
     }
 
     #[cfg(not(target_os = "macos"))]
-    pub fn open() -> Routes {
+    pub fn open(_: &Poke) -> Routes {
         Routes(None)
     }
 
@@ -169,6 +222,7 @@ impl Routes {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn the_firewalls_answers() {
         let on = "Firewall is enabled. (State = 1)";

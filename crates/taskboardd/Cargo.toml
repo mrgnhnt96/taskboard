@@ -47,11 +47,24 @@ hyper = { version = "1", features = ["http1", "server", "client", "http2"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 # apns.rs: Apple's push service takes HTTP/2 only, over TLS against the public roots.
 webpki-roots = "1"
+# util::canonical: real paths without Windows' `\\?\`.
+dunce = "1"
 
 # apporigin.rs: the app socket's peer is checked against the app's code signature.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
 core-foundation = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+# midna.rs: Midna's socket on Windows 10 1803+ is an AF_UNIX socket at a path, as on macOS (Midna's own
+# Windows build uses the same crate).
+uds_windows = "1.2"
+# phone_rows.rs: the time zone's name phones know it by.
+iana-time-zone = "0.1"
+# proc.rs: a command's process tree as a job object, whether this process has a console, and the
+# daemon's stop event. slot_ageing.rs: free disk. instance.rs: the data folder's lock.
+# phone_net/windows.rs, phone_bonjour.rs: the local network. wincred.rs: saved tokens. machine.rs: the registry.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_Dns", "Win32_Networking_WinSock"] }
 
 [dev-dependencies]
 tempfile = "3"

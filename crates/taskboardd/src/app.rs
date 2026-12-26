@@ -161,7 +161,7 @@ pub struct App {
     report_signal: Signal,
     /// Held while queued reports are taken, so they're taken one at a time in the order they came.
     report_turn: Mutex<()>,
-    pub inline_deferred: bool,
+    inline_deferred: AtomicBool,
     /// This launch's app token (`apptoken`): what makes a request the app's own.
     pub app_token: String,
     /// The phones' open event streams (`phone_events`).
@@ -192,6 +192,16 @@ impl App {
         std::fs::create_dir_all(cfg.md_dir()).ok();
         std::fs::create_dir_all(cfg.spool_dir()).ok();
         App::shared_out(App::build(cfg, Db::memory().unwrap(), None, false, true))
+    }
+
+    /// Leaves a test board's deferred work for a worker (`next_deferred`) from here on, as on a running one.
+    pub fn defer_for_tests(&self) {
+        self.inline_deferred.store(false, Ordering::Relaxed);
+    }
+
+    /// Deferred work runs right where it's asked for: a test board.
+    pub fn inline_deferred(&self) -> bool {
+        self.inline_deferred.load(Ordering::Relaxed)
     }
 
     /// The board behind its `Arc`, which the phones' listener needs a way back to.
@@ -226,7 +236,7 @@ impl App {
             report_jobs: Mutex::new(VecDeque::new()),
             report_signal: Signal::new(),
             report_turn: Mutex::new(()),
-            inline_deferred: inline,
+            inline_deferred: AtomicBool::new(inline),
             app_token: crate::apptoken::fresh(),
             app_origin: once_cell::sync::OnceCell::new(),
             phone_access: crate::phones::Phones::new(),
@@ -312,7 +322,7 @@ impl App {
     }
 
     pub fn defer(&self, f: Deferred) {
-        if self.inline_deferred {
+        if self.inline_deferred() {
             f(self);
             return;
         }
@@ -331,7 +341,7 @@ impl App {
     /// Headless Claude calls (backlog grouping and wave plans) run one at a time on their own
     /// thread: each takes a minute or more and mustn't hold up other work.
     pub fn queue_ai(&self, f: Deferred) {
-        if self.inline_deferred {
+        if self.inline_deferred() {
             f(self);
             return;
         }
@@ -350,7 +360,7 @@ impl App {
     /// Slow headless jobs (idea digs, `dig.rs`, and idea plans, `idea_plan.rs`) run one at a time on their own
     /// thread: each can take about 15 minutes, too long to wait behind or hold up the other headless calls.
     pub fn queue_slow(&self, f: Deferred) {
-        if self.inline_deferred {
+        if self.inline_deferred() {
             f(self);
             return;
         }
@@ -368,7 +378,7 @@ impl App {
 
     /// Owner hooks run one at a time on their own thread, in the order the board reached their steps.
     pub fn queue_hook(&self, f: Deferred) {
-        if self.inline_deferred {
+        if self.inline_deferred() {
             f(self);
             return;
         }
@@ -387,7 +397,7 @@ impl App {
     /// A hook's report that needs no answer (`POST /report?queue=1`): the hook is answered at once and
     /// the report is taken on the reports thread, so a hook never waits on a busy board.
     pub fn queue_report(&self, f: Deferred) {
-        if self.inline_deferred {
+        if self.inline_deferred() {
             f(self);
             return;
         }

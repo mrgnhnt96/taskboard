@@ -24,7 +24,6 @@ fn new_board() -> Board {
 /// A board whose question screener, when `out` is given, is a script printing `out` (what claude would
 /// print); with none, screening is off.
 fn board_screening(out: Option<&str>) -> Board {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("webapp");
     std::fs::create_dir_all(&repo).unwrap();
@@ -32,7 +31,7 @@ fn board_screening(out: Option<&str>) -> Board {
     if let Some(out) = out {
         let script = dir.path().join("claude");
         std::fs::write(&script, format!("#!/bin/sh\necho '{out}'\n")).unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        taskboardd::proc::make_runnable(&script).unwrap();
         cfg.claude = script.to_string_lossy().to_string();
         cfg.questions.screen = true;
     }

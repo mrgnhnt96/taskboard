@@ -250,18 +250,22 @@ pub struct AndroidTools {
     pub avdmanager: Option<PathBuf>,
 }
 
-/// The SDK folder: `$ANDROID_HOME`, then `$ANDROID_SDK_ROOT`, then ~/Library/Android/sdk, the first
-/// that exists.
+/// Where Android Studio puts the SDK, in the home folder.
+pub(crate) const SDK_IN_HOME: &str = if cfg!(windows) { "AppData/Local/Android/Sdk" } else { "Library/Android/sdk" };
+
+/// The SDK folder: `$ANDROID_HOME`, then `$ANDROID_SDK_ROOT`, then `SDK_IN_HOME`, the first that exists.
 pub fn android_sdk(env: &Env) -> Option<PathBuf> {
     let mut tries: Vec<PathBuf> = ["ANDROID_HOME", "ANDROID_SDK_ROOT"].iter().filter_map(|k| env.var(k)).map(PathBuf::from).collect();
     if let Some(h) = &env.home {
-        tries.push(h.join("Library/Android/sdk"));
+        tries.push(h.join(SDK_IN_HOME));
     }
     tries.into_iter().find(|p| p.is_dir())
 }
 
-fn file(p: PathBuf) -> Option<PathBuf> {
-    p.is_file().then_some(p)
+/// The program at `p`: on Windows `p.exe` or `p.bat` too, as the SDK's are there.
+pub(crate) fn file(p: PathBuf) -> Option<PathBuf> {
+    let named = if cfg!(windows) { vec![p.with_extension("exe"), p.with_extension("bat"), p] } else { vec![p] };
+    named.into_iter().find(|p| p.is_file())
 }
 
 /// The SDK and its emulator, adb and avdmanager (cmdline-tools/latest, else any cmdline-tools
@@ -270,7 +274,7 @@ pub fn android_tools(env: &Env) -> Option<AndroidTools> {
     let sdk = android_sdk(env)?;
     let mut avdmanager = file(sdk.join("cmdline-tools/latest/bin/avdmanager"));
     if avdmanager.is_none() {
-        let mut versions: Vec<PathBuf> = std::fs::read_dir(sdk.join("cmdline-tools")).into_iter().flatten().flatten().map(|e| e.path().join("bin/avdmanager")).filter(|p| p.is_file()).collect();
+        let mut versions: Vec<PathBuf> = std::fs::read_dir(sdk.join("cmdline-tools")).into_iter().flatten().flatten().filter_map(|e| file(e.path().join("bin/avdmanager"))).collect();
         versions.sort();
         avdmanager = versions.pop().or_else(|| file(sdk.join("tools/bin/avdmanager")));
     }
@@ -286,7 +290,7 @@ pub fn android_checks(env: &Env) -> Vec<Check> {
             .map(|(id, what)| Check::missing(*id, what, SDK_FIX))
             .collect();
     };
-    let sdkmanager = t.sdk.join("cmdline-tools/latest/bin/sdkmanager");
+    let sdkmanager = t.sdk.join(if cfg!(windows) { "cmdline-tools/latest/bin/sdkmanager.bat" } else { "cmdline-tools/latest/bin/sdkmanager" });
     let tool = |id: &str, what: &str, p: &Option<PathBuf>, package: &str, studio: &str| match p {
         Some(p) => Check::ok(id, what, p.display().to_string()),
         None => Check::missing(id, what, format!("Install it: {} \"{package}\" (or Android Studio → Settings → Android SDK → SDK Tools → {studio})", sdkmanager.display())),
@@ -511,12 +515,11 @@ pub fn route(app: &App, method: &str, rest: &[&str]) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     fn exe(path: &Path, body: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::proc::make_runnable(path).unwrap();
     }
 
     const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-17-5", "name": "iOS 17.5", "platform": "iOS", "isAvailable": true},
@@ -531,12 +534,12 @@ mod tests {
         std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();
         std::fs::write(dir.join("runtimes.json"), runtimes).unwrap();
         std::fs::write(dir.join("devices.json"), DEVICES).unwrap();
-        let d = dir.display();
+        let d = crate::proc::sh_path(dir);
         exe(
             &dir.join("bin/xcrun"),
             &format!("case \"$*\" in\n  'simctl help') exit 0 ;;\n  'simctl list runtimes --json') cat {d}/runtimes.json ;;\n  'simctl list devices --json') cat {d}/devices.json ;;\n  *) exit 1 ;;\nesac"),
         );
-        exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
+        exe(&dir.join("bin/xcode-select"), &format!("echo {}", crate::proc::sh_path(&dev)));
         Env {
             xcrun: dir.join("bin/xcrun"),
             xcode_select: dir.join("bin/xcode-select"),
@@ -562,7 +565,7 @@ mod tests {
         let env = fake(tmp.path(), RUNTIMES);
         let checks = check_device(&env, &dev("sim-a", "ios", "AAAA-1111"), false);
         assert!(checks.iter().all(|c| !c.fails()), "{checks:?}");
-        assert!(by_id(&checks, "ios-simulator-app").found.ends_with("Developer/Applications/Simulator.app"));
+        assert!(by_id(&checks, "ios-simulator-app").found.replace('\\', "/").ends_with("Developer/Applications/Simulator.app"));
         assert_eq!(by_id(&checks, "ios-runtime").found, "iOS 17.5", "watchOS isn't an iOS runtime");
         assert_eq!(by_id(&checks, "ios-simulator:sim-a").found, "iPhone 15, AAAA-1111");
         assert_eq!(by_id(&checks, "ios-runtime:sim-a").found, "iOS 17.5");
@@ -634,12 +637,12 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let mut env = fake(tmp.path(), RUNTIMES);
         env.vars.insert("ANDROID_HOME".into(), tmp.path().join("nowhere").display().to_string());
-        let sdk = tmp.path().join("home/Library/Android/sdk");
+        let sdk = tmp.path().join("home").join(SDK_IN_HOME);
         android_sdk_at(&sdk, false);
         let checks = android_checks(&env);
         assert_eq!(by_id(&checks, "android-sdk").found, sdk.display().to_string());
         let adb = by_id(&checks, "android-adb");
-        assert!(adb.fails() && adb.fix.contains("sdkmanager \"platform-tools\""), "{adb:?}");
+        assert!(adb.fails() && adb.fix.contains(if cfg!(windows) { "sdkmanager.bat \"platform-tools\"" } else { "sdkmanager \"platform-tools\"" }), "{adb:?}");
 
         env.home = Some(tmp.path().join("nobody"));
         let none = android_checks(&env);
@@ -719,7 +722,7 @@ mod tests {
         assert_eq!(doctor_alerts(&app).len(), 6);
 
         // Once it's all there, the boot goes ahead and the alerts clear.
-        let sdk = tmp.path().join("home/Library/Android/sdk");
+        let sdk = tmp.path().join("home").join(SDK_IN_HOME);
         android_sdk_at(&sdk, true);
         let avds = tmp.path().join("home/.android/avd");
         std::fs::create_dir_all(&avds).unwrap();

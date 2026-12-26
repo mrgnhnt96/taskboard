@@ -52,7 +52,7 @@ pub struct Counts {
 /// This Mac's details. `made_by` is "app" or "tb": that binary's own version stands in when the other
 /// copy can't be read.
 pub fn gather(cfg: &Config, made_by: &str) -> Facts {
-    let home = std::env::var("HOME").unwrap_or_default();
+    let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     let exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     let own = env!("CARGO_PKG_VERSION").to_string();
     let m = crate::machine::gather(&home);
@@ -205,8 +205,8 @@ pub fn body(f: &Facts) -> String {
         ("tb", f.tb.clone()),
         ("Claude plugin", if f.plugin.is_empty() { "not installed".into() } else { f.plugin.clone() }),
         ("Installed in", f.install.clone()),
-        ("macOS", f.macos.clone()),
-        ("Mac", f.hardware.clone()),
+        (if cfg!(windows) { "Windows" } else { "macOS" }, f.macos.clone()),
+        (if cfg!(windows) { "PC" } else { "Mac" }, f.hardware.clone()),
         ("Arch", f.arch.clone()),
         ("Shell", f.shell.clone()),
     ];
@@ -278,7 +278,7 @@ mod tests {
             "| tb | 0.1.0-beta.40 |",
             "| Claude plugin | 0.1.0-beta.40 |",
             "| Installed in | /Applications |",
-            "| macOS | 15.1 (24B83) |",
+            if cfg!(windows) { "| Windows | 15.1 (24B83) |" } else { "| macOS | 15.1 (24B83) |" },
             "| Arch | arm64 |",
             "| Board | 2 goals, 3 terminals, 1 project |",
             "| Tasks | 7 done, 1 working |",

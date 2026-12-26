@@ -86,7 +86,8 @@ static FIELD: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[a-z_][a-z0-9_]{0,40}$").
 static FILE_NAME: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Za-z0-9_.-]{1,64}$").unwrap());
 static EMAIL: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$").unwrap());
 static URL: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Za-z][A-Za-z0-9+.-]*://").unwrap());
-static PART_SPLIT: Lazy<Regex> = Lazy::new(|| Regex::new(r"[/:@#?=&]+").unwrap());
+/// Splits a path or URL into the parts free text is scrubbed of: on Windows at `\` too.
+static PART_SPLIT: Lazy<Regex> = Lazy::new(|| Regex::new(if cfg!(windows) { r"[/\\:@#?=&]+" } else { r"[/:@#?=&]+" }).unwrap());
 
 /// What free text is scrubbed of, in order, after the board's own values: each match is replaced as a
 /// whole with a placeholder of its kind.
@@ -140,6 +141,12 @@ fn secret_name(k: &str) -> bool {
     ["TOKEN", "SECRET", "KEY", "PASS", "AUTH", "CREDENTIAL", "COOKIE", "SESSION"].iter().any(|w| k.contains(w))
 }
 
+#[cfg(windows)]
+fn hostname() -> String {
+    std::env::var("COMPUTERNAME").unwrap_or_default()
+}
+
+#[cfg(unix)]
 fn hostname() -> String {
     let mut buf = [0u8; 256];
     // SAFETY: the buffer outlives the call and its length is passed with it.
@@ -233,7 +240,7 @@ impl Redactor {
             "url"
         } else if EMAIL.is_match(s) {
             "email"
-        } else if s.starts_with('/') || s.starts_with("~/") {
+        } else if crate::util::is_full_path(s) {
             "path"
         } else {
             "text"
@@ -687,11 +694,12 @@ fn readme(m: &Value, now: chrono::DateTime<chrono::Local>) -> String {
     let mut out = format!(
         "# Taskboard debug export\n\nMade {} by {}.\n\n\
          | | |\n|---|---|\n\
-         | Taskboard | {} ({}) |\n| Daemon | {daemon_line} |\n| macOS | {} ({}) |\n| Hardware | {} · {}{memory} |\n| Arch | {}{} |\n| Install | {} |\n\n",
+         | Taskboard | {} ({}) |\n| Daemon | {daemon_line} |\n| {} | {} ({}) |\n| Hardware | {} · {}{memory} |\n| Arch | {}{} |\n| Install | {} |\n\n",
         now.format("%b %-d, %Y at %-I:%M %p"),
         s(&m["made_by"]),
         s(&m["version"]),
         s(&m["channel"]),
+        if cfg!(windows) { "Windows" } else { "macOS" },
         s(&sys["macos"]),
         s(&sys["macos_build"]),
         s(&sys["model"]),

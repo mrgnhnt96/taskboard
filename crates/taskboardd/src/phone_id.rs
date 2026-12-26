@@ -12,6 +12,7 @@ use rustls::ServerConfig;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use crate::phone_net::THIS_MAC;
 use crate::app::App;
 use crate::phone_sign::{b64, fresh_id};
 
@@ -50,14 +51,14 @@ pub fn load(app: &App) -> Result<Identity, String> {
         },
         Err(e) if e.kind() == std::io::ErrorKind::InvalidData => app.info("phones: this Mac's phone identity isn't text; making a new one, so phones have to pair again"),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(format!("This Mac's certificate for phones can't be read: {e}.")),
+        Err(e) => return Err(format!("{THIS_MAC}'s certificate for phones can't be read: {e}.")),
     }
-    let saved = make().map_err(|e| format!("This Mac's certificate for phones can't be made: {e}."))?;
-    let id = open(&saved).map_err(|e| format!("This Mac's certificate for phones can't be made: {e}."))?;
+    let saved = make().map_err(|e| format!("{THIS_MAC}'s certificate for phones can't be made: {e}."))?;
+    let id = open(&saved).map_err(|e| format!("{THIS_MAC}'s certificate for phones can't be made: {e}."))?;
     // The phones first: one left behind would look paired and never get in.
     crate::phones::forget_all(app).map_err(|e| e.message)?;
     let text = serde_json::to_string(&saved).map_err(|e| e.to_string())?;
-    crate::apptoken::write(&path, &text).map_err(|e| format!("This Mac's certificate for phones can't be saved: {e}."))?;
+    crate::apptoken::write(&path, &text).map_err(|e| format!("{THIS_MAC}'s certificate for phones can't be saved: {e}."))?;
     app.info(format!("phones: made this Mac's phone identity, {}", id.mac));
     Ok(id)
 }
@@ -113,7 +114,6 @@ mod tests {
 
     #[test]
     fn made_once_and_kept_for_this_user_only() {
-        use std::os::unix::fs::PermissionsExt;
         let (app, _d) = board();
         let first = load(&app).unwrap();
         pair_one(&app);
@@ -121,7 +121,8 @@ mod tests {
         assert_eq!((&first.mac, &first.fingerprint), (&again.mac, &again.fingerprint));
         assert_eq!(first.fingerprint.len(), 43);
         assert_eq!(paired(&app), 1);
-        assert_eq!(std::fs::metadata(path(&app)).unwrap().permissions().mode() & 0o777, 0o600);
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(path(&app)).unwrap().permissions()) & 0o777, 0o600);
     }
 
     #[test]

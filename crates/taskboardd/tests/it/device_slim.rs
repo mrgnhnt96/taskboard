@@ -36,7 +36,7 @@ fn board_with(cfg: impl FnOnce(&mut Config)) -> Board {
     app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
     let mac = dir.path().join("mac");
     let mut tools = fake(&mac);
-    let d = mac.display();
+    let d = taskboardd::proc::sh_path(&mac);
     exe(
         &mac.join("path/simslim"),
         &format!(

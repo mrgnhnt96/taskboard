@@ -40,8 +40,13 @@ fn parts(masked: &str) -> Vec<(usize, &str)> {
     out
 }
 
+/// A program's name without its folder, and on Windows without its `.exe` or `.bat`.
 fn base(word: &str) -> &str {
-    word.rsplit('/').next().unwrap_or(word)
+    let name = word.rsplit(taskboardd::util::SEPARATORS).next().unwrap_or(word);
+    match cfg!(windows) {
+        true => name.strip_suffix(".exe").or_else(|| name.strip_suffix(".bat")).unwrap_or(name),
+        false => name,
+    }
 }
 
 fn is_assignment(word: &str) -> bool {

@@ -110,12 +110,19 @@ fn device_call_open(s: &Row) -> bool {
 }
 
 /// Whether a running process names device `d` or its target (`flutter run -d <udid>`, `adb -s
-/// emulator-5554 logcat`), in `running`: the Mac's process list, one command line each.
+/// emulator-5554 logcat`), in `running`: this machine's process list, one command line each.
 fn named_by_process(d: &Row, running: &str) -> bool {
     let words: Vec<String> = [d.s("target"), d.s("name")].into_iter().flatten().filter(|w| w.len() >= 4).map(str::to_string).collect();
     running.lines().filter(|l| !l.contains("taskboardd")).any(|l| words.iter().any(|w| l.contains(w.as_str())))
 }
 
+#[cfg(windows)]
+fn process_list() -> String {
+    let args = ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | ForEach-Object CommandLine"].map(String::from);
+    crate::proc::run(std::path::Path::new("powershell.exe"), &args, None, 30.0).map(|o| o.stdout).unwrap_or_default()
+}
+
+#[cfg(not(windows))]
 fn process_list() -> String {
     std::process::Command::new("ps").args(["-axww", "-o", "args="]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
 }

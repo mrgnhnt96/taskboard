@@ -4,13 +4,62 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, Write};
-use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// The lock, held until it's dropped (or the process ends).
 pub struct Instance {
     _file: File,
+}
+
+/// Takes the lock without waiting: false while another board holds it.
+#[cfg(unix)]
+fn try_lock(file: &File) -> std::io::Result<bool> {
+    use std::os::fd::AsRawFd;
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        return Ok(true);
+    }
+    let e = std::io::Error::last_os_error();
+    if e.raw_os_error() == Some(libc::EWOULDBLOCK) { Ok(false) } else { Err(e) }
+}
+
+/// Windows locks a byte range, and no one else can read a locked range: the lock is on one byte far
+/// past the end, so the board turned away can still read the pid.
+#[cfg(windows)]
+const LOCKED_BYTE: u64 = i64::MAX as u64 - 1;
+
+#[cfg(windows)]
+fn locked_byte() -> windows_sys::Win32::System::IO::OVERLAPPED {
+    // SAFETY: OVERLAPPED is plain data; all zeros is its empty value.
+    let mut o: windows_sys::Win32::System::IO::OVERLAPPED = unsafe { std::mem::zeroed() };
+    o.Anonymous.Anonymous.Offset = LOCKED_BYTE as u32;
+    o.Anonymous.Anonymous.OffsetHigh = (LOCKED_BYTE >> 32) as u32;
+    o
+}
+
+#[cfg(windows)]
+fn try_lock(file: &File) -> std::io::Result<bool> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::ERROR_LOCK_VIOLATION;
+    use windows_sys::Win32::Storage::FileSystem::{LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx};
+    let mut o = locked_byte();
+    // SAFETY: the file's handle is open while it's borrowed; the call doesn't keep `o`.
+    if unsafe { LockFileEx(file.as_raw_handle(), LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &mut o) } != 0 {
+        return Ok(true);
+    }
+    let e = std::io::Error::last_os_error();
+    if e.raw_os_error() == Some(ERROR_LOCK_VIOLATION as i32) { Ok(false) } else { Err(e) }
+}
+
+/// Windows lets a closed file's lock go only when it gets to it, so it's let go here.
+#[cfg(windows)]
+impl Drop for Instance {
+    fn drop(&mut self) {
+        use std::os::windows::io::AsRawHandle;
+        let mut o = locked_byte();
+        // SAFETY: as in `try_lock`.
+        unsafe { windows_sys::Win32::Storage::FileSystem::UnlockFileEx(self._file.as_raw_handle(), 0, 1, 0, &mut o) };
+    }
 }
 
 pub enum Refused {
@@ -39,12 +88,8 @@ pub fn hold(data: &Path, wait: Duration) -> Result<Instance, Refused> {
     let mut file = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(lock_path(data)).map_err(Refused::Io)?;
     let until = Instant::now() + wait;
     loop {
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        if try_lock(&file).map_err(Refused::Io)? {
             break;
-        }
-        let e = std::io::Error::last_os_error();
-        if e.raw_os_error() != Some(libc::EWOULDBLOCK) {
-            return Err(Refused::Io(e));
         }
         if Instant::now() >= until {
             let mut pid = String::new();

@@ -545,7 +545,7 @@ esac
 "#,
         )
         .unwrap();
-        std::process::Command::new("chmod").arg("+x").arg(&gh).status().unwrap();
+        crate::proc::make_runnable(&gh).unwrap();
         sh(r.path(), &["remote", "add", "origin", "git@github.com:a/b.git"], "2026-10-15T20:00:00Z");
         let mut cfg = Config::for_tests(data.path());
         cfg.pr.gh = gh.to_string_lossy().to_string();

@@ -150,7 +150,7 @@ pub fn describe(app: &App, name: &str) -> Result<Value> {
 /// Is this path in a pool slot (`…/.claude/worktrees/slot-<n>`)?
 pub fn is_slot(path: &str) -> bool {
     crate::worktrees::root_of(Some(path))
-        .and_then(|r| r.rsplit('/').next().and_then(|n| n.strip_prefix("slot-")).map(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())))
+        .and_then(|r| r.rsplit(crate::worktrees::SEPARATORS).next().and_then(|n| n.strip_prefix("slot-")).map(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())))
         .unwrap_or(false)
 }
 
@@ -159,7 +159,7 @@ pub fn lock_name(n: i64) -> String {
 }
 
 fn slot_path(repo: &str, n: i64) -> String {
-    format!("{}/.claude/worktrees/slot-{n}", repo.trim_end_matches('/'))
+    crate::util::join_path(repo, &format!(".claude/worktrees/slot-{n}"))
 }
 
 /// Is `path` a worktree git knows, with its own `.git`? A folder without one (its worktree removed
@@ -496,7 +496,7 @@ pub fn sharing(app: &App, path: &str, session: &str) -> Result<Value> {
             continue;
         }
         let place = crate::worktrees::real(&place);
-        if place != top && !place.starts_with(&format!("{top}/")) {
+        if !crate::util::is_under(&place, &top) {
             continue;
         }
         let name = s.s("name").filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| format!("Terminal {}", s.st("id").chars().take(8).collect::<String>()));
@@ -811,8 +811,6 @@ fn at_text(at: &str, start: &str) -> String {
     }
 }
 
-/// Puts a slot on `branch` (a task's pushed branch, which every worktree of the repo shares), else
-/// detached at `start`. Where it is.
 /// The ref a slot starts from: `start` while it names a commit, else origin's default branch, else
 /// the repo's HEAD. A goal's base branch is often merged and deleted while its tasks' PRs still get
 /// review fixes; starting from it would fail every claim, and every wake would try again. The slot
@@ -829,6 +827,8 @@ fn live_start(app: &App, t: &Row, repo: &str, start: &str) -> String {
     alt
 }
 
+/// Puts a slot on `branch` (a task's pushed branch, which every worktree of the repo shares), else
+/// detached at `start`. Where it is.
 fn check_out(path: &str, start: &str, branch: Option<&str>) -> Result<String> {
     if let Some(b) = branch.filter(|b| !b.is_empty()) {
         let local = git(path, &["switch", b], GIT_SECS);
@@ -961,7 +961,9 @@ fn pool_of(app: &App, t: &Row, before: &str) -> Result<Option<String>> {
 
 /// The repository a slot folder belongs to, while it's still there.
 fn slot_repo(slot: &str) -> Option<&str> {
-    let (repo, _) = slot.rsplit_once("/.claude/worktrees/")?;
+    // Found in the path with `/` for `\`, the same length, so the cut falls in the same place.
+    let flat = if cfg!(windows) { slot.replace('\\', "/") } else { slot.to_string() };
+    let repo = &slot[..flat.rfind("/.claude/worktrees/")?];
     Path::new(repo).is_dir().then_some(repo)
 }
 
@@ -1265,8 +1267,34 @@ pub(crate) fn resized(path: &str) {
 }
 
 fn size_kb(path: &str) -> Option<i64> {
+    if cfg!(windows) {
+        return folder_bytes(Path::new(path)).map(|b| (b / 1024) as i64);
+    }
     let o = crate::proc::run(Path::new("/usr/bin/du"), &["-sk".to_string(), path.to_string()], None, 20.0).ok()?;
     o.stdout.split_whitespace().next()?.parse().ok()
+}
+
+/// Windows has no `du`: the sizes of the files in `p` added up, without following links (or junctions).
+fn folder_bytes(p: &Path) -> Option<u64> {
+    let meta = std::fs::symlink_metadata(p).ok()?;
+    if !meta.is_dir() {
+        return Some(meta.len());
+    }
+    let (mut total, mut folders) = (0, vec![p.to_path_buf()]);
+    while let Some(dir) = folders.pop() {
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let Ok(m) = std::fs::symlink_metadata(e.path()) else { continue };
+            if m.file_type().is_symlink() {
+                continue;
+            }
+            if m.is_dir() {
+                folders.push(e.path());
+            } else {
+                total += m.len();
+            }
+        }
+    }
+    Some(total)
 }
 
 fn take(app: &App, t: &Row, id: i64, path: &str, text: &str, start: &str) -> Result<()> {
@@ -1306,6 +1334,21 @@ mod tests {
     use super::*;
     use crate::config::Config;
     use std::sync::mpsc;
+
+    #[test]
+    fn a_slot_is_known_by_its_folder() {
+        assert!(is_slot("/w/b/.claude/worktrees/slot-3"));
+        assert!(is_slot("/w/b/.claude/worktrees/slot-3/src/x.rs"));
+        assert!(!is_slot("/w/b/.claude/worktrees/t9"));
+        assert!(!is_slot("/w/b/.claude/worktrees/slot-x"));
+        assert!(!is_slot("/w/b/src"));
+        // Windows writes the same folders with `\`.
+        assert_eq!(is_slot(r"D:\w\b\.claude\worktrees\slot-3\src"), cfg!(windows));
+        assert_eq!(crate::worktrees::root_of(Some(r"D:\w\b\.claude\worktrees\slot-3\src")).is_some(), cfg!(windows));
+        if cfg!(windows) {
+            assert_eq!(crate::worktrees::root_of(Some(r"D:\w\b\.claude\worktrees\slot-3\src")).as_deref(), Some(r"D:\w\b\.claude\worktrees\slot-3"));
+        }
+    }
 
     #[test]
     fn a_claim_inside_a_transaction_waits_for_the_next_try_while_another_claim_runs() {
@@ -1838,7 +1881,9 @@ mod tests {
         assert_eq!((one["held_by"].clone(), one["busy"].clone()), (Value::Null, json!("a rebase")), "not listed free");
     }
 
+    // Seeding clones with APFS (`slot_seed::clone`).
     #[test]
+    #[cfg(target_os = "macos")]
     fn a_new_slot_starts_with_a_free_build_of_its_dependencies_but_not_a_held_slots() {
         let dir = tempfile::tempdir().unwrap();
         let app = App::for_tests(Config::for_tests(dir.path()));

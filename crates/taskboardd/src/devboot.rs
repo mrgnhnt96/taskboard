@@ -317,8 +317,8 @@ pub fn running_emulators(out: &str) -> Vec<String> {
 
 fn adb() -> Option<PathBuf> {
     let mut homes: Vec<PathBuf> = ["ANDROID_HOME", "ANDROID_SDK_ROOT"].iter().filter_map(|k| std::env::var_os(k)).map(PathBuf::from).collect();
-    homes.push(expand_home("~/Library/Android/sdk"));
-    homes.into_iter().map(|h| h.join("platform-tools/adb")).find(|p| p.is_file()).or_else(|| crate::proc::which("adb"))
+    homes.push(expand_home("~/").join(crate::device_doctor::SDK_IN_HOME));
+    homes.into_iter().find_map(|h| crate::device_doctor::file(h.join("platform-tools/adb"))).or_else(|| crate::proc::which("adb"))
 }
 
 fn run(prog: &Path, args: &[&str]) -> Option<String> {

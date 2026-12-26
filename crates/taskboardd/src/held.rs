@@ -20,6 +20,15 @@ const CUT_SHORT_SECS: f64 = 180.0;
 /// The daemon's code-signing identifier, which Midna's `agents.trusted_clients` names to let it answer pickers.
 const TRUSTED_CLIENT_ID: &str = "com.mrgnhnt.taskboard.daemon";
 
+/// What Midna's `agents.trusted_clients` names to trust this daemon: its code-signing identifier, or on
+/// Windows (where Midna checks no signatures and matches a client by its path) this program's path.
+fn trusted_client_entry() -> String {
+    if !cfg!(windows) {
+        return TRUSTED_CLIENT_ID.into();
+    }
+    std::env::current_exe().and_then(crate::util::canonical).map(|p| p.display().to_string()).unwrap_or_else(|_| "taskboardd.exe's full path".into())
+}
+
 const HELD: &str = "state IN ('pending','running') AND (kind = 'pick' OR (kind = 'deliver' AND purpose = 'answer' AND json_extract(target, '$.not_before') IS NOT NULL))";
 
 /// The answer task `t` was given for later that hasn't gone in yet. A picker's counts only while it shows
@@ -120,7 +129,7 @@ pub fn press(app: &App, t: &Row, answers: &Value) -> Result<()> {
             err(501, "Update Midna: this version can't answer Claude's picker. Answer it in the terminal.")
         }
         Err(midna::RpcError::Refused { code: midna::RPC_HUMAN_ONLY, .. }) => {
-            err(403, format!("Midna only lets a trusted app answer the picker. Add {TRUSTED_CLIENT_ID} to Midna's agents.trusted_clients setting, or answer it in the terminal."))
+            err(403, format!("Midna only lets a trusted app answer the picker. Add {} to Midna's agents.trusted_clients setting, or answer it in the terminal.", trusted_client_entry()))
         }
         Err(midna::RpcError::Refused { code: midna::RPC_NOT_FOUND, .. }) => err(409, format!("{r}'s terminal is gone, so its picker is too.")),
         Err(midna::RpcError::Refused { code: midna::RPC_CONFLICT, message }) => err(409, format!("Midna didn't answer the picker: {message}")),

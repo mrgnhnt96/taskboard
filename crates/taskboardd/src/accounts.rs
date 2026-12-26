@@ -16,7 +16,7 @@
 //! - **Jira** is an Atlassian API token (email + token) for the `[jira] site` in config.toml, checked
 //!   with `/rest/api/3/myself`. `jira.rs` reads it before the `[jira]` email and token.
 //!
-//! The tokens live in the login Keychain (`taskboard-github`, `taskboard-bitbucket`,
+//! The tokens live in the login Keychain, or on Windows in Credential Manager (`taskboard-github`, `taskboard-bitbucket`,
 //! `taskboard-azure-devops`, `taskboard-slack`, `taskboard-jira`);
 //! `accounts.json` in the data folder keeps who each account is and its scopes, never a secret. The API
 //! never returns a secret: `tb token <provider>` reads it from the Keychain itself, and agents on a task
@@ -797,8 +797,7 @@ pub fn github_login(app: &App) -> Result<Value> {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| ApiError::new(500, format!("Couldn't make a folder for the sign-in: {e}")))?;
     let scopes = required_scopes(Provider::Github).join(",");
-    let mut cmd = Command::new(&bin);
-    cmd.args(["auth", "login", "--web", "--hostname", "github.com", "--insecure-storage", "--scopes", &scopes]);
+    let mut cmd = proc::command_with(&bin, ["auth", "login", "--web", "--hostname", "github.com", "--insecure-storage", "--scopes", &scopes]);
     isolated_gh(&mut cmd, &dir);
     let mut child = cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| ApiError::new(500, format!("Couldn't run gh: {e}")))?;
     let mut stderr = child.stderr.take().unwrap();
@@ -881,8 +880,7 @@ pub fn github_login(app: &App) -> Result<Value> {
 /// After a browser sign-in: the token gh wrote into the throwaway folder, checked with GitHub and kept
 /// as Taskboard's.
 fn take_login_token(cfg: &Config, bin: &Path, dir: &Path) -> std::result::Result<(), String> {
-    let mut cmd = Command::new(bin);
-    cmd.args(["auth", "token", "--hostname", "github.com"]);
+    let mut cmd = proc::command_with(bin, ["auth", "token", "--hostname", "github.com"]);
     isolated_gh(&mut cmd, dir);
     let o = cmd.stdin(Stdio::null()).output().map_err(|e| format!("Couldn't run gh: {e}"))?;
     let token = String::from_utf8_lossy(&o.stdout).trim().to_string();
@@ -1053,14 +1051,22 @@ pub fn clear_ci_token(app: &App) -> Result<Value> {
 
 // ------------------------------------------------------------------ Keychain
 
-/// `security`'s exit code for an item that isn't there.
-const NOT_THERE: i32 = 44;
+/// Where the tokens are kept, for a message.
+pub(crate) const KEYCHAIN: &str = if cfg!(windows) { "Credential Manager" } else { "the Keychain" };
+
+#[cfg(windows)]
+pub(crate) use crate::wincred::{delete as keychain_delete, read as keychain_read, set as keychain_set};
 
 fn keychain_get(service: &str) -> Option<Cred> {
     keychain_read(service).ok().flatten()
 }
 
+/// `security`'s exit code for an item that isn't there.
+#[cfg(not(windows))]
+const NOT_THERE: i32 = 44;
+
 /// The item's account and secret, None when there's no such item. A locked Keychain is an error.
+#[cfg(not(windows))]
 pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, String> {
     let security = |args: &[&str]| Command::new("security").args(args).output().map_err(|e| format!("Couldn't run security: {e}"));
     let o = security(&["find-generic-password", "-s", service, "-w"])?;
@@ -1078,6 +1084,7 @@ pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, 
 }
 
 /// Saves through `security -i` so the token never shows in a process list.
+#[cfg(not(windows))]
 pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Result<(), String> {
     let bad = |s: &str| s.chars().any(|c| c == '"' || c == '\\' || c.is_control());
     if bad(account) || bad(secret) {
@@ -1101,6 +1108,7 @@ pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::r
     Ok(())
 }
 
+#[cfg(not(windows))]
 pub(crate) fn keychain_delete(service: &str) {
     while Command::new("security").args(["delete-generic-password", "-s", service]).output().is_ok_and(|o| o.status.success()) {}
 }

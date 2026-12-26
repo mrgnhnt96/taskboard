@@ -50,14 +50,15 @@ fn due(app: &App) -> Vec<String> {
 #[test]
 fn an_added_widget_is_written_to_widgets_toml_and_runs_on_its_interval() {
     let (_d, app) = board();
-    let w = add(&app, "prs", "echo '{\"value\": 4}'", json!({"title": "PRs I'm reviewing", "show": "line:30d", "goal": "under:5"}));
+    // An id of its own: a widget running in another test isn't due here.
+    let w = add(&app, "reviews", "echo '{\"value\": 4}'", json!({"title": "PRs I'm reviewing", "show": "line:30d", "goal": "under:5"}));
     assert_eq!((w["title"].as_str(), w["show"].as_str(), w["window_days"].as_i64()), (Some("PRs I'm reviewing"), Some("line"), Some(30)));
     assert!(w["value"].is_null() && w["error"].is_null(), "{w}");
     let text = std::fs::read_to_string(widgets::path(&app)).unwrap();
-    assert!(text.contains("[[widget]]") && text.contains("id = \"prs\"") && text.contains("direction = \"under\""), "{text}");
-    assert_eq!(due(&app), vec!["prs"], "never run, so it's due");
+    assert!(text.contains("[[widget]]") && text.contains("id = \"reviews\"") && text.contains("direction = \"under\""), "{text}");
+    assert_eq!(due(&app), vec!["reviews"], "never run, so it's due");
 
-    let r = run(&app, "prs");
+    let r = run(&app, "reviews");
     assert_eq!(r["run"], json!({"ok": true, "value": 4.0}));
     let w = &r["widget"];
     assert_eq!(w["value"], 4.0);
@@ -67,7 +68,7 @@ fn an_added_widget_is_written_to_widgets_toml_and_runs_on_its_interval() {
     assert!(due(&app).is_empty(), "it just ran");
 
     advance_clock(16.0 * 60.0);
-    assert_eq!(due(&app), vec!["prs"], "15 minutes on, it's due again");
+    assert_eq!(due(&app), vec!["reviews"], "15 minutes on, it's due again");
     reset_clock();
 }
 
@@ -76,7 +77,7 @@ fn a_failing_run_keeps_the_last_good_value_beside_its_error() {
     let (_d, app) = board();
     let file = widgets::path(&app).with_file_name("n");
     std::fs::write(&file, "7").unwrap();
-    let cmd = format!("n=$(cat {0}); [ \"$n\" = fail ] && {{ echo 'gh: not logged in' >&2; exit 3; }}; echo \"{{\\\"value\\\": $n}}\"", file.display());
+    let cmd = format!("n=$(cat '{0}'); [ \"$n\" = fail ] && {{ echo 'gh: not logged in' >&2; exit 3; }}; echo \"{{\\\"value\\\": $n}}\"", file.display());
     add(&app, "prs", &cmd, json!({"goal": {"value": 5, "direction": "under"}}));
     assert_eq!(run(&app, "prs")["run"]["value"], 7.0);
     std::fs::write(&file, "fail").unwrap();

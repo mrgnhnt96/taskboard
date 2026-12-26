@@ -75,8 +75,8 @@ fn cargo_repo(cwd: &str) -> Option<PathBuf> {
         ["-C", cwd, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"].iter().map(|s| s.to_string()).collect();
     let out = crate::proc::run(&git, &args, None, 10.0).ok().filter(|o| o.code == Some(0))?;
     let mut lines = out.stdout.lines().map(str::trim);
-    let top = PathBuf::from(lines.next()?);
-    let common = PathBuf::from(lines.next()?);
+    let top = PathBuf::from(crate::util::native(lines.next()?));
+    let common = PathBuf::from(crate::util::native(lines.next()?));
     main_checkout(&common).filter(|_| top.join("Cargo.toml").is_file())
 }
 
@@ -175,7 +175,7 @@ mod tests {
         run(&repo, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"]);
         let wt = repo.join(".claude/worktrees/T4");
         run(&repo, &["worktree", "add", "-q", wt.to_str().unwrap()]);
-        let main = repo.canonicalize().unwrap();
+        let main = crate::util::canonical(&repo).unwrap();
 
         let on = BuildsConfig::default();
         let env = env_for(&on, wt.to_str().unwrap(), Some(4));
@@ -198,7 +198,9 @@ mod tests {
 
         // A terminal that opened in the shared checkout, then claimed the slot: its commands there build in the slot's target.
         let (main_dir, slot_dir, sub) = (repo.to_str().unwrap(), slot.to_str().unwrap(), slot.join("crates/app"));
-        let want = Some(format!("{slot_dir}/target"));
+        // Either separator: a `cd` comes back with Windows' own.
+        let want = Some(format!("{slot_dir}/target").replace('\\', "/"));
+        let slot_target = |cfg: &BuildsConfig, cmd: &str, cwd: &str| slot_target(cfg, cmd, cwd).map(|t| t.replace('\\', "/"));
         assert_eq!(slot_target(&on, "cargo test -p app", sub.to_str().unwrap()), want, "cd'd into the slot");
         assert_eq!(slot_target(&on, &format!("cd {slot_dir} && cargo build"), main_dir), want, "cd's there in the command");
         assert_eq!(slot_target(&on, "cd .claude/worktrees/slot-2/crates/app; cargo build", main_dir), want, "a relative cd");

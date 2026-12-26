@@ -1,7 +1,6 @@
 //! `tb monitor start|stop|status`: the board's own Midna monitor tab and its grant ask, and what any
 //! monitor does to a task terminal showing in Handled for you, with Pull back for a nudge still queued.
 
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
 use chrono::NaiveDate;
@@ -29,7 +28,7 @@ fn new_board() -> Board {
     );
     let path = d.join("midna");
     std::fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&path).unwrap();
     cfg.midna = path;
     let web = d.join("webapp");
     std::fs::create_dir_all(&web).unwrap();

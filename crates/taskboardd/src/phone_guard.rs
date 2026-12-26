@@ -278,7 +278,7 @@ pub fn check(app: &App, mac: &str, apis: RangeInclusive<i64>, now: i64, m: &Matc
         PublicKey { kind: if real { KeyType::SecureEnclave } else { KeyType::Software }, public: row.st(which) }
     };
     let (request, face) = (key("request_key"), key("face_key"));
-    if app.trust().team_signed() && [&request, &face].iter().any(|k| k.kind == KeyType::Software) {
+    if app.trust().released() && [&request, &face].iter().any(|k| k.kind == KeyType::Software) {
         return Err(Code::SoftwareKey);
     }
     let signed = Signed { mac, method: asked.method, target: asked.target, body: asked.body };

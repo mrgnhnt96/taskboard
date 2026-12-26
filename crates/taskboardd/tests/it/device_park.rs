@@ -3,7 +3,6 @@
 //! the booted cap) before its next message goes in, and tells the agent.
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,7 +27,7 @@ pub(crate) struct Board {
 fn exe(path: &Path, body: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(path).unwrap();
 }
 
 const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-17-5", "name": "iOS 17.5", "platform": "iOS", "isAvailable": true}]}"#;
@@ -36,7 +35,7 @@ const RUNTIMES: &str = r#"{"runtimes": [{"identifier": "com.apple.CoreSimulator.
 /// A fake Mac in `dir`: simctl boots one simulator (AAAA-1111, booted while `booted` exists), and an
 /// Android SDK's emulator runs Pixel_7 while `emu-running` holds its port. Each tool logs to `<tool>.log`.
 fn fake(dir: &Path) -> Tools {
-    let d = dir.display();
+    let d = taskboardd::proc::sh_path(dir);
     let dev = dir.join("Xcode.app/Contents/Developer");
     std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();
     std::fs::write(dir.join("runtimes.json"), RUNTIMES).unwrap();
@@ -56,7 +55,7 @@ case "$*" in
 esac"#
         ),
     );
-    exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
+    exe(&dir.join("bin/xcode-select"), &format!("echo {}", taskboardd::proc::sh_path(&dev)));
     exe(&dir.join("bin/open"), &format!(r#"echo "$*" >> {d}/open.log"#));
     let sdk = dir.join("sdk");
     exe(&sdk.join("emulator/emulator"), &format!(r#"echo "$*" >> {d}/emulator.log; echo "$4" > {d}/emu-running; while [ -f {d}/emu-running ]; do sleep 0.05; done"#));

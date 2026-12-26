@@ -111,12 +111,19 @@ fn load(data: Option<PathBuf>, port: Option<u16>, runner: bool) -> Config {
 /// git) in front so the runner finds them the way a login shell would.
 fn widen_path() {
     let home = expand_home("~");
-    let cur = std::env::var("PATH").unwrap_or_default();
-    let mut parts: Vec<String> = [".local/bin", ".cargo/bin"].iter().map(|d| home.join(d).to_string_lossy().to_string()).collect();
-    parts.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(String::from));
-    parts.retain(|p| !cur.split(':').any(|c| c == p));
-    if !parts.is_empty() {
-        std::env::set_var("PATH", format!("{}:{cur}", parts.join(":")));
+    let cur = std::env::var_os("PATH").unwrap_or_default();
+    let have: Vec<std::path::PathBuf> = std::env::split_paths(&cur).collect();
+    let mut parts: Vec<std::path::PathBuf> = [".local", ".cargo"].iter().map(|d| home.join(d).join("bin")).collect();
+    if cfg!(unix) {
+        parts.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(std::path::PathBuf::from));
+    }
+    parts.retain(|p| !have.contains(p));
+    // PATH's own separator: `;` on Windows, whose folders have a `:` in them.
+    if parts.is_empty() {
+        return;
+    }
+    if let Ok(path) = std::env::join_paths(parts.iter().chain(&have)) {
+        std::env::set_var("PATH", path);
     }
 }
 
@@ -202,6 +209,8 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
         taskboardd::start_threads(&app);
         let router = taskboardd::server::router(app.clone());
         let socket = taskboardd::apporigin::socket_path(&app.cfg);
+        // Windows has no app socket: the app posts to the port with the token (`apporigin`).
+        #[cfg(unix)]
         match taskboardd::apporigin::bind(&socket) {
             Ok(unix) => {
                 let svc = router.clone().into_make_service_with_connect_info::<taskboardd::apporigin::Peer>();
@@ -220,8 +229,6 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
         }
         let stop = app.clone();
         let shutdown = async move {
-            // ctrl-c in a terminal, SIGTERM from launchd (logout, the app unregistering the agent).
-            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
             let gone = async move {
                 match watch {
                     Some(w) => w.wait().await,
@@ -229,8 +236,7 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
                 }
             };
             let why = tokio::select! {
-                _ = tokio::signal::ctrl_c() => "ctrl-c (SIGINT)".to_string(),
-                _ = term.recv() => "SIGTERM from launchd (logout, the app restarting or upgrading the daemon, or turning it off)".to_string(),
+                why = stop_signal() => why.to_string(),
                 why = gone => format!("a throwaway board: {why}"),
             };
             taskboardd::runmark::stopping(&stop, &why);
@@ -246,6 +252,36 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
         taskboardd::runmark::stopped(&app);
         0
     })
+}
+
+/// Waits for what stops the server, and says what it was.
+#[cfg(unix)]
+async fn stop_signal() -> &'static str {
+    // ctrl-c in a terminal, SIGTERM from launchd (logout, the app unregistering the agent).
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => "ctrl-c (SIGINT)",
+        _ = term.recv() => "SIGTERM from launchd (logout, the app restarting or upgrading the daemon, or turning it off)",
+    }
+}
+
+/// Waits for what stops the server, and says what it was.
+#[cfg(windows)]
+async fn stop_signal() -> &'static str {
+    let mut brk = tokio::signal::windows::ctrl_break().expect("ctrl-break handler");
+    let mut close = tokio::signal::windows::ctrl_close().expect("console close handler");
+    // Its supervisor's ask (`proc::stop_event`). Without the event the sender is dropped, and that
+    // branch just never fires.
+    let (tx, asked) = tokio::sync::oneshot::channel();
+    taskboardd::proc::on_stop_asked(move || {
+        let _ = tx.send(());
+    });
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => "ctrl-c",
+        _ = brk.recv() => "ctrl-break",
+        _ = close.recv() => "its console closed",
+        Ok(()) = asked => "asked to stop by its supervisor (the app restarting or updating the daemon, an install or an uninstall)",
+    }
 }
 
 fn describe(w: &taskboardd::throwaway::Watch) -> String {

@@ -956,7 +956,7 @@ fn task_conversation(t: &Row, last: Option<&Row>) -> Option<String> {
 /// The prompt runs where that terminal is, so only one in the visit's own checkout: one left in a
 /// slot the task gave back may be in another task's checkout by now.
 fn replaceable(app: &App, last: Option<Row>, cwd: &str) -> Option<Value> {
-    let root = |p: Option<&str>| crate::worktrees::root_of(p);
+    let root = |p: Option<&str>| crate::worktrees::root_of(p).map(|r| crate::util::path_key(&r));
     last.filter(|l| {
         l.s("status") != Some("gone") && !crate::jira_desk::is_desk(app, l.s("id")).unwrap_or(false) && !crate::review_triage::is_triage(app, l.s("id")).unwrap_or(false)
     })
@@ -1167,7 +1167,7 @@ static CLAIMING: parking_lot::Mutex<BTreeSet<String>> = parking_lot::Mutex::new(
 /// with git (seconds, more on a big repository), and every request would wait on the database
 /// meanwhile: the claim goes to the deferred worker instead, which then does the wake again.
 fn wake_cwd(app: &App, t: &Row, again: Again) -> Result<Option<String>> {
-    if app.db.held_here() && !app.inline_deferred && crate::slots::needs_claim(app, t)? {
+    if app.db.held_here() && !app.inline_deferred() && crate::slots::needs_claim(app, t)? {
         claim_later(app, t.id(), again);
         return Ok(None);
     }
@@ -1993,7 +1993,7 @@ pub fn note_expected(app: &App, t: &Row, rec: &Value) -> Result<()> {
         env.push(("TB_WORKTREE".into(), w.clone()));
     }
     let cmd = crate::util::expand_home(cmd.trim()).to_string_lossy().to_string();
-    let ran = crate::proc::run_with(Path::new("/bin/sh"), &["-c".into(), cmd], wt.as_deref().map(Path::new), 60.0, &env, None);
+    let ran = crate::proc::run_with(&crate::proc::sh(), &["-c".into(), cmd], wt.as_deref().map(Path::new), 60.0, &env, None);
     let (checks, error) = match ran {
         Ok(o) if o.code == Some(0) => match parse_expected(&o.stdout) {
             Ok(c) => (c, None),
@@ -3420,15 +3420,15 @@ mod tests {
     #[test]
     fn a_wake_inside_a_transaction_claims_its_slot_on_the_deferred_worker_first() {
         let dir = tempfile::tempdir().unwrap();
-        let mut app = App::for_tests(crate::config::Config::for_tests(dir.path()));
-        std::sync::Arc::get_mut(&mut app).unwrap().inline_deferred = false;
+        let app = App::for_tests(crate::config::Config::for_tests(dir.path()));
+        app.defer_for_tests();
         let repo = dir.path().join("repo");
         std::fs::create_dir_all(&repo).unwrap();
         let repo = repo.to_str().unwrap();
         let run = |args: &[&str]| assert_eq!(crate::worktrees::git(repo, args, 30.0).code, 0, "git {args:?}");
         run(&["init", "-q"]);
         run(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"]);
-        let slot = format!("{repo}/.claude/worktrees/slot-1");
+        let slot = crate::util::join_path(&repo, ".claude/worktrees/slot-1");
         let ctx = json!({"worktree_slot": slot}).to_string();
         let id = app.db.insert("tasks", fields!["title" => "A", "status" => "done", "pr_num" => 7, "context" => ctx]).unwrap();
         let t = board::get_task(&app, id).unwrap();
@@ -3467,7 +3467,7 @@ mod tests {
         run(&repo, &["remote", "add", "origin", &remote]);
         run(&repo, &["push", "-q", "origin", "main"]);
         let base = git(&repo, &["rev-parse", "HEAD"], GIT_SECS).out.trim().to_string();
-        let slot = format!("{repo}/.claude/worktrees/slot-1");
+        let slot = crate::util::join_path(&repo, ".claude/worktrees/slot-1");
         run(&repo, &["worktree", "add", "-q", "-b", "feat/a", &slot, "HEAD"]);
         std::fs::write(Path::new(&slot).join("app.rs"), "the change").unwrap();
         run(&slot, &["commit", "-qam", "the change"]);
@@ -3612,6 +3612,12 @@ mod tests {
             ctx.insert("worktree_base".into(), json!(base));
             board::save_context(&app, id, &ctx, false).unwrap();
         };
+        // A base that's gone no longer fails a claim (the slot starts from the default branch or HEAD instead),
+        // so the claims fail here for want of any commit to start from.
+        let repo = dir.path().join("repo").to_str().unwrap().to_string();
+        let git = |args: &[&str]| crate::worktrees::git(&repo, args, 30.0);
+        let branch = git(&["symbolic-ref", "--short", "HEAD"]).out.trim().to_string();
+        assert_eq!(git(&["symbolic-ref", "HEAD", "refs/heads/unborn"]).code, 0);
         set_base("origin/gone");
         board::update_task(&app, id, fields!["pr_phase" => "comments"]).unwrap();
         let said = || app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND text LIKE 'Couldn''t get a worktree slot%'", p![id]).unwrap();
@@ -3627,8 +3633,8 @@ mod tests {
         }
         let a = dispatch::alerts(&app).into_iter().find(|a| a["key"] == claim_alert_key(id)).unwrap();
         assert!(!claim_alert_resolved(&app, &a).unwrap(), "it holds while the claims fail");
-        set_base("HEAD");
-        assert!(follow_wake(&app, &board::get_task(&app, id).unwrap(), "Rebase").unwrap().is_some(), "the claim works again");
+        assert_eq!(git(&["symbolic-ref", "HEAD", &format!("refs/heads/{branch}")]).code, 0);
+        assert!(follow_wake(&app, &board::get_task(&app, id).unwrap(), "Rebase").unwrap().is_some(), "the claim works again: a gone base starts from HEAD");
         let t = board::get_task(&app, id).unwrap();
         assert!(!flow(&t).contains_key("claim_fails") && !flow(&t).contains_key("claim_error"));
         assert_eq!(alerted(), 0);

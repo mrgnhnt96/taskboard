@@ -35,7 +35,7 @@ fn board_with(verdict: Value, screen: Option<Value>) -> Board {
         ),
     )
     .unwrap();
-    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&script).unwrap();
     cfg.claude = script.to_string_lossy().to_string();
     cfg.questions.screen = screen.is_some();
     let app = App::for_tests(cfg);

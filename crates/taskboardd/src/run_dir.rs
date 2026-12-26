@@ -125,7 +125,11 @@ mod tests {
         let owner = t.path().join("owner");
         assert!(refuses(&cfg, owner.to_str().unwrap()).is_some());
         assert!(refuses(&cfg, run.join("../owner").to_str().unwrap()).is_some());
-        std::os::unix::fs::symlink(&owner, run.join("link")).unwrap();
-        assert!(refuses(&cfg, run.join("link").to_str().unwrap()).is_some());
+        // Making a link takes administrator rights on Windows.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&owner, run.join("link")).unwrap();
+            assert!(refuses(&cfg, run.join("link").to_str().unwrap()).is_some());
+        }
     }
 }

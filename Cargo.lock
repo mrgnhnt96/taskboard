@@ -7249,10 +7249,12 @@ dependencies = [
  "core-foundation 0.10.1",
  "crc32fast",
  "dirs",
+ "dunce",
  "flate2",
  "futures-util",
  "hyper",
  "hyper-util",
+ "iana-time-zone",
  "libc",
  "mime_guess",
  "once_cell",
@@ -7273,8 +7275,10 @@ dependencies = [
  "tokio-rustls",
  "toml 0.8.23",
  "tower",
+ "uds_windows",
  "ureq",
  "webpki-roots 1.0.9",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

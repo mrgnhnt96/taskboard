@@ -25,8 +25,7 @@ fn new_board() -> Board {
     let mut cfg = Config::for_tests(dir.path());
     let claude = dir.path().join("fake-claude");
     std::fs::write(&claude, "#!/bin/sh\nhere=\"$(dirname \"$0\")\"\nprintf '%s\\n' \"$2\" >> \"$here/asked.txt\"\ncat \"$here/answer.json\"\n").unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&claude).unwrap();
     cfg.claude = claude.to_string_lossy().to_string();
     cfg.backlog.ai = true;
     let repo = dir.path().join("webapp");
@@ -273,7 +272,7 @@ fn an_alert_that_names_a_command_still_has_words() {
     let t = b.task("Take card payments", json!({}));
     for (raised, shown) in [
         (" couldn't be handed in after its design was approved: feat isn't pushed: git push -u origin feat, then run tb submit again.", format!("T{t} couldn't be handed in after its design was approved: feat isn't pushed.")),
-        (": tb submit was turned back after its design was approved", "It needs a look on your Mac.".into()),
+        (": tb submit was turned back after its design was approved", if cfg!(windows) { "It needs a look on your PC." } else { "It needs a look on your Mac." }.into()),
     ] {
         taskboardd::dispatch::add_alert(&b.app, &format!("T{t}{raised}"), Some(t), None, None, None).unwrap();
         let items = b.get("/phone/needs")["items"].clone();

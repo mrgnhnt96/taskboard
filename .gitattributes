@@ -1,0 +1,3 @@
+# Every checkout holds the bytes that were committed: on Windows, Git's own line-ending change breaks
+# the plugin's shell scripts and the files compared byte for byte.
+* -text

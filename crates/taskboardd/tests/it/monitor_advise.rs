@@ -2,7 +2,6 @@
 //! action the skill's monitor.md gives for its state (leave, or a nudge with its words); a tab with no
 //! task is left to the monitor's own judgment, and a board tab to the board.
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -132,7 +131,7 @@ fn a_prompt_midna_lists_before_the_board_hears_of_it_is_still_a_prompt() {
 fn script(dir: &Path, name: &str, body: &str) -> String {
     let path = dir.join(name);
     std::fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(&path).unwrap();
     path.to_string_lossy().to_string()
 }
 
@@ -324,8 +323,8 @@ fn a_verdict_holds_only_for_its_own_prompt() {
 
 impl Board {
     /// Screening waits on the board's headless queue until [`Board::read_prompts`] runs it.
-    fn later(mut self) -> Self {
-        Arc::get_mut(&mut self.app).unwrap().inline_deferred = false;
+    fn later(self) -> Self {
+        self.app.defer_for_tests();
         self
     }
     fn read_prompts(&self) {

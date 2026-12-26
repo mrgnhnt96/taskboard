@@ -3,7 +3,6 @@
 //! it to the pool and lends it to the task. Turned down, the task is told. Only the owner answers.
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,7 +26,7 @@ struct Board {
 fn exe(path: &Path, body: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    taskboardd::proc::make_runnable(path).unwrap();
 }
 
 const RUNTIMES: &str = r#"{"runtimes": [
@@ -48,7 +47,7 @@ fn host_abi() -> &'static str {
 /// Android SDK with system images for android-34 and android-35 whose avdmanager writes the AVD's
 /// .ini. Every tool logs its arguments to `<tool>.log`.
 fn fake(dir: &Path) -> Tools {
-    let d = dir.display();
+    let d = taskboardd::proc::sh_path(dir);
     let dev = dir.join("Xcode.app/Contents/Developer");
     std::fs::create_dir_all(dev.join("Applications/Simulator.app")).unwrap();
     std::fs::write(dir.join("runtimes.json"), RUNTIMES).unwrap();
@@ -70,7 +69,7 @@ case "$*" in
 esac"#
         ),
     );
-    exe(&dir.join("bin/xcode-select"), &format!("echo {}", dev.display()));
+    exe(&dir.join("bin/xcode-select"), &format!("echo {}", taskboardd::proc::sh_path(&dev)));
     exe(&dir.join("bin/open"), &format!(r#"echo "$*" >> {d}/open.log"#));
     let sdk = dir.join("sdk");
     exe(&sdk.join("emulator/emulator"), &format!(r#"echo "$*" >> {d}/emulator.log"#));
@@ -84,7 +83,7 @@ esac"#
 read answer; echo "$answer" > {d}/avdmanager.answer
 [ "$1 $2" = 'create avd' ] && touch {avds}/"$4".ini
 exit 0"#,
-            avds = avds.display()
+            avds = taskboardd::proc::sh_path(&avds)
         ),
     );
     for (api, tag) in [("34", "google_apis"), ("35", "google_apis"), ("35", "google_apis_playstore")] {

@@ -397,7 +397,7 @@ fn checkout(app: &App, r: &Row) -> std::result::Result<(String, String), String>
         if !std::path::Path::new(&dir).is_dir() {
             return None;
         }
-        let top = git(&dir, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()).unwrap_or(dir);
+        let top = git(&dir, &["rev-parse", "--show-toplevel"]).filter(|t| !t.is_empty()).map(|t| crate::util::native(&t)).unwrap_or(dir);
         let branch = git(&top, &["branch", "--show-current"]).unwrap_or_default();
         Some((top, branch))
     };
@@ -440,7 +440,7 @@ fn run_script(app: &App, r: &Row, script: &str) -> std::result::Result<String, S
     // On a line of its own, the group's close isn't swallowed by a script that ends in a comment.
     let (cmd, log_arg) = if logged { (format!("{{ {script} \"$1\"\n}} >>\"$2\" 2>&1"), log.to_string_lossy().to_string()) } else { (format!("{script} \"$1\""), String::new()) };
     let args = vec!["-c".to_string(), cmd, "sh".to_string(), name, log_arg];
-    match crate::proc::run_with(std::path::Path::new("/bin/sh"), &args, Some(std::path::Path::new(&top)), SCRIPT_SECS, &env, None) {
+    match crate::proc::run_with(&crate::proc::sh(), &args, Some(std::path::Path::new(&top)), SCRIPT_SECS, &env, None) {
         Err(crate::proc::RunError::Spawn(e)) => Err(format!("the release script couldn't start: {e}")),
         Err(crate::proc::RunError::TimedOut) => Err(format!("the release script ran past {} minutes and was stopped", SCRIPT_SECS as i64 / 60)),
         Ok(o) if o.code == Some(0) => Ok(top),

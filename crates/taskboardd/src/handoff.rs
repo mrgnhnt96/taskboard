@@ -445,7 +445,7 @@ fn worktree_and_lock_lines(app: &App, t: &Row, ctx: &Row) -> Result<Vec<String>>
         None => false,
     };
     if let Some(slot) = slot.filter(|_| !held) {
-        let name = slot.rsplit('/').next().unwrap_or(slot);
+        let name = slot.rsplit(crate::util::SEPARATORS).next().unwrap_or(slot);
         let tb = board::tb_cmd(app);
         let now = match crate::slots::held_by_other(app, slot, t)? {
             Some(o) => format!(" and {} works there now", rf("task", o.id())),
@@ -456,7 +456,7 @@ fn worktree_and_lock_lines(app: &App, t: &Row, ctx: &Row) -> Result<Vec<String>>
              Run {tb} slot claim and work in the folder it prints."
         ));
     } else if let Some(slot) = slot {
-        let name = slot.rsplit('/').next().unwrap_or(slot);
+        let name = slot.rsplit(crate::util::SEPARATORS).next().unwrap_or(slot);
         let base = ctx.s("worktree_base").map(|b| format!(", detached at {b}")).unwrap_or_default();
         lines.push(format!(
             "The board gave the task the worktree {name} from its pool: {slot}{base}. Work there and make the task's branch \

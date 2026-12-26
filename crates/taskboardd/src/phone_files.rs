@@ -292,7 +292,7 @@ pub fn drop(app: &App, phone: &str, id: &str) -> Result<()> {
 /// The files of `of` that are on this Mac, for an agent to read.
 pub fn paths(app: &App, of: Of) -> Result<Vec<PathBuf>> {
     let all = attached(app, of)?;
-    Ok(all.iter().map(|a| a.st("url")).filter(|u| u.starts_with('/')).map(PathBuf::from).filter(|p| p.is_file()).collect())
+    Ok(all.iter().map(|a| a.st("url")).filter(|u| is_full_path(u)).map(PathBuf::from).filter(|p| p.is_file()).collect())
 }
 
 /// The folders `files` are in: each file a phone sent has its own, so an agent given these sees no others.

@@ -11,9 +11,8 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::os::unix::fs::MetadataExt;
-use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use crate::app::App;
 use crate::util::*;
@@ -35,22 +34,31 @@ fn unit_hash(name: &str) -> Option<&str> {
 }
 
 /// The newest read or write of a file at or under `p`. A dir's own times move when it's only listed
-/// (this sweep lists them), so only files count. Unknown counts as now, so it's kept.
+/// (this sweep lists them), so only files count. Unknown counts as now, so it's kept. (Windows often
+/// keeps no read times on a large drive, so there a unit builds only read can look unused, and is
+/// built again once.)
 fn last_used(p: &Path) -> f64 {
     let Ok(m) = fs::symlink_metadata(p) else { return f64::MAX };
     if !m.is_dir() {
-        return (m.atime() as f64).max(m.mtime() as f64);
+        let secs = |t: std::io::Result<SystemTime>| t.ok().and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs()) as f64;
+        return secs(m.accessed()).max(secs(m.modified()));
     }
     fs::read_dir(p).into_iter().flatten().flatten().map(|e| last_used(&e.path())).fold(0.0, f64::max)
 }
 
-/// Bytes on disk at or under `p`, a hard-linked file's split between its links.
+/// Bytes on disk at or under `p`, a hard-linked file's split between its links (on Windows its length).
 fn size(p: &Path) -> u64 {
     let Ok(m) = fs::symlink_metadata(p) else { return 0 };
     if m.is_dir() {
         return fs::read_dir(p).into_iter().flatten().flatten().map(|e| size(&e.path())).sum();
     }
-    m.blocks() * 512 / m.nlink().max(1)
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        m.blocks() * 512 / m.nlink().max(1)
+    }
+    #[cfg(not(unix))]
+    m.len()
 }
 
 pub(crate) fn remove(p: &Path) {
@@ -83,14 +91,15 @@ impl Lock {
             return Some(Lock(None));
         }
         let f = fs::OpenOptions::new().read(true).write(true).open(&path).ok()?;
-        (unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(Lock(Some(f)))
+        // Cargo's own lock: `flock` on Unix, a whole-file `LockFileEx` on Windows, as std's is.
+        f.try_lock().is_ok().then_some(Lock(Some(f)))
     }
 }
 
 impl Drop for Lock {
     fn drop(&mut self) {
         if let Some(f) = &self.0 {
-            unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_UN) };
+            let _ = f.unlock();
         }
     }
 }

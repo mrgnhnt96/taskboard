@@ -6,8 +6,7 @@ use taskboardd::phone_away;
 use super::*;
 
 const HOST: &str = "studio.tail0000.ts.net";
-const COMMAND: &str = r#"#!/usr/bin/env python3
-import json, os, sys, time
+const COMMAND: &str = r#"import json, os, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[1:]
 with open(here + "/calls", "a") as f:
@@ -47,7 +46,7 @@ else:
 s["serve"] = {k: v for k, v in c.items() if v}
 with open(here + "/new", "w") as f:
     json.dump(s, f)
-os.rename(here + "/new", here + "/state.json")
+os.replace(here + "/new", here + "/state.json")
 "#;
 
 struct Tailscale {
@@ -57,10 +56,13 @@ struct Tailscale {
 impl Tailscale {
     /// Signed in, with nothing served, and installed on `b`'s Mac.
     fn on(b: &Board) -> Tailscale {
-        use std::os::unix::fs::PermissionsExt;
         let t = Tailscale { dir: tempfile::tempdir().unwrap() };
-        std::fs::write(t.command(), COMMAND).unwrap();
-        std::fs::set_permissions(t.command(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Started by a shell script, which Git Bash runs on Windows (without rewriting the `/` among its arguments).
+        let program = t.dir.path().join("tailscale.py");
+        std::fs::write(&program, COMMAND).unwrap();
+        let start = format!("#!/bin/sh\nexport MSYS_NO_PATHCONV=1\nexec python3 '{}' \"$@\"\n", taskboardd::proc::sh_path(&program));
+        std::fs::write(t.command(), start).unwrap();
+        taskboardd::proc::make_runnable(&t.command()).unwrap();
         let status = json!({
             "BackendState": "Running", "Self": {"DNSName": format!("{HOST}.")},
             "CurrentTailnet": {"MagicDNSEnabled": true}, "CertDomains": [HOST],

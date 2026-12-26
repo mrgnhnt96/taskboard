@@ -104,7 +104,7 @@ pub fn state(app: &App, phone: &Row) -> Value {
         _ if phone.s("push_refused").is_some() => ("refused", Some("Apple didn't accept this phone's notification token.")),
         _ => ("no_token", Some("This phone hasn't turned notifications on.")),
     };
-    json!({"state": state, "why": why})
+    json!({"state": state, "why": why.map(crate::phone_net::here)})
 }
 
 /// `POST /phone/push`: the token Apple gave the phone. One Apple just refused stays refused.
