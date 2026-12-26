@@ -88,13 +88,15 @@ pub fn on_app_actions(fake: bool, cx: &mut App) {
 }
 
 /// Opens the app's log: in Console on macOS; elsewhere in what opens a `.log` file (Notepad, as Windows
-/// comes).
+/// comes; the desktop's text editor on Linux).
 fn open_log(log: &std::path::Path) {
     if cfg!(target_os = "macos") {
         let _ = std::process::Command::new("open").arg("-a").arg("Console").arg(log).spawn();
     } else if cfg!(windows) {
         let _ = taskboardd::proc::command("explorer").arg(log).spawn();
     }
+    #[cfg(target_os = "linux")]
+    crate::linux::open(log);
 }
 
 #[cfg(all(target_os = "macos", not(test)))]

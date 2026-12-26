@@ -37,7 +37,11 @@ pub const HERE: &str = if cfg!(windows) {
 
 /// A message about this Mac, which says PC on one, and computer on Linux.
 pub fn here(text: &str) -> String {
-    if cfg!(target_os = "macos") { text.into() } else { text.replace("This Mac", THIS_MAC).replace("this Mac", HERE) }
+    if cfg!(target_os = "macos") {
+        return text.into();
+    }
+    let kind = HERE.trim_start_matches("this ");
+    text.replace("This Mac", THIS_MAC).replace("this Mac", HERE).replace("your Mac", &format!("your {kind}")).replace("the Mac", &format!("the {kind}"))
 }
 
 /// Apple's own tool for the application firewall. Reading takes no admin rights.

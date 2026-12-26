@@ -112,7 +112,6 @@ impl Sec {
     fn glyph(self) -> &'static str {
         match self {
             Sec::Accounts => "@",
-            // drawn, as no letter looks like one
             Sec::Phones => "",
             Sec::History => "◷",
             Sec::Usage => "◔",
@@ -122,6 +121,16 @@ impl Sec {
             Sec::Reviewers => "☺",
             Sec::Worktrees => "⑂",
             Sec::System => "⚙",
+        }
+    }
+
+    /// Drawn instead of its `glyph`, where no letter looks like it or the system's fonts lack one.
+    fn icon(self) -> Option<kit::Icon> {
+        match self {
+            Sec::Phones => Some(kit::Icon::Phone),
+            #[cfg(target_os = "linux")]
+            Sec::Worktrees => Some(kit::Icon::Fork),
+            _ => None,
         }
     }
 }
@@ -886,12 +895,33 @@ impl SettingsWindow {
 
 const SIDEBAR_W: f32 = 228.;
 
+/// Where the accounts' tokens are kept.
+const TOKENS: &str = if cfg!(windows) {
+    "Tokens stay in Windows Credential Manager."
+} else if cfg!(target_os = "linux") {
+    "Tokens stay in your keyring."
+} else {
+    "Tokens stay in your login Keychain."
+};
+
+/// GitHub's browser sign-in, without the GitHub CLI.
+const GH_NOTE: &str = if cfg!(target_os = "linux") {
+    "Paste a token below, or install the GitHub CLI (cli.github.com) to sign in with the browser."
+} else {
+    "Paste a token below, or install the GitHub CLI (brew install gh) to sign in with the browser."
+};
+
 /// Drags the window from empty space; a double click zooms, like a title bar.
 pub(crate) fn drag_window(ev: &MouseDownEvent, window: &mut Window, _: &mut App) {
-    if ev.click_count >= 2 {
-        window.titlebar_double_click();
-    } else {
+    if ev.click_count < 2 {
         window.start_window_move();
+    } else if cfg!(target_os = "linux") {
+        // GPUI's `titlebar_double_click` does nothing on Linux.
+        if window.is_resizable() {
+            window.zoom_window();
+        }
+    } else {
+        window.titlebar_double_click();
     }
 }
 
@@ -910,7 +940,7 @@ impl Render for SettingsWindow {
             Sec::Worktrees => self.worktrees_page(&t, cx).into_any_element(),
             Sec::System => self.system_page(&t, cx).into_any_element(),
         };
-        div()
+        let root = div()
             .id("settings-root")
             .track_focus(&self.focus)
             .key_context("TaskboardSettings")
@@ -940,7 +970,8 @@ impl Render for SettingsWindow {
                         d.child(div().mx(px(28.)).mb(px(10.)).px(px(12.)).py(px(8.)).rounded(px(8.)).bg(t.warn_soft).text_color(t.warn_fg).text_size(px(12.)).child(format!("The board didn't answer: {e}")))
                     })
                     .child(body),
-            )
+            );
+        crate::ui::caption::wrap(&t, window, cx, || "Settings".into(), root)
     }
 }
 
@@ -971,7 +1002,10 @@ impl SettingsWindow {
                     .cursor_pointer()
                     .when(on, |d| d.bg(t.panel_2).font_weight(FontWeight::SEMIBOLD))
                     .when(!on, |d| d.hover(move |s| s.bg(hover.opacity(0.6))))
-                    .child(div().w(px(15.)).flex().justify_center().font_weight(FontWeight::BOLD).text_color(if on { t.accent } else { t.muted }).map(|d| if sec == Sec::Phones { d.child(kit::icon(kit::Icon::Phone, 15., if on { t.accent } else { t.muted })) } else { d.child(sec.glyph()) }))
+                    .child(div().w(px(15.)).flex().justify_center().font_weight(FontWeight::BOLD).text_color(if on { t.accent } else { t.muted }).map(|d| match sec.icon() {
+                        Some(icon) => d.child(kit::icon(icon, 15., if on { t.accent } else { t.muted })),
+                        None => d.child(sec.glyph()),
+                    }))
                     .child(div().flex_1().min_w_0().truncate().child(sec.label()))
                     .when(n > 0, |d| {
                         d.child(
@@ -1121,7 +1155,7 @@ impl SettingsWindow {
                 card = card.child(self.cli_line(t, id, "tb accounts", cx)).child(self.cli_line(t, &format!("{id}-use"), agent_cli(id), cx));
             }
         }
-        list.child(card).child(div().px(px(4.)).text_size(px(11.5)).line_height(px(16.)).text_color(t.muted).child(if cfg!(windows) { "Tokens stay in Windows Credential Manager." } else { "Tokens stay in your login Keychain." }))
+        list.child(card).child(div().px(px(4.)).text_size(px(11.5)).line_height(px(16.)).text_color(t.muted).child(TOKENS))
     }
 
     // -------------------------------------------------------------- accounts
@@ -1295,7 +1329,7 @@ impl SettingsWindow {
             let note = if has_gh {
                 "Opens GitHub in your browser with a one-time code. The board keeps its own token; gh's sign-in isn't changed."
             } else {
-                "Paste a token below, or install the GitHub CLI (brew install gh) to sign in with the browser."
+                GH_NOTE
             };
             rows.push(
                 line(t, "gh-out", false, false, "Sign in with the browser", note, None)

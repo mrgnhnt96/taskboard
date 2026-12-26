@@ -564,8 +564,8 @@ pub fn tip_box(t: &Theme, text: impl Into<SharedString>) -> Div {
 }
 
 /// A window's title bar. On macOS the window's content runs up under the traffic lights, placed at
-/// `lights`; elsewhere (Windows) the window keeps the system's title bar, whose minimize, maximize
-/// and close buttons the app doesn't draw.
+/// `lights`; elsewhere the window keeps the system's title bar, whose minimize, maximize and close
+/// buttons the app doesn't draw (but see `caption.rs` for a Linux desktop without one).
 pub fn titlebar(title: &'static str, lights: Point<Pixels>) -> TitlebarOptions {
     if cfg!(target_os = "macos") {
         TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: Some(lights) }
@@ -723,6 +723,18 @@ pub enum Icon {
     Midna,
     /// A phone.
     Phone,
+    /// `⑂`, which few Linux fonts have.
+    #[cfg(target_os = "linux")]
+    Fork,
+    /// The title row's buttons, where the app draws them (`caption.rs`).
+    #[cfg(target_os = "linux")]
+    WindowMin,
+    #[cfg(target_os = "linux")]
+    WindowMax,
+    #[cfg(target_os = "linux")]
+    WindowRestore,
+    #[cfg(target_os = "linux")]
+    WindowClose,
 }
 
 /// A crescent: the disc at (cx, cy) radius r less the disc at (bx, by) radius br, as one outline
@@ -802,6 +814,25 @@ pub fn icon(kind: Icon, size: f32, color: Hsla) -> impl IntoElement {
                 Icon::Phone => {
                     rect(6., 2.25, 12., 19.5, 3., 2.1, window);
                     poly(&[(10.5, 18.6), (13.5, 18.6)], 2.1, window);
+                }
+                #[cfg(target_os = "linux")]
+                Icon::Fork => {
+                    poly(&[(5., 4.), (5., 9.), (12., 13.), (19., 9.), (19., 4.)], 2.4, window);
+                    poly(&[(12., 13.), (12., 21.)], 2.4, window);
+                }
+                #[cfg(target_os = "linux")]
+                Icon::WindowMin => poly(&[(5., 12.), (19., 12.)], 1.8, window),
+                #[cfg(target_os = "linux")]
+                Icon::WindowMax => rect(5., 5., 14., 14., 1.5, 1.8, window),
+                #[cfg(target_os = "linux")]
+                Icon::WindowRestore => {
+                    rect(4., 8., 12., 12., 1.5, 1.8, window);
+                    poly(&[(8.5, 4.), (20., 4.), (20., 15.5)], 1.8, window);
+                }
+                #[cfg(target_os = "linux")]
+                Icon::WindowClose => {
+                    poly(&[(5.5, 5.5), (18.5, 18.5)], 1.8, window);
+                    poly(&[(18.5, 5.5), (5.5, 18.5)], 1.8, window);
                 }
                 Icon::Midna => {
                     rect(3., 3., 18., 18., 4.5, 2., window);

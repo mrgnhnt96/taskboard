@@ -882,13 +882,13 @@ impl Picker {
     }
 }
 
-/// `/Users/alex/x` → `~/x`, and on Windows `C:\Users\alex\x` → `~\x`.
+/// `/Users/alex/x` (`/home/alex/x` on Linux) → `~/x`, and on Windows `C:\Users\alex\x` → `~\x`.
 fn home_tilde(p: &str) -> String {
     let windows = || {
         let (drive, rest) = p.split_at_checked(1)?;
         drive.chars().all(|c| c.is_ascii_alphabetic()).then(|| rest.strip_prefix(r":\Users\")).flatten()
     };
-    match p.strip_prefix("/Users/").or_else(|| if cfg!(windows) { windows() } else { None }) {
+    match p.strip_prefix(if cfg!(target_os = "linux") { "/home/" } else { "/Users/" }).or_else(|| if cfg!(windows) { windows() } else { None }) {
         Some(rest) => match rest.find(taskboardd::util::SEPARATORS) {
             Some(i) => format!("~{}", &rest[i..]),
             None => "~".into(),
@@ -1557,8 +1557,9 @@ mod tests {
 
     #[test]
     fn a_project_under_a_users_folder_is_shown_from_tilde() {
-        assert_eq!(home_tilde("/Users/alex/code/webapp"), "~/code/webapp");
-        assert_eq!(home_tilde("/Users/alex"), "~");
+        let home = if cfg!(target_os = "linux") { "/home/alex" } else { "/Users/alex" };
+        assert_eq!(home_tilde(&format!("{home}/code/webapp")), "~/code/webapp");
+        assert_eq!(home_tilde(home), "~");
         assert_eq!(home_tilde("/opt/webapp"), "/opt/webapp");
         let windows = if cfg!(windows) { r"~\code\webapp" } else { r"C:\Users\alex\code\webapp" };
         assert_eq!(home_tilde(r"C:\Users\alex\code\webapp"), windows);
@@ -1572,7 +1573,8 @@ mod tests {
             json!({"id": 2, "name": "Billing revamp", "project": "api"}),
             json!({"id": 3, "name": "Archived", "project": "api", "archived": true}),
         ];
-        let state = json!({"projects": [{"name": "webapp", "path": "/Users/alex/code/webapp"}, {"name": "api"}]});
+        let path = if cfg!(target_os = "linux") { "/home/alex/code/webapp" } else { "/Users/alex/code/webapp" };
+        let state = json!({"projects": [{"name": "webapp", "path": path}, {"name": "api"}]});
         let none = vec![("none".to_string(), "Not in a goal".to_string())];
         let all = picker_items(true, "G2", &none, "", "", &state, &goals);
         assert_eq!(all.iter().map(|x| x.v.as_str()).collect::<Vec<_>>(), ["none", "G2", "G1"]);

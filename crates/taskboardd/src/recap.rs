@@ -647,7 +647,7 @@ fn labels() -> Value {
         "first": "The first release the board recorded for the project",
         "est_human_min": "What the merged tasks would have taken a developer by hand, as estimated",
         "est_agent_min": "Agent time those same tasks took",
-        "waiting": "Time tasks waited on you while you were at the Mac in work hours",
+        "waiting": crate::phone_net::here("Time tasks waited on you while you were at the Mac in work hours"),
         "usage": "Plan usage, in percent of each limit",
         "slowest": "The finished tasks that took the most agent time, all their runs counted",
         "heat": "Finished tasks by weekday and hour",
