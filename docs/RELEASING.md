@@ -1,7 +1,8 @@
 # Releasing Taskboard
 
-Taskboard ships the way Midna does: a version tag builds, signs and notarizes the app in CI,
-packs it in a DMG and publishes a GitHub release. The website (`site/`, taskboard.mrgnhnt.com)
+Taskboard ships the way Midna does: CI builds the version tag for both platforms, a signed and
+notarized Mac app in a DMG and a Windows zip, and publishes them in one GitHub release. If either
+platform fails, nothing is published. The website (`site/`, taskboard.mrgnhnt.com)
 points its Download button at the newest release with a DMG, betas included.
 
 ## Cut a release
@@ -38,9 +39,10 @@ afterwards with `tb release cut <name> --no-script`.
 release than the last public one, a beta than every tag. It writes the version into
 `Cargo.toml`/`Cargo.lock` (`scripts/set-version.sh`), sets the Claude Code plugin's version from a
 hash of its files (`scripts/plugin-version.sh`), commits, tags `vX.Y.Z` and pushes the branch and
-tag together.
+tag together, then starts `.github/workflows/release.yml` for the tag. Its jobs `mac` and `windows`
+run side by side, and `publish` runs only when both passed.
 
-The tag runs `.github/workflows/release.yml` on a `macos-15` runner, which:
+`mac`, on a `macos-15` runner:
 
 1. checks the files' version matches the tag, and the plugin's matches its files
 2. imports the Developer ID certificate into a throwaway keychain
@@ -51,16 +53,31 @@ The tag runs `.github/workflows/release.yml` on a `macos-15` runner, which:
 5. packs the stapled app as `Taskboard-<version>.app.tar.gz`, for the app's updater
 6. `scripts/build-dmg.sh` (branded window, `packaging/assets/dmg`), signs, notarizes and staples
    the DMG
-7. publishes the GitHub release with `Taskboard-<version>-macos-arm64.dmg`, the `.app.tar.gz`
-   and generated notes (betas as prereleases)
+
+`windows` is `.github/workflows/package-windows.yml`, on `windows-2022` runners:
+
+1. checks the files' version matches the tag
+2. `packaging/windows/build.sh --zip` builds `Taskboard-<version>-windows-x64.zip`. It isn't signed,
+   so Windows warns on the first run (`docs/INSTALL-windows.md`)
+3. on a second runner that built nothing, `packaging/windows/install-check.ps1` installs the zip,
+   runs the startup entry as signing in does, installs it over an older version while that's
+   running, and uninstalls it
+
+`publish` checks all three files are there, then publishes the GitHub release with
+`Taskboard-<version>-macos-arm64.dmg`, the `.app.tar.gz`, the Windows zip and generated notes (betas
+as prereleases).
+
+PRs that touch the Windows packaging run `package-windows.yml` too, and it can be started by hand on
+any branch. Without a tag it builds and checks the same way and publishes nothing.
 
 ## When a release fails
 
 If `release.sh` stops (wrong branch, a dirty tree, an old version, a rejected push), nothing is
 recorded: fix what it says and run `tb release cut` again with the same name.
 
-If the workflow fails after the tag is pushed, mark the release failed, then cut the same name
-again:
+If the workflow fails after the tag is pushed for a reason outside the code (a runner, Apple's
+notary), re-run its failed jobs on GitHub: the files of a platform that passed are kept for 7 days.
+Otherwise mark the release failed, then cut the same name again:
 
 ```sh
 tb release fail R12
@@ -73,14 +90,21 @@ release the failed run published, and force-pushes the tag, which starts the wor
 
 ## Updates
 
-The app updates itself from the release's `.app.tar.gz` (`crates/taskboard-app/src/updater.rs`):
-it checks the archive against GitHub's sha256 for it, unpacks it, checks the app's signature,
-notarization and team, and swaps it in. A release without the archive isn't offered as an update.
-It used to install from the DMG, but mounting and unmounting a fresh DMG took about 14 seconds.
+The app updates itself from the newest release that has its platform's file
+(`crates/taskboard-app/src/updater.rs`); a release without it isn't offered.
+
+**Mac**, from the `.app.tar.gz`: it checks the archive against GitHub's sha256 for it, unpacks it,
+checks the app's signature, notarization and team, and swaps it in. It used to install from the DMG,
+but mounting and unmounting a fresh DMG took about 14 seconds.
+
+**Windows**, from the `-windows-x64.zip`: it checks the zip against GitHub's sha256, unpacks it
+beside the install, checks it's Taskboard and the version the release names, moves the old files
+aside and the new ones in, and restarts. If a file won't move, the old ones go back. The old files
+are deleted at the next launch, since Windows won't delete a running program.
 
 ## Repository secrets and variables
 
-The same Apple credentials as Midna's release workflow.
+The same Apple credentials as Midna's release workflow. Only the `mac` job uses them.
 
 | Name | Kind | What |
 |---|---|---|
@@ -92,7 +116,14 @@ The same Apple credentials as Midna's release workflow.
 
 ## By hand (no CI)
 
-The same steps as the workflow, for a build when CI can't run:
+The same steps as the workflow, for a build when CI can't run. The Windows zip needs a Windows
+machine (Git Bash, Rust and the Visual Studio C++ build tools):
+
+```sh
+packaging/windows/build.sh --version 1.1.0 --out dist/1.1.0 --zip   # dist/1.1.0/Taskboard-1.1.0-windows-x64.zip
+```
+
+Copy it to the Mac, then there:
 
 ```sh
 packaging/build-app.sh --version 1.1.0 --out dist/1.1.0   # Developer ID signed when the cert is in the keychain
@@ -103,6 +134,7 @@ codesign --force --timestamp --sign "Developer ID Application: Morgan Hunt (U2G2
 xcrun notarytool submit Taskboard-1.1.0-macos-arm64.dmg --keychain-profile taskboard-notary --wait
 xcrun stapler staple Taskboard-1.1.0-macos-arm64.dmg
 gh release create v1.1.0 Taskboard-1.1.0-macos-arm64.dmg Taskboard-1.1.0.app.tar.gz \
+  Taskboard-1.1.0-windows-x64.zip \
   --title "Taskboard 1.1.0" --generate-notes --latest   # a beta: --prerelease --latest=false
 ```
 

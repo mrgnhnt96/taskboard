@@ -1,6 +1,6 @@
 # taskboard
 
-A native macOS app (Rust + GPUI) that is a task board for Claude Code sessions running in the Midna terminal app.
+A native Mac and Windows app (Rust + GPUI) that is a task board for Claude Code sessions running in the Midna terminal app.
 
 It shows what every Claude terminal is doing, and holds the work queued for them: tasks, goals (ordered
 groups of tasks) and a backlog of issues the agents found along the way. It starts Claude terminals for
@@ -26,6 +26,7 @@ It's built like Midna: a daemon that owns the work, a CLI for agents, and a GPUI
 | `docs/HOOKS.md` | Your own commands, run at each step of the board's flow (`hooks.json`): they can stop or skip a step. |
 | `docs/STREAM.md` | The work event stream a relay posts PR, build, push and Jira events to (`POST /stream/events`). |
 | `docs/REVIEW-PROTOCOL.md` | The contract between the board and a project's pre-PR code reviewer (`[code_review]`). |
+| `docs/INSTALL-windows.md` | Installing, updating and removing Taskboard on Windows. |
 | `docs/RELEASING.md` | Cutting a release with `tb release cut`, and what to do when one fails. |
 | `docs/CUTOVER.md` | Moving over from the old Python board: stop it, `taskboardd import` its `tasks.db`, swap the plugin, start. |
 | `docs/PARITY.md` | The audit of the app against the web board it replaced, with the tests that hold each behaviour. |
@@ -46,6 +47,10 @@ update); the tooltip says which.
 
 If macOS asks, switch Taskboard on in System Settings ▸ General ▸ Login Items (the app shows a banner until you do).
 `/Applications/Taskboard.app/Contents/MacOS/taskboardd init` writes a starting config.
+
+On Windows, download the zip from the [releases](https://github.com/mrgnhnt96/taskboard/releases) and run
+`taskboard-app.exe` from it; it installs and updates itself ([docs/INSTALL-windows.md](docs/INSTALL-windows.md)). From
+a checkout, `scripts/install-app.sh` and `scripts/dev-app.sh` work there too, in Git Bash.
 
 Coming from the old board? Follow `docs/CUTOVER.md` first: it holds the same port, and
 `taskboardd import` brings its tasks, goals and backlog over with their numbers.
@@ -194,5 +199,5 @@ repo with write access: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/taskboard-release
 ## Removing it
 
 1. `claude plugin uninstall task-board@taskboard` and `claude plugin marketplace remove taskboard`.
-2. `/Applications/Taskboard.app/Contents/MacOS/taskboard-app --uninstall` (stops and unregisters the daemon, removes the `tb` link), then delete the app.
+2. `/Applications/Taskboard.app/Contents/MacOS/taskboard-app --uninstall` (stops and unregisters the daemon, removes the `tb` link), then delete the app. On Windows, uninstall Taskboard in Settings ▸ Apps.
 3. If you don't want the data, delete `~/.config/taskboard`.

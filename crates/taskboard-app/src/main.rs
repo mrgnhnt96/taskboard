@@ -51,6 +51,8 @@ mod ui;
 mod updater;
 #[cfg(windows)]
 mod win;
+#[cfg(windows)]
+mod win_install;
 
 use gpui_kit::*;
 use theme::Theme;
@@ -114,6 +116,14 @@ fn main() {
     if let Some(code) = install::headless(&args) {
         std::process::exit(code);
     }
+    // Windows: a release folder run from anywhere but its install folder installs itself there
+    // (or starts, updates or refuses the copy installed) and goes.
+    #[cfg(windows)]
+    if std::env::var("TASKBOARD_BACKEND").as_deref() != Ok("fake")
+        && let Some(code) = win_install::place()
+    {
+        std::process::exit(code);
+    }
     let backend = backend::from_env();
     // Windows: one app per install. A second launch (a clicked link, the Start menu again) hands its
     // links to the first and goes.
@@ -127,6 +137,8 @@ fn main() {
         _ => None,
     };
     log::info(format!("started v{} ({} backend)", updater::VERSION, backend.label()));
+    #[cfg(windows)]
+    updater::clean_up();
     // The reader's UI state (the web board's localStorage); the sample board keeps it in memory.
     prefs::init(backend.label() != "fake");
     let size_env = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
