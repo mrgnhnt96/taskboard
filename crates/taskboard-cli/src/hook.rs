@@ -1611,6 +1611,30 @@ fn deny(reason: &str) {
     let _ = so.flush();
 }
 
+/// A loop that sleeps between checks (`Start-Sleep -Seconds 5` in PowerShell), and a build or test
+/// that can run for minutes: what the plugin's `bin/wait-hint` looks for.
+static SLEEP_LOOP_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"(?i)(?:until|while)[^"]*sleep\s+(?:-\w+\s+)?[0-9]"#).unwrap());
+static LONG_BUILD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"cargo (?:build|test|nextest|clippy)|flutter test").unwrap());
+
+/// `tb hook WaitHint`, from PreToolUse on Windows' shell tools: what the plugin's `bin/wait-hint` says
+/// elsewhere, as a `sh` script can't run on a PC without Git. Change the two together.
+fn wait_hint(payload: &Value) -> Option<Value> {
+    if !is_shell(payload["tool_name"].as_str().unwrap_or("")) {
+        return None;
+    }
+    let command = payload["tool_input"]["command"].as_str()?;
+    let mut out = json!({"hookEventName": "PreToolUse"});
+    if SLEEP_LOOP_RE.is_match(command) {
+        out["permissionDecision"] = json!("deny");
+        out["permissionDecisionReason"] = json!("Don't poll in a sleep loop. Run the build or test itself with run_in_background: true and wait for its completion notice; it re-invokes you when it exits. To wait on a condition you can't run, use Monitor.");
+    } else if LONG_BUILD_RE.is_match(command) && payload["tool_input"]["run_in_background"] != true {
+        out["additionalContext"] = json!("A long build or test in the foreground can hit the 10-minute Bash timeout and lose its output. If it may take more than a couple of minutes, run it with run_in_background: true and wait for the completion notice instead. Run cargo check before cargo test.");
+    } else {
+        return None;
+    }
+    Some(json!({"hookSpecificOutput": out}))
+}
+
 /// `PreToolUse` on Bash: runs the command with its input from /dev/null, so a stray `cat > file`, a
 /// `read` or an interactive prompt meets the end of its input and fails at once instead of waiting
 /// for typing that never comes, which holds the turn (and its task) open for good. Heredocs and pipes
@@ -1893,6 +1917,12 @@ pub fn run(event_arg: Option<&str>) -> i32 {
     if hook == "ToolEnd" {
         // `tb hook ToolEnd`, from PostToolUse and PostToolUseFailure: the call's window closes.
         tool_window(&payload, &session, "hook.tool_end");
+        return 0;
+    }
+    if hook == "WaitHint" {
+        if let Some(o) = wait_hint(&payload) {
+            let _ = std::io::stdout().write_all(o.to_string().as_bytes());
+        }
         return 0;
     }
     if hook == "EditDone" {
@@ -3052,6 +3082,40 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// `tb hook WaitHint` answers as the plugin's script does, so Windows' hint doesn't drift from it.
+    #[cfg(unix)]
+    #[test]
+    fn the_wait_hint_says_what_the_plugin_s_script_says() {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugin/task-board/bin/wait-hint");
+        for (input, says) in [
+            (json!({"command": "until curl -s localhost; do sleep 5; done"}), true),
+            (json!({"command": "while true\ndo\n  sleep 10\ndone"}), true),
+            (json!({"command": "cargo test -p taskboardd"}), true),
+            (json!({"command": "cargo test -p taskboardd", "run_in_background": true}), false),
+            (json!({"command": "sleep 5"}), false),
+            (json!({"command": "git status"}), false),
+        ] {
+            let payload = json!({"tool_name": "Bash", "tool_input": input});
+            let mut sh = std::process::Command::new(&script).env("MIDNA_SESSION", "1").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+            sh.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+            let out = sh.wait_with_output().unwrap().stdout;
+            let ours = wait_hint(&payload);
+            assert_eq!(ours.is_some(), says, "{payload}");
+            assert_eq!(ours, serde_json::from_slice(&out).ok(), "{payload}");
+        }
+    }
+
+    #[test]
+    fn the_wait_hint_reads_powershell() {
+        let hint = |command: &str| wait_hint(&json!({"tool_name": "PowerShell", "tool_input": {"command": command}}));
+        for poll in ["while (-not (Test-Path out.txt)) { Start-Sleep -Seconds 5 }", "While ($true) { start-sleep 2 }"] {
+            assert_eq!(hint(poll).unwrap()["hookSpecificOutput"]["permissionDecision"], "deny", "{poll}");
+        }
+        assert!(hint("cargo build").unwrap()["hookSpecificOutput"]["additionalContext"].is_string());
+        assert_eq!(hint("Start-Sleep -Seconds 5"), None);
+        assert_eq!(wait_hint(&json!({"tool_name": "Read", "tool_input": {"command": "cargo build"}})), None);
+    }
+
     #[test]
     fn knows_whether_the_loaded_hooks_send_tool_end() {
         let dir = std::env::temp_dir().join(format!("tb-old-hooks-{}", std::process::id()));
@@ -3065,6 +3129,9 @@ mod tests {
         assert!(!hooks_send_tool_end(Some(&old), &settings), "an older plugin's hooks.json from before ToolEnd");
         assert!(hooks_send_tool_end(None, &settings), "the hooks in settings.json");
         assert!(hooks_send_tool_end(Some(&dir.join("new")), &settings), "a plugin without hooks of its own");
+        let direct = json!({"hooks": {"PostToolUse": [{"matcher": "PowerShell", "hooks": [{"type": "command", "command": r"C:\Taskboard\tb.exe", "args": ["hook", "ToolEnd"]}]}]}});
+        std::fs::write(&settings, direct.to_string()).unwrap();
+        assert!(hooks_send_tool_end(None, &settings), "Windows' entries, with args");
         std::fs::write(&settings, json!({"model": "opus"}).to_string()).unwrap();
         assert!(!hooks_send_tool_end(None, &settings), "no hooks installed");
         let _ = std::fs::remove_dir_all(&dir);
