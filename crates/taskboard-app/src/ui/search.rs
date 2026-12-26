@@ -1100,7 +1100,7 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
             let k = (m.search.sel.min(n - 1) + if down { 1 } else { n - 1 }) % n;
             select(m, k, true, cx);
         }
-        "enter" if ev.keystroke.modifiers.platform => {
+        "enter" if ev.keystroke.modifiers.secondary() => {
             cx.stop_propagation();
             if let Some(url) = v.hit(m.search.sel.min(n.saturating_sub(1))).and_then(|h| h.pr.clone()) {
                 close(m, window, cx);

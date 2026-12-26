@@ -690,6 +690,7 @@ fn login_status(_bundle: &Path) -> LoginItem {
 pub fn try_again_words(s: &LoginItem) -> Option<&'static str> {
     match s {
         LoginItem::Enabled => Some("The board is set to start on its own."),
+        LoginItem::RequiresApproval if cfg!(windows) => Some("Registered. Switch on Taskboard in Startup apps."),
         LoginItem::RequiresApproval => Some("Registered. Switch on Taskboard in Login Items."),
         _ => None,
     }
@@ -772,7 +773,8 @@ mod tests {
             assert!(!can_try_again(&s), "{s:?}");
         }
         assert_eq!(try_again_words(&LoginItem::Enabled), Some("The board is set to start on its own."));
-        assert!(try_again_words(&LoginItem::RequiresApproval).is_some_and(|w| w.contains("Login Items")));
+        let place = if cfg!(windows) { "Startup apps" } else { "Login Items" };
+        assert!(try_again_words(&LoginItem::RequiresApproval).is_some_and(|w| w.contains(place)));
         assert_eq!(try_again_words(&LoginItem::Blocked), None, "the row says the port is still held");
         assert_eq!(try_again_words(&LoginItem::Failed("x".into())), None);
     }

@@ -139,7 +139,7 @@ pub fn items(i: &Inputs) -> Vec<Item> {
         out.push(item(Tone::Act, LOGIN.title, LOGIN.line, vec![(LOGIN.open, Act::OpenLoginItems)]));
     }
     if !i.hooks_busy && i.hooks_failed.is_none() {
-        let by_app = if i.can_install { "" } else { " Install them from Taskboard.app." };
+        let by_app = if i.can_install { "" } else if cfg!(windows) { " Install them from the installed app." } else { " Install them from Taskboard.app." };
         let install = |label: &'static str| if i.can_install { vec![(label, Act::InstallHooks)] } else { vec![] };
         match i.hooks {
             Hooks::NotInstalled => out.push(item(
@@ -384,7 +384,7 @@ pub fn footer(m: &mut MainWindow, t: &Theme, w: f32, cx: &mut Context<MainWindow
     row.child(
         button("open-settings", "status.settings")
             .aria_label("Settings")
-            .aria_keyshortcuts("Meta+,")
+            .aria_keyshortcuts(kit::aria_shortcut(","))
             .flex_none()
             .justify_center()
             .size(px(28.))
@@ -465,7 +465,7 @@ fn usage_menu(t: &Theme, w: f32, u: &UsageView, seen: Option<String>, at: Point<
                 window.dispatch_action(Box::new(crate::OpenUsageSettings), cx)
             }))
             .child(div().flex_1().child("Usage settings"))
-            .child(div().text_color(t.muted).child("⌘,")),
+            .child(div().text_color(t.muted).child(kit::shortcut(","))),
     );
     kit::menu_under(USAGE_MENU, kit::Align::Left, at, b.into_any_element())
 }

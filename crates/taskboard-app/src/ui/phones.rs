@@ -19,6 +19,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+/// Words with this computer named where the literals join: "Mac", or "PC" on Windows.
+macro_rules! computer {
+    ($first:literal $(, $rest:literal)+) => {
+        if cfg!(windows) { concat!($first $(, "PC", $rest)+) } else { concat!($first $(, "Mac", $rest)+) }
+    };
+}
+
 /// How long Remove phone ignores clicks, so a double click on Remove removes nothing.
 const REMOVE_GUARD: Duration = Duration::from_millis(500);
 /// Lines of text stop here.
@@ -35,11 +42,11 @@ const COPY: &str = "phones-copy";
 const DENY: &str = "phones-deny";
 const KEEP: &str = "phones-keep";
 
-const ACCESS: &str = "A paired iPhone on the same network can read this board, answer questions and start work on this Mac.";
-const AWAY: &str = "Reach this Mac from any other network, through Tailscale on the Mac and the iPhone.";
+const ACCESS: &str = computer!("A paired iPhone on the same network can read this board, answer questions and start work on this ", ".");
+const AWAY: &str = computer!("Reach this ", " from any other network, through Tailscale on the ", " and the iPhone.");
 const AWAY_STEPS: &str = "Each iPhone needs Tailscale with the same account, and has to open Taskboard on this network once.";
-const AWAY_LOST: &str = "Turned off with phone access. Turn it on again to reach this Mac from any other network.";
-const UNREACHED: &str = "Phones can't reach this Mac on this network";
+const AWAY_LOST: &str = computer!("Turned off with phone access. Turn it on again to reach this ", " from any other network.");
+const UNREACHED: &str = computer!("Phones can't reach this ", " on this network");
 
 /// A switch pressed and not answered yet.
 #[derive(Clone, Copy)]
@@ -340,7 +347,7 @@ impl State {
         if n != net {
             match n {
                 Net::Ok { .. } => self.say("Phones can connect on this network"),
-                Net::Unsigned => self.say("Only simulators on this Mac can connect"),
+                Net::Unsigned => self.say(computer!("Only simulators on this ", " can connect")),
                 Net::Down(why) => self.say(format!("{UNREACHED}. {why}")),
                 Net::Off | Net::Starting => {}
             }
@@ -932,7 +939,7 @@ fn access_card(w: &mut SettingsWindow, t: &Theme, cx: &mut Cx) -> AnyElement {
         Net::Ok { address, why } => {
             card.child(stands(t, "phones-net", "This network", &[Some(address), why].into_iter().flatten().collect::<Vec<_>>().join(" · "), kit::dot(t.up, 7.).into_any_element(), "Phones can connect"))
         }
-        Net::Unsigned => card.child(stands(t, "phones-net", "This network", "This build isn't signed, so only simulators on this Mac can connect.", kit::dot(t.faint, 7.).into_any_element(), "Not used")),
+        Net::Unsigned => card.child(stands(t, "phones-net", "This network", computer!("This build isn't signed, so only simulators on this ", " can connect."), kit::dot(t.faint, 7.).into_any_element(), "Not used")),
         Net::Down(why) => {
             let warn = trouble(w, t, "phones-net", UNREACHED, &why, false, cx);
             card.child(warn)
@@ -1002,7 +1009,7 @@ fn panel(w: &mut SettingsWindow, t: &Theme, cx: &mut Cx) -> Option<AnyElement> {
 fn code_panel(w: &mut SettingsWindow, t: &Theme, link: &str, expires: &str, unsigned: bool, cx: &mut Cx) -> AnyElement {
     let title = if unsigned { "Open this link in Taskboard on a simulator" } else { "Scan this with Taskboard on your iPhone" };
     let no = act(w, t, CANCEL, CANCEL, "Cancel", Kind::Secondary, Size::Small, cx).on_click(cx.listener(|w, _, _, cx| cancel(w, cx)));
-    let (dot, state) = if w.phones.can_pair() { (live_dot(t, "phones-waiting"), "Waiting for a phone…") } else { (kit::dot(t.warn, 7.).into_any_element(), "Phones can't reach this Mac right now") };
+    let (dot, state) = if w.phones.can_pair() { (live_dot(t, "phones-waiting"), "Waiting for a phone…") } else { (kit::dot(t.warn, 7.).into_any_element(), computer!("Phones can't reach this ", " right now")) };
     let how = div()
         .flex_1()
         .min_w(px(160.))
@@ -1010,7 +1017,7 @@ fn code_panel(w: &mut SettingsWindow, t: &Theme, link: &str, expires: &str, unsi
         .flex_col()
         .gap(px(10.))
         .text_color(t.text_2)
-        .map(|d| if unsigned { d.child(link_box(w, t, link, cx)) } else { d.child("The iPhone has to be on the same network as this Mac.") })
+        .map(|d| if unsigned { d.child(link_box(w, t, link, cx)) } else { d.child(computer!("The iPhone has to be on the same network as this ", ".")) })
         .child(format!("Works once, until {}.", fmt::hhmm(expires)))
         .child(div().flex().items_center().gap(px(8.)).text_color(t.text).font_weight(FontWeight::MEDIUM).child(dot).child(state));
     let code = w.phones.qr.clone().map(qr);
@@ -1058,11 +1065,11 @@ fn ask_panel(w: &mut SettingsWindow, t: &Theme, ask: &Value, failed: Option<Stri
     let yes = act(w, t, "phones-confirm", "phones-confirm", if confirming { "Pairing…" } else { "Confirm" }, Kind::Primary, Size::Regular, cx).on_click(cx.listener(|w, _, _, cx| decide(w, true, cx)));
     let text = div()
         .child(head(&title))
-        .child(div().text_color(t.text_2).child("Confirm only if the iPhone shows this number too. It will be able to start work on this Mac."))
+        .child(div().text_color(t.text_2).child(computer!("Confirm only if the iPhone shows this number too. It will be able to start work on this ", ".")))
         .child(div().id("phones-check").node(Role::Label, spoken(check)).my(px(4.)).text_size(px(20.)).line_height(px(26.)).font_weight(FontWeight::BOLD).child(digits(check)))
         .child(div().text_size(px(12.)).text_color(t.muted).child(format!("Waits until {} · {key}", fmt::hhmm(s(ask, "expires_at")))))
         .when(!w.phones.can_pair(), |d| {
-            d.child(div().flex().items_center().gap(px(7.)).text_color(t.text_2).child(kit::dot(t.warn, 7.)).child(div().flex_1().min_w_0().child("You can confirm now. Pairing finishes when the iPhone reaches this Mac again.")))
+            d.child(div().flex().items_center().gap(px(7.)).text_color(t.text_2).child(kit::dot(t.warn, 7.)).child(div().flex_1().min_w_0().child(computer!("You can confirm now. Pairing finishes when the iPhone reaches this ", " again."))))
         });
     shell(t, "phones-ask", &title)
         .child(asker(Some(tile(t, t.card)), text, vec![no.into_any_element(), yes.into_any_element()]))

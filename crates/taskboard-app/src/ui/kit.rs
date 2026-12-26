@@ -585,6 +585,11 @@ pub fn shortcut(key: &str) -> String {
     if cfg!(target_os = "macos") { format!("⌘{key}") } else { format!("Ctrl+{key}") }
 }
 
+/// The same shortcut for a screen reader: "Meta+K" or "Control+K".
+pub fn aria_shortcut(key: &str) -> String {
+    format!("{}+{key}", if cfg!(target_os = "macos") { "Meta" } else { "Control" })
+}
+
 /// A plain text tooltip: `.tooltip(tip("…"))`.
 pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text = text.into();

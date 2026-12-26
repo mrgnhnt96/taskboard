@@ -805,7 +805,7 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
         return;
     }
     let ks = &ev.keystroke;
-    if ks.modifiers.platform && ks.key == "f" {
+    if ks.modifiers.secondary() && ks.key == "f" {
         focus_filter(m, window, cx);
         cx.stop_propagation();
         return;

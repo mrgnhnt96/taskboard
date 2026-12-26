@@ -1121,7 +1121,7 @@ impl SettingsWindow {
                 card = card.child(self.cli_line(t, id, "tb accounts", cx)).child(self.cli_line(t, &format!("{id}-use"), agent_cli(id), cx));
             }
         }
-        list.child(card).child(div().px(px(4.)).text_size(px(11.5)).line_height(px(16.)).text_color(t.muted).child("Tokens stay in your login Keychain."))
+        list.child(card).child(div().px(px(4.)).text_size(px(11.5)).line_height(px(16.)).text_color(t.muted).child(if cfg!(windows) { "Tokens stay in Windows Credential Manager." } else { "Tokens stay in your login Keychain." }))
     }
 
     // -------------------------------------------------------------- accounts
@@ -1175,7 +1175,7 @@ impl SettingsWindow {
                 if busy { kit::disabled(b) } else { b.tooltip(kit::tip("Ask the service whether the token still works")).on_click(cx.listener(move |s, _, _, cx| s.post(id, format!("accounts/{id}/check"), json!({}), cx, |_, _| {}))) }
             };
             let out = small(kit::btn_danger(t, SharedString::from(format!("{id}-out")), "Disconnect"));
-            let out = if busy { kit::disabled(out) } else { out.tooltip(kit::tip("Forgets the board's token. gh and git on this Mac aren't touched.")).on_click(cx.listener(move |s, _, _, cx| s.ask_disconnect(id, cx))) };
+            let out = if busy { kit::disabled(out) } else { out.tooltip(kit::tip(taskboardd::phone_net::here("Forgets the board's token. gh and git on this Mac aren't touched."))).on_click(cx.listener(move |s, _, _, cx| s.ask_disconnect(id, cx))) };
             ctl = ctl.child(first).child(div().w(px(1.)).h(px(18.)).mx(px(2.)).bg(t.border)).child(out);
         } else if self.login().is_none() || id != "github" {
             let open = self.form_open(id);

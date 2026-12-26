@@ -1982,6 +1982,9 @@ pub const NAV_KEYS: [&str; 2] = ["cmd-left", "cmd-right"];
 #[cfg(not(target_os = "macos"))]
 pub const NAV_KEYS: [&str; 2] = ["alt-left", "alt-right"];
 
+/// Arrange cards, and as it's written: Ctrl+Alt types letters on some Windows keyboards, so it's Shift there.
+pub const ARRANGE_KEY: (&str, &str) = if cfg!(target_os = "macos") { ("alt-cmd-a", "⌥⌘A") } else { ("ctrl-shift-a", "Ctrl+Shift+A") };
+
 /// `secondary` is ⌘ on macOS and Ctrl elsewhere.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
@@ -2010,7 +2013,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("[", EarlierWeek, Some("MainWindow")),
         KeyBinding::new("]", LaterWeek, Some("MainWindow")),
         // Days: Arrange cards on, or Done.
-        KeyBinding::new("alt-cmd-a", ArrangeCards, Some("MainWindow")),
+        KeyBinding::new(ARRANGE_KEY.0, ArrangeCards, Some("MainWindow")),
         // A text field types them.
         KeyBinding::new("[", NoAction, Some(ui::text_input::CTX)),
         KeyBinding::new("]", NoAction, Some(ui::text_input::CTX)),
