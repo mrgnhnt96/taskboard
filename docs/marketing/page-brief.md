@@ -14,7 +14,7 @@
   - What does it actually do, and what does it look like? (one line on what it does, the screenshot)
   - Does it run on my computer? (Apple Silicon Mac with macOS 13 or later, or 64-bit Windows 10 or 11; beta)
   - Do I need Midna? (the lede names Midna and links it)
-  - Is setup more than dragging an app? (four install steps per system, including Install hooks)
+  - Is setup more than dragging an app? (install steps per system: Midna and Claude Code first, Install hooks last)
 - Analytics and cookies: none. The page's script calls the GitHub releases API from the visitor's
   browser to find the newest downloads; it sets no cookies.
 
