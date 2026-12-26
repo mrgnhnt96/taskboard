@@ -3,13 +3,14 @@
 //! or beside the app as `plugin\` on Windows), which gives sessions the skill and the `/start` command.
 //!
 //! The hooks are entries in Claude Code's `settings.json`, as Midna writes its own: each runs this
-//! app's `tb` at its fixed path in the bundle, so an update reaches them without a reinstall, and is
-//! guarded so a missing binary is skipped instead of failing the hook. They're POSIX shell: Claude
-//! Code runs hook commands with `sh` on macOS and Git Bash on Windows, where the paths in them are
-//! written with forward slashes, as Claude Code writes its own. They're checked by what they
-//! say, never by a version: an update whose hooks are unchanged needs nothing. Claude's other
-//! settings and the user's own hooks are left as they are, and a file that doesn't parse is never
-//! rewritten.
+//! app's `tb` at its fixed path in the bundle, so an update reaches them without a reinstall. On
+//! macOS they're `sh` lines, guarded so a missing binary is skipped instead of failing the hook. On
+//! Windows Claude Code runs a line in Git Bash, or in PowerShell on a PC without Git, and no guarded
+//! line works in both, so there an entry names `tb.exe` and its `args`, which Claude Code (2.1.139
+//! or later) starts without a shell. Lines an older Taskboard wrote on Windows still count as ours,
+//! and ask for a reinstall. The entries are checked by what they say, never by a version: an update
+//! whose hooks are unchanged needs nothing. Claude's other settings and the user's own hooks are
+//! left as they are, and a file that doesn't parse is never rewritten.
 //!
 //! The status bar shows whether they're in step:
 //! - **not installed**: neither the hooks nor `task-board@taskboard` are in Claude Code's config;
@@ -33,7 +34,8 @@ use std::path::{Path, PathBuf};
 
 pub const PLUGIN: &str = "task-board@taskboard";
 const MARKETPLACE: &str = "taskboard";
-/// The plugin's PreToolUse script for Bash, inside the marketplace folder.
+/// The plugin's PreToolUse script for Bash, inside the marketplace folder. Windows runs
+/// `tb hook WaitHint` instead, which says the same.
 const WAIT_HINT: &str = "task-board/bin/wait-hint";
 
 /// Tools whose PreToolUse the board sees. On Windows Claude Code also runs commands in its PowerShell
@@ -45,8 +47,10 @@ const TOOLS: &str = if cfg!(windows) {
 };
 /// The calls whose end closes the window their start opened on the board.
 const WINDOWED: &str = if cfg!(windows) { "Bash|PowerShell|Agent|Task" } else { "Bash|Agent|Task" };
+/// The tools that run shell commands, which the wait hint reads.
+const SHELLS: &str = if cfg!(windows) { "Bash|PowerShell" } else { "Bash" };
 
-/// What a hook entry runs: `tb hook <arg>`, or the plugin's wait-hint script.
+/// What a hook entry runs: `tb hook <arg>`, or the wait hint (the plugin's script, or `tb` on Windows).
 #[derive(Clone, Copy)]
 enum Run {
     Tb(&'static str),
@@ -75,7 +79,7 @@ const ENTRIES: &[Entry] = &[
     on("StopFailure", None, Run::Tb("StopFailure"), true),
     on("PreCompact", None, Run::Tb("PreCompact"), false),
     on("PreToolUse", Some(TOOLS), Run::Tb("PreToolUse"), false),
-    on("PreToolUse", Some("Bash"), Run::WaitHint, false),
+    on("PreToolUse", Some(SHELLS), Run::WaitHint, false),
     on("PreToolUse", Some("AskUserQuestion"), Run::Tb("AskUser"), true),
     Entry { when: Some("Bash(git *)"), ..on("PostToolUse", Some("Bash"), Run::Tb("PostToolUse"), true) },
     on("PostToolUse", Some(WINDOWED), Run::Tb("ToolEnd"), false),
@@ -164,16 +168,22 @@ fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
-/// `p` as the hooks' shell is given it: on Windows with forward slashes (`C:/Users/…`, which Git
-/// Bash reads as it is) and without the `\\?\` a canonical path starts with.
-fn shell_path(p: &Path) -> String {
+/// `p` without the `\\?\` a canonical Windows path starts with, which Claude Code doesn't take.
+fn plain_path(p: &Path) -> String {
     let s = p.to_string_lossy();
-    if cfg!(windows) { s.trim_start_matches(r"\\?\").replace('\\', "/") } else { s.into_owned() }
+    if cfg!(windows) { s.trim_start_matches(r"\\?\").to_string() } else { s.into_owned() }
 }
 
-/// The shell command for a hook: run the program if it's there, else do nothing and succeed.
-fn command(run: Run, t: &Target) -> String {
-    match run {
+/// `p` as a shell line has it: on Windows with forward slashes (`C:/Users/…`, which Git Bash reads as it is).
+fn shell_path(p: &Path) -> String {
+    let s = plain_path(p);
+    if cfg!(windows) { s.replace('\\', "/") } else { s }
+}
+
+/// The hook as a `sh` line: run the program if it's there, else do nothing and succeed. Windows'
+/// entries were these too, before [`direct_hook`].
+fn shell_hook(run: Run, t: &Target) -> Value {
+    let line = match run {
         Run::Tb(arg) => {
             let q = sh_quote(&shell_path(&t.tb));
             format!("[ -x {q} ] && exec {q} hook {arg} || true")
@@ -182,7 +192,22 @@ fn command(run: Run, t: &Target) -> String {
             let q = sh_quote(&shell_path(&t.plugin.join(WAIT_HINT)));
             format!("[ -x {q} ] && exec {q} || true")
         }
-    }
+    };
+    json!({ "command": line })
+}
+
+/// The hook as `tb` and its arguments, which Claude Code starts without a shell.
+fn direct_hook(run: Run, t: &Target) -> Value {
+    let arg = match run {
+        Run::Tb(arg) => arg,
+        Run::WaitHint => "WaitHint",
+    };
+    json!({ "command": plain_path(&t.tb), "args": ["hook", arg] })
+}
+
+/// What this platform's entries run: `command`, and `args` on Windows.
+fn hook(run: Run, t: &Target) -> Value {
+    if cfg!(windows) { direct_hook(run, t) } else { shell_hook(run, t) }
 }
 
 fn entry(e: &Entry, t: &Target) -> Value {
@@ -190,7 +215,9 @@ fn entry(e: &Entry, t: &Target) -> Value {
     if let Some(w) = e.when {
         h["if"] = json!(w);
     }
-    h["command"] = json!(command(e.run, t));
+    for (k, v) in hook(e.run, t).as_object().into_iter().flatten() {
+        h[k] = v.clone();
+    }
     if let Some(s) = e.timeout {
         h["timeout"] = json!(s);
     }
@@ -205,11 +232,26 @@ fn entry(e: &Entry, t: &Target) -> Value {
     Value::Object(v)
 }
 
-/// A hook command this app wrote, for any copy of `tb` (an older app, one that moved, Windows' `tb.exe`).
+/// A hook this app wrote, in either form, for any copy of `tb` (an older app, one that moved, Windows' `tb.exe`).
 fn is_ours(hook: &Value) -> bool {
-    hook["command"].as_str().is_some_and(|c| {
-        c.starts_with("[ -x '") && (c.contains("/tb' hook ") || c.contains("/tb.exe' hook ") || c.contains(&format!("/{WAIT_HINT}' ")))
-    })
+    let Some(c) = hook["command"].as_str() else { return false };
+    match hook["args"].as_array() {
+        Some(args) => {
+            let c = c.replace('\\', "/");
+            (c.ends_with("/tb") || c.ends_with("/tb.exe")) && args.len() == 2 && args[0] == "hook"
+        }
+        None => c.starts_with("[ -x '") && (c.contains("/tb' hook ") || c.contains("/tb.exe' hook ") || c.contains(&format!("/{WAIT_HINT}' "))),
+    }
+}
+
+/// Whether `hook`, one of ours, runs a program inside the folder `dir`.
+fn runs_inside(hook: &Value, dir: &Path) -> bool {
+    let c = hook["command"].as_str().unwrap_or("");
+    let dir = shell_path(dir);
+    if hook["args"].is_array() {
+        return shell_path(Path::new(c)).starts_with(&format!("{dir}/"));
+    }
+    c.contains(&format!("{}/", sh_quote(&dir).trim_end_matches('\'')))
 }
 
 /// Our entries per event (an entry counts if any of its hooks is ours).
@@ -279,8 +321,9 @@ fn state(settings: &Value, t: &Target) -> State {
     if have.len() == want.len() && want.iter().all(|w| have.contains(w)) {
         return State::Current;
     }
-    let commands: Vec<String> = entries().map(|e| command(e.run, t)).collect();
-    let elsewhere = have.iter().flat_map(|(_, e)| e["hooks"].as_array().cloned().unwrap_or_default()).filter(is_ours).any(|h| !commands.iter().any(|c| h["command"] == json!(c)));
+    // Either form: an entry in the other one runs this app's tb too.
+    let runs: Vec<Value> = entries().flat_map(|e| [shell_hook(e.run, t), direct_hook(e.run, t)]).collect();
+    let elsewhere = have.iter().flat_map(|(_, e)| e["hooks"].as_array().cloned().unwrap_or_default()).filter(is_ours).any(|h| !runs.iter().any(|r| h["command"] == r["command"] && h["args"] == r["args"]));
     let mut missing: Vec<&str> = entries().map(|e| e.event).filter(|ev| !have.iter().any(|(h, _)| h == ev)).collect();
     missing.dedup();
     State::Stale(if elsewhere {
@@ -459,7 +502,7 @@ pub fn install(t: &Target) -> Result<(), String> {
     };
     // Removing the marketplace also uninstalls the plugin; it's fine for it to be missing.
     let _ = run(&["plugin", "marketplace", "remove", MARKETPLACE]);
-    run(&["plugin", "marketplace", "add", &t.plugin.to_string_lossy()]).map_err(at("Adding the plugin’s marketplace".into()))?;
+    run(&["plugin", "marketplace", "add", &plain_path(&t.plugin)]).map_err(at("Adding the plugin’s marketplace".into()))?;
     run(&["plugin", "install", PLUGIN, "--scope", "user"]).map_err(at("Installing the plugin".into()))?;
     // Read again: the claude CLI just wrote the file too.
     edit_settings(&settings, |v| with(v, t)).map_err(at(format!("Writing {}", short(&settings))))
@@ -468,12 +511,10 @@ pub fn install(t: &Target) -> Result<(), String> {
 /// Take out the hooks that run a `tb` inside `bundle` (`taskboard-app --uninstall`; the install
 /// folder on Windows); hooks for another copy of the app stay.
 pub fn uninstall(claude: &Path, bundle: &Path) -> Result<(), String> {
-    let inside = sh_quote(&shell_path(bundle));
-    let inside = inside.trim_end_matches('\'').to_string() + "/";
     let path = claude.join("settings.json");
     edit_settings(&path, |v| {
         let mut v = v.clone();
-        strip(&mut v, |h| h["command"].as_str().is_some_and(|c| c.contains(&inside)));
+        strip(&mut v, |h| runs_inside(h, bundle));
         v
     })
     .map_err(|e| format!("Writing {}: {e}", path.display()))
@@ -516,14 +557,10 @@ mod tests {
     const APP: &str = "/Applications/Taskboard.app";
     #[cfg(not(windows))]
     const CLI: &str = "/Applications/Taskboard.app/Contents/MacOS/tb";
-    #[cfg(not(windows))]
-    const HINT: &str = "/Applications/Taskboard.app/Contents/Resources/plugin/task-board/bin/wait-hint";
     #[cfg(windows)]
     const APP: &str = r"C:\Users\me\AppData\Local\Programs\Taskboard";
     #[cfg(windows)]
-    const CLI: &str = "C:/Users/me/AppData/Local/Programs/Taskboard/tb.exe";
-    #[cfg(windows)]
-    const HINT: &str = "C:/Users/me/AppData/Local/Programs/Taskboard/plugin/task-board/bin/wait-hint";
+    const CLI: &str = r"C:\Users\me\AppData\Local\Programs\Taskboard\tb.exe";
 
     fn app(at: &str) -> Target {
         Target::of(Path::new(at), true)
@@ -539,26 +576,66 @@ mod tests {
             ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure", "PreCompact", "PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionEnd", "Notification", "PermissionRequest"]
         );
         assert_eq!(v["hooks"]["PermissionRequest"][0]["hooks"][0]["async"], true, "it only reports; it never answers the prompt");
-        assert_eq!(v["hooks"]["Stop"][0], json!({"hooks": [{"type": "command", "command": format!("[ -x '{CLI}' ] && exec '{CLI}' hook Stop || true"), "timeout": 5}]}));
+        let stop = if cfg!(windows) {
+            json!({"type": "command", "command": CLI, "args": ["hook", "Stop"], "timeout": 5})
+        } else {
+            json!({"type": "command", "command": format!("[ -x '{CLI}' ] && exec '{CLI}' hook Stop || true"), "timeout": 5})
+        };
+        assert_eq!(v["hooks"]["Stop"][0], json!({"hooks": [stop]}));
         let git = &v["hooks"]["PostToolUse"][0];
         assert_eq!(git["matcher"], "Bash");
         assert_eq!(git["hooks"][0]["if"], "Bash(git *)");
         assert_eq!(git["hooks"][0]["async"], true);
         assert_eq!(v["hooks"]["SessionEnd"][0]["hooks"][0].get("timeout"), None);
-        assert_eq!(v["hooks"]["PreToolUse"][1]["hooks"][0]["command"], format!("[ -x '{HINT}' ] && exec '{HINT}' || true"));
+        let hint = &v["hooks"]["PreToolUse"][1]["hooks"][0];
+        if cfg!(windows) {
+            assert_eq!((&hint["command"], &hint["args"]), (&json!(CLI), &json!(["hook", "WaitHint"])));
+        } else {
+            let script = "/Applications/Taskboard.app/Contents/Resources/plugin/task-board/bin/wait-hint";
+            assert_eq!(hint["command"], format!("[ -x '{script}' ] && exec '{script}' || true"));
+        }
         // A path with a quote in it stays one word.
-        let quoted = command(Run::Tb("Stop"), &app("/Users/o'neil/Taskboard.app"));
-        assert!(quoted.starts_with(r"[ -x '/Users/o'\''neil/Taskboard.app/"), "{quoted}");
+        let quoted = shell_hook(Run::Tb("Stop"), &app("/Users/o'neil/Taskboard.app"));
+        assert!(quoted["command"].as_str().unwrap().starts_with(r"[ -x '/Users/o'\''neil/Taskboard.app/"), "{quoted}");
+    }
+
+    /// The lines an older Taskboard wrote on Windows are ours too: they ask for a reinstall, which
+    /// replaces them, and uninstalling takes out either form.
+    #[::core::prelude::v1::test]
+    fn both_forms_are_ours() {
+        let t = app(APP);
+        let user = json!({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "/u/stop"}]}]}});
+        let want = with(&user, &t);
+        let mut other = want.clone();
+        for (ev, arr) in other["hooks"].as_object_mut().unwrap() {
+            let runs = entries().filter(|e| e.event == ev).map(|e| e.run);
+            for (e, run) in arr.as_array_mut().unwrap().iter_mut().filter(|e| is_ours(&e["hooks"][0])).zip(runs) {
+                let form = if cfg!(windows) { shell_hook(run, &t) } else { direct_hook(run, &t) };
+                let h = e["hooks"][0].as_object_mut().unwrap();
+                h.remove("args");
+                h.extend(form.as_object().unwrap().clone());
+            }
+        }
+        assert_ne!(other, want);
+        assert!(matches!(state(&other, &t), State::Stale(w) if w.contains("differ")), "the same tb, in the other form");
+        assert_eq!(with(&other, &t), want, "installing replaces the other form");
+        for mut v in [other, want] {
+            strip(&mut v, |h| runs_inside(h, Path::new("/Volumes/Old/Taskboard.app")));
+            assert_eq!(ours(&v).len(), entries().count(), "another app's uninstall leaves them");
+            strip(&mut v, |h| runs_inside(h, Path::new(APP)));
+            assert_eq!(v, user);
+        }
+        for theirs in [json!({"command": CLI, "args": ["report", "Stop"]}), json!({"command": "node", "args": ["hook", "Stop"]}), json!({"command": CLI})] {
+            assert!(!is_ours(&theirs), "{theirs}");
+        }
     }
 
     #[cfg(windows)]
     #[::core::prelude::v1::test]
-    fn windows_paths_reach_git_bash_with_forward_slashes() {
-        assert_eq!(shell_path(Path::new(r"\\?\C:\Users\me\Programs\Taskboard\tb.exe")), "C:/Users/me/Programs/Taskboard/tb.exe");
-        let t = app(APP);
-        assert_eq!(command(Run::Tb("Stop"), &t), format!("[ -x '{CLI}' ] && exec '{CLI}' hook Stop || true"));
-        assert!(is_ours(&json!({"command": command(Run::Tb("Stop"), &t)})));
-        assert!(is_ours(&json!({"command": command(Run::WaitHint, &t)})));
+    fn windows_paths_lose_their_verbatim_prefix() {
+        let p = Path::new(r"\\?\C:\Users\me\Programs\Taskboard\tb.exe");
+        assert_eq!(plain_path(p), r"C:\Users\me\Programs\Taskboard\tb.exe");
+        assert_eq!(shell_path(p), "C:/Users/me/Programs/Taskboard/tb.exe");
     }
 
     #[cfg(windows)]
@@ -568,7 +645,7 @@ mod tests {
         let v = with(&json!({}), &t);
         assert!(v["hooks"]["PreToolUse"][0]["matcher"].as_str().unwrap().split('|').any(|m| m == "PowerShell"));
         let post = v["hooks"]["PostToolUse"].as_array().unwrap();
-        let runs = |e: &Value, arg: &str| e["hooks"][0]["command"].as_str().is_some_and(|c| c.ends_with(&format!("hook {arg} || true")));
+        let runs = |e: &Value, arg: &str| e["hooks"][0]["args"] == json!(["hook", arg]);
         assert!(post.iter().any(|e| e["matcher"] == "Bash|PowerShell|Agent|Task" && runs(e, "ToolEnd")));
         assert!(post.iter().any(|e| e["matcher"] == "PowerShell" && runs(e, "PostToolUse") && e["hooks"][0].get("if").is_none() && e["hooks"][0]["async"] == true));
         assert!(matches!(state(&v, &t), State::Current));
@@ -608,23 +685,25 @@ mod tests {
         assert!(matches!(state(&v, &t), State::Stale(w) if w.contains("differ")));
     }
 
-    // Run as Claude Code runs them: `sh` on Unix, Git Bash on Windows.
+    // Run as Claude Code runs them: in `sh`.
+    #[cfg(unix)]
     #[::core::prelude::v1::test]
     fn a_command_does_nothing_when_tb_is_missing() {
         for run in [Run::Tb("Stop"), Run::WaitHint] {
-            let o = crate::proc::shell(&command(run, &app("/nonexistent/Taskboard.app"))).output().unwrap();
+            let hook = hook(run, &app("/nonexistent/Taskboard.app"));
+            let o = crate::proc::shell(hook["command"].as_str().unwrap()).output().unwrap();
             assert!(o.status.success() && o.stdout.is_empty() && o.stderr.is_empty(), "{o:?}");
         }
     }
 
+    #[cfg(unix)]
     #[::core::prelude::v1::test]
     fn a_command_runs_tb_with_its_event() {
         let (t, _, target) = setup("run");
         std::fs::create_dir_all(target.tb.parent().unwrap()).unwrap();
-        // A script standing in for tb (Git Bash runs one called tb.exe as well).
         std::fs::write(&target.tb, "#!/bin/sh\necho \"$@\"\n").unwrap();
         crate::proc::make_runnable(&target.tb).unwrap();
-        let o = crate::proc::shell(&command(Run::Tb("ToolEnd"), &target)).output().unwrap();
+        let o = crate::proc::shell(hook(Run::Tb("ToolEnd"), &target)["command"].as_str().unwrap()).output().unwrap();
         assert_eq!(String::from_utf8_lossy(&o.stdout), "hook ToolEnd\n");
         drop(t);
     }
