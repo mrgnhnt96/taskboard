@@ -22,6 +22,8 @@
 //! running. It doesn't stop a program written to get around it, which can:
 //! - start the real app outside of its own processes (`systemd-run --user`, D-Bus, cron) and then drive its
 //!   window: under X11 any program can send it clicks and keys;
+//! - open a link that acts (`taskboard://task/T3?do=start`) from outside in the same way: the running app checks
+//!   that no agent started whatever hands it the link, as this checks the app;
 //! - get its code into the app it starts that way (`LD_PRELOAD`, `LD_LIBRARY_PATH`, a toolkit's module
 //!   folder), or into the running app with `ptrace` where `kernel.yama.ptrace_scope` is 0;
 //! - from outside in the same way, connect and send a request, then `exec` the real app before it's read;
@@ -81,6 +83,14 @@ impl Process {
         };
         // SAFETY: the kernel just made this descriptor for this call.
         (fd >= 0).then(|| Arc::new(Process { pid: cred.pid, held: unsafe { OwnedFd::from_raw_fd(fd) } }))
+    }
+
+    /// `Ok` when it still runs and nothing says an agent started it ([`outside`]); else what does. The app asks
+    /// this about whoever hands it a link that acts.
+    pub fn outside(&self) -> Result<(), String> {
+        outside(self.pid)?;
+        // Last: what was read above was this process's only if it still runs.
+        if self.alive() { Ok(()) } else { Err("what sent it is gone".into()) }
     }
 
     /// Whether it still runs: a pidfd becomes readable when its process exits.
