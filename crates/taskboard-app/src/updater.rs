@@ -488,7 +488,7 @@ fn relaunch(installed: &Path) -> std::io::Result<()> {
 /// Windows: the new app, told to wait for this one to exit (`--after`) before it starts.
 #[cfg(windows)]
 fn relaunch(installed: &Path) -> std::io::Result<()> {
-    crate::win::spawn_detached(Command::new(installed.join(crate::win::APP_EXE)).arg("--after").arg(std::process::id().to_string()))
+    crate::win::spawn_from_desktop(&installed.join(crate::win::APP_EXE), &["--after", &std::process::id().to_string()])
 }
 
 /// Move `staged` next to `installed` (same volume), exchange the two atomically and delete the old one.

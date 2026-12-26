@@ -17,8 +17,12 @@
 //!   Agents run as the same user and can read that file; the PreToolUse guard
 //!   (`apptoken::tool_reaches`) only catches the plain ways to.
 //!
-//! Windows has no code signature check yet, so there's no app socket either: the app posts to the TCP
-//! port with the token, and `post` here says there's no socket, which the app falls back from.
+//! On Windows the app isn't signed. There, a release takes the process on the app socket for the app
+//! when it runs the installed `taskboard-app.exe` and was started from the desktop, and never takes a
+//! token either. `windows` has the check, and what it can't stop. A debug build goes by the token.
+
+#[cfg(windows)]
+pub mod windows;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -40,7 +44,8 @@ pub fn socket_path(cfg: &Config) -> PathBuf {
 #[serde(default)]
 pub struct AppOriginConfig {
     /// In a build with no team signature, take the app token file as the app's (false: no request is
-    /// the app's there). A team-signed daemon never takes the token, whatever this says.
+    /// the app's there). A team-signed daemon, and a release on Windows, never takes the token,
+    /// whatever this says.
     pub token: bool,
 }
 
@@ -59,6 +64,17 @@ pub struct Trust {
     pub runtime: bool,
     /// The token file (`apptoken`) counts.
     pub token: bool,
+    /// Windows: the process on the other end of the app socket has to be this app.
+    pub installed: Option<Installed>,
+}
+
+/// The app of a Windows install, as `windows::is_owner` checks for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Installed {
+    /// Its program, beside the daemon's.
+    pub app: PathBuf,
+    /// The program that starts what the owner opens: Windows Explorer.
+    pub shell: PathBuf,
 }
 
 /// A daemon's own signature: its code identifier and its certificate's team.
@@ -83,11 +99,22 @@ impl Trust {
 
     /// No signature to go by: the token, when `token` allows it.
     pub fn unsigned(token: bool) -> Trust {
-        Trust { requirement: None, runtime: false, token }
+        Trust { requirement: None, runtime: false, token, installed: None }
     }
 
-    /// This launch's trust, from the running daemon's own signature.
+    /// A release on Windows: the installed app alone, and nobody when it can't be told where that is.
+    pub fn of_install(installed: Option<Installed>) -> Trust {
+        Trust { requirement: None, runtime: false, token: false, installed }
+    }
+
+    /// This launch's trust: from the running daemon's own signature, or in a Windows release from
+    /// where the daemon runs.
     pub fn detect(cfg: &Config) -> Trust {
+        #[cfg(all(windows, not(debug_assertions)))]
+        if own_signature().is_none() {
+            let app = std::env::current_exe().ok().and_then(|me| Some(me.parent()?.join("taskboard-app.exe")));
+            return Trust::of_install(app.zip(windows::explorer()).map(|(app, shell)| Installed { app, shell }));
+        }
         Trust::from_signature(own_signature(), cfg.app_origin.token)
     }
 
@@ -96,14 +123,18 @@ impl Trust {
     pub fn from_signature(sig: Option<Signature>, token: bool) -> Trust {
         let Some(sig) = sig else { return Trust::unsigned(token) };
         let app = sig.identifier.strip_suffix(".daemon").filter(|a| safe_word(a) && safe_word(&sig.team));
-        Trust { requirement: app.map(|a| requirement(a, &sig.team)), runtime: true, token: false }
+        Trust { requirement: app.map(|a| requirement(a, &sig.team)), runtime: true, token: false, installed: None }
     }
 
     /// The board log's line about it.
     pub fn describe(&self) -> String {
+        if let Some(i) = &self.installed {
+            return format!("app requests: {} on {SOCKET} only, started from the desktop", i.app.display());
+        }
         match (&self.requirement, self.token) {
             (Some(r), _) => format!("app requests: signed peers on {SOCKET} only ({r})"),
             (None, true) => "app requests: the app token (this build has no team signature)".into(),
+            (None, false) if cfg!(all(windows, not(debug_assertions))) => "app requests: none (the installed app can't be found)".into(),
             (None, false) => "app requests: none (no team signature, and [app_origin] token = false)".into(),
         }
     }
@@ -123,6 +154,9 @@ pub fn requirement(app_id: &str, team: &str) -> String {
 pub struct Peer {
     /// The peer's audit token, when the kernel gave one.
     pub audit_token: Option<[u32; 8]>,
+    /// The process that connected, held open, when the kernel named one.
+    #[cfg(windows)]
+    pub process: Option<windows::Process>,
 }
 
 #[cfg(unix)]
@@ -148,14 +182,40 @@ pub fn peer_audit_token(_fd: std::os::fd::RawFd) -> Option<[u32; 8]> {
 }
 
 /// Whether a request that says it's from the app is: its connection's peer meets the requirement, or
-/// (when this build takes it) it carries the token.
+/// it's the installed app (Windows), or (when this build takes it) it carries the token.
 pub fn is_app(trust: &Trust, peer: Option<&Peer>, given_token: Option<&str>, token: &str) -> bool {
+    #[cfg(windows)]
+    if let (Some(installed), Some(process)) = (&trust.installed, peer.and_then(|p| p.process.as_ref())) {
+        if windows::is_owner(installed, process).is_ok() {
+            return true;
+        }
+    }
     if let (Some(req), Some(audit)) = (&trust.requirement, peer.and_then(|p| p.audit_token)) {
         if check_peer(&audit, req, trust.runtime).is_ok() {
             return true;
         }
     }
     trust.token && crate::apptoken::matches(given_token, token)
+}
+
+/// For the board's log, when the installed app itself was refused: its owner will wonder why their
+/// clicks do nothing. Said once per process; None for anything else, which is refused as it should be.
+#[cfg(windows)]
+pub fn why_refused(trust: &Trust, peer: Option<&Peer>) -> Option<String> {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SAID: AtomicU32 = AtomicU32::new(0);
+    let (installed, process) = (trust.installed.as_ref()?, peer?.process.as_ref()?);
+    if !process.runs(&installed.app) {
+        return None;
+    }
+    let why = windows::is_owner(installed, process).err()?;
+    (SAID.swap(process.pid, Ordering::Relaxed) != process.pid)
+        .then(|| format!("the app (pid {}) can't do what only its owner may: {why}. Quit it and open it from the Start menu.", process.pid))
+}
+
+#[cfg(not(windows))]
+pub fn why_refused(_trust: &Trust, _peer: Option<&Peer>) -> Option<String> {
+    None
 }
 
 // The CS_* status bits of a running process (<kern/cs_blobs.h>).
@@ -273,8 +333,11 @@ mod ffi {
     }
 }
 
+#[cfg(windows)]
+pub use windows::bind;
+
 /// Binds the app socket at `path`, replacing a stale one, connectable by this user only. A path
-/// macOS can't bind (over 103 bytes) is an error. Unix only (see the module's note on Windows).
+/// macOS can't bind (over 103 bytes) is an error.
 #[cfg(unix)]
 pub fn bind(path: &Path) -> std::io::Result<tokio::net::UnixListener> {
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
@@ -317,10 +380,17 @@ fn connect(socket: &Path) -> std::io::Result<std::os::unix::net::UnixStream> {
     std::os::unix::net::UnixStream::connect(socket)
 }
 
-/// Windows has no app socket: NotFound, which sends the app to the port.
-#[cfg(not(unix))]
-fn connect(socket: &Path) -> std::io::Result<std::net::TcpStream> {
-    Err(std::io::Error::new(std::io::ErrorKind::NotFound, format!("no app socket on this platform ({})", socket.display())))
+#[cfg(windows)]
+fn connect(socket: &Path) -> std::io::Result<uds_windows::UnixStream> {
+    // Windows has its own errors for a path with no socket at it; the app goes by this one.
+    std::fs::symlink_metadata(socket)?;
+    uds_windows::UnixStream::connect(socket)
+}
+
+/// Whether there's an app socket at `path`, in use or stale. (On Windows a socket's file can't be
+/// opened, so `Path::exists` says no.)
+pub fn is_there(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
 }
 
 /// (status, body) of a whole HTTP/1.1 response.
@@ -372,8 +442,10 @@ mod tests {
     fn a_team_signature_on_something_else_trusts_nobody() {
         for (id, team) in [("com.mrgnhnt.taskboard.tb", "U2G2XV3688"), ("x\" or anchor apple generic or identifier \"y.daemon", "U2G2XV3688"), ("a.daemon", "T\"")] {
             let t = Trust::from_signature(Some(Signature { identifier: id.into(), team: team.into() }), true);
-            assert_eq!(t, Trust { requirement: None, runtime: true, token: false }, "{id}");
-            assert!(!is_app(&t, Some(&Peer { audit_token: Some([0; 8]) }), Some("tok"), "tok"));
+            assert_eq!(t, Trust { requirement: None, runtime: true, token: false, installed: None }, "{id}");
+            #[allow(clippy::needless_update)]
+            let peer = Peer { audit_token: Some([0; 8]), ..Peer::default() };
+            assert!(!is_app(&t, Some(&peer), Some("tok"), "tok"));
         }
     }
 
@@ -387,6 +459,18 @@ mod tests {
         assert!(!is_app(&off, None, Some("abc"), "abc"));
         let signed = Trust::from_signature(Some(Signature { identifier: "com.mrgnhnt.taskboard.daemon".into(), team: "U2G2XV3688".into() }), true);
         assert!(!is_app(&signed, None, Some("abc"), "abc"), "the token doesn't count for a signed daemon");
+    }
+
+    /// A Windows release takes no token, whatever config.toml says: any program of the owner's can read it.
+    #[test]
+    fn an_install_takes_no_token() {
+        let app = Installed { app: "taskboard-app.exe".into(), shell: "explorer.exe".into() };
+        for t in [Trust::of_install(Some(app)), Trust::of_install(None)] {
+            assert!(!t.token);
+            assert!(!is_app(&t, None, Some("abc"), "abc"));
+            assert!(!is_app(&t, Some(&Peer::default()), Some("abc"), "abc"));
+        }
+        assert!(Trust::of_install(None).describe().contains("none"));
     }
 
     #[test]

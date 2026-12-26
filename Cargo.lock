@@ -7222,6 +7222,7 @@ dependencies = [
  "serde_json",
  "slate",
  "taskboardd",
+ "uds_windows",
  "ureq",
  "windows 0.62.2",
  "windows-sys 0.61.2",
