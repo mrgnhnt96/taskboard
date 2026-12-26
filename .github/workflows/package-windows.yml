@@ -19,6 +19,9 @@ on:
       - '.github/workflows/package-windows.yml'
       - '.github/workflows/release.yml'
       - 'packaging/windows/**'
+      # Those check a published release (check-release-windows.yml).
+      - '!packaging/windows/release-check.ps1'
+      - '!packaging/windows/stub-claude-api.ps1'
       - '.cargo/**'
       - 'crates/taskboard-app/build.rs'
       - 'crates/taskboard-app/src/install.rs'
