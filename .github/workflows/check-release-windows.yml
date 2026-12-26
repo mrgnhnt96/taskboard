@@ -4,7 +4,7 @@ name: Check a release (Windows)
 # someone who downloads both meets them (packaging/windows/release-check.ps1). Run it by hand after a
 # release:
 #   gh workflow run check-release-windows.yml -f version=0.2.0
-# On a PR that changes the check, it checks the newest release that has a Windows file.
+# Start it on a branch (--ref) to try a change to the check.
 #
 #   files      the release holds the Mac and Windows files, and which Midna to check it with
 #   released   install it beside Midna; start a task that runs the real Claude Code in a Midna
@@ -21,11 +21,6 @@ on:
       version:
         description: The release to check, e.g. 0.2.0-beta.1. It must be the newest.
         required: true
-  pull_request:
-    paths:
-      - .github/workflows/check-release-windows.yml
-      - packaging/windows/release-check.ps1
-      - packaging/windows/stub-claude-api.ps1
 
 permissions:
   contents: read
@@ -62,8 +57,6 @@ jobs:
               --jq "[.[] | select(any(.assets[]; .name | endswith(\"$2\")))][0].tag_name // \"\" | ltrimstr(\"v\")"
           }
           version="${ASKED#v}"
-          [ -n "$version" ] || version="$(newest "$GITHUB_REPOSITORY" -windows-x64.zip)"
-          [ -n "$version" ] || { echo "::error::No release has a Windows file"; exit 1; }
           midna="$(newest "$MIDNA_REPO" -windows-x86_64.zip)"
           [ -n "$midna" ] || { echo "::error::No Midna release has a Windows file"; exit 1; }
           # Older than any release. Only a beta takes betas as updates.

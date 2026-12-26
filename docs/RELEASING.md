@@ -67,8 +67,8 @@ run side by side, and `publish` runs only when both passed.
 `Taskboard-<version>-macos-arm64.dmg`, the `.app.tar.gz`, the Windows zip and generated notes (betas
 as prereleases).
 
-PRs that touch the Windows packaging run `package-windows.yml` too, and it can be started by hand on
-any branch. Without a tag it builds and checks the same way and publishes nothing.
+`package-windows.yml` can also be started by hand on any branch. Without a tag it builds and checks the
+same way and publishes nothing.
 
 ## Check a release on a clean Windows PC
 
@@ -92,8 +92,8 @@ It must be the newest release. On clean GitHub runners, `packaging/windows/relea
    from our real releases to this one, with the board's data kept. That build is only ever an
    artifact of the run: never publish it
 
-Screenshots of each step are in the run's artifacts. A PR that changes the check runs it on the newest
-release that has a Windows file.
+Screenshots of each step are in the run's artifacts. To try a change to the check, push its branch and
+add `--ref <branch>`.
 
 ## When a release fails
 
