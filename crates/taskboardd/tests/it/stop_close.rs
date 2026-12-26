@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use taskboardd::api::{self, Query};
 use taskboardd::app::App;
 use taskboardd::config::Config;
+use taskboardd::phone_net::here;
 use taskboardd::util::{Row, RowExt};
 use taskboardd::{board, jobs, midna, p, phone_rows, reports};
 
@@ -121,8 +122,8 @@ fn a_working_agents_stop_waits_for_the_owner_and_the_phone_says_so() {
     assert_eq!(b.job().s("state"), Some("running"));
     let stop = b.task_stop(t);
     assert_eq!(stop["asking"], true, "{stop}");
-    assert_eq!(stop["words"], "Midna is asking on your Mac whether to close its terminal. It keeps working until you approve there.");
-    assert_eq!(b.goal_stop(g)["words"], "Midna is asking on your Mac whether to close 1 terminal. Its agent keeps working until you approve there.");
+    assert_eq!(stop["words"], here("Midna is asking on your Mac whether to close its terminal. It keeps working until you approve there."));
+    assert_eq!(b.goal_stop(g)["words"], here("Midna is asking on your Mac whether to close 1 terminal. Its agent keeps working until you approve there."));
 
     // Hours on, nobody has answered: it still waits, and Stop again asks no second time.
     b.app.db.x("UPDATE jobs SET updated_at = '2026-01-01T00:00:00Z' WHERE kind = 'close'", p![]).unwrap();

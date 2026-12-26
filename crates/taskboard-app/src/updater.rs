@@ -261,6 +261,9 @@ fn stage(archive: &Path, dir: &Path, version: &str, installed: &Path) -> Result<
     Ok(app)
 }
 
+#[cfg(not(windows))]
+const NOT_HERE: &str = "This build doesn’t update itself.";
+
 /// Why this build doesn't update itself, if it doesn't.
 fn off_reason(backend: &str) -> Option<String> {
     if backend == "fake" {
@@ -276,7 +279,7 @@ fn off_reason(backend: &str) -> Option<String> {
     #[cfg(not(windows))]
     {
         if !cfg!(target_os = "macos") {
-            return Some("Only the macOS and Windows apps update themselves.".into());
+            return Some(NOT_HERE.into());
         }
         let Some(bundle) = crate::install::installed_bundle() else {
             return Some("A dev build: it isn't running from Taskboard.app.".into());
@@ -296,6 +299,9 @@ fn cache_dir() -> PathBuf {
     #[cfg(windows)]
     if let Some((_, m)) = crate::win::install() {
         return crate::win::local_dir(&m).join("updates");
+    }
+    if cfg!(target_os = "linux") {
+        return taskboardd::config::xdg("XDG_CACHE_HOME", "~/.cache").join("com.mrgnhnt.taskboard/updates");
     }
     taskboardd::util::expand_home("~/Library/Caches/com.mrgnhnt.taskboard/updates")
 }
@@ -512,10 +518,10 @@ fn swap_in(staged: &Path, installed: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Never reached elsewhere: only the macOS and Windows apps update themselves (`off_reason`).
+/// Never reached: Linux builds don't update themselves (`off_reason`).
 #[cfg(not(any(target_os = "macos", windows)))]
 fn swap(_a: &Path, _b: &Path) -> Result<(), String> {
-    Err("Only the macOS and Windows apps update themselves.".into())
+    Err(NOT_HERE.into())
 }
 
 #[cfg(target_os = "macos")]
@@ -731,6 +737,7 @@ mod tests {
         assert!(restart_note(None).contains("code reviews running now start again"));
     }
 
+    #[cfg(not(target_os = "linux"))]
     #[test]
     fn swap_exchanges_the_bundles() {
         let tmp = std::env::temp_dir().join(format!("taskboard-swap-{}", std::process::id()));

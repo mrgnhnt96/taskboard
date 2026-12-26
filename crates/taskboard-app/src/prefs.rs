@@ -31,6 +31,9 @@ fn default_path() -> PathBuf {
             .unwrap_or_else(|| taskboardd::util::expand_home(r"~\AppData\Roaming"))
             .join("com.mrgnhnt.taskboard")
             .join("app-state.json"),
+        #[cfg(target_os = "linux")]
+        _ => crate::linux::state_dir().join("app-state.json"),
+        #[cfg(not(target_os = "linux"))]
         _ => taskboardd::util::expand_home("~/Library/Application Support/com.mrgnhnt.taskboard/app-state.json"),
     }
 }

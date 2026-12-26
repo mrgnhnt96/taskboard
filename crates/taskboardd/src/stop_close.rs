@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use crate::api::STOP_CLOSE;
 use crate::app::App;
 use crate::midna::{self, MResult, MidnaError, NoWait};
+use crate::phone_net::here;
 use crate::util::*;
 use crate::{board, jobs, p};
 
@@ -139,7 +140,7 @@ fn close_idle(app: &App, j: &Row, sid: &str, cwd: Option<&str>) {
 /// Where a stop of a task that hasn't happened stands.
 enum Stop {
     Asking,
-    Failed(&'static str),
+    Failed(String),
 }
 
 /// Task `t`'s last stop, while the terminal it was to close is still the task's.
@@ -163,19 +164,19 @@ fn last(app: &App, t: &Row) -> Result<Option<Stop>> {
 }
 
 /// Why a stop didn't happen, for the owner. Midna's own words name a command and the terminal's id.
-fn reason(why: &str) -> &'static str {
-    match why {
+fn reason(why: &str) -> String {
+    here(match why {
         _ if why.contains("denied by rule") => "A rule in Midna keeps its terminal open",
         _ if why.contains("denied by") => "You said no in Midna",
         _ if why.contains("no answer") || why.contains("withdrawn") => "Midna asked on your Mac and got no answer",
         _ if why == RESTARTED => "Midna restarted before you answered it",
         _ if why.is_empty() || why.contains("didn't answer") => "Midna didn't answer",
         _ => "Midna couldn't close its terminal",
-    }
+    })
 }
 
 fn shown(asking: bool, words: String) -> Value {
-    json!({"asking": asking, "words": words})
+    json!({"asking": asking, "words": here(&words)})
 }
 
 /// A `task_row`'s `stop`.
