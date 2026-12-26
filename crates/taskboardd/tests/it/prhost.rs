@@ -2364,13 +2364,76 @@ fn a_held_pr_waits_for_the_owner_while_agents_merge_others() {
     let e = b.try_post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true})).unwrap_err();
     assert!(e.contains("is holding this PR from merging (waits on the API release)"), "{e}");
     let e = b.try_post(&format!("/tasks/T{id}/pr/hold"), json!({"off": true, "agent": true})).unwrap_err();
-    assert!(e.contains("releases a hold"), "{e}");
+    assert!(e.contains("isn't yours to release"), "{e}");
     assert!(!h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
     b.post(&format!("/tasks/T{id}/pr/hold"), json!({"off": true}));
     assert!(b.flow(id).get("merge_hold").is_none());
     assert_eq!(wakes(&b, id).len(), 1, "released, an agent comes back to merge it");
     b.post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true}));
     assert_eq!(b.phase(id), "merged");
+}
+
+fn held_alerts(b: &Board) -> Vec<String> {
+    taskboardd::dispatch::prune_alerts(&b.app).unwrap();
+    b.get("/state", &[])["alerts"].as_array().unwrap().iter().filter_map(|a| a["text"].as_str()).filter(|t| t.contains("held it")).map(str::to_string).collect()
+}
+
+/// An agent's own hold: it needs a reason, tells the owner once when the PR is ready and nobody's on it,
+/// and the task's agent takes it back without the owner.
+#[test]
+fn an_agent_releases_the_hold_it_set() {
+    let b = board_with(|c| {
+        c.pr.wake = true;
+        c.pr.agents_merge = Some(true);
+    });
+    let id = b.pr_task(BB);
+    let mut rec = green();
+    rec.reviewers = vec![reviewer("a", "approved")];
+    let h = fake(&b, rec);
+    let hold = format!("/tasks/T{id}/pr/hold");
+    let e = b.try_post(&hold, json!({"agent": true, "by_session": "s1"})).unwrap_err();
+    assert!(e.contains("--why"), "{e}");
+    b.post(&hold, json!({"agent": true, "by_session": "s1", "why": "two tests failed"}));
+    b.app.db.x("UPDATE sessions SET status = 'working' WHERE id = 's1'", p![]).unwrap();
+    poll(&b);
+    assert_eq!(b.phase(id), "merge");
+    assert!(held_alerts(&b).is_empty(), "its agent is still looking");
+    b.app.db.x("UPDATE sessions SET status = 'gone' WHERE id = 's1'", p![]).unwrap();
+    poll(&b);
+    poll(&b);
+    let alerts = held_alerts(&b);
+    assert_eq!(alerts.len(), 1, "{alerts:?}");
+    assert!(alerts[0].contains("two tests failed"), "{alerts:?}");
+    let e = b.try_post(&format!("/tasks/T{id}/pr/merge"), json!({"agent": true, "via_session": "s1"})).unwrap_err();
+    assert!(e.contains("--off"), "{e}");
+    let e = b.try_post(&hold, json!({"off": true, "agent": true, "by_session": "s2"})).unwrap_err();
+    assert!(e.contains("isn't yours"), "another task's terminal: {e}");
+    b.post(&hold, json!({"off": true, "agent": true, "by_session": "s1"}));
+    assert!(b.flow(id).get("merge_hold").is_none());
+    assert!(held_alerts(&b).is_empty(), "released, the alert goes");
+    assert_eq!(wakes(&b, id).len(), 1, "an agent comes back to merge it");
+    assert!(!h.calls().iter().any(|c| c.starts_with("merge ")), "{:?}", h.calls());
+}
+
+/// The owner's hold, set by them or by an agent they told to, comes off only on their word.
+#[test]
+fn an_agent_releases_the_owners_hold_only_on_their_word() {
+    let b = board_with(|c| c.pr.agents_merge = Some(true));
+    let id = b.pr_task(BB);
+    fake(&b, green());
+    poll(&b);
+    let hold = format!("/tasks/T{id}/pr/hold");
+    let off = json!({"off": true, "agent": true, "by_session": "s1"});
+    b.post(&hold, json!({"agent": true, "by_session": "s1", "why": "checking"}));
+    assert_eq!(b.post(&hold, json!({"why": "waits on the API"}))["changed"], true, "the owner's hold takes over");
+    assert!(b.try_post(&hold, off.clone()).unwrap_err().contains("isn't yours"));
+    b.report("hook.prompt", "s1", json!({"prompt": "release the hold on PR #9"}));
+    b.post(&hold, off.clone());
+    assert!(b.flow(id).get("merge_hold").is_none());
+
+    b.report("hook.prompt", "s1", json!({"prompt": "don't merge PR #9 until Monday"}));
+    b.post(&hold, json!({"agent": true, "by_session": "s1", "why": "until Monday"}));
+    assert_ne!(b.flow(id)["merge_hold"]["agent"], true, "set on the owner's word, it's theirs");
 }
 
 /// The owner's word to merge it in the terminal is their own merge: the hold doesn't stop it.

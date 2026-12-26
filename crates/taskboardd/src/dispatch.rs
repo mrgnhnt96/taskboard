@@ -833,6 +833,9 @@ fn resolved(app: &App, a: &Value) -> Result<bool> {
     if a["key"].as_str().is_some_and(prflow::is_claim_alert_key) {
         return prflow::claim_alert_resolved(app, a);
     }
+    if a["key"].as_str().is_some_and(prflow::is_held_ready_key) {
+        return prflow::held_ready_resolved(app, a);
+    }
     if a["key"].as_str().is_some_and(board::is_miss_key) {
         return board::miss_resolved(app, a);
     }

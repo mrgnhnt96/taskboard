@@ -2752,10 +2752,10 @@ enum PrCmd {
     /// Hold a task's PR from merging (agents and the board leave it open; your own merge still goes through), or release the hold with --off
     Hold {
         task: Option<String>,
-        /// Why it waits (shown on the task and to an agent that tries to merge it)
+        /// Why it waits (shown on the task and to an agent that tries to merge it); an agent has to say
         #[arg(long, default_value = "")]
         why: String,
-        /// Release the hold
+        /// Release the hold: the owner any, an agent its own task's or on the owner's word
         #[arg(long)]
         off: bool,
     },
@@ -3028,12 +3028,26 @@ fn watching_line(w: &Value) -> Option<String> {
     })
 }
 
+/// A held PR's line in `tb pr status`: who holds it from merging, why, and who can release it.
+fn held_line(t: &str, h: &Value) -> Option<String> {
+    let s = |k: &str| h[k].as_str().filter(|s| !s.is_empty());
+    h.is_object().then(|| {
+        let by = s("who").map(|w| format!(" by {w}")).unwrap_or_default();
+        let why = s("why").map(|w| format!(": {w}")).unwrap_or_default();
+        let off = if h["agent"] == true { "its agent, or the owner, releases it" } else { "only on the owner's word" };
+        format!("Held from merging{by}{why} (tb pr hold {t} --off: {off})")
+    })
+}
+
 fn print_pr_status(t: &str, v: &Value) {
     let pr = &v["pr"];
     let live = &v["live"];
     out(&format!("{t} · PR #{} · {}", pr["num"], pr["url"].as_str().unwrap_or("")));
     if let Some(stage) = pr["stage"]["label"].as_str() {
         out(&format!("Stage: {stage}"));
+    }
+    if let Some(l) = held_line(t, &pr["stage"]["merge_hold"]).filter(|_| pr["state"] == "OPEN") {
+        out(&l);
     }
     if let Some(w) = watching_line(&v["watching"]) {
         out(&w);
@@ -9777,7 +9791,7 @@ fn run_cmd(c: &Ctx, cmd: Cmd) -> Result<i32, String> {
                 let v = c.call("POST", &format!("/tasks/{t}/pr/hold"), Some(json!({"why": why, "off": off, "agent": !c.session.is_empty(), "by_session": c.session})))?;
                 let changed = v["changed"].as_bool() == Some(true);
                 out(&match (off, changed) {
-                    (false, true) => format!("Held {t}'s PR from merging: no agent merges it until you run tb pr hold {t} --off (or Release hold in the app)."),
+                    (false, true) => format!("Held {t}'s PR from merging: no agent merges it until it's released: tb pr hold {t} --off (or Release hold in the app)."),
                     (false, false) => format!("{t}'s PR is already held from merging."),
                     (true, true) => format!("Released the hold on {t}'s PR: it can merge again."),
                     (true, false) => format!("{t}'s PR wasn't held."),
@@ -10778,6 +10792,15 @@ pub fn main_with(args: Vec<String>) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_held_pr_says_who_holds_it_and_why() {
+        let l = held_line("T8", &json!({"who": "Term s1", "why": "two tests failed", "agent": true})).unwrap();
+        assert!(l.starts_with("Held from merging by Term s1: two tests failed") && l.contains("its agent, or the owner"), "{l}");
+        let l = held_line("T8", &json!({"who": "Morgan in the app", "why": ""})).unwrap();
+        assert!(l.contains("only on the owner's word"), "{l}");
+        assert!(held_line("T8", &Value::Null).is_none());
+    }
 
     #[test]
     fn the_doctor_says_why_a_missing_check_isnt_needed() {
