@@ -2108,6 +2108,70 @@ pub fn reviewed_word_in(prompts: &[Prompt], id: i64, num: i64, own: bool, goal: 
     pr_word_in(&REVIEWS, prompts, id, num, own, Some(goal))
 }
 
+/// A release of a PR's merge hold as the owner says it: "release the hold", "lift the hold on PR #9",
+/// "take the hold off T8", "remove T8's hold".
+static RELEASE_HOLD_RE: Lazy<Regex> = Lazy::new(|| {
+    let verb = r"(?:release|lift|remove|drop|clear|undo|take\s+off)";
+    let the = r"(?:(?:the|that|this|your|its|my)\s+)?(?:merge\s+)?hold\b";
+    let pr = r"T\d+\b(?:['’]s\s+(?:pr|pull\s+request)\b)?|(?:(?:the|this|that)\s+)?(?:pr|pull\s+request)\b(?:\s*#?\d+\b)?|#\d+\b|it\b|this\b|that\b";
+    Regex::new(&format!(
+        r"(?i)\b(?:{verb}\s+(?P<of>{pr})['’]s\s+(?:merge\s+)?hold\b|(?:{verb}\s+{the}|take\s+{the}\s+off\b)(?P<prep>\s+(?:on|from|for|of)\b)?(?:\s+(?P<on>{pr}))?)"
+    ))
+    .unwrap()
+});
+/// Releases of a PR's merge hold (`tb pr hold --off`), read from text [`RELEASE_HOLD_RE`] rewrote to
+/// "unhold T8" / "unhold it": "hold" itself reads as a take-back.
+static UNHOLDS: Lazy<Kind> = Lazy::new(|| {
+    let on = format!(r"(?:\bunhold\s+(?:{LISTED}(?P<named>{NAMED})|(?P<unnamed>{UNNAMED_PR})))");
+    Kind { mention: Regex::new(&format!(r"(?i){on}\b")).unwrap(), ids: Regex::new(r"\b[Tt](\d+)\b").unwrap(), goal: false }
+});
+/// The owner speaking of holding a PR: "hold it", "keep it held", "don't merge it yet", "wait to merge".
+static HOLD_ASK_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)\b(?:hold|held)\b|(?:\b(?:not|never|dont|wait|until|before)\b|n[’']t\b)[^.!?\n]{0,60}\b(?:merg|land)").unwrap());
+
+/// Which prompt, newest first, is the owner's word to release the merge hold on task `id`'s PR #`num`,
+/// read as [`merge_word_in`] reads a merge. Of the PRs the agent's message named, only the `held` ones
+/// can be what "the hold" means.
+pub fn release_word_in(prompts: &[Prompt], id: i64, num: i64, own: bool, held: &[i64]) -> Option<usize> {
+    let read: Vec<Prompt> = prompts
+        .iter()
+        .map(|p| {
+            let text = RELEASE_HOLD_RE.replace_all(&p.text, |c: &regex::Captures| match (c.name("of").or(c.name("on")), c.name("prep")) {
+                (Some(pr), _) => format!("unhold {}", pr.as_str()),
+                (None, Some(_)) => c[0].to_string(),
+                (None, None) => "unhold it".into(),
+            });
+            let reply = p.reply.as_deref().map(|r| prs_in(r).iter().filter(|n| held.contains(n)).map(|n| format!("#{n} ")).collect());
+            Prompt { text: text.into_owned(), reply, ..p.clone() }
+        })
+        .collect();
+    pr_word_in(&UNHOLDS, &read, id, num, own, None)
+}
+
+/// The owner's word in terminal `sid` to release the merge hold on task `id`'s PR #`num`
+/// ([`release_word_in`]): the prompt.
+pub fn owners_release_word(app: &App, sid: &str, id: i64, num: i64) -> Result<Option<String>> {
+    if sid.is_empty() {
+        return Ok(None);
+    }
+    let mut prompts = prompts_of(app, sid, None)?;
+    note_questions(app, id, &mut prompts)?;
+    let own = owns_done_or_open(app, sid, id)?;
+    let held: Vec<i64> = app
+        .db
+        .q("SELECT pr_num FROM tasks WHERE pr_num IS NOT NULL AND json_extract(pr_flow, '$.merge_hold') IS NOT NULL AND COALESCE(pr_phase, '') NOT IN ('merged', 'declined')", p![])?
+        .iter()
+        .map(|t| t.i0("pr_num"))
+        .collect();
+    Ok(release_word_in(&prompts, id, num, own, &held).map(|i| prompts[i].text.clone()))
+}
+
+/// Whether the owner spoke of holding a PR in terminal `sid`'s conversation ([`HOLD_ASK_RE`]), so a hold
+/// its agent sets may be theirs. Reads wide: a hold wrongly taken as theirs only waits for their word.
+pub fn owner_spoke_of_holding(app: &App, sid: &str) -> Result<bool> {
+    Ok(prompts_of(app, sid, None)?.iter().any(|p| !p.boards() && HOLD_ASK_RE.is_match(&owners_text(&p.text))))
+}
+
 /// `sets`: the word may cover a set of PRs, with the task's goal (see [`reviewed_word_in`]).
 fn pr_word_in(k: &Kind, prompts: &[Prompt], id: i64, num: i64, own: bool, sets: Option<Option<i64>>) -> Option<usize> {
     // The owner's latest prompt: a board prompt since ("PR #9 needs you") is no one's word, so "merge it"
@@ -2173,7 +2237,7 @@ pub fn owners_close_word(app: &App, sid: &str, id: i64, num: i64) -> Result<Opti
 
 /// Whether task `id` is terminal `sid`'s own: its open task, else (once it's on none) the done task it's
 /// visiting or last handed in, as a `tb question` from it is asked on.
-fn owns_done_or_open(app: &App, sid: &str, id: i64) -> Result<bool> {
+pub(crate) fn owns_done_or_open(app: &App, sid: &str, id: i64) -> Result<bool> {
     if let Some(t) = crate::board::task_for_session(app, Some(sid))? {
         return Ok(t.id() == id);
     }
@@ -4778,6 +4842,20 @@ mod tests {
         assert_eq!(reviewed_word_in(&answering(asked, mixed, "yeah, I've reviewed the PR."), 95, 194, false, None), Some(0));
         assert_eq!(reviewed_word_in(&answering("Asked you on PR #190: Have you reviewed it?", mixed, "yeah, I've reviewed the PR."), 95, 194, false, None), None);
         assert_eq!(reviewed_word_in(&answering(asked, mixed, "I haven't reviewed the PR"), 95, 194, false, None), None);
+    }
+
+    #[test]
+    fn the_owners_word_releases_a_hold() {
+        let listed = "T4710's PR isn't merged. #194 is held by its own agent. The merged one is #190.";
+        for yes in ["you release the hold", "release the hold", "lift the hold on PR #194", "take the hold off T95", "remove T95's hold", "please release the hold on T95's PR", "release the hold and merge it"] {
+            assert_eq!(release_word_in(&after_reply(listed, yes), 95, 194, false, &[194]), Some(0), "{yes}");
+        }
+        for no in ["don't release the hold", "should I release the hold?", "release the hold on #190", "release the hold on the release cut", "release it", "keep the hold", "release the hold once CI is green"] {
+            assert_eq!(release_word_in(&after_reply(listed, no), 95, 194, false, &[194]), None, "{no}");
+        }
+        assert_eq!(release_word_in(&after_reply(listed, "release the hold"), 95, 194, false, &[190, 194]), None, "two held PRs were named");
+        assert_eq!(release_word_in(&[Prompt::new("release the hold")], 95, 194, false, &[194]), None, "nothing says which PR");
+        assert_eq!(release_word_in(&[Prompt::new("release the hold")], 95, 194, true, &[194]), Some(0), "the terminal's own PR");
     }
 
     fn after_reply(reply: &str, text: &str) -> Vec<Prompt> {

@@ -397,21 +397,73 @@ fn event_link(ev: &Value) -> Option<PrLink> {
     (!repo.is_empty()).then_some(PrLink { host, repo, num, url })
 }
 
-/// The flow key of the owner's hold on a task's PR (`tb pr hold`): `{why, who, at}`. While it's set no
+/// The flow key of the hold on a task's PR (`tb pr hold`): `{why, who, at}`, with `agent` (true) and
+/// `session` when an agent set it on its own, and `alerted` once the owner heard it's ready. While it's set no
 /// agent merges the PR and the board doesn't bring one back to; the owner's own merge still goes through.
 pub const MERGE_HOLD: &str = "merge_hold";
 
-/// The owner's hold on the task's PR, if they set one.
+/// The hold on the task's PR, if there's one.
 pub fn merge_hold(t: &Row) -> Option<Value> {
     flow(t).get(MERGE_HOLD).filter(|h| h.is_object()).cloned()
 }
 
-/// `tb pr hold T<n>` (`on`) or `--off`: holds the task's PR from merging, or releases it. Releasing a PR
+/// Whether an agent set hold `h` on its own, not the owner or an agent on their word.
+pub fn agents_hold(h: &Value) -> bool {
+    h["agent"] == true
+}
+
+/// Whether the agent in terminal `sid` may release the hold on `t`'s PR with no word from the owner: an
+/// agent set it on its own, and it was this terminal or the task is this terminal's.
+pub fn may_release_hold(app: &App, t: &Row, sid: &str) -> Result<bool> {
+    let Some(h) = merge_hold(t).filter(agents_hold) else { return Ok(false) };
+    Ok(!sid.is_empty() && (h["session"].as_str() == Some(sid) || crate::startword::owns_done_or_open(app, sid, t.id())?))
+}
+
+const HELD_READY: &str = "held-ready:";
+
+pub fn is_held_ready_key(k: &str) -> bool {
+    k.starts_with(HELD_READY)
+}
+
+/// Whether `t`'s PR is ready to merge and only an agent's own hold keeps it open.
+fn held_ready(t: &Row) -> bool {
+    t.s("status") == Some("done") && t.s("pr_phase") == Some("merge") && merge_hold(t).is_some_and(|h| agents_hold(&h))
+}
+
+/// The alert that a held PR is ready (`held_ready_alert`) is over: released, merged or no longer ready.
+pub fn held_ready_resolved(app: &App, a: &Value) -> Result<bool> {
+    Ok(!board::find_task(app, a["task_id"].as_i64())?.is_some_and(|t| held_ready(&t)))
+}
+
+/// Tells the owner, once per hold, that a PR an agent held is ready to merge and no agent is at work on
+/// it: nothing else brings anyone back to a held PR.
+fn held_ready_alert(app: &App, t: &Row) -> Result<()> {
+    let Some(mut h) = merge_hold(t).filter(|h| held_ready(t) && h["alerted"] != true) else { return Ok(()) };
+    let working = board::get_session(app, h["session"].as_str())?.is_some_and(|s| s.s("status") == Some("working"));
+    if working || visit_live(app, t)? {
+        return Ok(());
+    }
+    let me = rf("task", t.id());
+    let text = format!(
+        "PR #{} for {me} is ready to merge, but {} held it: {}. Release hold in its PR menu lets it merge.",
+        t.i0("pr_num"),
+        h["who"].as_str().unwrap_or("an agent"),
+        h["why"].as_str().unwrap_or("").trim_end_matches('.'),
+    );
+    dispatch::add_alert_keyed(app, &text, Some(t.id()), t.i("goal_id"), &format!("{HELD_READY}{me}"))?;
+    h["alerted"] = json!(true);
+    merge_flow(app, t.id(), fields![MERGE_HOLD => h])?;
+    Ok(())
+}
+
+/// `tb pr hold T<n>` (`on`) or `--off`: holds the task's PR from merging, or releases it. `agent` is the
+/// terminal of an agent holding it on its own; the owner's hold takes over an agent's. Releasing a PR
 /// that's ready to merge steps it on its last record, so an agent comes back to merge it now.
-pub fn set_merge_hold(app: &App, id: i64, on: bool, why: &str, who: &str) -> Result<bool> {
+pub fn set_merge_hold(app: &App, id: i64, on: bool, why: &str, who: &str, agent: Option<&str>) -> Result<bool> {
     let t = board::get_task(app, id)?;
-    let held = merge_hold(&t).is_some();
-    if held == on {
+    let was = merge_hold(&t);
+    let takes_over = on && agent.is_none() && was.as_ref().is_some_and(agents_hold);
+    if was.is_some() == on && !takes_over {
         return Ok(false);
     }
     let what = match (t.i("pr_num"), on) {
@@ -420,7 +472,11 @@ pub fn set_merge_hold(app: &App, id: i64, on: bool, why: &str, who: &str) -> Res
         (None, true) => "Its PR is held from merging".into(),
         (None, false) => "Hold on its PR released".into(),
     };
-    let entry = if on { json!({"why": why, "who": who, "at": now_iso()}) } else { Value::Null };
+    let entry = match (on, agent) {
+        (false, _) => Value::Null,
+        (true, None) => json!({"why": why, "who": who, "at": now_iso()}),
+        (true, Some(sid)) => json!({"why": why, "who": who, "at": now_iso(), "agent": true, "session": sid}),
+    };
     // A merge visit settled under the hold starts over once it's released.
     let reset = if on { vec![] } else { fields!["handled" => null, "merge_tries" => null, "merge_gave_up" => null, "merge_alerted" => null] };
     let mut changes = fields![MERGE_HOLD => entry];
@@ -2966,6 +3022,7 @@ fn refresh_where(app: &App, skip_covered: bool) -> Result<i64> {
     let healed: Vec<Row> = app.db.q("SELECT * FROM tasks WHERE status = 'done' AND pr_num IS NOT NULL", p![])?;
     for t in healed {
         app.db.tx(|| heal(app, &t))?;
+        app.db.tx(|| held_ready_alert(app, &board::get_task(app, t.id())?))?;
     }
     app.shared.lock().prs_checked_at = Some(now_iso());
     Ok(changed)

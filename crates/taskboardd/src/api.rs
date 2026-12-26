@@ -141,16 +141,34 @@ fn pr_skip_checks(app: &App, id: i64, body: &Value) -> Result<Value> {
 }
 
 /// `tb pr hold T<n> [--why]` / `--off`: holds the task's PR from merging, or releases it. Anyone may set a
-/// hold; only the owner releases one (the app, or `tb` outside an agent's terminal).
+/// hold (an agent says why). The owner releases any; an agent releases one an agent set on its own
+/// (`prflow::may_release_hold`), or any on the owner's word in its terminal.
 fn pr_hold(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
     let off = as_bool(body.get("off"), false);
     let app_side = from_app(query);
-    if off && !app_side && as_bool(body.get("agent"), false) {
-        return err(403, format!("Only {} releases a hold on a PR: Release hold in its PR menu in the app. Run tb pr wait and leave it to them.", app.cfg.owner));
-    }
+    let agent = !app_side && as_bool(body.get("agent"), false);
+    let sid = body_str(body, "by_session");
     let why = one_line(&body_str(body, "why"), 300);
+    if agent && !off && why.is_empty() {
+        return err(400, "Say why the PR waits: --why \"<what it waits for>\". Release it with tb pr hold --off once that's settled.");
+    }
+    if agent && off {
+        let t = board::get_task(app, id)?;
+        let num = t.i0("pr_num");
+        if prflow::merge_hold(&t).is_some() && !prflow::may_release_hold(app, &t, &sid)? && crate::startword::owners_release_word(app, &sid, id, num)?.is_none() {
+            return err(
+                403,
+                format!(
+                    "This hold isn't yours to release. {owner} releases it with Release hold in its PR menu in the app, or by telling you here (\"release the hold on PR #{num}\"). Run tb pr wait and leave it to them.",
+                    owner = app.cfg.owner
+                ),
+            );
+        }
+    }
+    // An agent's hold in a conversation where the owner spoke of holding is taken as the owner's.
+    let own_call = agent && !crate::startword::owner_spoke_of_holding(app, &sid)?;
     let who = if app_side { format!("{} in the app", app.cfg.owner) } else { board::caller(app, body, OWNER) };
-    let changed = app.db.tx(|| prflow::set_merge_hold(app, id, !off, &why, &who))?;
+    let changed = app.db.tx(|| prflow::set_merge_hold(app, id, !off, &why, &who, own_call.then_some(sid.as_str())))?;
     let t = board::get_task(app, id)?;
     Ok(json!({"ok": true, "changed": changed, "held": !off, "task": rf("task", id), "pr": board::pr_card(app, &t)}))
 }
