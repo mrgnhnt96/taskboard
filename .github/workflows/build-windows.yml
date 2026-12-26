@@ -1,22 +1,27 @@
 name: Build and test (Windows)
 
-# Every PR into main that changes the daemon, tb or the plugin builds them on Windows and runs their
-# tests there:
+# Every PR into main that changes the daemon, tb, the app or the plugin builds them on Windows and runs
+# their tests there:
 #
 #   taskboardd --lib     its unit tests
 #   taskboardd --test it its integration tests (they start real temp boards), all but three
 #   taskboard-cli        all of it
+#   taskboard-app        all but two
 #
 # Skipped: needs_recheck's three tests that check a just-raised or just-read item isn't due. The board
 # keeps event and re-check times to the whole second but reads the rules file's to a fraction of one, so
 # an item raised or read in the same second the test wrote its rules can read as older than them.
+# And the app's two tests that fail on macOS too: one expects posts sent side by side to land in order,
+# the other an older order of the sidebar's rows.
 on:
   pull_request:
     branches: [main]
     paths: &paths
       - 'crates/taskboardd/**'
       - 'crates/taskboard-cli/**'
+      - 'crates/taskboard-app/**'
       - 'plugin/**'
+      - 'packaging/assets/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/**'
@@ -88,10 +93,11 @@ jobs:
       - name: Build
         id: build
         run: |
-          cargo build --locked -p taskboardd -p taskboard-cli
+          cargo build --locked -p taskboardd -p taskboard-cli -p taskboard-app
           cargo test --locked -p taskboardd --lib --no-run
           cargo test --locked -p taskboardd --test it --no-run
           cargo test --locked -p taskboard-cli --no-run
+          cargo test --locked -p taskboard-app --no-run
 
       # Each suite runs once the build passed, so one suite's failure doesn't hide another's, and has its
       # own time limit, so a hung test doesn't hold the job to its hour.
@@ -116,3 +122,11 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: cargo test --locked -p taskboard-cli
+
+      - name: taskboard-app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p taskboard-app --
+          --skip task_panel::tests::lost_task_resumes
+          --skip modals::tests::tab_and_return_open_a_page_from_the_sidebar

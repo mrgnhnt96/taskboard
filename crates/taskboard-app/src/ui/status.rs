@@ -312,7 +312,7 @@ pub fn toasts(m: &crate::app::MainWindow, t: &Theme, cx: &mut Context<crate::app
                         }))
                 }))
                 // Edit › Undo's key: on the newest toast with an Undo, the one ⌘Z takes back.
-                .children((x.undo.is_some() && m.toasts.iter().rposition(|y| y.undo.is_some()) == Some(i)).then(|| div().text_size(px(11.5)).opacity(0.6).child("⌘Z")))
+                .children((x.undo.is_some() && m.toasts.iter().rposition(|y| y.undo.is_some()) == Some(i)).then(|| div().text_size(px(11.5)).opacity(0.6).child(kit::shortcut("Z"))))
                 .children(x.undo.is_some().then(|| {
                     crate::ui::focus::stop(t, div().id(("toast-close", i)))
                         .opacity(0.6)
@@ -336,7 +336,7 @@ pub fn toasts(m: &crate::app::MainWindow, t: &Theme, cx: &mut Context<crate::app
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(t.accent_soft)
                         .cursor_pointer()
-                        .child("Reopen ⌘N")
+                        .child(format!("Reopen {}", kit::shortcut("N")))
                         .on_click(cx.listener(move |m, _, window, cx| {
                             m.dismiss_toast(at, cx);
                             m.new_idea(window, cx);

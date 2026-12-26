@@ -805,7 +805,7 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
         return;
     }
     let ks = &ev.keystroke;
-    if ks.modifiers.platform && ks.key == "f" {
+    if ks.modifiers.secondary() && ks.key == "f" {
         focus_filter(m, window, cx);
         cx.stop_propagation();
         return;
@@ -1125,7 +1125,7 @@ pub fn render(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWind
             .on_click(move |_, window, cx| window.focus(&fh, cx))
             .child(kit::glyph(kit::Glyph::Search, 13., t.muted))
             .child(div().flex_1().min_w_0().child(i.field.clone()))
-            .child(div().flex_none().text_size(px(12.)).text_color(t.faint).child("⌘F"));
+            .child(div().flex_none().text_size(px(12.)).text_color(t.faint).child(kit::shortcut("F")));
         div()
             .flex()
             .items_center()
