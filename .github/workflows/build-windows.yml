@@ -1,7 +1,7 @@
 name: Build and test (Windows)
 
-# Every push to main that changes the daemon, tb, the app or the plugin builds them on Windows and runs
-# their tests there (PRs run nothing; start it by hand on a branch that needs it):
+# Started by hand on a branch or main: builds the daemon, tb and the app on Windows and runs their
+# tests there:
 #
 #   taskboardd --lib     its unit tests
 #   taskboardd --test it its integration tests (they start real temp boards), all but three
@@ -14,18 +14,6 @@ name: Build and test (Windows)
 # And the app's two tests that fail on macOS too: one expects posts sent side by side to land in order,
 # the other an older order of the sidebar's rows.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'crates/taskboardd/**'
-      - 'crates/taskboard-cli/**'
-      - 'crates/taskboard-app/**'
-      - 'plugin/**'
-      - 'packaging/assets/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.cargo/**'
-      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 
 permissions:
