@@ -7205,7 +7205,7 @@ dependencies = [
 
 [[package]]
 name = "taskboard-app"
-version = "0.1.0-beta.123"
+version = "0.1.0-beta.124"
 dependencies = [
  "async-channel",
  "chrono",
@@ -7231,7 +7231,7 @@ dependencies = [
 
 [[package]]
 name = "taskboard-cli"
-version = "0.1.0-beta.123"
+version = "0.1.0-beta.124"
 dependencies = [
  "chrono",
  "clap",
@@ -7245,7 +7245,7 @@ dependencies = [
 
 [[package]]
 name = "taskboardd"
-version = "0.1.0-beta.123"
+version = "0.1.0-beta.124"
 dependencies = [
  "aho-corasick",
  "axum",
