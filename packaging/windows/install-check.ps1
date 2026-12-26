@@ -114,7 +114,9 @@ try {
     Check 'the startup entry is gone' ($null -eq (Startup-Entry))
     Check 'taskboard:// links are gone' (-not (Test-Path $linkKey))
     Check 'tb is gone' (-not (Test-Path $tb))
-    Check 'the user Path is as it was' ((User-Path) -eq $pathBefore)
+    $pathAfter = User-Path
+    if ($pathAfter -ne $pathBefore) { Write-Host "      before: $pathBefore`n      after:  $pathAfter" }
+    Check 'the user Path is as it was' ($pathAfter -eq $pathBefore)
     Check "the board's data stays" (@(Get-ChildItem $data -Filter '*.db').Count -gt 0)
     Write-Host "Taskboard $Version installs, starts, updates and uninstalls."
 } catch {

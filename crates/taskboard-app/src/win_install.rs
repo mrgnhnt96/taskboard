@@ -505,15 +505,16 @@ fn broadcast() {
 }
 
 /// `path` (`;`-separated) with `dir` added at the end; None when one of its entries already is
-/// `dir`. The other entries stay exactly as they were.
+/// `dir`. The rest stays exactly as it was, a `;` at its end too, so [`without_dir`] gives `path` back.
 pub fn with_dir(path: &str, dir: &Path) -> Option<String> {
     if path.split(';').any(|e| same_entry(e, dir)) {
         return None;
     }
     let dir = dir.display().to_string();
-    Some(match path.trim_end_matches(';') {
+    Some(match path {
         "" => dir,
-        rest => format!("{rest};{dir}"),
+        _ if path.ends_with(';') => format!("{path}{dir};"),
+        _ => format!("{path};{dir}"),
     })
 }
 
@@ -772,7 +773,10 @@ mod tests {
     fn path_entries_are_added_once_and_only_the_one_added_is_taken_off() {
         let dir = Path::new(r"C:\Users\me\.local\bin");
         assert_eq!(with_dir("", dir).as_deref(), Some(r"C:\Users\me\.local\bin"));
-        assert_eq!(with_dir(r"C:\a;", dir).as_deref(), Some(r"C:\a;C:\Users\me\.local\bin"));
+        assert_eq!(with_dir(r"C:\a;", dir).as_deref(), Some(r"C:\a;C:\Users\me\.local\bin;"));
+        for path in ["", r"C:\a", r"C:\a;", r"C:\a;;", ";"] {
+            assert_eq!(without_dir(&with_dir(path, dir).unwrap(), dir).as_deref(), Some(path), "adding it and taking it off changes nothing");
+        }
         assert_eq!(with_dir(r"C:\a;c:/users/ME/.local/bin/", dir), None, "already there, however it's spelled");
         assert_eq!(without_dir(r"C:\a;C:\Users\me\.local\bin;C:\b", dir).as_deref(), Some(r"C:\a;C:\b"));
         assert_eq!(without_dir(r"C:\a;C:\b", dir), None);
