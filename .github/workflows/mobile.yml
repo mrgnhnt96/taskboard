@@ -1,15 +1,8 @@
 name: Phone app
 
-# Analyzes and tests the Flutter app in mobile/ when it changes, or the contract and the fonts it
+# Analyzes and tests the Flutter app in mobile/ when it changes on main, or the contract and the fonts it
 # shares do. The Swift that stays needs a Mac to build, so its tests aren't here.
 on:
-  pull_request:
-    paths:
-      - mobile/**
-      - docs/phone-api/**
-      - docs/PHONE-API.md
-      - crates/taskboard-app/assets/fonts/**
-      - .github/workflows/mobile.yml
   push:
     branches: [main]
     paths:
@@ -18,6 +11,7 @@ on:
       - docs/PHONE-API.md
       - crates/taskboard-app/assets/fonts/**
       - .github/workflows/mobile.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
