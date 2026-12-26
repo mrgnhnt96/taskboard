@@ -15,6 +15,7 @@ path = "src/main.rs"
 snapshot = ["gpui-kit/test-support", "slate/render"]
 
 [dev-dependencies]
+base64 = "0.22"
 gpui-kit = { version = "0.7", default-features = false, features = ["test-support"] }
 
 # build.rs: the Windows app icon.
@@ -49,8 +50,11 @@ raw-window-handle = "0.6"
 # Start menu shortcut (src/win_install.rs), through COM's IShellLink. A version already in the lock.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
 
-# src/linux.rs: asks the file manager to show a file, over D-Bus. The version taskboardd uses.
+# src/linux.rs asks the file manager to show a file, over D-Bus (the version taskboardd uses);
+# base64 is for the signed update feed (src/update_feed), whose tests run everywhere, so it's a
+# dev-dependency too.
 [target.'cfg(target_os = "linux")'.dependencies]
+base64 = "0.22"
 zbus = "5"
 
 # install (src/install.rs): register the daemon's LaunchAgent with SMAppService
