@@ -5,6 +5,8 @@
 mod agent_starts;
 mod alert_suggestions;
 mod alerts;
+#[cfg(target_os = "linux")]
+mod app_origin_linux;
 mod ask_again;
 mod ask_options;
 mod areas;

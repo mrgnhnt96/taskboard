@@ -811,8 +811,8 @@ the goal is running or not. `also` is refused with `--here` (400). **Response re
 **The app's own requests.** `X-Task-Board-From: app` marks a request as the owner's own click in Taskboard.app
 (Start, a wave's review stop). The header alone is anyone's say-so: a request with it that the board can't tie to the
 app is refused with 403 before it reaches the API. How it ties a request to the app is decided at each launch from
-the daemon's own code signature, or on Windows from whether it's a release build (the board log's first lines say
-which, `crates/taskboardd/src/apporigin.rs`):
+the daemon's own code signature, or on Windows and Linux from how it was built (the board log's first lines say which,
+`crates/taskboardd/src/apporigin.rs`):
 
 - **A signed daemon** (a release, or `packaging/build-app.sh` with a Developer ID): besides its port, the daemon
   listens on a unix socket, `app.sock` in its data folder (mode 0600), and the app sends its posts there. For each
@@ -834,10 +834,26 @@ which, `crates/taskboardd/src/apporigin.rs`):
   app's, there is no token, and config.toml can't loosen this (`crates/taskboardd/src/apporigin/windows.rs`). After an
   update or an install the app is started as Explorer's child, when the launch that did it came from the desktop. An
   app that a script, a terminal in Midna or an agent opened is refused with 403 until it's opened from the Start menu.
-- **An ad-hoc or unsigned daemon** (`cargo run`, `scripts/dev-app.sh`, tests; on Windows, a debug build): there's no signature to check, so the
-  daemon writes a fresh random token at each launch to `app-token` in its data folder (mode 0600); the app reads it
-  and sends it as `X-Task-Board-Token`, on the socket or the port. `[app_origin] token = false` turns that off (then
-  no request is the app's).
+- **A release on Linux**: the app posts to `app.sock` there too, and the kernel names the process that connected
+  (`SO_PEERCRED`). The daemon holds that process from then on (`SO_PEERPIDFD`), so its pid can't become another one's.
+  The request is the app's only when the process
+  - runs as the same user,
+  - runs the released app: its executable, read through `/proc/<pid>/exe`, ends in a signature by the key updates are
+    signed with, whose public half is built into the daemon (`TASKBOARD_UPDATE_PUBKEY`). Its name and path count for
+    nothing, so the .deb's app and an AppImage's pass the same check,
+  - wasn't started by an agent: none of its ancestors, up to init, is Midna's daemon or terminals, Claude or
+    `taskboardd`; it isn't in Midna's or the board's systemd service; its environment has no `MIDNA_SESSION` or
+    `CLAUDECODE`; and no process traces it.
+
+  Anything that can't be read is a no, except the path of an ancestor the kernel hides (root's processes, the desktop
+  session's systemd), which goes by its name and command line. The port never is the app's, there is no token, and
+  config.toml can't loosen this. A daemon built without the key takes no request as the app's. An app that a script, a
+  terminal in Midna or an agent opened is refused with 403 until it's opened from the applications menu; the board log
+  says why (`crates/taskboardd/src/apporigin/linux.rs`).
+- **An ad-hoc or unsigned daemon** (`cargo run`, `scripts/dev-app.sh`, tests; on Windows and Linux, a debug build):
+  there's no signature to check, so the daemon writes a fresh random token at each launch to `app-token` in its data
+  folder (mode 0600); the app reads it and sends it as `X-Task-Board-Token`, on the socket or the port.
+  `[app_origin] token = false` turns that off (then no request is the app's).
 
 What the signature check stops on a Mac: any other program on the account saying it's the app (curl, a script, `tb`, a copy
 of the app built or re-signed by someone else, the real app binary started under a debugger or with injected
@@ -855,6 +871,17 @@ run as the owner's user, and Windows puts no wall between two programs of one us
 DLL beside them, write into the running app's memory, click in its window, start the app through Explorer, or run
 Claude under another name. Signing the app would close the first: the daemon could then check the signature, as on a
 Mac, and refuse a changed file.
+
+What the Linux check stops: a request with the header from a terminal, a script, `tb`, an agent's child, a process
+that detached from its terminal or a renamed copy of another program, and the token's value from any of them. What it
+doesn't: a program written to get around it. Agents run as the owner's user, and Linux puts no wall between two
+programs of one user. Such a program can start the real app outside its own processes (`systemd-run --user`, D-Bus,
+cron) and drive its window (under X11 any program can), load its own code into that app (`LD_PRELOAD`,
+`LD_LIBRARY_PATH`, a toolkit's module folder, `ptrace` where `kernel.yama.ptrace_scope` is 0), send a request from there
+and then `exec` the app, start the app itself while hiding its own path and going by another name, or use an older
+release of the app. It can also change the board's files, as on a Mac, or run a daemon of its own in place of this one.
+Before Linux 6.5 there's a moment between connecting and being held in which a pid could be reused; before 5.3, and
+where `/proc` hides processes (`hidepid`), no request is the app's.
 
 ### PRs (`tb pr …`)
 The board watches GitHub PRs (through `gh`) and Bitbucket Cloud PRs (REST 2.0, with Taskboard's Bitbucket account);

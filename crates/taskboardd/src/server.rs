@@ -167,8 +167,9 @@ async fn handle(
                 Err(_) => return error(400, "The request body isn't valid JSON."),
             }
         };
-        // Only the app's header from the signed app on the app socket (on Windows the installed one; in
-        // a developer's build, with this launch's app token) says a request is the owner's own click
+        // Only the app's header from the signed app on the app socket (on Windows the installed one; in a
+        // build with nothing to know the app by, with this launch's app token) says a request is the owner's
+        // own click
         // (`api::FROM`, `apporigin`); the header alone is anyone's say-so.
         let mut query = query;
         query.remove(api::FROM);
@@ -192,6 +193,8 @@ async fn handle(
                         "That request says it's from the app, but it doesn't carry the app's token."
                     } else if cfg!(windows) {
                         "That request says it's from the app, but it isn't from Taskboard as you opened it. If it is, quit Taskboard and open it from the Start menu."
+                    } else if app.trust().app_key.is_some() {
+                        "That request says it's from the app, but it isn't from Taskboard as you opened it. If it is, quit Taskboard and open it from the applications menu."
                     } else {
                         "That request says it's from the app, but it isn't from Taskboard.app."
                     },
@@ -396,7 +399,7 @@ mod tests {
     async fn a_signed_board_takes_the_signed_peer_on_its_socket() {
         let (_r, app, id, dir) = board_with_task();
         let me = crate::apporigin::own_identifier().unwrap();
-        app.app_origin.set(crate::apporigin::Trust { requirement: Some(format!("identifier \"{me}\"")), runtime: false, token: false, installed: None }).unwrap();
+        app.app_origin.set(crate::apporigin::Trust { requirement: Some(format!("identifier \"{me}\"")), runtime: false, token: false, installed: None, app_key: None }).unwrap();
         let sock = on_socket(&app, dir.path()).await;
         let (s, v) = post_socket(&sock, &format!("tasks/T{id}/start"), &[("X-Task-Board-From", "app".into())]).await;
         assert_eq!(s, 200, "{v}");
@@ -413,7 +416,7 @@ mod tests {
     async fn a_peer_that_isnt_the_app_is_refused_even_with_the_token() {
         let (_r, app, id, dir) = board_with_task();
         let requirement = crate::apporigin::requirement("com.mrgnhnt.taskboard", "U2G2XV3688");
-        app.app_origin.set(crate::apporigin::Trust { requirement: Some(requirement), runtime: true, token: false, installed: None }).unwrap();
+        app.app_origin.set(crate::apporigin::Trust { requirement: Some(requirement), runtime: true, token: false, installed: None, app_key: None }).unwrap();
         let sock = on_socket(&app, dir.path()).await;
         let token = app.app_token.clone();
         let (s, v) = post_socket(&sock, &format!("tasks/T{id}/start"), &[("X-Task-Board-From", "app".into()), ("X-Task-Board-Token", token)]).await;
@@ -447,7 +450,7 @@ mod tests {
         assert_eq!((s, &v["state"]), (StatusCode::OK, &json!("off")), "{v}");
 
         let (r, app, _id, _d) = board_with_task();
-        app.app_origin.set(crate::apporigin::Trust { requirement: Some("identifier \"x\"".into()), runtime: true, token: false, installed: None }).unwrap();
+        app.app_origin.set(crate::apporigin::Trust { requirement: Some("identifier \"x\"".into()), runtime: true, token: false, installed: None, app_key: None }).unwrap();
         for path in routes {
             let headers = [("x-task-board-from", "app"), (apptoken::HEADER, &*app.app_token)];
             let (s, v) = call(r.clone(), post(&format!("/tasks/api/{path}"), &headers, json!({"on": true}))).await;
@@ -466,6 +469,26 @@ mod tests {
         let token = app.app_token.clone();
         let (s, v) = post_socket(&sock, &format!("tasks/T{id}/start"), &[("X-Task-Board-From", "app".into()), ("X-Task-Board-Token", token)]).await;
         assert_eq!(s, 200, "{v}");
+    }
+
+    /// A Linux release: this launch's own token doesn't make a peer that isn't the app one, on the socket or
+    /// the port, for any of the owner's calls. `tests/it/app_origin_linux.rs` has who else is refused.
+    #[cfg(target_os = "linux")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_token_counts_for_nothing_on_a_linux_release() {
+        for app_key in [None, Some([7; 32])] {
+            let (r, app, id, dir) = board_with_task();
+            app.app_origin.set(crate::apporigin::Trust { requirement: None, runtime: false, token: false, installed: None, app_key }).unwrap();
+            let sock = on_socket(&app, dir.path()).await;
+            for path in [format!("tasks/T{id}/start"), "goals/G1/waves/1/continue".into(), format!("tasks/T{id}/grants")] {
+                let (s, v) = post_socket(&sock, &path, &[("X-Task-Board-From", "app".into()), ("X-Task-Board-Token", app.app_token.clone())]).await;
+                assert_eq!(s, 403, "{path}: {v}");
+                assert!(v["error"].as_str().unwrap().contains("isn't from Taskboard"), "{v}");
+                let (s, v) = call(r.clone(), post(&format!("/tasks/api/{path}"), &[("x-task-board-from", "app"), (apptoken::HEADER, &app.app_token)], json!({}))).await;
+                assert_eq!(s, StatusCode::FORBIDDEN, "{path}: {v}");
+            }
+            assert!(!log(&app, id).iter().any(|l| l.starts_with("Started")));
+        }
     }
 
     /// A streamed reply's content type and its lines, without the blank keepalives.
