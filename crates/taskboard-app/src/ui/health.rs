@@ -126,7 +126,7 @@ pub fn items(i: &Inputs) -> Vec<Item> {
         ));
     }
     if let LoginItem::Failed(e) = &i.login {
-        let detail = format!("Registering the board as a login item: {e}");
+        let detail = format!("Registering the board as {}: {e}", LOGIN.what);
         out.push(item(Tone::Bad, "The board couldn’t be set to start on its own", detail.clone(), vec![("Try again", Act::RetrySetup), ("Copy details", Act::Copy(detail))]));
     }
     if let Some(p) = i.st.get("pr_builds").and_then(crate::ui::prwatch::builds_pill) {
@@ -136,12 +136,7 @@ pub fn items(i: &Inputs) -> Vec<Item> {
         out.push(item(Tone::Act, p.label, p.title, vec![]));
     }
     if let LoginItem::RequiresApproval = i.login {
-        out.push(item(
-            Tone::Act,
-            "Switch the board on in Login Items",
-            "The board starts on its own as a login item. Switch on Taskboard in System Settings ▸ Login Items.",
-            vec![("Open Login Items", Act::OpenLoginItems)],
-        ));
+        out.push(item(Tone::Act, LOGIN.title, LOGIN.line, vec![(LOGIN.open, Act::OpenLoginItems)]));
     }
     if !i.hooks_busy && i.hooks_failed.is_none() {
         let by_app = if i.can_install { "" } else { " Install them from Taskboard.app." };
@@ -394,7 +389,7 @@ pub fn footer(m: &mut MainWindow, t: &Theme, w: f32, cx: &mut Context<MainWindow
             .justify_center()
             .size(px(28.))
             .px_0()
-            .tooltip(kit::tip("Settings ⌘,"))
+            .tooltip(kit::tip(format!("Settings {}", kit::shortcut(","))))
             .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenSettings), cx))
             .child(icon(SideIcon::Gear, 16., t.muted)),
     )
@@ -668,15 +663,41 @@ fn down_card(t: &Theme, why: &str, at: Option<&str>, have_state: bool, slow: boo
         .into_any_element()
 }
 
+/// How the system names what starts the board on its own: macOS's Login Items, Windows' startup apps.
+struct LoginWords {
+    /// What the board is registered as.
+    what: &'static str,
+    title: &'static str,
+    line: &'static str,
+    /// The button that opens the setting.
+    open: &'static str,
+}
+
+const LOGIN: LoginWords = if cfg!(windows) {
+    LoginWords {
+        what: "a startup app",
+        title: "Switch the board on in Startup apps",
+        line: "The board starts on its own when you sign in. Switch on Taskboard in Settings ▸ Apps ▸ Startup.",
+        open: "Open Startup apps",
+    }
+} else {
+    LoginWords {
+        what: "a login item",
+        title: "Switch the board on in Login Items",
+        line: "The board starts on its own as a login item. Switch on Taskboard in System Settings ▸ Login Items.",
+        open: "Open Login Items",
+    }
+};
+
 /// A setup row's words: (orange when it's the owner's to do, else red; the line).
 pub fn setup_words(login: &LoginItem, port: Option<String>) -> Option<(bool, String)> {
     match login {
-        LoginItem::RequiresApproval => Some((true, "The board starts on its own as a login item. Switch on Taskboard in System Settings ▸ Login Items.".into())),
+        LoginItem::RequiresApproval => Some((true, LOGIN.line.into())),
         LoginItem::Blocked => {
             let held = port.unwrap_or_else(|| "Another program holds the board’s port.".into());
             Some((true, format!("{held} The board can’t start until it’s free. Quit it, then try again. Taskboard also keeps trying on its own.")))
         }
-        LoginItem::Failed(e) => Some((false, format!("The board couldn’t be set to start on its own. Registering it as a login item: {e}"))),
+        LoginItem::Failed(e) => Some((false, format!("The board couldn’t be set to start on its own. Registering it as {}: {e}", LOGIN.what))),
         _ => None,
     }
 }
@@ -697,7 +718,7 @@ fn setup_rows(t: &Theme, cx: &mut Context<MainWindow>) -> Vec<AnyElement> {
         out.push(
             row.child(div().flex_1().min_w_0().child(text))
                 .when(login == LoginItem::RequiresApproval, |d| {
-                    d.child(kit::btn_small(t, "open-login-items", "Open Login Items").on_click(|_, _, _| crate::install::open_login_items()))
+                    d.child(kit::btn_small(t, "open-login-items", LOGIN.open).on_click(|_, _, _| crate::install::open_login_items()))
                 })
                 .children(retry)
                 .child(crate::app::banner_btn(t, "setup-copy", "Copy details", false).on_click(cx.listener(move |m, _, _, cx| crate::app::copy_text(m, &copy, cx))))
@@ -848,7 +869,7 @@ mod tests {
         assert!(text.contains("Quit it, then try again."), "{text}");
         let (act, text) = setup_words(&LoginItem::Failed("denied".into()), None).unwrap();
         assert!(!act);
-        assert!(text.contains("Registering it as a login item: denied"));
+        assert!(text.contains(&format!("Registering it as {}: denied", LOGIN.what)), "{text}");
         for l in [LoginItem::RequiresApproval, LoginItem::Blocked, LoginItem::Failed("x".into())] {
             let text = setup_words(&l, None).unwrap().1;
             assert!(!text.contains("background service") && !text.contains("daemon"), "{text}");

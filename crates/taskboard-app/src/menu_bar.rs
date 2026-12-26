@@ -42,20 +42,21 @@ actions!(
 /// bindings sit in a context nothing has, only so the menu shows the key.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("cmd-enter", OpenPr, Some("MainWindow")),
-        KeyBinding::new("cmd-d", IdeaDig, Some("MainWindow")),
-        KeyBinding::new("cmd-shift-p", IdeaPlan, Some("MainWindow")),
-        KeyBinding::new("cmd-t", IdeaTalk, Some("MainWindow")),
-        KeyBinding::new("cmd-m", Minimize, None),
+        // `secondary` is ⌘ on macOS and Ctrl elsewhere.
+        KeyBinding::new("secondary-enter", OpenPr, Some("MainWindow")),
+        KeyBinding::new("secondary-d", IdeaDig, Some("MainWindow")),
+        KeyBinding::new("secondary-shift-p", IdeaPlan, Some("MainWindow")),
+        KeyBinding::new("secondary-t", IdeaTalk, Some("MainWindow")),
+        KeyBinding::new("secondary-m", Minimize, None),
         // ⌘↩ in a field sends what's typed (an answer, New idea's details).
-        KeyBinding::new("cmd-enter", NoAction, Some(ui::text_input::CTX)),
+        KeyBinding::new("secondary-enter", NoAction, Some(ui::text_input::CTX)),
         // ⌘Z takes back the last toast's change (Done, Don't wait for me); in a field it does nothing,
         // so a slip while typing never undoes the board. The menu item still does.
-        KeyBinding::new("cmd-z", EditUndo, Some("MainWindow")),
-        KeyBinding::new("cmd-z", NoAction, Some(ui::text_input::CTX)),
-        KeyBinding::new("cmd-x", EditCut, Some(MENU_ONLY)),
-        KeyBinding::new("cmd-v", EditPaste, Some(MENU_ONLY)),
-        KeyBinding::new("cmd-a", EditSelectAll, Some(MENU_ONLY)),
+        KeyBinding::new("secondary-z", EditUndo, Some("MainWindow")),
+        KeyBinding::new("secondary-z", NoAction, Some(ui::text_input::CTX)),
+        KeyBinding::new("secondary-x", EditCut, Some(MENU_ONLY)),
+        KeyBinding::new("secondary-v", EditPaste, Some(MENU_ONLY)),
+        KeyBinding::new("secondary-a", EditSelectAll, Some(MENU_ONLY)),
     ]);
 }
 
@@ -75,14 +76,24 @@ pub fn on_app_actions(fake: bool, cx: &mut App) {
     });
     cx.on_action(|_: &BringAllToFront, cx| cx.activate(true));
     cx.on_action(|_: &About, _| about());
-    if crate::install::installed_bundle().is_some() {
+    if crate::install::installed_app().is_some() {
         cx.on_action(|_: &CheckForUpdates, _| crate::updater::check_now());
     }
     if !fake {
         cx.on_action(|_: &OpenLog, _| {
             let data = taskboardd::config::Config::load().map(|c| c.data).unwrap_or_else(|_| taskboardd::config::default_data_dir());
-            let _ = std::process::Command::new("open").arg("-a").arg("Console").arg(data.join("app.log")).spawn();
+            open_log(&data.join("app.log"));
         });
+    }
+}
+
+/// Opens the app's log: in Console on macOS; elsewhere in what opens a `.log` file (Notepad, as Windows
+/// comes).
+fn open_log(log: &std::path::Path) {
+    if cfg!(target_os = "macos") {
+        let _ = std::process::Command::new("open").arg("-a").arg("Console").arg(log).spawn();
+    } else if cfg!(windows) {
+        let _ = taskboardd::proc::command("explorer").arg(log).spawn();
     }
 }
 
@@ -135,22 +146,28 @@ pub fn menus(fake: bool, here: &Page, name: &str, releases: bool) -> Vec<Menu> {
     if !fake {
         help.push(MenuItem::action("Export for Debugging…", crate::ExportForDebugging));
     }
-    vec![
-        Menu::new("Task board").items([
-            MenuItem::action("About Task board", About),
-            MenuItem::separator(),
-            MenuItem::action("Check for Updates…", CheckForUpdates),
-            MenuItem::action("Settings…", crate::OpenSettings),
-            MenuItem::separator(),
-            MenuItem::action("Install Hooks", InstallHooks),
-            MenuItem::action("Restart Daemon", RestartDaemon),
-            MenuItem::separator(),
+    let mut app_menu = vec![
+        MenuItem::action("About Task board", About),
+        MenuItem::separator(),
+        MenuItem::action("Check for Updates…", CheckForUpdates),
+        MenuItem::action("Settings…", crate::OpenSettings),
+        MenuItem::separator(),
+        MenuItem::action("Install Hooks", InstallHooks),
+        MenuItem::action("Restart Daemon", RestartDaemon),
+        MenuItem::separator(),
+    ];
+    // Hiding apps is macOS's (GPUI's Windows backend doesn't have Hide Others at all).
+    if cfg!(target_os = "macos") {
+        app_menu.extend([
             MenuItem::action("Hide Task board", crate::Hide),
             MenuItem::action("Hide Others", crate::HideOthers),
             MenuItem::action("Show All", crate::ShowAll),
             MenuItem::separator(),
-            MenuItem::action("Quit Task board", crate::Quit),
-        ]),
+        ]);
+    }
+    app_menu.push(MenuItem::action("Quit Task board", crate::Quit));
+    vec![
+        Menu::new("Task board").items(app_menu),
         Menu::new("File").items([MenuItem::action("New Idea…", app::NewIdea), MenuItem::separator(), MenuItem::action("Close Window", crate::CloseWindow)]),
         Menu::new("Edit").items([
             MenuItem::action("Undo", EditUndo),

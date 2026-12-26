@@ -43,7 +43,7 @@ pub fn open(backend: Arc<dyn Backend>, cx: &mut App) -> Option<WindowHandle<Sett
     let h: f32 = std::env::var("TASKBOARD_SETTINGS_H").ok().and_then(|v| v.parse().ok()).unwrap_or(680.);
     let opts = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(w), px(h)), cx))),
-        titlebar: Some(TitlebarOptions { title: Some("Settings".into()), appears_transparent: true, traffic_light_position: Some(point(px(16.), px(17.))) }),
+        titlebar: Some(kit::titlebar("Settings", point(px(16.), px(17.)))),
         window_min_size: Some(size(px(720.), px(460.))),
         app_id: Some("com.mrgnhnt.taskboard".into()),
         focus: std::env::var("TASKBOARD_NO_ACTIVATE").is_err(),
@@ -53,6 +53,7 @@ pub fn open(backend: Arc<dyn Backend>, cx: &mut App) -> Option<WindowHandle<Sett
     let h = cx
         .open_window(opts, |window, cx| {
             crate::hidden::attach_settings(window, cx);
+            crate::theme::follow_caption(window);
             cx.new(|cx| SettingsWindow::new(backend, window, cx))
         })
         .ok()?;
@@ -1002,7 +1003,7 @@ impl SettingsWindow {
             .border_r_1()
             .border_color(t.border)
             // room for the traffic lights; drags the window like a title bar
-            .child(div().id("sidebar-drag").h(px(48.)).flex_none().on_mouse_down(MouseButton::Left, drag_window))
+            .child(div().id("sidebar-drag").h(kit::title_strip(48.)).flex_none().on_mouse_down(MouseButton::Left, drag_window))
             .child(list)
             .child(
                 div()
@@ -1465,7 +1466,7 @@ impl SettingsWindow {
             .gap(px(12.))
             .child(step("2", true))
             .child(open)
-            .child(div().flex_1().min_w_0().text_size(px(12.5)).text_color(t.text_2).child("Press ⌘V in the code boxes, then Continue and Authorize."));
+            .child(div().flex_1().min_w_0().text_size(px(12.5)).text_color(t.text_2).child(format!("Press {} in the code boxes, then Continue and Authorize.", kit::shortcut("V"))));
         let after = if opened {
             "Waiting for you to approve on GitHub. This updates by itself. Page didn't load? Open it again: the code works for 15 minutes."
         } else {
@@ -1832,7 +1833,7 @@ impl SettingsWindow {
             (Some(_), true) => format!("Doesn't match the app. Restart it to run {}.", updater::VERSION),
             (Some(i), false) => format!("Up {} · pid {}", crate::fmt::span(i["uptime_secs"].as_i64().unwrap_or(0) / 60), i["pid"].as_u64().unwrap_or(0)),
         };
-        let restart = crate::install::installed_bundle().is_some().then(|| {
+        let restart = crate::install::installed_app().is_some().then(|| {
             if self.sys_busy {
                 kit::disabled(small(kit::btn_small(t, "sys-restart", "Restarting…")))
             } else {
@@ -1893,7 +1894,7 @@ impl SettingsWindow {
 
     /// Restart the daemon: to run the binary in the app now (after an update it hadn't picked up), or to unstick it.
     fn restart_daemon(&mut self, cx: &mut Context<Self>) {
-        let Some(bundle) = crate::install::installed_bundle() else { return };
+        let Some(bundle) = crate::install::installed_app() else { return };
         self.sys_busy = true;
         self.sys_note = None;
         cx.notify();

@@ -1975,29 +1975,37 @@ fn merge_goal(v: Value) -> Value {
 
 actions!(taskboard, [CloseOverlay, GoBoard, GoBacklog, GoProjects, GoDays, GoGoals, GoIdeas, GoReleases, NewIdea, Refresh, CopyRef, CopySelection, Search, NavBack, NavForward, FocusNext, FocusPrev, EarlierWeek, LaterWeek, ArrangeCards]);
 
+/// Back and forward: ⌘← and ⌘→ on macOS, as in Safari; Alt+← and Alt+→ elsewhere, as in Windows'
+/// browsers (Ctrl+← and Ctrl+→ move by words there).
+#[cfg(target_os = "macos")]
+pub const NAV_KEYS: [&str; 2] = ["cmd-left", "cmd-right"];
+#[cfg(not(target_os = "macos"))]
+pub const NAV_KEYS: [&str; 2] = ["alt-left", "alt-right"];
+
+/// `secondary` is ⌘ on macOS and Ctrl elsewhere.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("escape", CloseOverlay, Some("MainWindow")),
         KeyBinding::new("tab", FocusNext, Some("MainWindow")),
         KeyBinding::new("shift-tab", FocusPrev, Some("MainWindow")),
         // In the sidebar's order.
-        KeyBinding::new("cmd-1", GoBoard, Some("MainWindow")),
-        KeyBinding::new("cmd-2", GoProjects, Some("MainWindow")),
-        KeyBinding::new("cmd-3", GoGoals, Some("MainWindow")),
-        KeyBinding::new("cmd-4", GoBacklog, Some("MainWindow")),
-        KeyBinding::new("cmd-5", GoIdeas, Some("MainWindow")),
-        KeyBinding::new("cmd-6", GoDays, Some("MainWindow")),
-        KeyBinding::new("cmd-7", GoReleases, Some("MainWindow")),
-        KeyBinding::new("cmd-k", Search, Some("MainWindow")),
-        KeyBinding::new("cmd-n", NewIdea, Some("MainWindow")),
-        KeyBinding::new("cmd-r", Refresh, Some("MainWindow")),
-        KeyBinding::new("cmd-shift-c", CopyRef, Some("MainWindow")),
-        KeyBinding::new("cmd-c", CopySelection, Some("MainWindow")),
+        KeyBinding::new("secondary-1", GoBoard, Some("MainWindow")),
+        KeyBinding::new("secondary-2", GoProjects, Some("MainWindow")),
+        KeyBinding::new("secondary-3", GoGoals, Some("MainWindow")),
+        KeyBinding::new("secondary-4", GoBacklog, Some("MainWindow")),
+        KeyBinding::new("secondary-5", GoIdeas, Some("MainWindow")),
+        KeyBinding::new("secondary-6", GoDays, Some("MainWindow")),
+        KeyBinding::new("secondary-7", GoReleases, Some("MainWindow")),
+        KeyBinding::new("secondary-k", Search, Some("MainWindow")),
+        KeyBinding::new("secondary-n", NewIdea, Some("MainWindow")),
+        KeyBinding::new("secondary-r", Refresh, Some("MainWindow")),
+        KeyBinding::new("secondary-shift-c", CopyRef, Some("MainWindow")),
+        KeyBinding::new("secondary-c", CopySelection, Some("MainWindow")),
         // ⌘[ first: the menu shows the first key.
-        KeyBinding::new("cmd-[", NavBack, Some("MainWindow")),
-        KeyBinding::new("cmd-]", NavForward, Some("MainWindow")),
-        KeyBinding::new("cmd-left", NavBack, Some("MainWindow")),
-        KeyBinding::new("cmd-right", NavForward, Some("MainWindow")),
+        KeyBinding::new("secondary-[", NavBack, Some("MainWindow")),
+        KeyBinding::new("secondary-]", NavForward, Some("MainWindow")),
+        KeyBinding::new(NAV_KEYS[0], NavBack, Some("MainWindow")),
+        KeyBinding::new(NAV_KEYS[1], NavForward, Some("MainWindow")),
         // Days and Week: a week earlier or later.
         KeyBinding::new("[", EarlierWeek, Some("MainWindow")),
         KeyBinding::new("]", LaterWeek, Some("MainWindow")),
@@ -2008,11 +2016,11 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("]", NoAction, Some(ui::text_input::CTX)),
         KeyBinding::new("[", NoAction, Some(ui::text_input::CTX_WRAP)),
         KeyBinding::new("]", NoAction, Some(ui::text_input::CTX_WRAP)),
-        // In a text field ⌘← and ⌘→ move the cursor to the line's ends instead.
-        KeyBinding::new("cmd-left", NoAction, Some(ui::text_input::CTX)),
-        KeyBinding::new("cmd-right", NoAction, Some(ui::text_input::CTX)),
+        // In a text field the back and forward keys move the cursor instead.
+        KeyBinding::new(NAV_KEYS[0], NoAction, Some(ui::text_input::CTX)),
+        KeyBinding::new(NAV_KEYS[1], NoAction, Some(ui::text_input::CTX)),
         // A text field copies its own selection.
-        KeyBinding::new("cmd-c", NoAction, Some(ui::text_input::CTX)),
+        KeyBinding::new("secondary-c", NoAction, Some(ui::text_input::CTX)),
         // ⇧↩ starts a new line in a multi-line field (New idea's detail, answers); ↩ stays the parent's.
         KeyBinding::new("shift-enter", ui::text_input::Newline, Some(ui::text_input::CTX_WRAP)),
     ]);
@@ -2681,10 +2689,13 @@ mod tests {
     }
 
     /// A poll that brings nothing new doesn't redraw; one that does, a refresh, or a poll after
-    /// `AGES` without a redraw does.
+    /// `AGES` without a redraw does. On the Backlog page, which asks only for the board and the goal
+    /// list: the Board page also asks `GET /days`, which counts the sample board's running work by
+    /// the wall clock, so a few seconds after the board was seeded its answer is new.
     #[gpui_kit::test]
     fn a_poll_that_brings_nothing_new_skips_the_redraw(cx: &mut gpui_kit::TestAppContext) {
         let (w, rec) = window(cx);
+        w.update(cx, |m: &mut MainWindow, _, cx| m.go(Page::Backlog, cx)).unwrap();
         settle(cx);
         let e = w.update(cx, |_, _, cx| cx.entity()).unwrap();
         let drawn = std::rc::Rc::new(std::cell::Cell::new(0));
@@ -2957,7 +2968,7 @@ mod tests {
         w.update(cx, |m: &mut MainWindow, _, cx| m.go(Page::Projects, cx)).unwrap();
         w.update(cx, |m: &mut MainWindow, window, cx| ui::search::open(m, window, cx)).unwrap();
         draw(cx);
-        cx.simulate_keystrokes(w.into(), "cmd-left");
+        cx.simulate_keystrokes(w.into(), crate::app::NAV_KEYS[0]);
         settle(cx);
         w.update(cx, |m: &mut MainWindow, window, cx| {
             assert!(m.page == Page::Projects, "the field keeps ⌘← for its cursor");
@@ -2965,7 +2976,7 @@ mod tests {
             window.focus(&m.focus, cx);
         })
         .unwrap();
-        cx.simulate_keystrokes(w.into(), "cmd-left");
+        cx.simulate_keystrokes(w.into(), crate::app::NAV_KEYS[0]);
         settle(cx);
         w.update(cx, |m: &mut MainWindow, _, _| assert!(m.page == Page::Board)).unwrap();
     }
@@ -3210,7 +3221,7 @@ mod tests {
         })
         .unwrap();
         draw(cx);
-        cx.simulate_keystrokes(w.into(), "cmd-z");
+        cx.simulate_keystrokes(w.into(), "secondary-z");
         settle(cx);
         assert_eq!(rec.last("tasks/H4/owner-reopen"), Some(json!({})));
         w.update(cx, |m: &mut MainWindow, _, _| {
@@ -3219,7 +3230,7 @@ mod tests {
         })
         .unwrap();
         draw(cx);
-        cx.simulate_keystrokes(w.into(), "cmd-z");
+        cx.simulate_keystrokes(w.into(), "secondary-z");
         settle(cx);
         assert_eq!(rec.posts.lock().unwrap().iter().filter(|(p, _)| p == "tasks/H4/owner-reopen").count(), 1, "once");
     }
@@ -3228,18 +3239,18 @@ mod tests {
     fn the_number_keys_follow_the_sidebar(cx: &mut gpui_kit::TestAppContext) {
         let (w, _rec) = window(cx);
         w.update(cx, |m: &mut MainWindow, window, cx| window.focus(&m.focus, cx)).unwrap();
-        for (key, page) in [("cmd-4", Page::Backlog), ("cmd-5", Page::Ideas), ("cmd-6", Page::Days), ("cmd-7", Page::Days), ("cmd-2", Page::Projects)] {
+        for (key, page) in [("secondary-4", Page::Backlog), ("secondary-5", Page::Ideas), ("secondary-6", Page::Days), ("secondary-7", Page::Days), ("secondary-2", Page::Projects)] {
             cx.simulate_keystrokes(w.into(), key);
             settle(cx);
             w.update(cx, |m: &mut MainWindow, _, _| assert_eq!(m.page, page, "{key}; ⌘7 sleeps while the sidebar hides Releases")).unwrap();
         }
-        cx.simulate_keystrokes(w.into(), "cmd-[");
+        cx.simulate_keystrokes(w.into(), "secondary-[");
         settle(cx);
         w.update(cx, |m: &mut MainWindow, _, _| assert_eq!(m.page, Page::Days, "⌘[ goes back, past Releases while it's off")).unwrap();
-        cx.simulate_keystrokes(w.into(), "cmd-]");
+        cx.simulate_keystrokes(w.into(), "secondary-]");
         settle(cx);
         w.update(cx, |m: &mut MainWindow, _, _| assert_eq!(m.page, Page::Projects, "⌘] goes forward")).unwrap();
-        cx.simulate_keystrokes(w.into(), "cmd-n");
+        cx.simulate_keystrokes(w.into(), "secondary-n");
         settle(cx);
         w.update(cx, |m: &mut MainWindow, _, _| assert!(matches!(m.modal, Some(ui::modals::Modal::NewIdea)), "⌘N opens New idea")).unwrap();
         w.update(cx, |m: &mut MainWindow, window, cx| {
@@ -3256,7 +3267,7 @@ mod tests {
             })
             .unwrap();
         }
-        cx.simulate_keystrokes(w.into(), "cmd-n");
+        cx.simulate_keystrokes(w.into(), "secondary-n");
         settle(cx);
         w.update(cx, |m: &mut MainWindow, window, cx| {
             let f = m.ideas.form.as_ref().unwrap();
@@ -3317,7 +3328,7 @@ mod tests {
             })
             .unwrap();
         }
-        cx.simulate_keystrokes(w.into(), "cmd-k");
+        cx.simulate_keystrokes(w.into(), "secondary-k");
         settle(cx);
         w.update(cx, |m: &mut MainWindow, window, cx| {
             assert!(matches!(m.modal, Some(ui::modals::Modal::Search)), "⌘K opens search in the dialog's place");

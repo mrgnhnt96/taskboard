@@ -28,6 +28,10 @@
 //! - `SLATE=1` (set by `slate shoot` / `slate drive`, see `scripts/slate.sh`) — run hidden below
 //!   the desktop, never focused, and shoot or drive the main window, or Settings with
 //!   `TASKBOARD_PAGE=settings` (`hidden.rs`). Debug and `snapshot` builds only.
+//!
+//! A release build on Windows is a windowed program: no console opens with it, so its daemon
+//! supervisor (`--daemon`) runs unseen. Debug builds keep the console, for `cargo run`.
+#![cfg_attr(all(windows, not(test), not(debug_assertions)), windows_subsystem = "windows")]
 mod app;
 mod backend;
 mod fingerprint;
@@ -45,35 +49,84 @@ mod parity;
 mod theme;
 mod ui;
 mod updater;
+#[cfg(windows)]
+mod win;
 
 use gpui_kit::*;
 use theme::Theme;
 
 actions!(taskboard, [Quit, Hide, HideOthers, ShowAll, CloseWindow, OpenSettings, OpenSystemSettings, OpenUsageSettings, OpenHoursSettings, ExportForDebugging]);
 
-/// Writes the same redacted zip as `tb export` into Downloads and shows it in Finder, off the UI thread.
+/// Writes the same redacted zip as `tb export` into Downloads and shows it in Finder (Explorer on
+/// Windows), off the UI thread.
 fn export_for_debugging() {
     std::thread::spawn(|| {
         let made = taskboardd::config::Config::load()
             .map_err(|e| e.to_string())
             .and_then(|cfg| taskboardd::export::run(&cfg, "app", &taskboardd::export::default_dir()));
-        let _ = match made {
-            Ok(path) => std::process::Command::new("open").arg("-R").arg(path).status(),
-            Err(e) => std::process::Command::new("osascript")
-                .args(["-e", "on run argv", "-e", "display alert \"Couldn't export the board\" message (item 1 of argv)", "-e", "end run", &e])
-                .status(),
-        };
+        match made {
+            Ok(path) => reveal(&path),
+            Err(e) => export_failed(&e),
+        }
     });
 }
 
+/// Shows `path` selected in the file manager.
+fn reveal(path: &std::path::Path) {
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(path).status();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // Explorer reads `/select,"<path>"` itself, so it's passed as written.
+        let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).status();
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let _ = path;
+}
+
+/// Says the export failed: an alert on macOS, the app log elsewhere.
+fn export_failed(why: &str) {
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("osascript")
+        .args(["-e", "on run argv", "-e", "display alert \"Couldn't export the board\" message (item 1 of argv)", "-e", "end run", why])
+        .status();
+    #[cfg(not(target_os = "macos"))]
+    log::info(format!("couldn't export the board: {why}"));
+}
+
 fn main() {
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+    // A write to a closed pipe is an error to handle, not a reason to die.
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_IGN)
+    };
+    let args: Vec<String> = std::env::args().collect();
+    #[cfg(windows)]
+    {
+        // The install's environment (Taskboard Dev's data folder and port) before anything reads it.
+        win::apply_env();
+        if args.get(1).is_some_and(|a| a.starts_with("--") && a != "--after") {
+            win::attach_console();
+        }
+    }
     log::init();
-    if let Some(code) = install::headless(&std::env::args().collect::<Vec<_>>()) {
+    if let Some(code) = install::headless(&args) {
         std::process::exit(code);
     }
     let backend = backend::from_env();
-    log::info(format!("started v{} ({} backend)", env!("CARGO_PKG_VERSION"), backend.label()));
+    // Windows: one app per install. A second launch (a clicked link, the Start menu again) hands its
+    // links to the first and goes.
+    #[cfg(windows)]
+    let claimed = match win::install() {
+        Some((_, m)) if backend.label() != "fake" => match win::claim(&m, &win::links(&args)) {
+            win::Claim::HandedOver => std::process::exit(0),
+            win::Claim::First(lock, listener) => Some((lock, listener)),
+            win::Claim::Alone => None,
+        },
+        _ => None,
+    };
+    log::info(format!("started v{} ({} backend)", updater::VERSION, backend.label()));
     // The reader's UI state (the web board's localStorage); the sample board keeps it in memory.
     prefs::init(backend.label() != "fake");
     let size_env = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
@@ -81,6 +134,20 @@ fn main() {
     // `taskboard://…` links (clicked notifications) can arrive before the window exists, so
     // they wait in a channel.
     let (link_tx, link_rx) = async_channel::unbounded::<Vec<String>>();
+    // Windows has no open-URL event: a link arrives as this launch's argument, or from a later
+    // launch over the install's pipe.
+    #[cfg(windows)]
+    {
+        let links = win::links(&args);
+        if !links.is_empty() {
+            let _ = link_tx.try_send(links);
+        }
+        if let Some((lock, listener)) = claimed {
+            win::listen(listener, link_tx.clone());
+            // Held until the process exits.
+            std::mem::forget(lock);
+        }
+    }
     // Under `slate shoot` / `slate drive` (SLATE=1) the app runs hidden: an accessory app whose
     // window sits below the desktop without focus (hidden.rs). Unchanged otherwise.
     let application = hidden::application(gpui_kit::application());
@@ -92,13 +159,15 @@ fn main() {
         // Entrances and transitions stay still when the Mac asks for less motion.
         gpui_kit::base::apply_system_reduce_motion(cx);
         app::bind_keys(cx);
+        // `secondary` is ⌘ on macOS and Ctrl on Windows.
         cx.bind_keys([
-            KeyBinding::new("cmd-q", Quit, None),
-            KeyBinding::new("cmd-h", Hide, None),
-            KeyBinding::new("cmd-alt-h", HideOthers, None),
-            KeyBinding::new("cmd-w", CloseWindow, None),
-            KeyBinding::new("cmd-,", OpenSettings, None),
+            KeyBinding::new("secondary-q", Quit, None),
+            KeyBinding::new("secondary-w", CloseWindow, None),
+            KeyBinding::new("secondary-,", OpenSettings, None),
         ]);
+        // Hiding apps is macOS's (GPUI's Windows backend doesn't have Hide Others at all).
+        #[cfg(target_os = "macos")]
+        cx.bind_keys([KeyBinding::new("cmd-h", Hide, None), KeyBinding::new("cmd-alt-h", HideOthers, None)]);
         let b = backend.clone();
         cx.on_action(move |_: &OpenSettings, cx| {
             let _ = settings::open(b.clone(), cx);
@@ -148,7 +217,7 @@ fn main() {
         let bounds = Bounds::centered(None, size(px(w), px(h)), cx);
         let opts = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions { title: Some("Task board".into()), appears_transparent: true, traffic_light_position: Some(point(px(16.), px(16.))) }),
+            titlebar: Some(ui::kit::titlebar("Task board", point(px(16.), px(16.)))),
             window_min_size: Some(size(px(900.), px(560.))),
             app_id: Some("com.mrgnhnt.taskboard".into()),
             focus: std::env::var("TASKBOARD_NO_ACTIVATE").is_err(),
@@ -159,6 +228,7 @@ fn main() {
         let handle = cx
             .open_window(opts, |window, cx| {
                 hidden::attach_main(window, cx);
+                theme::follow_caption(window);
                 cx.new(|cx| app::MainWindow::new(b, window, cx))
             })
             .expect("open main window");
@@ -166,9 +236,17 @@ fn main() {
         cx.spawn(async move |cx| {
             while let Ok(urls) = link_rx.recv().await {
                 cx.update(|cx| {
+                    // Windows: the uninstaller or an installer asking the app to go (`--stop`).
+                    if urls.iter().any(|u| u == "--quit") {
+                        return cx.quit();
+                    }
                     // A link menu's act (Start, Mark done) leaves the app where it is.
                     if !hidden::enabled() && !urls.iter().all(|u| app::link_act(u)) {
                         cx.activate(true);
+                        // GPUI's Windows backend doesn't activate the app, only a window.
+                        if cfg!(windows) {
+                            let _ = handle.update(cx, |_, window, _| window.activate_window());
+                        }
                     }
                     for u in &urls {
                         let _ = handle.update(cx, |m, window, cx| m.arrive(u, window, cx));

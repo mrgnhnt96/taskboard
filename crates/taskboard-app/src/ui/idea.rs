@@ -467,7 +467,7 @@ pub fn rounds(i: &Value, now: DateTime<Utc>) -> Vec<RoundView> {
 
 /// A file chip's name: the file's last part without its line.
 pub fn file_name(path: &str) -> String {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = path.rsplit(taskboardd::util::SEPARATORS).next().unwrap_or(path);
     name.split(':').next().unwrap_or(name).to_string()
 }
 
@@ -774,7 +774,7 @@ fn buttons(m: &MainWindow, t: &Theme, i: &Value, cx: &mut Context<MainWindow>) -
             let bt = Btn { enabled: bt.enabled && !paused, ..bt };
             let can = bt.enabled && !busy;
             let i2 = i.clone();
-            let el = button(t, "idea-plan", key_tip(bt, "⇧⌘P"), main == Main::Plan, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| ask_plan(m, &i2, cx))));
+            let el = button(t, "idea-plan", key_tip(bt, if cfg!(target_os = "macos") { "⇧⌘P" } else { "Ctrl+Shift+P" }), main == Main::Plan, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| ask_plan(m, &i2, cx))));
             out.push((Main::Plan, el.into_any_element()));
         }
     }
@@ -784,7 +784,7 @@ fn buttons(m: &MainWindow, t: &Theme, i: &Value, cx: &mut Context<MainWindow>) -
         let busy = m.idea.busy.contains(&format!("dig::{r}"));
         let can = dig.enabled && !busy;
         let r1 = r.clone();
-        let el = button(t, "idea-dig", key_tip(dig, "⌘D"), main == Main::Dig, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| start(m, "dig", &r1, cx))));
+        let el = button(t, "idea-dig", key_tip(dig, &kit::shortcut("D")), main == Main::Dig, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| start(m, "dig", &r1, cx))));
         out.push((Main::Dig, el.into_any_element()));
     }
     if let Some(bt) = talk_button(i) {
@@ -792,7 +792,7 @@ fn buttons(m: &MainWindow, t: &Theme, i: &Value, cx: &mut Context<MainWindow>) -
         let bt = Btn { enabled: bt.enabled && !paused, ..bt };
         let can = bt.enabled && !busy;
         let r3 = r.clone();
-        let el = button(t, "idea-talk", key_tip(bt, "⌘T"), main == Main::Talk, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| talk(m, &r3, None, cx))));
+        let el = button(t, "idea-talk", key_tip(bt, &kit::shortcut("T")), main == Main::Talk, busy).when(can, |d| d.on_click(cx.listener(move |m, _, _, cx| talk(m, &r3, None, cx))));
         out.push((Main::Talk, el.into_any_element()));
     }
     if let Some(bt) = close_button(i) {
