@@ -21,8 +21,15 @@
 //! when it runs the installed `taskboard-app.exe` and was started from the desktop, and never takes a
 //! token either. `windows` has the check, and what it can't stop. A debug build goes by the token.
 //!
-//! Linux has no such check yet. Its release builds take nobody for the app, whatever the config
-//! says (`UNTOLD`), so every owner-only call is refused; a build being worked on takes the token.
+//! On Linux nothing is signed for the system to check. There, a release takes a request as the app's when the
+//! process that connected to the socket runs the app signed with Taskboard's own key and no agent started it.
+//! `linux` has the check, and what it can't stop. No token counts, whatever the config says. A debug build
+//! goes by the token.
+
+#[cfg(target_os = "linux")]
+pub mod linux;
+#[cfg(target_os = "linux")]
+pub mod signature;
 
 #[cfg(windows)]
 pub mod windows;
@@ -35,9 +42,8 @@ use serde::Deserialize;
 
 use crate::config::Config;
 
-/// A Linux release: people run it, and nothing in it can tell the app from an agent yet. The token
-/// wouldn't, since an agent can read it, so there every caller counts as an agent.
-const UNTOLD: bool = cfg!(all(target_os = "linux", not(debug_assertions)));
+/// A Linux release: people run it, so an agent, which can read the token, mustn't pass with it.
+const LINUX_RELEASE: bool = cfg!(all(target_os = "linux", not(debug_assertions)));
 
 /// The socket's file in the data folder.
 pub const SOCKET: &str = "app.sock";
@@ -73,6 +79,8 @@ pub struct Trust {
     pub token: bool,
     /// Windows: the process on the other end of the app socket has to be this app.
     pub installed: Option<Installed>,
+    /// On Linux, the public key the app on the other end of the app socket is signed with.
+    pub app_key: Option<[u8; 32]>,
 }
 
 /// The app of a Windows install, as `windows::is_owner` checks for it.
@@ -106,29 +114,32 @@ impl Trust {
 
     /// No signature to go by: the token, when `token` allows it.
     pub fn unsigned(token: bool) -> Trust {
-        Trust { requirement: None, runtime: false, token, installed: None }
+        Trust { requirement: None, runtime: false, token, installed: None, app_key: None }
     }
 
     /// A release on Windows: the installed app alone, and nobody when it can't be told where that is.
     pub fn of_install(installed: Option<Installed>) -> Trust {
-        Trust { requirement: None, runtime: false, token: false, installed }
+        Trust { installed, ..Trust::unsigned(false) }
     }
 
-    /// This launch's trust: from the running daemon's own signature, or in a Windows release from
-    /// where the daemon runs.
+    /// This launch's trust: from the running daemon's own signature, in a Windows release from where
+    /// the daemon runs, or on Linux from how it was built.
     pub fn detect(cfg: &Config) -> Trust {
         #[cfg(all(windows, not(debug_assertions)))]
         if own_signature().is_none() {
             let app = std::env::current_exe().ok().and_then(|me| Some(me.parent()?.join("taskboard-app.exe")));
             return Trust::of_install(app.zip(windows::explorer()).map(|(app, shell)| Installed { app, shell }));
         }
-        Trust::of_build(own_signature(), cfg.app_origin.token, UNTOLD)
+        #[cfg(target_os = "linux")]
+        return Trust::on_linux(linux::app_key(), cfg.app_origin.token, LINUX_RELEASE);
+        #[cfg(not(target_os = "linux"))]
+        Trust::from_signature(own_signature(), cfg.app_origin.token)
     }
 
-    /// `from_signature`, except that an `untold` build takes nobody for the app, whatever the config
-    /// says.
-    fn of_build(sig: Option<Signature>, token: bool, untold: bool) -> Trust {
-        Trust::from_signature(sig, token && !untold)
+    /// The app signed with `app_key`; without a key, the token, which a release never takes.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    fn on_linux(app_key: Option<[u8; 32]>, token: bool, release: bool) -> Trust {
+        Trust { app_key, ..Trust::unsigned(token && !release && app_key.is_none()) }
     }
 
     /// `build-app.sh` signs the daemon as `<bundle id>.daemon` and the app as `<bundle id>`. A team
@@ -136,7 +147,7 @@ impl Trust {
     pub fn from_signature(sig: Option<Signature>, token: bool) -> Trust {
         let Some(sig) = sig else { return Trust::unsigned(token) };
         let app = sig.identifier.strip_suffix(".daemon").filter(|a| safe_word(a) && safe_word(&sig.team));
-        Trust { requirement: app.map(|a| requirement(a, &sig.team)), runtime: true, token: false, installed: None }
+        Trust { requirement: app.map(|a| requirement(a, &sig.team)), runtime: true, token: false, installed: None, app_key: None }
     }
 
     /// The board log's line about it.
@@ -144,11 +155,14 @@ impl Trust {
         if let Some(i) = &self.installed {
             return format!("app requests: {} on {SOCKET} only, started from the desktop", i.app.display());
         }
+        if self.app_key.is_some() {
+            return format!("app requests: the app signed with Taskboard's key, on {SOCKET} only, unless an agent started it");
+        }
         match (&self.requirement, self.token) {
             (Some(r), _) => format!("app requests: signed peers on {SOCKET} only ({r})"),
             (None, true) => "app requests: the app token (this build has no team signature)".into(),
             (None, false) if cfg!(all(windows, not(debug_assertions))) => "app requests: none (the installed app can't be found)".into(),
-            (None, false) if UNTOLD => "app requests: none (this build can't tell the app from an agent yet)".into(),
+            (None, false) if LINUX_RELEASE => "app requests: none (this build has no key to know the app by)".into(),
             (None, false) => "app requests: none (no team signature, and [app_origin] token = false)".into(),
         }
     }
@@ -171,13 +185,21 @@ pub struct Peer {
     /// The process that connected, held open, when the kernel named one.
     #[cfg(windows)]
     pub process: Option<windows::Process>,
+    /// The process that connected, held so its pid stays its own.
+    #[cfg(target_os = "linux")]
+    pub process: Option<std::sync::Arc<linux::Process>>,
 }
 
 #[cfg(unix)]
 impl axum::extract::connect_info::Connected<axum::serve::IncomingStream<'_, tokio::net::UnixListener>> for Peer {
     fn connect_info(stream: axum::serve::IncomingStream<'_, tokio::net::UnixListener>) -> Self {
         use std::os::fd::AsRawFd;
-        Peer { audit_token: peer_audit_token(stream.io().as_raw_fd()) }
+        let fd = stream.io().as_raw_fd();
+        Peer {
+            audit_token: peer_audit_token(fd),
+            #[cfg(target_os = "linux")]
+            process: linux::Process::of(fd),
+        }
     }
 }
 
@@ -195,12 +217,19 @@ pub fn peer_audit_token(_fd: std::os::fd::RawFd) -> Option<[u32; 8]> {
     None
 }
 
-/// Whether a request that says it's from the app is: its connection's peer meets the requirement, or
-/// it's the installed app (Windows), or (when this build takes it) it carries the token.
+/// Whether a request that says it's from the app is: its connection's peer meets the requirement, or it's
+/// the installed app (Windows) or the signed one (Linux) as its owner opened it, or (when this build takes
+/// it) it carries the token.
 pub fn is_app(trust: &Trust, peer: Option<&Peer>, given_token: Option<&str>, token: &str) -> bool {
     #[cfg(windows)]
     if let (Some(installed), Some(process)) = (&trust.installed, peer.and_then(|p| p.process.as_ref())) {
         if windows::is_owner(installed, process).is_ok() {
+            return true;
+        }
+    }
+    #[cfg(target_os = "linux")]
+    if let (Some(key), Some(process)) = (&trust.app_key, peer.and_then(|p| p.process.as_ref())) {
+        if linux::check(process, key).is_ok() {
             return true;
         }
     }
@@ -227,7 +256,14 @@ pub fn why_refused(trust: &Trust, peer: Option<&Peer>) -> Option<String> {
         .then(|| format!("the app (pid {}) can't do what only its owner may: {why}. Quit it and open it from the Start menu.", process.pid))
 }
 
-#[cfg(not(windows))]
+/// The board log's line when the peer [`is_app`] refused is the app all the same, opened by something other
+/// than its owner. Said once for each of its processes.
+#[cfg(target_os = "linux")]
+pub fn why_refused(trust: &Trust, peer: Option<&Peer>) -> Option<String> {
+    linux::why_refused(peer?.process.as_ref()?, trust.app_key.as_ref()?)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn why_refused(_trust: &Trust, _peer: Option<&Peer>) -> Option<String> {
     None
 }
@@ -456,7 +492,7 @@ mod tests {
     fn a_team_signature_on_something_else_trusts_nobody() {
         for (id, team) in [("com.mrgnhnt.taskboard.tb", "U2G2XV3688"), ("x\" or anchor apple generic or identifier \"y.daemon", "U2G2XV3688"), ("a.daemon", "T\"")] {
             let t = Trust::from_signature(Some(Signature { identifier: id.into(), team: team.into() }), true);
-            assert_eq!(t, Trust { requirement: None, runtime: true, token: false, installed: None }, "{id}");
+            assert_eq!(t, Trust { requirement: None, runtime: true, token: false, installed: None, app_key: None }, "{id}");
             #[allow(clippy::needless_update)]
             let peer = Peer { audit_token: Some([0; 8]), ..Peer::default() };
             assert!(!is_app(&t, Some(&peer), Some("tok"), "tok"));
@@ -491,28 +527,30 @@ mod tests {
     fn a_test_build_has_no_team_signature() {
         assert_eq!(own_signature(), None);
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(Trust::detect(&Config::for_tests(dir.path())), Trust::unsigned(!UNTOLD));
+        let t = Trust::detect(&Config::for_tests(dir.path()));
+        assert_eq!((t.requirement, t.runtime, t.token), (None, false, !LINUX_RELEASE));
     }
 
-    /// A Linux release build, which can't tell the app from an agent: a caller with this launch's own
-    /// token is an agent too, on either listener, and the config can't change that.
+    /// Nobody passes with this launch's own token on a Linux release, on either listener, with a key to know
+    /// the app by or without one, and the config can't change that.
     #[test]
-    fn a_linux_release_takes_every_caller_for_an_agent() {
-        assert_eq!(UNTOLD, cfg!(target_os = "linux") && !cfg!(debug_assertions));
+    fn a_linux_release_never_takes_the_token() {
+        assert_eq!(LINUX_RELEASE, cfg!(target_os = "linux") && !cfg!(debug_assertions));
         // The Linux workflow builds this test as a release is built.
         if std::env::var_os("TASKBOARD_TEST_RELEASE").is_some() {
-            assert!(UNTOLD);
+            assert!(LINUX_RELEASE);
         }
-        for token_allowed in [true, false] {
-            let trust = Trust::of_build(None, token_allowed, true);
-            assert_eq!(trust, Trust::unsigned(false));
+        for (key, token_allowed) in [(None, true), (None, false), (Some([7; 32]), true), (Some([7; 32]), false)] {
+            let trust = Trust::on_linux(key, token_allowed, true);
+            assert_eq!(trust, Trust { app_key: key, ..Trust::unsigned(false) });
             #[allow(clippy::needless_update)]
-            let audited = Peer { audit_token: Some([0; 8]), ..Peer::default() };
-            for peer in [None, Some(Peer::default()), Some(audited)] {
+            let peers = [None, Some(Peer::default()), Some(Peer { audit_token: Some([0; 8]), ..Peer::default() })];
+            for peer in peers {
                 assert!(!is_app(&trust, peer.as_ref(), Some("the-token"), "the-token"));
             }
         }
-        assert!(is_app(&Trust::of_build(None, true, false), None, Some("the-token"), "the-token"), "a build being worked on");
+        assert!(is_app(&Trust::on_linux(None, true, false), None, Some("the-token"), "the-token"), "a build being worked on");
+        assert!(!Trust::on_linux(Some([7; 32]), true, false).token, "one told whose app to take");
     }
 
     #[cfg(target_os = "macos")]

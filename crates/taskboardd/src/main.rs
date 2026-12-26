@@ -201,8 +201,8 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
         ));
         taskboardd::runmark::begin(&app);
         // Who counts as Taskboard.app this launch (`apporigin`): the signed app (on Windows, the
-        // installed one) on the app socket, or, in a developer's build, whoever has this launch's
-        // token file (`apptoken`).
+        // installed one) on the app socket, or, in a build with nothing to know it by, whoever has
+        // this launch's token file (`apptoken`).
         let trust = taskboardd::apporigin::Trust::detect(&app.cfg);
         app.info(trust.describe());
         let token_path = taskboardd::apptoken::path(&app.cfg);

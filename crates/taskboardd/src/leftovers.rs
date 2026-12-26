@@ -781,18 +781,18 @@ pub fn scan() -> Vec<Proc> {
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 #[derive(Debug, PartialEq)]
-struct Stat {
-    ppid: i64,
+pub(crate) struct Stat {
+    pub(crate) ppid: i64,
     /// Its controlling terminal, 0 for none.
     tty: i64,
     /// Clock ticks after boot.
-    start: i64,
+    pub(crate) start: i64,
 }
 
 /// A `/proc/<pid>/stat`: the program's name, in brackets and free to hold any of its own, then fields
 /// apart by spaces.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn parse_stat(text: &str) -> Option<(String, Stat)> {
+pub(crate) fn parse_stat(text: &str) -> Option<(String, Stat)> {
     let (open, close) = (text.find('(')?, text.rfind(')')?);
     let name = text.get(open + 1..close)?.to_string();
     // From field 3, the state.
@@ -803,7 +803,7 @@ fn parse_stat(text: &str) -> Option<(String, Stat)> {
 
 /// The NUL-ended words of a `/proc/<pid>/cmdline` or `environ`.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn words(b: &[u8]) -> Vec<String> {
+pub(crate) fn words(b: &[u8]) -> Vec<String> {
     b.split(|&c| c == 0).filter(|w| !w.is_empty()).map(|w| String::from_utf8_lossy(w).into_owned()).collect()
 }
 
