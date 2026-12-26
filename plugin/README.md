@@ -34,12 +34,13 @@ at its fixed path, guarded so a missing app is skipped:
 
 so an update reaches them without a reinstall; the status bar only asks again when the entries the new version
 writes differ. On Windows an entry names `tb.exe` and its arguments instead
-(`"command": "C:\\Users\\…\\tb.exe", "args": ["hook", "Stop"]`), which Claude Code 2.1.139 or later starts without a shell:
-it would run a line in Git Bash, or in PowerShell on a PC without Git, and the guard isn't valid PowerShell.
-The wait hint there is `tb hook WaitHint`, as `bin/wait-hint` needs `sh`. The app leaves the rest of
-`settings.json` alone, keeps the original as `settings.json.before-taskboard` the first time it changes it,
-and never rewrites a file that doesn't parse. `taskboard-app --uninstall` takes its entries out again. The
-events, matchers and timeouts are in `crates/taskboard-app/src/hooks.rs`.
+(`"command": "C:\\Users\\…\\tb.exe", "args": ["hook", "Stop"]`), which Claude Code 2.1.139 or later starts
+without a shell: it would run a line in Git Bash, or in PowerShell on a PC without Git, and the guard isn't
+valid PowerShell. The wait hint there is `tb hook WaitHint`, as `bin/wait-hint` needs `sh`.
+
+The app leaves the rest of `settings.json` alone, keeps the original as `settings.json.before-taskboard` the
+first time it changes it, and never rewrites a file that doesn't parse. `taskboard-app --uninstall` takes its
+entries out again. The events, matchers and timeouts are in `crates/taskboard-app/src/hooks.rs`.
 
 Without the app, add the marketplace and install the plugin (for the skill and `/start`):
 
