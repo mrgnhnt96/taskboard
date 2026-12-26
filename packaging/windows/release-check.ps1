@@ -348,7 +348,8 @@ function Step-Uninstall {
     Check 'the Settings > Apps entry is gone' (-not (Test-Path $appsKey))
     Check 'nothing of it runs at sign-in' (-not (Get-ItemProperty $runKey).Taskboard)
     Check 'tb is gone' (-not (Test-Path $tb))
-    Check 'its hooks are out of Claude Code''s settings' ((Get-Content -Raw "$claudeHome\settings.json") -notmatch 'Programs[/\\]+Taskboard')
+    # The plugin stays, as docs/INSTALL-windows.md says.
+    Check 'its hooks are out of Claude Code''s settings' ((ConvertTo-Json (Get-Content -Raw "$claudeHome\settings.json" | ConvertFrom-Json).hooks -Depth 8) -notmatch 'Programs[/\\]+Taskboard')
     Check 'the board''s data stays' (@(Get-ChildItem $data -Filter '*.db').Count -gt 0)
     Check 'Midna still runs' ([bool](Midna-Json info).version)
     Shot 'uninstalled'
