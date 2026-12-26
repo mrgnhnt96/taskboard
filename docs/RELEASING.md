@@ -84,6 +84,33 @@ either can be started by hand on any branch. Without a tag they build and check 
 nothing. The Linux one then makes an update key of its own, never the real one, so it can also sign a
 made-up next version and try the whole update.
 
+## Check a release on clean Linux systems
+
+After a release is out, check its Linux files the way someone who downloads them meets them:
+
+```sh
+gh workflow run check-release-linux.yml -f version=1.1.0
+```
+
+It must be the newest release. It checks the `.deb` on Ubuntu 24.04 and the AppImage there and on the
+current Fedora, with `packaging/linux/install-check.sh`, which on each:
+
+1. installs the newest Midna for Linux, Claude Code, then Taskboard from its release, and presses
+   Install hooks in the app
+2. tries to start a task from a Midna terminal, also by opening the real app from there: the board
+   must refuse
+3. presses Start in the app. Midna opens a terminal with the real Claude Code, which talks to
+   `packaging/linux/stub-claude-api.py` instead of Anthropic, so it needs no account. Its own hooks
+   must tell the board about the session, the prompt, a commit and the reply
+4. signs out and in, does the same under Wayland, installs over a running copy and uninstalls
+
+On other runners it starts from the release's own source built as 0.0.1, which must find this release
+in our real list. The AppImage refuses the release with a byte changed, then updates itself to the real
+one; the `.deb` says it's out. That build is only ever an artifact of the run: never publish it.
+
+Screenshots of each step are in the run's artifacts. A PR that changes the check runs it on the newest
+release that has Linux files.
+
 ## When a release fails
 
 If `release.sh` stops (wrong branch, a dirty tree, an old version, a rejected push), nothing is

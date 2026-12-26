@@ -27,6 +27,8 @@ on:
       - '.github/workflows/package-linux.yml'
       - '.github/workflows/release.yml'
       - 'packaging/linux/**'
+      # Only check-release-linux.yml uses it.
+      - '!packaging/linux/stub-claude-api.py'
       - 'packaging/release-tool/**'
       - 'crates/taskboard-app/build.rs'
       - 'crates/taskboard-app/src/install.rs'
@@ -180,13 +182,13 @@ jobs:
         run: |
           sudo packaging/linux/check-deps.sh
           sudo loginctl enable-linger "$USER"
-          packaging/linux/install-check.sh "$FILE" "$VERSION" linux-build/updates
+          packaging/linux/install-check.sh "$FILE" "$VERSION" --updates linux-build/updates
 
       - name: The same in a container
         if: ${{ matrix.image }}
         env:
           IMAGE: ${{ matrix.image }}
-        run: packaging/linux/check-in-container.sh "$IMAGE" "$FILE" "$VERSION" linux-build/updates
+        run: packaging/linux/check-in-container.sh "$IMAGE" "$FILE" "$VERSION" --updates linux-build/updates
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}

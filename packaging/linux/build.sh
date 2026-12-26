@@ -9,6 +9,8 @@
 #     --build-only        compile, and stop there: the part that needs no secret
 #     --no-build          package what --build-only compiled
 #     --key FILE          the update key, which signs the app. Needed to package
+#     --unsigned          package without it. The board takes no clicks from that app, but it still
+#                         updates itself: check-release-linux.yml's older version, never published
 #
 # Both files hold one folder: taskboard-app (the window), taskboardd (the board), tb (the agent CLI),
 # the Claude Code plugin, the icon, the fonts' licenses and install.json, which says it's a release
@@ -21,7 +23,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-VERSION="" OUT="" TARGET_DIR="$ROOT/target/package" BUILD=1 PACK=1 KEY=""
+VERSION="" OUT="" TARGET_DIR="$ROOT/target/package" BUILD=1 PACK=1 KEY="" SIGN=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="$2"; shift 2 ;;
@@ -30,7 +32,8 @@ while [ $# -gt 0 ]; do
     --build-only) PACK=0; shift ;;
     --no-build) BUILD=0; shift ;;
     --key) KEY="$2"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    --unsigned) SIGN=0; shift ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "build.sh: unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -61,7 +64,7 @@ if [ "$BUILD" = 1 ]; then
 fi
 for b in taskboard-app taskboardd tb; do [ -f "$BIN/$b" ] || fail "missing $BIN/$b"; done
 [ "$PACK" = 1 ] || exit 0
-[ -s "$KEY" ] || fail "--key: no update key to sign the app with"
+[ "$SIGN" = 0 ] || [ -s "$KEY" ] || fail "--key: no update key to sign the app with"
 
 # ---------------------------------------------------------------- the folder
 WORK="$(mktemp -d)"
@@ -77,10 +80,12 @@ cp crates/taskboard-app/assets/fonts/OFL-*.txt "$APP/licenses/"
 chmod -R u=rwX,go=rX "$APP"
 chmod 755 "$APP"/{taskboard-app,taskboardd,tb}
 
-TOOL="$(packaging/release-tool/build.sh)"
-[ "$("$TOOL" pubkey "$KEY")" = "$TASKBOARD_UPDATE_PUBKEY" ] || fail "--key isn't TASKBOARD_UPDATE_PUBKEY's other half"
-"$TOOL" sign-app "$KEY" "$APP/taskboard-app"
-"$TOOL" verify-app "$TASKBOARD_UPDATE_PUBKEY" "$APP/taskboard-app"
+if [ "$SIGN" = 1 ]; then
+  TOOL="$(packaging/release-tool/build.sh)"
+  [ "$("$TOOL" pubkey "$KEY")" = "$TASKBOARD_UPDATE_PUBKEY" ] || fail "--key isn't TASKBOARD_UPDATE_PUBKEY's other half"
+  "$TOOL" sign-app "$KEY" "$APP/taskboard-app"
+  "$TOOL" verify-app "$TASKBOARD_UPDATE_PUBKEY" "$APP/taskboard-app"
+fi
 # A daemon built without the key would refuse every click.
 grep -qF "$TASKBOARD_UPDATE_PUBKEY" "$APP/taskboardd" || fail "taskboardd was built without this public key"
 grep -qF "$TASKBOARD_UPDATE_PUBKEY" "$APP/taskboard-app" || fail "taskboard-app was built without this public key"

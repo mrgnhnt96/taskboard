@@ -2,13 +2,14 @@
 # Run packaging/linux/install-check.sh in a clean container of another Linux, with systemd running and
 # a person signed in.
 #
-#   packaging/linux/check-in-container.sh <image> <Taskboard file> <version> [folder of updates]
+#   packaging/linux/check-in-container.sh <image> <Taskboard file> <version> [install-check.sh's options]
 #   SHOTS=<folder> …   # keep pictures of the window
 #
 # e.g. packaging/linux/check-in-container.sh fedora:latest Taskboard-1.2.0-linux-x86_64.AppImage 1.2.0
 set -euo pipefail
-usage="usage: check-in-container.sh <image> <file> <version> [updates]"
-IMAGE=${1:?$usage} FILE=$(realpath "${2:?$usage}") VERSION=${3:?$usage} UPDATES=${4:+$(realpath "$4")}
+usage="usage: check-in-container.sh <image> <file> <version> [options]"
+IMAGE=${1:?$usage} FILE=$(realpath "${2:?$usage}") VERSION=${3:?$usage}
+shift 3
 HERE="$(cd "$(dirname "$0")" && pwd)"
 tag="taskboard-check-$(echo "$IMAGE" | tr -c 'a-z0-9\n' -)"
 
@@ -28,17 +29,23 @@ box=$(docker create --privileged --shm-size 1g "$tag")
 trap 'docker rm -f "$box" >/dev/null' EXIT
 docker start "$box" >/dev/null
 docker exec "$box" mkdir -p /check
-docker cp -q "$HERE/install-check.sh" "$box:/check/"
-docker cp -q "$FILE" "$box:/check/"
-if [ -n "$UPDATES" ]; then docker cp -q "$UPDATES" "$box:/check/updates"; fi
+for f in "$HERE/install-check.sh" "$HERE/stub-claude-api.py" "$FILE" "$FILE.json"; do
+  if [ -e "$f" ]; then docker cp -q "$f" "$box:/check/"; fi
+done
+options=()
+while [ $# -gt 0 ]; do # each option names a file or folder
+  docker cp -q "$(realpath "$2")" "$box:/check/"
+  options+=("$1" "/check/$(basename "$2")")
+  shift 2
+done
 docker exec "$box" chown -R person /check
 # Exits with how the system is doing, which a container's is never quite.
 docker exec "$box" systemctl is-system-running --wait || true
 docker exec "$box" loginctl enable-linger person
 
 code=0
-docker exec -u person -w /home/person -e CI=1 -e HOME=/home/person -e SHOTS=/check/shots "$box" \
-  /check/install-check.sh "/check/${FILE##*/}" "$VERSION" ${UPDATES:+/check/updates} || code=$?
+docker exec -u person -w /home/person -e CI=1 -e HOME=/home/person -e SHOTS=/check/shots -e REHEARSAL="${REHEARSAL:-}" "$box" \
+  /check/install-check.sh "/check/${FILE##*/}" "$VERSION" "${options[@]}" || code=$?
 if [ -n "${SHOTS:-}" ]; then
   mkdir -p "$SHOTS"
   docker cp -q "$box:/check/shots/." "$SHOTS" || true

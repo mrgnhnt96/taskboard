@@ -1,0 +1,242 @@
+name: Check a release (Linux)
+
+# Checks a published release's Linux files on clean systems that have the released Midna, the way
+# someone who downloads both meets them (packaging/linux/install-check.sh). Run it by hand after a
+# release:
+#   gh workflow run check-release-linux.yml -f version=0.2.0-beta.1
+# On a PR that changes the check, it checks the newest release that has Linux files, if there is one.
+#
+#   files      the release holds the Mac, Windows and Linux files, its update feed is signed with the
+#              key the app accepts, and which Midna to check it with
+#   released   the .deb on Ubuntu 24.04, and the AppImage there and on the current Fedora: install it
+#              beside Midna; start a task that runs the real Claude Code in a Midna terminal, under
+#              X11 and Wayland; a terminal can't start one; sign out and in; uninstall
+#   old-build  the release's own source, built as a version older than any release. The update key
+#              doesn't sign it. It's only ever an artifact of this run: never publish it
+#   update     install that build and let it find this release among our real ones: the AppImage
+#              refuses a changed file, then updates itself; the .deb says it's out
+#
+# Screenshots of each step are in the run's artifacts. "Signing out and in" restarts the user's
+# systemd.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to check, e.g. 0.2.0-beta.1. It must be the newest.
+        required: true
+  pull_request:
+    paths:
+      - .github/workflows/check-release-linux.yml
+      - packaging/linux/install-check.sh
+      - packaging/linux/check-in-container.sh
+      - packaging/linux/check-deps.sh
+      - packaging/linux/stub-claude-api.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-release-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  MIDNA_REPO: mrgnhnt96/midna
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      midna: ${{ steps.pick.outputs.midna }}
+      old: ${{ steps.pick.outputs.old }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Which versions
+        id: pick
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          newest() {
+            gh api "repos/$1/releases?per_page=50" \
+              --jq "[.[] | select(any(.assets[]; .name | endswith(\"$2\")))][0].tag_name // \"\" | ltrimstr(\"v\")"
+          }
+          version="${ASKED#v}"
+          [ -n "$version" ] || version="$(newest "$GITHUB_REPOSITORY" -linux-x86_64.AppImage)"
+          if [ -z "$version" ]; then
+            echo "::notice::No release has Linux files yet, so there's nothing to check"
+            exit 0
+          fi
+          midna="$(newest "$MIDNA_REPO" -x86_64.AppImage)"
+          [ -n "$midna" ] || { echo "::error::No Midna release has Linux files"; exit 1; }
+          # Older than any release. Only a beta takes betas as updates.
+          old=0.0.1
+          case "$version" in *-*) old=0.0.1-beta.1 ;; esac
+          printf '%s\n' "version=$version" "midna=$midna" "old=$old" | tee -a "$GITHUB_OUTPUT"
+
+      - name: One release has the Mac, Windows and Linux files
+        if: steps.pick.outputs.version
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+          PUBKEY: ${{ vars.TASKBOARD_UPDATE_PUBKEY }}
+        run: |
+          gh release download "v$VERSION" --dir release
+          ls -l release
+          linux="Taskboard-$VERSION-linux-x86_64"
+          for f in "Taskboard-$VERSION-macos-arm64.dmg" "Taskboard-$VERSION.app.tar.gz" "Taskboard-$VERSION-windows-x64.zip" \
+            "$linux.deb" "$linux.AppImage" "$linux.AppImage.json"; do
+            test -s "release/$f" || { echo "::error::v$VERSION has no $f"; exit 1; }
+          done
+          "$(packaging/release-tool/build.sh)" verify "release/$linux.AppImage.json" "$PUBKEY" "release/$linux.AppImage"
+
+  released:
+    needs: files
+    if: needs.files.outputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: &systems
+        include:
+          - { name: deb-ubuntu, file: deb, midna: amd64.deb }
+          - { name: appimage-ubuntu, file: AppImage, midna: x86_64.AppImage }
+          - { name: appimage-fedora, file: AppImage, midna: x86_64.AppImage, image: 'fedora:latest' }
+    env: &names
+      VERSION: ${{ needs.files.outputs.version }}
+      MIDNA: ${{ needs.files.outputs.midna }}
+      OLD: ${{ needs.files.outputs.old }}
+      FILE: ${{ matrix.file }}
+      MIDNA_FILE: ${{ matrix.midna }}
+      IMAGE: ${{ matrix.image }}
+      SHOTS: ${{ github.workspace }}/shots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download both releases
+        run: &download |
+          gh release download "v$VERSION" --pattern "*-linux-x86_64.$FILE*" --dir release
+          gh release download "v$MIDNA" --repo "$MIDNA_REPO" --pattern "*-$MIDNA_FILE" --dir release
+          ls -l release
+
+      - name: Install it, use it and remove it
+        run: |
+          check=(packaging/linux/install-check.sh)
+          if [ -n "$IMAGE" ]; then check=(packaging/linux/check-in-container.sh "$IMAGE"); else
+            sudo packaging/linux/check-deps.sh
+            sudo loginctl enable-linger "$USER"
+          fi
+          "${check[@]}" "release/Taskboard-$VERSION-linux-x86_64.$FILE" "$VERSION" --midna "release/Midna-$MIDNA-$MIDNA_FILE"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-released-${{ matrix.name }}
+          path: shots/
+          if-no-files-found: ignore
+
+  # As in package-linux.yml's build job, from the release's tag.
+  old-build:
+    needs: files
+    if: needs.files.outputs.version
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 75
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      OLD: ${{ needs.files.outputs.old }}
+      TASKBOARD_UPDATE_PUBKEY: ${{ vars.TASKBOARD_UPDATE_PUBKEY }}
+    steps:
+      - name: Git, for the checkout
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.files.outputs.version }}
+          persist-credentials: false
+      # What scripts/set-version.sh does, whose sed is the Mac's. The app compares releases with the
+      # version it was compiled as, so build.sh's --version alone isn't enough.
+      - name: Make it an older version
+        run: |
+          sed -i "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$OLD\"/" Cargo.toml
+          for crate in taskboardd taskboard-cli taskboard-app; do
+            sed -i "/^name = \"$crate\"$/{n;s/^version = \".*\"/version = \"$OLD\"/;}" Cargo.lock
+          done
+          [ "$(grep -c "^version = \"$OLD\"" Cargo.lock)" = 3 ]
+      - name: Install what building needs
+        run: packaging/linux/deps.sh
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: linux-package
+          workspaces: ". -> target/package"
+          save-if: false
+      # The tag's own build.sh may not know --unsigned.
+      - uses: actions/checkout@v4
+        with:
+          path: now
+          sparse-checkout: packaging/linux/build.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Build both files
+        run: |
+          cp now/packaging/linux/build.sh packaging/linux/build.sh
+          packaging/linux/build.sh --version "$OLD" --unsigned --out dist/old
+      - uses: actions/upload-artifact@v4
+        with:
+          name: old-build-never-publish
+          path: dist/old/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  update:
+    needs: [files, old-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: *systems
+    env: *names
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download both releases
+        run: *download
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: old-build-never-publish
+          path: old
+
+      - name: Install the older build, let it find the release, and use that
+        run: |
+          check=(packaging/linux/install-check.sh)
+          if [ -n "$IMAGE" ]; then check=(packaging/linux/check-in-container.sh "$IMAGE"); else
+            sudo packaging/linux/check-deps.sh
+            sudo loginctl enable-linger "$USER"
+          fi
+          "${check[@]}" "release/Taskboard-$VERSION-linux-x86_64.$FILE" "$VERSION" --midna "release/Midna-$MIDNA-$MIDNA_FILE" \
+            --from "old/Taskboard-$OLD-linux-x86_64.$FILE"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-update-${{ matrix.name }}
+          path: shots/
+          if-no-files-found: ignore

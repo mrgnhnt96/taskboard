@@ -7,10 +7,10 @@ if command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
   apt-get install -y -q --no-install-recommends \
-    xvfb openbox xdotool imagemagick sway mesa-vulkan-drivers fonts-dejavu-core \
-    libglib2.0-bin desktop-file-utils curl python3 procps fuse3 dbus-user-session
+    xvfb openbox xdotool imagemagick sway grim mesa-vulkan-drivers fonts-dejavu-core \
+    libglib2.0-bin desktop-file-utils curl git python3 procps fuse3 dbus-user-session
 else
   dnf install -y -q --setopt=install_weak_deps=False \
-    xorg-x11-server-Xvfb openbox xdotool ImageMagick sway mesa-vulkan-drivers dejavu-sans-fonts \
-    glib2 desktop-file-utils curl python3 procps-ng fuse3 dbus-daemon findutils
+    xorg-x11-server-Xvfb openbox xdotool ImageMagick sway grim mesa-vulkan-drivers dejavu-sans-fonts \
+    glib2 desktop-file-utils curl git python3 procps-ng fuse3 dbus-daemon findutils
 fi
