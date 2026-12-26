@@ -168,7 +168,7 @@ fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
-/// `p` without the `\\?\` a canonical Windows path starts with.
+/// `p` without the `\\?\` a canonical Windows path starts with, which Claude Code doesn't take.
 fn plain_path(p: &Path) -> String {
     let s = p.to_string_lossy();
     if cfg!(windows) { s.trim_start_matches(r"\\?\").to_string() } else { s.into_owned() }
@@ -502,7 +502,7 @@ pub fn install(t: &Target) -> Result<(), String> {
     };
     // Removing the marketplace also uninstalls the plugin; it's fine for it to be missing.
     let _ = run(&["plugin", "marketplace", "remove", MARKETPLACE]);
-    run(&["plugin", "marketplace", "add", &t.plugin.to_string_lossy()]).map_err(at("Adding the plugin’s marketplace".into()))?;
+    run(&["plugin", "marketplace", "add", &plain_path(&t.plugin)]).map_err(at("Adding the plugin’s marketplace".into()))?;
     run(&["plugin", "install", PLUGIN, "--scope", "user"]).map_err(at("Installing the plugin".into()))?;
     // Read again: the claude CLI just wrote the file too.
     edit_settings(&settings, |v| with(v, t)).map_err(at(format!("Writing {}", short(&settings))))
