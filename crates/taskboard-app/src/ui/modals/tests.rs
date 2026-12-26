@@ -97,9 +97,20 @@ fn a_link_menu_starts_stops_and_pauses(cx: &mut TestAppContext) {
 
 #[test]
 fn only_a_link_menus_acts_stay_in_the_background() {
-    use crate::app::link_act;
-    for u in ["taskboard://task/T2?do=start", "taskboard-dev://task/T2?do=stop-busy", "taskboard://task/T2?do=cancel", "taskboard://goal/G1?do=unpause"] {
+    use crate::app::{link_act, without_act};
+    for (u, plain) in [
+        ("taskboard://task/T2?do=start", "taskboard://task/T2"),
+        ("taskboard-dev://task/T2?do=stop-busy", "taskboard-dev://task/T2"),
+        ("taskboard://task/T2?do=cancel", "taskboard://task/T2"),
+        ("taskboard://goal/G1?do=unpause", "taskboard://goal/G1"),
+        // Routes after a `#` act too.
+        ("taskboard://x#/task/T2?do=start", "taskboard:///task/T2"),
+        ("taskboard://x?y#goals/G1?view=backlog&do=run", "taskboard://goals/G1"),
+        ("task/T2?do=done", "taskboard://task/T2"),
+    ] {
         assert!(link_act(u), "{u}");
+        assert_eq!(without_act(u), plain);
+        assert!(!link_act(plain), "{plain}");
     }
     for u in ["taskboard://task/T2", "taskboard://task/T2?do=delete", "taskboard://goal/G1?view=backlog", "taskboard://#/goal/G1?view=backlog", "taskboard://issue/B2?do=done"] {
         assert!(!link_act(u), "{u}");

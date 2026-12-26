@@ -194,14 +194,27 @@ const LINK_ACT_ERR: Duration = Duration::from_secs(30);
 /// `taskboard://task/T12?do=done`, `goal/G3?do=pause`: a Midna link menu's act, done in the
 /// background without bringing the window forward.
 pub fn link_act(url: &str) -> bool {
-    let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
-    let Some((path, query)) = rest.split_once('?') else { return false };
+    let (path, query) = route(url);
     let Some(act) = query.split('&').find_map(|kv| kv.strip_prefix("do=")) else { return false };
     match path.trim_matches('/').split('/').next().unwrap_or("") {
         "task" => TASK_ACTS.contains(&act),
         "goal" | "goals" => GOAL_ACTS.contains(&act),
         _ => false,
     }
+}
+
+/// The place a link names and its query: what follows a `#`, when it has one.
+fn route(url: &str) -> (&str, &str) {
+    let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
+    let route = rest.split_once('#').map(|(_, r)| r).unwrap_or(rest);
+    route.split_once('?').unwrap_or((route, ""))
+}
+
+/// `url` without its query, so without its act: it opens the task or goal instead.
+#[cfg(any(target_os = "linux", test))]
+pub fn without_act(url: &str) -> String {
+    let scheme = url.split_once("://").map_or("taskboard", |(s, _)| s);
+    format!("{scheme}://{}", route(url).0)
 }
 
 /// The main window, for the windows beside it (Settings) to open a task or a page in.
@@ -772,11 +785,7 @@ impl MainWindow {
     /// `?do=` on a task or goal (a Midna link menu's act, `link_act`) acts at once, with no dialog
     /// and without opening the task or goal: Morgan chose it in Midna's menu.
     pub fn open_link(&mut self, url: &str, cx: &mut Context<Self>) {
-        let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
-        let (path, query) = match rest.split_once('#') {
-            Some((_, route)) => route.split_once('?').unwrap_or((route, "")),
-            None => rest.split_once('?').unwrap_or((rest, "")),
-        };
+        let (path, query) = route(url);
         let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(k)?.strip_prefix('='));
         let path = path.trim_matches('/');
         let (kind, arg) = path.split_once('/').unwrap_or((path, ""));

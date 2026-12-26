@@ -5,12 +5,21 @@
 //! is no file to be left behind: the name goes with the process, however it ends. A launch that finds
 //! the name taken hands its links to the app holding it, which comes to the front, and goes. Every user
 //! on the machine shares these names, so each end checks that the other is the same user.
+//!
+//! A link can act (`?do=start`), and the board takes what this app does for its owner's own click. Midna's
+//! link menus send such links on purpose, but so can any program a terminal runs. So a link's act counts only
+//! when no agent or Midna terminal started the launch that sent it, as the daemon judges the app itself
+//! ([`taskboardd::apporigin::linux`], which also says what that can't stop).
 use std::io::{ErrorKind, Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{SocketAddr, UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+use taskboardd::apporigin::linux::Process;
+
+use crate::app::{link_act, without_act};
 
 /// How long either end waits for the other.
 const TIMEOUT: Duration = Duration::from_secs(2);
@@ -114,6 +123,17 @@ fn send(name: &str, msgs: &[String]) -> std::io::Result<bool> {
     Ok(true)
 }
 
+/// `msgs` as the app may take them from their sender: one that isn't its owner (`Err` says why) can open a
+/// link's task or goal, not act on it. The sender is only looked at when a link acts.
+fn allowed(msgs: Vec<String>, sender: impl FnOnce() -> Result<(), String>) -> Vec<String> {
+    if !msgs.iter().any(|m| link_act(m)) {
+        return msgs;
+    }
+    let Err(why) = sender() else { return msgs };
+    crate::log::info(format!("a link was opened but not acted on, which only the owner may: {why}"));
+    msgs.into_iter().map(|m| if link_act(&m) { without_act(&m) } else { m }).collect()
+}
+
 /// Passes what each later launch hands over on to `tx`, on a thread of its own.
 pub fn listen(listener: UnixListener, tx: async_channel::Sender<Vec<String>>) {
     let _ = std::thread::Builder::new().name("links".into()).spawn(move || {
@@ -126,11 +146,14 @@ pub fn listen(listener: UnixListener, tx: async_channel::Sender<Vec<String>>) {
             if !same_user(&s) || s.set_read_timeout(Some(TIMEOUT)).is_err() {
                 continue;
             }
+            let sender = Process::of(s.as_raw_fd());
             let mut body = String::new();
             if (&s).take(CAP).read_to_string(&mut body).is_err() {
                 continue;
             }
             let msgs = body.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
+            // `s` stays open until this is done: the sender waits for that, and has to be there to be looked at.
+            let msgs = allowed(msgs, || sender.as_ref().ok_or("what sent it can't be read")?.outside());
             if tx.send_blocking(msgs).is_err() {
                 return;
             }
@@ -202,6 +225,42 @@ mod tests {
             assert!(matches!(claim_named(&name, &msgs), Claim::HandedOver));
             assert_eq!(rx.recv_blocking().unwrap(), msgs);
         }
+    }
+
+    #[test]
+    fn only_the_owners_links_act() {
+        let msgs = |links: &[&str]| links.iter().map(|l| l.to_string()).collect::<Vec<_>>();
+        let acts = msgs(&["taskboard://task/T3?do=start", "taskboard://goal/G1?view=backlog", "taskboard://x#/goal/G1?do=run"]);
+        assert_eq!(allowed(acts.clone(), || Ok(())), acts);
+        assert_eq!(
+            allowed(acts, || Err("midnad (pid 4) started it".into())),
+            msgs(&["taskboard://task/T3", "taskboard://goal/G1?view=backlog", "taskboard:///goal/G1"])
+        );
+        let plain = msgs(&["taskboard://task/T3", "--quit"]);
+        assert_eq!(allowed(plain.clone(), || panic!("nothing acts")), plain);
+    }
+
+    /// The launch [`a_launch_an_agent_started_cannot_act`] starts; nothing without its name to send to.
+    #[test]
+    fn hand_over_from_a_process_of_its_own() {
+        let Ok(name) = std::env::var("TASKBOARD_TEST_HAND_OVER") else { return };
+        assert!(send(&name, &["taskboard://task/T3?do=start".to_string()]).unwrap());
+    }
+
+    /// Whatever the listening process itself started counts as an agent's, as the daemon's children do.
+    #[test]
+    fn a_launch_an_agent_started_cannot_act() {
+        let name = format!("taskboard-app-test-agent-{}", std::process::id());
+        let Claim::First(listener) = claim_named(&name, &[]) else { panic!("the name is free") };
+        let (tx, rx) = async_channel::unbounded();
+        listen(listener, tx);
+        let sent = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "linux::tests::hand_over_from_a_process_of_its_own"])
+            .env("TASKBOARD_TEST_HAND_OVER", &name)
+            .output()
+            .unwrap();
+        assert!(sent.status.success(), "{}", String::from_utf8_lossy(&sent.stdout));
+        assert_eq!(rx.try_recv().unwrap(), vec!["taskboard://task/T3"]);
     }
 
     #[test]

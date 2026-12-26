@@ -13,9 +13,10 @@
 #
 # 1. Installs it: apt for the .deb, running it for the AppImage. Then the menu entry, tb, the board
 #    answering, its service, and the window under X11, opened from the menu entry. With --midna:
-#    presses Install hooks; a terminal in Midna can't start a task, not even by running the app; the
-#    app's Start button can, and Midna opens a terminal with Claude Code (talking to
-#    stub-claude-api.py, so no account), whose own hooks and tb tell the board what it did.
+#    presses Install hooks; a terminal in Midna can't start a task, not even by opening a link that
+#    does or by running the app; the app's Start button can, and Midna opens a terminal with Claude
+#    Code (talking to stub-claude-api.py, so no account), whose own hooks and tb tell the board what
+#    it did.
 # 2. Ends the person's session and starts it again: the board comes back by itself. Opens the window
 #    under Wayland. With --midna: Midna is back too, and the app starts another task there.
 # 3. Installs it over an older one that's running: the board restarts on the new files.
@@ -115,9 +116,10 @@ wait_for() { # wait_for <what> <seconds> <command…>
 not() { ! "$@"; }
 
 answers() { curl -fsS -m 5 http://127.0.0.1:8792/tasks/api/state; }
-# The .deb's menu entry starts it as `taskboard`, which is then the process's name.
-app_runs() { pgrep -x 'taskboard-app|taskboard'; }
-runs() { pgrep -x 'taskboard-app|taskboard|taskboardd'; }
+# The .deb's menu entry starts it as `taskboard`, which is then the process's name. One that has exited isn't
+# running: midnad takes up to a minute to clear away what a terminal's `gio open` started.
+app_runs() { pgrep -r D,R,S,T -x 'taskboard-app|taskboard'; }
+runs() { pgrep -r D,R,S,T -x 'taskboard-app|taskboard|taskboardd'; }
 installed_version() { [ "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$INSTALL/install.json")" = "$1" ]; }
 daemon_pid() { systemctl --user show -P MainPID "$UNIT"; }
 new_daemon() { # new_daemon <the pid before>: the service runs the installed file, started since
@@ -360,6 +362,16 @@ EOF
   DISPLAY=$X11 xdotool search --onlyvisible --class com.mrgnhnt.midna windowactivate || true
   sleep 2
   shot terminal-refused
+
+  # A link that starts it, handed to the open app. The terminal stays: closing it takes the link's launch
+  # with it, before the link arrives.
+  mark=$(stat -c %s "$DATA/app.log")
+  # shellcheck disable=SC2086
+  "$midna" open --name link-in-terminal --cwd "$HOME/demo" -- env $on_x11 bash -c "gio open 'taskboard://task/$1?do=start'; exec sleep 1000" >/dev/null
+  wait_for "the open app won't act on a terminal's link" 60 said "a link was opened but not acted on"
+  sleep 10
+  shot link-from-terminal-refused
+  check "$1 is still queued" task_is "$1" queued
 
   # The real, signed app, but a terminal opened it.
   quit_app

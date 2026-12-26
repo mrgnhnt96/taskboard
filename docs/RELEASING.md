@@ -97,8 +97,8 @@ current Fedora, with `packaging/linux/install-check.sh`, which on each:
 
 1. installs the newest Midna for Linux, Claude Code, then Taskboard from its release, and presses
    Install hooks in the app
-2. tries to start a task from a Midna terminal, also by opening the real app from there: the board
-   must refuse
+2. tries to start a task from a Midna terminal, also by opening a `taskboard://…?do=start` link and
+   the real app from there: the board and the app must refuse
 3. presses Start in the app. Midna opens a terminal with the real Claude Code, which talks to
    `packaging/linux/stub-claude-api.py` instead of Anthropic, so it needs no account. Its own hooks
    must tell the board about the session, the prompt, a commit and the reply
