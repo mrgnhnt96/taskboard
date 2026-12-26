@@ -42,7 +42,7 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
     }
     let project = i.st("project");
     let Some(cwd) = dig::checkout(app, &project)? else {
-        return err(409, format!("{me}'s project {project} has no checkout on this Mac to talk it over in."));
+        return err(409, format!("{me}'s project {project} has no checkout on {} to talk it over in.", crate::phone_net::HERE));
     };
     let args = json!({"cwd": cwd, "title": short(&format!("Talk: {}", i.st("title")), 40), "prompt": "", "draft": draft,
                       "context": context(app, &i, about.as_ref())?, "focus": true, "queue": false});

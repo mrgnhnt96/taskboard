@@ -204,13 +204,14 @@ fn pr_stage(stage: &Value) -> (&'static str, &'static str, &'static str) {
 }
 
 /// The script in the app this daemon runs from (`…/Taskboard.app/Contents/MacOS/taskboardd`, or on
-/// Windows the install folder, `…\Programs\Taskboard`, with `tb.exe` and the plugin beside the daemon),
+/// Windows and Linux the install folder, with `tb` and the plugin beside the daemon),
 /// if it's there. None from a checkout or a test build.
 fn bundled_script() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    if cfg!(windows) {
+    if !cfg!(target_os = "macos") {
         let dir = exe.parent()?;
-        return Some(PathBuf::from(join_path(&dir.to_string_lossy(), SCRIPT))).filter(|p| p.is_file() && dir.join("tb.exe").is_file());
+        let tb = if cfg!(windows) { "tb.exe" } else { "tb" };
+        return Some(PathBuf::from(join_path(&dir.to_string_lossy(), SCRIPT))).filter(|p| p.is_file() && dir.join(tb).is_file());
     }
     let contents = exe.parent()?.parent()?;
     if contents.file_name()? != "Contents" || !contents.parent()?.extension().is_some_and(|e| e == "app") {

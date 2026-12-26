@@ -2,7 +2,7 @@
 //!
 //! Agents start a daemon on a throwaway data folder to try a change. Nothing else ties its life to
 //! the agent's, so one that isn't stopped by hand runs on under launchd for weeks. A daemon that
-//! launchd started (Taskboard.app's LaunchAgents) is left alone; any other one stops when its data
+//! launchd (Taskboard.app's LaunchAgents) or systemd started is left alone; any other one stops when its data
 //! folder is deleted, and, on a folder other than the default one, when the process that started it
 //! exits. `--exit-with <pid>` ties any daemon to one more process.
 
@@ -21,12 +21,14 @@ pub struct Launch {
     /// `XPC_SERVICE_NAME`: launchd sets it to the job's label. Children inherit it (a Midna
     /// terminal's agents carry Midna's), so it only counts with the two checks above.
     pub xpc_label: Option<String>,
+    /// systemd started this process as a unit (`systemd::started`), on Linux.
+    pub systemd: bool,
 }
 
 impl Launch {
     #[cfg(windows)]
     pub fn current() -> Launch {
-        Launch { ppid: 0, group_leader: false, xpc_label: None }
+        Launch { ppid: 0, group_leader: false, xpc_label: None, systemd: false }
     }
 
     #[cfg(unix)]
@@ -38,6 +40,7 @@ impl Launch {
             ppid: std::os::unix::process::parent_id(),
             group_leader: pgid == pid,
             xpc_label: std::env::var("XPC_SERVICE_NAME").ok().filter(|l| !l.is_empty() && l != "0"),
+            systemd: crate::systemd::started(std::env::var("SYSTEMD_EXEC_PID").ok().as_deref(), pid),
         }
     }
 
@@ -46,15 +49,20 @@ impl Launch {
     pub fn by_launchd(&self) -> bool {
         self.ppid == 1 && self.group_leader && self.xpc_label.is_some()
     }
+
+    /// Started by what keeps the installed board running, so it isn't a scratch one.
+    pub fn managed(&self) -> bool {
+        self.by_launchd() || self.systemd
+    }
 }
 
 /// What a running daemon watches; `None` from [`Watch::new`] when there's nothing to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Watch {
     pub data: Option<PathBuf>,
-    /// The data folder's device and inode at startup: the daemon's timers recreate subfolders of a
+    /// Which folder the data folder was at startup: the daemon's timers recreate subfolders of a
     /// deleted folder, so it counts as gone once it isn't this same folder.
-    pub data_id: Option<(u64, u64)>,
+    pub data_id: Option<FolderId>,
     pub parent: Option<u32>,
     pub exit_with: Option<u32>,
 }
@@ -63,7 +71,7 @@ impl Watch {
     pub fn new(data: &Path, default_data: bool, launch: &Launch, exit_with: Option<u32>) -> Option<Watch> {
         // Off Unix only `--exit-with` is watched: nothing tells a scratch daemon from the app's, and
         // `folder_id` has no stable form there.
-        let scratch = cfg!(unix) && !launch.by_launchd();
+        let scratch = cfg!(unix) && !launch.managed();
         let w = Watch {
             data: scratch.then(|| data.to_path_buf()),
             data_id: folder_id(data),
@@ -119,17 +127,22 @@ fn parent_id() -> u32 {
     0
 }
 
-/// A folder's device and inode, or `None` when it isn't a folder.
+/// A folder's device and inode, and on Linux when it was made: a new folder there often gets the inode
+/// of the one just deleted.
+pub type FolderId = (u64, u64, Option<std::time::SystemTime>);
+
+/// Which folder this is, or `None` when it isn't a folder.
 #[cfg(windows)]
-pub fn folder_id(_: &Path) -> Option<(u64, u64)> {
+pub fn folder_id(_: &Path) -> Option<FolderId> {
     None
 }
 
-/// A folder's device and inode, or `None` when it isn't a folder.
+/// Which folder this is, or `None` when it isn't a folder.
 #[cfg(unix)]
-pub fn folder_id(p: &Path) -> Option<(u64, u64)> {
+pub fn folder_id(p: &Path) -> Option<FolderId> {
     use std::os::unix::fs::MetadataExt;
-    std::fs::metadata(p).ok().filter(|m| m.is_dir()).map(|m| (m.dev(), m.ino()))
+    let made = |m: &std::fs::Metadata| if cfg!(target_os = "linux") { m.created().ok() } else { None };
+    std::fs::metadata(p).ok().filter(|m| m.is_dir()).map(|m| (m.dev(), m.ino(), made(&m)))
 }
 
 /// Whether a process with this pid is running.
@@ -170,12 +183,12 @@ mod tests {
     use super::*;
 
     fn launchd() -> Launch {
-        Launch { ppid: 1, group_leader: true, xpc_label: Some("com.mrgnhnt.taskboard.daemon".into()) }
+        Launch { ppid: 1, group_leader: true, xpc_label: Some("com.mrgnhnt.taskboard.daemon".into()), systemd: false }
     }
 
     #[cfg(unix)]
     fn shell(ppid: u32) -> Launch {
-        Launch { ppid, group_leader: false, xpc_label: Some("com.mrgnhnt.midna.daemon".into()) }
+        Launch { ppid, group_leader: false, xpc_label: Some("com.mrgnhnt.midna.daemon".into()), systemd: false }
     }
 
     #[test]
@@ -185,12 +198,20 @@ mod tests {
         assert_eq!(Watch::new(Path::new("/scratch"), false, &launchd(), None), None);
     }
 
+    /// Its parent is the user's `systemd --user`, not pid 1.
+    #[test]
+    fn a_systemd_service_is_left_alone() {
+        let unit = Launch { ppid: 1200, group_leader: true, xpc_label: None, systemd: true };
+        assert_eq!(Watch::new(Path::new("/d"), true, &unit, None), None);
+        assert_eq!(Watch::new(Path::new("/scratch"), false, &unit, None), None);
+    }
+
     #[test]
     #[cfg(unix)]
     fn orphan_of_a_shell_isnt_a_launchd_job() {
-        let orphan = Launch { ppid: 1, group_leader: false, xpc_label: Some("com.mrgnhnt.midna.daemon".into()) };
+        let orphan = Launch { ppid: 1, group_leader: false, xpc_label: Some("com.mrgnhnt.midna.daemon".into()), systemd: false };
         assert!(!orphan.by_launchd());
-        let detached = Launch { ppid: 1, group_leader: true, xpc_label: None };
+        let detached = Launch { ppid: 1, group_leader: true, xpc_label: None, systemd: false };
         assert!(!detached.by_launchd());
         let w = Watch::new(Path::new("/scratch"), false, &orphan, None).unwrap();
         assert_eq!(w.reason(1, true, |_| true).as_deref(), Some("the process that started it (1) exited"));
@@ -236,6 +257,8 @@ mod tests {
         assert_eq!(folder_id(&d), before);
         std::fs::remove_dir_all(&d).unwrap();
         assert_eq!(folder_id(&d), None);
+        // Longer than the steps Linux's file times move in.
+        std::thread::sleep(std::time::Duration::from_millis(50));
         std::fs::create_dir(&d).unwrap();
         assert_ne!(folder_id(&d), before);
     }

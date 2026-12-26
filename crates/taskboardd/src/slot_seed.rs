@@ -3,7 +3,8 @@
 //! build scripts or linking. So when a task takes such a slot, the `target/` of the free slot used
 //! last (else the main checkout's) is cloned into it. An APFS clone shares the disk blocks until either
 //! side writes, so it takes seconds and next to no disk, and Cargo's fingerprints keep the dependencies
-//! fresh.
+//! fresh. Linux does the same where the file system can (btrfs, XFS), and elsewhere leaves the slot to
+//! build from nothing.
 //!
 //! The units of the repo's own packages (those Cargo.lock lists with no `source`) are left out, with
 //! the incremental state and the copied-up binaries: Cargo judges a local package by file times, and the
@@ -13,10 +14,10 @@
 //! it off.
 
 use std::collections::HashSet;
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 use std::ffi::CString;
 use std::fs;
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
@@ -80,6 +81,10 @@ fn seed_from(slot: &Path, from: &[PathBuf]) -> Option<String> {
         drop(locks);
         if let Err(e) = cloned {
             remove(&tmp);
+            // Nothing went wrong: this disk can't, and won't next time either.
+            if cfg!(target_os = "linux") && e.kind() == std::io::ErrorKind::Unsupported {
+                return None;
+            }
             return Some(format!("worktrees: couldn't seed the build output of {} from {}: {e}", slot.display(), src.display()));
         }
         prune(&tmp, &own);
@@ -131,7 +136,7 @@ fn prune(target: &Path, own: &HashSet<String>) {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn c_path(p: &Path) -> std::io::Result<CString> {
     CString::new(p.as_os_str().as_bytes()).map_err(std::io::Error::other)
 }
@@ -146,7 +151,21 @@ fn clone(src: &Path, dst: &Path) -> std::io::Result<()> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// With `cp`, which stops at the first file when the file system has no clones.
+#[cfg(target_os = "linux")]
+fn clone(src: &Path, dst: &Path) -> std::io::Result<()> {
+    let out = std::process::Command::new("cp").args(["-a", "--reflink=always", "--"]).args([src, dst]).env("LC_ALL", "C").output()?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&out.stderr);
+    let first = said.lines().next().unwrap_or("cp failed").to_string();
+    // EOPNOTSUPP, EXDEV and EINVAL, as cp words them.
+    let cant = ["not supported", "Invalid cross-device link", "Invalid argument"].iter().any(|w| first.contains("failed to clone") && first.contains(w));
+    Err(std::io::Error::new(if cant { std::io::ErrorKind::Unsupported } else { std::io::ErrorKind::Other }, first))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn clone(_src: &Path, _dst: &Path) -> std::io::Result<()> {
     Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "cloning needs APFS"))
 }
@@ -158,7 +177,14 @@ fn rename_new(from: &Path, to: &Path) -> bool {
     unsafe { libc::renamex_np(f.as_ptr(), t.as_ptr(), libc::RENAME_EXCL) == 0 }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+fn rename_new(from: &Path, to: &Path) -> bool {
+    let (Ok(f), Ok(t)) = (c_path(from), c_path(to)) else { return false };
+    // SAFETY: both are C strings that outlive the call.
+    unsafe { libc::renameat2(libc::AT_FDCWD, f.as_ptr(), libc::AT_FDCWD, t.as_ptr(), libc::RENAME_NOREPLACE) == 0 }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn rename_new(_from: &Path, _to: &Path) -> bool {
     false
 }

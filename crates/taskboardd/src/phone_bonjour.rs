@@ -7,12 +7,13 @@ use crate::phone_listen::{Ad, Advert};
 pub const SERVICE: &str = "_taskboard._tcp";
 
 /// What the TXT record says.
+#[cfg(any(test, target_os = "macos", windows))]
 fn entries(ad: &Advert) -> [(&'static str, String); 3] {
     [("v", "1".into()), ("mac", ad.mac.clone()), ("cert", ad.cert.clone())]
 }
 
 /// The TXT record: each `key=value` after its length.
-#[cfg(any(test, not(windows)))]
+#[cfg(any(test, target_os = "macos"))]
 fn txt(ad: &Advert) -> Vec<u8> {
     let entries = entries(ad).map(|(k, v)| format!("{k}={v}"));
     entries.iter().flat_map(|e| std::iter::once(e.len() as u8).chain(e.bytes())).collect()

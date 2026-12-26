@@ -220,7 +220,7 @@ impl Board {
 fn a_start_waits_while_the_mac_is_loaded_and_says_why() {
     let b = board_on_a_mac(30.0, "normal");
     let t = b.queued_task();
-    assert_eq!(b.get(&format!("tasks/T{t}"))["waiting"], "Waits for the Mac to calm down: load 30.0 on 12 cores (starts wait from 18)");
+    assert_eq!(b.get(&format!("tasks/T{t}"))["waiting"], format!("Waits for the {} to calm down: load 30.0 on 12 cores (starts wait from 18)", taskboardd::pressure::MACHINE));
     assert!(!b.takes_start(), "terminals are free, the Mac isn't");
     assert_eq!(b.get("terminals")["line"], "0 of 8 task terminals running (cap from config.toml)\nNew starts wait: load 30.0 on 12 cores (starts wait from 18)");
 
@@ -233,10 +233,10 @@ fn a_start_waits_while_the_mac_is_loaded_and_says_why() {
 fn a_start_waits_while_memory_runs_low() {
     let b = board_on_a_mac(2.0, "warning");
     let t = b.queued_task();
-    assert_eq!(b.get(&format!("tasks/T{t}"))["waiting"], "Waits for free memory: macOS memory pressure is warning");
+    assert_eq!(b.get(&format!("tasks/T{t}"))["waiting"], format!("Waits for free memory: {} is warning", taskboardd::pressure::MEMORY));
     assert!(!b.takes_start());
     let out = b.get("terminals");
-    assert_eq!((out["held"].clone(), out["pressure"]["memory"].clone()), (json!("Waits for free memory: macOS memory pressure is warning"), json!("warning")));
+    assert_eq!((out["held"].clone(), out["pressure"]["memory"].clone()), (json!(format!("Waits for free memory: {} is warning", taskboardd::pressure::MEMORY)), json!("warning")));
 
     b.mac(2.0, "normal");
     assert!(b.takes_start());

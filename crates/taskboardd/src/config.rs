@@ -999,11 +999,24 @@ pub fn default_config_path() -> PathBuf {
     if let Ok(p) = std::env::var("TASKBOARD_CONFIG") {
         return expand_home(&p);
     }
-    expand_home("~/.config/taskboard/config.toml")
+    default_data_dir().join("config.toml")
 }
 
+/// The board's own folder: `~/.config/taskboard`, or under `$XDG_CONFIG_HOME` on Linux.
 pub fn default_data_dir() -> PathBuf {
-    expand_home("~/.config/taskboard")
+    xdg("XDG_CONFIG_HOME", "~/.config").join("taskboard")
+}
+
+/// One of the XDG base folders. Only Linux goes by the variables: a Mac with them set for other tools
+/// keeps its board where it is.
+fn xdg(name: &str, default: &str) -> PathBuf {
+    let set = if cfg!(target_os = "linux") { env(name) } else { None };
+    xdg_folder(set, default)
+}
+
+/// `set` when it's a full path (the XDG spec has any other ignored), else `default`.
+fn xdg_folder(set: Option<String>, default: &str) -> PathBuf {
+    set.map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| expand_home(default))
 }
 
 /// Every launch of the app loads the config, so this runs in it too: through `proc::command`, so it
@@ -1022,8 +1035,12 @@ fn env(name: &str) -> Option<String> {
 pub const DEFAULT_MIDNA: &str = if cfg!(windows) { "~/.local/bin/midna.exe" } else { "~/.local/bin/midna" };
 
 /// The installed Midna's home, which holds its socket: `~/Library/Application Support/com.mrgnhnt.midna`
-/// on macOS, `%LOCALAPPDATA%\com.mrgnhnt.midna` on Windows.
+/// on macOS, `%LOCALAPPDATA%\com.mrgnhnt.midna` on Windows, `~/.local/share/com.mrgnhnt.midna` (or
+/// under `$XDG_DATA_HOME`) on Linux.
 pub fn midna_home() -> PathBuf {
+    if cfg!(target_os = "linux") {
+        return xdg("XDG_DATA_HOME", "~/.local/share").join("com.mrgnhnt.midna");
+    }
     if !cfg!(windows) {
         return expand_home("~/Library/Application Support/com.mrgnhnt.midna");
     }
@@ -1227,6 +1244,8 @@ impl Config {
         c.questions.screen = false;
         // Tests never ask simctl or adb what's booted; they set it on the rows.
         c.devices.probe_secs = 0.0;
+        // Simulators too on every machine: their tools are the tests' own.
+        c.devices.apple = true;
         // Idle task terminals stay open unless a test sets idle_close_mins.
         c.limits.idle_close_mins = 0;
         c.backlog.ai = false;
@@ -1334,6 +1353,15 @@ mod tests {
         assert_eq!(c.first_weekday, chrono::Weekday::Sun);
         assert_eq!(c.pr.approvals, DEFAULT_APPROVALS);
         assert_eq!(Config::from_file(FileConfig::default(), PathBuf::from("/tmp/x.toml")).pr.approvals, 2, "a PR needs 2 approvals unless told otherwise");
+    }
+
+    #[test]
+    fn an_xdg_folder_is_used_only_when_its_a_full_path() {
+        let full = if cfg!(windows) { r"C:\cfg" } else { "/cfg" };
+        assert_eq!(xdg_folder(Some(full.into()), "~/.config"), PathBuf::from(full));
+        for unset in [None, Some("cfg".to_string()), Some(String::new())] {
+            assert_eq!(xdg_folder(unset, "~/.config"), expand_home("~/.config"));
+        }
     }
 
     #[test]
