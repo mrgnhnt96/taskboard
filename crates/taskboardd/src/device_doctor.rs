@@ -642,7 +642,7 @@ mod tests {
         let checks = android_checks(&env);
         assert_eq!(by_id(&checks, "android-sdk").found, sdk.display().to_string());
         let adb = by_id(&checks, "android-adb");
-        assert!(adb.fails() && adb.fix.contains("sdkmanager \"platform-tools\""), "{adb:?}");
+        assert!(adb.fails() && adb.fix.contains(if cfg!(windows) { "sdkmanager.bat \"platform-tools\"" } else { "sdkmanager \"platform-tools\"" }), "{adb:?}");
 
         env.home = Some(tmp.path().join("nobody"));
         let none = android_checks(&env);

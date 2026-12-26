@@ -353,7 +353,9 @@ impl Call {
             head += &format!("{k}: {}\r\n", v.to_str().unwrap());
         }
         let body = r.map_or("", |r| &r.body);
-        write!(wire, "{head}content-length: {length}\r\n\r\n{body}")?;
+        // In one piece: a refusal doesn't wait for the body, and Windows drops an answer it hasn't read when
+        // more arrives at a closed connection.
+        wire.write_all(format!("{head}content-length: {length}\r\n\r\n{body}").as_bytes())?;
         wire.flush()?;
         Ok(Call { wire, text: String::new() })
     }

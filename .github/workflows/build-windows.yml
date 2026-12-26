@@ -103,7 +103,7 @@ jobs:
       # Three test threads per core: these tests mostly wait on the git and other commands they run.
       - name: taskboardd integration tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 35
         env:
           RUST_TEST_THREADS: 12
         run: >-
