@@ -192,8 +192,9 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
             if app.cfg.runner { "on" } else { "off" }
         ));
         taskboardd::runmark::begin(&app);
-        // Who counts as Taskboard.app this launch (`apporigin`): the signed app on the app socket, or,
-        // in a build with no team signature, whoever has this launch's token file (`apptoken`).
+        // Who counts as Taskboard.app this launch (`apporigin`): the signed app (on Windows, the
+        // installed one) on the app socket, or, in a developer's build, whoever has this launch's
+        // token file (`apptoken`).
         let trust = taskboardd::apporigin::Trust::detect(&app.cfg);
         app.info(trust.describe());
         let token_path = taskboardd::apptoken::path(&app.cfg);
@@ -209,14 +210,12 @@ fn serve(cfg: Config, exit_with: Option<u32>) -> i32 {
         taskboardd::start_threads(&app);
         let router = taskboardd::server::router(app.clone());
         let socket = taskboardd::apporigin::socket_path(&app.cfg);
-        // Windows has no app socket: the app posts to the port with the token (`apporigin`).
-        #[cfg(unix)]
         match taskboardd::apporigin::bind(&socket) {
-            Ok(unix) => {
+            Ok(listener) => {
                 let svc = router.clone().into_make_service_with_connect_info::<taskboardd::apporigin::Peer>();
                 let log = app.clone();
                 tokio::spawn(async move {
-                    if let Err(e) = axum::serve(unix, svc).await {
+                    if let Err(e) = axum::serve(listener, svc).await {
                         log.info(format!("app socket stopped: {e}"));
                     }
                 });

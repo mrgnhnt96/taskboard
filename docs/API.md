@@ -811,7 +811,8 @@ the goal is running or not. `also` is refused with `--here` (400). **Response re
 **The app's own requests.** `X-Task-Board-From: app` marks a request as the owner's own click in Taskboard.app
 (Start, a wave's review stop). The header alone is anyone's say-so: a request with it that the board can't tie to the
 app is refused with 403 before it reaches the API. How it ties a request to the app is decided at each launch from
-the daemon's own code signature (the board log's first lines say which, `crates/taskboardd/src/apporigin.rs`):
+the daemon's own code signature, or on Windows from whether it's a release build (the board log's first lines say
+which, `crates/taskboardd/src/apporigin.rs`):
 
 - **A signed daemon** (a release, or `packaging/build-app.sh` with a Developer ID): besides its port, the daemon
   listens on a unix socket, `app.sock` in its data folder (mode 0600), and the app sends its posts there. For each
@@ -821,12 +822,24 @@ the daemon's own code signature (the board log's first lines say which, `crates/
   being the daemon's own signing identifier without `.daemon` and the team its own. The process also has to be
   validly signed right now with the hardened runtime on and no debugger attached. Only such a request is the app's;
   the port never is, and there is no token. config.toml can't loosen this.
-- **An ad-hoc or unsigned daemon** (`cargo run`, `scripts/dev-app.sh`, tests): there's no signature to check, so the
+- **A release on Windows**, where Taskboard isn't signed: the daemon listens on `app.sock` there too, and the kernel
+  names the process that connected (`SIO_AF_UNIX_GETPEERPID`). The daemon opens that process at once and holds it, so
+  its pid can't become another one's. The request is the app's only when the process
+  - runs as the same user,
+  - runs the `taskboard-app.exe` beside the daemon: that very file, compared by the kernel, not its path or name,
+  - was started from the desktop: its line of parents leads to Windows Explorer, with none of Midna's daemon or
+    terminals, Claude or `taskboardd` in it. A process whose launcher has exited has no such line.
+
+  Anything that can't be read is a no. A process that passed once keeps passing while it runs. The port never is the
+  app's, there is no token, and config.toml can't loosen this (`crates/taskboardd/src/apporigin/windows.rs`). After an
+  update or an install the app is started as Explorer's child, when the launch that did it came from the desktop. An
+  app that a script, a terminal in Midna or an agent opened is refused with 403 until it's opened from the Start menu.
+- **An ad-hoc or unsigned daemon** (`cargo run`, `scripts/dev-app.sh`, tests; on Windows, a debug build): there's no signature to check, so the
   daemon writes a fresh random token at each launch to `app-token` in its data folder (mode 0600); the app reads it
   and sends it as `X-Task-Board-Token`, on the socket or the port. `[app_origin] token = false` turns that off (then
   no request is the app's).
 
-What the signature check stops: any other program on the account saying it's the app (curl, a script, `tb`, a copy
+What the signature check stops on a Mac: any other program on the account saying it's the app (curl, a script, `tb`, a copy
 of the app built or re-signed by someone else, the real app binary started under a debugger or with injected
 libraries, a process that connected and then `exec`'d the app, a reused pid). What it doesn't: a process that can
 drive the real app's window (Accessibility or AppleScript UI scripting, which macOS gates behind the Accessibility
@@ -834,6 +847,14 @@ permission), root, or anyone who can sign code as the owner's team. Agents can s
 directly (its SQLite file, config.toml) as the same user; the board's rules for agents live in the API. In an
 unsigned build the token is a file the same user can read; the hook guard (HOOKS.md) catches the plain ways an agent
 would, not every way.
+
+What the Windows check stops: a request with the header from a terminal, a script, `tb`, an agent's child, a detached
+process or a copy of the app, and the token file's secret. What it doesn't: a program written to get around it. Agents
+run as the owner's user, and Windows puts no wall between two programs of one user, so such a program can replace
+`taskboard-app.exe` or `taskboardd.exe` in the install folder (`%LOCALAPPDATA%`, which that user can write to) or put a
+DLL beside them, write into the running app's memory, click in its window, start the app through Explorer, or run
+Claude under another name. Signing the app would close the first: the daemon could then check the signature, as on a
+Mac, and refuse a changed file.
 
 ### PRs (`tb pr …`)
 The board watches GitHub PRs (through `gh`) and Bitbucket Cloud PRs (REST 2.0, with Taskboard's Bitbucket account);

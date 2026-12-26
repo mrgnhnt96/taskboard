@@ -420,8 +420,9 @@ guard = true                         # false: agents may commit on and push to i
 
 # Which requests are the owner's own clicks in Taskboard.app (Start, a wave's review stop). A daemon signed
 # with a team's certificate (a release) takes them only from the app signed by the same team, on the app
-# socket (app.sock in the data folder), checked by its code signature; nothing here changes that. A daemon
-# with no team signature (cargo run, scripts/dev-app.sh) has nothing to check, so it writes a per-launch
+# socket (app.sock in the data folder), checked by its code signature; a release on Windows takes them only
+# from the installed app, opened from the desktop. Nothing here changes that. A daemon with no team
+# signature (cargo run, scripts/dev-app.sh, a debug build on Windows) has nothing to check, so it writes a per-launch
 # token to app-token and takes requests that carry it. See docs/API.md ("The app's own requests").
 [app_origin]
 token = true                         # false: an unsigned daemon takes no request as the app's

@@ -301,8 +301,10 @@ The app compares its own number with `check` and stops if they differ.
 
 These are on the main API, not the phone port. The posts count only from the signed Mac app over `app.sock`
 (`apporigin`), like its other clicks; anything else gets 403. So no agent or `tb` command can add a phone to a released
-Mac app. A daemon without a team signature has no signature to check and takes the app's token instead, which an agent
-on that Mac could read, so there it's no protection. That is so of every Windows daemon, a release included.
+Mac app. A Windows release takes them only from the installed app, opened from the desktop, over its own `app.sock`; the
+app isn't signed there, so that stops `tb` and plain requests but not a program written to get around it (API.md, "The
+app's own requests"). A development daemon takes the app's token instead, which an agent on that computer could read, so
+there it's no protection.
 
 | Request | Body | Answer |
 |---|---|---|
