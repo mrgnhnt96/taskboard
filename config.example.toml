@@ -11,7 +11,7 @@ data = "~/.config/taskboard"         # env TASKBOARD_DATA: tasks.db, tasks/T<n>.
 # page_url = "taskboard://"   # where a clicked notification goes (Taskboard.app's URL scheme)
 
 # Midna, the terminal app the board drives through its CLI (`midna call …`).
-midna = "~/.local/bin/midna"         # env TASKBOARD_MIDNA
+midna = "~/.local/bin/midna"         # env TASKBOARD_MIDNA; on Linux, /usr/bin/midna is used while this default is missing
 midna_bundle = "com.mrgnhnt.midna"   # opened with `open -g -b` when Midna isn't running
 open_midna = true
 notify = true                        # desktop notifications through Midna
