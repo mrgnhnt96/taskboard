@@ -1,8 +1,8 @@
 # Releasing Taskboard
 
-Taskboard ships the way Midna does: CI builds the version tag for both platforms, a signed and
-notarized Mac app in a DMG and a Windows zip, and publishes them in one GitHub release. If either
-platform fails, nothing is published. The website (`site/`, taskboard.mrgnhnt.com)
+Taskboard ships the way Midna does: CI builds the version tag for every platform (a signed and
+notarized Mac app in a DMG, a Windows zip, and a Linux AppImage and `.deb`) and publishes them in one
+GitHub release. If any platform fails, nothing is published. The website (`site/`, taskboard.mrgnhnt.com)
 points its Download button at the newest release with a DMG, betas included.
 
 ## Cut a release
@@ -39,8 +39,8 @@ afterwards with `tb release cut <name> --no-script`.
 release than the last public one, a beta than every tag. It writes the version into
 `Cargo.toml`/`Cargo.lock` (`scripts/set-version.sh`), sets the Claude Code plugin's version from a
 hash of its files (`scripts/plugin-version.sh`), commits, tags `vX.Y.Z` and pushes the branch and
-tag together, then starts `.github/workflows/release.yml` for the tag. Its jobs `mac` and `windows`
-run side by side, and `publish` runs only when both passed.
+tag together, then starts `.github/workflows/release.yml` for the tag. Its jobs `mac`, `windows`
+and `linux` run side by side, and `publish` runs only when all three passed.
 
 `mac`, on a `macos-15` runner:
 
@@ -63,12 +63,26 @@ run side by side, and `publish` runs only when both passed.
    runs the startup entry as signing in does, installs it over an older version while that's
    running, and uninstalls it
 
-`publish` checks all three files are there, then publishes the GitHub release with
-`Taskboard-<version>-macos-arm64.dmg`, the `.app.tar.gz`, the Windows zip and generated notes (betas
-as prereleases).
+`linux` is `.github/workflows/package-linux.yml`, on `ubuntu-24.04` runners:
 
-PRs that touch the Windows packaging run `package-windows.yml` too, and it can be started by hand on
-any branch. Without a tag it builds and checks the same way and publishes nothing.
+1. in an Ubuntu 22.04 container, so the files run on systems that old, checks the files' version matches
+   the tag
+2. `packaging/linux/build.sh` compiles, then signs the app with [the update key](#the-update-key) and
+   packs `Taskboard-<version>-linux-x86_64.AppImage` and `Taskboard-<version>-linux-x86_64.deb`. The
+   board takes the owner's clicks only from an app signed this way
+3. on machines that built nothing, `packaging/linux/install-check.sh` installs each file, opens it under
+   X11 and Wayland, ends the session and starts it again, installs it over an older version while that's
+   running, offers it an update signed with the wrong key, and uninstalls it. The `.deb` is tried on Ubuntu
+   24.04, the AppImage there and in a Fedora container
+
+`publish` signs [the Linux update feed](#the-linux-update-feed), checks every file is there, then
+publishes the GitHub release with `Taskboard-<version>-macos-arm64.dmg`, the `.app.tar.gz`, the Windows
+zip, the AppImage and its feed, the `.deb` and generated notes (betas as prereleases).
+
+PRs that touch the Windows or Linux packaging run `package-windows.yml` or `package-linux.yml` too, and
+either can be started by hand on any branch. Without a tag they build and check the same way and publish
+nothing. The Linux one then makes an update key of its own, never the real one, so it can also sign a
+made-up next version and try the whole update.
 
 ## When a release fails
 
@@ -103,7 +117,10 @@ aside and the new ones in, and restarts. If a file won't move, the old ones go b
 are deleted at the next launch, since Windows won't delete a running program.
 
 **Linux** has no notarization or publisher signature to check a new app by, so its updates come only
-through a feed we sign.
+through a feed we sign. The AppImage's install checks the new AppImage against the feed, unpacks it beside
+the install, checks it's Taskboard and the version the feed names, swaps the two folders in one step and
+restarts. The `.deb` changes nothing: it says a new version is out
+and links to its release.
 
 ## The Linux update feed
 
@@ -138,12 +155,9 @@ The app (`crates/taskboard-app/src/update_feed`) checks it with the public key c
 another system, passes over a version that isn't newer, and refuses a file whose size or sha256 isn't
 the feed's. A build made without the key never updates.
 
-`publish` signs the feed when the release has an AppImage: `packaging/sign-linux-feed.sh` writes it, then
-checks it the way the app does. It fails, and nothing is published, when either key is missing or they
+`publish` signs the feed: `packaging/sign-linux-feed.sh` writes it, then checks it the way the app does. It fails, and nothing is published, when either key is missing or they
 aren't a pair. `packaging/release-tool` does the signing, and compiles the app's own
 `update_feed/signed.rs`, so the two can't disagree on the format. No other code reads the secret key.
-
-`release.yml` builds no Linux file yet, so for now the signing steps are skipped.
 
 ### The update key
 
@@ -165,7 +179,7 @@ gh variable set TASKBOARD_UPDATE_PUBKEY < ~/.config/taskboard-release/update-ed2
 ## Repository secrets and variables
 
 The same Apple credentials as Midna's release workflow, which only the `mac` job uses, and Taskboard's
-own update key, which only `publish` uses.
+own update key, which the `linux` job signs the app with and `publish` the feed.
 
 | Name | Kind | What |
 |---|---|---|
@@ -180,13 +194,23 @@ own update key, which only `publish` uses.
 ## By hand (no CI)
 
 The same steps as the workflow, for a build when CI can't run. The Windows zip needs a Windows
-machine (Git Bash, Rust and the Visual Studio C++ build tools):
+machine (Git Bash, Rust and the Visual Studio C++ build tools), and the Linux files an x86_64 Ubuntu 22.04
+one (Rust, and `packaging/linux/deps.sh` run as root):
 
 ```sh
 packaging/windows/build.sh --version 1.1.0 --out dist/1.1.0 --zip   # dist/1.1.0/Taskboard-1.1.0-windows-x64.zip
 ```
 
-Copy it to the Mac, then there:
+On the Linux machine, with the update key pair copied to `~/.config/taskboard-release`:
+
+```sh
+KEY=~/.config/taskboard-release/update-ed25519
+export TASKBOARD_UPDATE_PUBKEY="$(cat $KEY.pub)"
+packaging/linux/build.sh --version 1.1.0 --out dist/1.1.0 --key $KEY.key   # the AppImage and the .deb
+packaging/sign-linux-feed.sh $KEY.key 1.1.0 dist/1.1.0/Taskboard-1.1.0-linux-x86_64.AppImage   # its .json
+```
+
+Copy the zip and the three Linux files to the Mac, then there:
 
 ```sh
 packaging/build-app.sh --version 1.1.0 --out dist/1.1.0   # Developer ID signed when the cert is in the keychain
@@ -197,7 +221,8 @@ codesign --force --timestamp --sign "Developer ID Application: Morgan Hunt (U2G2
 xcrun notarytool submit Taskboard-1.1.0-macos-arm64.dmg --keychain-profile taskboard-notary --wait
 xcrun stapler staple Taskboard-1.1.0-macos-arm64.dmg
 gh release create v1.1.0 Taskboard-1.1.0-macos-arm64.dmg Taskboard-1.1.0.app.tar.gz \
-  Taskboard-1.1.0-windows-x64.zip \
+  Taskboard-1.1.0-windows-x64.zip Taskboard-1.1.0-linux-x86_64.AppImage \
+  Taskboard-1.1.0-linux-x86_64.AppImage.json Taskboard-1.1.0-linux-x86_64.deb \
   --title "Taskboard 1.1.0" --generate-notes --latest   # a beta: --prerelease --latest=false
 ```
 

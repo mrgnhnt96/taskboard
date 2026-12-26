@@ -9,7 +9,7 @@
 //! that isn't newer. [`Feed::accept`] then checks the downloaded file, before it's run or put in place.
 //!
 //! `docs/RELEASING.md` has the format and where the keys are.
-#![allow(dead_code)] // Until the AppImage's updater calls it.
+#![cfg_attr(not(target_os = "linux"), allow(dead_code))] // Only its tests run elsewhere.
 
 mod signed;
 

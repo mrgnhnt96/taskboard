@@ -5,8 +5,9 @@ run-name: Release ${{ inputs.tag }}
 # Run by hand with a version tag that is already pushed (v1.1.0;
 # scripts/release.sh pushes the tag and then dispatches this workflow). It
 # builds the Apple Silicon app, signs and notarizes it and packs it in a DMG; builds the Windows zip
-# and tries it on a clean machine (package-windows.yml); and publishes both in one GitHub release, or
-# nothing if either fails. The website's Download button links to the newest release
+# and tries it on a clean machine (package-windows.yml); builds the Linux AppImage and .deb and tries
+# them on clean machines (package-linux.yml); and publishes them all in one GitHub release, or nothing if
+# any fails. The website's Download button links to the newest release
 # with a DMG. A beta tag (v1.2.0-beta.1) is published as a prerelease, which
 # the website still offers while it's the newest.
 on:
@@ -157,9 +158,17 @@ jobs:
     with:
       tag: ${{ inputs.tag }}
 
-  # Both platforms or nothing: a failed mac or windows job skips this one.
+  linux:
+    if: github.actor == 'mrgnhnt96'
+    uses: ./.github/workflows/package-linux.yml
+    with:
+      tag: ${{ inputs.tag }}
+    secrets:
+      TASKBOARD_UPDATE_KEY: ${{ secrets.TASKBOARD_UPDATE_KEY }}
+
+  # Every platform or nothing: a failed mac, windows or linux job skips this one.
   publish:
-    needs: [mac, windows]
+    needs: [mac, windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -172,7 +181,7 @@ jobs:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
 
-      # release-mac and release-windows, side by side.
+      # release-mac, release-windows and release-linux, side by side.
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
@@ -181,13 +190,11 @@ jobs:
 
       # The Linux app installs only what this feed names, checked with the public key compiled into it
       # (docs/RELEASING.md, "The Linux update feed"). Fails when a key is missing or they aren't a pair.
-      # The tool is built first, in a step without the secret. Both wait for a release with a Linux file.
+      # The tool is built first, in a step without the secret.
       - name: Build the signing tool
-        if: hashFiles('release/*.AppImage') != ''
         run: packaging/release-tool/build.sh
 
       - name: Sign the Linux update feed
-        if: hashFiles('release/*.AppImage') != ''
         env:
           UPDATE_KEY: ${{ secrets.TASKBOARD_UPDATE_KEY }}
           TASKBOARD_UPDATE_PUBKEY: ${{ vars.TASKBOARD_UPDATE_PUBKEY }}
@@ -209,6 +216,9 @@ jobs:
             "release/Taskboard-$version-macos-arm64.dmg"
             "release/Taskboard-$version.app.tar.gz"
             "release/Taskboard-$version-windows-x64.zip"
+            "release/Taskboard-$version-linux-x86_64.AppImage"
+            "release/Taskboard-$version-linux-x86_64.AppImage.json"
+            "release/Taskboard-$version-linux-x86_64.deb"
           )
           for file in "${files[@]}"; do
             [ -s "$file" ] || { echo "::error::$file is missing, so nothing is published"; exit 1; }

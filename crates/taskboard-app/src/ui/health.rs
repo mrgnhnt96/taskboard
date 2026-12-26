@@ -176,6 +176,9 @@ pub fn items(i: &Inputs) -> Vec<Item> {
             vec![("Restart to update", Act::RestartToUpdate), ("What’s new", Act::WhatsNew(page.clone()))],
         ));
     }
+    if let Update::Available { version, page } = &i.update {
+        out.push(item(Tone::Info, format!("Taskboard {version} is out"), "", vec![("Download", Act::WhatsNew(page.clone()))]));
+    }
     if i.sample {
         out.push(item(Tone::Info, "Sample board", "This window shows sample data, not your board.", vec![]));
     }
@@ -685,8 +688,8 @@ const LOGIN: LoginWords = if cfg!(windows) {
     LoginWords {
         what: "a systemd user service",
         title: "Switch the board on at sign-in",
-        line: "The board starts on its own when you sign in. Switch on Taskboard in your startup services.",
-        open: "Open startup services",
+        line: "The board's service is switched off, so it doesn't start when you sign in.",
+        open: "Switch on",
     }
 } else {
     LoginWords {

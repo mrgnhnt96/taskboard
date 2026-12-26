@@ -1,4 +1,4 @@
-//! taskboard-release: Taskboard's update key and the Linux feed it signs (docs/RELEASING.md).
+//! taskboard-release: Taskboard's update key, and the Linux feed and app it signs (docs/RELEASING.md).
 //!
 //!   taskboard-release keygen <secret.key>    make a key (mode 600, never over one that's there); prints the public half
 //!   taskboard-release pubkey <secret.key>    print its public half
@@ -6,6 +6,10 @@
 //!                                            print the signed feed for a file
 //!   taskboard-release verify <feed.json> <public key> <file>
 //!                                            check a feed and its file the way the app does
+//!   taskboard-release sign-app <secret.key> <executable>
+//!                                            sign the Linux app, which the daemon knows it by; nothing
+//!                                            may change the file afterwards
+//!   taskboard-release verify-app <public key> <executable>
 //!
 //! It never prints a secret key.
 use base64::Engine;
@@ -20,7 +24,11 @@ use std::path::Path;
 mod signed;
 use signed::Feed;
 
-const USAGE: &str = "usage: taskboard-release keygen KEY | pubkey KEY | feed KEY FILE --version V --system S --arch A | verify FEED PUBLIC_KEY FILE";
+/// The daemon's own code, for the same reason.
+#[path = "../../../crates/taskboardd/src/apporigin/signature.rs"]
+mod signature;
+
+const USAGE: &str = "usage: taskboard-release keygen KEY | pubkey KEY | feed KEY FILE --version V --system S --arch A | verify FEED PUBLIC_KEY FILE | sign-app KEY EXECUTABLE | verify-app PUBLIC_KEY EXECUTABLE";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -51,8 +59,28 @@ fn run(args: &[&str]) -> Result<String, String> {
             feed.accept(Path::new(file))?;
             Ok(format!("{} is Taskboard {} for {} {}, signed by {key}", feed.file, feed.version, feed.system, feed.arch))
         }
+        ["sign-app", key, app] => sign_app(&load(Path::new(key))?, Path::new(app)),
+        ["verify-app", key, app] => {
+            let key = signature::public_key(key).ok_or("the public key isn't an ed25519 one")?;
+            let mut file = std::fs::File::open(app).map_err(|e| format!("{app}: {e}"))?;
+            match signature::verify(&mut file, &key).map_err(|e| format!("{app}: {e}"))? {
+                true => Ok(format!("{app} is signed with this key")),
+                false => Err(format!("{app} isn't signed with this key")),
+            }
+        }
         _ => Err(USAGE.into()),
     }
+}
+
+fn sign_app(key: &Ed25519KeyPair, app: &Path) -> Result<String, String> {
+    let say = |e: std::io::Error| format!("{}: {e}", app.display());
+    let mut file = std::fs::OpenOptions::new().read(true).append(true).open(app).map_err(say)?;
+    if signature::read(&mut file).is_some() {
+        return Err(format!("{} is signed already", app.display()));
+    }
+    let bytes = std::fs::read(app).map_err(say)?;
+    file.write_all(&signature::trailer(&bytes, key)).map_err(say)?;
+    Ok(format!("signed {}", app.display()))
 }
 
 fn public(key: &Ed25519KeyPair) -> String {
@@ -102,6 +130,13 @@ mod tests {
         assert!(run(&["verify", &feed, &other, &file]).is_err());
         std::fs::write(&file, "the bad").unwrap();
         assert!(run(&["verify", &feed, &public, &file]).is_err());
+
+        assert!(run(&["verify-app", &public, &file]).is_err(), "not signed yet");
+        run(&["sign-app", &key, &file]).unwrap();
+        assert!(run(&["verify-app", &public, &file]).is_ok());
+        assert!(run(&["verify-app", &other, &file]).is_err());
+        assert!(run(&["sign-app", &key, &file]).is_err(), "twice would break the first");
+        assert!(run(&["verify-app", &public, &file]).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -11,6 +11,10 @@
 //!   Start menu and Settings ▸ Apps list it (see `win.rs`). A copy of `tb.exe` is kept at
 //!   `~/.local/bin/tb.exe` (see [`copy_tb`]), and that folder is put on the user's `Path`. A release
 //!   folder run from anywhere else installs itself there first (`win_install.rs`).
+//! - **Installed on Linux** (`/usr/lib/taskboard` from the .deb, or `~/.local/share/com.mrgnhnt.taskboard`
+//!   from the AppImage, each with `tb`, `taskboardd`, `plugin/` and the release's `install.json`): the
+//!   daemon runs as a systemd user service, from sign-in on (see `linux_install.rs`). The AppImage's
+//!   install links `~/.local/bin/tb` to its `tb`; the .deb has `/usr/bin/tb`.
 //! - **Dev** (`TASKBOARD_DEV=1`, or not inside a bundle, e.g. `cargo run`): nothing is
 //!   registered; run `taskboardd serve` yourself (or use `TASKBOARD_BACKEND=fake`).
 //!
@@ -23,7 +27,8 @@
 //! Uninstall runs) it also quits the app, stops the daemon, takes out the `Path` entry the install
 //! added, the Start menu and Settings ▸ Apps entries, and deletes the install once it has exited
 //! (`--remove-install`, from a copy in `%TEMP%`); `--stop` just quits and stops them (before a
-//! script replaces the files). `--restart-daemon` restarts the daemon and its supervisor on the
+//! script replaces the files). On Linux it quits the app, takes the service out and, for the AppImage's
+//! install, deletes its files and menu entry; apt removes the .deb's. `--restart-daemon` restarts the daemon and its supervisor on the
 //! programs now in the install (`tb daemon restart` on Windows).
 //!
 //! Everything here blocks; `start` runs it on its own thread and publishes the result in
@@ -203,21 +208,25 @@ pub fn installed_bundle() -> Option<PathBuf> {
 /// Windows: `C:\…\Programs\Taskboard\taskboard-app.exe` -> `C:\…\Programs\Taskboard`, when `tb.exe`,
 /// the plugin and the release's marker are beside it (a cargo build's folder has none, and a stray
 /// exe among other files no marker, so neither is an install). Run from anywhere but its
-/// install folder, it installs itself there (`win_install::place`).
+/// install folder, it installs itself there (`win_install::place`). Linux: the same with
+/// `install.json`, wherever it is.
 pub fn install_dir_of(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?;
+    #[cfg(target_os = "linux")]
+    return crate::linux_install::whole(dir).map(|_| dir.to_path_buf());
     #[cfg(windows)]
     let marked = dir.join(crate::win::MARKER).is_file();
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let marked = true;
+    #[cfg(not(target_os = "linux"))]
     (marked && dir.join("tb.exe").is_file() && dir.join("plugin").is_dir()).then(|| dir.to_path_buf())
 }
 
-/// The installed app, unless in dev mode: the bundle on macOS, the install folder on Windows. Its
+/// The installed app, unless in dev mode: the bundle on macOS, the install folder on Windows and Linux. Its
 /// daemon is registered and restarted, it updates itself, and the Claude Code hooks run its `tb`
 /// and plugin.
 pub fn installed_app() -> Option<PathBuf> {
-    if !cfg!(windows) {
+    if cfg!(target_os = "macos") {
         return installed_bundle();
     }
     if dev_mode() {
@@ -356,26 +365,20 @@ pub fn open_login_items() {
     crate::win::open_startup_apps()
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
-const NOT_SET_UP: &str = "Starting the daemon at sign-in isn't set up for this build.";
+#[cfg(target_os = "linux")]
+pub use crate::linux_install::{register, unregister};
 
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn register(_bundle: &Path) -> LoginItem {
-    LoginItem::Failed(NOT_SET_UP.into())
+#[cfg(target_os = "linux")]
+pub fn restart_daemon(_dir: &Path) -> Result<(), String> {
+    crate::linux_install::restart_daemon()
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn restart_daemon(_bundle: &Path) -> Result<(), String> {
-    Err(NOT_SET_UP.into())
+/// Linux: no desktop has a page for these, so this switches the service back on itself.
+#[cfg(target_os = "linux")]
+pub fn open_login_items() {
+    let Some(dir) = installed_app() else { return };
+    std::thread::spawn(move || set_status(crate::linux_install::switch_on(&dir)));
 }
-
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn unregister(_bundle: &Path) -> Result<(), String> {
-    Err(NOT_SET_UP.into())
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn open_login_items() {}
 
 // ------------------------------------------------------------------ tb link
 
@@ -383,17 +386,17 @@ fn tb_link() -> PathBuf {
     taskboardd::util::expand_home(if cfg!(windows) { "~/.local/bin/tb.exe" } else { "~/.local/bin/tb" })
 }
 
-/// A symlink to some Taskboard bundle's `tb` (this one, an older copy, Taskboard Dev): ours to
-/// replace. Anything else called `tb` is someone else's.
+/// A symlink to some Taskboard bundle's `tb` (this one, an older copy, Taskboard Dev), or on Linux an
+/// install's: ours to replace. Anything else called `tb` is someone else's.
 fn is_our_link(link: &Path) -> bool {
-    std::fs::read_link(link).is_ok_and(|t| t.ends_with("Contents/MacOS/tb") && bundle_of(&t).is_some_and(|b| b.to_string_lossy().contains("Taskboard")))
+    std::fs::read_link(link).is_ok_and(|t| cfg!(target_os = "linux") && t.ends_with("com.mrgnhnt.taskboard/tb") || t.ends_with("Contents/MacOS/tb") && bundle_of(&t).is_some_and(|b| b.to_string_lossy().contains("Taskboard")))
 }
 
 /// Link `~/.local/bin/tb` to the bundle's copy, leaving any file we didn't make alone
 /// (e.g. one `install.sh` copied there).
 pub fn link_tb(bundle: &Path) -> Result<(), String> {
     let link = tb_link();
-    let target = bundle.join("Contents/MacOS/tb");
+    let target = bundle.join(if cfg!(target_os = "linux") { "tb" } else { "Contents/MacOS/tb" });
     if std::fs::symlink_metadata(&link).is_ok() {
         if !is_our_link(&link) {
             return Ok(());
@@ -464,11 +467,19 @@ pub fn headless(args: &[String]) -> Option<i32> {
     match args.get(1).map(String::as_str) {
         Some("--uninstall") => {
             let exe = std::env::current_exe().ok()?;
-            let Some(bundle) = (if cfg!(windows) { install_dir_of(&exe) } else { bundle_of(&exe) }) else {
+            let found = if cfg!(target_os = "macos") { bundle_of(&exe) } else { install_dir_of(&exe) };
+            #[cfg(target_os = "linux")]
+            let found = found.and_then(crate::linux_install::to_uninstall);
+            let Some(bundle) = found else {
                 crate::log::info("--uninstall only works from an installed Taskboard");
                 return Some(2);
             };
             let mut code = 0;
+            #[cfg(target_os = "linux")]
+            if !crate::linux::quit_running() {
+                crate::log::info("the app is still running");
+                code = 1;
+            }
             // Windows: the app and daemon run from the files the uninstaller is about to delete.
             #[cfg(windows)]
             if !crate::win::shut_down(&bundle, &crate::win::Manifest::read(&bundle)) {
@@ -497,6 +508,10 @@ pub fn headless(args: &[String]) -> Option<i32> {
             // Windows: the rest of what the install added, then its files once this has exited.
             #[cfg(windows)]
             if !uninstall_windows(&bundle) {
+                code = 1;
+            }
+            #[cfg(target_os = "linux")]
+            if !crate::linux_install::remove_files(&bundle) {
                 code = 1;
             }
             Some(code)
@@ -635,6 +650,14 @@ fn register_and_link(bundle: &Path) {
     if std::env::var_os("TASKBOARD_NO_TB_LINK").is_some() {
         return;
     }
+    // Linux: the .deb brings its own menu entry, and `tb` in /usr/bin.
+    #[cfg(target_os = "linux")]
+    {
+        if crate::linux_install::packaged() {
+            return;
+        }
+        crate::linux_install::add_to_menu(bundle);
+    }
     // On Windows tb.exe is copied there instead (see [`copy_tb`]).
     let (placed, what) = if cfg!(windows) { (copy_tb(bundle), "Copying tb.exe to ~/.local/bin") } else { (link_tb(bundle), "Linking ~/.local/bin/tb") };
     match placed {
@@ -720,7 +743,7 @@ fn start_daemon(bundle: &Path) {
     }
 }
 
-/// Windows: [`register`] has already started the daemon's supervisor if it wasn't running.
+/// Windows and Linux: [`register`] has already started the daemon if it wasn't running.
 #[cfg(not(target_os = "macos"))]
 fn start_daemon(_bundle: &Path) {}
 
@@ -736,9 +759,9 @@ fn login_status(dir: &Path) -> LoginItem {
     crate::win::startup_status(&crate::win::Manifest::read(dir))
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
-fn login_status(_bundle: &Path) -> LoginItem {
-    status()
+#[cfg(target_os = "linux")]
+fn login_status(_dir: &Path) -> LoginItem {
+    crate::linux_install::login_status()
 }
 
 /// What the toast says after Try again: None while the row still shows (it says what's wrong).
@@ -746,7 +769,7 @@ pub fn try_again_words(s: &LoginItem) -> Option<&'static str> {
     match s {
         LoginItem::Enabled => Some("The board is set to start on its own."),
         LoginItem::RequiresApproval if cfg!(windows) => Some("Registered. Switch on Taskboard in Startup apps."),
-        LoginItem::RequiresApproval if cfg!(target_os = "linux") => Some("Registered. Switch on Taskboard in your startup services."),
+        LoginItem::RequiresApproval if cfg!(target_os = "linux") => Some("Registered, but its service is switched off."),
         LoginItem::RequiresApproval => Some("Registered. Switch on Taskboard in Login Items."),
         _ => None,
     }
@@ -829,7 +852,7 @@ mod tests {
             assert!(!can_try_again(&s), "{s:?}");
         }
         assert_eq!(try_again_words(&LoginItem::Enabled), Some("The board is set to start on its own."));
-        let place = if cfg!(windows) { "Startup apps" } else if cfg!(target_os = "linux") { "startup services" } else { "Login Items" };
+        let place = if cfg!(windows) { "Startup apps" } else if cfg!(target_os = "linux") { "switched off" } else { "Login Items" };
         assert!(try_again_words(&LoginItem::RequiresApproval).is_some_and(|w| w.contains(place)));
         assert_eq!(try_again_words(&LoginItem::Blocked), None, "the row says the port is still held");
         assert_eq!(try_again_words(&LoginItem::Failed("x".into())), None);
@@ -886,6 +909,14 @@ mod tests {
         std::fs::write(dir.join("tb.exe"), "").unwrap();
         assert_eq!(install_dir_of(&exe), None, "a cargo build's folder: tb.exe but no plugin");
         std::fs::create_dir_all(dir.join("plugin")).unwrap();
+        #[cfg(target_os = "linux")]
+        {
+            for f in ["taskboard-app", "taskboardd", "tb"] {
+                std::fs::write(dir.join(f), "").unwrap();
+            }
+            assert_eq!(install_dir_of(&exe), None, "no manifest: not a release");
+            std::fs::write(dir.join("install.json"), r#"{"id": "com.mrgnhnt.taskboard", "version": "1.0.0", "kind": "deb"}"#).unwrap();
+        }
         #[cfg(windows)]
         {
             assert_eq!(install_dir_of(&exe), None, "no marker: a stray exe among other files");

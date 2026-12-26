@@ -1,6 +1,6 @@
 # taskboard
 
-A native Mac and Windows app (Rust + GPUI) that is a task board for Claude Code sessions running in the Midna terminal app.
+A native Mac, Windows and Linux app (Rust + GPUI) that is a task board for Claude Code sessions running in the Midna terminal app.
 
 It shows what every Claude terminal is doing, and holds the work queued for them: tasks, goals (ordered
 groups of tasks) and a backlog of issues the agents found along the way. It starts Claude terminals for
@@ -17,7 +17,7 @@ It's built like Midna: a daemon that owns the work, a CLI for agents, and a GPUI
 
 | Piece | What it is |
 |---|---|
-| `crates/taskboardd` | The daemon: SQLite, the JSON API on `http://127.0.0.1:8792/tasks/api`, the runner that starts terminals, and the Midna sync. The app runs it as a LaunchAgent, so it keeps working while the window is closed. |
+| `crates/taskboardd` | The daemon: SQLite, the JSON API on `http://127.0.0.1:8792/tasks/api`, the runner that starts terminals, and the Midna sync. The app runs it as a LaunchAgent (on Linux, a systemd user service), so it keeps working while the window is closed. |
 | `crates/taskboard-cli` | `tb`: the agent CLI (`tb` inside Claude sessions), the Claude Code hooks (`tb hook <Event>`) and the status line (`tb statusline`). |
 | `crates/taskboard-app` | `Taskboard.app`: the native window (GPUI via `gpui-kit`): board, goals, backlog, sessions, task and issue panels, forms, work hours. |
 | `packaging/`, `scripts/` | `build-app.sh` assembles and signs `Taskboard.app`; `install-app.sh` installs it to /Applications; `dev-app.sh` installs a separate "Taskboard Dev", or throwaway ones side by side (`--name`). |
@@ -27,6 +27,7 @@ It's built like Midna: a daemon that owns the work, a CLI for agents, and a GPUI
 | `docs/STREAM.md` | The work event stream a relay posts PR, build, push and Jira events to (`POST /stream/events`). |
 | `docs/REVIEW-PROTOCOL.md` | The contract between the board and a project's pre-PR code reviewer (`[code_review]`). |
 | `docs/INSTALL-windows.md` | Installing, updating and removing Taskboard on Windows. |
+| `docs/INSTALL-linux.md` | Installing, updating and removing Taskboard on Linux. |
 | `docs/RELEASING.md` | Cutting a release with `tb release cut`, and what to do when one fails. |
 | `docs/CUTOVER.md` | Moving over from the old Python board: stop it, `taskboardd import` its `tasks.db`, swap the plugin, start. |
 | `docs/PARITY.md` | The audit of the app against the web board it replaced, with the tests that hold each behaviour. |
@@ -51,6 +52,9 @@ If macOS asks, switch Taskboard on in System Settings ▸ General ▸ Login Item
 On Windows, download the zip from the [releases](https://github.com/mrgnhnt96/taskboard/releases) and run
 `taskboard-app.exe` from it; it installs and updates itself ([docs/INSTALL-windows.md](docs/INSTALL-windows.md)). From
 a checkout, `scripts/install-app.sh` and `scripts/dev-app.sh` work there too, in Git Bash.
+
+On Linux, download the AppImage, which updates itself, or the `.deb` from the same
+[releases](https://github.com/mrgnhnt96/taskboard/releases) ([docs/INSTALL-linux.md](docs/INSTALL-linux.md)).
 
 Coming from the old board? Follow `docs/CUTOVER.md` first: it holds the same port, and
 `taskboardd import` brings its tasks, goals and backlog over with their numbers.
@@ -199,5 +203,5 @@ repo with write access: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/taskboard-release
 ## Removing it
 
 1. `claude plugin uninstall task-board@taskboard` and `claude plugin marketplace remove taskboard`.
-2. `/Applications/Taskboard.app/Contents/MacOS/taskboard-app --uninstall` (stops and unregisters the daemon, removes the `tb` link), then delete the app. On Windows, uninstall Taskboard in Settings ▸ Apps.
+2. `/Applications/Taskboard.app/Contents/MacOS/taskboard-app --uninstall` (stops and unregisters the daemon, removes the `tb` link), then delete the app. On Windows, uninstall Taskboard in Settings ▸ Apps. On Linux, see [Uninstall](docs/INSTALL-linux.md#6-uninstall).
 3. If you don't want the data, delete `~/.config/taskboard`.

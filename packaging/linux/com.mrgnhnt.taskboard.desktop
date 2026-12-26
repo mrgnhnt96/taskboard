@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Taskboard
+Comment=Goals and tasks for your Claude terminals in Midna
+Exec=@EXEC@ %u
+Icon=com.mrgnhnt.taskboard
+Terminal=false
+Categories=Development;ProjectManagement;
+StartupNotify=true
+StartupWMClass=com.mrgnhnt.taskboard
+MimeType=x-scheme-handler/taskboard;

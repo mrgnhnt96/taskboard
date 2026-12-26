@@ -1,0 +1,216 @@
+name: Package (Linux)
+
+# Builds Taskboard for Linux the way it ships, an AppImage and a .deb (packaging/linux/build.sh), then
+# on clean machines installs each, opens it, signs in again, updates it and removes it
+# (packaging/linux/install-check.sh): the .deb on Ubuntu 24.04, the AppImage there and on Fedora.
+#
+# release.yml calls it with the version tag. The files go to the release-linux artifact, and nothing
+# publishes unless this passes. Without a tag it's a rehearsal of the same steps, which publishes
+# nothing: on PRs that touch what's packaged, and by hand.
+#
+# A rehearsal makes an update key of its own and never sees the real one. That lets it sign a made-up
+# next version and try the whole update; a release only checks that a wrong one is refused.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Version tag to build"
+        required: true
+        type: string
+    secrets:
+      TASKBOARD_UPDATE_KEY:
+        description: "Signs the app (docs/RELEASING.md, The update key)"
+        required: true
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/package-linux.yml'
+      - '.github/workflows/release.yml'
+      - 'packaging/linux/**'
+      - 'packaging/release-tool/**'
+      - 'crates/taskboard-app/build.rs'
+      - 'crates/taskboard-app/src/install.rs'
+      - 'crates/taskboard-app/src/linux.rs'
+      - 'crates/taskboard-app/src/linux_install.rs'
+      - 'crates/taskboard-app/src/updater.rs'
+      - 'crates/taskboard-app/src/update_feed/**'
+      - 'crates/taskboardd/src/apporigin/**'
+      - 'crates/taskboardd/src/systemd.rs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-linux-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RELEASE_TAG: ${{ inputs.tag }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # The oldest system the files run on: a program needs at least the C library it was built with.
+    container: ubuntu:22.04
+    timeout-minutes: 75
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Git, for the checkout
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+          persist-credentials: false
+
+      # A release is the tag's version, which scripts/release.sh wrote into every file before
+      # tagging. A rehearsal is whatever Cargo.toml says.
+      - name: Version
+        id: version
+        run: |
+          version="$(awk '/^\[workspace.package\]/{p=1} p && /^version *=/{gsub(/[" ]/,""); sub(/version=/,""); print; exit}' Cargo.toml)"
+          if [ -n "$RELEASE_TAG" ] && [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::Cargo.toml says $version, not ${RELEASE_TAG#v}"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install what building needs
+        run: packaging/linux/deps.sh
+
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+
+      # A tag's cache serves only that tag's re-runs, and one from a run on main serves every run.
+      # A PR's would serve only that PR, so it isn't saved.
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          shared-key: linux-package
+          workspaces: ". -> target/package"
+          save-if: ${{ github.event_name != 'pull_request' }}
+
+      - name: Build the signing tool
+        run: packaging/release-tool/build.sh
+
+      - name: The public key it's built with
+        env:
+          PUBKEY: ${{ vars.TASKBOARD_UPDATE_PUBKEY }}
+        run: |
+          if [ -z "$RELEASE_TAG" ]; then
+            PUBKEY="$("$(packaging/release-tool/build.sh)" keygen "$RUNNER_TEMP/rehearsal.key")"
+          fi
+          [ -n "$PUBKEY" ] || { echo "::error::the variable TASKBOARD_UPDATE_PUBKEY isn't set"; exit 1; }
+          echo "TASKBOARD_UPDATE_PUBKEY=$PUBKEY" >> "$GITHUB_ENV"
+
+      # Apart from the signing, so nothing cargo runs sees the secret.
+      - name: Compile
+        run: packaging/linux/build.sh --build-only
+
+      - name: Sign the app and pack both files
+        env:
+          UPDATE_KEY: ${{ inputs.tag && secrets.TASKBOARD_UPDATE_KEY || '' }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          key="$RUNNER_TEMP/rehearsal.key"
+          if [ -n "$RELEASE_TAG" ]; then
+            key="$RUNNER_TEMP/update-ed25519.key"
+            trap 'rm -f "$key"' EXIT
+            (umask 077; printf '%s\n' "$UPDATE_KEY" > "$key")
+          fi
+          unset UPDATE_KEY
+          packaging/linux/build.sh --no-build --version "$VERSION" --key "$key" --out dist/release
+
+      - name: Make the updates to try on it
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            packaging/linux/updates.sh dist/updates
+          else
+            packaging/linux/updates.sh dist/updates --rehearsal "$RUNNER_TEMP/rehearsal.key"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # On machines that built nothing, so a library only the build tools bring shows up missing.
+  check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: deb-ubuntu, file: deb }
+          - { name: appimage-ubuntu, file: AppImage }
+          - { name: appimage-fedora, file: AppImage, image: 'fedora:latest' }
+    env:
+      FILE: linux-build/release/Taskboard-${{ needs.build.outputs.version }}-linux-x86_64.${{ matrix.file }}
+      VERSION: ${{ needs.build.outputs.version }}
+      SHOTS: ${{ github.workspace }}/shots
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: linux-build
+
+      # Lingering is what gives the runner's user a systemd of its own, as signing in would.
+      - name: Install it, use it, update it and remove it
+        if: ${{ !matrix.image }}
+        run: |
+          sudo packaging/linux/check-deps.sh
+          sudo loginctl enable-linger "$USER"
+          packaging/linux/install-check.sh "$FILE" "$VERSION" linux-build/updates
+
+      - name: The same in a container
+        if: ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: packaging/linux/check-in-container.sh "$IMAGE" "$FILE" "$VERSION" linux-build/updates
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-install-${{ matrix.name }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # What release.yml publishes: only files that passed.
+  passed:
+    needs: [build, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: linux-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: linux-build/release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
