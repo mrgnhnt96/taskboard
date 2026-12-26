@@ -1,11 +1,15 @@
 name: Build and test (Linux)
 
-# Started by hand on a branch or main: builds the daemon, tb and the app on Ubuntu 24.04 (x86_64) and
-# runs their tests there: all but the ones build-windows.yml skips, for the reasons it gives.
+# Every night on main, unless nothing it tests changed since it last passed there (changed.yml), and by
+# hand on any branch: builds the daemon, tb and the app on Ubuntu 24.04 (x86_64) and runs their tests
+# there: all but the ones build-windows.yml skips, for the reasons it gives.
 #
 # The app has a job of its own, which also opens it on virtual displays, under X11 and Wayland, and
 # keeps the pictures as the run's "linux-screenshots" artifact.
 on:
+  schedule:
+    # UTC, so night in the US. Not on the hour, when GitHub is busiest and starts runs late.
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +28,20 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
+  changed:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/changed.yml
+    with:
+      paths: >-
+        crates plugin vendor scripts packaging/assets
+        docs/phone-api docs/PHONE-API.md config.example.toml
+        Cargo.toml Cargo.lock .cargo .github/workflows/build-linux.yml
+
   test:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -112,6 +129,8 @@ jobs:
         run: cargo test --locked -p taskboard-cli
 
   app:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
