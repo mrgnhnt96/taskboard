@@ -272,7 +272,7 @@ fn an_alert_that_names_a_command_still_has_words() {
     let t = b.task("Take card payments", json!({}));
     for (raised, shown) in [
         (" couldn't be handed in after its design was approved: feat isn't pushed: git push -u origin feat, then run tb submit again.", format!("T{t} couldn't be handed in after its design was approved: feat isn't pushed.")),
-        (": tb submit was turned back after its design was approved", if cfg!(windows) { "It needs a look on your PC." } else { "It needs a look on your Mac." }.into()),
+        (": tb submit was turned back after its design was approved", "It needs a look on your Mac.".replace("your Mac", if cfg!(windows) { "your PC" } else if cfg!(target_os = "linux") { "your computer" } else { "your Mac" })),
     ] {
         taskboardd::dispatch::add_alert(&b.app, &format!("T{t}{raised}"), Some(t), None, None, None).unwrap();
         let items = b.get("/phone/needs")["items"].clone();

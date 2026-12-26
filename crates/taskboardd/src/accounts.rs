@@ -1052,21 +1052,24 @@ pub fn clear_ci_token(app: &App) -> Result<Value> {
 // ------------------------------------------------------------------ Keychain
 
 /// Where the tokens are kept, for a message.
-pub(crate) const KEYCHAIN: &str = if cfg!(windows) { "Credential Manager" } else { "the Keychain" };
+pub const KEYCHAIN: &str = if cfg!(windows) { "Credential Manager" } else if cfg!(target_os = "linux") { "the keyring" } else { "the Keychain" };
 
 #[cfg(windows)]
 pub(crate) use crate::wincred::{delete as keychain_delete, read as keychain_read, set as keychain_set};
+
+#[cfg(target_os = "linux")]
+pub(crate) use crate::secret_service::{delete as keychain_delete, read as keychain_read, set as keychain_set};
 
 fn keychain_get(service: &str) -> Option<Cred> {
     keychain_read(service).ok().flatten()
 }
 
 /// `security`'s exit code for an item that isn't there.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 const NOT_THERE: i32 = 44;
 
 /// The item's account and secret, None when there's no such item. A locked Keychain is an error.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, String> {
     let security = |args: &[&str]| Command::new("security").args(args).output().map_err(|e| format!("Couldn't run security: {e}"));
     let o = security(&["find-generic-password", "-s", service, "-w"])?;
@@ -1084,7 +1087,7 @@ pub(crate) fn keychain_read(service: &str) -> std::result::Result<Option<Cred>, 
 }
 
 /// Saves through `security -i` so the token never shows in a process list.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::result::Result<(), String> {
     let bad = |s: &str| s.chars().any(|c| c == '"' || c == '\\' || c.is_control());
     if bad(account) || bad(secret) {
@@ -1108,7 +1111,7 @@ pub(crate) fn keychain_set(service: &str, account: &str, secret: &str) -> std::r
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub(crate) fn keychain_delete(service: &str) {
     while Command::new("security").args(["delete-generic-password", "-s", service]).output().is_ok_and(|o| o.status.success()) {}
 }

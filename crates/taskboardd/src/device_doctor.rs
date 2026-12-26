@@ -7,7 +7,7 @@
 //!   (its target UDID, else a simulator with its name) with that simulator's runtime installed.
 //!   Simulator.app (in the selected Xcode) is reported but never stops a boot: `simctl boot` runs a
 //!   simulator without it, only with no window to show, and some Xcodes (27.2) don't ship it there.
-//! - Android emulators: the SDK (`$ANDROID_HOME`, `$ANDROID_SDK_ROOT`, else ~/Library/Android/sdk) with
+//! - Android emulators: the SDK (`$ANDROID_HOME`, `$ANDROID_SDK_ROOT`, else `SDK_IN_HOME`) with
 //!   its emulator, adb and avdmanager, and for a device, its AVD (named by its target, else its name).
 //! - Slim mode: simslim (iOS) and avdslim (Android), bundled in Taskboard.app/Contents/Resources/bin
 //!   with `versions.json`; a dev build has no bundle and uses the ones on PATH. They're only needed in
@@ -251,7 +251,13 @@ pub struct AndroidTools {
 }
 
 /// Where Android Studio puts the SDK, in the home folder.
-pub(crate) const SDK_IN_HOME: &str = if cfg!(windows) { "AppData/Local/Android/Sdk" } else { "Library/Android/sdk" };
+pub(crate) const SDK_IN_HOME: &str = if cfg!(windows) {
+    "AppData/Local/Android/Sdk"
+} else if cfg!(target_os = "linux") {
+    "Android/Sdk"
+} else {
+    "Library/Android/sdk"
+};
 
 /// The SDK folder: `$ANDROID_HOME`, then `$ANDROID_SDK_ROOT`, then `SDK_IN_HOME`, the first that exists.
 pub fn android_sdk(env: &Env) -> Option<PathBuf> {
@@ -346,7 +352,7 @@ pub fn android_device_checks(env: &Env, d: &Row) -> Vec<Check> {
         None => Check::missing(
             id,
             what,
-            format!("No AVD on this Mac is called {name} or its target. Create one in Android Studio's Device Manager (or avdmanager create avd), then tb device set {name} --target <AVD name>"),
+            format!("No AVD on {} is called {name} or its target. Create one in Android Studio's Device Manager (or avdmanager create avd), then tb device set {name} --target <AVD name>", crate::phone_net::HERE),
         ),
     }]
 }
@@ -475,7 +481,7 @@ pub fn report_with(app: &App, env: &Env, name: Option<&str>) -> Result<Value> {
                 None => return err(404, format!("There's no device called {n}. tb devices lists the pool.")),
             }
         }
-        None => app.db.q("SELECT * FROM devices ORDER BY name", crate::p![])?,
+        None => crate::devices::pool(app)?,
     };
     let mut groups = vec![];
     let mut skipped = vec![];

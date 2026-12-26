@@ -201,6 +201,7 @@ fn look(mac: &Mac, name: &str, script: &str) -> Result<bool, String> {
         Ok(o) if o.code == Some(0) => Ok(o.stdout.trim() == "ok"),
         Ok(o) => Err(osascript_error(name, &o.stderr)),
         Err(RunError::TimedOut) => Err(format!("Raising {name}'s window took over {timeout} seconds.")),
+        Err(RunError::Spawn(_)) if cfg!(target_os = "linux") => Err(format!("On Linux the board can't bring {name}'s window to the front: switch to it yourself.")),
         Err(RunError::Spawn(e)) => Err(format!("The board can't find a window for {name}: {e}.")),
     }
 }

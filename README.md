@@ -58,7 +58,7 @@ Coming from the old board? Follow `docs/CUTOVER.md` first: it holds the same por
 Without the app: `./install.sh` builds and copies `taskboardd` and `tb` into `~/.local/bin` (from
 `$CARGO_TARGET_DIR` when it's set), then `tb install-hooks` installs the task-board plugin and the
 Claude Code hooks that run that `tb`; run `taskboardd serve` yourself (or `taskboardd launchd` prints
-a LaunchAgent plist).
+a LaunchAgent plist, and on Linux `taskboardd systemd` a user unit).
 
 Optional: point Claude Code's status line at `~/.local/bin/tb statusline`, so the board knows when
 the 5-hour usage runs out (Midna's own usage reading works too). See `plugin/README.md`.

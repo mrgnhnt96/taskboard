@@ -1,10 +1,10 @@
 //! The Claude Code hooks, which report each session's activity to the board through `tb`, and the
 //! `task-board` plugin (`plugin/` in the repo, shipped in the bundle at `Contents/Resources/plugin`,
-//! or beside the app as `plugin\` on Windows), which gives sessions the skill and the `/start` command.
+//! or beside the app as `plugin` on Windows and Linux), which gives sessions the skill and the `/start` command.
 //!
 //! The hooks are entries in Claude Code's `settings.json`, as Midna writes its own: each runs this
 //! app's `tb` at its fixed path in the bundle, so an update reaches them without a reinstall. On
-//! macOS they're `sh` lines, guarded so a missing binary is skipped instead of failing the hook. On
+//! macOS and Linux they're `sh` lines, guarded so a missing binary is skipped instead of failing the hook. On
 //! Windows Claude Code runs a line in Git Bash, or in PowerShell on a PC without Git, and no guarded
 //! line works in both, so there an entry names `tb.exe` and its `args`, which Claude Code (2.1.139
 //! or later) starts without a shell. Lines an older Taskboard wrote on Windows still count as ours,
@@ -124,10 +124,12 @@ pub struct Target {
 
 impl Target {
     /// The `tb` and plugin of the app at `app`: inside the bundle on macOS, beside the app in its
-    /// install folder on Windows.
+    /// install folder on Windows and Linux.
     pub fn of(app: &Path, can_install: bool) -> Target {
         if cfg!(windows) {
             Target { plugin: app.join("plugin"), tb: app.join("tb.exe"), can_install }
+        } else if cfg!(target_os = "linux") {
+            Target { plugin: app.join("plugin"), tb: app.join("tb"), can_install }
         } else {
             Target { plugin: app.join("Contents/Resources/plugin"), tb: app.join("Contents/MacOS/tb"), can_install }
         }
@@ -490,7 +492,7 @@ pub fn install(t: &Target) -> Result<(), String> {
     let at = |stage: String| move |e: String| format!("{stage}: {}", e.trim_end_matches('.').to_string() + ".");
     // Refuse a settings file that can't be changed before the plugin is touched.
     read_settings(&settings).map_err(at(format!("Reading {}", short(&settings))))?;
-    let claude = claude_bin().ok_or(if cfg!(windows) { "Finding Claude Code: the claude command isn’t on this PC." } else { "Finding Claude Code: the claude command isn’t on this Mac." })?;
+    let claude = claude_bin().ok_or_else(|| format!("Finding Claude Code: the claude command isn’t on {}.", crate::phone_net::HERE))?;
     let run = |args: &[&str]| -> Result<(), String> {
         let out = crate::proc::command_with(&claude, args).output().map_err(|e| format!("Couldn't run claude: {e}"))?;
         if out.status.success() {
@@ -553,10 +555,14 @@ mod tests {
         write(claude.join("plugins/installed_plugins.json"), json!({"version": 2, "plugins": {PLUGIN: [{"scope": "user", "version": "1.0.0"}]}}));
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     const APP: &str = "/Applications/Taskboard.app";
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     const CLI: &str = "/Applications/Taskboard.app/Contents/MacOS/tb";
+    #[cfg(target_os = "linux")]
+    const APP: &str = "/usr/lib/taskboard";
+    #[cfg(target_os = "linux")]
+    const CLI: &str = "/usr/lib/taskboard/tb";
     #[cfg(windows)]
     const APP: &str = r"C:\Users\me\AppData\Local\Programs\Taskboard";
     #[cfg(windows)]
@@ -591,7 +597,11 @@ mod tests {
         if cfg!(windows) {
             assert_eq!((&hint["command"], &hint["args"]), (&json!(CLI), &json!(["hook", "WaitHint"])));
         } else {
-            let script = "/Applications/Taskboard.app/Contents/Resources/plugin/task-board/bin/wait-hint";
+            let script = if cfg!(target_os = "linux") {
+                "/usr/lib/taskboard/plugin/task-board/bin/wait-hint"
+            } else {
+                "/Applications/Taskboard.app/Contents/Resources/plugin/task-board/bin/wait-hint"
+            };
             assert_eq!(hint["command"], format!("[ -x '{script}' ] && exec '{script}' || true"));
         }
         // A path with a quote in it stays one word.

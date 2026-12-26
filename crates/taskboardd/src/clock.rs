@@ -261,7 +261,13 @@ fn idle_secs() -> Option<f64> {
     Some(idle_ms(unsafe { GetTickCount() }, info.dwTime) as f64 / 1000.0)
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
+/// Seconds since the owner's last keyboard or mouse input.
+#[cfg(target_os = "linux")]
+fn idle_secs() -> Option<f64> {
+    crate::idle_linux::secs()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn idle_secs() -> Option<f64> {
     None
 }

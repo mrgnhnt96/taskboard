@@ -69,6 +69,8 @@ pub mod home;
 pub mod hours;
 pub mod hunks;
 pub mod human;
+#[cfg(target_os = "linux")]
+mod idle_linux;
 pub mod import;
 pub mod instance;
 pub mod cutover;
@@ -170,6 +172,8 @@ pub mod merge_asks;
 pub mod task_grants;
 pub mod task_open;
 pub mod screen;
+#[cfg(target_os = "linux")]
+mod secret_service;
 pub mod seed;
 pub mod server;
 pub mod setup;
@@ -208,6 +212,7 @@ pub mod stop_close;
 pub mod stopword;
 pub mod statusbar;
 pub mod stream;
+pub mod systemd;
 pub mod steps;
 pub mod stranded;
 pub mod transcript;

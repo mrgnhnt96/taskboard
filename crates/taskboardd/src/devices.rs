@@ -78,7 +78,8 @@ const KINDS: &[(&[&str], &str)] = &[
     (&["tablet"], "Tablet"),
     (&["watch"], "Watch"),
     (&["tv"], "TV"),
-    (&["desktop", "mac", "macos"], "Mac"),
+    (&["desktop"], if cfg!(target_os = "linux") { "Computer" } else { "Mac" }),
+    (&["mac", "macos"], "Mac"),
     (&["browser", "web"], "Browser"),
 ];
 
@@ -90,6 +91,27 @@ pub fn kind_label(kind: &str) -> String {
     }
     let low = k.to_lowercase();
     KINDS.iter().find(|(keys, _)| keys.contains(&low.as_str())).map(|(_, l)| l.to_string()).unwrap_or_else(|| k.to_string())
+}
+
+/// Whether only a Mac can run a device of this kind: simulators, iPhones, iPads and Macs.
+pub(crate) fn needs_a_mac(kind: &str) -> bool {
+    matches!(kind_label(kind).as_str(), "iOS simulator" | "iPhone" | "iPad" | "Mac") && !kind.trim().eq_ignore_ascii_case("desktop")
+}
+
+/// Whether the board has devices of this kind here (`DevicesConfig::apple`).
+fn runs_here(app: &App, kind: &str) -> bool {
+    app.cfg.devices.apple || !needs_a_mac(kind)
+}
+
+/// Refuses a kind the board doesn't have here.
+pub(crate) fn check_kind(app: &App, kind: &str) -> Result<()> {
+    if runs_here(app, kind) {
+        return Ok(());
+    }
+    err(400, format!("{} only runs on a Mac, and this board is on Linux.", match kind_label(kind).as_str() {
+        k @ ("iOS simulator" | "iPhone" | "iPad") => format!("An {k}"),
+        k => format!("A {k}"),
+    }))
 }
 
 /// "Android emulator, emulator-5554": a device's kind and target, empty when it has neither (a
@@ -137,11 +159,15 @@ pub struct DevicesConfig {
     pub return_after_mins: Option<f64>,
     /// `[devices.slim]`: slim mode for each kind and the features it keeps (`devslim`).
     pub slim: crate::devslim::SlimConfig,
+    /// Whether the board has the devices only a Mac can run. Off on Linux, where they're refused and
+    /// one already on the board (its data brought over from a Mac) is hidden. Not in the file.
+    #[serde(skip)]
+    pub apple: bool,
 }
 
 impl Default for DevicesConfig {
     fn default() -> Self {
-        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0, return_after_mins: None, slim: Default::default() }
+        DevicesConfig { focus: String::new(), focus_timeout_secs: None, goal_pool_only: true, max_booted: Default::default(), probe_secs: 15.0, boot_timeout_secs: 300.0, return_after_mins: None, slim: Default::default(), apple: !cfg!(target_os = "linux") }
     }
 }
 
@@ -410,8 +436,11 @@ pub fn take_needs(app: &App, kind: &str, id: i64, body: &Value, who: &str) -> Re
     Ok(true)
 }
 
-fn pool(app: &App) -> Result<Vec<Row>> {
-    app.db.q("SELECT * FROM devices ORDER BY name", p![])
+/// Every device the board has here, by name.
+pub(crate) fn pool(app: &App) -> Result<Vec<Row>> {
+    let mut all = app.db.q("SELECT * FROM devices ORDER BY name", p![])?;
+    all.retain(|d| runs_here(app, &d.st("kind")));
+    Ok(all)
 }
 
 /// Every live goal's own devices (rows of goal_devices whose goal and device still exist, the goal
@@ -1042,8 +1071,8 @@ fn from_path(name: &str) -> String {
 fn get(app: &App, name: &str) -> Result<Row> {
     let n = from_path(name).trim().to_lowercase();
     match app.db.q1("SELECT * FROM devices WHERE name = ?", p![n])? {
-        Some(d) => Ok(d),
-        None => err(404, format!("There's no device called {n}. tb devices lists the pool.")),
+        Some(d) if runs_here(app, &d.st("kind")) => Ok(d),
+        _ => err(404, format!("There's no device called {n}. tb devices lists the pool.")),
     }
 }
 
@@ -1064,6 +1093,7 @@ pub(crate) fn add(app: &App, body: &Value) -> Result<Value> {
     if app.db.q1("SELECT id FROM devices WHERE name = ?", p![name])?.is_some() {
         return err(409, format!("There's already a device called {name}. Change it with tb device set."));
     }
+    check_kind(app, &body_str(body, "kind"))?;
     let now = now_iso();
     let focus = body_str(body, "focus");
     let note = one_line(&body_str(body, "note"), 200);
@@ -1107,6 +1137,7 @@ fn set(app: &App, name: &str, body: &Value) -> Result<Value> {
     if body.get("off").is_some() {
         f.push(("off", json!(as_bool(body.get("off"), false) as i64)));
     }
+    check_kind(app, &body_str(body, "kind"))?;
     for k in ["kind", "target"] {
         if body.get(k).is_some() {
             f.push((k, json!(clean_label(body, k))));
@@ -1370,7 +1401,14 @@ fn cmd_lines(app: &App, t: &Row, d: &Row, several: bool) -> Vec<(String, String)
 
 /// "If none fits, tb device request … asks the owner for a new one, …": how a task gets a device the
 /// pool has nothing like, which is the only way it gets a new one.
-fn request_hint(tb: &str, when: &str) -> String {
+fn request_hint(app: &App, when: &str) -> String {
+    let tb = board::tb_cmd(app);
+    if !app.cfg.devices.apple {
+        return format!(
+            "{when}, {tb} device request --kind android [--model \"Pixel 9\"] --why \"<what for>\" asks the owner for a new emulator, \
+             which the board makes and lends to this task (a real phone or tablet it can't make: ask the owner with {tb} question)"
+        );
+    }
     format!(
         "{when}, {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner for a new simulator \
          or emulator, which the board makes and lends to this task (a real phone or tablet it can't make: ask the owner with {tb} question)"
@@ -1384,13 +1422,16 @@ fn pick_none_line(app: &App, t: &Row) -> Result<Vec<String>> {
         return Ok(vec![]);
     }
     let tb = board::tb_cmd(app);
+    let (what, cmds) = match app.cfg.devices.apple {
+        true => ("emulator, simulator or phone", "adb devices, xcrun simctl or emulator"),
+        false => ("emulator or phone", "adb devices or emulator"),
+    };
     Ok(vec![format!(
-        "Never look for, start or boot an emulator, simulator or phone yourself (no adb devices, xcrun simctl or emulator \
-         commands): the board's devices stay shut down until it lends one. If this task needs one, run {tb} task set {} \
+        "Never look for, start or boot an {what} yourself (no {cmds} commands): the board's devices stay shut down until it lends one. If this task needs one, run {tb} task set {} \
          --device tag:<tag> ({tb} devices lists the tags) and the board lends you a free one and says how to start it. \
          {}. Otherwise don't use any.",
         rf("task", t.id()),
-        request_hint(&tb, "If none fits")
+        request_hint(app, "If none fits")
     )])
 }
 
@@ -1414,7 +1455,7 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
             format!(
                 "This task asks for devices ({}), but none were free when it started. Run {tb} devices to see who has them. {}.",
                 needs_text(&needs),
-                request_hint(&board::tb_cmd(app), "If none will fit"),
+                request_hint(app, "If none will fit"),
                 tb = board::tb_cmd(app)
             )
         } else {
@@ -1466,7 +1507,7 @@ pub fn handoff_lines(app: &App, t: &Row, starting: bool) -> Result<Vec<String>> 
         app.cfg.devices.return_after_mins.unwrap_or(crate::devreturn::RETURN_AFTER_MINS).round() as i64,
         tb = board::tb_cmd(app)
     );
-    text += &format!(" {}.", request_hint(&board::tb_cmd(app), "If it needs another"));
+    text += &format!(" {}.", request_hint(app, "If it needs another"));
     for (n, d) in names.iter().zip(&rows) {
         let Some(d) = d else { continue };
         let mut cmds: Vec<String> = cmd_lines(app, t, d, names.len() > 1).into_iter().filter(|(_, c)| setup.is_empty() || !setup.contains(c.as_str())).map(|(l, _)| l).collect();

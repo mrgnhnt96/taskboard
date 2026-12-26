@@ -32,7 +32,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 
 use crate::config::Config;
-use crate::machine::{output, uptime};
+use crate::machine::{output, uptime, SYSTEM};
 
 /// The bundle's layout version, in the manifest.
 const FORMAT: u32 = 1;
@@ -699,7 +699,7 @@ fn readme(m: &Value, now: chrono::DateTime<chrono::Local>) -> String {
         s(&m["made_by"]),
         s(&m["version"]),
         s(&m["channel"]),
-        if cfg!(windows) { "Windows" } else { "macOS" },
+        SYSTEM,
         s(&sys["macos"]),
         s(&sys["macos_build"]),
         s(&sys["model"]),

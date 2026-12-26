@@ -244,17 +244,18 @@ pub fn uses_device(cmd: &str) -> bool {
 
 /// The hook's refusal for `task` running `b`, saying what to run instead.
 pub fn refusal(task: &str, b: &Bypass, tb: &str) -> String {
+    let kinds = if cfg!(target_os = "linux") { "android [--model \"Pixel 9\"]" } else { "ios|android [--model \"iPhone 16\"]" };
     let instead = match b.act {
         Act::Boot => format!(
             "To boot a device lent to {task}, run {tb} device start <name> ({tb} device status lists {task}'s devices; {tb} device stop and \
              restart work the same way). None lent? {tb} task set {task} --device tag:<tag> borrows a free one from the pool ({tb} devices \
-             lists the tags); none fits? {tb} device request --kind ios|android [--model \"iPhone 16\"] --why \"<what for>\" asks the owner \
+             lists the tags); none fits? {tb} device request --kind {kinds} --why \"<what for>\" asks the owner \
              for a new one. Need a feature slim mode turns off (android-auto, camera…)? {tb} device enable <feature> turns it on for \
              {task}'s loan."
         ),
         Act::Stop => format!("To shut down a device lent to {task}, run {tb} device stop <name>, which also gives it back to the pool; the board stops it when {task} hands it back."),
         Act::Make => format!(
-            "To get a new one, run {tb} device request --kind ios|android [--model \"iPhone 16\"] [--runtime <version>] --why \"<what for>\": \
+            "To get a new one, run {tb} device request --kind {kinds} [--runtime <version>] --why \"<what for>\": \
              the owner approves it, then the board creates it, checks it and lends it to {task}. Or borrow one from the pool: {tb} task \
              set {task} --device tag:<tag> ({tb} devices lists the tags)."
         ),
@@ -265,9 +266,10 @@ pub fn refusal(task: &str, b: &Bypass, tb: &str) -> String {
     };
     format!(
         "{task} can't use {} itself: the board makes, boots and shuts down every simulator and emulator, so they don't pile up on the \
-         Mac or keep its memory after the task. {instead} App work on a lent, booted device passes: simctl install, launch, terminate, \
+         {} or keep its memory after the task. {instead} App work on a lent, booted device passes: simctl install, launch, terminate, \
          io screenshot, spawn log, openurl and list; adb install, shell, logcat and devices.",
-        b.what
+        b.what,
+        taskboardd::pressure::MACHINE
     )
 }
 
@@ -361,7 +363,7 @@ mod tests {
         let stop = refusal("T7", &bypass("adb emu kill").unwrap(), "tb");
         assert!(stop.contains("tb device stop <name>"), "{stop}");
         let make = refusal("T7", &bypass("xcrun simctl create a b").unwrap(), "tb");
-        assert!(make.contains("tb device request --kind ios|android") && make.contains("lends it to T7"), "{make}");
+        assert!(make.contains("tb device request --kind ") && make.contains("lends it to T7"), "{make}");
         let slim = refusal("T7", &bypass("avdslim run P").unwrap(), "tb");
         assert!(slim.contains("avdslim run directly") && slim.contains("tb device start") && slim.contains("tb device enable <feature>"), "{slim}");
     }

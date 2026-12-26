@@ -108,10 +108,16 @@ exit 0"#,
 }
 
 fn new_board() -> Board {
+    board_with(|_| {})
+}
+
+fn board_with(set: impl FnOnce(&mut Config)) -> Board {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("webapp");
     std::fs::create_dir_all(&repo).unwrap();
-    let app = App::for_tests(Config::for_tests(dir.path()));
+    let mut cfg = Config::for_tests(dir.path());
+    set(&mut cfg);
+    let app = App::for_tests(cfg);
     app.db.set_setting("midna_projects", Some(&json!([{"name": "webapp", "path": repo.to_string_lossy()}]).to_string())).unwrap();
     let tools = fake(&dir.path().join("mac"));
     Board { app, dir, tools }
@@ -287,4 +293,35 @@ fn a_request_the_board_cant_make_stays_open() {
     assert!(b.app.db.q1("SELECT id FROM devices", p![]).unwrap().is_none());
     assert_eq!(b.requests().len(), 1);
     assert!(b.alert("device-ask:2").is_some());
+}
+
+/// The board on Linux: a simulator already in the pool (a board's data moved from a Mac) isn't shown
+/// or lent, and none can be added or asked for. Android emulators work as on a Mac.
+#[test]
+fn off_a_mac_simulators_are_hidden_and_refused() {
+    let b = board_with(|c| c.devices.apple = false);
+    let add = |name: &str, kind: &str| b.call("POST", "devices", json!({"name": name, "kind": kind, "tags": [kind]}));
+    add("pixel-9", "android").unwrap();
+    add("iphone-16", "android").unwrap();
+    b.app.db.x("UPDATE devices SET kind = 'ios', tags = '[\"ios\"]' WHERE name = 'iphone-16'", p![]).unwrap();
+
+    let names: Vec<Value> = b.get("devices")["devices"].as_array().unwrap().iter().map(|d| d["name"].clone()).collect();
+    assert_eq!(names, vec![json!("pixel-9")]);
+    assert_eq!(b.call("GET", "devices/iphone-16", json!({})).unwrap_err().0, 404);
+
+    let t = b.task("Share sheet");
+    for e in [
+        add("iphone-17", "ios").unwrap_err(),
+        b.call("POST", "devices/requests", json!({"kind": "ios", "task": format!("T{t}")})).unwrap_err(),
+    ] {
+        assert_eq!(e, (400, "An iOS simulator only runs on a Mac, and this board is on Linux.".into()));
+    }
+    assert!(b.requests().is_empty());
+
+    let handoff = b.get(&format!("tasks/T{t}/handoff")).to_string();
+    assert!(handoff.contains("device request --kind android") && !handoff.contains("simctl") && !handoff.contains("simulator"), "{handoff}");
+
+    b.post("devices/requests", json!({"kind": "android", "model": "Pixel 9", "task": format!("T{t}")}));
+    assert_eq!(b.approve("R1", json!({})).unwrap()["lent"], true);
+    assert!(b.log("xcrun").is_empty(), "nothing of Xcode's is run");
 }

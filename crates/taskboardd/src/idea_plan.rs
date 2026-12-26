@@ -35,7 +35,7 @@ pub fn start(app: &App, r: &str, body: &Value) -> Result<Value> {
     }
     let project = i.st("project");
     let Some(repo) = dig::checkout(app, &project)? else {
-        return err(409, format!("{me}'s project {project} has no checkout on this Mac to read."));
+        return err(409, format!("{me}'s project {project} has no checkout on {} to read.", crate::phone_net::HERE));
     };
     let files = phone_files::paths(app, Of::Idea(i.id()))?;
     let prompt = prompt(app, &i, &repo, &files)?;

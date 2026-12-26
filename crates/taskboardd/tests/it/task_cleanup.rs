@@ -85,6 +85,7 @@ fn proc(pid: i64, ago: f64, session: Option<&str>, args: &[&str]) -> Proc {
         args: args.iter().map(|a| a.to_string()).collect(),
         session: session.map(str::to_string),
         cwd: None,
+        app: false,
     }
 }
 
@@ -400,7 +401,7 @@ fn a_helper_stops_once_its_device_is_shut_down_and_the_owners_own_stays() {
     assert_eq!(b.pass(&[h, owners]), vec![Act::Term(90212)], "the simulator has gone, though the loan is still on");
 }
 
-// Leftover processes are only looked for on a Mac.
+// Leftover processes are looked for on a Mac and on Linux.
 #[cfg(unix)]
 #[test]
 fn a_real_helper_process_is_ended_when_its_loan_ends() {
