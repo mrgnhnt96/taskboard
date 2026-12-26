@@ -34,10 +34,36 @@ pub fn links(args: &[String]) -> Vec<String> {
 
 /// Become this board's one app, or hand `msgs` (links, or none: come to the front) to the one running.
 pub fn claim(msgs: &[String]) -> Claim {
+    claim_named(&app_name(), msgs)
+}
+
+/// The name this board's app listens on.
+fn app_name() -> String {
     let data = taskboardd::config::Config::load().map(|c| c.data).unwrap_or_else(|_| taskboardd::config::default_data_dir());
     // SAFETY: a plain query.
     let uid = unsafe { libc::geteuid() };
-    claim_named(&format!("taskboard-app-{uid}-{:016x}", fnv(&data.to_string_lossy())), msgs)
+    format!("taskboard-app-{uid}-{:016x}", fnv(&data.to_string_lossy()))
+}
+
+/// Asks the board's app to quit, and waits until it has. False when it's still there after 10s.
+pub fn quit_running() -> bool {
+    quit_named(&app_name(), Duration::from_secs(10))
+}
+
+fn quit_named(name: &str, wait: Duration) -> bool {
+    let until = std::time::Instant::now() + wait;
+    loop {
+        // Asked again each time: an app that was still starting may not have been listening.
+        match send(name, &["--quit".to_string()]) {
+            Ok(false) => return true,
+            Err(e) => crate::log::info(format!("asking the app to quit: {e}")),
+            Ok(true) => {}
+        }
+        if std::time::Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
 }
 
 fn claim_named(name: &str, msgs: &[String]) -> Claim {
@@ -176,6 +202,24 @@ mod tests {
             assert!(matches!(claim_named(&name, &msgs), Claim::HandedOver));
             assert_eq!(rx.recv_blocking().unwrap(), msgs);
         }
+    }
+
+    #[test]
+    fn quitting_waits_until_the_app_is_gone() {
+        let name = format!("taskboard-app-test-quit-{}", std::process::id());
+        assert!(quit_named(&name, Duration::ZERO), "nothing runs");
+        let Claim::First(listener) = claim_named(&name, &[]) else { panic!("the name is free") };
+        let (go, gone) = std::sync::mpsc::channel::<()>();
+        let app = std::thread::spawn(move || {
+            let mut asked = String::new();
+            (&listener.accept().unwrap().0).read_to_string(&mut asked).unwrap();
+            gone.recv().unwrap();
+            asked
+        });
+        assert!(!quit_named(&name, Duration::ZERO), "asked, but still there");
+        go.send(()).unwrap();
+        assert_eq!(app.join().unwrap(), "--quit");
+        assert!(quit_named(&name, Duration::from_secs(5)));
     }
 
     #[test]

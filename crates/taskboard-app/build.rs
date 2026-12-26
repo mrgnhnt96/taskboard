@@ -1,11 +1,18 @@
 //! On Windows, links the app icon into the app: the one its windows, the taskbar and Explorer show.
 //! `TASKBOARD_ICON=<file.ico>` picks another (Taskboard Dev's, from `packaging/windows/build.sh`).
+//!
+//! On Linux, has the app look in `lib/` beside it first for the libraries a release brings along
+//! (`packaging/linux/build.sh`).
 
 use std::path::PathBuf;
 
 fn main() {
     println!("cargo:rerun-if-changed=../../packaging/assets/Taskboard.ico");
     println!("cargo:rerun-if-env-changed=TASKBOARD_ICON");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        // RPATH, not the newer RUNPATH: that one isn't used for what those libraries need themselves.
+        println!("cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/lib");
+    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

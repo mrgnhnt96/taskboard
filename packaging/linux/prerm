@@ -1,0 +1,15 @@
+#!/bin/sh
+# Removing it: takes out what the app set up for each signed-in person (the board's service, Claude
+# Code's hooks). For anyone else the service finds its program gone and doesn't start.
+set -e
+if [ "$1" = remove ]; then
+  for run in /run/user/*; do
+    uid="${run##*/}"
+    [ "$uid" != 0 ] && [ -S "$run/bus" ] || continue
+    entry="$(getent passwd "$uid")" || continue
+    user="${entry%%:*}"
+    home="$(echo "$entry" | cut -d: -f6)"
+    runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="$run" DBUS_SESSION_BUS_ADDRESS="unix:path=$run/bus" \
+      timeout 60 /usr/lib/taskboard/taskboard-app --uninstall || true
+  done
+fi
