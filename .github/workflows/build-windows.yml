@@ -1,7 +1,7 @@
 name: Build and test (Windows)
 
-# Every PR into main that changes the daemon, tb, the app or the plugin builds them on Windows and runs
-# their tests there:
+# Every push to main that changes the daemon, tb, the app or the plugin builds them on Windows and runs
+# their tests there (PRs run nothing; start it by hand on a branch that needs it):
 #
 #   taskboardd --lib     its unit tests
 #   taskboardd --test it its integration tests (they start real temp boards), all but three
@@ -14,9 +14,9 @@ name: Build and test (Windows)
 # And the app's two tests that fail on macOS too: one expects posts sent side by side to land in order,
 # the other an older order of the sidebar's rows.
 on:
-  pull_request:
+  push:
     branches: [main]
-    paths: &paths
+    paths:
       - 'crates/taskboardd/**'
       - 'crates/taskboard-cli/**'
       - 'crates/taskboard-app/**'
@@ -26,21 +26,17 @@ on:
       - 'Cargo.lock'
       - '.cargo/**'
       - '.github/workflows/build-windows.yml'
-  # Saves the build cache PRs start from.
-  push:
-    branches: [main]
-    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a PR cancels its older run. main's runs always finish: a run cancelled mid-build still
+# Runs always finish: a run cancelled mid-build still
 # saves what it had built (cache-on-failure), and that partial cache then sticks, since rust-cache skips
 # saving when it restored its exact key.
 concurrency:
   group: build-windows-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
