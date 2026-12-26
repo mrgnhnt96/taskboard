@@ -258,7 +258,7 @@ impl Listener {
         let _in = runtime.enter();
         let socket = tokio::net::TcpListener::from_std(socket)?;
         let (here, gone) = mpsc::channel();
-        let task = runtime.spawn(serve(here, visit.clone(), socket));
+        let task = runtime.spawn(serve(Held { socket, _here: here }, visit.clone()));
         self.doors.push(Door { network: network.clone(), port, task, gone });
         Ok(())
     }
@@ -646,13 +646,19 @@ impl Drop for Place {
     }
 }
 
-/// Takes one address's connections until the task is stopped, which ends them too. `_here` comes first
-/// so that it's dropped last, after the socket.
-async fn serve(_here: mpsc::Sender<()>, visit: Arc<Visit>, socket: tokio::net::TcpListener) {
+/// A socket, and the word that it's gone. The fields drop in this order, the socket first, even when the
+/// task holding them is stopped before it ever ran.
+struct Held {
+    socket: tokio::net::TcpListener,
+    _here: mpsc::Sender<()>,
+}
+
+/// Takes one address's connections until the task is stopped, which ends them too.
+async fn serve(held: Held, visit: Arc<Visit>) {
     let mut open = JoinSet::new();
     loop {
         tokio::select! {
-            next = socket.accept() => match next {
+            next = held.socket.accept() => match next {
                 Ok((stream, from)) => {
                     if let Some(place) = Place::take(&visit, from.ip()) {
                         open.spawn(connection(visit.clone(), place, stream));
