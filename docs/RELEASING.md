@@ -70,6 +70,31 @@ as prereleases).
 PRs that touch the Windows packaging run `package-windows.yml` too, and it can be started by hand on
 any branch. Without a tag it builds and checks the same way and publishes nothing.
 
+## Check a release on a clean Windows PC
+
+After a release is out, check its Windows file the way someone who downloads it meets it:
+
+```sh
+gh workflow run check-release-windows.yml -f version=1.1.0
+```
+
+It must be the newest release. On clean GitHub runners, `packaging/windows/release-check.ps1`:
+
+1. installs the newest Midna for Windows, Claude Code, then Taskboard from its release, and presses
+   Install hooks in the app
+2. starts a task from the app. Midna opens a terminal with the real Claude Code, which talks to
+   `packaging/windows/stub-claude-api.ps1` instead of Anthropic, so it needs no account. Its own
+   hooks must tell the board about the session, the prompt, a commit and the reply
+3. runs a copy of a program under the app's name in a Midna terminal: the board must refuse to start
+   a task for it
+4. runs the startup entry's command (a runner can't sign out and in), then uninstalls
+5. on another runner, builds the release's source as 0.0.1, installs that and lets it update itself
+   from our real releases to this one, with the board's data kept. That build is only ever an
+   artifact of the run: never publish it
+
+Screenshots of each step are in the run's artifacts. A PR that changes the check runs it on the newest
+release that has a Windows file.
+
 ## When a release fails
 
 If `release.sh` stops (wrong branch, a dirty tree, an old version, a rejected push), nothing is

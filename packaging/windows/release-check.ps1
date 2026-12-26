@@ -93,7 +93,7 @@ function Midna-Json {
     if ($LASTEXITCODE -eq 0 -and $out) { $out | ConvertFrom-Json }
 }
 function New-Task([string]$title) {
-    $said = & $tb task new $title --detail 'Commit what the stub says, then say it.' --project stub-project --lane shared 2>&1 | Out-String
+    $said = & $tb task new $title --detail 'Commit what the stub says, then say it.' --project stub-project --lane shared --est 5m 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0 -or $said -notmatch '\bT\d+\b') { throw "FAIL tb task new: $said" }
     $Matches[0]
 }
@@ -103,12 +103,37 @@ function Button([string]$name) {
     $window = Window $app
     if (-not $window) { return }
     $buttons = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
-    [Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle).FindAll([Windows.Automation.TreeScope]::Descendants, $buttons) |
-        Where-Object { $_.Current.Name -match $name } | Select-Object -First 1
+    $all = [Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle).FindAll([Windows.Automation.TreeScope]::Descendants, $buttons)
+    $script:names = @($all | ForEach-Object { $_.Current.Name })
+    $all | Where-Object { $_.Current.Name -match $name } | Select-Object -First 1
 }
+# Click it with the mouse. The window fills the screen first: the runner's is small enough that the
+# app's own size runs under the taskbar.
 function Press([string]$name) {
+    if (-not ('Mouse' -as [type])) {
+        Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Mouse {
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    public static void Click(int x, int y) {
+        SetCursorPos(x, y); System.Threading.Thread.Sleep(200);
+        mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(50); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    }
+}
+'@
+    }
     Wait-For "the app has a button '$name'" 60 { Button $name }
-    (Button $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $window = (Window $app).MainWindowHandle
+    $null = [Mouse]::ShowWindow($window, 3)
+    $null = [Mouse]::SetForegroundWindow($window)
+    Start-Sleep 1
+    $at = (Button $name).Current.BoundingRectangle
+    Write-Host "      clicks $((Button $name).Current.Name) at $at"
+    [Mouse]::Click([int]($at.X + $at.Width / 2), [int]($at.Y + $at.Height / 2))
+    Start-Sleep 1
 }
 function Shot([string]$name) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -345,6 +370,9 @@ try {
 } catch {
     Write-Host "::error::$_"
     try { Shot "failed-$Step" } catch { Write-Host "no screenshot: $_" }
+    if (Window $app) {
+        try { Button '^(?!)'; Write-Host "buttons: $(($script:names | Sort-Object -Unique) -join ' | ')" } catch { Write-Host "no buttons: $_" }
+    }
     foreach ($log in "$data\app.log", "$data\server.log", "$data\hook.log", "$midnaHome\midnad.log") {
         if (Test-Path $log) { Write-Host "--- $log"; Get-Content $log -Tail 60 | Write-Host }
     }
