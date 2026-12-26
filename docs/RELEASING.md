@@ -102,9 +102,70 @@ beside the install, checks it's Taskboard and the version the release names, mov
 aside and the new ones in, and restarts. If a file won't move, the old ones go back. The old files
 are deleted at the next launch, since Windows won't delete a running program.
 
+**Linux** has no notarization or publisher signature to check a new app by, so its updates come only
+through a feed we sign.
+
+## The Linux update feed
+
+A release's Linux file has a feed beside it, `Taskboard-<version>-linux-x86_64.AppImage.json`:
+
+```json
+{
+  "version": "1.1.0",
+  "file": "Taskboard-1.1.0-linux-x86_64.AppImage",
+  "size": 81234567,
+  "sha256": "lowercase hex",
+  "system": "linux",
+  "arch": "x86_64",
+  "signature": "base64 ed25519 signature"
+}
+```
+
+The signature is ed25519 over exactly these lines, each ending in a line break, so every field is signed:
+
+```
+taskboard-update-v1
+version=1.1.0
+file=Taskboard-1.1.0-linux-x86_64.AppImage
+size=81234567
+sha256=…
+system=linux
+arch=x86_64
+```
+
+The app (`crates/taskboard-app/src/update_feed`) checks it with the public key compiled in from
+`TASKBOARD_UPDATE_PUBKEY`. It refuses a feed that's unsigned, signed with another key, changed or for
+another system, passes over a version that isn't newer, and refuses a file whose size or sha256 isn't
+the feed's. A build made without the key never updates.
+
+`publish` signs the feed when the release has an AppImage: `packaging/sign-linux-feed.sh` writes it, then
+checks it the way the app does. It fails, and nothing is published, when either key is missing or they
+aren't a pair. `packaging/release-tool` does the signing, and compiles the app's own
+`update_feed/signed.rs`, so the two can't disagree on the format. No other code reads the secret key.
+
+`release.yml` builds no Linux file yet, so for now the signing steps are skipped.
+
+### The update key
+
+`packaging/gen-update-key.sh` made the pair in `~/.config/taskboard-release` (folder 700, files 600):
+`update-ed25519.key`, the secret half, and `update-ed25519.pub`. It's Taskboard's own, not Midna's. The
+script never replaces a key that's there, and nothing prints the secret half.
+
+Keep a copy of the secret half somewhere safe: GitHub never gives a secret back, and installed apps
+trust no other key. If it's lost, or someone else gets it, everyone on Linux has to download a build
+with a new key by hand.
+
+The repository has both halves. To set them again, from the files:
+
+```sh
+gh secret set TASKBOARD_UPDATE_KEY < ~/.config/taskboard-release/update-ed25519.key
+gh variable set TASKBOARD_UPDATE_PUBKEY < ~/.config/taskboard-release/update-ed25519.pub
+```
+
 ## Repository secrets and variables
 
-The same Apple credentials as Midna's release workflow. Only the `mac` job uses them.
+The same Apple credentials as Midna's release workflow, which only the `mac` job uses, and Taskboard's
+own update key, which only `publish` uses.
 
 | Name | Kind | What |
 |---|---|---|
@@ -113,6 +174,8 @@ The same Apple credentials as Midna's release workflow. Only the `mac` job uses 
 | `APP_STORE_CONNECT_API_KEY` | secret | contents of the `AuthKey_<id>.p8` (notarization) |
 | `DEVELOPER_ID_IDENTITY` | variable | `Developer ID Application: Morgan Hunt (U2G2XV3688)` |
 | `APP_STORE_CONNECT_KEY_ID` / `APP_STORE_CONNECT_ISSUER_ID` | variable | the API key's ids |
+| `TASKBOARD_UPDATE_KEY` | secret | contents of `~/.config/taskboard-release/update-ed25519.key` |
+| `TASKBOARD_UPDATE_PUBKEY` | variable | contents of `update-ed25519.pub`; signing checks it's the secret's other half |
 
 ## By hand (no CI)
 
