@@ -5,20 +5,29 @@
 //!   the bundle's `taskboardd serve` at login and keeps it alive while the app is closed. Then link
 //!   `~/.local/bin/tb` to the bundle's copy (the Claude plugin's `tb` shim finds it
 //!   there) unless something else already lives at that path.
+//! - **Installed on Windows** (`%LOCALAPPDATA%\Programs\Taskboard\taskboard-app.exe`, with `tb.exe`,
+//!   `plugin\` and the release's marker beside it): a startup entry runs the daemon under
+//!   `taskboard-app.exe --daemon`, which starts it now too, and the link scheme opens this app (see
+//!   `win.rs`). A copy of `tb.exe` is kept at `~/.local/bin/tb.exe` (see [`copy_tb`]).
 //! - **Dev** (`TASKBOARD_DEV=1`, or not inside a bundle, e.g. `cargo run`): nothing is
 //!   registered; run `taskboardd serve` yourself (or use `TASKBOARD_BACKEND=fake`).
 //!
 //! While another program holds the board's port (a rollback to the old board), neither happens: the
 //! banner says why, so a relaunch doesn't undo the rollback.
 //!
-//! `taskboard-app --uninstall` unregisters the agent, removes the link, takes the hooks that run this
-//! bundle's `tb` out of Claude Code's settings and withdraws the board's alert notifications (used by
-//! `scripts/dev-app.sh --uninstall`).
+//! `taskboard-app --uninstall` unregisters the agent, removes the link (on Windows, the copy), takes
+//! the hooks that run this bundle's `tb` out of Claude Code's settings and withdraws the board's alert
+//! notifications (used by `scripts/dev-app.sh --uninstall`). On Windows it also
+//! quits the app and stops the daemon; `--stop` just quits and stops them (before a
+//! script replaces the files). `--restart-daemon` restarts the daemon and its supervisor on the
+//! programs now in the install (`tb daemon restart` on Windows).
 //!
 //! Everything here blocks; `start` runs it on its own thread and publishes the result in
 //! [`status`] for the banner. [`recheck`] looks again while a banner shows, so a fix made
 //! elsewhere (Login Items switched on, the other board stopped) clears it without a relaunch.
+#[cfg(target_os = "macos")]
 use objc2_foundation::NSString;
+#[cfg(target_os = "macos")]
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -29,8 +38,11 @@ pub enum LoginItem {
     Dev,
     Checking,
     Enabled,
-    /// Registered, but the human must switch it on in System Settings ▸ Login Items.
+    /// Registered, but the human must switch it on in System Settings ▸ Login Items (on Windows,
+    /// switched off in Settings ▸ Apps ▸ Startup: it runs now, but not at the next sign-in).
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     RequiresApproval,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     NotRegistered,
     Failed(String),
     /// Another board holds the port (a rollback to the old board), so this launch neither registered the
@@ -87,8 +99,12 @@ fn set_link_failed(e: Option<String>) {
 }
 
 /// The PATH agents' shells are likely to have: the app's own (bare when opened from the Finder)
-/// behind the usual tool folders, as `taskboardd serve` widens it.
+/// behind the usual tool folders, as `taskboardd serve` widens it. On Windows every app gets the
+/// user's whole PATH, as Claude Code's shells do, so it's the app's own.
 fn agent_path() -> String {
+    if cfg!(windows) {
+        return std::env::var("PATH").unwrap_or_default();
+    }
     let home = taskboardd::util::expand_home("~");
     let mut parts: Vec<String> = [".local/bin", ".cargo/bin"].iter().map(|d| home.join(d).to_string_lossy().to_string()).collect();
     parts.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(String::from));
@@ -168,15 +184,45 @@ pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
     (macos.file_name()? == "MacOS" && contents.file_name()? == "Contents" && app.extension()? == "app").then(|| app.to_path_buf())
 }
 
+fn dev_mode() -> bool {
+    std::env::var("TASKBOARD_DEV").is_ok_and(|v| !v.is_empty() && v != "0")
+}
+
 /// The bundle we run from, unless in dev mode.
 pub fn installed_bundle() -> Option<PathBuf> {
-    if std::env::var("TASKBOARD_DEV").is_ok_and(|v| !v.is_empty() && v != "0") {
+    if dev_mode() {
         return None;
     }
     bundle_of(&std::env::current_exe().ok()?)
 }
 
+/// Windows: `C:\…\Programs\Taskboard\taskboard-app.exe` -> `C:\…\Programs\Taskboard`, when `tb.exe`,
+/// the plugin and the release's marker are beside it (a cargo build's folder has none, and a stray
+/// exe among other files no marker, so neither is an install).
+pub fn install_dir_of(exe: &Path) -> Option<PathBuf> {
+    let dir = exe.parent()?;
+    #[cfg(windows)]
+    let marked = dir.join(crate::win::MARKER).is_file();
+    #[cfg(not(windows))]
+    let marked = true;
+    (marked && dir.join("tb.exe").is_file() && dir.join("plugin").is_dir()).then(|| dir.to_path_buf())
+}
+
+/// The installed app, unless in dev mode: the bundle on macOS, the install folder on Windows. Its
+/// daemon is registered and restarted, it updates itself, and the Claude Code hooks run its `tb`
+/// and plugin.
+pub fn installed_app() -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return installed_bundle();
+    }
+    if dev_mode() {
+        return None;
+    }
+    install_dir_of(&std::env::current_exe().ok()?)
+}
+
 /// The LaunchAgent plist shipped in the bundle (the first one in `Contents/Library/LaunchAgents`).
+#[cfg(target_os = "macos")]
 fn bundled_agent_plist(bundle: &Path) -> Option<PathBuf> {
     let dir = bundle.join("Contents/Library/LaunchAgents");
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "plist")).collect();
@@ -184,11 +230,13 @@ fn bundled_agent_plist(bundle: &Path) -> Option<PathBuf> {
     v.into_iter().next()
 }
 
+#[cfg(target_os = "macos")]
 fn agent_service(plist: &Path) -> objc2::rc::Retained<SMAppService> {
     let name = plist.file_name().unwrap_or_default().to_string_lossy();
     unsafe { SMAppService::agentServiceWithPlistName(&NSString::from_str(&name)) }
 }
 
+#[cfg(target_os = "macos")]
 fn from_status(s: SMAppServiceStatus) -> LoginItem {
     match s {
         SMAppServiceStatus::Enabled => LoginItem::Enabled,
@@ -200,6 +248,7 @@ fn from_status(s: SMAppServiceStatus) -> LoginItem {
 }
 
 /// The agent's launchd label (`Label` in its plist).
+#[cfg(target_os = "macos")]
 fn agent_label(plist: &Path) -> Option<String> {
     let out = std::process::Command::new("/usr/bin/plutil").args(["-extract", "Label", "raw", "-o", "-"]).arg(plist).output().ok()?;
     let label = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -209,10 +258,12 @@ fn agent_label(plist: &Path) -> Option<String> {
 /// `launchctl print` for a job launchd won't start under its registration: the binary's signature
 /// no longer matches the one recorded when it was registered (each ad-hoc dev build has a new one),
 /// so every spawn fails with EX_CONFIG (78).
+#[cfg(target_os = "macos")]
 fn stale_registration(launchctl_print: &str) -> bool {
     launchctl_print.lines().map(str::trim).any(|l| l == "job state = spawn failed" || l.starts_with("last exit code = 78"))
 }
 
+#[cfg(target_os = "macos")]
 fn launchd_job(label: &str) -> Option<String> {
     let uid = String::from_utf8_lossy(&std::process::Command::new("/usr/bin/id").arg("-u").output().ok()?.stdout).trim().to_string();
     let out = std::process::Command::new("/bin/launchctl").arg("print").arg(format!("gui/{uid}/{label}")).output().ok()?;
@@ -221,6 +272,7 @@ fn launchd_job(label: &str) -> Option<String> {
 
 /// Register the bundled LaunchAgent (idempotent). Returns the resulting state. A registration
 /// launchd can't start (see [`stale_registration`]) is dropped and made again for this bundle.
+#[cfg(target_os = "macos")]
 pub fn register(bundle: &Path) -> LoginItem {
     let Some(plist) = bundled_agent_plist(bundle) else {
         return LoginItem::Failed("The launch agent isn't in the app bundle.".into());
@@ -255,6 +307,7 @@ pub fn register(bundle: &Path) -> LoginItem {
 }
 
 /// Restart the bundle's daemon (`launchctl kickstart -k`), so it runs the binary now in the bundle.
+#[cfg(target_os = "macos")]
 pub fn restart_daemon(bundle: &Path) -> Result<(), String> {
     let plist = bundled_agent_plist(bundle).ok_or("The launch agent isn't in the app bundle.")?;
     let label = agent_label(&plist).ok_or("The launch agent has no label.")?;
@@ -263,20 +316,66 @@ pub fn restart_daemon(bundle: &Path) -> Result<(), String> {
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
 }
 
+#[cfg(target_os = "macos")]
 pub fn unregister(bundle: &Path) -> Result<(), String> {
     let plist = bundled_agent_plist(bundle).ok_or("The launch agent isn't in the app bundle.")?;
     unsafe { agent_service(&plist).unregisterAndReturnError() }.map_err(|e| e.localizedDescription().to_string())
 }
 
 /// Open System Settings ▸ General ▸ Login Items (where a RequiresApproval agent is switched on).
+#[cfg(target_os = "macos")]
 pub fn open_login_items() {
     unsafe { SMAppService::openSystemSettingsLoginItems() };
 }
 
+/// Windows: the startup entry and link scheme, and the daemon running now (`win.rs`).
+#[cfg(windows)]
+pub fn register(dir: &Path) -> LoginItem {
+    crate::win::register(dir, &crate::win::Manifest::read(dir))
+}
+
+/// Windows: the daemon ended and started again by its supervisor, on the binary now in the install.
+#[cfg(windows)]
+pub fn restart_daemon(dir: &Path) -> Result<(), String> {
+    crate::win::restart_daemon(dir, &crate::win::Manifest::read(dir))
+}
+
+#[cfg(windows)]
+pub fn unregister(dir: &Path) -> Result<(), String> {
+    crate::win::unregister(dir, &crate::win::Manifest::read(dir))
+}
+
+/// Windows: Settings ▸ Apps ▸ Startup.
+#[cfg(windows)]
+pub fn open_login_items() {
+    crate::win::open_startup_apps()
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+const NOT_SET_UP: &str = "Starting the daemon at login is only set up on macOS and Windows.";
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn register(_bundle: &Path) -> LoginItem {
+    LoginItem::Failed(NOT_SET_UP.into())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn restart_daemon(_bundle: &Path) -> Result<(), String> {
+    Err(NOT_SET_UP.into())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn unregister(_bundle: &Path) -> Result<(), String> {
+    Err(NOT_SET_UP.into())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn open_login_items() {}
+
 // ------------------------------------------------------------------ tb link
 
 fn tb_link() -> PathBuf {
-    taskboardd::util::expand_home("~/.local/bin/tb")
+    taskboardd::util::expand_home(if cfg!(windows) { "~/.local/bin/tb.exe" } else { "~/.local/bin/tb" })
 }
 
 /// A symlink to some Taskboard bundle's `tb` (this one, an older copy, Taskboard Dev): ours to
@@ -302,7 +401,52 @@ pub fn link_tb(bundle: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let tmp = dir.join(format!(".tb.{}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
-    std::os::unix::fs::symlink(&target, &tmp).and_then(|_| std::fs::rename(&tmp, &link)).map_err(|e| {
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(&target, &tmp);
+    #[cfg(not(unix))]
+    let linked: std::io::Result<()> = Err(std::io::Error::other("linking tb is only set up on macOS"));
+    linked.and_then(|_| std::fs::rename(&tmp, &link)).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+/// Windows: keep a copy of the install's `tb.exe` at `~/.local/bin/tb.exe`, so agents' shells run
+/// it as `tb`, PowerShell's included (it can't run the plugin's shell-script shim). That folder is
+/// on the PATH where Claude Code's and Midna's installers put their own CLIs; a symlink would need
+/// Developer Mode. An earlier copy of the board's `tb` is replaced; any other `tb.exe` there is
+/// someone else's and stays.
+pub fn copy_tb(app: &Path) -> Result<(), String> {
+    copy_tb_to(&app.join("tb.exe"), &tb_link())
+}
+
+/// What a copy an agent was still running is renamed to, until it exits (see [`copy_tb_to`]).
+const TB_ASIDE: &str = ".tb-old.";
+
+fn copy_tb_to(from: &Path, to: &Path) -> Result<(), String> {
+    let new = std::fs::read(from).map_err(|e| format!("couldn't read {}: {e}", from.display()))?;
+    let dir = to.parent().ok_or("no parent")?;
+    // Copies an earlier launch moved aside, once nothing runs them.
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if e.file_name().to_string_lossy().starts_with(TB_ASIDE) {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    match std::fs::read(to) {
+        Ok(old) if old == new => return Ok(()),
+        Ok(_) if !taskboardd::cutover::is_our_tb(to) => return Ok(()),
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("couldn't read {}: {e}", to.display())),
+    }
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let tmp = dir.join(format!(".tb.{}.tmp", std::process::id()));
+    std::fs::write(&tmp, &new).map_err(|e| e.to_string())?;
+    let placed = std::fs::rename(&tmp, to).or_else(|_| {
+        // Windows won't overwrite a tb an agent is running, but it will move it aside.
+        std::fs::rename(to, dir.join(format!("{TB_ASIDE}{}.exe", std::process::id()))).and_then(|_| std::fs::rename(&tmp, to))
+    });
+    placed.map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
     })
@@ -314,17 +458,30 @@ pub fn link_tb(bundle: &Path) -> Result<(), String> {
 pub fn headless(args: &[String]) -> Option<i32> {
     match args.get(1).map(String::as_str) {
         Some("--uninstall") => {
-            let Some(bundle) = bundle_of(&std::env::current_exe().ok()?) else {
-                crate::log::info("--uninstall only works from inside Taskboard.app");
+            let exe = std::env::current_exe().ok()?;
+            let Some(bundle) = (if cfg!(windows) { install_dir_of(&exe) } else { bundle_of(&exe) }) else {
+                crate::log::info("--uninstall only works from an installed Taskboard");
                 return Some(2);
             };
             let mut code = 0;
+            // Windows: the app and daemon run from the files the uninstaller is about to delete.
+            #[cfg(windows)]
+            if !crate::win::shut_down(&bundle, &crate::win::Manifest::read(&bundle)) {
+                crate::log::info("something from the install is still running");
+                code = 1;
+            }
             if let Err(e) = unregister(&bundle) {
                 crate::log::info(format!("unregistering the daemon failed: {e}"));
                 code = 1;
             }
             let link = tb_link();
-            if std::fs::read_link(&link).is_ok_and(|t| t.starts_with(&bundle)) {
+            let ours = if cfg!(windows) {
+                // The copy of this install's tb.exe (`copy_tb`).
+                std::fs::read(&link).is_ok_and(|b| std::fs::read(bundle.join("tb.exe")).is_ok_and(|t| t == b))
+            } else {
+                std::fs::read_link(&link).is_ok_and(|t| t.starts_with(&bundle))
+            };
+            if ours {
                 let _ = std::fs::remove_file(&link);
             }
             if let Err(e) = crate::hooks::uninstall(&crate::hooks::claude_dir(), &bundle) {
@@ -334,9 +491,45 @@ pub fn headless(args: &[String]) -> Option<i32> {
             withdraw_alerts();
             Some(code)
         }
+        // Windows: `tb daemon restart` runs this one, beside the daemon, and waits for a new pid itself.
+        #[cfg(windows)]
+        Some("--restart-daemon") => {
+            let exe = std::env::current_exe().ok()?;
+            let Some(dir) = install_dir_of(&exe) else {
+                crate::log::info("--restart-daemon only works from an installed Taskboard");
+                return Some(2);
+            };
+            match crate::win::restart_daemon(&dir, &crate::win::Manifest::read(&dir)) {
+                Ok(()) => Some(0),
+                Err(e) => {
+                    crate::log::info(format!("restarting the daemon failed: {e}"));
+                    Some(1)
+                }
+            }
+        }
         Some("--version") => {
-            println!("taskboard-app {}", env!("CARGO_PKG_VERSION"));
+            println!("taskboard-app {}", crate::updater::VERSION);
             Some(0)
+        }
+        // Windows: what the startup entry runs; keeps the daemon running.
+        #[cfg(windows)]
+        Some("--daemon") => Some(crate::win::supervise()),
+        // Windows: quit the app and stop the daemon, so an installer can replace them.
+        #[cfg(windows)]
+        Some("--stop") => {
+            let Some((dir, m)) = crate::win::install() else {
+                crate::log::info("--stop only works from an installed Taskboard");
+                return Some(2);
+            };
+            Some(if crate::win::shut_down(&dir, &m) { 0 } else { 1 })
+        }
+        // Windows: an update's relaunch. Waits for the app it replaced to exit, then starts as usual.
+        #[cfg(windows)]
+        Some("--after") => {
+            if let Some(pid) = args.get(2).and_then(|p| p.parse().ok()) {
+                crate::win::wait_exit(pid, Duration::from_secs(60));
+            }
+            None
         }
         _ => None,
     }
@@ -346,10 +539,10 @@ pub fn headless(args: &[String]) -> Option<i32> {
 /// failing after that (a dev reinstall's bootout racing the launch), so look again, at most every
 /// 20s: a registration launchd can't start is made again (see [`register`]).
 pub fn daemon_unreachable() {
-    if status() != LoginItem::Enabled {
+    if !matches!(status(), LoginItem::Enabled) && !(cfg!(windows) && status() == LoginItem::RequiresApproval) {
         return;
     }
-    let Some(bundle) = installed_bundle() else { return };
+    let Some(bundle) = installed_app() else { return };
     {
         let mut last = RECHECKED.lock().unwrap_or_else(|e| e.into_inner());
         if last.is_some_and(|t| t.elapsed() < Duration::from_secs(20)) {
@@ -362,7 +555,7 @@ pub fn daemon_unreachable() {
 
 /// Start the install / login-item work for this launch (installed apps only).
 pub fn start(backend: &str) {
-    let bundle = match installed_bundle() {
+    let bundle = match installed_app() {
         Some(b) if backend != "fake" => b,
         _ => {
             set_status(fake_setup(backend, std::env::var("TASKBOARD_FAKE_SETUP").ok().as_deref()));
@@ -401,11 +594,13 @@ fn register_and_link(bundle: &Path) {
     if std::env::var_os("TASKBOARD_NO_TB_LINK").is_some() {
         return;
     }
-    match link_tb(bundle) {
+    // On Windows tb.exe is copied there instead (see [`copy_tb`]).
+    let (placed, what) = if cfg!(windows) { (copy_tb(bundle), "Copying tb.exe to ~/.local/bin") } else { (link_tb(bundle), "Linking ~/.local/bin/tb") };
+    match placed {
         Ok(()) => set_link_failed(None),
         Err(e) => {
-            crate::log::info(format!("couldn't link tb: {e}"));
-            set_link_failed(Some(format!("Linking ~/.local/bin/tb: {e}")));
+            crate::log::info(format!("couldn't put tb in ~/.local/bin: {e}"));
+            set_link_failed(Some(format!("{what}: {e}")));
         }
     }
 }
@@ -428,7 +623,7 @@ pub fn trying() -> bool {
 /// launchd to start the board if it isn't running. Blocks; returns the state it ends in. None when
 /// there's no installed bundle or a Try again is already running.
 pub fn try_again() -> Option<LoginItem> {
-    let bundle = installed_bundle()?;
+    let bundle = installed_app()?;
     if TRYING.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return None;
     }
@@ -459,6 +654,7 @@ pub fn try_again() -> Option<LoginItem> {
 
 /// `launchctl kickstart` (no `-k`): start the bundle's daemon unless it's already running, so a
 /// board launchd gave up on after the port was taken starts now.
+#[cfg(target_os = "macos")]
 fn start_daemon(bundle: &Path) {
     let Some(label) = bundled_agent_plist(bundle).and_then(|p| agent_label(&p)) else { return };
     let uid = unsafe { libc::getuid() };
@@ -469,10 +665,32 @@ fn start_daemon(bundle: &Path) {
     }
 }
 
+/// Windows: [`register`] has already started the daemon's supervisor if it wasn't running.
+#[cfg(not(target_os = "macos"))]
+fn start_daemon(_bundle: &Path) {}
+
+/// The login item as the system reports it now, changing nothing (see [`recheck`]).
+#[cfg(target_os = "macos")]
+fn login_status(bundle: &Path) -> LoginItem {
+    bundled_agent_plist(bundle).map_or(LoginItem::Failed("The launch agent isn't in the app bundle.".into()), |p| from_status(unsafe { agent_service(&p).status() }))
+}
+
+/// Windows: whether the startup entry is switched on in Settings ▸ Apps ▸ Startup.
+#[cfg(windows)]
+fn login_status(dir: &Path) -> LoginItem {
+    crate::win::startup_status(&crate::win::Manifest::read(dir))
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn login_status(_bundle: &Path) -> LoginItem {
+    status()
+}
+
 /// What the toast says after Try again: None while the row still shows (it says what's wrong).
 pub fn try_again_words(s: &LoginItem) -> Option<&'static str> {
     match s {
         LoginItem::Enabled => Some("The board is set to start on its own."),
+        LoginItem::RequiresApproval if cfg!(windows) => Some("Registered. Switch on Taskboard in Startup apps."),
         LoginItem::RequiresApproval => Some("Registered. Switch on Taskboard in Login Items."),
         _ => None,
     }
@@ -496,7 +714,7 @@ fn next_status(now: &LoginItem, port_taken: bool, reported: impl FnOnce() -> Log
 /// Look at the setup again while a banner shows: every [`RECHECK_EVERY`] from the poll, and at
 /// once when the window comes back (`now`). Off the UI thread; a look already running is left be.
 pub fn recheck(now: bool) {
-    let Some(bundle) = installed_bundle() else { return };
+    let Some(bundle) = installed_app() else { return };
     let was = status();
     if matches!(was, LoginItem::Dev | LoginItem::Checking) || !something_shows(&was) {
         return;
@@ -516,8 +734,7 @@ pub fn recheck(now: bool) {
         .name("install-look".into())
         .spawn(move || {
             let taken = check_in_the_way();
-            let reported = || bundled_agent_plist(&bundle).map_or(LoginItem::Failed("The launch agent isn't in the app bundle.".into()), |p| from_status(unsafe { agent_service(&p).status() }));
-            match next_status(&was, taken, reported) {
+            match next_status(&was, taken, || login_status(&bundle)) {
                 Some(s) => {
                     if s != status() {
                         set_status(s);
@@ -535,6 +752,7 @@ pub fn recheck(now: bool) {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn a_daemon_launchd_cant_start_needs_registering_again() {
         let failed = "\tlast exit code = 78: EX_CONFIG\n\tjob state = spawn failed\n";
@@ -555,7 +773,8 @@ mod tests {
             assert!(!can_try_again(&s), "{s:?}");
         }
         assert_eq!(try_again_words(&LoginItem::Enabled), Some("The board is set to start on its own."));
-        assert!(try_again_words(&LoginItem::RequiresApproval).is_some_and(|w| w.contains("Login Items")));
+        let place = if cfg!(windows) { "Startup apps" } else { "Login Items" };
+        assert!(try_again_words(&LoginItem::RequiresApproval).is_some_and(|w| w.contains(place)));
         assert_eq!(try_again_words(&LoginItem::Blocked), None, "the row says the port is still held");
         assert_eq!(try_again_words(&LoginItem::Failed("x".into())), None);
     }
@@ -602,6 +821,78 @@ mod tests {
         assert_eq!(bundle_of(Path::new("/x/target/debug/taskboard-app")), None);
     }
 
+    #[test]
+    fn install_dir_detection() {
+        let dir = std::env::temp_dir().join(format!("taskboard-install-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("taskboard-app.exe");
+        std::fs::write(dir.join("tb.exe"), "").unwrap();
+        assert_eq!(install_dir_of(&exe), None, "a cargo build's folder: tb.exe but no plugin");
+        std::fs::create_dir_all(dir.join("plugin")).unwrap();
+        #[cfg(windows)]
+        {
+            assert_eq!(install_dir_of(&exe), None, "no marker: a stray exe among other files");
+            std::fs::write(dir.join(crate::win::MARKER), "").unwrap();
+        }
+        assert_eq!(install_dir_of(&exe), Some(dir.clone()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What `cutover::is_our_tb` knows a built `tb` by: clap's about line is in it.
+    const OUR_TB: &[u8] = b"Report to the local task board";
+
+    fn tb_dirs(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("taskboard-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("app")).unwrap();
+        std::fs::write(dir.join("app/tb.exe"), [OUR_TB, b" v2"].concat()).unwrap();
+        (dir.clone(), dir.join("app/tb.exe"), dir.join("bin/tb.exe"))
+    }
+
+    #[test]
+    fn copies_tb_and_replaces_only_an_earlier_copy_of_the_board_s() {
+        let (dir, from, to) = tb_dirs("copy-tb");
+        let read = |p: &Path| std::fs::read(p).unwrap();
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(read(&to), read(&from), "copied, into a bin folder it made");
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(read(&to), read(&from), "the same copy stays");
+
+        std::fs::write(&to, [OUR_TB, b" v1"].concat()).unwrap();
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(read(&to), read(&from), "an earlier copy of the board's tb is replaced");
+
+        std::fs::write(&to, "someone else's tb").unwrap();
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(read(&to), b"someone else's tb", "any other tb stays");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn replaces_a_copy_an_agent_is_still_running() {
+        let (dir, from, to) = tb_dirs("running-tb");
+        // ping stands in for a tb an agent is running: Windows won't overwrite its file while it runs.
+        // The about line appended to it makes it read as the board's.
+        let ping = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\PING.EXE");
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::write(&to, [std::fs::read(ping).unwrap().as_slice(), OUR_TB].concat()).unwrap();
+        let mut running = std::process::Command::new(&to).args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        let aside = || std::fs::read_dir(to.parent().unwrap()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(TB_ASIDE)).count();
+
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), std::fs::read(&from).unwrap());
+        assert_eq!(aside(), 1, "the running copy is moved aside");
+        let _ = running.kill();
+        let _ = running.wait();
+        copy_tb_to(&from, &to).unwrap();
+        assert_eq!(aside(), 0, "and goes on the next launch, once it has exited");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
     #[::core::prelude::v1::test]
     fn only_replaces_taskboard_links() {
         let dir = std::env::temp_dir().join(format!("tb-link-test-{}", std::process::id()));

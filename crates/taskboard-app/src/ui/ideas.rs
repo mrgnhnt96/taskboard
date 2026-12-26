@@ -356,7 +356,7 @@ pub fn draft_left(m: &mut MainWindow, cx: &mut Context<MainWindow>) {
         return;
     }
     if has_text(f, cx) {
-        m.toast("Idea draft kept · Reopen ⌘N", false, cx);
+        m.toast(format!("Idea draft kept · Reopen {}", kit::shortcut("N")), false, cx);
     } else {
         m.ideas.form = None;
     }
@@ -448,7 +448,7 @@ fn field_error(t: &Theme, e: &Option<String>) -> Option<Div> {
 }
 
 /// A shortcut's keys, quiet beside a button's label.
-pub fn keys(t: &Theme, k: &'static str) -> Div {
+pub fn keys(t: &Theme, k: impl IntoElement) -> Div {
     div().px(px(5.)).rounded(px(4.)).bg(t.seg).text_color(t.muted).font_family(t.mono_font.clone()).text_size(px(10.5)).child(k)
 }
 
@@ -491,12 +491,13 @@ pub fn form(m: &mut MainWindow, t: &Theme, window: &mut Window, cx: &mut Context
             cx.notify();
         });
     }));
+    let enter = if cfg!(target_os = "macos") { "⌘↩" } else { "Ctrl+Enter" };
     let add = if f.busy {
         kit::btn_primary(t, "new-idea-add", "Adding…").opacity(0.6)
     } else if paused {
-        kit::disabled(kit::btn_primary(t, "new-idea-add", "Add idea").child(keys(t, "⌘↩")))
+        kit::disabled(kit::btn_primary(t, "new-idea-add", "Add idea").child(keys(t, enter)))
     } else {
-        kit::btn_primary(t, "new-idea-add", "Add idea").child(keys(t, "⌘↩")).on_click(cx.listener(|m, _, window, cx| submit(m, window, cx)))
+        kit::btn_primary(t, "new-idea-add", "Add idea").child(keys(t, enter)).on_click(cx.listener(|m, _, window, cx| submit(m, window, cx)))
     };
     let cancel = kit::btn(t, "new-idea-cancel", "Cancel").on_click(cx.listener(|m, _, window, cx| close_form(m, window, cx)));
     let field = |label: Div, input: AnyElement, err: Option<Div>| div().flex().flex_none().flex_col().gap(px(6.)).child(label).child(input).children(err);
@@ -645,7 +646,7 @@ fn top(m: &MainWindow, t: &Theme, picked: &str, cx: &mut Context<MainWindow>) ->
             cx.notify();
         }))
     });
-    let new = kit::btn_primary(t, "ideas-new", "New idea").child(keys(t, "⌘N")).on_click(cx.listener(|m, _, window, cx| open_form(m, window, cx)));
+    let new = kit::btn_primary(t, "ideas-new", "New idea").child(keys(t, kit::shortcut("N"))).on_click(cx.listener(|m, _, window, cx| open_form(m, window, cx)));
     div()
         .flex()
         .flex_col()
@@ -1038,7 +1039,7 @@ mod tests {
         redraw(w, cx);
         w.update(cx, |m: &mut MainWindow, window, cx| {
             assert!(m.modal.is_none(), "esc puts the dialog away");
-            assert!(m.toasts.iter().any(|t| t.text == "Idea draft kept · Reopen ⌘N"), "{:?}", m.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+            assert!(m.toasts.iter().any(|t| t.text == format!("Idea draft kept · Reopen {}", kit::shortcut("N"))), "{:?}", m.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
             open_form(m, window, cx);
             let f = m.ideas.form.as_ref().unwrap();
             assert_eq!((f.title.text(cx), f.project.as_str()), ("Dark mode".to_string(), "webapp"), "the draft comes back");

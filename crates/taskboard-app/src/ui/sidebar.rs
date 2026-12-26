@@ -236,6 +236,7 @@ struct PageLink {
     icon: SideIcon,
     count: Option<i64>,
     loud: bool,
+    /// Its number, pressed with ⌘ (Ctrl on Windows).
     key: &'static str,
     to: Page,
     on: bool,
@@ -245,8 +246,8 @@ impl PageLink {
     /// "Days · 5": the count, only for the page that calls for a look.
     fn tip(&self) -> String {
         match self.count.filter(|_| self.loud) {
-            Some(n) => format!("{} · {n} {}", self.label, self.key),
-            None => format!("{} {}", self.label, self.key),
+            Some(n) => format!("{} · {n} {}", self.label, kit::shortcut(self.key)),
+            None => format!("{} {}", self.label, kit::shortcut(self.key)),
         }
     }
 
@@ -264,11 +265,11 @@ fn pages(m: &MainWindow, active: usize) -> Vec<PageLink> {
     let counts = &st["counts"];
     let n = |x: i64| (x > 0).then_some(x);
     let mut v = vec![
-        PageLink { id: "projects", label: "Projects", icon: SideIcon::Projects, count: n(arr(&st, "projects").len() as i64), loud: false, key: "⌘2", to: Page::Projects, on: *page == Page::Projects },
-        PageLink { id: "goals", label: "Goals", icon: SideIcon::Goals, count: n(active as i64), loud: false, key: "⌘3", to: Page::Goals, on: *page == Page::Goals },
-        PageLink { id: "backlog", label: "Backlog", icon: SideIcon::Backlog, count: n(i(counts, "untriaged")), loud: false, key: "⌘4", to: Page::Backlog, on: *page == Page::Backlog },
-        PageLink { id: "ideas", label: "Ideas", icon: SideIcon::Ideas, count: None, loud: false, key: "⌘5", to: Page::Ideas, on: matches!(page, Page::Ideas | Page::Idea(_)) },
-        PageLink { id: "days", label: "Days", icon: SideIcon::Days, count: n(i(counts, "recaps_unseen")), loud: true, key: "⌘6", to: Page::Days, on: matches!(page, Page::Days | Page::Review | Page::Recap) },
+        PageLink { id: "projects", label: "Projects", icon: SideIcon::Projects, count: n(arr(&st, "projects").len() as i64), loud: false, key: "2", to: Page::Projects, on: *page == Page::Projects },
+        PageLink { id: "goals", label: "Goals", icon: SideIcon::Goals, count: n(active as i64), loud: false, key: "3", to: Page::Goals, on: *page == Page::Goals },
+        PageLink { id: "backlog", label: "Backlog", icon: SideIcon::Backlog, count: n(i(counts, "untriaged")), loud: false, key: "4", to: Page::Backlog, on: *page == Page::Backlog },
+        PageLink { id: "ideas", label: "Ideas", icon: SideIcon::Ideas, count: None, loud: false, key: "5", to: Page::Ideas, on: matches!(page, Page::Ideas | Page::Idea(_)) },
+        PageLink { id: "days", label: "Days", icon: SideIcon::Days, count: n(i(counts, "recaps_unseen")), loud: true, key: "6", to: Page::Days, on: matches!(page, Page::Days | Page::Review | Page::Recap) },
     ];
     if !crate::ui::releases::projects_on(&st).is_empty() {
         v.push(PageLink {
@@ -277,7 +278,7 @@ fn pages(m: &MainWindow, active: usize) -> Vec<PageLink> {
             icon: SideIcon::Releases,
             count: None,
             loud: false,
-            key: "⌘7",
+            key: "7",
             to: Page::Releases,
             on: matches!(page, Page::Releases | Page::ReleasesOf(_) | Page::Line(_) | Page::Build(_)),
         });
@@ -313,7 +314,7 @@ pub fn render(m: &mut MainWindow, t: &Theme, window: &mut Window, cx: &mut Conte
 }
 
 /// The window's title bar: the traffic lights, then the search field in the rest of it. The
-/// strip moves the window.
+/// strip moves the window. Windows draws its own title bar above, so there it's only the search.
 fn title_bar(t: &Theme, cx: &mut Context<MainWindow>) -> Div {
     let line = t.text_2;
     div()
@@ -323,16 +324,15 @@ fn title_bar(t: &Theme, cx: &mut Context<MainWindow>) -> Div {
         .items_center()
         .gap(px(12.))
         .h(px(44.))
-        .pl(px(16.))
-        .pr(px(8.))
+        .px(px(8.))
         .on_mouse_down(MouseButton::Left, crate::settings::drag_window)
         // The traffic lights: three 12px buttons 8px apart, from x = 16.
-        .child(div().flex_none().w(px(52.)))
+        .when(cfg!(target_os = "macos"), |d| d.pl(px(16.)).child(div().flex_none().w(px(52.))))
         .child(
             focus::stop(t, div().id("sidebar-search"))
                 .debug_selector(|| "title-bar.search".into())
                 .node(Role::SearchInput, "Search tasks, goals and refs")
-                .aria_keyshortcuts("Meta+K")
+                .aria_keyshortcuts(kit::aria_shortcut("K"))
                 .flex()
                 .flex_1()
                 .min_w_0()
@@ -352,7 +352,7 @@ fn title_bar(t: &Theme, cx: &mut Context<MainWindow>) -> Div {
                 .on_click(cx.listener(|m, _, window, cx| crate::ui::search::open(m, window, cx)))
                 .child(kit::glyph(kit::Glyph::Search, 14., t.muted))
                 .child(div().flex_1().min_w_0().truncate().child("Search"))
-                .child(div().flex_none().text_size(px(11.)).child("⌘K")),
+                .child(div().flex_none().text_size(px(11.)).child(kit::shortcut("K"))),
         )
 }
 
@@ -361,13 +361,14 @@ fn needs_you(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Div {
     let needs = m.needs_count();
     let on = m.page == Page::Board;
     let hover = t.hover_overlay;
-    let tip = if needs > 0 { format!("Needs you · {needs} tasks ⌘1") } else { "Needs you ⌘1".to_string() };
+    let key = kit::shortcut("1");
+    let tip = if needs > 0 { format!("Needs you · {needs} tasks {key}") } else { format!("Needs you {key}") };
     let name = if needs > 0 { format!("Needs you, {needs} tasks") } else { "Needs you, nothing".to_string() };
     div().flex_none().pt(px(4.)).px(px(8.)).pb(px(8.)).child(
         focus::stop(t, div().id("nav-needs"))
             .debug_selector(|| "needs-you.row".into())
             .node(Role::Link, name)
-            .aria_keyshortcuts("Meta+1")
+            .aria_keyshortcuts(kit::aria_shortcut("1"))
             .aria_selected(on)
             .flex()
             .items_center()
@@ -439,7 +440,7 @@ fn goal_section(m: &mut MainWindow, t: &Theme, goals: &[&Value], up_next: usize,
                 .text_color(t.muted)
                 .cursor_pointer()
                 .hover(move |s| s.bg(hover.0).text_color(hover.1))
-                .tooltip(kit::tip("Goals ⌘3"))
+                .tooltip(kit::tip(format!("Goals {}", kit::shortcut("3"))))
                 .on_click(cx.listener(|m, _, _, cx| m.go(Page::Goals, cx)))
                 .child(words)
                 .child("›"),
@@ -708,7 +709,7 @@ fn goal_row(m: &mut MainWindow, t: &Theme, g: &Value, filter: Option<&str>, open
 fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Point<Pixels>, cx: &mut Context<MainWindow>) -> AnyElement {
     let r = fmt::ref_of(g, "G");
     let id = i(g, "id");
-    let item = |key: &'static str, label: String, hint: &'static str| {
+    let item = |key: &'static str, label: String, hint: &str| {
         let h = t.panel_2;
         focus::stop(t, div().id(key))
             .node(Role::MenuItem, label.clone())
@@ -723,7 +724,7 @@ fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Poi
             .cursor_pointer()
             .hover(move |s| s.bg(h))
             .child(div().flex_1().min_w_0().truncate().child(label))
-            .child(div().flex_none().text_size(px(12.)).text_color(t.muted).child(hint))
+            .child(div().flex_none().text_size(px(12.)).text_color(t.muted).child(hint.to_string()))
     };
     let (open_r, copy_r) = (r.clone(), r.clone());
     let mut menu = kit::menu_box(t, 220.)
@@ -754,7 +755,7 @@ fn goal_menu(m: &MainWindow, t: &Theme, g: &Value, filter: Option<&str>, at: Poi
             crate::ui::projects::open_for(m, &to, cx)
         })));
     }
-    menu = menu.child(line()).child(item("goal-menu-copy", "Copy ref".into(), "⌘C").on_click(cx.listener(move |m, _, _, cx| {
+    menu = menu.child(line()).child(item("goal-menu-copy", "Copy ref".into(), &kit::shortcut("C")).on_click(cx.listener(move |m, _, _, cx| {
         m.menu = None;
         crate::app::copy_text(m, &copy_r, cx)
     })));

@@ -17,6 +17,10 @@ snapshot = ["gpui-kit/test-support", "slate/render"]
 [dev-dependencies]
 gpui-kit = { version = "0.7", default-features = false, features = ["test-support"] }
 
+# build.rs: the Windows app icon.
+[build-dependencies]
+embed-resource = "3"
+
 [dependencies]
 taskboardd.workspace = true
 serde_json.workspace = true
@@ -30,10 +34,21 @@ slate = { git = "https://github.com/mrgnhnt96/slate", rev = "9dd931db74536e603ce
 libc = "0.2"
 # updater (src/updater.rs): the downloaded DMG's sha256
 ring = "0.17"
+image = { version = "0.25", default-features = false, features = ["png"] }
+# Settings › Phones: the pairing code
+qrcode = { version = "0.14", default-features = false }
+
+# src/win.rs: the startup entry and link scheme (registry), the daemon's supervisor (processes,
+# named mutexes and events), the pipe a second launch hands its links over on, and the title bar's
+# dark mode (DWM).
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Console", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Dwm"] }
+# src/theme.rs: a window's HWND, for its title bar's dark mode. The version GPUI uses.
+raw-window-handle = "0.6"
+
 # install (src/install.rs): register the daemon's LaunchAgent with SMAppService
+[target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-service-management = { version = "0.3", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"] }
-# Settings › Phones: the pairing code
-qrcode = { version = "0.14", default-features = false }
-image = { version = "0.25", default-features = false, features = ["png"] }

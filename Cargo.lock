@@ -7209,6 +7209,7 @@ version = "0.1.0-beta.123"
 dependencies = [
  "async-channel",
  "chrono",
+ "embed-resource",
  "gpui-kit",
  "image",
  "libc",
@@ -7216,11 +7217,14 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-service-management",
  "qrcode",
+ "raw-window-handle",
  "ring",
  "serde_json",
  "slate",
  "taskboardd",
  "ureq",
+ "windows-sys 0.61.2",
+ "winreg",
 ]
 
 [[package]]

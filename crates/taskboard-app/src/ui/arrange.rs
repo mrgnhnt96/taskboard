@@ -625,7 +625,7 @@ pub fn more_menu(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Opt
     let at = m.menu_open(MORE_MENU)?;
     let arrange = kit::menu_item(t, "days-arrange", "Arrange cards", false)
         .child(div().flex_1())
-        .child(div().font_family(t.mono_font.clone()).text_size(px(12.)).text_color(t.muted).child("⌥⌘A"))
+        .child(div().font_family(t.mono_font.clone()).text_size(px(12.)).text_color(t.muted).child(crate::app::ARRANGE_KEY.1))
         .on_click(cx.listener(|m, _, window, cx| start(m, window, cx)));
     let reset = kit::menu_item(t, "days-reset", "Reset layout", false)
         .when(m.days.layout.is_none(), kit::disabled)
@@ -661,7 +661,7 @@ pub fn bar(m: &MainWindow, t: &Theme, cx: &mut Context<MainWindow>) -> Div {
         .child(div().flex_1())
         .child(kit::button(t, "arrange-reset", "Reset layout", kit::Kind::Quiet, kit::Size::Regular).on_click(cx.listener(|m, _, _, cx| reset(m, cx))))
         .child(kit::btn(t, "arrange-cancel", "Cancel").tooltip(kit::tip("Cancel  Esc")).on_click(cx.listener(|m, _, window, cx| finish(m, false, window, cx))))
-        .child(kit::btn_primary(t, "arrange-done", "Done").tooltip(kit::tip("Done  ⌥⌘A")).on_click(cx.listener(|m, _, window, cx| finish(m, true, window, cx))))
+        .child(kit::btn_primary(t, "arrange-done", "Done").tooltip(kit::tip(format!("Done  {}", crate::app::ARRANGE_KEY.1))).on_click(cx.listener(|m, _, window, cx| finish(m, true, window, cx))))
 }
 
 /// A card's box on the grid.
@@ -1076,7 +1076,7 @@ mod ui_tests {
         draw(cx);
         assert!(cx.debug_bounds("days-grid").is_some(), "the cards sit on the grid");
 
-        cx.simulate_keystrokes("alt-cmd-a");
+        cx.simulate_keystrokes(crate::app::ARRANGE_KEY.0);
         draw(cx);
         assert!(cx.debug_bounds("arrange-grid").is_some(), "Arrange shows the cards on the grid");
         let start = work(&w, cx);
@@ -1095,7 +1095,7 @@ mod ui_tests {
         assert!(grid::find(&made, "week").unwrap().y > 0, "↓ moves the picked-up card down");
         assert!(cx.debug_bounds("arrange-msg").is_some(), "the bar says where the card is");
 
-        cx.simulate_keystrokes("alt-cmd-a");
+        cx.simulate_keystrokes(crate::app::ARRANGE_KEY.0);
         draw(cx);
         let (off, layout, saved) = w.update(cx, |m, _, _| (m.days.arrange.on.is_none(), m.days.layout.clone(), Saved::saved())).unwrap();
         assert!(off, "Done ends Arrange");
@@ -1119,7 +1119,7 @@ mod ui_tests {
         let cx = &mut VisualTestContext::from_window(w.into(), cx);
         cx.simulate_resize(size(px(1500.), px(3000.)));
         draw(cx);
-        cx.simulate_keystrokes("alt-cmd-a");
+        cx.simulate_keystrokes(crate::app::ARRANGE_KEY.0);
         draw(cx);
         let before = work(&w, cx);
         cx.simulate_keystrokes("space down");
