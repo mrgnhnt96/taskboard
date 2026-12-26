@@ -656,7 +656,7 @@ mod tests {
     fn board(team_signed: bool) -> (Arc<App>, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let app = App::for_tests(crate::config::Config::for_tests(dir.path()));
-        app.app_origin.set(Trust { requirement: None, runtime: team_signed, token: !team_signed }).unwrap();
+        app.app_origin.set(Trust { requirement: None, runtime: team_signed, token: !team_signed, app_key: None }).unwrap();
         (app, dir)
     }
 
