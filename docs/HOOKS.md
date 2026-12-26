@@ -298,7 +298,7 @@ prompt = "Sign off the screens this task changes."
   it no task, so it needs `--task T<n>`. Only `tb peek`, which Midna's status bar runs with no agent, reads
   `MIDNA_SESSION` on its own.
 - **The app token guard.** The daemon's app token (see API.md, "The app's own requests"; only a daemon without a
-  team signature writes it) sits alone in a hidden folder of its own in the board's data folder (`.app-only`). The
+  check of its own writes it) sits alone in a hidden folder of its own in the board's data folder (`.app-only`). The
   plugin's `PreToolUse` hook (also on Read, Grep and Glob, and in every terminal, Midna's or not) refuses a tool call
   that reaches into that folder: one that names it, quoted in pieces or not; one whose path lands in it, spelled any
   way that resolves there (the data folder's variable, `$HOME`, `~`, `./`, `..`, `/tmp` for `/private/tmp`, a
