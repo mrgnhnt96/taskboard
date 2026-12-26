@@ -1,0 +1,192 @@
+//! What the app does its own way on Linux: one app per board, links passed from one launch to the
+//! next, and handing files to the desktop.
+//!
+//! The app listens on an abstract Unix socket named after its user and the board's data folder. There
+//! is no file to be left behind: the name goes with the process, however it ends. A launch that finds
+//! the name taken hands its links to the app holding it, which comes to the front, and goes. Every user
+//! on the machine shares these names, so each end checks that the other is the same user.
+use std::io::{ErrorKind, Read, Write};
+use std::os::fd::AsRawFd;
+use std::os::linux::net::SocketAddrExt;
+use std::os::unix::net::{SocketAddr, UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// How long either end waits for the other.
+const TIMEOUT: Duration = Duration::from_secs(2);
+/// The most one launch can hand over.
+const CAP: u64 = 64 * 1024;
+
+/// What [`claim`] decided.
+pub enum Claim {
+    /// This is the board's one app: what other launches send arrives at the socket.
+    First(UnixListener),
+    /// Another app had it, and took the links.
+    HandedOver,
+    /// The name can't be had, or its holder didn't answer; run anyway.
+    Alone,
+}
+
+/// The links among a launch's arguments: what the desktop passes for a clicked `<scheme>://` link.
+pub fn links(args: &[String]) -> Vec<String> {
+    args.iter().skip(1).filter(|a| a.contains("://")).cloned().collect()
+}
+
+/// Become this board's one app, or hand `msgs` (links, or none: come to the front) to the one running.
+pub fn claim(msgs: &[String]) -> Claim {
+    let data = taskboardd::config::Config::load().map(|c| c.data).unwrap_or_else(|_| taskboardd::config::default_data_dir());
+    // SAFETY: a plain query.
+    let uid = unsafe { libc::geteuid() };
+    claim_named(&format!("taskboard-app-{uid}-{:016x}", fnv(&data.to_string_lossy())), msgs)
+}
+
+fn claim_named(name: &str, msgs: &[String]) -> Claim {
+    let why = match SocketAddr::from_abstract_name(name).and_then(|a| UnixListener::bind_addr(&a)) {
+        Ok(l) => return Claim::First(l),
+        Err(e) if e.kind() == ErrorKind::AddrInUse => match send(name, msgs) {
+            Ok(true) => return Claim::HandedOver,
+            Ok(false) => "it's another user's, or just closed".to_string(),
+            Err(e) => e.to_string(),
+        },
+        Err(e) => e.to_string(),
+    };
+    crate::log::info(format!("couldn't be the board's one app: {why}"));
+    Claim::Alone
+}
+
+/// FNV-1a: the same in every build, unlike std's hasher.
+fn fnv(s: &str) -> u64 {
+    s.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Is the other end of `s` run by this user?
+fn same_user(s: &UnixStream) -> bool {
+    let mut cred = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
+    let mut len = size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: `cred` and `len` are ours, and `len` is `cred`'s size.
+    let ok = unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) } == 0;
+    // SAFETY: a plain query.
+    ok && cred.uid == unsafe { libc::geteuid() }
+}
+
+/// Hands `msgs` to the app listening on `name`. False when there's none, or it's another user's.
+fn send(name: &str, msgs: &[String]) -> std::io::Result<bool> {
+    let mut s = match UnixStream::connect_addr(&SocketAddr::from_abstract_name(name)?) {
+        Ok(s) => s,
+        Err(e) if e.kind() == ErrorKind::ConnectionRefused => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    if !same_user(&s) {
+        return Ok(false);
+    }
+    s.set_write_timeout(Some(TIMEOUT))?;
+    s.set_read_timeout(Some(TIMEOUT))?;
+    s.write_all(msgs.join("\n").as_bytes())?;
+    s.shutdown(std::net::Shutdown::Write)?;
+    // Wait until it has them (it closes its end): this process goes next.
+    let _ = s.read(&mut [0u8; 1]);
+    Ok(true)
+}
+
+/// Passes what each later launch hands over on to `tx`, on a thread of its own.
+pub fn listen(listener: UnixListener, tx: async_channel::Sender<Vec<String>>) {
+    let _ = std::thread::Builder::new().name("links".into()).spawn(move || {
+        for s in listener.incoming() {
+            let Ok(s) = s else {
+                // Out of file descriptors, say: don't spin.
+                std::thread::sleep(Duration::from_millis(200));
+                continue;
+            };
+            if !same_user(&s) || s.set_read_timeout(Some(TIMEOUT)).is_err() {
+                continue;
+            }
+            let mut body = String::new();
+            if (&s).take(CAP).read_to_string(&mut body).is_err() {
+                continue;
+            }
+            let msgs = body.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
+            if tx.send_blocking(msgs).is_err() {
+                return;
+            }
+        }
+    });
+}
+
+/// Opens a file or folder in what the desktop opens it with, off the calling thread.
+pub fn open(path: &Path) {
+    let path = path.to_path_buf();
+    std::thread::spawn(move || xdg_open(&path));
+}
+
+/// Waits for `xdg-open`, which some desktops keep around as long as the program it started.
+fn xdg_open(path: &Path) {
+    match std::process::Command::new("xdg-open").arg(path).stdin(std::process::Stdio::null()).status() {
+        Ok(s) if s.success() => {}
+        Ok(s) => crate::log::info(format!("couldn't open {} (xdg-open: {s})", path.display())),
+        Err(e) => crate::log::info(format!("couldn't open {} (xdg-open: {e})", path.display())),
+    }
+}
+
+/// Shows `path` selected in the desktop's file manager; with none that can, opens its folder.
+pub fn reveal(path: &Path) {
+    if let Err(e) = show_items(path) {
+        crate::log::info(format!("no file manager to show {} in: {e}", path.display()));
+        xdg_open(path.parent().unwrap_or(path));
+    }
+}
+
+fn show_items(path: &Path) -> zbus::Result<()> {
+    let bus = zbus::blocking::Connection::session()?;
+    let uris = [file_uri(path)];
+    bus.call_method(Some("org.freedesktop.FileManager1"), "/org/freedesktop/FileManager1", Some("org.freedesktop.FileManager1"), "ShowItems", &(&uris[..], ""))?;
+    Ok(())
+}
+
+fn file_uri(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let mut uri = String::from("file://");
+    for b in path.as_os_str().as_bytes() {
+        match b {
+            b'/' | b'-' | b'_' | b'.' | b'~' => uri.push(*b as char),
+            b if b.is_ascii_alphanumeric() => uri.push(*b as char),
+            b => uri.push_str(&format!("%{b:02X}")),
+        }
+    }
+    uri
+}
+
+/// The app's own folder for what it remembers between launches.
+pub fn state_dir() -> PathBuf {
+    taskboardd::config::xdg("XDG_STATE_HOME", "~/.local/state").join("com.mrgnhnt.taskboard")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_second_launch_hands_its_links_to_the_first() {
+        let name = format!("taskboard-app-test-{}", std::process::id());
+        let link = "taskboard://task/T3".to_string();
+        assert!(!send(&name, std::slice::from_ref(&link)).unwrap(), "nothing listens yet");
+        let Claim::First(listener) = claim_named(&name, &[]) else { panic!("the name is free") };
+        let (tx, rx) = async_channel::unbounded();
+        listen(listener, tx);
+        for msgs in [vec![link.clone(), "taskboard://goal/G1".into()], vec![]] {
+            assert!(matches!(claim_named(&name, &msgs), Claim::HandedOver));
+            assert_eq!(rx.recv_blocking().unwrap(), msgs);
+        }
+    }
+
+    #[test]
+    fn links_are_the_arguments_with_a_scheme() {
+        let args = ["app", "--after", "taskboard://task/T3", "x"].map(String::from);
+        assert_eq!(links(&args), vec!["taskboard://task/T3"]);
+        assert!(links(&["taskboard://app".to_string()]).is_empty(), "the program itself isn't one");
+    }
+
+    #[test]
+    fn a_file_uri_escapes_what_a_uri_cannot_hold() {
+        assert_eq!(file_uri(Path::new("/home/alex/My board#1.zip")), "file:///home/alex/My%20board%231.zip");
+    }
+}

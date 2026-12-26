@@ -74,7 +74,7 @@ pub fn parked_why(app: &App, t: &Row, s: &Row) -> Option<(String, Option<f64>)> 
         return Some((format!("it waits on {}", app.cfg.owner), None));
     }
     if t.s("status") == Some("working") && s.i("midna_wait").unwrap_or(0) > 0 {
-        return Some(("Midna holds its work while the Mac is busy".into(), None));
+        return Some((crate::phone_net::here("Midna holds its work while the Mac is busy"), None));
     }
     None
 }
