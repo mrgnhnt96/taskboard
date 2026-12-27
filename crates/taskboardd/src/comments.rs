@@ -562,7 +562,8 @@ pub fn task_refusal(app: &crate::app::App, t: &crate::util::Row, cwd: Option<&st
     let repo = crate::projects::project_path(app, t.s("project"))?.or_else(|| t.s("repo_path").map(|s| s.to_string()));
     let dirs: Vec<String> = dir.into_iter().chain(repo).collect();
     let known = known_tips(app, t, &pr_side(&rec, "base"))?;
-    Ok(refusal(&app.cfg, pr_adds(&app.cfg.comments, &dirs, &rec, &known), "this PR", what))
+    let parents = open_parents(app, t, &pr_side(&rec, "branch"))?;
+    Ok(refusal(&app.cfg, pr_adds(&app.cfg.comments, &dirs, &rec, &known, &parents), "this PR", what))
 }
 
 /// Of `found` in the checkout at `dir`, what the task wrote: a line one of its recorded edits wrote or
@@ -653,6 +654,19 @@ fn known_tips(app: &crate::app::App, t: &crate::util::Row, branch: &str) -> crat
     Ok(out)
 }
 
+/// The branches of the unmerged tasks this one builds on, each with the last head the board saw on it.
+/// The PR may go into another branch, a feature branch they were all cut from, and still hold their
+/// commits. A parent on the PR's own `branch` is left out: its tip would hide the PR's own comments.
+fn open_parents(app: &crate::app::App, t: &crate::util::Row, branch: &str) -> crate::util::Result<Vec<String>> {
+    let mut out = vec![];
+    for n in crate::waitsfor::deps(t) {
+        let Some(o) = crate::board::find_task(app, Some(n))?.filter(|o| !crate::stack::merged(o)) else { continue };
+        let Some(b) = crate::stack::branch(&o).filter(|b| bare(b) != bare(branch)) else { continue };
+        out.extend([b].into_iter().chain(crate::waitsfor::head_of(&o)).filter(|x| !x.is_empty()));
+    }
+    Ok(out)
+}
+
 struct Git(Option<std::path::PathBuf>);
 
 impl Git {
@@ -680,14 +694,16 @@ fn pr_side(rec: &Value, key: &str) -> String {
 }
 
 /// The comments the PR in `rec` (`pr_flow.rec`) adds: `merge-base(base, head)..head`, the diff the PR
-/// shows, or from the default branch's fork when that is nearer the head (see `fork_point`), read in the first of `dirs` that has its commits. `known` holds tips the board saw on the base
-/// since the host last read the PR. A checkout on the PR's branch counts its uncommitted work too.
-pub fn pr_adds(c: &CommentsConfig, dirs: &[String], rec: &Value, known: &[String]) -> Vec<Found> {
+/// shows, or from the fork of the default branch or one of `parents` when that is nearer the head (see
+/// `fork_point` and `open_parents`), read in the first of `dirs` that has its commits. `known` holds
+/// tips the board saw on the base since the host last read the PR. A checkout on the PR's branch counts
+/// its uncommitted work too.
+pub fn pr_adds(c: &CommentsConfig, dirs: &[String], rec: &Value, known: &[String], parents: &[String]) -> Vec<Found> {
     if !c.guard {
         return vec![];
     }
     let git = Git(crate::proc::which("git"));
-    let Some((dir, head, diff)) = dirs.iter().filter(|d| Path::new(d.as_str()).is_dir()).find_map(|d| pr_diff(&git, d, rec, known).map(|(h, diff)| (d, h, diff))) else {
+    let Some((dir, head, diff)) = dirs.iter().filter(|d| Path::new(d.as_str()).is_dir()).find_map(|d| pr_diff(&git, d, rec, known, parents).map(|(h, diff)| (d, h, diff))) else {
         return vec![];
     };
     diff_adds_in(c, &diff, |f| match &head {
@@ -697,14 +713,15 @@ pub fn pr_adds(c: &CommentsConfig, dirs: &[String], rec: &Value, known: &[String
 }
 
 /// The PR's diff, and the commit its new side is (None: the checkout's working tree).
-fn pr_diff(git: &Git, dir: &str, rec: &Value, known: &[String]) -> Option<(Option<String>, String)> {
+fn pr_diff(git: &Git, dir: &str, rec: &Value, known: &[String], parents: &[String]) -> Option<(Option<String>, String)> {
     let (base, branch) = (pr_side(rec, "base"), pr_side(rec, "branch"));
     let here = git.run(dir, &["rev-parse", "--abbrev-ref", "HEAD"]).is_some_and(|b| b.trim() == branch);
     let h = if here { "HEAD".to_string() } else { tip(git, dir, &branch, &pr_side(rec, "head"))? };
     let tips: Vec<String> = known.iter().cloned().chain([pr_side(rec, "base_head")]).collect();
     let on_base = nearest_fork(git, dir, &base, &tips, &h);
     let on_default = default_branch(git, dir).filter(|d| bare(d) != bare(&base)).and_then(|d| nearest_fork(git, dir, &d, &[], &h));
-    let fork = nearest(git, dir, on_base.into_iter().chain(on_default), &h)?;
+    let on_parents = parents.iter().filter_map(|p| nearest_fork(git, dir, p, &[], &h));
+    let fork = nearest(git, dir, on_base.into_iter().chain(on_default).chain(on_parents), &h)?;
     let mut args = vec!["diff", "--no-color", "--no-ext-diff", "-U0", "--diff-filter=AMR", fork.as_str()];
     if !here {
         args.push(&h);
