@@ -2,6 +2,7 @@
 //! whatever branch the task's old checkout is on now. #920, #921: with the base at its current tip.
 //! #962: still so when the board can't fetch the base and the host's base SHA predates the move.
 //! #977: and when the stacked base is far behind `main` and the branch was rebased onto `main`.
+//! #1430: a stacked PR that goes into another branch isn't held to its parent task's comments.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -283,4 +284,78 @@ fn a_branch_stacked_on_a_base_behind_main_is_judged_from_mains_fork() {
     commit(&b.repo(), "b.rs", "// explains b\nfn b() {}\n");
     let found = taskboardd::comments::branch_adds(cfg, &repo, Some("parent"));
     assert_eq!(found.len(), 1, "only the branch's own comment counts");
+}
+
+/// #1430: `feat` builds on `parent`, but its PR goes into `feature`, the longer-lived branch `parent`
+/// was cut from. `parent` gains a commit with a comment, and `feat` follows with `rebase --onto`.
+fn stacked_into_a_feature_branch(link: &str) -> (Board, i64) {
+    let dir = tempfile::tempdir().unwrap();
+    let origin = dir.path().join("origin.git");
+    git(dir.path(), &["init", "-q", "--bare", "-b", "main", &origin.to_string_lossy()]);
+    let repo = dir.path().join("webapp");
+    clone(&origin, &repo);
+    commit(&repo, "a.rs", "fn a() {}\n");
+    git(&repo, &["push", "-q", "-u", "origin", "main"]);
+    git(&repo, &["switch", "-q", "-c", "feature"]);
+    let feature = commit(&repo, "feature.rs", "fn feature() {}\n");
+    git(&repo, &["push", "-q", "-u", "origin", "feature"]);
+    git(&repo, &["switch", "-q", "-c", "parent"]);
+    let old_parent = commit(&repo, "parent.rs", "fn parent() {}\n");
+    git(&repo, &["push", "-q", "-u", "origin", "parent"]);
+    git(&repo, &["switch", "-q", "-c", "feat"]);
+    commit(&repo, "b.rs", "fn b() {}\n");
+    let b = board(dir);
+    let id = b.hand_in();
+
+    git(&repo, &["switch", "-q", "parent"]);
+    let new_parent = commit(&repo, "more.rs", "// the parent's note\nfn more() {}\n");
+    git(&repo, &["push", "-q", "origin", "parent"]);
+    git(&repo, &["rebase", "-q", "--onto", "origin/parent", &old_parent, "feat"]);
+    git(&repo, &["push", "-q", "-u", "origin", "feat"]);
+    let head = git(&repo, &["rev-parse", "HEAD"]);
+
+    let parent = api::dispatch(&b.app, "POST", "/tasks", &Query::new(), &json!({"title": "Parent", "project": "webapp"})).unwrap()["id"].as_i64().unwrap();
+    let flow = json!({"head": new_parent, "rec": {"branch": "parent", "head": new_parent}}).to_string();
+    b.app.db.x("UPDATE tasks SET status = 'done', pr_state = 'OPEN', pr_flow = ? WHERE id = ?", p![flow, parent]).unwrap();
+    let linked = if link == "waits_for" { json!([parent]) } else { json!(parent) };
+    b.app.db.x(&format!("UPDATE tasks SET {link} = ? WHERE id = ?"), p![linked.to_string(), id]).unwrap();
+    b.pr_into("feature", &head, &feature);
+    (b, id)
+}
+
+#[test]
+fn tb_pr_wait_passes_over_the_parents_comments_when_the_pr_goes_into_another_branch() {
+    for link in ["pr_after", "waits_for"] {
+        let (b, id) = stacked_into_a_feature_branch(link);
+        b.pr_wait(id).unwrap_or_else(|e| panic!("{link}: the comment is the parent's, not the PR's: {}", e.message));
+
+        git(&b.repo(), &["switch", "-q", "--detach", "main"]);
+        b.pr_wait(id).unwrap_or_else(|e| panic!("{link}: judged from another checkout too: {}", e.message));
+    }
+}
+
+#[test]
+fn tb_pr_wait_still_refuses_the_tasks_own_comment_when_the_pr_goes_into_another_branch() {
+    for link in ["pr_after", "waits_for"] {
+        let (b, id) = stacked_into_a_feature_branch(link);
+        commit(&b.repo(), "b.rs", "// explains b\nfn b() {}\n");
+        git(&b.repo(), &["push", "-q", "origin", "feat"]);
+
+        let e = b.pr_wait(id).unwrap_err();
+        assert_eq!(e.status, 409);
+        assert!(e.message.contains("this PR adds a code comment") && e.message.contains("b.rs:1"), "{link}: {}", e.message);
+        assert!(!e.message.contains("the parent's note"), "{link}: {}", e.message);
+    }
+}
+
+#[test]
+fn tb_pr_wait_refuses_a_comment_on_a_branch_the_task_shares_with_the_one_it_builds_on() {
+    let (b, id) = stacked_into_a_feature_branch("pr_after");
+    let head = commit(&b.repo(), "b.rs", "// explains b\nfn b() {}\n");
+    git(&b.repo(), &["push", "-q", "origin", "feat"]);
+    let flow = json!({"head": head, "rec": {"branch": "feat", "head": head}}).to_string();
+    b.app.db.x("UPDATE tasks SET pr_flow = ? WHERE id = (SELECT pr_after FROM tasks WHERE id = ?)", p![flow, id]).unwrap();
+
+    let e = b.pr_wait(id).unwrap_err();
+    assert!(e.message.contains("b.rs:1"), "{}", e.message);
 }
