@@ -105,6 +105,8 @@ the 5-hour usage runs out (Midna's own usage reading works too). See `plugin/REA
   a small summary per day for a year (cleaned up nightly).
 - **Work hours** and **usage**: outside the hours (or with the 5-hour usage used up) nothing new starts, and
   idle task terminals are closed so they don't sit on a stale conversation; they restart from their handoff.
+  After hours they stay open while you're around, and close once you've been away from the computer for
+  `[limits] idle_close_mins` (at least 15 minutes).
 - Every task also has a plain-text copy at `~/.config/taskboard/tasks/T<n>.md`.
 
 ## Configuration

@@ -6,8 +6,8 @@ use serde_json::{json, Value};
 use taskboardd::api::{self, Query};
 use taskboardd::app::App;
 use taskboardd::config::Config;
-use taskboardd::util::RowExt;
-use taskboardd::{board, jobs, midna, p, prflow, reports, runner};
+use taskboardd::util::{now_ts, RowExt};
+use taskboardd::{board, clock, jobs, midna, p, prflow, reports, runner};
 
 struct Board {
     app: Arc<App>,
@@ -754,9 +754,16 @@ fn an_answer_waits_while_claude_shows_a_prompt() {
     assert!(b.jobs("message").is_empty(), "a permission prompt is waiting, so nothing is typed over it");
 }
 
+/// The owner gave their last input `secs` ago, on this test's own away log.
+fn owner_away(secs: f64) {
+    clock::own_logs();
+    clock::set_away_now(Some(now_ts() - secs));
+}
+
 #[test]
 fn a_terminal_waiting_out_a_usage_limit_stays_open_after_hours() {
     let b = new_board();
+    owner_away(3600.0);
     let h = b.post("/hours", json!({"on": true, "start": "00:00", "end": "00:01", "days": "mon"}));
     if h["open"].as_bool().unwrap() {
         return;
@@ -779,6 +786,7 @@ fn a_terminal_waiting_out_a_usage_limit_stays_open_after_hours() {
 #[test]
 fn tasks_closed_idle_after_hours_start_again() {
     let b = new_board();
+    owner_away(3600.0);
     let h = b.post("/hours", json!({"on": true, "start": "00:00", "end": "00:01", "days": "mon"}));
     if h["open"].as_bool().unwrap() {
         return;
