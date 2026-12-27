@@ -1,6 +1,8 @@
-//! A design task's terminal doesn't wait on an owner who isn't there: it closes after work hours, or
-//! when the owner has been away past `[limits] idle_close_mins`. A design waiting on approval keeps
-//! waiting; one still being worked on starts again only once the owner is back in Midna or Taskboard.
+//! Terminals and an owner who isn't there. After work hours any task's idle terminal closes, but only
+//! once the owner has been away a while: around, they may still be using it (#1449). A design task's
+//! also closes inside the hours when the owner has been away past `[limits] idle_close_mins`. A design
+//! waiting on approval keeps waiting; one still being worked on starts again only once the owner is
+//! back in Midna or Taskboard.
 
 use std::sync::Arc;
 
@@ -75,11 +77,85 @@ impl Board {
     }
 }
 
+/// The owner gave their last input `mins` ago.
+fn away(mins: f64) {
+    clock::set_away_now(Some(now_ts() - mins * 60.0));
+}
+
+#[test]
+fn an_idle_terminal_stays_open_after_hours_until_the_owner_is_away() {
+    let b = new_board();
+    let Some(()) = b.hours_closed() else { return };
+    b.post("/limits", json!({"idle_close_mins": 30}));
+    b.on_terminal("code", "idle", 120.0);
+    clock::note_input_read(true);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "the owner is around: they may be doing what it asked for");
+
+    away(20.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "away under the idle limit");
+
+    away(31.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1, "away past the idle limit: it closes, though it only sat idle two minutes");
+}
+
+#[test]
+fn a_terminal_with_a_question_stays_open_after_hours_until_the_owner_is_away() {
+    let b = new_board();
+    let Some(()) = b.hours_closed() else { return };
+    b.post("/limits", json!({"idle_close_mins": 30}));
+    let id = b.on_terminal("code", "idle", 3600.0);
+    b.app.db.x("UPDATE tasks SET status = 'needs', needs_reason = 'question', question = '10 or 30 retries?' WHERE id = ?", p![id]).unwrap();
+    clock::note_input_read(true);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "the owner is around to answer");
+
+    away(31.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1);
+}
+
+#[test]
+fn the_after_hours_close_still_runs_with_the_idle_close_off() {
+    let b = new_board();
+    let Some(()) = b.hours_closed() else { return };
+    b.post("/limits", json!({"idle_close_mins": 0}));
+    b.on_terminal("code", "idle", 3600.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "the owner is around");
+
+    away(16.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1, "0 turns the idle close off, not this one: it closes once they count as away");
+}
+
+#[test]
+fn where_nothing_can_tell_the_owner_is_away_the_terminals_idle_time_counts() {
+    let b = new_board();
+    let Some(()) = b.hours_closed() else { return };
+    b.post("/limits", json!({"idle_close_mins": 30}));
+    b.on_terminal("code", "idle", 31.0 * 60.0);
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "the board just started and hasn't looked yet");
+
+    clock::note_input_read(false);
+    b.app.db.x("UPDATE sessions SET status_at = ? WHERE id = 's1'", p![iso(now_ts() - 20.0 * 60.0)]).unwrap();
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert!(b.closes(board::HOURS_CLOSE).is_empty(), "idle under the limit");
+
+    b.app.db.x("UPDATE sessions SET status_at = ? WHERE id = 's1'", p![iso(now_ts() - 31.0 * 60.0)]).unwrap();
+    runner::close_idle_after_hours(&b.app).unwrap();
+    assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1);
+}
+
 #[test]
 fn a_design_closed_after_hours_starts_again_once_the_owner_is_back() {
     let b = new_board();
     let Some(()) = b.hours_closed() else { return };
     let id = b.on_terminal("design", "idle", 3600.0);
+    away(60.0);
     runner::close_idle_after_hours(&b.app).unwrap();
     assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1, "a design's terminal closes after hours");
     b.closed();
@@ -99,6 +175,7 @@ fn a_design_waiting_on_approval_keeps_waiting_when_closed_after_hours() {
     let Some(()) = b.hours_closed() else { return };
     let id = b.on_terminal("design", "needs", 3600.0);
     b.waits_for_approval(id);
+    away(60.0);
     runner::close_idle_after_hours(&b.app).unwrap();
     assert_eq!(b.closes(board::HOURS_CLOSE).len(), 1, "its terminal waits on the owner, marked needs: it still closes");
     b.closed();

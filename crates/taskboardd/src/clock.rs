@@ -31,7 +31,7 @@ const MIN_SLEEP_SECS: f64 = 15.0;
 const KEEP_SECS: f64 = 14.0 * 86400.0;
 const SETTING: &str = "sleeps";
 /// No input for this long and the owner is away, from their last input.
-const AWAY_SECS: f64 = 15.0 * 60.0;
+pub const AWAY_SECS: f64 = 15.0 * 60.0;
 const AWAY_SETTING: &str = "aways";
 const SEEN_SETTING: &str = "owner_seen";
 /// How often the watcher asks macOS for the front app, while the owner's input goes on.
@@ -45,6 +45,8 @@ struct Logs {
     aways: Vec<(f64, f64)>,
     /// When the owner's current stretch away began, while it goes on.
     away_now: Option<f64>,
+    /// Whether the owner's input can be read here, once the watcher has looked.
+    reads_input: Option<bool>,
     /// When the owner was last in Midna or Taskboard.
     seen: Option<f64>,
 }
@@ -108,6 +110,18 @@ pub fn set_away_now(from: Option<f64>) {
 /// When the owner's current stretch away began, while it goes on.
 pub fn away_since() -> Option<f64> {
     logs(|l| l.away_now)
+}
+
+/// Notes whether a look at the owner's input got an answer. One answer is enough: Linux gives none
+/// between two asks.
+pub fn note_input_read(read: bool) {
+    logs(|l| l.reads_input = Some(read || l.reads_input == Some(true)))
+}
+
+/// Whether nothing here can tell when the owner is away (a Linux desktop with no idle hint, say), so
+/// `away_since` stays empty. False until the watcher has looked.
+pub fn cant_tell_away() -> bool {
+    logs(|l| l.reads_input == Some(false))
 }
 
 /// Remembers that the owner was in Midna or Taskboard at `at`.
@@ -284,7 +298,9 @@ fn away_step(away: Option<f64>, idle: f64, now: f64) -> (Option<f64>, Option<(f6
 
 /// Notes the start and end of each stretch away from the idle time now.
 fn check_away(app: &App) {
-    let Some(idle) = idle_secs() else { return };
+    let idle = idle_secs();
+    note_input_read(idle.is_some());
+    let Some(idle) = idle else { return };
     let (next, ended) = away_step(logs(|l| l.away_now), idle, now_ts());
     set_away_now(next);
     if let Some((from, to)) = ended {

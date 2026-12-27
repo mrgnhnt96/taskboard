@@ -717,6 +717,8 @@ pub fn offline_too_long(app: &App) -> Result<()> {
     Ok(())
 }
 
+/// Closes idle task terminals once the work hours are over and the owner is gone (`owner_gone`). While
+/// they're around it leaves them be: they may be doing what the agent just asked for (#1449).
 pub fn close_idle_after_hours(app: &App) -> Result<()> {
     if hours::is_open(app) {
         return Ok(());
@@ -726,12 +728,24 @@ pub fn close_idle_after_hours(app: &App) -> Result<()> {
             continue;
         }
         // Parked until a set time: closing its terminal would lose what wakes it.
-        if crate::wait_until::waiting(&t) || hours::task_open(app, &t)? {
+        if !owner_gone(app, &s) || crate::wait_until::waiting(&t) || hours::task_open(app, &t)? {
             continue;
         }
         app.db.tx(|| close_for(app, &s, &t, board::HOURS_CLOSE, "It's idle after work hours"))?;
     }
     Ok(())
+}
+
+/// Whether the owner has been away long enough to close terminal `s` after hours: no input for `[limits]
+/// idle_close_mins`, and never less than what counts as away at all (`clock::AWAY_SECS`). So 0, which
+/// turns the other idle closes off, still closes here. Where nothing can tell whether they're away, the
+/// terminal's own idle time counts instead.
+fn owner_gone(app: &App, s: &Row) -> bool {
+    let secs = (limits::get(app).idle_close_mins as f64 * 60.0).max(crate::clock::AWAY_SECS);
+    match crate::clock::away_since() {
+        Some(away) => now_ts() - away >= secs,
+        None => crate::clock::cant_tell_away() && age_secs(s.s("status_at")).unwrap_or(0.0) >= secs,
+    }
 }
 
 /// Whether terminal `s` sits at its prompt: idle, or (a design task's) marked as waiting on the owner.

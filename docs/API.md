@@ -1278,6 +1278,9 @@ by the board's, and once after an upgrade every repo the board has known is swep
   a new terminal with that message: its conversation carries on (`--resume`) under `warm_tokens`/`warm_idle_mins`,
   else it starts fresh from the handoff with the message after it. Answering its question does the same. Jobs that come
   while that terminal opens wait and reach it once it takes the task, which clears `idle_closed`.
+  It's also how long the owner must have been away (no keyboard or mouse input) before the board closes idle task
+  terminals outside the work hours (close purpose `hours_close`), and never less than 15 minutes, so 0 doesn't turn that
+  close off. Where the board can't read the owner's input, the terminal must have sat idle that long instead.
 
 ### History
 | Path | Body | Notes |
