@@ -142,6 +142,10 @@ scripts/dev-app.sh --seed                                    # install "Taskboar
 scripts/dev-app.sh --name a --runner                         # a throwaway "Taskboard Dev a" that can run work (--uninstall removes it all)
 ```
 
+GitHub runs no tests on a PR or a push. The Windows, Linux and phone app tests (`build-windows.yml`,
+`build-linux.yml` and `mobile.yml` in `.github/workflows/`) run on `main` every night, each unless nothing it
+tests changed since it last passed there. To run one on a branch: `gh workflow run mobile.yml --ref <branch>`.
+
 A board on any data folder but the default runs without its runner (it never opens or closes terminals,
 moves tickets or sends notifications) unless you pass `--runner`.
 

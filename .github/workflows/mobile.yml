@@ -1,7 +1,12 @@
 name: Phone app
 
-# Started by hand: analyzes and tests the Flutter app in mobile/. The Swift that stays needs a Mac to build, so its tests aren't here.
+# Every night on main, unless nothing it tests changed since it last passed there (changed.yml), and by
+# hand on any branch: analyzes and tests the Flutter app in mobile/. The Swift that stays needs a Mac to
+# build, so its tests aren't here.
 on:
+  schedule:
+    # UTC, so night in the US. Not on the hour, when GitHub is busiest and starts runs late.
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +17,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changed:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/changed.yml
+    with:
+      paths: >-
+        mobile docs/phone-api docs/PHONE-API.md
+        design/phone/theme.tokens.json crates/taskboard-app/assets/fonts
+        .github/workflows/mobile.yml
+
   test:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

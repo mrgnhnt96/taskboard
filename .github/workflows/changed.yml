@@ -1,0 +1,46 @@
+name: Changed since the last pass
+
+# Lets a nightly run skip when there's nothing new to test: `run` is false when none of `paths` changed on
+# main since the calling workflow last passed there. A night that failed counts for nothing, so its tests
+# run again the next night, until they pass. A run started by hand always runs.
+on:
+  workflow_call:
+    inputs:
+      paths:
+        description: The files and folders the workflow tests, separated by spaces or lines
+        required: true
+        type: string
+    outputs:
+      run:
+        description: Whether to run the tests, true or false
+        value: ${{ jobs.changed.outputs.run }}
+
+jobs:
+  changed:
+    name: Anything new?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # github.workflow is the calling workflow's name here.
+      - name: Look for changes
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          WORKFLOW: ${{ github.workflow }}
+          PATHS: ${{ inputs.paths }}
+        run: |
+          answer() { echo "$2"; echo "run=$1" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$EVENT" = schedule ] || answer true "Started by hand: running."
+          last=$(gh run list --workflow "$WORKFLOW" --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          [ -n "$last" ] || answer true "It never passed on main: running."
+          git fetch --quiet --depth 1 origin "$last" || answer true "Can't get $last, where it last passed: running."
+          # Split on purpose: one argument per path.
+          changed=$(git diff --name-only "$last" HEAD -- $PATHS)
+          [ -n "$changed" ] || answer false "Nothing it tests changed since it passed on $last: skipping."
+          echo "$changed"
+          answer true "Changed since it passed on $last: running."

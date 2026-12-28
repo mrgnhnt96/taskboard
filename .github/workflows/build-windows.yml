@@ -1,7 +1,7 @@
 name: Build and test (Windows)
 
-# Started by hand on a branch or main: builds the daemon, tb and the app on Windows and runs their
-# tests there:
+# Every night on main, unless nothing it tests changed since it last passed there (changed.yml), and by
+# hand on any branch: builds the daemon, tb and the app on Windows and runs their tests there:
 #
 #   taskboardd --lib     its unit tests
 #   taskboardd --test it its integration tests (they start real temp boards), all but three
@@ -14,6 +14,9 @@ name: Build and test (Windows)
 # And the app's two tests that fail on macOS too: one expects posts sent side by side to land in order,
 # the other an older order of the sidebar's rows.
 on:
+  schedule:
+    # UTC, so night in the US. Not on the hour, when GitHub is busiest and starts runs late.
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +42,20 @@ defaults:
     shell: bash
 
 jobs:
+  changed:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/changed.yml
+    with:
+      paths: >-
+        crates plugin vendor scripts packaging/assets
+        docs/phone-api docs/PHONE-API.md config.example.toml
+        Cargo.toml Cargo.lock .cargo .github/workflows/build-windows.yml
+
   test:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: windows-2022
     timeout-minutes: 60
 
