@@ -374,6 +374,14 @@ fn hold(app: &App, tid: i64, sid: &str, by: &str) -> Result<bool> {
     })
 }
 
+/// Whether what task `t` waits on is a Claude permission prompt, not a question its agent asked.
+pub fn asks_permission(t: &Row) -> bool {
+    t.s("status") == Some("needs")
+        && t.s("needs_reason") == Some("attention")
+        && !crate::ask::is_picker(t)
+        && board::task_context(t).get("permission").is_some_and(|p| p["message"].as_str().is_some_and(|m| t.s("question") == Some(m)))
+}
+
 /// The board's verdict on the permission prompt task `t` waits on in terminal `sid` (its own when None):
 /// `{verdict, why, prompt}`, only while that prompt is the one the task waits on.
 pub fn verdict_on(t: &Row, sid: Option<&str>) -> Option<Value> {

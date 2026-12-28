@@ -268,6 +268,20 @@ fn a_question_goes_out_once_and_comes_back_when_its_answered() {
 }
 
 #[test]
+fn a_permission_prompt_isnt_sent_but_a_question_after_it_is() {
+    let mut b = paired();
+    let id = b.task("Add a gift card page", None, "working");
+    let prompt = "Claude needs your permission";
+    let ctx = json!({"permission": {"sid": "s1", "id": "a", "message": prompt}});
+    board::save_context(&b.app, id, ctx.as_object().unwrap(), false).unwrap();
+    b.set(id, fields!["status" => "needs", "needs_reason" => "attention", "question" => prompt]);
+    assert_eq!(b.look().len(), 0);
+
+    b.set(id, fields!["question" => "Which page should it link from?"]);
+    assert_eq!(b.one().body(), "Which page should it link from?");
+}
+
+#[test]
 fn an_update_that_words_alerts_another_way_sends_none_again() {
     let mut b = paired();
     let id = b.asks("Which page should it link from?");
