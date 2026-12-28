@@ -861,7 +861,7 @@ extension doesn't change shows as it was sent.
 
 | `kind` | `what` | Sent for | Category |
 |---|---|---|---|
-| `question` | `question` | An agent asks something | See below |
+| `question` | `question` | An agent asks something. Not a Claude permission prompt, which only shows on Needs you | See below |
 | `approve` | `design`, `todo`, `stage`, `plan` | A design to approve, a to-do, a goal at a review stop, a new plan ready | `tb.approve` |
 | `broken` | `task`, `terminal`, `release`, `plan`, `urgent` | A failed task, a closed terminal, a failed release, planning that failed, an urgent problem such as a broken main | `tb.broken` |
 | `idle` | `idle` | Work is ready but nothing has run for 10 minutes in work hours. Once, until something runs | `tb.idle` |

@@ -24,7 +24,7 @@ use crate::apns::{self, Client, Key, Push, Sent, Stand};
 use crate::app::App;
 use crate::phone_push_text::{withdrawal, About, Alert, Kind};
 use crate::util::*;
-use crate::{ask, board, design, fields, home, hours, human, p, phone_needs, phones};
+use crate::{ask, board, design, fields, home, hours, human, monitor, p, phone_needs, phones};
 
 /// `said` is `WORDING` and the hash of the words last sent under the key: empty until Apple took it, `SEEN`
 /// when it waited before the phone asked for notifications. `gone_at` is since when it's to be taken back.
@@ -284,6 +284,9 @@ impl Look<'_> {
             about.design(&title)
         } else if human::is(t) {
             about.todo(&title)
+        } else if monitor::asks_permission(t) {
+            // Claude's own permission prompt: it shows on Needs you, and the phone isn't told.
+            return Ok(());
         } else if home::agent_waiting(t) {
             about.question(&t.st("question"), &ask::card(t))
         } else {
