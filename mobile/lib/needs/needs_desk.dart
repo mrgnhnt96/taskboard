@@ -93,7 +93,7 @@ class NeedsDesk extends ChangeNotifier {
       mac,
       item,
       draft: old?.draft ?? const Draft(),
-      held: _answers.where((one) => one.id == id && one.ends.isAfter(clock.now())).firstOrNull,
+      held: heldAnswer(id),
     );
     return _matters[id] = matter..addListener(_changed);
   }
@@ -217,6 +217,9 @@ class NeedsDesk extends ChangeNotifier {
         if (ids.contains(one.mac) && one.ends.isAfter(clock.now())) one,
     ]..sort((one, other) => one.ends.compareTo(other.ends));
   }
+
+  HeldAnswer? heldAnswer(String id) =>
+      _answers.where((one) => one.id == id && one.ends.isAfter(clock.now())).firstOrNull;
 
   /// The question of a held answer, which its Mac lists nowhere else.
   NeedsItem? heldItem(String key, MacStore mac) =>

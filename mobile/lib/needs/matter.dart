@@ -172,13 +172,17 @@ class Matter extends Shown with Attaching {
     changed();
   }
 
-  /// The Mac holds an answer to it, maybe one given on the Mac.
+  /// The Mac holds an answer to it, maybe one given on the Mac. It said the item was gone before it says this.
   void learnHeld(NeedsItem item, HeldAnswer held) {
-    if (deed.doing != null || (_outcome?.isElsewhere ?? false)) return;
+    if (deed.doing != null) return;
+    _hold(item, held);
+    changed();
+  }
+
+  void _hold(NeedsItem item, HeldAnswer held) {
     _item = item;
     _isPutOff = false;
     _show(held);
-    changed();
   }
 
   /// The Mac doesn't hold it any more: it went out, or it was taken back there.
@@ -242,6 +246,11 @@ class Matter extends Shown with Attaching {
   void _ended(String? how, DateTime at) {
     if (_outcome != null) return;
     deed.forget();
+    // The Mac listed it as held while something was asked of it here.
+    if (_desk.heldAnswer(id) case final held?) {
+      takeBack();
+      return _hold(held.item, held);
+    }
     _end(Outcome.elsewhere(how, mac: mac.name, at: at));
   }
 
