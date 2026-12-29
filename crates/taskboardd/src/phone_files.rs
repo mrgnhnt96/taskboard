@@ -4,8 +4,10 @@
 //! names it. So nothing starts before every file is here, and one no request named goes after an hour.
 //! While it arrives it's a `part-…` file, which goes when the send stops. Once named it's an attachment
 //! like any other, by its path on this Mac, so the agent that plans or does the work can open it.
+//!
+//! What the Mac app sends with a reply is copied here and kept the same way (`from_mac`).
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -45,6 +47,8 @@ const STAYS: f64 = 24.0 * 3600.0;
 const SWEEP_EVERY: f64 = 300.0;
 /// A name's longest, in bytes: file systems take 255.
 const NAME: usize = 200;
+/// Whose the copies of the Mac app's files are, where a phone's have its id (`ph_…`).
+pub const MAC: &str = "mac";
 /// What a phone hears when a file it names was cleared up.
 pub const GONE: &str = "A file isn't on the Mac any more. Send it again.";
 
@@ -82,6 +86,10 @@ impl Part {
         self.hash.update(some);
         self.file.write_all(some).map_err(|_| Code::Failed)
     }
+
+    fn sum(&self) -> String {
+        self.hash.clone().finalize().iter().map(|b| format!("{b:02x}")).collect()
+    }
 }
 
 impl Drop for Part {
@@ -108,40 +116,104 @@ fn shape(r: &Row) -> Value {
 /// Keeps a file that has arrived, once it's what the request said it is.
 pub fn keep(app: &App, phone: &str, f: &Fields, part: Part) -> Answer<Value> {
     let said = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("");
-    let sum: String = part.hash.clone().finalize().iter().map(|b| format!("{b:02x}")).collect();
+    let sum = part.sum();
     if sum != said("sha256") {
         return Err(Code::BadRequest("The file didn't arrive whole. Send it again.".into()));
     }
-    let mut folder = None;
-    let kept = app.db.tx(|| {
+    let kept = file_away(app, |folders| {
         // It may have been removed while the file came in.
         if crate::phones::find(app, phone)?.is_none() {
             return Ok(false);
         }
-        let name = clean_name(said("name"));
-        let row = p![phone, said("request_id").to_ascii_lowercase(), name, part.bytes as i64, sum, "", now_iso()];
-        if app.db.changed("INSERT OR IGNORE INTO phone_files(phone, request, name, bytes, sha256, path, at) VALUES(?, ?, ?, ?, ?, ?, ?)", row)? == 0 {
-            // The same request, sent twice at once: the first is the answer.
-            return Ok(true);
-        }
-        let row = app.db.q1("SELECT id FROM phone_files WHERE phone = ? AND request = ?", p![phone, said("request_id").to_ascii_lowercase()])?;
-        let id = row.map_or(0, |r| r.id());
-        let dir = home(app).join(id.to_string());
-        let path = dir.join(&name);
-        folder = Some(dir.clone());
-        let moved = std::fs::create_dir_all(&dir).and_then(|_| std::fs::rename(&part.path, &path));
-        moved.map_err(|e| ApiError::new(500, format!("keeping a phone's file failed: {e}")))?;
-        app.db.update("phone_files", &json!(id), fields!["path" => path.to_string_lossy()])?;
+        // None: the same request, sent twice at once. The first is the answer.
+        record(app, phone, &said("request_id").to_ascii_lowercase(), said("name"), &part, &sum, folders)?;
         Ok(true)
     });
     match kept {
         Ok(true) => before(app, phone, f)?.ok_or(Code::Failed),
         Ok(false) => Err(Code::Unpaired),
-        Err(e) => {
-            if let Some(dir) = folder {
-                let _ = std::fs::remove_dir_all(dir);
-            }
-            Err(broke(app, e))
+        Err(e) => Err(broke(app, e)),
+    }
+}
+
+/// Runs `f`, which records files, in a transaction. When it fails, the folders it made go.
+fn file_away<T>(app: &App, f: impl FnOnce(&mut Vec<PathBuf>) -> Result<T>) -> Result<T> {
+    let mut folders = vec![];
+    let made = app.db.tx(|| f(&mut folders));
+    if made.is_err() {
+        for dir in folders {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+    made
+}
+
+/// Records a whole file as `whose` and moves it to a folder of its own, which `folders` gets. Its id, or
+/// None when `request` sent one before.
+fn record(app: &App, whose: &str, request: &str, name: &str, part: &Part, sum: &str, folders: &mut Vec<PathBuf>) -> Result<Option<i64>> {
+    let name = clean_name(name);
+    let row = p![whose, request, name, part.bytes as i64, sum, "", now_iso()];
+    if app.db.changed("INSERT OR IGNORE INTO phone_files(phone, request, name, bytes, sha256, path, at) VALUES(?, ?, ?, ?, ?, ?, ?)", row)? == 0 {
+        return Ok(None);
+    }
+    let id = app.db.q1("SELECT id FROM phone_files WHERE phone = ? AND request = ?", p![whose, request])?.map_or(0, |r| r.id());
+    let dir = home(app).join(id.to_string());
+    let path = dir.join(&name);
+    folders.push(dir.clone());
+    let moved = std::fs::create_dir_all(&dir).and_then(|_| std::fs::rename(&part.path, &path));
+    moved.map_err(|e| ApiError::new(500, format!("Keeping {name} failed: {e}")))?;
+    app.db.update("phone_files", &json!(id), fields!["path" => path.to_string_lossy()])?;
+    Ok(Some(id))
+}
+
+/// Copies files on this Mac, by their full paths, and gives back the copies' ids: all of them, or an
+/// error and no copies. Whoever asks can read any file with this, so only the owner's app may
+/// (`reply_files::Named`).
+pub fn from_mac(app: &App, paths: &[String]) -> Result<Vec<i64>> {
+    if paths.len() > MOST {
+        return err(400, too_many());
+    }
+    let parts = paths.iter().map(|p| copy_in(app, p).map(|part| (p, part))).collect::<Result<Vec<_>>>()?;
+    file_away(app, |folders| {
+        let mut ids = vec![];
+        for (path, part) in &parts {
+            ids.extend(record(app, MAC, &crate::phone_sign::fresh_id("mac_"), path, part, &part.sum(), folders)?);
+        }
+        Ok(ids)
+    })
+}
+
+fn copy_in(app: &App, path: &str) -> Result<Part> {
+    let from = Path::new(path);
+    let name = from.file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned());
+    if !from.is_absolute() {
+        return err(400, format!("{name} needs its full path."));
+    }
+    let unread = |e: std::io::Error| match e.kind() {
+        std::io::ErrorKind::NotFound => ApiError::new(400, format!("{name} isn't there any more.")),
+        _ => ApiError::new(400, format!("{name} can't be read.")),
+    };
+    // Before it's opened: opening a pipe waits for whoever writes to it.
+    let meta = std::fs::metadata(from).map_err(unread)?;
+    if meta.is_dir() {
+        return err(400, format!("{name} is a folder. Only files go with a reply."));
+    }
+    if !meta.is_file() {
+        return err(400, format!("{name} isn't a file."));
+    }
+    let too_big = || ApiError::new(400, format!("{name} is too big. A file can be up to {} MB.", MAX / 1024 / 1024));
+    if meta.len() > MAX {
+        return Err(too_big());
+    }
+    let mut file = std::fs::File::open(from).map_err(unread)?;
+    let failed = || ApiError::new(500, format!("{name} couldn't be copied."));
+    let mut part = Part::new(app).map_err(|_| failed())?;
+    let mut some = vec![0; 1024 * 1024];
+    loop {
+        match file.read(&mut some).map_err(unread)? {
+            0 => return Ok(part),
+            // It may have grown since.
+            n => part.add(&some[..n]).map_err(|c| if matches!(c, Code::TooBig) { too_big() } else { failed() })?,
         }
     }
 }
@@ -296,9 +368,13 @@ pub fn detach(app: &App, list: &Value, task: i64) -> Result<()> {
     Ok(())
 }
 
-/// Removes a file that no item took: the owner stopped the send.
+/// Removes a file that no item took: the owner stopped the send, or the reply it came with didn't go.
 pub fn drop(app: &App, phone: &str, id: &str) -> Result<()> {
     let id: i64 = id.parse().map_err(|_| ApiError::new(404, "That file isn't there any more."))?;
+    drop_id(app, phone, id)
+}
+
+pub fn drop_id(app: &App, phone: &str, id: i64) -> Result<()> {
     if app.db.changed("DELETE FROM phone_files WHERE id = ? AND phone = ? AND taken_at IS NULL", p![id, phone])? == 0 {
         return err(409, "Something has that file already.");
     }

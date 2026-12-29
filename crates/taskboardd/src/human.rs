@@ -150,11 +150,11 @@ fn alert_key(id: i64) -> String {
 }
 
 /// The owner pressed Done (only from the app): the task is finished with their note, if any.
-pub fn done(app: &App, id: i64, body: &Value) -> Result<()> {
+pub fn done(app: &App, id: i64, body: &Value, named: &Named) -> Result<()> {
     app.db.tx(|| {
         open_human(app, id)?;
         // Finishing it starts what waits for it, which gets the files too.
-        reply_files::bring(app, id, &Named::of(body)?)?;
+        reply_files::bring(app, id, named)?;
         let t = board::get_task(app, id)?;
         mark_done(app, &t, &owner_note(body), "Done by you")
     })
@@ -241,7 +241,7 @@ fn finish_by(app: &App, t: &Row, who: &str, summary: &str) -> Result<()> {
 /// `POST /tasks/:id/owner-answer`: the owner's answer on a to-do of theirs other than Done, with an
 /// optional `note`: `cant_do`, `not_needed`, `dont_wait`, or `waiting` with `until`, a date. Unlike
 /// Done, `tb needs` may send these on the owner's word.
-pub fn answer(app: &App, id: i64, body: &Value) -> Result<()> {
+pub fn answer(app: &App, id: i64, body: &Value, named: &Named) -> Result<()> {
     app.db.tx(|| {
         let t = board::get_task(app, id)?;
         let r = task_ref(&t);
@@ -251,7 +251,7 @@ pub fn answer(app: &App, id: i64, body: &Value) -> Result<()> {
         if t.s("status") != Some("needs") {
             return err(409, format!("{r} isn't waiting on {} now.", app.cfg.owner));
         }
-        reply_files::bring(app, id, &Named::of(body)?)?;
+        reply_files::bring(app, id, named)?;
         let t = board::get_task(app, id)?;
         let note = owner_note(body);
         match body_str(body, "answer").as_str() {
