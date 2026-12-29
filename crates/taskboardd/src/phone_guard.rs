@@ -111,13 +111,13 @@ pub static ROUTES: &[Route] = &[
     get("/releases", "project! limit before", To::Board),
     get("/search", "q! kind project open limit", To::Board),
     get("/tasks/files/:id", "", To::File),
-    item("/tasks/:id/answer", "text! when!", Face::No),
-    item("/tasks/:id/pick", "answers:list! other:list when", Face::No),
+    item("/tasks/:id/answer", "text! when! files:list keep:list", Face::No),
+    item("/tasks/:id/pick", "answers:list! other:list when files:list keep:list", Face::No),
     item("/tasks/:id/take-back", "", Face::No),
     item("/tasks/:id/design/approve", "", Face::No),
-    item("/tasks/:id/design/changes", "note!", Face::No),
-    item("/tasks/:id/did", "note", Face::No),
-    item("/tasks/:id/owner-answer", "answer! note until", Face::No),
+    item("/tasks/:id/design/changes", "note! files:list", Face::No),
+    item("/tasks/:id/did", "note files:list", Face::No),
+    item("/tasks/:id/owner-answer", "answer! note until files:list", Face::No),
     act("/tasks/:id/owner-reopen", "", Face::No, To::Board),
     item("/goals/:id/waves/:n/continue", "", Face::Depends),
     act("/alerts/:id/snooze", "mins:int until after_goal", Face::No, To::Board),
@@ -548,12 +548,18 @@ pub fn source(forwarded: bool, from: IpAddr, headers: &HeaderMap) -> IpAddr {
 // ------------------------------------------------------------------ the phone as an origin
 
 thread_local! {
-    static ACTING: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// Its id and its name.
+    static ACTING: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
 }
 
 /// The name of the phone whose checked request this thread is carrying out.
 pub fn acting() -> Option<String> {
-    ACTING.with(|a| a.borrow().clone())
+    ACTING.with(|a| a.borrow().as_ref().map(|(_, name)| name.clone()))
+}
+
+/// The id of that phone.
+pub fn acting_id() -> Option<String> {
+    ACTING.with(|a| a.borrow().as_ref().map(|(id, _)| id.clone()))
 }
 
 /// `text` of something the owner did, saying which phone it came from when it came from one.
@@ -564,8 +570,8 @@ pub fn said_from(who: &str, text: &str) -> String {
     }
 }
 
-/// Runs `f` as the owner's action from the phone `name`.
-fn from_phone<T>(name: &str, f: impl FnOnce() -> T) -> T {
+/// Runs `f` as the owner's action from the phone `id`, called `name`.
+fn from_phone<T>(id: &str, name: &str, f: impl FnOnce() -> T) -> T {
     // The blocking pool reuses its threads: the next request on this one is nobody's, even after a panic.
     struct End;
     impl Drop for End {
@@ -574,7 +580,7 @@ fn from_phone<T>(name: &str, f: impl FnOnce() -> T) -> T {
         }
     }
     let _end = End;
-    ACTING.with(|a| *a.borrow_mut() = Some(name.to_string()));
+    ACTING.with(|a| *a.borrow_mut() = Some((id.to_string(), name.to_string())));
     f()
 }
 
@@ -628,7 +634,7 @@ pub fn answer(app: &Arc<App>, m: &Match, asked: Checked) -> Result<Response<Body
                 return ok(first.ok_or_else(|| Code::Conflict("That didn't work. Try again.".into()))?);
             };
             app.info(format!("phones: from {}: POST {path}", asked.name));
-            let answer = from_phone(&asked.name, || phone_acts::act(app, m, &asked.phone, &asked.fields))?;
+            let answer = from_phone(&asked.phone, &asked.name, || phone_acts::act(app, m, &asked.phone, &asked.fields))?;
             once.done(&answer).map_err(|e| broke(app, e))?;
             ok(answer)
         }
@@ -970,7 +976,8 @@ mod tests {
     #[test]
     fn a_phone_acts_only_while_its_request_runs() {
         assert_eq!(acting(), None);
-        from_phone("Alex's iPhone", || {
+        from_phone("p1", "Alex's iPhone", || {
+            assert_eq!(acting_id().as_deref(), Some("p1"));
             assert_eq!(acting().as_deref(), Some("Alex's iPhone"));
             assert_eq!(said_from(board::OWNER, "Paused"), "Paused (from Alex's iPhone)");
             assert_eq!(said_from(board::OWNER, "Started from Alex's iPhone"), "Started from Alex's iPhone");
@@ -978,7 +985,7 @@ mod tests {
             assert_eq!(std::thread::spawn(acting).join().unwrap(), None);
         });
         assert_eq!(said_from(board::OWNER, "Paused"), "Paused");
-        let _ = std::panic::catch_unwind(|| from_phone("Alex's iPhone", || panic!("on purpose")));
+        let _ = std::panic::catch_unwind(|| from_phone("p1", "Alex's iPhone", || panic!("on purpose")));
         assert_eq!(acting(), None);
     }
 }

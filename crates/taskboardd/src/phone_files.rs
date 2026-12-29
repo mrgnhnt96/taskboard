@@ -45,6 +45,8 @@ const STAYS: f64 = 24.0 * 3600.0;
 const SWEEP_EVERY: f64 = 300.0;
 /// A name's longest, in bytes: file systems take 255.
 const NAME: usize = 200;
+/// What a phone hears when a file it names was cleared up.
+pub const GONE: &str = "A file isn't on the Mac any more. Send it again.";
 
 type Fields = Map<String, Value>;
 type Answer<T> = std::result::Result<T, Code>;
@@ -199,11 +201,11 @@ pub fn count(app: &App, of: Of) -> Result<i64> {
     Ok(n.map_or(0, |r| r.i0("n")))
 }
 
-/// The numbers in a request's list of files; an error when one isn't a number.
-fn ids(list: &Value) -> Result<Vec<i64>> {
+/// The numbers in a request's list `name` of files; an error when one isn't a number.
+pub fn ids(name: &str, list: &Value) -> Result<Vec<i64>> {
     let mut out: Vec<i64> = vec![];
     for id in list.as_array().into_iter().flatten() {
-        let Some(id) = id.as_i64() else { return err(400, "\"files\" isn't right.") };
+        let Some(id) = id.as_i64() else { return err(400, format!("\"{name}\" isn't right.")) };
         if !out.contains(&id) {
             out.push(id);
         }
@@ -212,32 +214,49 @@ fn ids(list: &Value) -> Result<Vec<i64>> {
 }
 
 fn add(app: &App, of: Of, title: &str, url: &str) -> Result<()> {
-    let (column, id) = of.column();
-    app.db.insert("attachments", fields![column => id, "kind" => "other", "title" => title, "url" => url, "added_by" => OWNER, "at" => now_iso()])?;
+    insert(app, of, title, url)?;
     if let Of::Task(t) = of {
-        board::log_event(app, t, OWNER, "note", &format!("Attached {title}"))?;
         board::bump_ctx(app, t)?;
     }
     Ok(())
 }
 
+/// Attaches a file without sending a task's terminal its handoff again, and gives back the attachment's id.
+pub fn insert(app: &App, of: Of, title: &str, url: &str) -> Result<i64> {
+    let (column, id) = of.column();
+    let made = app.db.insert("attachments", fields![column => id, "kind" => "other", "title" => title, "url" => url, "added_by" => OWNER, "at" => now_iso()])?;
+    if let Of::Task(t) = of {
+        board::log_event(app, t, OWNER, "note", &format!("Attached {title}"))?;
+    }
+    Ok(made)
+}
+
+pub fn too_many() -> String {
+    format!("Up to {MOST} files go with one item.")
+}
+
 fn room(app: &App, of: Of, more: usize) -> Result<()> {
     if more > 0 && count(app, of)? as usize + more > MOST {
-        return err(400, format!("Up to {MOST} files go with one item."));
+        return err(400, too_many());
     }
     Ok(())
+}
+
+/// Takes file `id` that `phone` sent, so nothing else can have it.
+pub fn take(app: &App, phone: &str, id: i64) -> Result<Row> {
+    if app.db.changed("UPDATE phone_files SET taken_at = ? WHERE id = ? AND phone = ? AND taken_at IS NULL", p![now_iso(), id, phone])? == 0 {
+        return err(409, GONE);
+    }
+    Ok(app.db.q1("SELECT * FROM phone_files WHERE id = ?", p![id])?.unwrap_or_default())
 }
 
 /// Attaches the files `phone` sent, by their ids, to `of`. Call it in the transaction that makes the
 /// item, so there's no item without its files.
 pub fn attach(app: &App, phone: &str, files: &Value, of: Of) -> Result<()> {
-    let files = ids(files)?;
+    let files = ids("files", files)?;
     room(app, of, files.len())?;
     for id in files {
-        if app.db.changed("UPDATE phone_files SET taken_at = ? WHERE id = ? AND phone = ? AND taken_at IS NULL", p![now_iso(), id, phone])? == 0 {
-            return err(409, "A file isn't on the Mac any more. Send it again.");
-        }
-        let row = app.db.q1("SELECT * FROM phone_files WHERE id = ?", p![id])?.unwrap_or_default();
+        let row = take(app, phone, id)?;
         add(app, of, &row.st("name"), &row.st("path"))?;
     }
     Ok(())
@@ -253,11 +272,11 @@ pub fn copy(app: &App, from: Of, to: Of) -> Result<()> {
 
 /// Gives `to` attachments that a phone sent with something else, by the attachments' ids.
 pub fn copy_ids(app: &App, list: &Value, to: Of) -> Result<()> {
-    let list = ids(list)?;
+    let list = ids("files", list)?;
     room(app, to, list.len())?;
     for id in list {
         let sent = "SELECT a.* FROM attachments a JOIN phone_files f ON f.path = a.url WHERE a.id = ? AND a.removed_at IS NULL";
-        let Some(a) = app.db.q1(sent, p![id])? else { return err(409, "A file isn't on the Mac any more. Send it again.") };
+        let Some(a) = app.db.q1(sent, p![id])? else { return err(409, GONE) };
         add(app, to, &a.st("title"), &a.st("url"))?;
     }
     Ok(())
@@ -265,7 +284,7 @@ pub fn copy_ids(app: &App, list: &Value, to: Of) -> Result<()> {
 
 /// Takes attachments off task `task`, by their ids.
 pub fn detach(app: &App, list: &Value, task: i64) -> Result<()> {
-    for id in ids(list)? {
+    for id in ids("remove", list)? {
         let Some(a) = app.db.q1("SELECT * FROM attachments WHERE id = ? AND task_id = ?", p![id, task])? else {
             return err(404, "That attachment isn't there any more.");
         };
@@ -304,13 +323,17 @@ pub fn folders(files: &[PathBuf]) -> Vec<PathBuf> {
 
 /// What the prompt of an agent that plans says about the files.
 pub fn told(owner: &str, files: &[PathBuf]) -> Option<String> {
+    listed(owner, " Whoever does the work gets them too, so refer to them by name.", files)
+}
+
+/// What an agent that gets the owner's reply hears about the files that came with it.
+pub fn told_with_reply(owner: &str, files: &[PathBuf]) -> Option<String> {
+    listed(owner, "", files)
+}
+
+fn listed(owner: &str, more: &str, files: &[PathBuf]) -> Option<String> {
     let list: Vec<String> = files.iter().map(|f| format!("- {}", f.display())).collect();
-    (!list.is_empty()).then(|| {
-        format!(
-            "{owner} attached these. Open each one with Read first. Whoever does the work gets them too, so refer to them by name.\n{}",
-            list.join("\n")
-        )
-    })
+    (!list.is_empty()).then(|| format!("{owner} attached these. Open each one with Read first.{more}\n{}", list.join("\n")))
 }
 
 /// "2 pictures and 1 file".

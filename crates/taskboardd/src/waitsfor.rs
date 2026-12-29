@@ -688,7 +688,7 @@ pub fn bring_in_text(app: &App, t: &Row) -> Result<String> {
                 continue;
             }
             if crate::human::is(o) {
-                owner.push(crate::human::done_line(app, o));
+                owner.push(crate::human::done_line(app, o)?);
                 owner_all_done &= !crate::human::answered(o);
             } else if o.s("project") == t.s("project") {
                 lines.push(format!("- {}", where_it_is(app, o)?));

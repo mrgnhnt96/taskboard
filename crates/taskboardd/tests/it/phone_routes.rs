@@ -11,7 +11,7 @@ use taskboardd::app::App;
 use taskboardd::config::Config;
 use taskboardd::phone_guard::{self, Checked};
 use taskboardd::util::{iso, now_iso, now_ts, RowExt};
-use taskboardd::{board, fields, handled, handoff, midna, p, pending_cut, phone_acts, phone_files, phone_gist, plan_review, reports, runner};
+use taskboardd::{board, fields, handled, handoff, held, human, midna, p, pending_cut, phone_acts, phone_files, phone_gist, plan_review, reports, runner};
 
 const PHONE: &str = "ph_1";
 
@@ -21,8 +21,13 @@ struct Board {
 }
 
 fn new_board() -> Board {
+    new_board_with(|_| {})
+}
+
+fn new_board_with(set: impl FnOnce(&mut Config)) -> Board {
     let dir = tempfile::tempdir().unwrap();
     let mut cfg = Config::for_tests(dir.path());
+    set(&mut cfg);
     let claude = dir.path().join("fake-claude");
     std::fs::write(&claude, "#!/bin/sh\nhere=\"$(dirname \"$0\")\"\nprintf '%s\\n' \"$2\" >> \"$here/asked.txt\"\ncat \"$here/answer.json\"\n").unwrap();
     taskboardd::proc::make_runnable(&claude).unwrap();
@@ -137,6 +142,15 @@ impl Board {
     /// The names of what `of` has attached, newest first.
     fn attached(&self, of: &str) -> Vec<String> {
         self.get(&format!("/phone/attachments?of={of}"))["items"].as_array().unwrap().iter().map(|a| a["title"].as_str().unwrap().into()).collect()
+    }
+    /// What task `id`'s terminal is sent with the owner's replies, held ones included, oldest first.
+    fn told(&self, id: i64) -> Vec<String> {
+        let jobs = "SELECT args FROM jobs WHERE task_id = ? AND kind = 'deliver' AND purpose IN ('answer', 'design_changes') AND state = 'pending' ORDER BY id";
+        self.app.db.q(jobs, p![id]).unwrap().iter().map(|j| board::job_args(j).st("text")).collect()
+    }
+    /// Where the Mac keeps file `id`.
+    fn path(&self, id: i64) -> std::path::PathBuf {
+        self.app.db.q1("SELECT path FROM phone_files WHERE id = ?", p![id]).unwrap().unwrap().st("path").into()
     }
     fn answers(&self, v: Value) {
         std::fs::write(self.dir.path().join("answer.json"), json!({"structured_output": v}).to_string()).unwrap();
@@ -401,8 +415,8 @@ fn an_answer_is_given_once_and_only_to_its_question() {
     assert_eq!(b.act(&format!("/tasks/{one}/pick"), json!({"for": k1, "answers": [[1]]})).unwrap_err().1["code"], "conflict");
     assert_eq!(b.text(one, "status"), "needs");
 
-    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null})));
-    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null})), "sent again after a lost answer");
+    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null, "files": []})));
+    assert_eq!(b.send("1", &path, body.clone()), Ok(json!({"ok": true, "held_until": null, "files": []})), "sent again after a lost answer");
     assert_eq!(b.app.db.count("SELECT COUNT(*) FROM events WHERE task_id = ? AND kind = 'answer'", p![one]).unwrap(), 1);
     assert_eq!(code(b.send("1", &path, json!({"for": k1, "text": "Account", "when": "now"}))), (409, "request_id_reused".into()));
     let (status, late) = b.act(&path, body).unwrap_err();
@@ -445,7 +459,7 @@ fn an_answer_that_waits_can_be_changed_and_taken_back() {
     let shapes = fixture("reads.json");
     same_shape("held", &held, &shapes.iter().filter(|e| e["route"] == "/phone/needs/held").map(|e| &e["answer"]).collect::<Vec<_>>());
     assert_eq!((&held["total"], &held["items"][0]["key"]), (&json!(1), &key));
-    assert_eq!(held["items"][0]["held"], json!({"said": "Account", "until": opens, "answers": null, "other": null}));
+    assert_eq!(held["items"][0]["held"], json!({"said": "Account", "until": opens, "answers": null, "other": null, "files": []}));
     assert_eq!(kept().unwrap().as_array().unwrap().len(), 1, "the first answer is forgotten");
 
     b.did(&back, json!({"for": key}));
@@ -1293,4 +1307,228 @@ fn changed_words_are_planned_again_with_the_files_sent_before() {
     b.did(&format!("/phone/tasks/{}/drop", &first["task"].as_str().unwrap()[1..]), json!({}));
     let next = b.planned(json!({"as": "task", "words": "Text people when their order ships.", "copy": [old["id"]], "files": [b.file("Text.jpg")]}));
     assert_eq!(b.attached(next["task"].as_str().unwrap()), ["Text.jpg", "Mockup.jpg"]);
+}
+
+// ------------------------------------------------------------------ files with a reply to a Needs you item
+
+/// The attachment ids in an answer's `files`, or a held answer's.
+fn ids(v: &Value) -> Vec<i64> {
+    v["files"].as_array().unwrap_or_else(|| panic!("no files in {v}")).iter().map(|f| f["id"].as_i64().unwrap()).collect()
+}
+
+fn names(v: &Value) -> Vec<&str> {
+    v["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect()
+}
+
+/// A board with a question on task 1 that `POST` to the path answers, and the item's key.
+fn asked() -> (Board, String, Value) {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Add a page", json!({}));
+    b.asks(t, "s1", json!({"text": "Which page?"}));
+    let key = b.key(&format!("T{t}"));
+    (b, format!("/tasks/{t}/answer"), key)
+}
+
+#[test]
+fn an_answer_takes_its_files_or_doesnt_go() {
+    let (b, path, key) = asked();
+    let with = |files: Value| json!({"for": key, "text": "Like this", "when": "now", "files": files});
+    let (one, two) = (b.file("Mockup.jpg"), b.file("Notes.pdf"));
+    assert_eq!(code(b.act(&path, with(json!([one, 999])))), (409, "conflict".into()));
+    assert_eq!(b.act(&path, with(json!(["x"]))).unwrap_err().0, 400);
+    let many: Vec<i64> = (0..11).map(|i| b.file(&format!("{i}.jpg"))).collect();
+    assert_eq!(b.act(&path, with(json!(many))).unwrap_err().0, 400);
+    assert_eq!(b.act(&path, json!({"for": key, "text": "Like this", "when": "now", "keep": [1]})).unwrap_err().0, 400, "no reply brought it");
+    assert_eq!((b.text(1, "status"), b.told(1), b.attached("T1")), ("needs".into(), vec![], vec![]), "nothing changed");
+    // The main API has no phone, so it has no files to send.
+    let main = api::dispatch(&b.app, "POST", "/tasks/1/answer", &Query::new(), &json!({"text": "Like this", "files": [one]}));
+    assert_eq!(main.unwrap_err().status, 409);
+
+    let v = b.did(&path, with(json!([one, two])));
+    assert_eq!(names(&v), ["Mockup.jpg", "Notes.pdf"]);
+    assert_eq!(b.attached("T1"), ["Notes.pdf", "Mockup.jpg"]);
+    let told = b.told(1);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].starts_with("[task-board:T1] ") && told[0].contains("answer: Like this\n"), "{told:?}");
+    for f in [one, two] {
+        assert!(told[0].contains(&format!("\n- {}", b.path(f).display())), "{told:?}");
+        assert!(handoff::build(&b.app, 1).unwrap().contains(&b.path(f).display().to_string()));
+    }
+}
+
+#[test]
+fn an_answer_that_waits_keeps_its_files_when_its_sent_now() {
+    // An older phone doesn't say what to keep: the same words have it all.
+    for says in [true, false] {
+        let (b, path, key) = asked();
+        b.outside_hours();
+        let (one, two) = (b.file("Mockup.jpg"), b.file("Notes.pdf"));
+        let v = b.did(&path, json!({"for": key, "text": "Like this", "when": "morning", "files": [one, two]}));
+        let held = b.get("/phone/needs/held")["items"][0]["held"].clone();
+        assert_eq!((&held["said"], &held["files"]), (&json!("Like this"), &v["files"]), "the words alone, and the files by name");
+        assert!(b.told(1)[0].contains(&b.path(two).display().to_string()));
+
+        let mut now = json!({"for": key, "text": "Like this", "when": "now"});
+        if says {
+            now["keep"] = json!(ids(&v));
+        }
+        assert_eq!(b.did(&path, now)["files"], v["files"]);
+        assert_eq!(b.attached("T1").len(), 2);
+        let told = b.told(1);
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert!(told[0].contains("Mockup.jpg") && told[0].contains("Notes.pdf"), "{told:?}");
+    }
+}
+
+#[test]
+fn a_changed_answer_has_only_the_files_it_names() {
+    let (b, path, key) = asked();
+    b.outside_hours();
+    let mark = || held::mark(&b.app).unwrap();
+    let say = |text: &str, more: Value| {
+        let mut body = json!({"for": key, "text": text, "when": "morning"});
+        body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        b.did(&path, body)
+    };
+    let nine: Vec<i64> = (0..9).map(|i| b.file(&format!("{i}.jpg"))).collect();
+    let first = ids(&say("Like this", json!({"files": nine})));
+    let before = mark();
+    // Ten fit: the ones it keeps count once, and the rest of the first answer's make room.
+    let second = say("Like that", json!({"keep": first, "files": [b.file("Notes.pdf")]}));
+    assert_eq!((ids(&second).len(), b.attached("T1").len()), (10, 10));
+    assert_ne!(mark(), before);
+    let over = json!({"for": key, "text": "Like that", "when": "morning", "keep": ids(&second), "files": [b.file("More.pdf")]});
+    assert_eq!(b.act(&path, over).unwrap_err().0, 400);
+    let third = say("Only this", json!({"keep": [first[0]]}));
+    assert_eq!((names(&third), b.attached("T1")), (vec!["0.jpg"], vec!["0.jpg".to_string()]));
+
+    // Taken back, then sent with one it had, one an earlier one had, and a new one.
+    b.did("/tasks/1/take-back", json!({"for": key}));
+    assert_eq!(b.attached("T1"), Vec::<String>::new());
+    let last = say("At last", json!({"keep": [first[0], first[3]], "files": [b.file("New.pdf")]}));
+    assert_eq!(names(&last), ["0.jpg", "3.jpg", "New.pdf"]);
+    assert_eq!(b.get("/phone/needs/held")["items"][0]["held"]["files"], last["files"]);
+    let told = b.told(1);
+    assert!(told.len() == 1 && told[0].contains("3.jpg") && !told[0].contains("1.jpg"), "{told:?}");
+    assert_eq!(names(&say("No files", json!({}))), Vec::<&str>::new(), "other words, and nothing named");
+    assert_eq!(b.attached("T1"), Vec::<String>::new());
+}
+
+#[test]
+fn a_file_the_mac_cleared_up_cant_be_kept() {
+    let (b, path, key) = asked();
+    b.outside_hours();
+    let one = b.file("Mockup.jpg");
+    let kept = ids(&b.did(&path, json!({"for": key, "text": "Like this", "when": "morning", "files": [one]})));
+    b.did("/tasks/1/take-back", json!({"for": key}));
+    phone_files::sweep(&b.app, now_ts() + 48.0 * 3600.0).unwrap();
+    let again = b.act(&path, json!({"for": key, "text": "Like this", "when": "now", "keep": kept}));
+    assert_eq!(code(again), (409, "conflict".into()));
+    assert!(b.told(1).is_empty());
+
+    // Another task's files aren't this one's to keep.
+    b.sessions(&["s1", "s2"]);
+    let t = b.task("Add the balance", json!({}));
+    b.asks(t, "s2", json!({"text": "Which colour?"}));
+    let theirs = ids(&b.did(&format!("/tasks/{t}/answer"), json!({"for": b.key(&format!("T{t}")), "text": "Blue", "when": "now", "files": [b.file("Blue.jpg")]})));
+    assert_eq!(b.act(&path, json!({"for": key, "text": "Like this", "when": "now", "keep": theirs})).unwrap_err().0, 400);
+}
+
+/// A board with a picker on task 1, and Midna's `replies` to pressing it.
+fn picker(replies: Vec<Value>) -> (Board, crate::ask_options::FakeMidna, Value) {
+    let m = crate::ask_options::fake_midna(replies);
+    let b = new_board_with(|c| c.midna_socket = m.sock.clone());
+    b.sessions(&["s1"]);
+    b.task("Add a page", json!({}));
+    b.report("s1", "tb.take", json!({"task": "T1"}));
+    let question = json!({"question": "Pick a fruit", "header": "Fruit", "multiSelect": false, "options": [{"label": "Apple", "description": ""}, {"label": "Pear", "description": ""}]});
+    b.report("s1", "hook.ask", json!({"tool_input": {"questions": [question]}}));
+    let key = b.key("T1");
+    (b, m, key)
+}
+
+fn other_question() -> Value {
+    json!({"code": 4, "message": "the picker shows another question"})
+}
+
+fn pressed() -> Value {
+    json!({"ok": true, "answers": []})
+}
+
+#[test]
+fn a_pickers_files_follow_once_its_pressed() {
+    let (b, m, key) = picker(vec![other_question(), pressed()]);
+    let one = b.file("Mockup.jpg");
+    let pick = |files: Value| b.act("/tasks/1/pick", json!({"for": key, "answers": [[1]], "files": files}));
+    assert_eq!(pick(json!([one, 999])).unwrap_err().0, 409);
+    assert!(m.got.lock().unwrap().is_empty(), "a file that's gone is found before the picker is pressed");
+    assert_eq!(pick(json!([one])).unwrap_err().0, 409, "Midna can't press it");
+    assert_eq!((b.told(1), b.attached("T1")), (vec![], vec![]));
+
+    let v = pick(json!([one])).unwrap();
+    assert_eq!((&v["held_until"], names(&v), b.attached("T1").len()), (&Value::Null, vec!["Mockup.jpg"], 1));
+    let told = b.told(1);
+    assert!(told.len() == 1 && told[0].contains("answer came with files") && told[0].contains(&b.path(one).display().to_string()), "{told:?}");
+}
+
+#[test]
+fn a_held_picks_files_go_when_its_given_up() {
+    let (b, m, key) = picker(vec![other_question(), pressed()]);
+    b.outside_hours();
+    let pick = |more: Value| {
+        let mut body = json!({"for": key, "answers": [[1]], "when": "morning"});
+        body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        b.did("/tasks/1/pick", body)
+    };
+    let due = || {
+        b.app.db.x("UPDATE jobs SET target = json_set(target, '$.not_before', '2020-01-06T09:00') WHERE kind = 'pick'", p![]).unwrap();
+        held::send_due(&b.app).unwrap();
+    };
+    let first = pick(json!({"files": [b.file("Mockup.jpg")]}));
+    assert_eq!(b.get("/phone/needs/held")["items"][0]["held"]["files"], first["files"]);
+    assert_eq!((b.told(1).len(), b.attached("T1").len()), (0, 1), "nothing is said until it's pressed");
+    due();
+    assert_eq!((b.told(1).len(), b.attached("T1").len()), (0, 0), "Midna couldn't press it");
+
+    assert_eq!(pick(json!({"keep": ids(&first)}))["files"], first["files"]);
+    due();
+    assert_eq!((m.got.lock().unwrap().len(), b.told(1).len(), b.attached("T1").len()), (2, 1, 1));
+    assert!(b.told(1)[0].contains("Mockup.jpg"));
+
+    let (b, _m, key) = picker(vec![]);
+    b.outside_hours();
+    b.did("/tasks/1/pick", json!({"for": key, "answers": [[1]], "when": "morning", "files": [b.file("Mockup.jpg")]}));
+    b.report("s1", "hook.ask_done", json!({}));
+    held::send_due(&b.app).unwrap();
+    assert_eq!((b.told(1).len(), b.attached("T1").len()), (0, 0), "it was answered in the terminal");
+}
+
+#[test]
+fn a_designs_changes_and_a_todos_reply_take_files() {
+    let b = new_board();
+    b.sessions(&["s1"]);
+    let t = b.task("Design the page", json!({}));
+    b.report("s1", "tb.take", json!({"task": format!("T{t}")}));
+    b.set(t, fields!["kind" => "design", "status" => "needs", "needs_reason" => "approval", "question" => "Approve the design?",
+        "design_approval" => json!({"state": "waiting", "round": 1}).to_string()]);
+    let key = b.key(&format!("T{t}"));
+    let changes = |files: Value| b.act(&format!("/tasks/{t}/design/changes"), json!({"for": key, "note": "Like this.", "files": files}));
+    assert_eq!(changes(json!([999])).unwrap_err().0, 409);
+    assert_eq!(b.text(t, "status"), "needs");
+    changes(json!([b.file("Mockup.jpg")])).unwrap();
+    assert!(b.told(t).iter().any(|m| m.contains("Like this.") && m.contains("Mockup.jpg")), "{:?}", b.told(t));
+    let whole = handoff::build(&b.app, t).unwrap();
+    assert!(whole.contains("Changes asked after round 1: “Like this.”") && whole.contains("Mockup.jpg"), "{whole}");
+
+    let h = b.task("Turn on payments", json!({"kind": "human"}));
+    b.set(h, fields!["status" => "needs", "needs_reason" => "human"]);
+    let key = b.key(&format!("H{h}"));
+    let did = |files: Value| b.act(&format!("/tasks/{h}/did"), json!({"for": key, "note": "It's on.", "files": files}));
+    assert_eq!(did(json!([999])).unwrap_err().0, 409);
+    assert_eq!(b.text(h, "status"), "needs");
+    b.did(&format!("/tasks/{h}/owner-answer"), json!({"for": key, "answer": "waiting", "until": "2099-01-01", "files": [b.file("Letter.pdf")]}));
+    did(json!([b.file("Receipt.pdf")])).unwrap();
+    let line = human::done_line(&b.app, &board::get_task(&b.app, h).unwrap()).unwrap();
+    assert!(line.contains("It's on.") && line.contains("Letter.pdf") && line.contains("Receipt.pdf"), "{line}");
 }

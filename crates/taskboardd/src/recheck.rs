@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::{json, Value};
 
 use crate::app::App;
+use crate::reply_files::Named;
 use crate::util::*;
 use crate::{board, deliver, handled, handoff, hours, human, ops, p, screen, waitsfor};
 
@@ -289,7 +290,7 @@ fn answer_question(app: &App, t: &Row, answer: &str, source: &str) -> Result<()>
         handoff::marker(t.id()),
         board::tb_cmd(app)
     );
-    crate::api::give_answer(app, t.id(), answer, &message, board::BOARD, &format!("Answered from {source} without asking you: {answer}"))?;
+    crate::api::give_answer(app, t.id(), answer, &message, board::BOARD, &format!("Answered from {source} without asking you: {answer}"), &Named::default())?;
     let text = format!("Answered its question from {source}: {answer}");
     handled::record(app, t.id(), "recheck", &text, json!({"item": Item::Question.name(), "verdict": "answered", "was": asked, "answer": answer, "source": source}))?;
     Ok(())

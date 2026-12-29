@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::util::*;
-use crate::{ask, board, deliver, dispatch, fields, hours, midna, p};
+use crate::{ask, board, deliver, dispatch, fields, hours, midna, p, reply_files};
 
 /// The job of a held answer to Claude's picker. `args` has the `ask` it answers, Midna's `answers`, and
 /// the owner's `picked` and `other` as they gave them.
@@ -48,14 +48,15 @@ pub fn waits(j: &Row) -> bool {
 }
 
 /// What a phone shows of held answer `j`.
-pub fn shown(j: &Row) -> Value {
+pub fn shown(app: &App, j: &Row) -> Result<Value> {
     let args = board::job_args(j);
     let said = args.s("said").map(str::to_string).unwrap_or_else(|| {
         // One held by an older version has the message alone.
         let text = args.st("text");
         text.split_once(" answer: ").map_or(text.clone(), |(_, said)| said.to_string())
     });
-    json!({"said": said, "until": board::job_target(j).v("not_before"), "answers": args.v("picked"), "other": args.v("other")})
+    let files = reply_files::shown(app, &reply_files::of_args(&args))?;
+    Ok(json!({"said": said, "until": board::job_target(j).v("not_before"), "answers": args.v("picked"), "other": args.v("other"), "files": files}))
 }
 
 /// Tells one set of held answers from another, for the phones' event.
@@ -65,23 +66,36 @@ pub fn mark(app: &App) -> Result<String> {
 }
 
 /// Holds `message`, which says the owner's `said`, for task `id`'s terminal until `later`. `kept` is its
-/// line in the handoff.
-pub fn hold_words(app: &App, id: i64, message: &str, said: &str, kept: &str, later: &str) -> Result<()> {
-    let args = json!({"to": null, "text": message, "said": said, "kept": kept});
+/// line in the handoff, and `files` the attachments it brings.
+pub fn hold_words(app: &App, id: i64, message: &str, said: &str, kept: &str, files: &[i64], later: &str) -> Result<()> {
+    let args = json!({"to": null, "text": message, "said": said, "kept": kept, "files": files});
     board::create_job(app, deliver::KIND, args, Some(id), "answer", Some(json!({"not_before": later}))).map(|_| ())
 }
 
 /// Holds the owner's choices on task `t`'s picker until `later`.
-pub fn hold_picks(app: &App, t: &Row, body: &Value, answers: &Value, said: &str, kept: &str, later: &str) -> Result<()> {
-    let args = json!({"ask": t.v("ask"), "answers": answers, "picked": body["answers"], "other": body["other"], "said": said, "kept": kept});
+#[allow(clippy::too_many_arguments)]
+pub fn hold_picks(app: &App, t: &Row, body: &Value, answers: &Value, said: &str, kept: &str, files: &[i64], later: &str) -> Result<()> {
+    let args = json!({"ask": t.v("ask"), "answers": answers, "picked": body["answers"], "other": body["other"], "said": said, "kept": kept, "files": files});
     board::create_job(app, PICK, args, Some(t.id()), "answer", Some(json!({"not_before": later}))).map(|_| ())
 }
 
-/// Drops task `id`'s held answers and forgets what they said, as another takes their place or the owner
-/// took them back. Whether there was one.
-pub fn cancel(app: &App, id: i64, why: &str) -> Result<bool> {
+/// Tells task `id`'s agent about the files of an answer that Midna pressed, as a picker takes only words.
+pub fn tell_files(app: &App, id: i64, files: &[i64]) -> Result<()> {
+    let Some(told) = reply_files::told(app, files)? else { return Ok(()) };
+    let text = format!("[task-board:{}] {} answer came with files. {told}", rf("task", id), crate::api::capitalize(&app.cfg.owners()));
+    deliver::add(app, "answer", &text, id, None, None).map(|_| ())
+}
+
+/// Task `id`'s held answers that haven't started to go in.
+pub fn pending(app: &App, id: i64) -> Result<Vec<Row>> {
     let jobs = app.db.q(&format!("SELECT * FROM jobs WHERE task_id = ? AND {HELD}"), p![id])?;
-    let jobs: Vec<&Row> = jobs.iter().filter(|j| j.s("state") == Some("pending")).collect();
+    Ok(jobs.into_iter().filter(|j| j.s("state") == Some("pending")).collect())
+}
+
+/// Drops task `id`'s held answers and forgets what they said and brought, as another takes their place or
+/// the owner took them back. Whether there was one.
+pub fn cancel(app: &App, id: i64, why: &str) -> Result<bool> {
+    let jobs = pending(app, id)?;
     for j in &jobs {
         end(app, j, "expired", json!({"cancelled": why}))?;
         forget(app, id, j)?;
@@ -103,9 +117,10 @@ fn end(app: &App, j: &Row, state: &str, result: Value) -> Result<()> {
     app.db.x("UPDATE jobs SET state = ?, result = ?, updated_at = ? WHERE id = ?", p![state, jdumps(&result), now_iso(), j.id()]).map(|_| ())
 }
 
-/// Takes the line of answer `j` out of the task's handoff.
+/// Takes the line of answer `j` out of the task's handoff, and its files off the task.
 fn forget(app: &App, id: i64, j: &Row) -> Result<()> {
     let args = board::job_args(j);
+    reply_files::remove(app, &args)?;
     let Some(kept) = args.s("kept") else { return Ok(()) };
     let mut ctx = board::task_context(&board::get_task(app, id)?);
     let mut answers = str_list(ctx.get("answers"));
@@ -168,6 +183,7 @@ pub fn send_due(app: &App) -> Result<()> {
             Ok(()) => {
                 end(app, &j, "done", json!({}))?;
                 board::update_task(app, t.id(), fields!["answered_at" => now_iso()])?;
+                tell_files(app, t.id(), &reply_files::of_args(&board::job_args(&j)))?;
                 board::log_event(app, t.id(), board::BOARD, "midna", "Gave Claude's picker your answer").map(|_| ())
             }
             Err(e) => {

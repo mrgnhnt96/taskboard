@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use crate::app::App;
 use crate::board::OWNER;
 use crate::ops::{goal_detail, issue_detail, new_goal, new_task, opt_goal, task_detail};
+use crate::reply_files::{self, Named};
 use crate::util::*;
 use crate::{accounts, blocks, board, days, deliver, dispatch as alerts, fields, handoff, held, hooks, hours, jira, keep_awake, midna, ops, p, prflow, projects, qa, reports, runner, shared, stamp, steps, triage, usage};
 
@@ -395,7 +396,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["tasks", id, "design", action]) => {
             let id = tid(id)?;
             let word = crate::design::Word::of(from_owner(query), body);
-            let made = crate::design::owner_act(app, id, action, &word, &body_str(body, "note"))?;
+            let made = crate::design::owner_act(app, id, action, &word, &body_str(body, "note"), &Named::of(body)?)?;
             let mut v = task_detail(app, id)?;
             if let Some(m) = made {
                 v["design_made"] = json!(m);
@@ -2325,17 +2326,24 @@ fn launch(app: &App, id: i64, mode: &str, session_id: Option<&str>, started: &st
 fn answer(app: &App, id: i64, body: &Value) -> Result<Value> {
     let text = required(body, "text", 4000, "The answer")?;
     let morning = in_the_morning(body)?;
+    let named = Named::of(body)?;
     let message = format!("[task-board:{}] {} answer: {text}", rf("task", id), capitalize(&app.cfg.owners()));
-    let held = app.db.tx(|| {
+    let (held, files) = app.db.tx(|| {
         let later = if morning { hours::until_open(app) } else { None };
-        match &later {
-            Some(later) => answer_later(app, id, &text, &message, later)?,
-            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"))?,
-        }
-        Ok(later)
+        let files = match &later {
+            Some(later) => answer_later(app, id, &text, &message, later, &named)?,
+            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"), &named)?,
+        };
+        Ok((later, files))
     })?;
+    answered(app, id, held, &files)
+}
+
+/// Task `id` once it's answered: `held_until` when that waits, and the `files` that went with it.
+fn answered(app: &App, id: i64, held: Option<String>, files: &[i64]) -> Result<Value> {
     let mut d = task_detail(app, id)?;
     d["held_until"] = json!(held);
+    d["files"] = reply_files::shown(app, files)?;
     Ok(d)
 }
 
@@ -2365,16 +2373,18 @@ fn visiting(app: &App, t: &Row) -> Result<bool> {
 
 /// Answers task `id`'s question now with `text`, as the owner's Answer does: `message` goes to its
 /// terminal, or it starts again from its handoff with the answer in it. `who` and `line` go in its log.
-/// The Needs you re-check (`recheck.rs`) answers this way too. Call it in a transaction.
-pub fn give_answer(app: &App, id: i64, text: &str, message: &str, who: &str, line: &str) -> Result<()> {
-    held::cancel(app, id, "another answer took its place")?;
+/// The Needs you re-check (`recheck.rs`) answers this way too. Call it in a transaction. Gives back the
+/// attachments that went with it.
+pub fn give_answer(app: &App, id: i64, text: &str, message: &str, who: &str, line: &str, named: &Named) -> Result<Vec<i64>> {
+    let files = replace_held(app, id, text, named)?;
+    let message = &reply_files::with_told(app, message, &files)?;
     let t = board::get_task(app, id)?;
     let s = board::live_session(app, &t)?;
     keep_answer(app, &t, text, s.is_some())?;
     board::update_task(app, id, fields!["answered_at" => now_iso()])?;
     if s.is_some() {
         deliver::add(app, "answer", message, id, None, None)?;
-        return board::log_event(app, id, who, "answer", line).map(|_| ());
+        return board::log_event(app, id, who, "answer", line).map(|_| files);
     }
     board::log_event(app, id, who, "answer", line)?;
     let visiting = visiting(app, &t)?;
@@ -2389,19 +2399,27 @@ pub fn give_answer(app: &App, id: i64, text: &str, message: &str, who: &str, lin
     if t.s("status") != Some("done") || visiting {
         deliver::answer_in_new_tab(app, &board::get_task(app, id)?, message)?;
     }
-    Ok(())
+    Ok(files)
+}
+
+/// Drops task `id`'s held answer for one that says `text`, and attaches the files that one brings.
+fn replace_held(app: &App, id: i64, text: &str, named: &Named) -> Result<Vec<i64>> {
+    let ready = reply_files::ready(app, id, text, named)?;
+    held::cancel(app, id, "another answer took its place")?;
+    reply_files::attach(app, id, &ready)
 }
 
 /// The owner's answer sent at `later`, when work hours open.
-fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str) -> Result<()> {
-    held::cancel(app, id, "another answer took its place")?;
+fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str, named: &Named) -> Result<Vec<i64>> {
+    let files = replace_held(app, id, text, named)?;
+    let message = &reply_files::with_told(app, message, &files)?;
     let t = board::get_task(app, id)?;
     let s = board::live_session(app, &t)?;
     let kept = keep_answer(app, &t, text, s.is_some())?;
     let at = hours::say_when(later);
     board::log_event(app, id, OWNER, "answer", &format!("Answered: {text} (sends {at})"))?;
     if s.is_some() || visiting(app, &t)? {
-        held::hold_words(app, id, message, text, &kept, later)?;
+        held::hold_words(app, id, message, text, &kept, &files, later)?;
     } else if asked_or_lost(&t) {
         let pickup = if matches!(t.s("pickup"), Some("manual") | Some("attach")) { "new".to_string() } else { t.st("pickup") };
         board::update_task(
@@ -2411,7 +2429,7 @@ fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str) -> R
                     "pickup_session" => null, "pickup" => pickup, "latest" => format!("Answered; it starts {at} with your answer in its handoff.")],
         )?;
     }
-    Ok(())
+    Ok(files)
 }
 
 /// The owner's answer to Claude's picker: `answers` has the option indexes chosen for each question, and
@@ -2425,26 +2443,36 @@ fn pick(app: &App, id: i64, body: &Value) -> Result<Value> {
     }
     let morning = in_the_morning(body)?;
     let (answers, text) = crate::ask::picks(&t, &body["answers"], &body["other"])?;
+    let named = Named::of(body)?;
     let later = if morning { hours::until_open(app) } else { None };
     match &later {
         Some(_) if board::live_session(app, &t)?.is_none() => return err(409, format!("{}'s terminal is gone, so its picker is too.", rf("task", id))),
-        Some(_) => {}
-        None => held::press(app, &t, &answers)?,
+        _ => {}
     }
-    app.db.tx(|| {
+    // Before the press: nothing can take back what's pressed when a file turns out to be gone.
+    let ready = app.db.tx(|| reply_files::ready(app, id, &text, &named))?;
+    if later.is_none() {
+        if let Err(e) = held::press(app, &t, &answers) {
+            reply_files::release(app, &ready)?;
+            return Err(e);
+        }
+    }
+    let files = app.db.tx(|| {
         held::cancel(app, id, "another answer took its place")?;
+        let files = reply_files::attach(app, id, &ready)?;
         let t = board::get_task(app, id)?;
         let kept = keep_answer(app, &t, &text, true)?;
         if let Some(later) = &later {
-            held::hold_picks(app, &t, body, &answers, &text, &kept, later)?;
-            return board::log_event(app, id, OWNER, "answer", &format!("Answered: {text} (sends {})", hours::say_when(later)));
+            held::hold_picks(app, &t, body, &answers, &text, &kept, &files, later)?;
+            board::log_event(app, id, OWNER, "answer", &format!("Answered: {text} (sends {})", hours::say_when(later)))?;
+            return Ok(files);
         }
         board::update_task(app, id, fields!["answered_at" => now_iso()])?;
-        board::log_event(app, id, OWNER, "answer", &format!("Answered: {text}"))
+        held::tell_files(app, id, &files)?;
+        board::log_event(app, id, OWNER, "answer", &format!("Answered: {text}"))?;
+        Ok(files)
     })?;
-    let mut d = task_detail(app, id)?;
-    d["held_until"] = json!(later);
-    Ok(d)
+    answered(app, id, later, &files)
 }
 
 /// Whether an answer is to wait for work hours (`when: "morning"`) or goes now.
@@ -2551,7 +2579,7 @@ fn goal_to_wait_for(app: &App, item: &str, goal: &Value) -> Result<i64> {
     Ok(g)
 }
 
-fn capitalize(s: &str) -> String {
+pub fn capitalize(s: &str) -> String {
     let mut c = s.chars();
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }

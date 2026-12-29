@@ -5,7 +5,7 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000001", "for": "k_Vb81nXw2RkCq", "text": "Cart", "when": "now"},
     "status": 200,
-    "answer": {"ok": true, "held_until": null}
+    "answer": {"ok": true, "held_until": null, "files": []}
   },
   {
     "route": "/tasks/:id/answer",
@@ -13,8 +13,24 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000002", "for": "k_Vb81nXw2RkCq", "text": "The cart, under the total.", "when": "morning"},
     "status": 200,
-    "answer": {"ok": true, "held_until": "2026-09-22T09:00"},
+    "answer": {"ok": true, "held_until": "2026-09-22T09:00", "files": []},
     "state": "outside work hours"
+  },
+  {
+    "route": "/tasks/:id/answer",
+    "target": "/tasks/api/tasks/15/answer",
+    "face": false,
+    "body": {
+      "request_id": "00000000-0000-4000-8000-000000000980",
+      "for": "k_Nf6hWq9Ez2Tb",
+      "text": "The shop, not a person.",
+      "when": "now",
+      "files": [8],
+      "keep": [41]
+    },
+    "status": 200,
+    "answer": {"ok": true, "held_until": null, "files": [{"id": 41, "name": "Shop front.jpg"}, {"id": 42, "name": "Address.pdf"}]},
+    "state": "an answer with file 41 waited, and one more goes with it"
   },
   {
     "route": "/tasks/:id/answer",
@@ -31,7 +47,7 @@
     "face": false,
     "body": {"request_id": "00000000-0000-4000-8000-000000000003", "for": "k_c4TzY7uPq1Hs", "answers": [[1]]},
     "status": 200,
-    "answer": {"ok": true, "held_until": null}
+    "answer": {"ok": true, "held_until": null, "files": []}
   },
   {
     "route": "/tasks/:id/pick",
@@ -45,7 +61,7 @@
       "when": "morning"
     },
     "status": 200,
-    "answer": {"ok": true, "held_until": "2026-09-22T09:00"},
+    "answer": {"ok": true, "held_until": "2026-09-22T09:00", "files": []},
     "state": "outside work hours"
   },
   {

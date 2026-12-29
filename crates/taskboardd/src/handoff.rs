@@ -254,7 +254,7 @@ fn arr(ctx: &Row, k: &str) -> Vec<Value> {
     ctx.get(k).and_then(|v| v.as_array()).cloned().unwrap_or_default()
 }
 
-fn checkpoint_and_answers(app: &App, t: &Row, ctx: &Row) -> Vec<String> {
+fn checkpoint_and_answers(app: &App, t: &Row, ctx: &Row) -> Result<Vec<String>> {
     let mut parts = vec![];
     let (done, next, dec, ans) = (arr(ctx, "done"), arr(ctx, "next"), arr(ctx, "decisions"), arr(ctx, "answers"));
     if !done.is_empty() {
@@ -273,6 +273,7 @@ fn checkpoint_and_answers(app: &App, t: &Row, ctx: &Row) -> Vec<String> {
     if !notes.is_empty() {
         parts.push(format!("{} design notes: {}.", capitalize_first(&app.cfg.owners()), joined(&notes, 900)));
     }
+    parts.extend(crate::reply_files::told_of_task(app, t)?);
     let meta = jloads_arr(t.s("meta"));
     let pairs: Vec<String> = meta
         .iter()
@@ -283,7 +284,7 @@ fn checkpoint_and_answers(app: &App, t: &Row, ctx: &Row) -> Vec<String> {
     if !pairs.is_empty() {
         parts.push(format!("Details: {}.", clip(&pairs.join("; "), 400)));
     }
-    parts
+    Ok(parts)
 }
 
 fn capitalize_first(s: &str) -> String {
@@ -728,7 +729,7 @@ fn build_with(app: &App, task_id: i64, starting: bool, fit: bool) -> Result<Stri
     // The devices lent to it, early and whole, so a long handoff keeps how to start and stop them.
     ps.extend(parts(crate::devices::handoff_lines(app, &t, starting)?, Fit::Whole));
     ps.extend(parts(branch_and_last_commit(&w), Fit::Whole));
-    ps.extend(parts(checkpoint_and_answers(app, &t, &ctx), Fit::Whole));
+    ps.extend(parts(checkpoint_and_answers(app, &t, &ctx)?, Fit::Whole));
     ps.extend(parts(attachments_block(app, &t, g.as_ref())?, Fit::Pointer));
     ps.extend(parts(backlog_origin(app, &t)?, Fit::Pointer));
     ps.extend(parts(goal_open_issues(app, &t, g.as_ref())?, Fit::Pointer));
@@ -751,7 +752,7 @@ fn build_with(app: &App, task_id: i64, starting: bool, fit: bool) -> Result<Stri
 }
 
 /// What a fresh conversation about a done task's PR needs to know.
-pub fn pr_context(app: &App, t: &Row) -> String {
+pub fn pr_context(app: &App, t: &Row) -> Result<String> {
     let ctx = board::task_context(t);
     let w = ctx.get("where").and_then(|v| v.as_object()).cloned().unwrap_or_default();
     let mut first = format!(
@@ -768,8 +769,8 @@ pub fn pr_context(app: &App, t: &Row) -> String {
     }
     let mut parts = vec![first];
     parts.extend(branch_and_last_commit(&w));
-    parts.extend(checkpoint_and_answers(app, t, &ctx));
-    parts.join("\n\n")
+    parts.extend(checkpoint_and_answers(app, t, &ctx)?);
+    Ok(parts.join("\n\n"))
 }
 
 pub fn no_task_line(app: &App, project: Option<&str>) -> Result<String> {

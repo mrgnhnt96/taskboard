@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::board::{self, OWNER};
+use crate::reply_files::{self, Named};
 use crate::util::*;
 use crate::dispatch::Later;
 use crate::{dig, dispatch, fields, home, hours, midna, p, reports, waitsfor};
@@ -151,7 +152,10 @@ fn alert_key(id: i64) -> String {
 /// The owner pressed Done (only from the app): the task is finished with their note, if any.
 pub fn done(app: &App, id: i64, body: &Value) -> Result<()> {
     app.db.tx(|| {
-        let t = open_human(app, id)?;
+        open_human(app, id)?;
+        // Finishing it starts what waits for it, which gets the files too.
+        reply_files::bring(app, id, &Named::of(body)?)?;
+        let t = board::get_task(app, id)?;
         mark_done(app, &t, &owner_note(body), "Done by you")
     })
 }
@@ -247,6 +251,8 @@ pub fn answer(app: &App, id: i64, body: &Value) -> Result<()> {
         if t.s("status") != Some("needs") {
             return err(409, format!("{r} isn't waiting on {} now.", app.cfg.owner));
         }
+        reply_files::bring(app, id, &Named::of(body)?)?;
+        let t = board::get_task(app, id)?;
         let note = owner_note(body);
         match body_str(body, "answer").as_str() {
             CANT_DO => close(app, &t, CANT_DO, "Handed back", &note),
@@ -475,8 +481,12 @@ pub fn note(t: &Row) -> Option<String> {
     board::task_context(t).get("owner_note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty())
 }
 
-/// The resume prompt's line for a human task this one waited for.
-pub fn done_line(app: &App, t: &Row) -> String {
+/// What the resume prompt says of a human task this one waited for, with the files its owner sent.
+pub fn done_line(app: &App, t: &Row) -> Result<String> {
+    reply_files::told_of_task(app, t).map(|files| [Some(how_it_went(app, t)), files].into_iter().flatten().collect::<Vec<_>>().join("\n"))
+}
+
+fn how_it_went(app: &App, t: &Row) -> String {
     let (owner, name) = (&app.cfg.owner, format!("{} “{}”", task_ref(t), short(&t.st("title"), 80)));
     let said = note(t).map(|n| format!(" {n}")).unwrap_or_default();
     match t.s("owner_answer") {
@@ -505,8 +515,8 @@ pub fn goal_text(app: &App, t: &Row) -> Result<Option<String>> {
     let lines: Vec<(String, bool)> = board::goal_tasks(app, gid)?
         .iter()
         .filter(|o| is(o) && waitsfor::ready(Some(o)) && !deps.contains(&o.id()))
-        .map(|o| (done_line(app, o), answered(o)))
-        .collect();
+        .map(|o| Ok((done_line(app, o)?, answered(o))))
+        .collect::<Result<_>>()?;
     if lines.is_empty() {
         return Ok(None);
     }

@@ -204,7 +204,7 @@ async fn a_task_that_changes_group_without_a_write_of_its_own_is_told() {
     let task = tokio::time::timeout(soon, phone.until("task", |_| true)).await.expect("its goal went on without it");
     assert_eq!((&task["task"]["ref"], &task["task"]["group"]), (&json!(format!("T{broke}")), &json!("done")));
 
-    taskboardd::held::hold_words(&b.app, asks, "Morgan's answer: Cart", "Cart", "“Cart”", "2999-01-04T09:00").unwrap();
+    taskboardd::held::hold_words(&b.app, asks, "Morgan's answer: Cart", "Cart", "“Cart”", &[], "2999-01-04T09:00").unwrap();
     let goal = tokio::time::timeout(soon, phone.until("goal", |d| d["goal"]["counts"]["waiting"] == 1)).await.expect("its answer waits for morning");
     assert_eq!(goal["goal"]["counts"], json!({"needs": 0, "stuck": 0, "working": 0, "waiting": 1, "done": 1}));
 }
@@ -215,7 +215,7 @@ async fn an_answer_held_for_work_hours_is_told() {
     let t = b.task("Pick a page", None);
     let mut phone = b.open("a", None).await;
     phone.until("mac", |_| true).await;
-    taskboardd::held::hold_words(&b.app, t, "Morgan's answer: Cart", "Cart", "“Cart”", "2999-01-04T09:00").unwrap();
+    taskboardd::held::hold_words(&b.app, t, "Morgan's answer: Cart", "Cart", "“Cart”", &[], "2999-01-04T09:00").unwrap();
     let soon = Duration::from_secs(10);
     assert_eq!(tokio::time::timeout(soon, phone.until("held", |_| true)).await.expect("held"), json!({}));
     b.app.db.tx(|| taskboardd::held::cancel(&b.app, t, "it was taken back")).unwrap();

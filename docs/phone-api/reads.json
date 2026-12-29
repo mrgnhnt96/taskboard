@@ -11,7 +11,7 @@
       "away_url": "https://studio.tail1234.ts.net:8443",
       "api": 1,
       "min_api": 1,
-      "features": ["closed", "reopen", "held", "goal_filters", "stop_research", "files", "task_plans"],
+      "features": ["closed", "reopen", "held", "goal_filters", "stop_research", "files", "task_plans", "reply_files"],
       "tz": "America/Denver",
       "running": {"goals": 1, "tasks": 2},
       "needs": 10,
@@ -477,7 +477,13 @@
           "face_id": [],
           "put_off_id": "task:T15",
           "later": null,
-          "held": {"said": "The shop, not a person.", "until": "2026-09-22T09:00", "answers": null, "other": null},
+          "held": {
+            "said": "The shop, not a person.",
+            "until": "2026-09-22T09:00",
+            "answers": null,
+            "other": null,
+            "files": [{"id": 41, "name": "Shop front.jpg"}]
+          },
           "cut": []
         },
         {
@@ -517,7 +523,13 @@
           "face_id": [],
           "put_off_id": "task:T16",
           "later": null,
-          "held": {"said": "Five years, as the law asks.", "until": "2026-09-22T09:00", "answers": [[]], "other": ["Five years, as the law asks."]},
+          "held": {
+            "said": "Five years, as the law asks.",
+            "until": "2026-09-22T09:00",
+            "answers": [[]],
+            "other": ["Five years, as the law asks."],
+            "files": []
+          },
           "cut": []
         }
       ],

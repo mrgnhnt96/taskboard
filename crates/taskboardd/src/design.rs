@@ -25,6 +25,7 @@ use serde_json::{json, Value};
 
 use crate::app::App;
 use crate::board;
+use crate::reply_files::{self, Named};
 use crate::startword::{read_of, Ask, Kind, Prompt, LISTED, NAMED, NAMED_GOAL};
 use crate::util::*;
 use crate::{brainstorm, fields, human, p, research};
@@ -493,8 +494,9 @@ pub fn approve(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
 }
 
 /// The owner asks for changes to design task `id`: `note` goes back to its terminal (or a new one with
-/// its handoff), which revises the design and submits it again for another round.
-pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
+/// its handoff), which revises the design and submits it again for another round. The files in `named`
+/// go with it.
+pub fn changes(app: &App, id: i64, note: &str, by: &str, named: &Named) -> Result<()> {
     let t = board::get_task(app, id)?;
     // An approved design that's done goes back for changes too: it opens again, and the version it hands
     // in next, once approved, flags the build tasks built from this one.
@@ -527,7 +529,9 @@ pub fn changes(app: &App, id: i64, note: &str, by: &str) -> Result<()> {
         if reopen {
             board::update_task(app, id, fields!["finished_at" => null, "failed" => 0])?;
         }
-        keep_note(app, &t, &format!("Changes asked after round {round}: “{note}” ({})", local_clock(None)))?;
+        let files = reply_files::bring(app, id, named)?;
+        let message = reply_files::with_told(app, &message, &files)?;
+        keep_note(app, &board::get_task(app, id)?, &format!("Changes asked after round {round}: “{note}” ({})", local_clock(None)))?;
         board::log_event(app, id, by, "status", &format!("Changes asked for the {what} (round {round}): {note}"))?;
         if live {
             board::update_task(app, id, fields!["status" => "working", "needs_reason" => null, "question" => null, "answered_at" => now_iso(), "latest" => format!("Revising the {what}")])?;
@@ -664,7 +668,7 @@ impl Word {
 /// The owner's approval or change request for design task `id`, from the app or on their word in a
 /// terminal: `action` is `approve` (with an optional note) or `changes` (with a note); for a build task
 /// flagged built from an older design, `redo`, `adjust` or `keep`. Gives back the task a pick made.
-pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> Result<Option<String>> {
+pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str, named: &Named) -> Result<Option<String>> {
     let t = board::get_task(app, id)?;
     let me = rf("task", id);
     let own = matches!(word, Word::Terminal(sid) if t.s("session_id") == Some(sid.as_str()));
@@ -679,7 +683,7 @@ pub fn owner_act(app: &App, id: i64, action: &str, word: &Word, note: &str) -> R
                 need_waiting(app, &t)?;
             }
             word.refuse(app, &format!("asks for changes to {me}'s {}", noun(&t)), &format!("request changes on {me}: …"), |p| word_in(&CHANGE_ASKS, p, id, own))?;
-            changes(app, id, note, &word.who(app)).map(|_| None)
+            changes(app, id, note, &word.who(app), named).map(|_| None)
         }
         "redo" | "adjust" | "keep" => {
             need_outdated(&t)?;
