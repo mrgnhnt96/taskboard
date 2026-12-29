@@ -95,7 +95,7 @@ class Frame extends ChangeNotifier {
   late final droppedIssues = DroppedList(settings);
 
   /// What waits on the owner. The list and every item's page show the same.
-  late final needsDesk = NeedsDesk(settings)..didAct = _forgetUndos;
+  late final needsDesk = NeedsDesk(settings, drafts: drafts, picker: macs.world.picker)..didAct = _forgetUndos;
   late final Notifications notifications;
   final String _phoneName;
   final String _model;

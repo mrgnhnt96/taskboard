@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:clock/clock.dart';
 
 import '../api/act.dart';
 import '../api/mac_error.dart';
+import '../compose/attached.dart';
+import '../compose/attaching.dart';
+import '../compose/drafts.dart' show Drafts;
+import '../compose/picker.dart';
 import '../frame/lost.dart';
 import '../frame/times.dart';
 import '../models/json.dart';
@@ -28,7 +33,7 @@ import 'outcome.dart';
 
 /// One thing that waits on the owner: what they're about to say to it, what they asked for, and what became of it. The
 /// list and its own page show the same one.
-class Matter extends Shown {
+class Matter extends Shown with Attaching {
   Matter(this._desk, super.mac, this._item, {this._draft = const Draft(), HeldAnswer? held})
     : _isPutOff = _item.later != null {
     if (held != null) _show(held);
@@ -46,6 +51,13 @@ class Matter extends Shown {
   /// What the answer that waits for work hours says, and what it was put together from here.
   String? _said;
   Draft? _sent;
+  List<ReplyFile> _files = const [];
+
+  /// The last reply that was put together, until it got there. The same one again is the same action.
+  ({Doing doing, Draft draft, String? about, Act<Object?> action})? _made;
+
+  /// The Mac may have pictures and files from a reply to this, so a reply without them has to say so.
+  var _hasSentFiles = false;
 
   /// It went away while something was asked of it, which may be why.
   ({String? how, DateTime at})? _gone;
@@ -57,6 +69,18 @@ class Matter extends Shown {
   bool get isPutOff => _isPutOff;
   String? get said => _said;
 
+  /// The pictures and files of the answer that waits for work hours.
+  List<Attachment> get heldFiles => [
+    for (final ReplyFile(:id, :name) in _files)
+      Attachment({
+        'id': id,
+        'kind': 'other',
+        'title': name,
+        'at': _item.at.toUtc().toIso8601String(),
+        'file': '/tasks/files/$id',
+      }),
+  ];
+
   /// Counts the times the stream couldn't say what changed.
   int get missed => _missed;
 
@@ -64,7 +88,7 @@ class Matter extends Shown {
   String get key => _item.key;
 
   /// Nothing can be asked now.
-  bool get isOff => deed.doing != null || mac.isGone;
+  bool get isOff => deed.doing != null || isAttaching || mac.isGone;
   bool get isWaiting => _outcome == null && !_isPutOff;
   bool get isHeld => _outcome?.isHeld ?? false;
 
@@ -127,6 +151,8 @@ class Matter extends Shown {
       case NeedsGone(key: final gone, :final how, :final at) when gone == key:
         final since = at ?? clock.now();
         deed.doing == null ? _ended(how, since) : _gone = (how: how, at: since);
+        // Nothing is left to send them for.
+        stopSending();
       case Reset():
         _missed += 1;
         if (_outcome case final outcome? when !outcome.isHeld) _desk.forget(this);
@@ -197,11 +223,13 @@ class Matter extends Shown {
   void _show(HeldAnswer held) {
     if (held.said != _said) _sent = null;
     _said = held.said;
+    _files = held.files;
     _outcome = Outcome.scheduled(held.time);
   }
 
   void _waitAgain() {
     _outcome = null;
+    _made = null;
     if (_item.held != null) _item = NeedsItem({..._item.json, 'held': null});
     _desk.release(id);
   }
@@ -220,19 +248,41 @@ class Matter extends Shown {
   void _end(Outcome outcome) {
     _outcome = outcome;
     // What was being written stays, for when someone else's answer isn't the end of it.
-    if (!outcome.isElsewhere) _draft = const Draft();
+    takeBack();
+    if (!outcome.isElsewhere) _forgetDraft();
     _desk.ended(this);
+  }
+
+  void _forgetDraft() {
+    final all = [...wanted];
+    _draft = const Draft();
+    forgetAttachNote();
+    forgetTakenOff();
+    drafts.forget(all);
   }
 
   // Asking
 
-  Future<void> _ask<T>(Doing act, Act<T> action, void Function(T) then) => deed.ask(
+  Future<void> _ask<T>(Doing act, Act<T> action, void Function(T) then) => _askWith(act, () => action, then);
+
+  Future<void> _askWith<T>(Doing act, FutureOr<Act<T>> Function() ready, void Function(T) then) => deed.askWith(
     act,
-    action,
+    ready,
     mac,
+    stopped: () {
+      if (_gone case (:final how, :final at)) {
+        _gone = null;
+        _ended(how, at);
+      }
+    },
     caught: (error) {
       final gone = _gone;
       _gone = null;
+      // The Mac let go of a picture or file: the next try sends them again.
+      if (error case Refused(code: RefusalCode.conflict)) {
+        _made = null;
+        forgetUploads();
+      }
       if (error case Refused(code: RefusalCode.alreadyHandled, :final text)) {
         isHeld ? _wentOut() : _ended(gone?.how ?? text, gone?.at ?? clock.now());
         return true;
@@ -255,6 +305,89 @@ class Matter extends Shown {
 
   Future<void> _finish<T>(Doing act, Act<T> action, Outcome outcome) => _ask(act, action, (_) => _end(outcome));
 
+  /// Sends a reply, after the pictures and files that go with it. `about` is what else tells it from another.
+  Future<void> _reply<T>(
+    Doing act,
+    Act<T> Function(List<int>? files, List<int>? keep) make,
+    void Function(T) then, {
+    Draft? draft,
+    String? about,
+  }) async {
+    if (isAttaching) return;
+    final sent = draft ?? _draft, all = sent.attached;
+    forgetAttachNote();
+    forgetTakenOff();
+    Act<T> made(List<int> files) {
+      final keep = [for (final one in all) ?one.there?.one.id];
+      final saysKept = all.isNotEmpty || _hasSentFiles;
+      final action = make(files.isEmpty ? null : files, saysKept ? keep : null);
+      if (all.isNotEmpty) _hasSentFiles = true;
+      _made = (doing: act, draft: sent, about: about, action: action);
+      return action;
+    }
+
+    await _askWith<T>(
+      act,
+      () {
+        if (_made case (:final doing, draft: final before, about: final other, :final Act<T> action)
+            when doing == act && before == sent && other == about) {
+          return action;
+        }
+        if (all.isNotEmpty && !mac.takesReplyFiles) throw CannotGo.tooOld(mac);
+        return all.every((one) => one.there != null) ? made(const []) : upload(mac, all).then(made);
+      },
+      (value) {
+        _made = null;
+        forgetUploads();
+        then(value);
+      },
+    );
+  }
+
+  // Pictures and files
+
+  @override
+  List<Attached> get attached => _draft.attached;
+
+  @override
+  set attached(List<Attached> all) => draft = _draft.copyWith(attached: all);
+
+  @override
+  Drafts get drafts => _desk.drafts;
+
+  @override
+  Picker get picker => _desk.picker;
+
+  @override
+  bool get isSending => deed.doing != null;
+
+  @override
+  bool get isClosed => isGone;
+
+  @override
+  MacStore? macAt(String id) => id == mac.id ? mac : null;
+
+  @override
+  bool get canAttach =>
+      _outcome == null &&
+      mac.takesReplyFiles &&
+      const [
+        Can.answer,
+        Can.pick,
+        Can.changes,
+        Can.done,
+        Can.notNeeded,
+        Can.cantDo,
+        Can.waiting,
+      ].any(can);
+
+  /// One that got to the Mac for a reply that didn't is dropped there.
+  @override
+  void takeOff(Attached one) {
+    super.takeOff(one);
+    if (attached.every((other) => other.id != one.id)) takeBackOne(one);
+  }
+
   // Answering
 
   List<Question> get questions => _item.questions;
@@ -263,7 +396,16 @@ class Matter extends Shown {
     if (draft == _draft) return;
     _draft = draft;
     // It's about what was there before.
-    if (deed.failure?.act case Doing.send || Doing.schedule || Doing.sendBack || Doing.waitOn) deed.forget();
+    if (deed.failure?.act
+        case Doing.send ||
+            Doing.schedule ||
+            Doing.sendBack ||
+            Doing.markDone ||
+            Doing.notNeeded ||
+            Doing.cantDo ||
+            Doing.waitOn) {
+      deed.forget();
+    }
     changed();
   }
 
@@ -340,22 +482,26 @@ class Matter extends Shown {
           final words => words,
         },
     ];
-    final action = can(Can.pick)
+    Act<HeldReply> make(List<int>? files, List<int>? keep) => can(Can.pick)
         ? Act.pick(
             ref,
             key,
             [for (var place = 0; place < questions.length; place++) [...?draft.picks[place]]..sort()],
             other: own.any((words) => words != null) ? own : null,
             when: when,
+            files: files,
+            keep: keep,
           )
-        : Act.answer(ref, key, answer, when: when);
-    return _ask(when == AnswerWhen.now ? Doing.send : Doing.schedule, action, (until) {
+        : Act.answer(ref, key, answer, when: when, files: files, keep: keep);
+    return _reply(when == AnswerWhen.now ? Doing.send : Doing.schedule, make, draft: draft, (reply) {
+      final (:until, :files) = reply;
       _said = answer;
+      _files = files;
       if (until == null) {
         _desk.release(id);
         return _end(Outcome.sent);
       }
-      final held = HeldAnswer.make(mac, _item, answer, until);
+      final held = HeldAnswer.make(mac, _item, answer, until, files: files);
       // A time this app can't read still means it's held.
       if (held == null) return _end(Outcome.scheduled(morning ?? 'later'));
       _show(held);
@@ -365,8 +511,10 @@ class Matter extends Shown {
     });
   }
 
-  /// The held answer's picks and words, as they were given here or as its words tell.
-  Draft get heldDraft => _sent ?? Draft.parse(_said ?? '', _item.held, questions);
+  /// The held answer's picks and words, as they were given here or as its words tell, and the files the Mac has for it.
+  Draft get heldDraft => (_sent ?? Draft.parse(_said ?? '', _item.held, questions)).copyWith(
+    attached: [for (final one in heldFiles) Attached.there(one, mac.id)],
+  );
 
   /// Sends the held answer without waiting for work hours.
   Future<void> sendHeld() async {
@@ -393,6 +541,7 @@ class Matter extends Shown {
       then: (_) {
         Haptic.press.play();
         _draft = kept;
+        if (kept.attached.isNotEmpty) _hasSentFiles = true;
         _waitAgain();
         then?.call();
       },
@@ -404,7 +553,11 @@ class Matter extends Shown {
   Future<void> approve() => _about((ref) => _finish(Doing.approve, Act.approveDesign(ref, key), Outcome.approved));
 
   Future<void> sendBack() => _about(
-    (ref) => _finish(Doing.sendBack, Act.changeDesign(ref, key, _draft.note.trim()), Outcome.sentBack),
+    (ref) => _reply(
+      Doing.sendBack,
+      (files, _) => Act.changeDesign(ref, key, _draft.note.trim(), files: files),
+      (_) => _end(Outcome.sentBack),
+    ),
   );
 
   Future<void> _about(Future<void> Function(String ref) what) async {
@@ -413,18 +566,25 @@ class Matter extends Shown {
 
   // To-dos
 
-  Future<void> markDone() => _about((ref) => _finish(Doing.markDone, Act.did(ref, key), Outcome.done));
+  Future<void> markDone() => _about(
+    (ref) => _reply(
+      Doing.markDone,
+      (files, _) => Act.did(ref, key, files: files),
+      (_) => _end(Outcome.done),
+    ),
+  );
 
   /// Closes it without doing it. It leaves the list at once. `then` gets the row it has under Closed today, when its
   /// Mac lists those.
   Future<void> close(ClosedHow how, {void Function(ClosedTodo)? then}) => _about((ref) {
-    final (act, action) = how == ClosedHow.cantDo
-        ? (Doing.cantDo, Act.cantDo(ref, key))
-        : (Doing.notNeeded, Act.notNeeded(ref, key));
-    if (!mac.canReopen) return _finish(act, action, Outcome.notNeeded);
-    return _ask(act, action, (_) {
+    final act = how == ClosedHow.cantDo ? Doing.cantDo : Doing.notNeeded;
+    Act<void> make(List<int>? files, List<int>? _) => how == ClosedHow.cantDo
+        ? Act.cantDo(ref, key, files: files)
+        : Act.notNeeded(ref, key, files: files);
+    return _reply(act, make, (_) {
+      if (!mac.canReopen) return _end(Outcome.notNeeded);
       _outcome = Outcome.notNeeded;
-      _draft = const Draft();
+      _forgetDraft();
       then?.call(closedNow(_item, how));
     });
   });
@@ -433,7 +593,12 @@ class Matter extends Shown {
   Future<void> wait(String day) {
     final who = _draft.who.trim();
     return _about(
-      (ref) => _finish(Doing.waitOn, Act.stillWaiting(ref, key, note: who, until: day), Outcome.waiting(who)),
+      (ref) => _reply(
+        Doing.waitOn,
+        (files, _) => Act.stillWaiting(ref, key, note: who, until: day, files: files),
+        (_) => _end(Outcome.waiting(who)),
+        about: day,
+      ),
     );
   }
 
@@ -514,6 +679,7 @@ class Matter extends Shown {
 
   @override
   void dispose() {
+    stopSending();
     deed.dispose();
     super.dispose();
   }

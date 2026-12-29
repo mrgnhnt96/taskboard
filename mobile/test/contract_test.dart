@@ -34,8 +34,7 @@ void main() {
     check(ListRead.projects.page());
     check(ListRead.needs().page());
     check(ListRead.needs(later: true, project: 'webapp').page());
-    // It doesn't show a reply's files, or send any, yet.
-    check(ListRead.held.page(), unknown: ['.items[0].held.files', '.items[1].held.files']);
+    check(ListRead.held.page());
     check(ListRead.closed.page());
     check(ListRead.goals(GoalState.running).page(limit: 1));
     check(ListRead.goals(GoalState.running).page(cursor: 'c_MTc5MDAwMDAwMA', limit: 1));
@@ -99,7 +98,7 @@ void main() {
     const question = 'k_Vb81nXw2RkCq', stage = 'k_h9UkMe1WsY7o', human = 'k_Zx3Qd6BvT2fg', design = 'k_Lw0eRr5Jm8Na';
     check(Act.answer('T12', question, 'Cart'));
     check(Act.answer('T12', question, 'The cart, under the total.', when: AnswerWhen.morning));
-    expect(all.removeAt(0).body!['files'], [8]);
+    check(Act.answer('T15', 'k_Nf6hWq9Ez2Tb', 'The shop, not a person.', files: [8], keep: [41]));
     check(Act.answer('T22', 'k_mB6rEq0Kz5Dy', 'Carry on'));
     check(Act.pick('T13', 'k_c4TzY7uPq1Hs', [[1]]));
     check(

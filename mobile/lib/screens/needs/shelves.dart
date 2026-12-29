@@ -141,7 +141,7 @@ class _ShelvesState extends State<Shelves> {
       id: 'held-${held.item.ref ?? held.item.key}',
       mac: held.mac,
       title: Said.plain(held.item.headline),
-      about: held.said,
+      about: [held.said, for (final one in held.files) one.name].join(' · '),
       deed: matter?.deed,
       isOff: matter?.isOff ?? false,
       onTap: () => frame.push(MatterPlace(held.mac, held.item.key)),

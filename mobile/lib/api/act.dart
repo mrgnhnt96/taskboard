@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../models/json.dart';
 import '../models/later.dart';
 import '../models/mac.dart';
+import '../models/needs.dart' show ReplyFile;
 import '../models/work.dart';
 import 'call.dart';
 import 'read.dart';
@@ -33,6 +34,9 @@ extension type const PutOff._(Json _body) {
   static const back = PutOff._({'until': 'back'});
   PutOff.after(String goal) : this._({'after_goal': goal});
 }
+
+/// When an answer goes out, on the Mac's clock, or null when it went, and the pictures and files that it has there.
+typedef HeldReply = ({String? until, List<ReplyFile> files});
 
 /// One thing the owner asked for, made when they tapped. Its `request_id` and body never change, so sending the same
 /// one again after a lost connection can't do it twice. Nothing keeps one to send it later.
@@ -77,25 +81,45 @@ class Act<T> {
 
   // What waits on the owner. `key` is the item's they saw.
 
-  /// Tells when the answer goes out, on the Mac's clock. Null: it went.
-  static Act<String?> answer(String task, String key, String words, {AnswerWhen when = AnswerWhen.now}) => Act._(
+  //
+  // `files` are pictures and files that were sent, and `keep` those that an answer the Mac held already has. Both are
+  // only for a Mac whose `features` has `reply_files`.
+
+  /// Tells when the answer goes out, and with what.
+  static Act<HeldReply> answer(
+    String task,
+    String key,
+    String words, {
+    AnswerWhen when = AnswerWhen.now,
+    List<int>? files,
+    List<int>? keep,
+  }) => Act._(
     ['tasks', Call.number(task), 'answer'],
-    _heldUntil,
-    body: {'for': key, 'text': words, 'when': when.name},
+    _held,
+    body: {'for': key, 'text': words, 'when': when.name, 'files': files, 'keep': keep},
   );
 
   /// The numbers of the options picked for each question, and the owner's own words beside them. `other` and
   /// `morning` are for a Mac that takes them. It answers once the terminal took them.
-  static Act<String?> pick(
+  static Act<HeldReply> pick(
     String task,
     String key,
     List<List<int>> picks, {
     List<String?>? other,
     AnswerWhen when = AnswerWhen.now,
+    List<int>? files,
+    List<int>? keep,
   }) => Act._(
     ['tasks', Call.number(task), 'pick'],
-    _heldUntil,
-    body: {'for': key, 'answers': picks, 'other': other, 'when': when == AnswerWhen.now ? null : when.name},
+    _held,
+    body: {
+      'for': key,
+      'answers': picks,
+      'other': other,
+      'when': when == AnswerWhen.now ? null : when.name,
+      'files': files,
+      'keep': keep,
+    },
     timeout: const Duration(seconds: 75),
   );
 
@@ -106,25 +130,37 @@ class Act<T> {
   static Act<void> approveDesign(String task, String key) =>
       Act._(['tasks', Call.number(task), 'design', 'approve'], _done, body: {'for': key});
 
-  static Act<void> changeDesign(String task, String key, String note) =>
-      Act._(['tasks', Call.number(task), 'design', 'changes'], _done, body: {'for': key, 'note': note});
+  static Act<void> changeDesign(String task, String key, String note, {List<int>? files}) => Act._(
+    ['tasks', Call.number(task), 'design', 'changes'],
+    _done,
+    body: {'for': key, 'note': note, 'files': files},
+  );
 
-  static Act<void> did(String task, String key, {String? note}) =>
-      Act._(['tasks', Call.number(task), 'did'], _done, body: {'for': key, 'note': note});
+  static Act<void> did(String task, String key, {String? note, List<int>? files}) =>
+      Act._(['tasks', Call.number(task), 'did'], _done, body: {'for': key, 'note': note, 'files': files});
 
-  static Act<void> notNeeded(String task, String key, {String? note}) => _ownerAnswer(task, key, 'not_needed', note);
+  static Act<void> notNeeded(String task, String key, {String? note, List<int>? files}) =>
+      _ownerAnswer(task, key, 'not_needed', note, files);
 
   /// The Mac has an agent look for another way.
-  static Act<void> cantDo(String task, String key, {String? note}) => _ownerAnswer(task, key, 'cant_do', note);
+  static Act<void> cantDo(String task, String key, {String? note, List<int>? files}) =>
+      _ownerAnswer(task, key, 'cant_do', note, files);
 
   /// `until` is a day, `YYYY-MM-DD`.
-  static Act<void> stillWaiting(String task, String key, {String? note, String? until}) =>
-      _ownerAnswer(task, key, 'waiting', note, until);
+  static Act<void> stillWaiting(String task, String key, {String? note, String? until, List<int>? files}) =>
+      _ownerAnswer(task, key, 'waiting', note, files, until);
 
-  static Act<void> _ownerAnswer(String task, String key, String answer, String? note, [String? until]) => Act._(
+  static Act<void> _ownerAnswer(
+    String task,
+    String key,
+    String answer,
+    String? note,
+    List<int>? files, [
+    String? until,
+  ]) => Act._(
     ['tasks', Call.number(task), 'owner-answer'],
     _done,
-    body: {'for': key, 'answer': answer, 'note': note, 'until': until},
+    body: {'for': key, 'answer': answer, 'note': note, 'until': until, 'files': files},
   );
 
   /// Undoes "not needed", "can't do" or "done": it waits on the owner again under a new key.
@@ -369,7 +405,8 @@ class Act<T> {
   static Act<void> leave() => Act._(['phone', 'leave'], _done);
 
   static void _done(Json _) {}
-  static String? _heldUntil(Json json) => json['held_until'] as String?;
+  static HeldReply _held(Json json) =>
+      (until: json['held_until'] as String?, files: maybeList(json['files'], ReplyFile.new) ?? const []);
   static String? _limitHint(Json json) => json['limit_hint'] as String?;
   static Made _made(Json json) => (ref: json['ref']! as String, status: json['status'] as String?);
   static GoalPlan _plan(Json json) => GoalPlan(json['plan']! as Json);

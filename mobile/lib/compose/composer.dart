@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart' hide Listener;
@@ -8,7 +7,6 @@ import 'package:flutter/widgets.dart' hide Listener;
 import '../api/act.dart';
 import '../api/call.dart';
 import '../api/mac_error.dart';
-import '../connect/turn.dart';
 import '../frame/frame.dart';
 import '../frame/lost.dart';
 import '../frame/new_menu.dart';
@@ -24,6 +22,7 @@ import '../store/contents.dart';
 import '../store/mac_store.dart';
 import '../theme/motion.dart';
 import 'attached.dart';
+import 'attaching.dart';
 import 'drafts.dart';
 import 'listener.dart';
 import 'picker.dart';
@@ -150,56 +149,6 @@ class NotSent {
   final How how;
 }
 
-/// Something about the pictures and files, said under them.
-sealed class AttachNote {
-  const AttachNote();
-}
-
-/// The last one taken off. It can come back.
-class TookOff extends AttachNote {
-  const TookOff(this.one);
-
-  final Attached one;
-}
-
-class TooBigNote extends AttachNote {
-  const TooBigNote(this.all, this.from);
-
-  final List<TooBig> all;
-  final PickFrom from;
-}
-
-/// There's no room for another.
-class FullNote extends AttachNote {
-  const FullNote();
-}
-
-class PickNote extends AttachNote {
-  const PickNote(this.trouble);
-
-  final PickTrouble trouble;
-}
-
-/// The owner stopped it while the pictures and files were going.
-class _Stopped implements Exception {
-  const _Stopped();
-}
-
-/// The phone doesn't have the bytes any more.
-class _Unread implements Exception {
-  const _Unread(this.one);
-
-  final Attached one;
-}
-
-/// One on its way to a Mac. The same `id` can't get there twice.
-class _Upload {
-  final id = Act.newId();
-
-  /// The number new work names it by, once it's there.
-  int? file;
-}
-
 /// What came of sending, and where it can be opened.
 sealed class Sent {
   const Sent(this.home);
@@ -247,7 +196,7 @@ class _Hearing {
 }
 
 /// The form for something new: its words, where they go, dictation and sending.
-class Composer extends ChangeNotifier {
+class Composer extends ChangeNotifier with Attaching {
   Composer(this._draft, this._frame, {this.editing, required this._close, required this._open})
     : _drafts = _frame.drafts,
       _listener = _frame.macs.world.listener,
@@ -285,20 +234,6 @@ class Composer extends ChangeNotifier {
   var _levels = silence;
   _Hearing? _hearing;
 
-  Copied? _copied;
-  var _isAttaching = false;
-  AttachNote? _attachNote;
-
-  /// Those taken off and where each was, the last one last.
-  final _tookOff = <(int, Attached)>[];
-
-  /// What got to a Mac for something that hasn't, by the Mac and the picture or file.
-  final _uploads = <(String, String), _Upload>{};
-
-  /// Ends when the owner stops the pictures and files that are going.
-  Turn? _going;
-  int? _sendingAt;
-
   /// What was sent when its answer got lost. The same again can't do it twice.
   ({Writing writing, NewThing thing, How how, Future<(Sent, String)> Function() send})? _kept;
 
@@ -311,6 +246,7 @@ class Composer extends ChangeNotifier {
   /// Sending was tried without any words.
   bool get isMissing => _isMissing;
   NotSent? get failure => _failure;
+  @override
   bool get isSending => _isSending;
 
   /// Where new words go: the field used last, and what's selected in it.
@@ -475,8 +411,8 @@ class Composer extends ChangeNotifier {
     _failure = null;
     _isMissing = false;
     _asking = null;
-    _attachNote = null;
-    _tookOff.clear();
+    forgetAttachNote();
+    forgetTakenOff();
   }
 
   // Leaving
@@ -515,111 +451,44 @@ class Composer extends ChangeNotifier {
     stopListening();
     _asking = null;
     // Unless something is on its way that names them.
-    if (!_isSending) _takeBack();
+    if (!_isSending) takeBack();
     _drafts.sweep();
     if (!_isGone) _close();
   }
 
   // Pictures and files
 
-  /// Its Mac takes them.
+  @override
+  List<Attached> get attached => writing.attached;
+
+  @override
+  set attached(List<Attached> all) {
+    _failure = null;
+    _writing = writing.copyWith(attached: all);
+  }
+
+  @override
+  Drafts get drafts => _drafts;
+
+  @override
+  Picker get picker => _picker;
+
+  @override
+  bool get isClosed => _isOver || _isGone;
+
+  @override
+  MacStore? macAt(String id) => _frame.macs[id];
+
+  @override
+  void changed() => _changed();
+
+  @override
   bool get canAttach => home?.mac.mac?.features.contains('files') ?? false;
 
-  /// What was copied that can be attached, when it was last looked at.
-  Copied? get copied => _copied;
-
-  /// What was picked is still being read.
-  bool get isAttaching => _isAttaching;
-  AttachNote? get attachNote =>
-      _attachNote ??
-      switch (_tookOff.lastOrNull) {
-        (_, final one) => TookOff(one),
-        null => null,
-      };
-
-  /// The Mac that has it already.
-  MacStore? macOf(Attached one) => switch (one.there) {
-    (:final mac, one: _) => _frame.macs[mac],
-    null => null,
-  };
-
-  String pathOf(Attached one) => _drafts.pathOf(one);
-
-  Uint8List? read(Attached one) => _drafts.read(one);
-
-  Future<void> lookAtCopied() async {
-    final copied = await _picker.copied();
-    if (copied == _copied) return;
-    _copied = copied;
-    _changed();
-  }
-
-  /// Whether another fits. The form says so when it doesn't.
-  bool checkRoom() {
-    if (writing.attached.length < Attached.most) return true;
-    _attachNote = const FullNote();
-    Haptic.refused.play();
-    _changed();
-    return false;
-  }
-
-  /// Tells how many came.
-  Future<int> attach(PickFrom from) async {
-    if (_isAttaching || _isSending) return 0;
-    stopListening();
-    if (!checkRoom()) return 0;
-    final room = Attached.most - writing.attached.length;
-    _attachNote = null;
-    _isAttaching = true;
-    _changed();
-    final Picks(:all, :tooBig, :trouble) = await _picker.pick(from, atMost: room, limit: Attached.limit);
-    _isAttaching = false;
-    // The form closed while they were being read.
-    if (_isOver || _isGone) {
-      _drafts.sweep();
-      return 0;
-    }
-    final attached = [...writing.attached];
-    for (final one in all.take(room)) {
-      attached.add(Attached.picked(one, from, [...attached, for (final (_, gone) in _tookOff) gone]));
-    }
-    if (all.isNotEmpty) {
-      _tookOff.clear();
-      _failure = null;
-      _writing = writing.copyWith(attached: attached);
-      Haptic.sent.play();
-    }
-    _attachNote = tooBig.isNotEmpty
-        ? TooBigNote(tooBig, from)
-        : trouble == PickTrouble.tooMany
-        ? const FullNote()
-        : trouble != null
-        ? PickNote(trouble)
-        : null;
-    if (_attachNote != null) Haptic.refused.play();
-    _changed();
-    return all.length;
-  }
-
-  void takeOff(Attached one) {
-    final place = writing.attached.indexWhere((other) => other.id == one.id);
-    if (place < 0 || _isSending) return;
-    _tookOff.add((place, one));
-    _attachNote = null;
-    _failure = null;
-    _writing = writing.copyWith(attached: [...writing.attached]..removeAt(place));
-    Haptic.choose.play();
-    _changed();
-  }
-
-  /// Brings back the last one taken off.
-  void putBack() {
-    if (_tookOff.isEmpty || _isSending) return;
-    final (place, one) = _tookOff.removeLast();
-    final attached = [...writing.attached];
-    _writing = writing.copyWith(attached: attached..insert(min(place, attached.length), one));
-    Haptic.choose.play();
-    _changed();
+  @override
+  Future<int> attach(PickFrom from) {
+    if (!isAttaching && !_isSending) stopListening();
+    return super.attach(from);
   }
 
   // Dictation
@@ -699,72 +568,13 @@ class Composer extends ChangeNotifier {
   bool get canSave => thing == NewThing.task && canStart && !plansFirst;
   bool get needsFace => thing == NewThing.task ? canStart && !plansFirst : thing == NewThing.prompt && writing.runs;
 
-  /// Which picture or file is on its way.
-  int? get sendingAt => _sendingAt;
-
-  /// The pictures and files are going, which can be stopped.
-  bool get isUploading => _sendingAt != null;
-
-  /// Stops the pictures and files that are going. Nothing of it stays on the Mac.
-  void stopSending() {
-    final going = _going;
-    if (going == null) return;
-    _going = null;
-    _sendingAt = null;
-    _isSending = false;
-    going.end();
-    _takeBack();
-    _changed();
-  }
+  @override
+  void didStop() => _isSending = false;
 
   /// One that's on a Mac and can't go along from there: only a plan takes it, on the same Mac, and the task it's on.
   Attached? _stuck(Home home) {
     final takesThem = editing != null || plansFirst || thing == NewThing.prompt && canPick;
     return writing.attached.where((one) => one.there != null && !(takesThem && one.there!.mac == home.mac.id)).firstOrNull;
-  }
-
-  /// Drops what's on a Mac for something that didn't get there.
-  void _takeBack() {
-    for (final MapEntry(key: (mac, _), value: _Upload(:file)) in _uploads.entries) {
-      if (file != null) _frame.macs[mac]?.perform(Act.dropFile(file)).ignore();
-    }
-    _uploads.clear();
-  }
-
-  /// Sends the pictures and files one by one, but for those that are there already.
-  Future<List<int>> _upload(Home home, List<Attached> all) async {
-    final turn = _going = Turn(), files = <int>[];
-    try {
-      for (final (place, one) in all.indexed) {
-        if (one.there != null) continue;
-        final upload = _uploads[(home.mac.id, one.id)] ??= _Upload();
-        if (upload.file case final file?) {
-          files.add(file);
-          continue;
-        }
-        _sendingAt = place;
-        _changed();
-        final bytes = _drafts.read(one);
-        if (bytes == null) throw _Unread(one);
-        final action = Act.sendFile(one.name, bytes, sha256: one.sha256, id: upload.id);
-        final file = await home.mac.perform(action, until: turn);
-        if (turn.isOver) {
-          home.mac.perform(Act.dropFile(file)).ignore();
-          throw const _Stopped();
-        }
-        files.add(upload.file = file);
-      }
-      return files;
-    } on MacError {
-      if (turn.isOver) throw const _Stopped();
-      rethrow;
-    } finally {
-      if (identical(_going, turn)) {
-        _going = null;
-        _sendingAt = null;
-        _changed();
-      }
-    }
   }
 
   /// Sends something new and what goes with it, for one look at the owner's face. What's made is the same each time
@@ -776,9 +586,9 @@ class Composer extends ChangeNotifier {
       final prompt = FacePrompt(Call.allow);
       try {
         if (made == null && face) await home.mac.unlock(prompt);
-        final action = made ??= make(await _upload(home, attached));
+        final action = made ??= make(await upload(home.mac, attached));
         final got = await home.mac.perform(action, face: prompt);
-        _uploads.clear();
+        forgetUploads();
         return got;
       } finally {
         prompt.done();
@@ -795,10 +605,10 @@ class Composer extends ChangeNotifier {
   };
 
   Future<void> send([How asked = How.main]) async {
-    if (_isSending || _isAttaching) return;
+    if (_isSending || isAttaching) return;
     stopListening();
     _asking = null;
-    _attachNote = null;
+    forgetAttachNote();
     if (writing.words.trim().isEmpty) {
       _isMissing = true;
       Haptic.refused.play();
@@ -807,7 +617,7 @@ class Composer extends ChangeNotifier {
     final home = this.home;
     if (home == null || isOff) return;
     if (writing.attached.isNotEmpty && !canAttach) {
-      return _refuse('Taskboard on ${home.mac.name} is too old for pictures and files.', asked);
+      return _refuse(CannotGo.tooOld(home.mac).why, asked);
     }
     if (_stuck(home) case final one?) {
       return _refuse('${one.said} can’t go along. Remove it, or attach it from this iPhone.', asked);
@@ -816,7 +626,7 @@ class Composer extends ChangeNotifier {
       checkRoom();
       return;
     }
-    _tookOff.clear();
+    forgetTakenOff();
     final sent = writing, thing = this.thing;
     final how = asked == How.main && thing == NewThing.task && !canStart ? How.save : asked;
     if (editing case final editing?) return _save(editing, how, home);
@@ -844,11 +654,11 @@ class Composer extends ChangeNotifier {
       Haptic.sent.play();
       _end();
       editing._saved(starts: how != How.save);
-    } on _Stopped {
+    } on Stopped {
       return;
-    } on _Unread catch (error) {
+    } on CannotGo catch (error) {
       _isSending = false;
-      _refuseUnread(error, how);
+      _refuse(error.why, how);
     } on MacError catch (error) {
       _isSending = false;
       if (error == Trouble.lost) _keptSave = (writing: now, save: save);
@@ -887,11 +697,11 @@ class Composer extends ChangeNotifier {
       if (sent is SentPrompt && !wasGone) _open(sent);
       if (sent is SentPrompt && !_frame.hides(home.spot)) return;
       _frame.offer(Undo(words, verb: 'Open', act: () => _open(sent)));
-    } on _Stopped {
+    } on Stopped {
       return;
-    } on _Unread catch (error) {
+    } on CannotGo catch (error) {
       _isSending = false;
-      _refuseUnread(error, how);
+      _refuse(error.why, how);
     } on MacError catch (error) {
       _isSending = false;
       _kept = null;
@@ -994,13 +804,10 @@ class Composer extends ChangeNotifier {
         _writing = writing.copyWith(retries: () => null);
       }
       // The Mac let go of what was sent before: the next try sends it again.
-      if (error.code == RefusalCode.conflict) _uploads.clear();
+      if (error.code == RefusalCode.conflict) forgetUploads();
     }
     if (error.why(home.mac) case final why?) _refuse(why, how);
   }
-
-  void _refuseUnread(_Unread error, How how) =>
-      _refuse('${error.one.said} can’t be read. Remove it and attach it again.', how);
 
   void _refuse(String why, How how) {
     final (what, again) = switch (thing) {

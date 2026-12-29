@@ -5,6 +5,9 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../api/read.dart';
+import '../compose/attached.dart';
+import '../compose/drafts.dart' show Drafts;
+import '../compose/picker.dart';
 import '../frame/together.dart';
 import '../models/json.dart';
 import '../models/needs.dart';
@@ -19,7 +22,13 @@ import 'matter.dart';
 
 /// Everything that waits on the owner, from every shown Mac: the list, what was put off, and what goes out later.
 class NeedsDesk extends ChangeNotifier {
-  NeedsDesk(this._settings, {this._pause = const Duration(milliseconds: 1100)}) : _answers = _saved(_settings) {
+  NeedsDesk(
+    this._settings, {
+    required this.drafts,
+    required this.picker,
+    this._pause = const Duration(milliseconds: 1100),
+  }) : _answers = _saved(_settings) {
+    drafts.others.add(_attached);
     for (final one in <Listenable>[items, later, _holding, closed, handled]) {
       one.addListener(_changed);
     }
@@ -29,6 +38,10 @@ class NeedsDesk extends ChangeNotifier {
   static const _held = 'held-answers';
 
   final Settings _settings;
+
+  /// Where the pictures and files of the replies are until they're sent.
+  final Drafts drafts;
+  final Picker picker;
 
   /// Told when something was dealt with here, other than closed, which can be undone.
   void Function()? didAct;
@@ -84,6 +97,8 @@ class NeedsDesk extends ChangeNotifier {
     );
     return _matters[id] = matter..addListener(_changed);
   }
+
+  Iterable<Attached> _attached() => _matters.values.expand((matter) => matter.wanted);
 
   Matter? known(String mac, String key) => _matters['$mac $key'];
 
@@ -272,6 +287,7 @@ class NeedsDesk extends ChangeNotifier {
   @override
   void dispose() {
     _isOver = true;
+    drafts.others.remove(_attached);
     _goingOut?.cancel();
     for (final timer in _timers) {
       timer.cancel();

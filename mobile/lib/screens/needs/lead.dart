@@ -16,8 +16,10 @@ import '../../theme/motion.dart';
 import '../../theme/palette.dart';
 import '../../theme/said.dart';
 import '../../theme/type_style.dart';
+import '../compose/attachments.dart';
 import 'bits.dart';
 import 'matter_page.dart';
+import 'reply_files.dart';
 
 /// `question-T3`. The board's own ref, so that a test finds the same row again.
 String rowId(NeedsItem item) =>
@@ -117,8 +119,12 @@ class _LeadState extends State<Lead> {
             onTap: () => Frame.read(context).push(MatterPlace.of(matter)),
           ),
         ])
-      else if (matter.isReady)
+      else if (matter.isUploading)
+        SendingFiles(matter, isInBar: false)
+      else if (matter.isReady) ...[
+        if (ReplyFiles.isIn(matter)) ReplyFiles(matter),
         Rising(child: ButtonRow(key: _send, sendPills(context, matter, isOnTint: true))),
+      ],
   ];
 }
 

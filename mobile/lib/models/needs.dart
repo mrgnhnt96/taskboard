@@ -143,7 +143,8 @@ class Held extends Model {
       other = switch (json['other']) {
         final List<Object?> all => [for (final words in all) words as String?],
         _ => null,
-      };
+      },
+      files = maybeList(json['files'], ReplyFile.new) ?? const [];
 
   final String said;
 
@@ -153,6 +154,17 @@ class Held extends Model {
   /// What was picked for each question of a picker, and the words written beside it.
   final List<List<int>>? answers;
   final List<String?>? other;
+
+  /// The pictures and files that go with it.
+  final List<ReplyFile> files;
+}
+
+/// A picture or file that a Mac has from a reply. Another reply keeps it by its `id`.
+class ReplyFile extends Model {
+  ReplyFile(super.json) : id = json['id']! as int, name = json['name']! as String;
+
+  final int id;
+  final String name;
 }
 
 enum ClosedHow { notNeeded, cantDo, unknown }
