@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../theme/said.dart';
 import '../../theme/type_style.dart';
 import 'bits.dart';
+import 'reply_files.dart';
 
 /// The answers to pick from and the owner's own words, for each question.
 class QuestionParts extends StatelessWidget {
@@ -24,7 +25,7 @@ class QuestionParts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context), questions = matter.questions, isMany = questions.length > 1;
-    return Column(
+    final parts = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: isMany ? Space.section : Space.related,
       children: [
@@ -61,7 +62,14 @@ class QuestionParts extends StatelessWidget {
               ],
             ),
           ),
+        if (ReplyFiles.isIn(matter)) ReplyFiles(matter),
       ],
+    );
+    // What was typed now wouldn't go along.
+    final isGoing = matter.isUploading;
+    return ExcludeFocus(
+      excluding: isGoing,
+      child: IgnorePointer(ignoring: isGoing, child: parts),
     );
   }
 

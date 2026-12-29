@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../compose/attached.dart';
@@ -218,10 +217,7 @@ class _ComposePageState extends State<_ComposePage> {
     if (!mounted) return;
     _writeOn();
     final came = _composer.writing.attached.skip(before);
-    if (came.isNotEmpty) {
-      final words = '${Attached.count(came)} attached';
-      SemanticsService.sendAnnouncement(View.of(context), words, Directionality.of(context)).ignore();
-    }
+    announceAttached(context, came);
     // Under the words they'd be out of sight in a full page.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final shown = _attachments.currentContext;
@@ -288,7 +284,7 @@ class _ComposePageState extends State<_ComposePage> {
       hasSearch: false,
       hasUndos: false,
       notice: isTight ? null : _notice(),
-      instead: _composer.isUploading ? _sending() : null,
+      instead: _composer.isUploading ? SendingFiles(_composer) : null,
       actions: isTight || _composer.isUploading
           ? const []
           : [
@@ -329,29 +325,6 @@ class _ComposePageState extends State<_ComposePage> {
       label: all.isEmpty ? 'Attach' : 'Attach, ${Attached.count(all)} attached',
       count: all.length,
       onTap: _composer.isSending || _composer.isAttaching ? null : () => _attach().ignore(),
-    );
-  }
-
-  /// Which one is going, and Stop.
-  Widget _sending() {
-    final all = _composer.writing.attached, place = _composer.sendingAt ?? 0;
-    return Row(
-      spacing: Space.item,
-      children: [
-        Expanded(
-          child: Semantics(
-            identifier: 'sending',
-            container: true,
-            liveRegion: true,
-            child: Words(
-              all.length == 1 ? 'Sending ${Attached.count(all)}' : 'Sending ${place + 1} of ${all.length}',
-              TypeStyle.strong,
-              color: Palette.of(context).working.color,
-            ),
-          ),
-        ),
-        Pill('Stop', id: 'stop-sending', isInBar: true, onTap: _composer.stopSending),
-      ],
     );
   }
 

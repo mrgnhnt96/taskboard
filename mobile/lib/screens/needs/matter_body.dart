@@ -16,6 +16,7 @@ import '../../theme/type_style.dart';
 import 'attached_links.dart';
 import 'long_text.dart';
 import 'question_parts.dart';
+import 'reply_files.dart';
 import 'watched.dart';
 
 /// What there is to read, and what there is to answer beside it where that fits.
@@ -52,7 +53,11 @@ class MatterBody extends StatelessWidget {
       ),
       NeedsKind.question => _columns([?_said], [?_background()]),
       NeedsKind.design => _columns([PageSection(child: AttachedLinks.design(matter))], [?_changes]),
-      NeedsKind.todo => _columns([?_steps, _links], [?_background('Why it’s yours')]),
+      NeedsKind.todo => _columns([
+        ?_steps,
+        _links,
+        if (ReplyFiles.isIn(matter)) PageSection(id: 'reply-files', child: ReplyFiles(matter)),
+      ], [?_background('Why it’s yours')]),
       NeedsKind.stage => _columns(
         [..._text, if (_item.finished case final finished? when finished.isNotEmpty) _list('finished', 'Finished', finished)],
         [if (_item.next case final next? when next.isNotEmpty) _list('ahead', 'Next', next, isAhead: true)],
@@ -113,7 +118,13 @@ class MatterBody extends StatelessWidget {
     final said? when !said.isBlank => PageSection(
       id: 'answer',
       title: matter.outcome!.isElsewhere ? 'The answer' : 'Your answer',
-      child: Prose(said),
+      child: matter.heldFiles.isEmpty
+          ? Prose(said)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.related,
+              children: [Prose(said), SentFiles(matter)],
+            ),
     ),
     _ => null,
   };

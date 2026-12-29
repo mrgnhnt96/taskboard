@@ -14,6 +14,7 @@ import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/type_style.dart';
 import 'form_sheet.dart';
+import 'reply_files.dart';
 
 /// The answers to a to-do other than Done. `didLeave` is told once it left the list.
 Future<void> openOther(BuildContext context, Matter matter, {VoidCallback? didLeave}) {
@@ -104,6 +105,7 @@ class _OtherSheetState extends State<_OtherSheet> {
         return matter.wait('${until.year}-${two(until.month)}-${two(until.day)}');
       },
       more: [
+        ReplyFiles(matter, padding: Sides.of(context) + const EdgeInsets.only(top: Space.item)),
         Padding(
           padding: Sides.of(context) + const EdgeInsets.only(top: Space.group),
           child: Semantics(

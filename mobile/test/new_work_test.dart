@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show TextRange;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/call.dart';
 import 'package:taskboard_phone/compose/attached.dart';
+import 'package:taskboard_phone/compose/attaching.dart';
 import 'package:taskboard_phone/compose/composer.dart';
 import 'package:taskboard_phone/compose/drafts.dart';
 import 'package:taskboard_phone/compose/listener.dart';

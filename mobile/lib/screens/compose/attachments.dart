@@ -1,9 +1,10 @@
+import 'package:flutter/semantics.dart';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
 import '../../compose/attached.dart';
-import '../../compose/composer.dart';
+import '../../compose/attaching.dart';
 import '../../compose/picker.dart';
 import '../../frame/attached_file.dart';
 import '../../models/work.dart';
@@ -22,7 +23,7 @@ import '../../theme/type_style.dart';
 class AttachSheet extends StatelessWidget {
   const AttachSheet(this.composer, {super.key});
 
-  final Composer composer;
+  final Attaching composer;
 
   @override
   Widget build(BuildContext context) {
@@ -55,18 +56,24 @@ class AttachSheet extends StatelessWidget {
 
 /// What's attached, under the words, and what there is to say about it.
 class Attachments extends StatelessWidget {
-  const Attachments(this.composer, {super.key, required this.onPick});
+  const Attachments(
+    this.composer, {
+    super.key,
+    required this.onPick,
+    this.padding = const EdgeInsets.fromLTRB(Space.gutter, Space.related, Space.gutter, Space.item),
+  });
 
-  final Composer composer;
+  final Attaching composer;
 
   /// Picks another from the same place.
   final ValueChanged<PickFrom> onPick;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final all = composer.writing.attached, note = _note();
+    final all = composer.attached, note = _note();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.related, Space.gutter, Space.item),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Space.related,
@@ -121,7 +128,7 @@ class _Tile extends StatelessWidget {
 
   static const _side = 52.0;
 
-  final Composer composer;
+  final Attaching composer;
   final Attached one;
   final int number;
 
@@ -222,7 +229,7 @@ class _Picture extends StatelessWidget {
 class AttachedSheet extends StatefulWidget {
   const AttachedSheet(this.composer, this.one, {super.key});
 
-  final Composer composer;
+  final Attaching composer;
   final Attached one;
 
   @override
@@ -309,4 +316,42 @@ class _AttachedSheetState extends State<AttachedSheet> {
     final data = composer.read(one);
     if (data != null) await Phone.show(data, title: one.name, mime: 'application/octet-stream');
   }
+}
+
+/// Which of the pictures and files is going, and Stop.
+class SendingFiles extends StatelessWidget {
+  const SendingFiles(this.composer, {super.key, this.isInBar = true});
+
+  final Attaching composer;
+  final bool isInBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = composer.attached, place = composer.sendingAt ?? 0;
+    return Row(
+      spacing: Space.item,
+      children: [
+        Expanded(
+          child: Semantics(
+            identifier: 'sending',
+            container: true,
+            liveRegion: true,
+            child: Words(
+              all.length == 1 ? 'Sending ${Attached.count(all)}' : 'Sending ${place + 1} of ${all.length}',
+              TypeStyle.strong,
+              color: Palette.of(context).working.color,
+            ),
+          ),
+        ),
+        Pill('Stop', id: 'stop-sending', isInBar: isInBar, onTap: composer.stopSending),
+      ],
+    );
+  }
+}
+
+/// Says how many came, for whoever can't see them.
+void announceAttached(BuildContext context, Iterable<Attached> came) {
+  if (came.isEmpty) return;
+  final words = '${Attached.count(came)} attached';
+  SemanticsService.sendAnnouncement(View.of(context), words, Directionality.of(context)).ignore();
 }

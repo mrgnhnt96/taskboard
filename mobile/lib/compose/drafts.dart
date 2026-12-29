@@ -229,17 +229,35 @@ class Drafts {
 
   String pathOf(Attached one) => _files.path(one.file);
 
-  /// Forgets the pictures and files that no draft has any more.
+  /// Forgets these, but for those that something still has.
+  void forget(Iterable<Attached> all) {
+    if (all.isEmpty) return;
+    final used = _used();
+    if (used == null) return;
+    for (final one in all) {
+      if (one.there == null && !used.contains(one.file)) _files.delete(one.file);
+    }
+  }
+
+  /// What else has pictures and files that are still wanted, as a reply that's being written.
+  final others = <Iterable<Attached> Function()>[];
+
+  /// Forgets the pictures and files that nothing has any more.
   void sweep() {
-    final kept = _load();
-    if (kept == null) return;
-    final used = {
-      for (final draft in kept.all)
-        for (final one in draft.writing.attached)
-          if (one.there == null) one.file,
-    };
+    final used = _used();
+    if (used == null) return;
     _files.names(Attached.folder).where((name) => !used.contains(name)).forEach(_files.delete);
   }
+
+  /// Null while the phone is locked.
+  Set<String>? _used() => switch (_load()) {
+    final kept? => {
+      for (final all in [for (final draft in kept.all) draft.writing.attached, for (final other in others) other()])
+        for (final one in all)
+          if (one.there == null) one.file,
+    },
+    null => null,
+  };
 
   /// Something new went there.
   void use(Spot spot) {

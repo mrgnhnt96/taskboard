@@ -20,6 +20,7 @@ import '../../theme/metrics.dart';
 import '../../theme/palette.dart';
 import '../../theme/said.dart';
 import '../../theme/type_style.dart';
+import '../compose/attachments.dart';
 import '../plan/plan_page.dart';
 import '../releases/cut_page.dart';
 import '../work/goal_page.dart';
@@ -101,9 +102,9 @@ class _MatterViewState extends State<MatterView> {
               : null,
           head: MatterHead(_matter),
           refresh: _matter.refresh,
-          actions: sendsBeside ? const [] : _actions(context, task),
+          actions: sendsBeside || _matter.isUploading ? const [] : _actions(context, task),
           notice: sendsBeside ? null : _notice,
-          instead: sendsBeside ? null : _missing(context),
+          instead: _matter.isUploading ? SendingFiles(_matter) : sendsBeside ? null : _missing(context),
           after: _matter.canTakeBack && !sendsBeside ? _nextLink(context) : null,
           slivers: [
             SliverToBoxAdapter(

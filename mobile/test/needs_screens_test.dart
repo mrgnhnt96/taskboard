@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/screens/needs/matter_view.dart';
 import 'package:taskboard_phone/stand_in/mac.dart';
+import 'package:taskboard_phone/start/opened.dart';
 
 import 'app.dart';
 
@@ -310,6 +312,108 @@ void main() {
     await tester.tapOn('pull-back');
     await tester.until(() => has(tester, 'pulled'), 'pulling it back');
     await tester.close();
+  });
+
+  group('pictures and files', () {
+    StandInMac macOf(Opened opened) => opened.macs.world.wire(opened.macs.all.first.record.cert) as StandInMac;
+
+    Future<void> attach(WidgetTester tester, String from) async {
+      if (tester.id('attach').hitTestable().evaluate().isEmpty) await tester.reach('attach');
+      await tester.tapOn('attach');
+      await tester.until(() => has(tester, 'attach-$from'), 'where from');
+      await tester.rest();
+      await tester.tapOn('attach-$from');
+      await tester.until(() => !has(tester, 'sheet-attaching') && has(tester, 'attached-1'), 'what was attached');
+      await tester.rest();
+    }
+
+    testWidgets('go with an answer, and can be stopped', (tester) async {
+      final mac = macOf(await tester.open({'one'}));
+      await openItem(tester, 'question-T12');
+      await tester.enterText(find.byType(EditableText), 'The cart');
+      await tester.rest();
+      await attach(tester, 'photos');
+      final held = mac.holdsFiles = Completer();
+      await tester.tapOn('send');
+      await tester.shows('Sending 1 of 2');
+      expect(has(tester, 'send'), isFalse);
+      await tester.tapOn('stop-sending');
+      await tester.until(() => has(tester, 'send'), 'the buttons');
+      held.complete();
+      await tester.rest();
+      expect(mac.askedFor('POST', '/tasks/12/answer'), isEmpty);
+      mac.holdsFiles = null;
+      await tester.tapOn('send');
+      await tester.until(() => has(tester, 'next'), 'the next one');
+      expect(mac.askedFor('POST', '/tasks/12/answer').single.fields['files'], hasLength(2));
+      await tester.close();
+    });
+
+    testWidgets('go with a design that’s sent back', (tester) async {
+      final mac = macOf(await tester.open({'one'}));
+      await openItem(tester, 'design-T14');
+      expect(has(tester, 'attach'), isFalse);
+      await tester.tapOn('send-back');
+      await tester.enterText(find.byType(EditableText), 'Larger numbers');
+      await tester.rest();
+      await attach(tester, 'files');
+      expect(find.text('Larger numbers'), findsOneWidget);
+      await tester.tapOn('save');
+      await tester.until(() => has(tester, 'next'), 'the next one');
+      expect(mac.askedFor('POST', '/tasks/14/design/changes').single.fields['files'], hasLength(1));
+      await tester.close();
+    });
+
+    testWidgets('go with a to-do that’s done', (tester) async {
+      final mac = macOf(await tester.open({'one'}));
+      await openItem(tester, 'todo-H4');
+      await attach(tester, 'files');
+      await tester.tapOn('done');
+      await tester.until(() => has(tester, 'next'), 'the next one');
+      expect(mac.asked.singleWhere((one) => one.target.endsWith('/did')).fields['files'], hasLength(1));
+      await tester.close();
+    });
+
+    testWidgets('of a held answer are shown, and are in the box after Change', (tester) async {
+      final mac = macOf(await tester.open({'one', 'closed'}));
+      await reach(tester, 'held');
+      await tester.tapOn('held');
+      await openItem(tester, 'held-T15');
+      expect(find.text('Open Shop front.jpg'), findsOneWidget);
+      await tester.tapOn('change');
+      await tester.until(() => has(tester, 'attached-1'), 'the kept one');
+      await tester.ensureVisible(tester.id('attached-1'));
+      await tester.rest();
+      await tester.tapOn('remove-1');
+      expect(has(tester, 'attached-1'), isFalse);
+      await tester.tapOn('send');
+      await tester.until(() => has(tester, 'next'), 'the next one');
+      expect(mac.askedFor('POST', '/tasks/15/answer').single.fields['keep'], isEmpty);
+      await tester.close();
+    });
+
+    testWidgets('can’t be added on a Mac that doesn’t take them', (tester) async {
+      final mac = macOf(await tester.open({'one'}));
+      await openItem(tester, 'question-T12');
+      expect(has(tester, 'attach'), isTrue);
+      mac
+        ..change('/phone/mac', (mac) => mac['features'] = <String>[])
+        ..drop();
+      await tester.until(() => !has(tester, 'attach'), 'the button to go');
+      await tester.close();
+    });
+
+    for (final size in const [Size(320, 568), Size(852, 393)]) {
+      for (final row in ['question-T13', 'todo-H4']) {
+        testWidgets('$row fits with them in $size at twice the text size', (tester) async {
+          await tester.open({'one', 'closed'}, size: size, text: 2);
+          await openItem(tester, row);
+          await attach(tester, 'photos');
+          expect(tester.takeException(), isNull);
+          await tester.close();
+        });
+      }
+    }
   });
 
   for (final size in const [Size(320, 568), Size(852, 393)]) {

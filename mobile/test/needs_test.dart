@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/act.dart';
 import 'package:taskboard_phone/api/call.dart';
+import 'package:taskboard_phone/compose/attached.dart';
+import 'package:taskboard_phone/compose/drafts.dart' show Drafts;
+import 'package:taskboard_phone/compose/picker.dart';
 import 'package:taskboard_phone/frame/lost.dart';
 import 'package:taskboard_phone/models/json.dart';
 import 'package:taskboard_phone/models/needs.dart';
@@ -13,6 +16,7 @@ import 'package:taskboard_phone/needs/look.dart';
 import 'package:taskboard_phone/needs/matter.dart';
 import 'package:taskboard_phone/needs/needs_desk.dart';
 import 'package:taskboard_phone/needs/outcome.dart';
+import 'package:taskboard_phone/stand_in/picker.dart';
 import 'package:taskboard_phone/store/files.dart';
 import 'package:taskboard_phone/store/settings.dart';
 
@@ -34,10 +38,18 @@ class _Desk {
 
   final setup = Setup();
   late final settings = Settings(Files(temporaryFolder()));
+  final kept = Files(temporaryFolder());
+  late final drafts = Drafts(kept);
+  late final picker = StandInPicker()..folder = kept;
   late final NeedsDesk desk;
 
   /// As the app makes it when it opens.
-  NeedsDesk again() => NeedsDesk(settings, pause: const Duration(milliseconds: 60));
+  NeedsDesk again() => NeedsDesk(
+    settings,
+    drafts: drafts,
+    picker: picker,
+    pause: const Duration(milliseconds: 60),
+  );
 
   Future<void> open() async {
     await setup.connect();
@@ -54,6 +66,9 @@ class _Desk {
     await open();
     await eventually(() => setup.store.mac!.features.isEmpty);
   }
+
+  /// How many pictures and files the phone has the bytes of.
+  int get bytesKept => kept.names(Attached.folder).length;
 
   Matter matter(String key) => desk.known(setup.store.id, key)!;
   List<Json> sent(String path) => [for (final one in setup.mac.askedFor('POST', path)) one.fields];
@@ -245,6 +260,162 @@ void main() {
       final body = it.sent('/tasks/13/pick').single;
       expect(body['other'], ['Neither']);
       expect(body['answers'], [<int>[]]);
+    });
+  });
+
+  group('pictures and files', () {
+    const photo = PickFrom.camera, file = PickFrom.files;
+    const answer12 = '/tasks/12/answer', answer15 = '/tasks/15/answer';
+    List<String> names(List<Attached> all) => [for (final one in all) one.name];
+
+    test('get to the Mac first, and the answer names them', () async {
+      final it = await opened(), matter = it.matter(_question)..choose(0);
+      await matter.attach(photo);
+      await matter.attach(file);
+      expect(names(matter.attached), ['Photo 1.png', 'Speaker plan.pdf']);
+      expect(it.bytesKept, 2);
+      await matter.send();
+      expect(matter.outcome, Outcome.sent);
+      final sent = it.sent(answer12).single;
+      expect(sent['files'], [for (final id in it.setup.mac.received.keys) id]);
+      expect(sent['files'], hasLength(2));
+      expect(sent['keep'], isEmpty);
+      expect(it.bytesKept, 0, reason: 'The Mac has them now');
+    });
+
+    test('aren’t named by an answer without any', () async {
+      final it = await opened(), matter = it.matter(_question)..choose(0);
+      await matter.send();
+      expect(it.sent(answer12).single.keys, isNot(anyOf(contains('files'), contains('keep'))));
+    });
+
+    test('go along with a design that’s sent back, and with a to-do', () async {
+      final it = await opened(), design = it.matter(_design), todo = it.matter(_todo);
+      await design.attach(photo);
+      design.draft = design.draft.copyWith(note: 'Bigger');
+      await design.sendBack();
+      expect(it.sent('/tasks/14/design/changes').single['files'], hasLength(1));
+      await todo.attach(file);
+      await todo.markDone();
+      expect([design.outcome, todo.outcome], [Outcome.sentBack, Outcome.done]);
+      final did = it.setup.mac.asked.where((one) => one.target.endsWith('/did')).single.fields;
+      expect(did['files'], hasLength(1));
+      expect(did.containsKey('keep'), isFalse);
+    });
+
+    test('stay with the words when it isn’t sent, and don’t go twice', () async {
+      final it = await opened(), matter = it.matter(_question)..write('The cart');
+      await matter.attach(photo);
+      it.refuse(answer12, 'failed');
+      await matter.send();
+      expect(matter.answer, 'The cart');
+      expect(names(matter.attached), ['Photo 1.png']);
+      expect(matter.deed.failure?.act, Doing.send);
+      it.setup.mac.refuses.clear();
+      await matter.deed.again();
+      expect(matter.outcome, Outcome.sent);
+      expect(it.setup.mac.received, hasLength(1));
+      final [first, second] = it.sent(answer12);
+      expect(second, first, reason: 'The very same action, so it can’t be done twice');
+    });
+
+    test('that the Mac let go of are said, and go again', () async {
+      final it = await opened(), matter = it.matter(_question)..write('The cart');
+      await matter.attach(photo);
+      it.refuse(answer12, 'conflict');
+      await matter.send();
+      expect(matter.deed.failure?.act, Doing.send);
+      expect(names(matter.attached), ['Photo 1.png']);
+      it.setup.mac.refuses.clear();
+      await matter.send();
+      final [first, second] = it.sent(answer12);
+      expect(second['files'], isNot(first['files']));
+      expect(matter.outcome, Outcome.sent);
+    });
+
+    test('taken off after they got there are dropped on the Mac', () async {
+      final it = await opened(), matter = it.matter(_question)..write('The cart');
+      await matter.attach(photo);
+      it.refuse(answer12, 'failed');
+      await matter.send();
+      it.setup.mac.refuses.clear();
+      matter.takeOff(matter.attached.single);
+      expect(matter.deed.failure, isNull);
+      await eventually(() => it.sent('/phone/files/1/drop').length == 1, 'dropping it');
+      await matter.send();
+      final last = it.sent(answer12).last;
+      expect([last['files'], last['keep']], [null, isEmpty]);
+    });
+
+    test('that went with a held answer go along when it’s sent now', () async {
+      final it = await holding(), matter = it.held(_heldWords);
+      expect([for (final one in matter.heldFiles) one.title], ['Shop front.jpg']);
+      await matter.sendHeld();
+      final sent = it.sent(answer15).single;
+      expect([sent['when'], sent['keep'], sent['files']], ['now', [41], null]);
+      expect(matter.outcome, Outcome.sent);
+    });
+
+    test('of an answer scheduled here are kept by the Mac’s own ids', () async {
+      final it = await holding(), matter = it.matter(_question)..choose(0);
+      await matter.attach(photo);
+      await matter.send(AnswerWhen.morning);
+      expect((matter.isHeld, it.bytesKept), (true, 0));
+      final kept = matter.heldFiles.single.id, upload = it.setup.mac.received.keys.single;
+      expect(kept, isNot(upload));
+      await matter.sendHeld();
+      final sent = it.sent(answer12).last;
+      expect([sent['keep'], sent['files']], [[kept], null]);
+    });
+
+    test('of a held answer are in the box after Change, and others can go beside them', () async {
+      final it = await holding(), matter = it.held(_heldWords);
+      await matter.change();
+      expect(names(matter.attached), ['Shop front.jpg']);
+      await matter.attach(file);
+      await matter.send();
+      final sent = it.sent(answer15).single;
+      expect([sent['keep'], sent['files']], [[41], it.setup.mac.received.keys.toList()]);
+    });
+
+    test('of a held answer that are taken off are only left out', () async {
+      final it = await holding(), matter = it.held(_heldWords);
+      await matter.change();
+      matter.takeOff(matter.attached.single);
+      await matter.send();
+      final sent = it.sent(answer15).single;
+      expect([sent['keep'], sent['files']], [isEmpty, null]);
+      expect(it.setup.mac.asked.where((one) => one.target.endsWith('/drop')), isEmpty);
+    });
+
+    test('of a held answer are there when the app opens again', () async {
+      final it = await holding(), first = it.matter(_question)..choose(0);
+      await first.attach(photo);
+      await first.send(AnswerWhen.morning);
+      final id = first.heldFiles.single.id;
+      final again = it.again();
+      addTearDown(again.dispose);
+      final held = again.held(it.setup.macs.all).firstWhere((one) => one.item.key == _question);
+      expect([for (final one in held.files) (one.id, one.name)], [(id, 'Photo 1.png')]);
+      final matter = again.matter(it.setup.store, held.item);
+      await matter.change();
+      expect([for (final one in matter.attached) one.there?.one.id], [id]);
+      await matter.send();
+      expect(it.sent(answer12).last['keep'], [id]);
+    });
+
+    test('aren’t for a Mac that doesn’t take them', () async {
+      final it = _Desk();
+      await it.openOlder();
+      final matter = it.matter(_question)..choose(0);
+      expect(matter.canAttach, isFalse);
+      await matter.send();
+      expect(it.sent(answer12).single.keys, isNot(anyOf(contains('files'), contains('keep'))));
+    });
+
+    test('an answer saved by an older version of the app has none', () async {
+      final it = await holding(), saved = it.desk.held(it.setup.macs.all).first.json..remove('files');
+      expect(HeldAnswer.from(saved).files, isEmpty);
     });
   });
 

@@ -411,11 +411,23 @@ class StandInMac implements Wire {
     final all = fixtures.actions.where((action) => action.route == route.path);
     final body = _withoutId(asked.fields);
     if (heldUntil case final until? when body['when'] == 'morning') {
-      return Exchange(route: route.path, target: asked.target, answer: {'ok': true, 'held_until': until});
+      return Exchange(route: route.path, target: asked.target, answer: {'ok': true, 'held_until': until, 'files': _kept(body)});
     }
     return all.where((one) => one.target == asked.target && one.body != null && sameJson(_withoutId(one.body!), body)).firstOrNull ??
         all.where((one) => one.status == 200 && one.face == asked.face).firstOrNull;
   }
+
+  /// What an answer goes with: the files it keeps, then the ones that were sent.
+  List<Json> _kept(Json body) => [
+    for (final id in body['keep'] as List<Object?>? ?? const []) {'id': id, 'name': _names[id] ?? 'Shop front.jpg'},
+    for (final file in body['files'] as List<Object?>? ?? const [])
+      if (received[file] case final sent?) _named(++_attachments, sent.name),
+  ];
+
+  /// An attachment's own number, which isn't the one its file was sent under.
+  var _attachments = 60;
+  final _names = <int, String>{};
+  Json _named(int id, String name) => {'id': id, 'name': _names[id] = name};
 
   static Json _withoutId(Json body) => {...body}..remove('request_id');
 

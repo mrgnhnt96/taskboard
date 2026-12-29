@@ -54,57 +54,111 @@ class _AttachedLinksState extends State<AttachedLinks> {
       if (links.isEmpty) return widget.isDesign && !item.text.isBlank ? Prose(item.text) : const SizedBox.shrink();
       final rows = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final one in links) ..._link(context, one)],
+        children: [
+          for (final one in links)
+            _Link(
+              one,
+              _file,
+              widget.matter,
+              title: widget.isDesign ? 'Open the full design' : 'Open ${one.title}',
+              about: widget.isDesign ? one.title : null,
+            ),
+        ],
       );
       return widget.isDesign ? rows : PageSection(child: rows);
     },
   );
+}
 
-  List<Widget> _link(BuildContext context, Attachment one) {
-    final palette = Palette.of(context), isOpening = _file.opening == one.id;
-    final (title, about) = widget.isDesign ? ('Open the full design', one.title) : ('Open ${one.title}', null);
-    void open() => _file.open(one, widget.matter.mac).ignore();
-    return [
-      Press(
-        id: 'open-${one.id}',
-        onTap: open,
-        builder: (_, isPressed) => Container(
-          constraints: const BoxConstraints(minHeight: Measure.button),
-          color: isPressed ? palette.sunken : null,
-          child: Row(
+/// The pictures and files that went with the answer.
+class SentFiles extends StatefulWidget {
+  const SentFiles(this.matter, {super.key});
+
+  final Matter matter;
+
+  @override
+  State<SentFiles> createState() => _SentFilesState();
+}
+
+class _SentFilesState extends State<SentFiles> {
+  final _file = AttachedFile();
+
+  @override
+  void dispose() {
+    _file.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _file,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final one in widget.matter.heldFiles) _Link(one, _file, widget.matter, title: 'Open ${one.title}'),
+      ],
+    ),
+  );
+}
+
+/// One that opens, and why it didn't.
+class _Link extends StatelessWidget {
+  const _Link(this.one, this.file, this.matter, {required this.title, this.about});
+
+  final Attachment one;
+  final AttachedFile file;
+  final Matter matter;
+  final String title;
+  final String? about;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context), isOpening = file.opening == one.id;
+    void open() => file.open(one, matter.mac).ignore();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Press(
+          id: 'open-${one.id}',
+          onTap: open,
+          builder: (_, isPressed) => Container(
+            constraints: const BoxConstraints(minHeight: Measure.button),
+            color: isPressed ? palette.sunken : null,
+            child: Row(
+              spacing: Space.item,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Words(title, TypeStyle.strong, color: palette.link),
+                      if (isOpening || about != null)
+                        Words(isOpening ? 'Opening…' : about!, TypeStyle.meta, color: palette.faint),
+                    ],
+                  ),
+                ),
+                GlyphIcon(Glyph.leaves, size: 20, color: palette.link),
+              ],
+            ),
+          ),
+        ),
+        if (file.trouble case (:final of, :final words, :final canTryAgain) when of == one.id)
+          Row(
             spacing: Space.item,
             children: [
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Words(title, TypeStyle.strong, color: palette.link),
-                    if (isOpening || about != null)
-                      Words(isOpening ? 'Opening…' : about!, TypeStyle.meta, color: palette.faint),
-                  ],
+                child: Semantics(
+                  identifier: 'file-trouble',
+                  container: true,
+                  liveRegion: true,
+                  child: Words(words, TypeStyle.meta, color: palette.shades(Tone.failed).color),
                 ),
               ),
-              GlyphIcon(Glyph.leaves, size: 20, color: palette.link),
+              if (canTryAgain) LinkWords('Open again', id: 'open-again', onTap: open),
             ],
           ),
-        ),
-      ),
-      if (_file.trouble case (:final of, :final words, :final canTryAgain) when of == one.id)
-        Row(
-          spacing: Space.item,
-          children: [
-            Expanded(
-              child: Semantics(
-                identifier: 'file-trouble',
-                container: true,
-                liveRegion: true,
-                child: Words(words, TypeStyle.meta, color: palette.shades(Tone.failed).color),
-              ),
-            ),
-            if (canTryAgain) LinkWords('Open again', id: 'open-again', onTap: open),
-          ],
-        ),
-    ];
+      ],
+    );
   }
 }
