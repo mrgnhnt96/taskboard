@@ -986,7 +986,7 @@ impl SettingsWindow {
                 // a phone waiting for its Confirm
                 Sec::Phones => self.phones.asking(),
                 // an update waiting for a restart
-                Sec::System => matches!(crate::updater::state(), crate::updater::State::Ready { .. }) as usize,
+                Sec::System => matches!(crate::updater::state(), crate::updater::State::Ready { .. } | crate::updater::State::Available { .. }) as usize,
                 _ => 0,
             };
             let hover = t.panel_2;
@@ -1839,6 +1839,12 @@ impl SettingsWindow {
                 updater::restart_note(updater::restart_reviews()),
                 Some(small(kit::btn_primary(t, "sys-apply", "Restart to update")).on_click(cx.listener(|s, _, _, cx| s.apply_update(cx)))),
             ),
+            State::Available { version, page } => (
+                t.accent,
+                format!("{version} is out"),
+                channel,
+                Some(small(kit::btn_primary(t, "sys-download", "Download ↗")).on_click(cx.listener(move |_, _, _, cx| cx.open_url(&page)))),
+            ),
             State::Applying { version } => (t.accent, format!("Installing {version}…"), "The app reopens in a moment.".into(), None),
             State::Failed { stage, error, at } => (t.down, format!("{} at {at}", State::failure_title(&stage)), format!("{stage}: {error}"), Some(check("Try again", cx))),
         };
@@ -1849,7 +1855,7 @@ impl SettingsWindow {
                 .when_some(button, |d, b| d.child(b)),
         );
         let page = match updater::state() {
-            State::Ready { page, .. } => page,
+            State::Ready { page, .. } | State::Available { page, .. } => page,
             _ => updater::RELEASES_PAGE.to_string(),
         };
         let releases = row(t, "sys-releases", false)

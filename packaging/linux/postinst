@@ -1,0 +1,13 @@
+#!/bin/sh
+# An update: each signed-in person's board starts again on the new version. Their app does when it's
+# next opened.
+set -e
+if [ "$1" = configure ] && [ -n "$2" ]; then
+  for run in /run/user/*; do
+    uid="${run##*/}"
+    [ "$uid" != 0 ] && [ -S "$run/bus" ] || continue
+    user="$(id -nu "$uid" 2>/dev/null)" || continue
+    runuser -u "$user" -- env XDG_RUNTIME_DIR="$run" DBUS_SESSION_BUS_ADDRESS="unix:path=$run/bus" \
+      timeout 60 systemctl --user try-restart com.mrgnhnt.taskboard.daemon.service || true
+  done
+fi
