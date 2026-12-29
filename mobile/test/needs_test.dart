@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskboard_phone/api/act.dart';
 import 'package:taskboard_phone/api/call.dart';
@@ -78,15 +80,33 @@ class _Desk {
       setup.mac.say('needs_gone', {'key': key, 'how': 'Answered on the Mac.', 'at': ?at});
 
   /// The Mac holds these. The fixtures' went out on a day long gone.
-  void holds({String? without}) {
+  void holds({String? without, List<Json> also = const []}) {
     final page = fixtures.reads.firstWhere((read) => read.route == '/phone/needs/held').answer!;
     final items = [
+      ...also,
       for (final item in listOf(page['items'], (item) => item))
         if (item['key'] != without) {...item, 'held': {...item['held']! as Json, 'until': _tomorrow}},
     ];
     setup.mac
       ..answers['${Call.base}/phone/needs/held'] = {...page, 'items': items, 'total': items.length}
       ..heldUntil = _tomorrow;
+  }
+
+  /// The question was answered on the Mac, which holds the answer. It says the question is gone before it says that.
+  void holdsQuestion() {
+    final item = changed(matter(_question).item, {
+      'held': {
+        'said': 'Cart. On phones',
+        'until': _tomorrow,
+        'files': [
+          {'id': 51, 'name': 'Shop front.jpg'},
+          {'id': 52, 'name': 'Prices.pdf'},
+        ],
+      },
+    });
+    holds(also: [item]);
+    gone(_question);
+    setup.mac.say('held', {});
   }
 
   Matter held(String key) => desk.matter(setup.store, desk.heldItem(key, setup.store)!);
@@ -432,6 +452,44 @@ void main() {
       it.say(matter.item, {'held': null});
       it.setup.mac.say('held', {});
       await eventually(() => it.heldKeys.length == 1 && matter.outcome == null);
+    });
+
+    test('one the Mac took while the app was open is sent now, files and all', () async {
+      final it = await opened(), matter = it.matter(_question)..write('Half an ans');
+      it.holdsQuestion();
+      await eventually(() => it.heldKeys.contains(_question) && matter.isHeld);
+      expect(it.held(_question), same(matter));
+      expect((matter.canTakeBack, matter.said), (true, 'Cart. On phones'));
+      expect([for (final one in matter.heldFiles) one.title], ['Shop front.jpg', 'Prices.pdf']);
+      await matter.sendHeld();
+      final sent = it.sent('/tasks/12/answer').single;
+      expect([sent['text'], sent['when'], sent['keep']], ['Cart. On phones', 'now', [51, 52]]);
+      expect(matter.outcome, Outcome.sent);
+    });
+
+    test('one the Mac took while the app was open is changed, files and all', () async {
+      final it = await opened(), matter = it.matter(_question);
+      it.holdsQuestion();
+      await eventually(() => matter.isHeld);
+      await matter.change();
+      expect((matter.outcome, matter.answer), (null, 'Cart. On phones'));
+      expect([for (final one in matter.attached) one.there?.one.id], [51, 52]);
+      await matter.send();
+      expect(it.sent('/tasks/12/answer').single['keep'], [51, 52]);
+    });
+
+    test('one the Mac took while an answer was on its way from here is still held', () async {
+      final it = await opened(), matter = it.matter(_question)..write('The cart');
+      final kept = it.setup.mac.holdsFiles = Completer<void>();
+      await matter.attach(PickFrom.photos);
+      it.refuse('/tasks/12/answer', 'already_handled');
+      final sending = matter.send();
+      await eventually(() => matter.isUploading);
+      it.holdsQuestion();
+      await eventually(() => it.heldKeys.contains(_question));
+      if (!kept.isCompleted) kept.complete();
+      await sending;
+      expect((matter.isHeld, matter.said), (true, 'Cart. On phones'));
     });
 
     test('one that was sent from the Mac went', () async {
