@@ -10,6 +10,7 @@ use crate::app::{MainWindow, Page};
 use crate::fmt::{self, arr, b, i, obj, opt_s, s};
 use crate::theme::Theme;
 use crate::ui::a11y::Node;
+use crate::ui::attach;
 use crate::ui::issue_panel as ip;
 use crate::ui::kit;
 use crate::ui::status::St;
@@ -25,7 +26,7 @@ mod groups;
 pub mod handled;
 mod view;
 
-pub use view::{State, drafts, render, restore_drafts};
+pub use view::{State, drafts, open_kept, render, restore_drafts};
 
 const PROJECT_FILTER: &str = "home-project";
 /// The id prefixes of what `GET /home` lists that isn't an alert.
@@ -228,6 +229,15 @@ impl Ask {
             return self.id.clone();
         }
         self.task.as_ref().or(self.goal.as_ref()).map(|(r, _)| r.clone()).unwrap_or_default()
+    }
+
+    /// The box its files are on ([`attach`]): a question's is the task panel's answer box, so files
+    /// added in either place go with the answer; a note row's is its own.
+    fn files_key(&self) -> String {
+        match &self.task {
+            Some((r, _)) if view::has_choices(self) => answer_files(r),
+            _ => note_files(&self.key()),
+        }
     }
 
     /// An alert of the board's, not a task or goal listed for what it is.
@@ -777,19 +787,31 @@ fn done_sending(r: &str) {
     SENDING.with(|x| x.borrow_mut().remove(r));
 }
 
-/// Sends `r`'s answer once, with `choice` reading Sending… meanwhile; on the board's yes the
+/// The box holding the files for `r`'s question: the task panel's answer draft.
+fn answer_files(r: &str) -> String {
+    format!("answer:{r}")
+}
+
+/// The box holding the files for the note on row `key`.
+fn note_files(key: &str) -> String {
+    format!("home:{key}")
+}
+
+/// Sends `r`'s answer once, with the question's files and `choice` reading Sending… meanwhile; on the board's yes the
 /// question (`id`) leaves the list, and on its no the choices come back.
 fn send_answer(m: &mut MainWindow, id: &str, r: &str, choice: &str, path: String, body: Value, cx: &mut Context<MainWindow>) {
     if paused(m) || !start_sending(r, choice) {
         return;
     }
     let (id, r, r2) = (id.to_string(), r.to_string(), r.to_string());
+    let files = attach::going(&answer_files(&r));
     m.post_or(
         path,
-        body,
+        files.on(body),
         cx,
         move |m, _, cx| {
             done_sending(&r);
+            files.sent();
             PICKED.with(|p| p.borrow_mut().remove(&r));
             take_off(m, &[id]);
             let note = sent_note(m.state()).to_string();

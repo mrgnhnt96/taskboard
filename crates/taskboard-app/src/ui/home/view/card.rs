@@ -460,6 +460,10 @@ pub(super) fn question(t: &Theme, a: &Ask, body: Div, paused: bool, cx: &mut Con
             out = out.child(table(rows));
         }
     }
+    let files = a.files_key();
+    if has_choices(a) {
+        out = attach::zone(out, t, &files, cx).child(attach::bar(t, &files, cx));
+    }
     if a.picker && !one {
         let answers = pick_answers(&a.asks, &chosen);
         let label = if busy.as_deref() == Some("pick-send") { "Sending…" } else { "Send" };

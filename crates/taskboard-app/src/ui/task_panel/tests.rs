@@ -5,6 +5,7 @@ use super::{Act, act, build, handoff_stamp, handoff_wanted, on_input, ui};
 use crate::app::{MainWindow, Panel, TaskTab};
 use crate::parity::{self, golden, settle};
 use crate::backend::Backend;
+use crate::ui::attach::{self, testing::{Folder, attached, screenshot}};
 use gpui_kit::{AppContext as _, WindowHandle};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -2269,4 +2270,122 @@ fn builds_say_where_the_task_got_on_each_line() {
     }
     links(&n, &mut gos);
     assert_eq!(gos, vec![view::Go::Build("R4".into()), view::Go::Build("R5".into()), view::Go::Build("R6".into())]);
+}
+
+/// The panel on T3 with a question that has choices, and a file on it.
+fn question_with_file(cx: &mut gpui_kit::TestAppContext, dir: &Folder) -> (WindowHandle<MainWindow>, std::sync::Arc<parity::Recording>, String) {
+    let (w, rec) = parity::window(cx);
+    let ask = json!({"event": "tb.question", "session": "fake-s2", "claude_session": "c-s2", "cwd": "", "text": "Which account?", "options": ["Yes", "No"]});
+    rec.board().post("report", ask).unwrap();
+    w.update(cx, |m, _, cx| m.refresh(cx)).unwrap();
+    open(cx, &w, "T3");
+    let path = attached(dir, "answer:T3", "Notes.txt");
+    (w, rec, path)
+}
+
+#[gpui_kit::test]
+fn a_typed_answers_files_stay_until_the_board_has_them(cx: &mut gpui_kit::TestAppContext) {
+    let dir = Folder::new();
+    let (w, rec, path) = question_with_file(cx, &dir);
+    typed(cx, &w, "answer:T3", "Use this one");
+    // Another task and back: the words and the file are still there.
+    open(cx, &w, "T5");
+    open(cx, &w, "T3");
+    rec.refuse("tasks/T3/answer", 400, "Notes.txt can't be read.");
+    press(cx, &w, "answer", Some(""));
+    assert_eq!(note("ask:T3"), Some(("Notes.txt can't be read.".into(), true)));
+    assert_eq!(ui(|u| u.drafts.get("answer:T3").cloned()).as_deref(), Some("Use this one"));
+    assert_eq!(attach::files("answer:T3"), [path.clone()]);
+    rec.answer("tasks/T3/answer", json!({}));
+    // Send in the morning takes them as Send answer does.
+    let a = Act::new("answer", "morning", "T3", "ask:T3");
+    w.update(cx, |m, _, cx| act(m, &a, cx)).unwrap();
+    settle(cx);
+    assert_eq!(rec.last("tasks/T3/answer"), Some(json!({"text": "Use this one", "when": "morning", "files": [path]})));
+    assert!(!attach::has("answer:T3"));
+}
+
+#[gpui_kit::test]
+fn a_one_click_answer_takes_the_questions_files(cx: &mut gpui_kit::TestAppContext) {
+    let dir = Folder::new();
+    let (w, rec, path) = question_with_file(cx, &dir);
+    rec.answer("tasks/T3/answer", json!({}));
+    press(cx, &w, "answer-opt", Some("Yes"));
+    assert_eq!(rec.last("tasks/T3/answer"), Some(json!({"text": "Yes", "when": "now", "files": [path]})));
+    assert!(!attach::has("answer:T3"));
+}
+
+#[gpui_kit::test]
+fn a_picked_answer_takes_the_questions_files(cx: &mut gpui_kit::TestAppContext) {
+    let dir = Folder::new();
+    let (w, rec) = parity::window(cx);
+    ask_picker(cx, &w, &rec, json!([{"question": "Pick a fruit", "header": "Fruit", "multiSelect": false, "options": [{"label": "Apple", "description": ""}, {"label": "Pear", "description": ""}]}]));
+    let path = attached(&dir, "answer:T2", "Fruit.png");
+    rec.answer("tasks/T2/pick", json!({}));
+    press(cx, &w, "pick", Some("1"));
+    assert_eq!(rec.last("tasks/T2/pick"), Some(json!({"answers": [[1]], "files": [path]})));
+}
+
+#[gpui_kit::test]
+fn dones_files_go_with_it_and_count_as_its_note(cx: &mut gpui_kit::TestAppContext) {
+    let dir = Folder::new();
+    let (w, rec) = parity::window(cx);
+    let t = rec.board().post("tasks", json!({"title": "Get the key", "detail": "1. Send back the key in the note.", "project": "webapp", "kind": "human", "status": "queued"})).unwrap();
+    let r = format!("T{}", t["id"].as_i64().or_else(|| t["task"]["id"].as_i64()).expect("new task id"));
+    open(cx, &w, &r);
+    let key = w.update(cx, |m, _, _| view::files_key(&build(m).unwrap())).unwrap().expect("its box takes files");
+    let path = attached(&dir, &key, "Key.p8");
+    let did = format!("tasks/{}/did", key.strip_prefix("did:").unwrap());
+    rec.answer(&did, json!({}));
+    press(cx, &w, "did", None);
+    assert_eq!(rec.last(&did), Some(json!({"note": "", "files": [path]})), "sent at once, not asked for a note");
+}
+
+#[gpui_kit::test]
+fn a_designs_files_go_with_request_changes_only(cx: &mut gpui_kit::TestAppContext) {
+    let dir = Folder::new();
+    let (w, rec) = parity::window(cx);
+    open(cx, &w, "T3");
+    typed(cx, &w, "design-note:T3", "Like this");
+    let path = attached(&dir, "design-note:T3", "Mock.png");
+    rec.answer("tasks/T3/design/changes", json!({}));
+    let run = |cx: &mut gpui_kit::TestAppContext, a: Act| {
+        w.update(cx, |m, _, cx| act(m, &a, cx)).unwrap();
+        settle(cx);
+    };
+    run(cx, Act::new("design-approve", "notes", "T3", "design:T3"));
+    assert_eq!(rec.last("tasks/T3/design/approve"), None);
+    assert_eq!(note("design:T3"), Some((attach::ONLY_CHANGES.into(), true)));
+    run(cx, Act::new("design-changes", "", "T3", "design:T3"));
+    assert_eq!(rec.last("tasks/T3/design/changes"), Some(json!({"note": "Like this", "files": [path]})));
+}
+
+/// In the drawn panel: ⌘V in the answer box puts a screenshot with the answer, and text in the box.
+#[gpui_kit::test]
+fn a_screenshot_pasted_in_the_box_goes_with_the_answer_and_text_goes_in_it(cx: &mut gpui_kit::TestAppContext) {
+    use gpui_kit::{ClipboardItem, VisualTestContext};
+    let dir = Folder::new();
+    let (w, _, path) = question_with_file(cx, &dir);
+    let cx = &mut VisualTestContext::from_window(w.into(), cx);
+    let draw = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        })
+    };
+    draw(cx);
+    w.update(cx, |m, window, cx| {
+        let field = m.task_panel.fields["answer:T3"].focus.clone();
+        window.focus(&field, cx);
+    })
+    .unwrap();
+    draw(cx);
+    cx.write_to_clipboard(screenshot());
+    cx.simulate_keystrokes("secondary-v");
+    let on = attach::files("answer:T3");
+    assert!(on.len() == 2 && on[0] == path && on[1].ends_with("Pasted image.png"), "{on:?}");
+    cx.write_to_clipboard(ClipboardItem::new_string("plain words".into()));
+    cx.simulate_keystrokes("secondary-v");
+    assert_eq!(ui(|u| u.drafts.get("answer:T3").cloned()).as_deref(), Some("plain words"));
+    assert_eq!(attach::files("answer:T3").len(), 2);
 }

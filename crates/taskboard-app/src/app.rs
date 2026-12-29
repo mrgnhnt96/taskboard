@@ -2133,6 +2133,11 @@ impl Render for MainWindow {
             .key_context("MainWindow")
             .track_focus(&self.focus)
             .on_action(cx.listener(|m, _: &CloseOverlay, window, cx| m.escape(window, cx)))
+            .on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| {
+                if ui::attach::is_paste(ev) {
+                    ui::task_panel::paste_files(m, window, cx);
+                }
+            }))
             .on_action(cx.listener(|m, a: &FocusNext, window, cx| m.on_focus_key(a, window, cx)))
             .on_action(cx.listener(|m, a: &FocusPrev, window, cx| m.on_focus_key(a, window, cx)));
         let root = crate::menu_bar::on_actions(self, root, cx)
