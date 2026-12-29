@@ -351,6 +351,8 @@ pub enum Node {
     Link { s: String, go: Go, tip: Option<String>, look: LinkLook },
     /// An input (one line) or textarea (`multi`); `key` is the web's `data-k` / field name.
     Field { key: String, value: String, placeholder: &'static str, multi: bool, mono: bool },
+    /// The files that go with the reply typed in the box drawn around it, by its draft key, and Attach.
+    Files { key: String },
     Note { s: String, err: bool },
     Dot(Dot),
     El { k: K, tip: Option<String>, kids: Vec<Node> },
@@ -1031,6 +1033,9 @@ fn ask_options(c: &Ctx, ask: &Value, r: &str, grp: &str) -> Vec<Node> {
             out.push(el(K::Row, row));
         }
     }
+    if picker && !out.is_empty() {
+        out.push(answer_files(r));
+    }
     if picker && !one_click {
         let all = (0..qs.len()).all(|qi| picked.iter().any(|k| k.starts_with(&format!("{qi}:"))));
         out.push(el(K::Row, vec![c.btn("Send", Act::new("pick", "", r, grp), Look::Primary, !all, None)]));
@@ -1074,6 +1079,11 @@ pub fn pick_answers(draft: &str, ask: &Value) -> Vec<Vec<usize>> {
 fn answer_field(c: &Ctx, r: &str) -> Node {
     let k = format!("answer:{r}");
     Node::Field { value: c.draft(&k), key: k, placeholder: "", multi: true, mono: false }
+}
+
+/// The files that go with an answer, typed or picked.
+fn answer_files(r: &str) -> Node {
+    Node::Files { key: format!("answer:{r}") }
 }
 
 /// The web links in a human task's steps, each once.
@@ -1150,7 +1160,8 @@ fn human_tab(c: &Ctx, t: &Value) -> Vec<Node> {
         }
         let k = format!("did:{r}");
         bx.push(txt("Note for the agents", St::LrowKey));
-        bx.push(Node::Field { value: c.draft(&k), key: k, placeholder: "", multi: true, mono: false });
+        bx.push(Node::Field { value: c.draft(&k), key: k.clone(), placeholder: "", multi: true, mono: false });
+        bx.push(Node::Files { key: k });
         // Waiting on another task: Done stays off until that one's done.
         let blockers: Vec<String> = arr(t, "blocked_by").iter().map(|x| or_empty(&x["ref"])).filter(|x| !x.is_empty()).collect();
         let done_tip = if blockers.is_empty() { "Anything waiting for this goes on, with what you wrote".to_string() } else { format!("Opens once {} is done", blockers.join(" and ")) };
@@ -1813,8 +1824,11 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
             txt(question.or(opt_s(t, "latest")).unwrap_or("It’s waiting for you in Midna."), St::BannerText),
         ];
         let chose = !options.is_empty();
+        // A picker's options come with their files.
+        let bare = chose && !b(&t["ask"], "picker");
         bx.extend(options);
         if human {
+            bx.extend(bare.then(|| answer_files(&r)));
             return Some(el(K::Banner(BoxTone::Ask), bx));
         }
         let mut row = step_btns(c, t, &r, &grp);
@@ -1822,7 +1836,10 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
         // picker or a step to do: the answer is typed into the terminal, which those would misread.
         if row.is_empty() && s(t, "needs_reason") == "question" && !b(&t["ask"], "picker") {
             bx.push(answer_field(c, &r));
+            bx.push(answer_files(&r));
             row.extend(answer_btns(c, &r));
+        } else if bare {
+            bx.push(answer_files(&r));
         }
         // Its terminal when it has one; a question with none reopens one that asks it again; otherwise a new one, picking up from its handoff.
         let (label, go) = if session_live(t) {
@@ -1860,6 +1877,7 @@ fn banner(c: &Ctx, t: &Value, alert: Option<&Value>) -> Option<Node> {
             txt(stamp(label, opt_s(stopped, "at")), St::BoxLabel),
             txt(or_empty(&stopped["message"]), St::BannerText),
             answer_field(c, &r),
+            answer_files(&r),
             el(K::Row, row),
         ];
         (BoxTone::Ask, bx)
@@ -1918,7 +1936,8 @@ fn approval_box(c: &Ctx, t: &Value, r: &str) -> Option<Vec<Node>> {
     let mut bx = vec![txt(stamp(&label, Some(since).filter(|x| !x.is_empty()).or(opt_s(t, "updated_at"))), St::BoxLabel)];
     bx.extend(opt_s(t, "question").filter(|q| !q.is_empty()).map(|q| txt(q, St::BannerText)));
     let k = format!("design-note:{r}");
-    bx.push(Node::Field { value: c.draft(&k), key: k, placeholder: "", multi: true, mono: false });
+    bx.push(Node::Field { value: c.draft(&k), key: k.clone(), placeholder: "", multi: true, mono: false });
+    bx.push(Node::Files { key: k });
     let mut row = vec![
         c.btn("Approve", Act::new("design-approve", "", r, &grp), Look::Primary, false, Some(if brainstorm { "It finishes" } else { "It finishes and the build tasks waiting on it start" })),
         c.btn("Approve with notes", Act::new("design-approve", "notes", r, &grp), Look::Plain, empty, Some(if brainstorm { "Your notes go in its log" } else { "Your notes go to the build tasks" })),
@@ -3458,7 +3477,7 @@ fn walk_text(n: &Node, out: &mut Vec<String>) {
     match n {
         Node::Text { s, .. } | Node::Pill { s, .. } | Node::Link { s, .. } | Node::Note { s, .. } => out.push(s.clone()),
         Node::Btn { label, .. } => out.push(label.clone()),
-        Node::Field { .. } | Node::Dot(_) => {}
+        Node::Field { .. } | Node::Files { .. } | Node::Dot(_) => {}
         Node::El { .. } => shown(n).for_each(|k| walk_text(k, out)),
         Node::Log { rows, .. } => {
             rows.iter().for_each(|e| walk_text(&log_item(e), out));
@@ -3551,6 +3570,15 @@ pub fn find_act<'a>(n: &'a Node, act: &str, arg: Option<&str>) -> Option<&'a Act
     match n {
         Node::Btn { act: a, .. } if a.act == act && arg.is_none_or(|x| a.arg == x) => Some(a),
         Node::El { .. } => shown(n).find_map(|k| find_act(k, act, arg)),
+        _ => None,
+    }
+}
+
+/// The first reply box's files, by their draft key.
+pub fn files_key(n: &Node) -> Option<String> {
+    match n {
+        Node::Files { key } => Some(key.clone()),
+        Node::El { .. } => shown(n).find_map(files_key),
         _ => None,
     }
 }

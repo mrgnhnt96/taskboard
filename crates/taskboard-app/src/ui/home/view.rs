@@ -73,6 +73,19 @@ pub fn restore_drafts(m: &mut MainWindow, kept: &serde_json::Map<String, Value>,
     m.home.remeasure = true;
 }
 
+/// Back after a restart, with files on it: a note row opens to show them.
+pub fn open_kept(m: &mut MainWindow, box_key: &str) {
+    if let Some(key) = box_key.strip_prefix("home:") {
+        FLIPPED.with(|f| f.borrow_mut().insert(key.to_string()));
+        m.home.remeasure = true;
+    }
+}
+
+/// Whether the question answers from its card.
+pub(super) fn has_choices(a: &Ask) -> bool {
+    card::has_choices(a)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Line {
     /// The day's numbers.
@@ -175,7 +188,7 @@ pub struct State {
     cols: [Vec<Line>; 3],
     mode: Option<Mode>,
     /// A line's height changed with the lines the same: a note field took another shape.
-    remeasure: bool,
+    pub(in crate::ui) remeasure: bool,
     later_open: bool,
     pub handled: super::handled::Handled,
     /// `handled.held.version` the list was last measured for.
@@ -490,6 +503,9 @@ fn open_menu(m: &mut MainWindow, menu: &str, cx: &mut Context<MainWindow>) {
 /// Shift+F10 the ⋯ menu.
 fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<MainWindow>) {
     let ks = &ev.keystroke;
+    if attach::is_paste(ev) {
+        return paste_files(m, window, cx);
+    }
     if m.modal.is_some() || m.menu.is_some() || crate::ui::focus::typing(window) || ks.modifiers.platform || ks.modifiers.control || ks.modifiers.alt {
         return;
     }
@@ -513,6 +529,19 @@ fn on_key(m: &mut MainWindow, ev: &KeyDownEvent, window: &mut Window, cx: &mut C
         _ => return,
     }
     cx.stop_propagation();
+}
+
+/// ⌘V with a question's card marked and open: the clipboard's files or picture go with its answer.
+/// A note box takes its own pastes.
+fn paste_files(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) {
+    if m.modal.is_some() || m.menu.is_some() || !m.home.focus.as_ref().is_some_and(|f| f.is_focused(window)) {
+        return;
+    }
+    let t = cx.global::<Theme>().clone();
+    let Some((_, Some(a))) = marked(m, &t) else { return };
+    if card::has_choices(&a) && is_open(&a) && attach::paste(m, &a.files_key(), cx) {
+        cx.stop_propagation();
+    }
 }
 
 // ------------------------------------------------------------------ the page's top
@@ -1150,7 +1179,7 @@ fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Win
         out = out.child(div().text_size(px(13.)).text_color(t.text_2).child(ref_text(t, ask_id(a, "text"), &a.text, cx)));
     }
     out = out.child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(t.text).child(kind.name()));
-    out = out.child(field);
+    out = out.child(field).child(attach::bar(t, &a.files_key(), cx));
     if kind == Note::WaitingOn {
         let chips: Vec<_> = groups::wait_dates(chrono::Local::now().date_naive())
             .into_iter()
@@ -1175,7 +1204,7 @@ fn todo_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut Win
         let cancel = kit::btn_small(t, ask_id(a, "note-cancel"), "Cancel").on_click(cx.listener(move |m, _, _, cx| close_note(m, &k2, cx)));
         out = out.child(div().flex().items_center().gap(px(6.)).child(send).child(cancel));
     }
-    out
+    attach::zone(out, t, &a.files_key(), cx)
 }
 
 /// A design waiting for your approval: Approve sits on the row; opened, the note box under its
@@ -1206,9 +1235,13 @@ fn approval_body(m: &mut MainWindow, t: &Theme, a: &Ask, body: Div, window: &mut
     };
     let notes = btn("approve-notes", "Approve with notes", false, cx);
     let changes = btn("changes", "Request changes", true, cx);
-    body.when(!a.text.is_empty() && a.text != a.title, |d| d.child(div().text_size(px(14.)).text_color(t.warn_text).child(a.text.clone())))
+    let files = a.files_key();
+    let body = body
+        .when(!a.text.is_empty() && a.text != a.title, |d| d.child(div().text_size(px(14.)).text_color(t.warn_text).child(a.text.clone())))
         .child(field)
-        .child(div().flex().items_center().gap(px(6.)).child(notes).child(changes))
+        .child(attach::bar(t, &files, cx))
+        .child(div().flex().items_center().gap(px(6.)).child(notes).child(changes));
+    attach::zone(body, t, &files, cx)
 }
 
 /// Approve with notes, or Request changes, with what's typed on `key`'s row; it stays until the
@@ -1223,13 +1256,18 @@ fn send_design(m: &mut MainWindow, key: &str, r: &str, changes: bool, cx: &mut C
         let ask = if changes { "Write what to change first" } else { "Write your notes for the build first" };
         return m.toast(ask.to_string(), true, cx);
     }
+    let files = attach::going(&note_files(key));
+    if !changes && !files.is_empty() {
+        return m.toast(attach::ONLY_CHANGES.to_string(), true, cx);
+    }
     let (path, said) = if changes {
         (format!("tasks/{r}/design/changes"), format!("Sent {r} back with your changes"))
     } else {
         (format!("tasks/{r}/design/approve"), format!("Approved {r} with your notes"))
     };
     let key = key.to_string();
-    m.post(path, json!({"note": note}), cx, move |m, _, cx| {
+    m.post(path, files.on(json!({"note": note})), cx, move |m, _, cx| {
+        files.sent();
         m.home.notes.remove(&key);
         FLIPPED.with(|f| f.borrow_mut().remove(&key));
         take_off(m, std::slice::from_ref(&key));
@@ -1548,7 +1586,9 @@ fn send_note(m: &mut MainWindow, key: &str, r: &str, cx: &mut Context<MainWindow
     let kind = c.kind;
     let Some((path, body)) = groups::note_post(r, kind, &c.input.text(cx), c.until.as_deref()) else { return };
     let (key, said) = (key.to_string(), kind.sent(r));
-    m.post(path, body, cx, move |m, _, cx| {
+    let files = attach::going(&note_files(&key));
+    m.post(path, files.on(body), cx, move |m, _, cx| {
+        files.sent();
         m.home.notes.remove(&key);
         FLIPPED.with(|f| f.borrow_mut().remove(&key));
         take_off(m, std::slice::from_ref(&key));
@@ -1901,5 +1941,149 @@ mod tests {
         w.update(cx, |m, window, cx| run_do(m, "goal:G1", &Do::MakeAll(vec!["B4".into(), "B5".into()]), window, cx)).unwrap();
         settle(cx);
         assert_eq!(rec.last("backlog/bulk"), Some(json!({"ids": ["B4", "B5"], "action": "task", "where": "board"})));
+    }
+
+    #[gpui_kit::test]
+    fn a_notes_files_go_with_it_and_stay_when_the_board_says_no(cx: &mut gpui_kit::TestAppContext) {
+        use crate::ui::attach::testing::{Folder, attached};
+        let (w, rec) = window(cx);
+        let dir = Folder::new();
+        let key = "task:T46".to_string();
+        let path = attached(&dir, &note_files(&key), "Signed.pdf");
+        let done = |cx: &mut gpui_kit::TestAppContext| {
+            w.update(cx, |m, window, cx| run_do(m, &key, &Do::Done("T46".into()), window, cx)).unwrap();
+            settle(cx);
+        };
+        w.update(cx, |m, _, cx| m.home.notes.entry(key.clone()).or_insert_with(|| Composer::new(cx)).input.set_text("Signed it", cx)).unwrap();
+        rec.refuse("tasks/T46/did", 400, "Signed.pdf can't be read.");
+        done(cx);
+        w.update(cx, |m, _, cx| {
+            assert_eq!(m.home.notes[&key].input.text(cx), "Signed it");
+            assert_eq!(m.toasts.last().map(|t| t.text.to_string()).as_deref(), Some("Signed.pdf can't be read."));
+        })
+        .unwrap();
+        assert_eq!(attach::files(&note_files(&key)), [path.clone()], "the words and the file stay");
+        rec.answer("tasks/T46/did", json!({}));
+        done(cx);
+        assert_eq!(rec.last("tasks/T46/did"), Some(json!({"note": "Signed it", "files": [path]})));
+        assert!(!attach::has(&note_files(&key)), "gone with the note");
+    }
+
+    #[gpui_kit::test]
+    fn an_owner_answer_takes_the_files_too(cx: &mut gpui_kit::TestAppContext) {
+        use crate::ui::attach::testing::{Folder, attached};
+        let (w, rec) = window(cx);
+        let dir = Folder::new();
+        let key = "task:T47".to_string();
+        let path = attached(&dir, &note_files(&key), "Error.png");
+        rec.answer("tasks/T47/owner-answer", json!({}));
+        w.update(cx, |m, window, cx| {
+            open_note(m, &key, Note::CantDo, window, cx);
+            m.home.notes[&key].input.set_text("No access", cx);
+            send_note(m, &key, "T47", cx);
+        })
+        .unwrap();
+        settle(cx);
+        let mut body = groups::note_post("T47", Note::CantDo, "No access", None).unwrap().1;
+        body["files"] = json!([path]);
+        assert_eq!(rec.last("tasks/T47/owner-answer"), Some(body));
+    }
+
+    #[gpui_kit::test]
+    fn request_changes_sends_files_and_approve_with_notes_says_it_cant(cx: &mut gpui_kit::TestAppContext) {
+        use crate::ui::attach::testing::{Folder, attached};
+        let (w, rec) = window(cx);
+        rec.clear();
+        let dir = Folder::new();
+        let key = "task:T48".to_string();
+        let path = attached(&dir, &note_files(&key), "Mock.png");
+        rec.answer("tasks/T48/design/changes", json!({}));
+        w.update(cx, |m, _, cx| {
+            m.home.notes.entry(key.clone()).or_insert_with(|| Composer::new(cx)).input.set_text("Like this", cx);
+            send_design(m, &key, "T48", false, cx);
+            assert_eq!(m.toasts.last().map(|t| t.text.to_string()).as_deref(), Some(attach::ONLY_CHANGES));
+        })
+        .unwrap();
+        settle(cx);
+        assert_eq!(rec.posts(), vec![], "nothing sent without its file");
+        w.update(cx, |m, _, cx| send_design(m, &key, "T48", true, cx)).unwrap();
+        settle(cx);
+        assert_eq!(rec.last("tasks/T48/design/changes"), Some(json!({"note": "Like this", "files": [path]})));
+    }
+
+    #[gpui_kit::test]
+    fn a_note_row_with_only_files_opens_after_a_restart(cx: &mut gpui_kit::TestAppContext) {
+        let (w, _) = window(cx);
+        w.update(cx, |m, _, _| {
+            open_kept(m, "home:task:T49");
+            open_kept(m, "answer:T50");
+        })
+        .unwrap();
+        assert!(flipped("task:T49"));
+        assert!(!flipped("answer:T50") && !flipped("task:T50"), "a question is open as it is");
+    }
+
+    /// The first question's card, drawn: files dropped on it and a screenshot pasted go with a pressed number.
+    #[gpui_kit::test]
+    fn a_question_card_takes_files_dropped_picked_and_pasted(cx: &mut gpui_kit::TestAppContext) {
+        use crate::ui::attach::testing::{Folder, screenshot};
+        use gpui_kit::{FileDropEvent, Modifiers, VisualTestContext};
+        let (w, rec) = window(cx);
+        let dir = Folder::new();
+        let (dropped, chosen) = (dir.file("Log.txt"), dir.file("Shot.png"));
+        let cx = &mut VisualTestContext::from_window(w.into(), cx);
+        let ask = json!({"id": "a1", "at": "2026-12-14T10:00:00Z", "text": "T1: Which store?", "task": "T1", "waiting": true, "project": "p",
+            "card": {"id": 1, "ref": "T1", "title": "Pick a store", "project": "p", "status": "needs", "needs_reason": "question", "terminal_open": true,
+                "ask": {"questions": [{"question": "Which store?", "options": [{"label": "Keychain"}, {"label": "A file"}]}]}}});
+        w.update(cx, |m, window, cx| {
+            m.go(Page::Board, cx);
+            m.filters.project = "all".into();
+            m.data.home = Some(Rc::new(json!({"needs": [ask], "goals": []})));
+            m.home.cursor = Some("a1".into());
+            window.focus(m.home.focus.as_ref().unwrap(), cx);
+        })
+        .unwrap();
+        let draw = |cx: &mut VisualTestContext| {
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            })
+        };
+        draw(cx);
+        let at = cx.debug_bounds("attach.pick").expect("Attach shows on the card").center();
+        cx.simulate_event(FileDropEvent::Entered { position: at, paths: ExternalPaths([dropped.clone()].into_iter().collect()) });
+        cx.simulate_event(FileDropEvent::Submit { position: at });
+        assert_eq!(attach::files("answer:T1"), [dropped.to_string_lossy()], "dropped");
+
+        draw(cx);
+        let at = cx.debug_bounds("attach.pick").unwrap().center();
+        cx.simulate_click(at, Modifiers::default());
+        assert!(cx.did_prompt_for_paths());
+        cx.simulate_path_prompt_response(|o| {
+            assert!(o.files && o.multiple && !o.directories);
+            Some(vec![chosen.clone()])
+        });
+        cx.run_until_parked();
+        assert_eq!(attach::files("answer:T1").len(), 2, "picked");
+
+        w.update(cx, |m, window, cx| window.focus(m.home.focus.as_ref().unwrap(), cx)).unwrap();
+        draw(cx);
+        cx.write_to_clipboard(screenshot());
+        cx.simulate_keystrokes("secondary-v");
+        assert_eq!(attach::files("answer:T1").len(), 3, "pasted");
+
+        draw(cx);
+        let at = cx.debug_bounds("attach.remove.1").expect("each file has a way off").center();
+        cx.simulate_click(at, Modifiers::default());
+        let left = attach::files("answer:T1");
+        assert!(left.len() == 2 && !left.contains(&chosen.to_string_lossy().into_owned()), "{left:?}");
+
+        rec.answer("tasks/T1/answer", json!({}));
+        w.update(cx, |m, window, cx| window.focus(m.home.focus.as_ref().unwrap(), cx)).unwrap();
+        draw(cx);
+        cx.simulate_keystrokes("2");
+        cx.run_until_parked();
+        assert_eq!(rec.last("tasks/T1/answer"), Some(json!({"text": "A file", "when": "now", "files": left})));
+        assert!(!attach::has("answer:T1"));
     }
 }

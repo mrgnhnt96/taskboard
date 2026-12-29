@@ -11,7 +11,7 @@ use crate::app::{MainWindow, Page, Panel, TaskTab};
 use crate::fmt::{self, s};
 use crate::theme::{Theme, ThemeMode};
 use crate::ui::a11y::Node as _;
-use crate::ui::{focus, kit};
+use crate::ui::{attach, focus, kit};
 use crate::ui::select::{sel, sel_styled};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -474,12 +474,14 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
                 return;
             }
             let morning = a.arg == "morning";
+            let files = attach::going(&k);
             run(
                 m,
                 a,
                 tp("/answer"),
-                json!({"text": text, "when": if morning { "morning" } else { "now" }}),
+                files.on(json!({"text": text, "when": if morning { "morning" } else { "now" }})),
                 move |m, _| {
+                    files.sent();
                     ui(|u| u.drafts.remove(&k));
                     drop_field(m, &k);
                     if morning {
@@ -501,20 +503,34 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
                 set_note(&a.grp, if changes { "Write what to change first." } else { "Write your notes for the build first." }, true, cx);
                 return;
             }
+            let files = attach::going(&k);
+            if a.arg == "notes" && !files.is_empty() {
+                set_note(&a.grp, attach::ONLY_CHANGES, true, cx);
+                return;
+            }
             let path = tp(if changes { "/design/changes" } else { "/design/approve" });
             let said = match (changes, note.is_empty()) {
                 (true, _) => "Sent back with your changes",
                 (false, true) => "Approved",
                 (false, false) => "Approved with your notes",
             };
-            run(m, a, path, json!({"note": note}), move |m, _| {
+            // A plain Approve leaves the files behind with the note.
+            let body = json!({"note": note});
+            run(m, a, path, if changes { files.on(body) } else { body }, move |m, _| {
+                files.sent();
                 ui(|u| u.drafts.remove(&k));
                 drop_field(m, &k);
                 said.to_string()
             }, cx);
         }
-        // One of a `tb question`'s options, sent as the answer.
-        "answer-opt" => run(m, a, tp("/answer"), json!({"text": a.arg, "when": "now"}), |m, _| sent(m), cx),
+        // One of a `tb question`'s options, sent as the answer with the files on the question.
+        "answer-opt" => {
+            let files = attach::going(&format!("answer:{id}"));
+            run(m, a, tp("/answer"), files.on(json!({"text": a.arg, "when": "now"})), move |m, _| {
+                files.sent();
+                sent(m)
+            }, cx)
+        }
         // A picker choice toggled, kept with the drafts until Send.
         "pick-opt" => {
             let k = format!("pick:{id}");
@@ -534,12 +550,14 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
             } else {
                 json!([[a.arg.parse::<usize>().unwrap_or(0)]])
             };
+            let files = attach::going(&format!("answer:{id}"));
             run(
                 m,
                 a,
                 tp("/pick"),
-                json!({ "answers": answers }),
+                files.on(json!({ "answers": answers })),
                 move |m, _| {
+                    files.sent();
                     ui(|u| u.drafts.remove(&k));
                     sent(m)
                 },
@@ -606,8 +624,9 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
             let k = format!("did:{id}");
             let note = ui(|u| u.drafts.get(&k).cloned().unwrap_or_default()).trim().to_string();
             let r = id.clone();
+            let files = attach::going(&k);
             // An empty note when a step asks for one: ask once, and the next Done sends it as it is.
-            if note.is_empty() && !ui(|u| u.did_asked.contains(&k)) {
+            if note.is_empty() && files.is_empty() && !ui(|u| u.did_asked.contains(&k)) {
                 let detail = m.data.task.as_ref().map(|t| s(t, "detail").to_string()).unwrap_or_default();
                 if let Some(ask) = view::note_ask(&detail) {
                     ui(|u| u.did_asked.insert(k.clone()));
@@ -620,10 +639,11 @@ pub fn act(m: &mut MainWindow, a: &Act, cx: &mut Context<MainWindow>) {
                 m,
                 a,
                 tp("/did"),
-                json!({"note": note}),
+                files.on(json!({"note": note})),
                 // The box turning to "Done by you" says it; no note beside the button, only the
                 // toast that can take it back.
                 move |m, _| {
+                    files.sent();
                     ui(|u| u.drafts.remove(&k));
                     drop_field(m, &k);
                     let (text, undo) = (format!("Marked {r} done"), format!("tasks/{r}/owner-reopen"));
@@ -1122,6 +1142,7 @@ impl Draw<'_> {
             Node::Btn { label, act: a, look, disabled, tip } => self.leaf_btn(label, a, *look, *disabled, tip, boxed, cx),
             Node::Link { s, go: g, tip, look } => self.leaf_link(s, g, tip, *look, cx),
             Node::Field { key, multi, mono, .. } => self.leaf_field(m, key, *multi, *mono, boxed, cx),
+            Node::Files { key } => attach::bar(self.t, key, cx).into_any_element(),
             Node::Note { s, err } => self.leaf_note(s, *err),
             Node::Dot(d) => self.leaf_dot(*d),
             // Its entries are the list's own items (`log_list_item`); in the sheet it holds their place.
@@ -1467,6 +1488,15 @@ impl Draw<'_> {
         col.into_any_element()
     }
 
+    /// The box `n` draws in: one that replies takes files dropped or pasted on it.
+    fn reply_box(&self, n: &Node, cx: &mut Context<MainWindow>) -> Div {
+        let files = view::shown(n).find_map(|k| if let Node::Files { key } = k { Some(key) } else { None });
+        match files {
+            Some(key) => attach::zone(div(), self.t, key, cx),
+            None => div(),
+        }
+    }
+
     /// `.box`: 14px 16px, 12px corners, tinted by kind.
     #[inline(never)]
     fn c_box(&mut self, m: &MainWindow, n: &Node, tone: BoxTone, cx: &mut Context<MainWindow>) -> AnyElement {
@@ -1479,7 +1509,7 @@ impl Draw<'_> {
             BoxTone::Quiet => (t.seg, None, 10.),
         };
         let kids = self.kids(m, n, Some(tone), cx);
-        div()
+        self.reply_box(n, cx)
             .flex()
             .flex_col()
             .gap(px(gap))
@@ -1507,7 +1537,7 @@ impl Draw<'_> {
             BoxTone::Ask => (t.warn_soft, t.warn_line),
         };
         let kids = self.kids(m, n, Some(tone), cx);
-        div()
+        self.reply_box(n, cx)
             .flex()
             .flex_col()
             .gap(px(10.))
@@ -2265,6 +2295,17 @@ fn on_key(m: &mut MainWindow, key: &str, ev: &KeyDownEvent, cx: &mut Context<Mai
             act(m, &a, cx);
             cx.stop_propagation();
         }
+    }
+}
+
+/// ⌘V with no text field focused: the clipboard's files or picture go on the open task's reply box.
+pub fn paste_files(m: &mut MainWindow, window: &mut Window, cx: &mut Context<MainWindow>) {
+    if m.modal.is_some() || focus::typing(window) {
+        return;
+    }
+    let Some(key) = build(m).and_then(|tree| view::files_key(&tree)) else { return };
+    if attach::paste(m, &key, cx) {
+        cx.stop_propagation();
     }
 }
 
