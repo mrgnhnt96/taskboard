@@ -292,6 +292,8 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
         _ => {}
     }
     let v = match body["files"].as_array() {
+        // A reply takes its own files (`reply_files`), which go with it to the agent.
+        _ if m.route.item => api::dispatch(app, "POST", &m.path(), &api::Query::new(), body)?,
         Some(files) if !files.is_empty() => with_files(app, m, phone, body)?,
         _ => api::dispatch(app, "POST", &m.path(), &api::Query::new(), &without(body, "files"))?,
     };
@@ -300,7 +302,7 @@ fn done(app: &std::sync::Arc<App>, m: &Match, phone: &str, body: &Value) -> Resu
     }
     let refs = |rows: &Value| rows.as_array().into_iter().flatten().map(|t| t["ref"].clone()).collect::<Vec<_>>();
     Ok(match m.route.path {
-        "/tasks/:id/answer" | "/tasks/:id/pick" => json!({"held_until": v["held_until"]}),
+        "/tasks/:id/answer" | "/tasks/:id/pick" => json!({"held_until": v["held_until"], "files": v["files"]}),
         "/handled/:id/pull-back" => json!({"said": v["said"].as_str().map(no_commands)}),
         "/goals/:id/run" | "/tasks/:id/start" => json!({"limit_hint": v["limit_hint"].as_str().and_then(|_| waits_for_limit(app))}),
         "/goals/:id/restart" => json!({"restarted_now": v["restarted_now"]}),

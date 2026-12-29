@@ -208,13 +208,13 @@ fn a_question_withdrawn_after_its_terminal_closed_requeues_the_task() {
 
 /// Midna's socket, answering each connection with the next reply (`result` or `error`) after a
 /// notification line, and keeping the requests it got.
-struct FakeMidna {
-    sock: std::path::PathBuf,
-    got: Arc<std::sync::Mutex<Vec<Value>>>,
+pub(crate) struct FakeMidna {
+    pub(crate) sock: std::path::PathBuf,
+    pub(crate) got: Arc<std::sync::Mutex<Vec<Value>>>,
     _dir: tempfile::TempDir,
 }
 
-fn fake_midna(replies: Vec<Value>) -> FakeMidna {
+pub(crate) fn fake_midna(replies: Vec<Value>) -> FakeMidna {
     use std::io::{BufRead, BufReader, Write};
     // Short: a Unix socket's path has a length limit.
     let dir = tempfile::Builder::new().prefix("m").tempdir_in(if cfg!(windows) { std::env::temp_dir() } else { "/tmp".into() }).unwrap();

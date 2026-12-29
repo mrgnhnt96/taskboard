@@ -437,7 +437,7 @@ impl Needs<'_> {
             later: item["later"].clone(),
             holds: holds(item),
             changes: if kind == "design" { changes(self.app, t)? } else { None },
-            answer: answer.as_ref().map(held::shown),
+            answer: answer.as_ref().map(|j| held::shown(self.app, j)).transpose()?,
             steps,
             waiting,
             ..Default::default()

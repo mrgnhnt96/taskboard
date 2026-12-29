@@ -435,13 +435,13 @@ As in API.md, with the query limited to what's here. `limit` follows the rule ab
 
 | Request | Body | Face | For | Answers |
 |---|---|---|---|---|
-| `POST /tasks/:id/answer` | `{text, when: "now"\|"morning"}` | no | yes | `held_until`: when the Mac sends it (local minute), or null if it went now. `morning` waits for work hours to open. An answer that already waits is replaced |
-| `POST /tasks/:id/pick` | `{answers: [[option index]], other?: [str\|null], when?: "now"\|"morning"}` | no | yes | `held_until`, as above. `answers` has one list per question, indexes from 0, and `other` the owner's own words per question. A question that takes one choice takes one option or words, not both. Can take 60 seconds; the app waits 75 |
-| `POST /tasks/:id/take-back` | `{}` | no | yes | none. The answer that waits for work hours is dropped, and the question is in `/phone/needs` again |
+| `POST /tasks/:id/answer` | `{text, when: "now"\|"morning", files?: [id], keep?: [attachment id]}` | no | yes | `held_until`: when the Mac sends it (local minute), or null if it went now. `files`: `[{id, name}]`, the attachments that [go with it](#files-with-a-reply). `morning` waits for work hours to open. An answer that already waits is replaced |
+| `POST /tasks/:id/pick` | `{answers: [[option index]], other?: [str\|null], when?: "now"\|"morning", files?: [id], keep?: [attachment id]}` | no | yes | `held_until` and `files`, as above. `answers` has one list per question, indexes from 0, and `other` the owner's own words per question. A question that takes one choice takes one option or words, not both. Can take 60 seconds; the app waits 75 |
+| `POST /tasks/:id/take-back` | `{}` | no | yes | none. The answer that waits for work hours is dropped with its files, and the question is in `/phone/needs` again |
 | `POST /tasks/:id/design/approve` | `{}` | no | yes | none |
-| `POST /tasks/:id/design/changes` | `{note}` | no | yes | none |
-| `POST /tasks/:id/did` | `{note?}` | no | yes | none |
-| `POST /tasks/:id/owner-answer` | `{answer: "not_needed"\|"cant_do"\|"waiting", note?, until?}` | no | yes | `waiting` needs `until`, a day to come (`YYYY-MM-DD`); `note` says who it waits on |
+| `POST /tasks/:id/design/changes` | `{note, files?: [id]}` | no | yes | none |
+| `POST /tasks/:id/did` | `{note?, files?: [id]}` | no | yes | none |
+| `POST /tasks/:id/owner-answer` | `{answer: "not_needed"\|"cant_do"\|"waiting", note?, until?, files?: [id]}` | no | yes | `waiting` needs `until`, a day to come (`YYYY-MM-DD`); `note` says who it waits on |
 | `POST /tasks/:id/owner-reopen` | `{}` | no | no | Undoes `not_needed`, `cant_do` or Done on a to-do: it waits on the owner again, as an item with a new key. 409 when it isn't done |
 | `POST /goals/:id/waves/:n/continue` | `{}` | depends | yes | none |
 | `POST /alerts/:id/snooze` | `{mins}`, `{until: "tomorrow"\|"back"}` or `{after_goal: "G3"}` | no | no | `:id` is the item's `put_off_id`, percent-encoded. `back`: until the owner is back after their next stretch away |
@@ -473,6 +473,21 @@ or does the work is told about them and can open them.
   and the item isn't made.
 - `name` keeps its last part only, without folders. The app sends a HEIC picture as JPEG: Claude can't open HEIC.
 - Only when `mac.features` has `files`.
+
+#### Files with a reply
+
+An answer, a picker's choices, a design's changes and a to-do's reply take `files` too, when `mac.features` has
+`reply_files`. They become the task's attachments, and the agent that gets the reply is told where they are. A to-do's
+files also reach the tasks that wait for it. When a file can't go, the reply doesn't either.
+
+An answer that waits for work hours has its files in `held.files`, by attachment id. Taking the answer back, or
+replacing it, takes them off the task. To send some of them again, name them in `keep`:
+
+- Sending it now: the same answer with `when: "now"`, and all of them in `keep`.
+- Changing it: take it back, then send the new answer with the ones to have in `keep` and any new ones in `files`.
+- Without `keep`, an answer that says the same as the one that waits has all its files. Any other has none of them.
+- `keep` takes only files that a reply to the same task brought, else 400. Ones taken off over a day ago may be gone
+  from the Mac: 409 `conflict`.
 
 ### Goals and tasks
 
@@ -621,7 +636,7 @@ One thing that waits for the owner.
  "can": [str], "face_id": [str],
  "put_off_id": str|null,      // for /alerts/:id/snooze
  "later": {"until": iso|null, "after_goal": "G3"|null, "back": bool}|null,   // back: until the owner is back
- "held": {"said": str, "until": local minute, "answers": [[int]]|null, "other": [str|null]|null}|null,   // in /phone/needs/held: the owner's answer, and for a picker what they chose and wrote
+ "held": {"said": str, "until": local minute, "answers": [[int]]|null, "other": [str|null]|null, "files": [{"id": int, "name": str}]}|null,   // in /phone/needs/held: the owner's answer, for a picker what they chose and wrote, and its files
  "cut": [str]}
 ```
 
@@ -976,8 +991,9 @@ speaks `min_api` to `api`; both are in `mac` and in 426 answers.
   version 1's first release; the app hides what isn't there:
   `closed` (Closed today, and reopening a to-do), `reopen` (`POST /backlog/:id/reopen`), `held` (`GET /phone/needs/held`,
   its event, and `POST /tasks/:id/take-back`), `goal_filters` (`counts`, `group`, and `group`, `q` and `wave` on
-  `GET /phone/tasks`), `stop_research` (`POST /ideas/:ref/stop`), `files` ([sending files](#sending-files)) and
-  `task_plans` (`as` and `copy` on `POST /phone/goal-plans`, `plan-as`, and editing and dropping a planned task).
+  `GET /phone/tasks`), `stop_research` (`POST /ideas/:ref/stop`), `files` ([sending files](#sending-files)),
+  `task_plans` (`as` and `copy` on `POST /phone/goal-plans`, `plan-as`, and editing and dropping a planned task) and
+  `reply_files` ([files with a reply](#files-with-a-reply)).
 - **No version in common.** 426, and the app says which side to update. Other Macs aren't affected.
 
 A change to what's signed changes the first line (`taskboard-phone-v2`) and the API version together.

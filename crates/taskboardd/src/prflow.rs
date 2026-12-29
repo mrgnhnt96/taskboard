@@ -1077,12 +1077,12 @@ fn resume_or_fresh(app: &App, t: &Row, mut args: Value) -> Result<Value> {
         Some(_) if too_big.is_some() => {
             let why = too_big.unwrap_or_default();
             board::log_event(app, t.id(), board::BOARD, "handoff", &format!("Starting a fresh conversation for PR #{}: {why}", t.i0("pr_num")))?;
-            let p = format!("{}\n\n{}", args["prompt"].as_str().unwrap_or(""), handoff::pr_context(app, t));
+            let p = format!("{}\n\n{}", args["prompt"].as_str().unwrap_or(""), handoff::pr_context(app, t)?);
             args["prompt"] = json!(p);
         }
         None => {
             board::log_event(app, t.id(), board::BOARD, "handoff", &format!("Starting a fresh conversation for PR #{}: it has no conversation to resume", t.i0("pr_num")))?;
-            let p = format!("{}\n\n{}", args["prompt"].as_str().unwrap_or(""), handoff::pr_context(app, t));
+            let p = format!("{}\n\n{}", args["prompt"].as_str().unwrap_or(""), handoff::pr_context(app, t)?);
             args["prompt"] = json!(p);
         }
         Some(cid) => {

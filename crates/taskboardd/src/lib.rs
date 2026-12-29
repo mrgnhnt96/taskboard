@@ -157,6 +157,7 @@ pub mod releases;
 pub mod relevance;
 pub mod reproject;
 pub mod reqcache;
+pub mod reply_files;
 pub mod reply_screen;
 pub mod report;
 pub mod reports;
