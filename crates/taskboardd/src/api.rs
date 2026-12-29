@@ -396,7 +396,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         ("POST", ["tasks", id, "design", action]) => {
             let id = tid(id)?;
             let word = crate::design::Word::of(from_owner(query), body);
-            let made = crate::design::owner_act(app, id, action, &word, &body_str(body, "note"), &Named::of(body)?)?;
+            let made = reply_files::with(app, from_app(query), body, |named| crate::design::owner_act(app, id, action, &word, &body_str(body, "note"), named))?;
             let mut v = task_detail(app, id)?;
             if let Some(m) = made {
                 v["design_made"] = json!(m);
@@ -405,8 +405,8 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         }
         ("POST", ["tasks", id, "queue"]) => patch_task(app, tid(id)?, &json!({"status": "queued"})),
         ("POST", ["tasks", id, "start"]) => start(app, tid(id)?, query, body),
-        ("POST", ["tasks", id, "answer"]) => answer(app, tid(id)?, body),
-        ("POST", ["tasks", id, "pick"]) => pick(app, tid(id)?, body),
+        ("POST", ["tasks", id, "answer"]) => answer(app, tid(id)?, query, body),
+        ("POST", ["tasks", id, "pick"]) => pick(app, tid(id)?, query, body),
         ("POST", ["tasks", id, "take-back"]) => {
             let id = tid(id)?;
             app.db.tx(|| held::take_back(app, id))?;
@@ -422,7 +422,7 @@ fn route(app: &App, method: &str, path: &str, query: &Query, body: &Value) -> Re
         }
         ("POST", ["tasks", id, "owner-answer"]) => {
             let id = tid(id)?;
-            crate::human::answer(app, id, body)?;
+            reply_files::with(app, from_app(query), body, |named| crate::human::answer(app, id, body, named))?;
             task_detail(app, id)
         }
         ("POST", ["tasks", id, "talk"]) => crate::human::talk(app, tid(id)?),
@@ -2323,16 +2323,19 @@ fn launch(app: &App, id: i64, mode: &str, session_id: Option<&str>, started: &st
     task_detail(app, id)
 }
 
-fn answer(app: &App, id: i64, body: &Value) -> Result<Value> {
+fn answer(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
+    reply_files::with(app, from_app(query), body, |named| answer_with(app, id, body, named))
+}
+
+fn answer_with(app: &App, id: i64, body: &Value, named: &Named) -> Result<Value> {
     let text = required(body, "text", 4000, "The answer")?;
     let morning = in_the_morning(body)?;
-    let named = Named::of(body)?;
     let message = format!("[task-board:{}] {} answer: {text}", rf("task", id), capitalize(&app.cfg.owners()));
     let (held, files) = app.db.tx(|| {
         let later = if morning { hours::until_open(app) } else { None };
         let files = match &later {
-            Some(later) => answer_later(app, id, &text, &message, later, &named)?,
-            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"), &named)?,
+            Some(later) => answer_later(app, id, &text, &message, later, named)?,
+            None => give_answer(app, id, &text, &message, OWNER, &format!("Answered: {text}"), named)?,
         };
         Ok((later, files))
     })?;
@@ -2436,21 +2439,24 @@ fn answer_later(app: &App, id: i64, text: &str, message: &str, later: &str, name
 /// `other` the words written instead (or as well, where several can be chosen). Midna presses them in the
 /// task's terminal, now or when work hours open. The task stays waiting until the picker closes
 /// (`hook.ask_done`).
-fn pick(app: &App, id: i64, body: &Value) -> Result<Value> {
+fn pick(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
+    reply_files::with(app, from_app(query), body, |named| pick_with(app, id, body, named))
+}
+
+fn pick_with(app: &App, id: i64, body: &Value, named: &Named) -> Result<Value> {
     let t = board::get_task(app, id)?;
     if !crate::ask::is_picker(&t) {
         return err(409, format!("The picker closed: {} isn't waiting on it any more.", rf("task", id)));
     }
     let morning = in_the_morning(body)?;
     let (answers, text) = crate::ask::picks(&t, &body["answers"], &body["other"])?;
-    let named = Named::of(body)?;
     let later = if morning { hours::until_open(app) } else { None };
     match &later {
         Some(_) if board::live_session(app, &t)?.is_none() => return err(409, format!("{}'s terminal is gone, so its picker is too.", rf("task", id))),
         _ => {}
     }
     // Before the press: nothing can take back what's pressed when a file turns out to be gone.
-    let ready = app.db.tx(|| reply_files::ready(app, id, &text, &named))?;
+    let ready = app.db.tx(|| reply_files::ready(app, id, &text, named))?;
     if later.is_none() {
         if let Err(e) = held::press(app, &t, &answers) {
             reply_files::release(app, &ready)?;
@@ -2514,7 +2520,7 @@ fn owner_step(app: &App, id: i64, body: &Value) -> Result<Value> {
         alerts::clear_alerts(app, Some(id), None)
     })?;
     if resumes {
-        return answer(app, id, &json!({"text": format!("{text}. Carry on.")}));
+        return answer(app, id, &Query::new(), &json!({"text": format!("{text}. Carry on.")}));
     }
     task_detail(app, id)
 }
@@ -2524,7 +2530,7 @@ fn owner_did(app: &App, id: i64, query: &Query, body: &Value) -> Result<Value> {
     if !from_owner(query) {
         return err(403, format!("Only {} marks a human task done, from the app.", app.cfg.owner));
     }
-    crate::human::done(app, id, body)?;
+    reply_files::with(app, from_app(query), body, |named| crate::human::done(app, id, body, named))?;
     task_detail(app, id)
 }
 

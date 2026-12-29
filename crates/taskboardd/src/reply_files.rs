@@ -3,6 +3,10 @@
 //!
 //! A held answer's go when it's taken back, replaced or given up. The next reply names the ones to `keep`,
 //! as their phone can't send them twice.
+//!
+//! Who asks decides how a reply names its new files. Taskboard.app gives their full paths, and the board
+//! copies them first. A phone gives the ids of files it sent, and never a path. From anyone else a path is
+//! refused: it would attach, and hand over, any file on this Mac.
 
 use std::path::{Path, PathBuf};
 
@@ -16,19 +20,61 @@ use crate::{board, held, p};
 /// The task context's list of every attachment a reply brought, by id.
 const BROUGHT: &str = "reply_files";
 
-/// What a reply names: `files` its phone just sent, and attachments to `keep` from an earlier one.
+/// What a reply names: new `files`, and attachments to `keep` from an earlier one.
 #[derive(Default)]
 pub struct Named {
+    /// Who sent the new ones: a phone's id, `MAC` for the app, or nobody.
+    whose: String,
     files: Vec<i64>,
     /// None when the reply doesn't say, as from a phone that doesn't know of it.
     keep: Option<Vec<i64>>,
 }
 
 impl Named {
-    pub fn of(body: &Value) -> Result<Named> {
+    /// `from_app` is whether the board checked that the request is Taskboard.app's own (`api::FROM`).
+    fn of(app: &App, from_app: bool, body: &Value) -> Result<Named> {
         let keep = body.get("keep").filter(|k| !k.is_null()).map(|k| phone_files::ids("keep", k)).transpose()?;
-        Ok(Named { files: phone_files::ids("files", &body["files"])?, keep })
+        let files = &body["files"];
+        let (whose, files) = match crate::phone_guard::acting_id() {
+            Some(phone) => (phone, phone_files::ids("files", files)?),
+            None if from_app => (phone_files::MAC.into(), phone_files::from_mac(app, &paths(files)?)?),
+            None if files.is_string() || files.as_array().is_some_and(|all| all.iter().any(Value::is_string)) => {
+                return err(403, format!("Only {} sends files with a reply, from the app or their phone.", app.cfg.owner));
+            }
+            None => (String::new(), phone_files::ids("files", files)?),
+        };
+        Ok(Named { whose, files, keep })
     }
+}
+
+/// The paths in the app's `files`, each once.
+fn paths(files: &Value) -> Result<Vec<String>> {
+    let wrong = || ApiError::new(400, "\"files\" isn't a list of full paths.");
+    if files.is_null() {
+        return Ok(vec![]);
+    }
+    let mut out: Vec<String> = vec![];
+    for f in files.as_array().ok_or_else(wrong)? {
+        let path = f.as_str().ok_or_else(wrong)?;
+        if !out.iter().any(|p| p == path) {
+            out.push(path.into());
+        }
+    }
+    Ok(out)
+}
+
+/// Runs `reply` with the files that the request's `body` names. The copies of the app's files that it
+/// doesn't take go after it, so one that's refused leaves none.
+pub fn with<T>(app: &App, from_app: bool, body: &Value, reply: impl FnOnce(&Named) -> Result<T>) -> Result<T> {
+    let named = Named::of(app, from_app, body)?;
+    let made = reply(&named);
+    if named.whose == phone_files::MAC {
+        for f in &named.files {
+            // Refused for one the reply has.
+            let _ = phone_files::drop_id(app, phone_files::MAC, *f);
+        }
+    }
+    made
 }
 
 /// A reply's files, checked and set aside for it.
@@ -76,8 +122,7 @@ fn set_aside(app: &App, id: i64, said: &str, named: &Named, replaces: &[Row]) ->
     for k in &kept {
         app.db.x("UPDATE attachments SET removed_at = ? WHERE id = ? AND removed_at IS NOT NULL", p![now_iso(), k])?;
     }
-    let phone = crate::phone_guard::acting_id().unwrap_or_default();
-    let new = named.files.iter().map(|f| phone_files::take(app, &phone, *f)).collect::<Result<_>>()?;
+    let new = named.files.iter().map(|f| phone_files::take(app, &named.whose, *f)).collect::<Result<_>>()?;
     Ok(Ready { new, kept })
 }
 

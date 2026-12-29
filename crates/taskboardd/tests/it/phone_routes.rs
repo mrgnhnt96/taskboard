@@ -1532,3 +1532,193 @@ fn a_designs_changes_and_a_todos_reply_take_files() {
     let line = human::done_line(&b.app, &board::get_task(&b.app, h).unwrap()).unwrap();
     assert!(line.contains("It's on.") && line.contains("Letter.pdf") && line.contains("Receipt.pdf"), "{line}");
 }
+
+// ------------------------------------------------------------------ files the Mac app sends with a reply
+
+impl Board {
+    /// A reply from Taskboard.app.
+    fn app_sends(&self, path: &str, body: Value) -> Result<Value, (u16, String)> {
+        let from_app = [(api::FROM.to_string(), "app".to_string())].into_iter().collect();
+        api::dispatch(&self.app, "POST", path, &from_app, &body).map_err(|e| (e.status, e.message))
+    }
+    /// A file of the owner's on the Mac, by its full path. It says its path.
+    fn on_mac(&self, path: &str) -> String {
+        let at = self.dir.path().join("Desktop").join(path);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(&at, path).unwrap();
+        at.to_string_lossy().into_owned()
+    }
+    /// What the board has of files sent to it, on record and on disk.
+    fn copies(&self) -> (i64, usize) {
+        let on_disk = std::fs::read_dir(self.app.cfg.data.join("phone-files")).map_or(0, |d| d.count());
+        (self.app.db.count("SELECT COUNT(*) FROM phone_files", p![]).unwrap(), on_disk)
+    }
+}
+
+/// A board with a question on T1, a design on T2 and a to-do H3, all waiting for the owner, and each way to
+/// reply with the body it takes.
+fn all_waiting() -> (Board, Vec<(&'static str, Value)>) {
+    let b = new_board();
+    b.sessions(&["s1", "s2"]);
+    let t = b.task("Add a page", json!({}));
+    b.asks(t, "s1", json!({"text": "Which page?"}));
+    let d = b.task("Design the page", json!({}));
+    b.report("s2", "tb.take", json!({"task": format!("T{d}")}));
+    b.set(d, fields!["kind" => "design", "status" => "needs", "needs_reason" => "approval", "question" => "Approve the design?",
+        "design_approval" => json!({"state": "waiting", "round": 1}).to_string()]);
+    let h = b.task("Turn on payments", json!({"kind": "human"}));
+    b.set(h, fields!["status" => "needs", "needs_reason" => "human"]);
+    assert_eq!((t, d, h), (1, 2, 3));
+    let ways = vec![
+        ("/tasks/1/answer", json!({"text": "Like this", "when": "now"})),
+        ("/tasks/2/design/changes", json!({"note": "Like this."})),
+        ("/tasks/3/owner-answer", json!({"answer": "waiting", "until": "2099-01-01"})),
+        ("/tasks/3/did", json!({"note": "It's on."})),
+    ];
+    (b, ways)
+}
+
+fn plus(body: &Value, more: Value) -> Value {
+    let mut body = body.clone();
+    body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    body
+}
+
+/// All the rows a reply could change.
+fn everything(b: &Board) -> String {
+    let all = |table: &str| b.app.db.q(&format!("SELECT * FROM {table}"), p![]).unwrap();
+    format!("{:?}", ["tasks", "attachments", "phone_files", "jobs", "events"].map(all))
+}
+
+#[test]
+fn only_the_app_sends_files_by_path() {
+    let (b, mut ways) = all_waiting();
+    let file = b.on_mac("Mockup.png");
+    let keys = ["T1", "T2", "H3", "H3"].map(|r| b.key(r));
+    let before = everything(&b);
+    for ((path, body), key) in ways.iter().zip(&keys) {
+        for files in [json!([file]), json!([1, file]), json!(file)] {
+            let agent = api::dispatch(&b.app, "POST", path, &Query::new(), &plus(body, json!({"files": files}))).unwrap_err();
+            assert_eq!(agent.status, 403, "{path}: {}", agent.message);
+        }
+        // What an agent says of itself in the body counts for nothing.
+        let said = json!({"files": [file], "agent": true, "_from": "app", "by_session": "s1", "via_session": "s1"});
+        assert_eq!(api::dispatch(&b.app, "POST", path, &Query::new(), &plus(body, said)).unwrap_err().status, 403, "{path}");
+        let phone = b.act(path, plus(body, json!({"for": key, "files": [file]})));
+        assert_eq!(phone.unwrap_err().0, 400, "{path}: a phone names what it sent, never a path");
+    }
+    assert_eq!((everything(&b) == before, b.copies()), (true, (0, 0)), "a refused reply changes nothing");
+
+    for (path, body) in ways.drain(..) {
+        b.app_sends(path, plus(&body, json!({"files": [file]}))).unwrap_or_else(|e| panic!("{path}: {e:?}"));
+    }
+    assert_eq!((b.attached("T1"), b.attached("T2")), (vec!["Mockup.png".to_string()], vec!["Mockup.png".to_string()]));
+    assert_eq!(b.copies(), (4, 4));
+    let line = human::done_line(&b.app, &board::get_task(&b.app, 3).unwrap()).unwrap();
+    assert_eq!(line.matches("Mockup.png").count(), 2, "{line}");
+}
+
+#[test]
+fn a_picker_takes_paths_from_the_app_alone() {
+    let (b, m, key) = picker(vec![other_question(), pressed()]);
+    let file = b.on_mac("Mockup.png");
+    let body = json!({"answers": [[1]], "files": [file]});
+    assert_eq!(api::dispatch(&b.app, "POST", "/tasks/1/pick", &Query::new(), &body).unwrap_err().status, 403);
+    assert_eq!(b.act("/tasks/1/pick", plus(&body, json!({"for": key}))).unwrap_err().0, 400);
+    assert_eq!(b.app_sends("/tasks/1/pick", json!({"answers": [[1]], "files": [file, "/no/such.png"]})).unwrap_err().0, 400);
+    assert!(m.got.lock().unwrap().is_empty(), "nothing is pressed for a reply that's refused");
+    assert_eq!(b.app_sends("/tasks/1/pick", body.clone()).unwrap_err().0, 409, "Midna can't press it");
+    assert_eq!((b.copies(), b.attached("T1"), b.told(1)), ((0, 0), vec![], vec![]));
+
+    let v = b.app_sends("/tasks/1/pick", body).unwrap();
+    let told = b.told(1);
+    assert_eq!((names(&v), b.copies()), (vec!["Mockup.png"], (1, 1)));
+    assert!(told.len() == 1 && told[0].contains("answer came with files") && told[0].contains("Mockup.png"), "{told:?}");
+}
+
+#[test]
+fn the_apps_files_are_copies_of_their_own() {
+    let (b, _) = all_waiting();
+    let (one, two) = (b.on_mac("a/Mockup.png"), b.on_mac("b/Mockup.png"));
+    let v = b.app_sends("/tasks/1/answer", json!({"text": "Like these", "files": [one, two, one]})).unwrap();
+    assert_eq!(names(&v), ["Mockup.png", "Mockup.png"], "the same file twice is one");
+    std::fs::remove_dir_all(b.dir.path().join("Desktop")).unwrap();
+
+    let told = b.told(1).remove(0);
+    let paths: Vec<&str> = told.lines().filter_map(|l| l.strip_prefix("- ")).collect();
+    assert_eq!(paths.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect::<Vec<_>>(), ["a/Mockup.png", "b/Mockup.png"]);
+    assert!(paths.iter().all(|p| std::path::Path::new(p).starts_with(&b.app.cfg.data)), "{paths:?}");
+    phone_files::sweep(&b.app, now_ts() + 48.0 * 3600.0).unwrap();
+    assert_eq!(b.copies(), (2, 2), "a file that something has stays");
+}
+
+#[test]
+fn a_file_that_cant_go_stops_the_apps_reply() {
+    let (b, ways) = all_waiting();
+    let good = b.on_mac("Good.png");
+    let folder = b.dir.path().join("Desktop").to_string_lossy().into_owned();
+    let big = b.on_mac("Big.mov");
+    std::fs::File::options().write(true).open(&big).unwrap().set_len(phone_files::MAX + 1).unwrap();
+    let many: Vec<String> = (0..11).map(|i| b.on_mac(&format!("{i}.png"))).collect();
+    let mut bad = vec![
+        (json!([good, "Desktop/Good.png"]), "Good.png needs its full path."),
+        (json!([good, "~/Good.png"]), "Good.png needs its full path."),
+        (json!([good, folder]), "Desktop is a folder. Only files go with a reply."),
+        (json!([good, format!("{folder}/Gone.png")]), "Gone.png isn't there any more."),
+        (json!([good, big]), "Big.mov is too big. A file can be up to 50 MB."),
+        (json!(many), "Up to 10 files go with one item."),
+        (json!([good, 1]), "\"files\" isn't a list of full paths."),
+        (json!(good), "\"files\" isn't a list of full paths."),
+    ];
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let locked = b.on_mac("Locked.png");
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // Root reads it all the same.
+        if std::fs::File::open(&locked).is_err() {
+            bad.push((json!([good, locked]), "Locked.png can't be read."));
+        }
+        // Opening a pipe would wait for good.
+        let pipe = format!("{folder}/pipe");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        bad.push((json!([good, pipe]), "pipe isn't a file."));
+    }
+    let before = everything(&b);
+    for (path, body) in &ways {
+        for (files, why) in &bad {
+            assert_eq!(b.app_sends(path, plus(body, json!({"files": files}))), Err((400, why.to_string())), "{path}");
+        }
+    }
+    // The files are fine, and the reply isn't.
+    b.app_sends("/tasks/1/did", json!({"files": [good]})).unwrap_err();
+    b.app_sends("/tasks/1/answer", json!({"text": "Like this", "files": [good], "keep": [999]})).unwrap_err();
+    b.app_sends("/tasks/1/answer", json!({"text": "", "files": [good]})).unwrap_err();
+    assert_eq!((everything(&b) == before, b.copies()), (true, (0, 0)));
+
+    // An approval has no use for files.
+    b.app_sends("/tasks/2/design/approve", json!({"files": [good]})).unwrap();
+    assert_eq!(b.copies(), (0, 0));
+}
+
+#[test]
+fn a_reply_held_from_the_app_is_the_phones_to_send_or_change() {
+    let (b, _) = all_waiting();
+    b.outside_hours();
+    let key = b.key("T1");
+    let hold = |files: Value| b.app_sends("/tasks/1/answer", json!({"text": "Like this", "when": "morning", "files": files})).unwrap();
+    let v = hold(json!([b.on_mac("Mockup.png"), b.on_mac("Notes.pdf")]));
+    assert_eq!(b.get("/phone/needs/held")["items"][0]["held"]["files"], v["files"]);
+
+    b.did("/tasks/1/take-back", json!({"for": key}));
+    assert_eq!((b.attached("T1"), b.copies()), (vec![], (2, 2)), "kept a while, to send again");
+    let changed = b.did("/tasks/1/answer", json!({"for": key, "text": "Or this", "when": "morning", "keep": [ids(&v)[0]], "files": [b.file("New.jpg")]}));
+    assert_eq!(names(&changed), ["Mockup.png", "New.jpg"]);
+
+    // The app changes what the phone held, and the phone sends that now.
+    let again = b.app_sends("/tasks/1/answer", json!({"text": "This", "when": "morning", "keep": ids(&changed), "files": [b.on_mac("Last.txt")]})).unwrap();
+    let now = b.did("/tasks/1/answer", json!({"for": key, "text": "This", "when": "now", "keep": ids(&again)}));
+    assert_eq!((names(&now), &now["held_until"]), (vec!["Mockup.png", "New.jpg", "Last.txt"], &Value::Null));
+    let told = b.told(1);
+    assert!(told.len() == 1 && ["Mockup.png", "New.jpg", "Last.txt"].iter().all(|n| told[0].contains(n)), "{told:?}");
+}
